@@ -1,7 +1,7 @@
 # news_hub — новинний агрегатор
 
 Сторінки rbc.ua → `parse_rbc_news` → `RawNews` → перевірка `NewsItem` (Pydantic) → PostgreSQL / SQLite
-(SQLAlchemy 2 async) → кеш Redis → FastAPI. Python 3.10+.
+(SQLAlchemy 2 async) → кеш Redis → FastAPI. Python 3.11+.
 
 ## Команди
 - `pytest -m unit` — швидкі тести без бази, Redis і мережі; запускати після кожної зміни

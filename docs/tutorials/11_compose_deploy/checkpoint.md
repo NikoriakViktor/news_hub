@@ -8,13 +8,13 @@
 $ pytest -q -p no:cacheprovider
 ........................................................................ [ 19%]
 …
-...                                                                      [100%]
-363 passed, 8 deselected in 18.54s
+....                                                                     [100%]
+364 passed, 8 deselected in 15.36s
 $ mypy --strict news_hub
 Success: no issues found in 26 source files
 ```
 
-Порівняно з кроком 10 (360 тестів) додалось 3:
+Порівняно з кроком 10 (361 тест) додалось 3:
 
 | Де | Що перевіряє |
 |---|---|

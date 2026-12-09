@@ -18,12 +18,13 @@
 | [Глосарій](glossary.md) | терміни книги з посиланнями | — |
 | [Типові помилки](troubleshooting.md) | повідомлення → причина → що зробити → де розібрано | розділи «Типові помилки» кроків і частин |
 | [Claude Code](claude_code.md) | що для чого, команди й клавіші, де лежать файли, дозволи, hooks, skills, MCP, стартовий набір | документація Claude Code (грудень 2026), `steps/12_ci_cd/.claude/` |
+| [Що нового у версіях](whats_new.md) | Python 3.11+, FastAPI 0.163–0.166, Pydantic 2.14, SQLAlchemy 2.1.10, httpx2, google-genai 3: що змінилось, що взято в News Hub | `examples/versions`, `examples/fastapi_limits`, release notes |
 
 
 ## Версії { #versions }
 
-Фрагменти перевірено на FastAPI 0.162, Starlette 1.10, Pydantic 2.13, pydantic-settings 2.16, uvicorn 0.54,
-SQLAlchemy 2.1. Найнижчі версії, з якими працює сам News Hub, — у
+Фрагменти шпаргалок перевірено 2026-12-09 на FastAPI 0.166, Starlette 1.10, Pydantic 2.14, pydantic-settings 2.16;
+кроки News Hub — ще й на SQLAlchemy 2.1.10 і uvicorn 0.56 (Python 3.11 і 3.13). Найнижчі версії, з якими працює сам News Hub, — у
 [`steps/12_ci_cd/requirements.txt`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/requirements.txt);
 їх перевіряє CI ([мінімальні версії, крок 5](../tutorials/05_api_testing/min_versions.md)).
 

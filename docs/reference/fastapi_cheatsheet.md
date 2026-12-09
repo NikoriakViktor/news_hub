@@ -1,7 +1,7 @@
 # Шпаргалка FastAPI
 
 Усі фрагменти — з [`examples/reference/cheatsheet_check.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/reference/cheatsheet_check.py):
-скрипт запускає кожен через `TestClient`, рядки «→» нижче — його вивід (FastAPI 0.162).
+скрипт запускає кожен через `TestClient`, рядки «→» нижче — його вивід (FastAPI 0.166, Pydantic 2.14; перевірено 2026-12-09).
 
 ```bash
 cd examples/reference
@@ -89,7 +89,7 @@ File                               → 200 {'filename': 'a.txt', 'size': 5}
 "loc", "msg", "input"}]}`, див. [`ValidationError`](../02_typing_and_pydantic/validation_error.md).
 
 - `x_token` → `X-Token`: підкреслення в імені параметра стає дефісом. Заголовок `X_Token` з підкресленням nginx
-  за замовчуванням відкидає ([HTTP-запит і відповідь](../01_http_and_rest/http_anatomy.md#mistakes)).
+  за замовчуванням відкидає ([HTTP-запит і відповідь](../01_http_and_rest/http_anatomy.md#reference)).
 - `str | None` без `= None` — **обов'язковий** параметр, який може бути `null`
   ([анотації типів](../02_typing_and_pydantic/type_hints.md)).
 
@@ -138,6 +138,8 @@ HTTPException 404                  → 404 {'error': 'новини 99 немає
 | з прибиранням | `yield` у функції; код після `yield` — після ендпоінта | [`yield`](../03_fastapi_core/dependencies.md#yield-timing) |
 | прибирання до відповіді | `Depends(get_db, scope="function")` (FastAPI ≥ 0.121); за замовчуванням `"request"` — після відповіді | [сесія на запит, крок 3](../tutorials/03_sqlalchemy_alembic/session_per_request.md#scope) |
 | псевдонім | `SessionDep = Annotated[AsyncSession, Depends(get_db, scope="function")]` | `steps/12_ci_cd/news_hub/api.py` |
+| один раз на весь застосунок | `Depends(get_pool, scope="lifespan")` (FastAPI ≥ 0.166): до `yield` — при старті, після — при зупинці | [lifespan-залежності](../03_fastapi_core/dependencies.md#lifespan-deps) |
+| не більше N одночасно | `Depends(get_session, max_concurrency=5)` (FastAPI ≥ 0.163); ліміт — на об'єкт `Depends`, тож один alias на всі маршрути | [ліміт одночасності](../03_fastapi_core/dependencies.md#max-concurrency) |
 | на маршрут, роутер, застосунок | `dependencies=[…]` у декораторі, `APIRouter(…)`, `FastAPI(…)` | [Де підключати](../03_fastapi_core/dependencies.md#levels) |
 | підміна в тестах | `app.dependency_overrides[get_llm_client] = lambda: FakeLLM()`; потім `.clear()` | [крок 7](../tutorials/07_llm_api/endpoints_and_tests.md) |
 | кеш на запит | та сама залежність двічі в одному запиті — один виклик (`use_cache=False` — щоразу заново) | нижче |
@@ -175,7 +177,8 @@ def deps(page: Page, again: Page, db: Db) -> dict[str, object]:
 ## `lifespan` { #lifespan }
 
 Ресурси на весь час роботи процесу: пул з'єднань, клієнт Redis, HTTP-клієнт LLM, бот. До `yield` — старт,
-після — зупинка. `@app.on_event("startup")` застарів (`DeprecationWarning`).
+після — зупинка. `@app.on_event("startup")` застарів (`DeprecationWarning: on_event is deprecated, use lifespan dependencies instead.`).
+З FastAPI 0.166 той самий ресурс можна оголосити залежністю `Depends(..., scope="lifespan")` — [lifespan-залежності](../03_fastapi_core/dependencies.md#lifespan-deps).
 
 ```python
 @asynccontextmanager

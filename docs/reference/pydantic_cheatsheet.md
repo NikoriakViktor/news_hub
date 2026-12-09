@@ -1,6 +1,6 @@
 # Шпаргалка Pydantic
 
-Pydantic 2.13 і pydantic-settings 2.16. Фрагменти — з
+Pydantic 2.14 і pydantic-settings 2.16 (перевірено 2026-12-09). Фрагменти — з
 [`examples/reference/cheatsheet_check.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/reference/cheatsheet_check.py),
 вивід — його. Пояснення — [Частина II. Типи і Pydantic](../02_typing_and_pydantic/README.md).
 

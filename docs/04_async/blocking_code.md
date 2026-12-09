@@ -157,7 +157,7 @@ PYTHONASYNCIODEBUG=1 uvicorn blocking_app:app --port 8793
 
 ```text
 --- 4. PYTHONASYNCIODEBUG=1: asyncio сам називає повільний крок
-   Executing <Task finished name='Task-4' coro=<RequestResponseCycle.run_asgi() done, defined at httptools_impl.py:420> result=None took 0.505 seconds
+   Executing <Task finished name='Task-4' coro=<RequestResponseCycle.run_asgi() done, defined at httptools_impl.py:425> result=None took 0.505 seconds
    WARNING:  цикл подій запізнився на 0.51 с
 ```
 

@@ -2,7 +2,7 @@
 
 Сторінки rbc.ua → `parse_rbc_news` → `RawNews` → перевірка `NewsItem` (Pydantic) → PostgreSQL / SQLite
 (SQLAlchemy 2 async) → кеш Redis → FastAPI → аналіз LLM (Gemini / Anthropic) → Telegram-бот (aiogram) → образ Docker → Compose (nginx, міграції, бекап) → CI/CD (GitHub Actions).
-Запис — лише адміну з JWT. Python 3.10+.
+Запис — лише адміну з JWT. Python 3.11+.
 
 ## Команди
 - `pytest -m unit` — швидкі тести без бази, Redis і мережі; запускати після кожної зміни
@@ -65,7 +65,7 @@
 - Compose: адреси сервісів — за іменами (`postgres`, `redis`), не localhost; нова змінна — у `.env.example`; значення з `$` — в
   одинарних лапках. На сервері `DOCS_ENABLED=false` (Compose так і задає): `/docs` і `/openapi.json` не публікуються. Порти бази й Redis назовні не відкривати. Зовнішні сервіси (Telegram, LLM) не мають зупиняти старт API.
 - Нижня межа в `requirements.txt` — справжня: CI ставить саме її (`uv --resolution lowest-direct`). Підняв API залежності — підніми межу.
-- Змінив `requirements.txt` — перегенеруй `requirements.lock` (команда — у його шапці; `--universal --python-version 3.10`).
+- Змінив `requirements.txt` — перегенеруй `requirements.lock` (команда — у його шапці; `--universal --python-version 3.11`).
   Образ ставить лише lock з `--require-hashes`; job `supply-chain` у CI падає, якщо lock не відповідає `requirements.txt`.
 - Навчальний «секрет» у тестах чи книзі — лише точним рядком в allowlist `.gitleaks.toml` у корені, не папкою.
 - Анотації типів скрізь; `logging.getLogger("news_hub")` замість `print`; коментарі й docstring — українською.

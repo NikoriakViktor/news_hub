@@ -5,18 +5,18 @@
 
 ## Задача { #task }
 
-`requirements.txt` обіцяє, що проєкт працює з `beautifulsoup4>=4.12`, `fastapi>=0.121`, `aiohttp>=3.10`, `pydantic>=2.9`… Але `pip install -r requirements.txt` ставить **найновіші** версії, і всі тести досі ганялись лише на них. Хто встановить проєкт поруч з іншим, де, скажімо, `beautifulsoup4` закріплено на 4.12, отримає комбінацію, яку не перевіряв ніхто.
+`requirements.txt` обіцяє, що проєкт працює з `beautifulsoup4>=4.12`, `fastapi>=0.166`, `aiohttp>=3.10`, `pydantic>=2.14`… Але `pip install -r requirements.txt` ставить **найновіші** версії, і всі тести досі ганялись лише на них. Хто встановить проєкт поруч з іншим, де, скажімо, `beautifulsoup4` закріплено на 4.12, отримає комбінацію, яку не перевіряв ніхто.
 
 Нижня межа в `>=` — це теж обіцянка. Її треба перевірити так само, як код.
 
 ## Зміна: окреме середовище з найнижчими версіями { #lowest-env }
 
-`pip` не вміє «встанови найнижчі дозволені версії». Це вміє [`uv`](https://docs.astral.sh/uv/): `--resolution lowest-direct` бере мінімальні версії для **прямих** залежностей з `requirements.txt`, а їхні власні залежності розв'язує як звичайно. Найстаріший Python, який має підтримувати проєкт, тут — 3.10.
+`pip` не вміє «встанови найнижчі дозволені версії». Це вміє [`uv`](https://docs.astral.sh/uv/): `--resolution lowest-direct` бере мінімальні версії для **прямих** залежностей з `requirements.txt`, а їхні власні залежності розв'язує як звичайно. Найстаріший Python, який має підтримувати проєкт, тут — 3.11.
 
 З папки `steps/05_api_testing`:
 
 ```bash
-uv venv -p 3.10 ~/venvs/news_hub_min
+uv venv -p 3.11 ~/venvs/news_hub_min
 VIRTUAL_ENV=~/venvs/news_hub_min uv pip install --resolution lowest-direct -r requirements.txt
 ~/venvs/news_hub_min/bin/python -m pytest -q -p no:cacheprovider
 ```
@@ -29,34 +29,34 @@ aiosqlite         0.20.0
 alembic           1.13.0
 beautifulsoup4    4.12.0
 fakeredis         2.26.0
-fastapi           0.121.0
+fastapi           0.166.0
 httpx             0.27.0
 httpx2            2.0.0
 mypy              1.10.0
-pydantic          2.9.0
+pydantic          2.14.0
 pytest            8.2.0
 pytest-asyncio    0.24.0
 pytest-cov        5.0.0
 redis             5.0.1
-sqlalchemy        2.0.30
-starlette         0.49.3
-typing-extensions 4.12.0
+sqlalchemy        2.1.10
+starlette         1.10.0
+typing-extensions 4.16.0
 uvicorn           0.30.0
 ```
 
-Майже все — рівно нижня межа з `requirements.txt`. Виняток — `pytest 8.2.0` замість `8`: `pytest-asyncio 0.24` сам вимагає `pytest<9,>=8.2`. Отже, справжня нижня межа pytest у цьому проєкті — 8.2, хоч у файлі написано `pytest>=8`. А `starlette` — непряма залежність (через FastAPI), тому її версію вибрав FastAPI 0.121.
+Майже все — рівно нижня межа з `requirements.txt`. Виняток — `pytest 8.2.0` замість `8`: `pytest-asyncio 0.24` сам вимагає `pytest<9,>=8.2`. Отже, справжня нижня межа pytest у цьому проєкті — 8.2, хоч у файлі написано `pytest>=8`. А `starlette` — непряма залежність (через FastAPI), тому її версію вибрав FastAPI 0.166. Так само `typing-extensions` — 4.16, хоч у файлі колись стояло `>=4.12`: її вимагає Pydantic 2.14, і межу у файлі підняли до правди.
 
 Середовище створюємо поза репозиторієм: `.gitignore` проєкту ігнорує `.venv` і `venv/`, а будь-яку іншу назву — ні.
 
 ## Результат: четверта знахідка { #finding }
 
-Тести кроку 5 на парсері кроку 4 (Python 3.10, beautifulsoup4 4.12.0):
+Тести кроку 5 на парсері кроку 4 (Python 3.11, beautifulsoup4 4.12.0):
 
 ```text
 $ ~/venvs/news_hub_min/bin/python -m pytest -q -p no:cacheprovider tests/unit/test_parser.py
 E       TypeError: sequence item 0: expected str instance, NoneType found
 FAILED tests/unit/test_parser.py::test_description_equal_to_title_is_dropped_time_from_class
-1 failed, 8 passed in 0.15s
+1 failed, 8 passed in 0.09s
 ```
 
 На найновішій beautifulsoup4 той самий тест зелений. Різниця — в одному методі:
@@ -124,22 +124,20 @@ flowchart TD
 
 ```text
 $ ~/venvs/news_hub_min/bin/python --version
-Python 3.10.19
+Python 3.11.17
 $ ~/venvs/news_hub_min/bin/python -m pytest -q -p no:cacheprovider
 ...
-tests/integration/test_api.py::test_openapi_lists_endpoints
-  .../pydantic/main.py:1085: PydanticDeprecatedSince20: The `__fields__` attribute is deprecated, use `model_fields` instead
-86 passed, 2 warnings in 9.26s
+86 passed in 3.10s
 ```
 
-Два попередження — з бібліотек (`pydantic/main.py`, під час побудови `/openapi.json`), а не з коду `news_hub`; на найновіших версіях їх немає.
+Попереджень немає: на старіших нижніх межах (FastAPI 0.121, Pydantic 2.9) тут було два ``PydanticDeprecatedSince20`` з бібліотек під час побудови `/openapi.json`.
 
 ## Які набори перевіряти { #matrix }
 
 | Набір | Що ловить | Перевірено для кроку 5 |
 |---|---|---|
 | Python 3.12, найновіші версії | звичайна робота | `86 passed` |
-| Python 3.10, `--resolution lowest-direct` | обіцянки `>=` у `requirements.txt`, синтаксис новіших Python | `86 passed, 2 warnings` |
+| Python 3.11, `--resolution lowest-direct` | обіцянки `>=` у `requirements.txt`, синтаксис новіших Python | `86 passed` |
 | PostgreSQL 16 + Redis 7 (`TEST_DATABASE_URL`, `TEST_REDIS_URL`) | SQL конкретної бази, гонки ([межа фейку](fake_server.md#fakeredis-limit)) | `86 passed` |
 
 Вручну ганяти три набори після кожної зміни ніхто не буде. У [кроці 12](../12_ci_cd/index.md) ці набори стануть матрицею CI, і кожен push перевірятиметься на всіх.

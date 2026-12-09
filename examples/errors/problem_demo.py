@@ -17,4 +17,5 @@ for label, r in [
     print(f"--- {label}: {r.status_code} {r.headers['content-type']}{extra}")
     print(json.dumps(r.json(), ensure_ascii=False))
 s = c.get("/openapi.json").json()["paths"]["/signup"]["post"]["responses"]["422"]
-print("--- OpenAPI 422:", s["description"], list(s["content"]), s["content"]["application/problem+json"]["schema"]["title"])
+print("--- OpenAPI 422:", s["description"], list(s["content"]),
+      s["content"]["application/problem+json"]["schema"]["$ref"].rsplit("/", 1)[-1])   # схема — посилання на components

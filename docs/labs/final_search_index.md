@@ -33,9 +33,12 @@
 cp -r steps/12_ci_cd lab_final
 cd lab_final
 pip install -r requirements-dev.txt
-pytest -q                     # 363 passed, 8 deselected
+pytest -q                     # 364 passed, 8 deselected
 mypy --strict news_hub        # Success: no issues found in 26 source files
 ```
+
+!!! note "Числа в розв'язку"
+    Виводи `pytest` у розв'язку нижче отримано до того, як у крок 8 додали тест ліміту тіла запиту (`test_body_over_limit_is_413`, FastAPI 0.164+). На поточному коді в кожному виводі на один тест більше: він integration, тож у `-m unit` і `-m docker` він серед `deselected`.
 
 Для плану запиту потрібен PostgreSQL. Найпростіше — сервіс `postgres` з Compose кроку
 ([крок 11](../tutorials/11_compose_deploy/index.md)):

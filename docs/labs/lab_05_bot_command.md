@@ -40,8 +40,11 @@ pytest -q
 ```
 
 ```text
-355 passed, 2 deselected in 22.01s
+356 passed, 2 deselected in 14.21s
 ```
+
+!!! note "Числа в розв'язку"
+    Виводи `pytest` у розв'язку нижче отримано до того, як у крок 8 додали тест ліміту тіла запиту (`test_body_over_limit_is_413`, FastAPI 0.164+). На поточному коді в кожному виводі на один тест більше: він integration, тож у `-m unit` і `-m docker` він серед `deselected`.
 
 Перечитайте [`news_hub/bot/handlers.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/handlers.py) (`cmd_news`: перевірка аргументу через `isdecimal`; `build_router`: порядок реєстрації), [`news_hub/bot/factory.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/factory.py) (`COMMANDS`) і [`tests/integration/test_bot.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/tests/integration/test_bot.py) (`telegram.say(...)`).
 

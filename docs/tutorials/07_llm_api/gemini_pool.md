@@ -35,9 +35,12 @@ class GeminiClient:
                  max_tokens: int = LLM_MAX_TOKENS) -> None:
         self.models = list(models)
         self.max_tokens = max_tokens
-        # Один клієнт на весь застосунок: він тримає пул HTTP-з'єднань
+        # Один клієнт на весь застосунок: він тримає пул HTTP-з'єднань.
+        # api_version явно: google-genai 3.0 змінив типову версію з v1beta на v1, а книгу (structured
+        # output з response_json_schema, пул моделей) перевірено на v1beta
         self._client = genai.Client(api_key=api_key,
-                                    http_options=genai_types.HttpOptions(timeout=int(timeout * 1000)))
+                                    http_options=genai_types.HttpOptions(api_version="v1beta",
+                                                                         timeout=int(timeout * 1000)))
 
     async def generate(self, prompt: str, *, system: str, schema: type[BaseModel]) -> LLMReply:
         config = genai_types.GenerateContentConfig(...)          # схема, temperature — розділ 3
@@ -178,12 +181,19 @@ Gemini відповідає на невалідний ключ кодом **400*
 
 ## Мережеві збої: який саме виняток { #network }
 
-SDK ходить у мережу через `aiohttp`, якщо він встановлений (у `news_hub` — так, скрапер з кроку 2), інакше через `httpx`. Тож тайм-аут — це різні винятки:
+SDK ходить у мережу через `aiohttp`, якщо він встановлений (у `news_hub` — так, скрапер з кроку 2), інакше через `httpx` (google-genai 1.x–2.x) або `httpx2` (google-genai 3.x: форк `httpx` з тими самими класами винятків). Тож тайм-аут — це різні винятки:
 
 ```python title="news_hub/llm.py (фрагмент)"
-# Мережеві збої: SDK ходить через aiohttp, якщо він встановлений (у нас — так), інакше через httpx.
+# Мережеві збої: SDK ходить через aiohttp, якщо він встановлений (у нас — так), інакше через httpx
+# (google-genai < 3) або httpx2 (google-genai 3.x: форк httpx з тими самими класами винятків).
 # Тайм-аут aiohttp — TimeoutError (у 3.10 — asyncio.TimeoutError, окремий клас).
-NETWORK_ERRORS = (TimeoutError, asyncio.TimeoutError, aiohttp.ClientError, httpx.TransportError)
+try:
+    import httpx2
+    _HTTPX2_ERRORS: tuple[type[BaseException], ...] = (httpx2.TransportError,)
+except ImportError:                                  # google-genai < 3 і без httpx2
+    _HTTPX2_ERRORS = ()
+NETWORK_ERRORS: tuple[type[BaseException], ...] = (TimeoutError, asyncio.TimeoutError, aiohttp.ClientError,
+                                                    httpx.TransportError, *_HTTPX2_ERRORS)
 ```
 
 Перевірка проти справжнього API з тайм-аутом в 1 мс показала, що саме летить:

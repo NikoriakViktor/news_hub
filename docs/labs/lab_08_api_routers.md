@@ -35,8 +35,11 @@ pytest -q
 ```
 
 ```text
-363 passed, 8 deselected
+364 passed, 8 deselected
 ```
+
+!!! note "Числа в розв'язку"
+    Виводи `pytest` у розв'язку нижче отримано до того, як у крок 8 додали тест ліміту тіла запиту (`test_body_over_limit_is_413`, FastAPI 0.164+). На поточному коді в кожному виводі на один тест більше: він integration, тож у `-m unit` і `-m docker` він серед `deselected`. Перевірку на мінімальних версіях тут зроблено, коли job `min-versions` ще ставив Python 3.10 і FastAPI 0.121; тепер він ставить Python 3.11 і FastAPI 0.166.
 
 **Перший крок, до будь-яких змін коду:** зніми знімок OpenAPI.
 

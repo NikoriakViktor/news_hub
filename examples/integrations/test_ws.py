@@ -58,8 +58,10 @@ def test_message_reaches_every_member(client: TestClient) -> None:
 def test_invalid_message_is_an_error_not_a_disconnect(client: TestClient) -> None:
     olena = join(client, "t-olena")
     olena.receive_json()
-    olena.send_text('{"text": "", "admin": true}')
+    olena.send_text('{"text": "привіт", "admin": true}')   # одна помилка: порядок кількох Pydantic може змінити
     assert olena.receive_json() == {"type": "error", "detail": "extra_forbidden"}
+    olena.send_text('{"text": ""}')
+    assert olena.receive_json() == {"type": "error", "detail": "string_too_short"}
     olena.close()
 
 

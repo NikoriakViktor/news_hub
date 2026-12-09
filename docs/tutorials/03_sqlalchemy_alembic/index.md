@@ -91,7 +91,7 @@ flowchart TD
 | [`tests/test_crud.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/tests/test_crud.py) | 9 тестів CRUD | новий |
 | [`tests/test_api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/tests/test_api.py) | 11 тестів API; фікстура переїхала в `conftest.py` | змінено |
 | [`postman/news_hub.postman_collection.json`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/postman/news_hub.postman_collection.json) | 13 запитів (було 7): додано CRUD | змінено |
-| [`requirements.txt`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/requirements.txt) | `sqlalchemy[asyncio]`, `asyncpg`, `aiosqlite`, `alembic`; `fastapi>=0.121` | змінено |
+| [`requirements.txt`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/requirements.txt) | `sqlalchemy[asyncio]>=2.1.10`, `asyncpg`, `aiosqlite`, `alembic` | змінено |
 | `news_hub/models.py`, `parser.py`, `snapshot.py`, `scraper.py` | з кроків 1–2 | без змін |
 
 Структура після кроку:

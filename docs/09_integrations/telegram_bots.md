@@ -231,7 +231,7 @@ async def unsubscribe(query: CallbackQuery, callback_data: Unsubscribe) -> None:
 ```text
 --- 4. натискання inline-кнопки → callback_query
    handler                            ['handler unsubscribe']
-   виклик Bot API                     ('answerCallbackQuery', {'callback_query_id': 'cb8', 'text': 'Відписано від «бюджет»'})
+   виклик Bot API                     ('answerCallbackQuery', {'callback_query_id': 'cb9', 'text': 'Відписано від «бюджет»'})
    підписки 3003                      set()
    callback_data > 64 байтів          Resulted callback data is too long! len(…
 ```

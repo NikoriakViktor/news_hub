@@ -161,10 +161,10 @@ def _parse(reply: LLMReply) -> NewsAnalysis:
 ```text
 --- 1. що буває у відповіді моделі
    FENCED: [('json_invalid', ())]
-   WRONG: [('extra_forbidden', ('confidence',)), ('literal_error', ('category',)), ('literal_error', ('sentiment',))]
+   WRONG: [('literal_error', ('category',)), ('literal_error', ('sentiment',)), ('extra_forbidden', ('confidence',))]
 --- 2. analyze_news: одна повторна спроба
    WRONG, GOOD → Економіка нейтральна | викликів: 2
-   у другому промпті: Попередня відповідь не пройшла перевірку: confidence: Extra inputs are not permitted; category: Input should be 'Політика', 'Економіка', 'Суспільство' …
+   у другому промпті: Попередня відповідь не пройшла перевірку: category: Input should be 'Політика', 'Економіка', 'Суспільство' …
    FENCED, WRONG → InvalidLLMOutput: fake: відповідь не пройшла перевірку двічі: 3 помилок
 ```
 

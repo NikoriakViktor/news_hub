@@ -37,7 +37,8 @@ API живе в мережі серед інших систем. Звідси т
 | пароль адміна (bcrypt у пулі потоків), `POST /api/admin/token` → JWT (`no-store`), `require_admin` (401 / 403 / 503); ліміт спроб з адреси й лічильник невдач на ім'я; заголовки безпеки, `DOCS_ENABLED` | `news_hub/security.py`, `middleware.py`, `api.py` | [Адмін і JWT](admin_jwt.md) |
 | RSS-джерела адміна `/api/sources`; завантаження без SSRF: схема, порт, IP після DNS, кожне перенаправлення, розмір, тип | `news_hub/safe_fetch.py`, `tables.py`, `repository.py`, міграція `0003` | [SSRF: куди ходить сервер](ssrf.md) |
 | `POST /api/webhooks/scrape`: підпис HMAC-SHA256 від часу, id доставки й тіла, вікно 5 хв; повтор доставки → `200` з тим самим завданням | `news_hub/webhooks.py`, `jobs.py`, `api.py` | [Підписані webhook](webhooks.md) |
-| тест, що обходить усі маршрути; атаки як тести; що тести не ловлять | 6 нових файлів у `tests/` | [Тести безпеки](security_tests.md) |
+| ліміт тіла запиту `max_body_size` (1 МіБ, FastAPI 0.164+): `413` ще до JSON і перевірки входу | `api.py` | [Тести безпеки: завелике тіло](security_tests.md#body-limit) |
+| тест, що обходить усі маршрути; атаки як тести; що тести не ловлять | 6 нових файлів у `tests/`, тест у `test_api.py` | [Тести безпеки](security_tests.md) |
 
 ## Архітектура: було → стало { #architecture }
 
@@ -104,7 +105,7 @@ flowchart TD
 1. [Адмін і JWT](admin_jwt.md) — пароль → токен → `require_admin`; три стани налаштувань; два ліміти входу; заголовки безпеки й `/docs`.
 2. [SSRF: куди ходить сервер](ssrf.md) — чому перевірка рядка URL не працює і що перевіряє `safe_fetch`.
 3. [Підписані webhook](webhooks.md) — HMAC від часу, id доставки й тіла, вікно, повтор.
-4. [Тести безпеки](security_tests.md) — атаки як тести, тест «нічого не забули», що тести не ловлять.
+4. [Тести безпеки](security_tests.md) — атаки як тести, тест «нічого не забули», ліміт тіла запиту, що тести не ловлять.
 5. [Контрольна точка](checkpoint.md) — чекліст, практика, самоперевірка.
 
 Теорія до кроку — [Частина VIII. Безпека API](../../08_security/README.md); секрети в середовищі й `.env` — [Налаштування з середовища](../../02_typing_and_pydantic/settings.md).
@@ -115,7 +116,7 @@ flowchart TD
 
 ```bash
 pip install -r requirements.txt
-pytest -q                           # 294 passed, 2 deselected
+pytest -q                           # 295 passed, 2 deselected
 mypy --strict news_hub              # Success: no issues found in 18 source files
 
 python -m news_hub.security         # спитає пароль → ADMIN_PASSWORD_HASH='$2b$12$…' і JWT_SECRET='…'
@@ -144,7 +145,7 @@ git diff --no-index --stat steps/07_llm_api steps/08_security
 git diff --no-index steps/07_llm_api/news_hub steps/08_security/news_hub
 ```
 
-Без файлів `__pycache__` — 22 змінені файли: три нові модулі (`security.py` — 199 рядків, `safe_fetch.py` — 174, `webhooks.py` — 94), `api.py` (+237 рядків), `middleware.py` (+61), `jobs.py` (+7), міграція `0003`, 6 нових файлів тестів. Тестів було 168, стало 294.
+Без файлів `__pycache__` — 22 змінені файли: три нові модулі (`security.py` — 199 рядків, `safe_fetch.py` — 174, `webhooks.py` — 94), `api.py` (+243 рядки), `middleware.py` (+61), `jobs.py` (+7), міграція `0003`, 6 нових файлів тестів. Тестів було 168, стало 295.
 
 ## Що далі { #next }
 

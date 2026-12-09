@@ -31,7 +31,7 @@ Deep Dive — та сама фінальна версія, але розібра
 | ендпоінтів HTTP | 24: 14 лише для адміна, 10 публічних | `app.routes` + пошук `require_admin` у залежностях, як у `tests/integration/test_admin_api.py` |
 | таблиць / міграцій | 3 (`news`, `sources`, `subscriptions`) / 4 (`0001`…`0004`) | `alembic history` |
 | сервісів Compose | 5 + 2 у профілях (`bot`, `twin`) | `docker-compose.yml` |
-| тестів | 371: 363 за замовчуванням + 6 `docker` + 2 `llm` | `pytest --collect-only` |
+| тестів | 372: 364 за замовчуванням + 6 `docker` + 2 `llm` | `pytest --collect-only` |
 | jobs CI | 7 (з них `supply-chain` — залежності й секрети) | `.github/workflows/news_hub.yml` |
 
 ## Карта системи { #map }

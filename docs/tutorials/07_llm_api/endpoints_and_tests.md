@@ -298,20 +298,20 @@ $ pytest -q -p no:cacheprovider -m llm
 ## Мінімальні версії залежностей { #min-versions }
 
 ```text title="requirements.txt (нове й змінене)"
-typing-extensions>=4.14 # anthropic 1.x
+typing-extensions>=4.16  # Pydantic 2.14 вимагає 4.16 (anthropic 1.x — 4.14)
 aiohttp>=3.10.10       # крок 7: google-genai звертається до aiohttp.ClientConnectorDNSError (з 3.10.10)
 google-genai>=1.39     # крок 7: Gemini (client.aio + aclose, response_json_schema)
 anthropic>=1.0         # крок 7: Claude (structured outputs: output_config)
 httpx>=0.28.1          # … (google-genai потребує ≥ 0.28.1)
 ```
 
-Кожну межу знайшов прогін на мінімальних версіях (Python 3.10):
+Кожну межу знайшов прогін на мінімальних версіях:
 
 | Межа | Що ламалось нижче |
 |---|---|
 | `google-genai>=1.39` | до 1.22 немає `response_json_schema` у `GenerateContentConfig`; до 1.39 — `client.aio.aclose()` (закриття HTTP-сесії в `lifespan`) |
 | `aiohttp>=3.10.10` | `google-genai` при помилці запиту звертається до `aiohttp.ClientConnectorDNSError` — з aiohttp 3.10.0–3.10.9 замість `LLMUnavailable` вилітав `AttributeError`. Знайшов **контрактний тест** на мінімальних версіях: з `FakeLLM` і моком SDK до цього коду справа не доходить |
-| `httpx>=0.28.1`, `typing-extensions>=4.14` | вимоги самих `google-genai` і `anthropic` 1.x — pip не встановив би їх разом зі старими межами |
+| `httpx>=0.28.1`, `typing-extensions>=4.16` | вимоги самих бібліотек: `httpx` — `google-genai`, `typing-extensions` — Pydantic 2.14 (4.16) і `anthropic` 1.x (4.14). Нижча межа у файлі не помилка встановлення, а неправда: `uv` однаково поставить вимогу бібліотеки |
 
 Мінімальні версії в CI — [крок 12](../12_ci_cd/index.md).
 

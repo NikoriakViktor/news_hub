@@ -138,7 +138,7 @@ SessionDep = Annotated[AsyncSession, Depends(get_db, scope="function")]
 !!! danger "З FastAPI 0.118 код після `yield` за замовчуванням іде вже після відповіді"
     До FastAPI 0.118 код після `yield` виконувався **до** відповіді. З 0.118 за замовчуванням — **після**: клієнт отримує `200`/`201` ще до COMMIT. Якщо COMMIT не вдасться (обрив з'єднання, обмеження, що перевіряється при COMMIT), клієнт уже почув «збережено», а даних немає.
 
-    `Depends(get_db, scope="function")` (є з FastAPI 0.121, тому `fastapi>=0.121` у `requirements.txt`) завершує залежність **до** відправлення відповіді.
+    `Depends(get_db, scope="function")` (є з FastAPI 0.121; у `requirements.txt` межа вища — `fastapi>=0.166`, бо кроки 8+ користуються `max_body_size`) завершує залежність **до** відправлення відповіді.
 
 Тест закріплює це правило. Він підміняє `get_db` версією, де замість COMMIT — виняток:
 
@@ -160,7 +160,7 @@ def test_failed_commit_is_500_not_200(client: TestClient) -> None:
 
 ## Результат: що буде без `scope="function"` { #result }
 
-У копії кроку замінили `Depends(get_db, scope="function")` на `Depends(get_db)` і запустили тести (FastAPI 0.162.4):
+У копії кроку замінили `Depends(get_db, scope="function")` на `Depends(get_db)` і запустили тести (FastAPI 0.166.0):
 
 ```text
 >       assert quiet.post("/api/news", json=NEW).status_code == 500

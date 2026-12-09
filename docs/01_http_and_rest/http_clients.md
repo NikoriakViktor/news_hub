@@ -112,7 +112,7 @@ json= → application/json 49 b'{"title": "\\u041f\\u0440\\u0438\\u0432\\u0456\\
 --- httpx.Client (синхронний)
 200 HTTP/1.1 [{'id': 1, 'title': 'Ціни на пальне'}, {'id': 2, 'title': 'Погода в Києві'}]
 raise_for_status → HTTPStatusError 404 {'detail': 'новину 42 не знайдено'}
-User-Agent: python-httpx/0.28.1
+User-Agent: python-httpx/0.29.0
 json= → application/json 24 b'{"title":"\xd0\x9f\xd1\x80\xd0\xb8\xd0\xb2\xd1\x96\xd1\x82"}'
 --- httpx.AsyncClient
 200 [{'id': 1, 'title': 'Ціни на пальне'}, {'id': 2, 'title': 'Погода в Києві'}]
@@ -396,7 +396,7 @@ requests /loop: TooManyRedirects — Exceeded 30 redirects.
 content[:12]: b'\xcd\xee\xe2\xe8\xed\xe8: \xf6\xb3\xed\xe8'
 charset з заголовка: windows-1251 → Новини: ціни на пальне, погода
 без charset: requests.encoding = ISO-8859-1 → Íîâèíè: ö³íè íà ïàëüíå, ïîãîäà
-  apparent_encoding = johab
+  apparent_encoding = windows-1251
   encoding = 'cp1251' → Новини: ціни на пальне, погода
 без charset: httpx.encoding = utf-8 → ������: ���� �� ������, ������
 --- битий байт: сервер обіцяє UTF-8, а в тілі 0xff
@@ -408,7 +408,7 @@ aiohttp broken: text(errors='replace') → 'года �'
 ```
 
 - **`charset` у `Content-Type` є** — усі три бібліотеки декодують правильно, навіть Windows-1251.
-- **`charset` немає** — кожна вгадує по-своєму, і всі неправильно. `requests` для `text/*` бере ISO-8859-1 (так казав старий стандарт HTTP/1.1) і дає «Íîâèíè». Вгадування за вмістом (`apparent_encoding`) на короткому тексті назвало корейське `johab`. `httpx` бере UTF-8 і замінює все на «�». Якщо кодування сайту відоме, його задають явно: `response.encoding = "cp1251"`.
+- **`charset` немає** — кожна вгадує по-своєму. `requests` для `text/*` бере ISO-8859-1 (так казав старий стандарт HTTP/1.1) і дає «Íîâèíè». Вгадування за вмістом (`apparent_encoding`, бібліотека charset-normalizer) цього разу влучило в `windows-1251`, але на короткому тексті воно ненадійне: charset-normalizer 3.5.2 для того самого тіла назвав корейське `johab`, 3.5.3 — `windows-1251`. `httpx` бере UTF-8 і замінює все на «�». Якщо кодування сайту відоме, його задають явно: `response.encoding = "cp1251"`.
 - **Битий байт** у тілі, яке обіцяє UTF-8: `requests` і `httpx` замінюють його на «�», а `aiohttp` `text()` **кидає `UnicodeDecodeError`**. Це не `ClientError`, тож `except aiohttp.ClientError` його не ловить. Саме так в News Hub одна сторінка з одним байтом валила весь збір ([крок 5](../tutorials/05_api_testing/fake_server.md#finding)); виправлення — `resp.text(errors="replace")`.
 - **`json()`** не дивиться на статус: для `502` від проксі з HTML-сторінкою він кине `JSONDecodeError`. Спочатку статус і `Content-Type`, потім `json()`.
 

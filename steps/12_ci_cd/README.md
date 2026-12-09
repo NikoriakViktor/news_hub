@@ -51,7 +51,7 @@ news_hub/
 │                       SQLite на томі /data, HEALTHCHECK без curl, CMD у exec-формі
 ├── .dockerignore     ← крок 10: що не потрапляє в образ — .env, .venv, tests, *.db, кеші
 ├── requirements.txt  ← крок 10: лише залежності роботи, діапазони «>=» (що підтримуємо)
-├── requirements.lock ← крок 12: точні версії з sha256 (80 записів, 70 пакетів) — саме їх ставить образ (--require-hashes)
+├── requirements.lock ← крок 12: точні версії з sha256 (69 записів, 68 пакетів) — саме їх ставить образ (--require-hashes)
 ├── requirements-dev.txt ← крок 10: + pytest, mypy, fakeredis — для розробки й тестів
 ├── docker-compose.yml ← крок 11: уся система — postgres, redis, migrate, api, nginx; профілі polling (бот) і twin
 ├── docker-compose.dev.yml ← крок 11: розробка — порти бази й Redis лише на 127.0.0.1
@@ -86,7 +86,7 @@ news_hub/
 
 ```bash
 pip install -r requirements-dev.txt   # застосунок + pytest, mypy, fakeredis
-pytest                      # 363 тести: SQLite у пам'яті + fakeredis + локальні aiohttp-сервери + двійник Telegram + FakeLLM
+pytest                      # 364 тести: SQLite у пам'яті + fakeredis + локальні aiohttp-сервери + двійник Telegram + FakeLLM
 pytest -m unit              # лише швидкі, без бази, Redis і мережі
 pytest --cov=news_hub       # покриття (налаштування — .coveragerc)
 mypy --strict news_hub      # перевірка типів
@@ -104,7 +104,7 @@ uvicorn news_hub.api:app --reload
 ### CI/CD (крок 12)
 
 Workflow — у корені репозиторію: [`.github/workflows/news_hub.yml`](../../.github/workflows/news_hub.yml). На кожен PR, що змінює
-цю папку: `pytest` на Python 3.10 і 3.13, мінімальні версії залежностей (`uv --resolution lowest-direct`), PostgreSQL + Redis
+цю папку: `pytest` на Python 3.11 і 3.13, мінімальні версії залежностей (`uv --resolution lowest-direct`), PostgreSQL + Redis
 і `alembic check`, `mypy --strict`, тести образу й smoke-тест стеку, а job `supply-chain` — `requirements.lock` відповідає
 `requirements.txt`, `pip-audit` (відомі вразливості в lock) і gitleaks по всій історії git (`.gitleaks.toml` у корені).
 Push у `main` — ще й образ у `ghcr.io`, лише коли пройшли всі шість job. Локально — те саме:
@@ -114,7 +114,7 @@ pip install -r requirements-dev.txt && pytest && mypy --strict news_hub && pytes
 ADMIN_PASSWORD=… python scripts/make_env.py      # .env з випадковими секретами (якщо .env ще немає)
 ADMIN_PASSWORD=… ./scripts/smoke.sh               # стек через nginx: готовність, вхід, збір, /docs закрито, заголовки безпеки,
                                                   # nginx без версії, база без портів; потім down -v
-uv pip compile requirements.txt --universal --python-version 3.10 --generate-hashes -o requirements.lock   # після зміни requirements.txt
+uv pip compile requirements.txt --universal --python-version 3.11 --generate-hashes -o requirements.lock   # після зміни requirements.txt
 uvx pip-audit==2.10.1 -r requirements.lock --require-hashes --disable-pip --progress-spinner off
 ```
 

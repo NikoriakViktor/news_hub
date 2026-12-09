@@ -5,10 +5,10 @@
 
 ## Задача { #task }
 
-Локально `pytest -q` проходить: 363 тести на SQLite у пам'яті й fakeredis, на тому Python і тих версіях пакетів, що стоять у тебе. Але `news_hub` обіцяє більше:
+Локально `pytest -q` проходить: 364 тести на SQLite у пам'яті й fakeredis, на тому Python і тих версіях пакетів, що стоять у тебе. Але `news_hub` обіцяє більше:
 
-- `CLAUDE.md` кроку: «Python 3.10+»;
-- `requirements.txt`: `fastapi>=0.121`, `pydantic>=2.9`, `sqlalchemy[asyncio]>=2.0.30`… — «працює з цими версіями й новішими»;
+- `CLAUDE.md` кроку: «Python 3.11+»;
+- `requirements.txt`: `fastapi>=0.166`, `pydantic>=2.14`, `sqlalchemy[asyncio]>=2.1.10`… — «працює з цими версіями й новішими»;
 - у продакшні — PostgreSQL і справжній Redis, схема бази — з міграцій Alembic, а не з `create_all`;
 - в образі — саме ті пакети, які перевірили, без відомих вразливостей; у git — жодного справжнього секрету, навіть у старих комітах;
 - користувач бачить не функції, а зібраний образ за nginx.
@@ -33,8 +33,8 @@ Workflow Django-книги ([розділ 1](triggers.md#start)) переліч�
 
 | Job (назва в PR) | Що робить | Що ловить |
 |---|---|---|
-| `pytest · Python 3.10` / `pytest · Python 3.13` (matrix) | `pytest -m unit`, потім `pytest` | код, що працює лише на новому (або лише на старому) Python, і пакети, що для різних Python ставляться різних версій |
-| `pytest · мінімальні версії (Python 3.10)` | `uv pip install --resolution lowest-direct`, `pytest` | неправдиві нижні межі в `requirements.txt` |
+| `pytest · Python 3.11` / `pytest · Python 3.13` (matrix) | `pytest -m unit`, потім `pytest` | код, що працює лише на новому (або лише на старому) Python, і пакети, що для різних Python ставляться різних версій |
+| `pytest · мінімальні версії (Python 3.11)` | `uv pip install --resolution lowest-direct`, `pytest` | неправдиві нижні межі в `requirements.txt` |
 | `pytest і Alembic · PostgreSQL 16 + Redis 7` | `alembic upgrade head`, `alembic check`, `pytest` | відмінності SQLite і PostgreSQL, fakeredis і Redis; змінену модель без міграції |
 | `mypy --strict` | `mypy --strict news_hub` | помилки типів |
 | `залежності й секрети` (`supply-chain`) | lock відповідає `requirements.txt`; `pip-audit` по lock; gitleaks по всій історії git | застарілий lock, пакет з відомою вразливістю, секрет у коміті ([нижче](#supply-chain)) |
@@ -45,9 +45,9 @@ Workflow Django-книги ([розділ 1](triggers.md#start)) переліч�
 
 ```yaml title="news_hub.yml → job tests"
     strategy:
-      fail-fast: false               # впала 3.10 — все одно дізнатися, що з 3.13
+      fail-fast: false               # впала 3.11 — все одно дізнатися, що з 3.13
       matrix:
-        python: ["3.10", "3.13"]
+        python: ["3.11", "3.13"]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -57,28 +57,28 @@ Workflow Django-книги ([розділ 1](triggers.md#start)) переліч�
           cache-dependency-path: ${{ env.PROJECT }}/requirements*.txt
 ```
 
-Один job — два запуски: `3.10` — найстаріша версія, яку обіцяє проєкт, `3.13` — найновіша. Образ працює на третій, `python:3.12-slim` (`Dockerfile`), і його перевіряє окремий job `docker`.
+Один job — два запуски: `3.11` — найстаріша версія, яку обіцяє проєкт, `3.13` — найновіша. Образ працює на третій, `python:3.12-slim` (`Dockerfile`), і його перевіряє окремий job `docker`.
 
-Matrix перевіряє не лише синтаксис мови. Той самий `pip install -r requirements-dev.txt` на різних Python ставить **різні** пакети. Локальний запуск 2026-11-12 (через `uv`, як нижче):
+Matrix перевіряє не лише синтаксис мови. Той самий `pip install -r requirements-dev.txt` на різних Python може поставити **різні** пакети: пакет, що вимагає новішого Python, на старому тихо замінюється своєю старшою гілкою. Локальний запуск 2026-12-09 (через `uv`, як нижче):
 
-| | Python 3.10.19 | Python 3.13.17 |
+| | Python 3.11.17 | Python 3.13.17 |
 |---|---|---|
-| `sqlalchemy` | 2.0.57 | 2.1.8 |
-| `fastapi`, `pydantic`, `aiogram` | 0.162.5, 2.13.5, 3.31.0 | 0.162.5, 2.13.5, 3.31.0 |
-| `pytest -m unit -q` | 212 passed, 159 deselected | 212 passed, 159 deselected |
-| `pytest -q` | 363 passed, 8 deselected | 363 passed, 8 deselected |
+| `fastapi`, `pydantic`, `sqlalchemy` | 0.166.0, 2.14.4, 2.1.10 | 0.166.0, 2.14.4, 2.1.10 |
+| `uvicorn`, `aiogram` | 0.56.0, 3.34.0 | 0.56.0, 3.34.0 |
+| `pytest -m unit -q` | 212 passed, 160 deselected | 212 passed, 160 deselected |
+| `pytest -q` | 364 passed, 8 deselected | 364 passed, 8 deselected |
 
-SQLAlchemy 2.1 вимагає Python ≥ 3.11 (`Requires-Python: >=3.11`), тож на 3.10 лишається гілка 2.0. Якби код використав щось, чого немає в 2.0, — червоною стала б лише 3.10.
+Зараз версії збігаються. Раніше матриця починалася з 3.10, і там вони розходилися: SQLAlchemy 2.1 (`Requires-Python: >=3.11`) на 3.10 тихо ставала гілкою 2.0. Потім Python 3.10 перестали підтримувати FastAPI (з 0.162.6), uvicorn (з 0.55) і Pydantic-екосистема почала вимагати новіших версій. Тримати 3.10 означало б ніколи не отримати `max_body_size` (FastAPI 0.164) і виправлення безпеки SQLAlchemy 2.1.10. Тому найстаріший Python тепер 3.11, а нижні межі в `requirements.txt` підняті до цих версій.
 
 ## Мінімальні версії { #min-versions }
 
-`requirements.txt` обіцяє `fastapi>=0.121` — «працює з 0.121 і новішими». Але CI, як і ти, ставить **найновіші** версії, тож нижню межу ніхто ніколи не перевіряє. Вона правдива в день, коли її записали, а потім код починає користуватися новішим API — і межа тихо бреше.
+`requirements.txt` обіцяє `fastapi>=0.166` — «працює з 0.166 і новішими». Але CI, як і ти, ставить **найновіші** версії, тож нижню межу ніхто ніколи не перевіряє. Вона правдива в день, коли її записали, а потім код починає користуватися новішим API — і межа тихо бреше.
 
 [`uv`](https://docs.astral.sh/uv/) уміє поставити саме найменші дозволені версії:
 
 ```yaml title="news_hub.yml → job min-versions"
   min-versions:
-    name: pytest · мінімальні версії (Python 3.10)
+    name: pytest · мінімальні версії (Python 3.11)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -86,64 +86,64 @@ SQLAlchemy 2.1 вимагає Python ≥ 3.11 (`Requires-Python: >=3.11`), то�
       - uses: astral-sh/setup-uv@v6
       # lowest-direct: кожна залежність з requirements.txt — найменша дозволена версія (>=…).
       # Так перевіряється, що нижні межі в requirements.txt правдиві, а не лише «зараз працює з найновішими».
-      - run: uv venv --python 3.10 .venv
+      - run: uv venv --python 3.11 .venv
       - run: uv pip install --resolution lowest-direct -r requirements-dev.txt
       - run: .venv/bin/pytest -q
 ```
 
-`lowest-direct` — найменші версії **прямих** залежностей (тих, що в `requirements*.txt`); їхні власні залежності — найновіші сумісні. Python — теж найстаріший, 3.10.
+`lowest-direct` — найменші версії **прямих** залежностей (тих, що в `requirements*.txt`); їхні власні залежності — найновіші сумісні. Python — теж найстаріший, 3.11.
 
 ### Результат: межі правдиві { #min-versions-result }
 
 Ті самі команди локально:
 
 ```text
-$ uv venv --python 3.10 .venv
+$ uv venv --python 3.11 .venv
 $ uv pip install --resolution lowest-direct -r requirements-dev.txt
- + aiogram==3.15.0
+ + aiogram==3.32.0
  + aiohttp==3.10.10
  + alembic==1.13.0
  + anthropic==1.0.0
  + bcrypt==4.0.0
  + fakeredis==2.26.0
- + fastapi==0.121.0
+ + fastapi==0.166.0
  + google-genai==1.39.0
  + httpx==0.28.1
  + mypy==1.10.0
- + pydantic==2.9.0
+ + pydantic==2.14.0
  + pyjwt==2.4.0
  + pytest==8.2.0
  + redis==5.0.1
- + sqlalchemy==2.0.30
- + starlette==0.49.3
+ + sqlalchemy==2.1.10
+ + starlette==1.10.0
  + uvicorn==0.30.0
 $ .venv/bin/pytest -q
-363 passed, 8 deselected, 30 warnings in 17.70s
+364 passed, 8 deselected, 1 warning in 17.64s
 ```
 
-(Вибрано рядки прямих залежностей; `pytest` — 8.2.0, а не 8.0: такої вимагає `pytest-asyncio` 0.24. 30 попереджень у `tests/integration/test_admin_api.py` — ``PydanticDeprecatedSince20: The `__fields__` attribute is deprecated``: старіші бібліотеки звертаються до застарілого API Pydantic; тести це не валить.)
+(Вибрано рядки прямих залежностей; `pytest` — 8.2.0, а не 8.0: такої вимагає `pytest-asyncio` 0.24. Межа `aiogram>=3.32` — теж з такого прогону: `aiogram` до 3.31 включно вимагає `pydantic<2.14`, і з `pydantic>=2.14` `uv` однаково ставить 3.32 — межа 3.15 обіцяла б те, чого не буває. Одне попередження — ``PydanticDeprecatedSince212`` у `google/genai/types.py` версії 1.39: стара бібліотека користується API, застарілим у Pydantic 2.12; тести це не валить.)
 
 ### Результат: межа бреше { #min-versions-broken }
 
-Чи ловить job справжню проблему? Знизимо в копії кроку межу FastAPI до `fastapi>=0.115` — на вигляд безпечно, «у нас же нічого особливого»:
+Чи ловить job справжню проблему? Знизимо в копії кроку межу FastAPI до `fastapi>=0.163` — різниця «лише в останній цифрі», на вигляд безпечно:
 
 ```text
 $ uv pip install --resolution lowest-direct -r requirements-dev.txt
- + fastapi==0.115.0
- + starlette==0.38.6
+ + fastapi==0.163.0
+ + starlette==1.10.0
 $ .venv/bin/pytest -q
 tests/integration/conftest.py:33: in <module>
     from news_hub.api import app, get_llm_client, get_scrapers, get_session_factory
-news_hub/api.py:201: in <module>
-    SessionDep = Annotated[AsyncSession, Depends(get_db, scope="function")]
-E   TypeError: Depends() got an unexpected keyword argument 'scope'
+news_hub/api.py:171: in <module>
+    app = FastAPI(
+E   TypeError: FastAPI.__init__() got an unexpected keyword argument 'max_body_size'
 =========================== short test summary info ============================
-ERROR tests/integration - TypeError: Depends() got an unexpected keyword argu...
+ERROR tests/integration - TypeError: FastAPI.__init__() got an unexpected key...
 !!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
-8 deselected, 1 error in 4.50s
+8 deselected, 2 warnings, 1 error in 2.95s
 ```
 
-`Depends(..., scope="function")` з'явився у FastAPI 0.121 — про це й коментар біля межі в `requirements.txt`. Звичайні jobs із `>=0.115` лишилися б зеленими: вони ставлять найновішу FastAPI. Червоним став би лише `min-versions`. Тому в `CLAUDE.md` кроку правило: «Нижня межа в `requirements.txt` — справжня: CI ставить саме її. Підняв API залежності — підніми межу».
+`max_body_size` з'явився у FastAPI 0.164 ([крок 8](../08_security/index.md), ліміт тіла запиту) — про це й коментар біля межі в `requirements.txt`. Звичайні jobs із `>=0.163` лишилися б зеленими: вони ставлять найновішу FastAPI. Червоним став би лише `min-versions`. Тому в `CLAUDE.md` кроку правило: «Нижня межа в `requirements.txt` — справжня: CI ставить саме її. Підняв API залежності — підніми межу».
 
 ## PostgreSQL і Redis у `services` { #postgres }
 
@@ -204,7 +204,7 @@ INFO  [alembic.runtime.migration] Running upgrade 0003 -> 0004, subscriptions �
 $ alembic check
 No new upgrade operations detected.
 $ pytest -q
-363 passed, 8 deselected in 35.17s
+364 passed, 8 deselected in 31.24s
 ```
 
 А тепер «забули міграцію»: у копії кроку додаємо в `NewsRow` колонку й не пишемо міграції.
@@ -216,7 +216,7 @@ $ pytest -q
 
 ```text
 $ pytest -q                                   # SQLite у пам'яті, як за замовчуванням
-363 passed, 8 deselected in 17.83s
+364 passed, 8 deselected in 15.29s
 $ alembic upgrade head && alembic check       # чиста PostgreSQL 16
 INFO  [alembic.autogenerate.compare.tables] Detected added column 'news.author'
 ERROR [alembic.util.messaging] New upgrade operations detected: [('add_column', None, 'news', Column('author', String(length=100), table=<news>))]
@@ -225,7 +225,7 @@ $ echo $?
 255
 ```
 
-Усі 363 тести зелені: тестові бази створюються з моделей (`Base.metadata.create_all`), тож колонка в них є. У продакшні ж схему робить `migrate` (крок 11) — і першої ж вставки з `author` база не зрозуміє. Цю помилку бачить лише `alembic check`. Виправлення — `alembic revision --autogenerate -m "…"` і перечитати міграцію очима (`CLAUDE.md` кроку).
+Усі 364 тести зелені: тестові бази створюються з моделей (`Base.metadata.create_all`), тож колонка в них є. У продакшні ж схему робить `migrate` (крок 11) — і першої ж вставки з `author` база не зрозуміє. Цю помилку бачить лише `alembic check`. Виправлення — `alembic revision --autogenerate -m "…"` і перечитати міграцію очима (`CLAUDE.md` кроку).
 
 ## `mypy --strict` { #types }
 
@@ -356,35 +356,35 @@ nh-step12-smoke-postgres-1   postgres:16-alpine   "docker-entrypoint.s…"   pos
 nh-step12-smoke-redis-1      redis:7-alpine       "docker-entrypoint.s…"   redis      27 seconds ago   Up 25 seconds (healthy)     6379/tcp
 ```
 
-Жоден з 363 тестів цього не бачить: вони не читають `docker-compose.yml`. А `cleanup` при помилці спершу друкує `docker compose ps -a` і журнали — у CI це перше, що прочитаєш у червоному job.
+Жоден з 364 тестів цього не бачить: вони не читають `docker-compose.yml`. А `cleanup` при помилці спершу друкує `docker compose ps -a` і журнали — у CI це перше, що прочитаєш у червоному job.
 
 ## Залежності й секрети: job `supply-chain` { #supply-chain }
 
-**Задача.** Усі jobs вище перевіряють **наш** код. Але в образі — ще 70 чужих пакетів, і `requirements.txt` з `>=` не каже, які саме версії туди потрапили: сьогодні одні, після нового релізу на PyPI — інші, і образ, зібраний у `publish`, може відрізнятися від перевіреного в `docker`. Про вразливість у пакеті, який стоїть в образі, ми дізнаємось лише випадково. А секрет, який колись закомітили й наступним комітом «видалили», лишається в історії git — і в кожному клоні.
+**Задача.** Усі jobs вище перевіряють **наш** код. Але в образі — ще 68 чужих пакетів, і `requirements.txt` з `>=` не каже, які саме версії туди потрапили: сьогодні одні, після нового релізу на PyPI — інші, і образ, зібраний у `publish`, може відрізнятися від перевіреного в `docker`. Про вразливість у пакеті, який стоїть в образі, ми дізнаємось лише випадково. А секрет, який колись закомітили й наступним комітом «видалили», лишається в історії git — і в кожному клоні.
 
 ### Lock: точні версії й хеші { #lock }
 
 **Зміна.** Поруч з `requirements.txt` — `requirements.lock`, згенерований `uv`:
 
 ```bash
-uv pip compile requirements.txt --universal --python-version 3.10 --generate-hashes -o requirements.lock
+uv pip compile requirements.txt --universal --python-version 3.11 --generate-hashes -o requirements.lock
 ```
 
 ```text title="requirements.lock (фрагмент)"
 # This file was autogenerated by uv via the following command:
-#    uv pip compile requirements.txt --universal --python-version 3.10 --generate-hashes -o requirements.lock
+#    uv pip compile requirements.txt --universal --python-version 3.11 --generate-hashes -o requirements.lock
 aiofiles==25.1.0 \
     --hash=sha256:… \
     --hash=sha256:…
     # via aiogram
 …
-google-genai==2.33.0 ; python_full_version < '3.11' \
+soupsieve==2.10 ; python_full_version < '3.11.5' \
 …
-google-genai==3.2.0 ; python_full_version >= '3.11' \
+soupsieve==4.1.4 ; python_full_version >= '3.11.5' \
 …
 ```
 
-У ньому 80 записів для 70 пакетів: прямі залежності **і** залежності залежностей, кожна — точна версія і sha256 кожного дозволеного файлу (wheel під кожну платформу, sdist). І образ ставить уже його:
+У ньому 69 записів для 68 пакетів: прямі залежності **і** залежності залежностей, кожна — точна версія і sha256 кожного дозволеного файлу (wheel під кожну платформу, sdist). І образ ставить уже його:
 
 ```dockerfile title="Dockerfile (фрагмент)"
 #    Крок 12: не requirements.txt (діапазони «>=»: сьогодні одна версія, завтра інша), а requirements.lock —
@@ -395,7 +395,7 @@ RUN pip install --no-cache-dir --require-hashes -r requirements.lock
 ```
 
 - **`--require-hashes`** — pip ставить файл, лише якщо його sha256 є в lock. Підмінений на дзеркалі, на PyPI (перезалити ту саму версію не можна, але новий файл до неї додати — так) чи по дорозі пакет не встановиться: хеш не збіжеться.
-- **`--universal --python-version 3.10`** — lock для **всіх** платформ і версій Python, які обіцяє проєкт, починаючи з 3.10, а не лише для машини, де його згенерували. Де версії мусять різнитися, `uv` пише обидві з маркером: 10 пакетів мають два записи, як `google-genai` вище (на 3.10 найновіша сумісна — 2.33.0, на 3.11+ — 3.2.0) — та сама причина, що й SQLAlchemy 2.0 / 2.1 у [matrix](#matrix). Образ на `python:3.12-slim` бере рядки з `>= '3.11'`. Lock, згенерований на Python 3.13 без `--universal`, на 3.10 просто не встановився б.
+- **`--universal --python-version 3.11`** — lock для **всіх** платформ і версій Python, які обіцяє проєкт, починаючи з 3.11, а не лише для машини, де його згенерували. Де версії мусять різнитися, `uv` пише обидві з маркером: `soupsieve` вище має два записи (4.x вимагає Python ≥ 3.11.5, для ранніх 3.11 лишається 2.10) — та сама причина, з якої колись розходилися SQLAlchemy 2.0 / 2.1 у [matrix](#matrix). Образ на `python:3.12-slim` бере рядок з `>= '3.11.5'`. Lock, згенерований на Python 3.13 без `--universal`, на Python 3.11.0–3.11.4 просто не встановився б.
 - **`requirements.txt` лишається з `>=`.** Це різні обіцянки: `requirements.txt` — «з якими версіями `news_hub` працює» (діапазон; нижні межі перевіряє `min-versions`, верхні — `tests` з найновішими), `requirements.lock` — «що саме стоїть в образі» (одна точка в цьому діапазоні). Якби `requirements.txt` закріпив точні версії, `min-versions` і `tests` перевіряли б одне й те саме, а про несумісність з новим релізом залежності ми дізнались би лише тоді, коли оновили б lock.
 - **Lock оновлюють свідомо.** `uv pip compile` бере версії з наявного lock і змінює його, лише коли цього вимагає `requirements.txt`. Оновити все до найновішого — `--upgrade`; один пакет — `--upgrade-package <назва>`. Тести в CI ставлять `requirements-dev.txt` (діапазони) — тобто перевіряють і найновіші версії, і найменші; lock — те, що з цього діапазону їде в образ.
 
@@ -416,7 +416,7 @@ Job складається з трьох перевірок:
       - name: requirements.lock відповідає requirements.txt
         # uv бере версії з наявного lock: файл змінюється, лише коли змінився requirements.txt
         run: |
-          uv pip compile requirements.txt --universal --python-version 3.10 --generate-hashes -o requirements.lock
+          uv pip compile requirements.txt --universal --python-version 3.11 --generate-hashes -o requirements.lock
           git diff --exit-code -- requirements.lock
       - name: відомі вразливості в залежностях образу (pip-audit, база PyPA)
         run: uvx pip-audit==2.10.1 -r requirements.lock --require-hashes --disable-pip --progress-spinner off
@@ -430,7 +430,7 @@ Job складається з трьох перевірок:
 **1. Lock відповідає `requirements.txt`.** Хтось додав залежність у `requirements.txt`, а lock не перегенерував — образ зібрався б без неї. CI генерує lock заново і порівнює з закоміченим. У копії кроку, в чистому git: без змін — `git diff --exit-code` мовчить і повертає 0; додамо `orjson>=3.10` у `requirements.txt` і згенеруємо:
 
 ```text
-$ uv pip compile requirements.txt --universal --python-version 3.10 --generate-hashes -o requirements.lock -q
+$ uv pip compile requirements.txt --universal --python-version 3.11 --generate-hashes -o requirements.lock -q
 $ git diff --exit-code --stat -- requirements.lock
  requirements.lock | 61 +++++++++++++++++++++++++++++++++++++++++++++++++++++++
  1 file changed, 61 insertions(+)

@@ -8,12 +8,12 @@
 $ pytest -q -p no:cacheprovider
 ........................................................................ [ 20%]
 ...
-355 passed, 2 deselected in 18.00s
+356 passed, 2 deselected in 14.21s
 $ mypy --strict news_hub
 Success: no issues found in 26 source files
 ```
 
-`2 deselected` — живі тести LLM (`tests/live/`, лише `pytest -m llm`). Порівняно з кроком 8 (294 тести) додалось 61:
+`2 deselected` — живі тести LLM (`tests/live/`, лише `pytest -m llm`). Порівняно з кроком 8 (295 тестів) додалось 61:
 
 | Файл | Що перевіряє | Тестів |
 |---|---|---|

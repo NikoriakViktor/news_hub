@@ -189,13 +189,13 @@ $ docker run --rm news_hub:wrong-ignore find /app -name '*.pyc'
 Правило: **в образ — лише те, що потрібно застосунку для роботи.** Тому `requirements.txt` кроку 9 розділено на два:
 
 ```text title="requirements.txt — лише залежності роботи; вони й ідуть в образ"
-pydantic>=2.9
+pydantic>=2.14
 beautifulsoup4>=4.12
 …
-fastapi>=0.121
+fastapi>=0.166          # max_body_size (0.164), Depends(scope="lifespan") (0.166); Python 3.11+
 uvicorn[standard]>=0.30
 …
-aiogram>=3.15
+aiogram>=3.32
 bcrypt>=4.0
 httpx>=0.28.1
 ```

@@ -198,7 +198,7 @@ $ alembic upgrade head
 INFO  [alembic.runtime.migration] Running upgrade 0004 -> 0005, news image_url
 ```
 
-**6. Тести** — і тут пастка. Після зміни моделі й міграції `pytest` дав `363 passed, 8 deselected`: тестова база
+**6. Тести** — і тут пастка. Після зміни моделі й міграції `pytest` дав `364 passed, 8 deselected`: тестова база
 створюється з `Base.metadata.create_all`, тож тести бачать **модель**, а не міграцію. Зелений `pytest` не
 доводить, що міграція правильна. Доводять:
 
@@ -299,7 +299,7 @@ FAILED tests/unit/test_architecture.py::test_layer_does_not_import[repository.py
 |---|---|
 | будь-що в `news_hub/` | `pytest -m unit` (секунди), `pytest`, `mypy --strict news_hub` |
 | `tables.py`, міграції | `alembic upgrade head`, `alembic check`; бажано — на PostgreSQL з `TEST_DATABASE_URL` |
-| `requirements.txt` | перегенерувати lock: `uv pip compile requirements.txt --universal --python-version 3.10 --generate-hashes -o requirements.lock` (інакше job `supply-chain` впаде на `git diff --exit-code`); `uvx pip-audit==2.10.1 -r requirements.lock --require-hashes --disable-pip`; `pytest -m docker` |
+| `requirements.txt` | перегенерувати lock: `uv pip compile requirements.txt --universal --python-version 3.11 --generate-hashes -o requirements.lock` (інакше job `supply-chain` впаде на `git diff --exit-code`); `uvx pip-audit==2.10.1 -r requirements.lock --require-hashes --disable-pip`; `pytest -m docker` |
 | `Dockerfile`, `.dockerignore`, `requirements.lock` | `pytest -m docker` — образ ставить залежності з `--require-hashes` |
 | навчальне значення, схоже на секрет (токен у тесті, приклад `.env`) | gitleaks локально тією самою командою, що в CI; справді навчальне — точним рядком у `.gitleaks.toml`, а не папкою |
 | `docker-compose.yml`, `nginx/`, `.env.example` | `docker compose config`, `ADMIN_PASSWORD=… ./scripts/smoke.sh` |

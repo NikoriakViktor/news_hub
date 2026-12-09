@@ -330,7 +330,7 @@ flowchart TD
 |---|---|---|
 | `migrations/env.py`, `migrations/versions/0001…0004` | 3, 7, 8, 9 | Alembic; адреса бази — з `news_hub.db.DATABASE_URL` ([Модель даних](data_model.md#migrations)) |
 | `Dockerfile`, `.dockerignore` | 10 (12) | образ: залежності окремим шаром — з `requirements.lock` з `--require-hashes`, користувач `app`, `HEALTHCHECK`, CMD в exec-формі |
-| `requirements.txt`, `requirements.lock`, `requirements-dev.txt` | 1 → 12 | діапазони `>=`, які проєкт підтримує; точні версії всіх 70 пакетів з sha256 для образу (крок 12, `uv pip compile … --generate-hashes`); інструменти тестів |
+| `requirements.txt`, `requirements.lock`, `requirements-dev.txt` | 1 → 12 | діапазони `>=`, які проєкт підтримує; точні версії всіх 68 пакетів з sha256 для образу (крок 12, `uv pip compile … --generate-hashes`); інструменти тестів |
 | `docker-compose.yml`, `docker-compose.dev.yml`, `nginx/nginx.conf` | 3 → 11 | файл Compose з'явився в кроці 3 (лише база); уся система — з кроку 11 |
 | `scripts/backup.sh`, `scripts/restore.sh` | 11 | `pg_dump` з контейнера і відновлення |
 | `scripts/make_env.py`, `scripts/smoke.sh` | 12 | `.env` з випадковими секретами; smoke-тест стеку через nginx (зокрема `/docs` → 404, `nosniff`, `Server: nginx` без версії) |

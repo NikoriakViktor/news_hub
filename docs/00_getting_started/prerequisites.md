@@ -23,6 +23,6 @@
 
 | Що | Версія |
 |---|---|
-| Python | 3.10+ (CI фінального кроку — 3.10 і 3.13) |
+| Python | 3.11+ (CI фінального кроку — 3.11 і 3.13) |
 | FastAPI, Pydantic, SQLAlchemy… | нижні межі — у `requirements.txt` кроку; CI фінального кроку перевіряє саме їх |
 | Docker | Docker Desktop або Docker Engine з плагіном Compose v2 (`docker compose`) |

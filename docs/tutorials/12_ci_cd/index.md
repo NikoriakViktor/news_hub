@@ -6,7 +6,7 @@
 
 ## Де ми зараз { #where }
 
-За одинадцять кроків у `news_hub` з'явилось 363 тести (SQLite у пам'яті, fakeredis, локальні aiohttp-сервери, двійник Telegram, FakeLLM), `mypy --strict`, тести образу `pytest -m docker` (крок 10) і стек у Compose (крок 11). Кожна з цих перевірок ловить свій клас помилок.
+За одинадцять кроків у `news_hub` з'явилось 364 тести (SQLite у пам'яті, fakeredis, локальні aiohttp-сервери, двійник Telegram, FakeLLM), `mypy --strict`, тести образу `pytest -m docker` (крок 10) і стек у Compose (крок 11). Кожна з цих перевірок ловить свій клас помилок.
 
 Але всі вони працюють, лише коли хтось **не забуває** їх запустити. Забути легко: змінив одну функцію, «це ж дрібниця», push — і зламав те, що ламатися не мало. А деякі перевірки локально майже ніхто не запускає: тести на справжній PostgreSQL, на Python 3.10, з найменшими дозволеними версіями залежностей.
 
@@ -28,7 +28,7 @@
 | Що | Де | Розділ |
 |---|---|---|
 | тригери: PR у будь-яку гілку, push лише в `main`, `paths`, `workflow_dispatch`, `concurrency` | `.github/workflows/news_hub.yml` | [Коли CI запускається](triggers.md) |
-| сім jobs: matrix Python 3.10 / 3.13, мінімальні версії через `uv`, PostgreSQL + Redis і `alembic check`, `mypy --strict`, залежності й секрети (lock, `pip-audit`, gitleaks), образ + smoke | `news_hub.yml`, `requirements.lock`, `.gitleaks.toml`, `Dockerfile`, `scripts/smoke.sh`, `scripts/make_env.py` | [Що саме перевіряти](what_to_check.md) |
+| сім jobs: matrix Python 3.11 / 3.13, мінімальні версії через `uv`, PostgreSQL + Redis і `alembic check`, `mypy --strict`, залежності й секрети (lock, `pip-audit`, gitleaks), образ + smoke | `news_hub.yml`, `requirements.lock`, `.gitleaks.toml`, `Dockerfile`, `scripts/smoke.sh`, `scripts/make_env.py` | [Що саме перевіряти](what_to_check.md) |
 | граф `needs`: що йде паралельно, що чекає; `fail-fast`, `timeout-minutes` | `news_hub.yml` | [Порядок і паралельність](order_and_parallel.md) |
 | `permissions`, згенеровані секрети з `::add-mask::`, публікація образу в `ghcr.io` | `news_hub.yml` (`docker`, `publish`) | [Права, секрети, публікація](permissions_and_publish.md) |
 
@@ -77,7 +77,7 @@ flowchart TD
 | Файл | Що в ньому | Новий? |
 |---|---|---|
 | [`.github/workflows/news_hub.yml`](https://github.com/NikoriakViktor/news_hub/blob/main/.github/workflows/news_hub.yml) | 7 jobs: `tests` (matrix), `min-versions`, `postgres`, `types`, `supply-chain`, `docker`, `publish` | новий (у корені репозиторію) |
-| [`requirements.lock`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/requirements.lock) | точні версії з sha256: 80 записів, 70 пакетів; `uv pip compile --universal --python-version 3.10 --generate-hashes` | новий |
+| [`requirements.lock`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/requirements.lock) | точні версії з sha256: 69 записів, 68 пакетів; `uv pip compile --universal --python-version 3.11 --generate-hashes` | новий |
 | [`.gitleaks.toml`](https://github.com/NikoriakViktor/news_hub/blob/main/.gitleaks.toml) | стандартні правила gitleaks + allowlist чотирьох навчальних значень, кожне точним рядком | новий (у корені репозиторію) |
 | [`scripts/smoke.sh`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/scripts/smoke.sh) | весь стек через nginx: готовність, вхід, `401` без токена, збір, `/docs` → 404, заголовки безпеки, nginx без версії, база без портів; завжди `down -v` | новий |
 | [`scripts/make_env.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/scripts/make_env.py) | `.env` з `.env.example` і випадковими секретами; хеш пароля адміна; існуючий `.env` не чіпає | новий |
@@ -106,8 +106,8 @@ flowchart TD
 
 ```bash
 pip install -r requirements-dev.txt
-pytest -m unit -q                 # 212 passed, 159 deselected — так починає job tests
-pytest -q                         # 363 passed, 8 deselected
+pytest -m unit -q                 # 212 passed, 160 deselected — так починає job tests
+pytest -q                         # 364 passed, 8 deselected
 mypy --strict news_hub            # Success: no issues found in 26 source files
 pytest -m docker -q               # 6 passed (потрібен Docker)
 
@@ -118,7 +118,7 @@ ADMIN_PASSWORD=… ./scripts/smoke.sh            # стек через nginx; н
 Job `supply-chain` локально (`uv`; gitleaks — з кореня репозиторію, через Docker):
 
 ```bash
-uv pip compile requirements.txt --universal --python-version 3.10 --generate-hashes -o requirements.lock
+uv pip compile requirements.txt --universal --python-version 3.11 --generate-hashes -o requirements.lock
 git diff --exit-code -- requirements.lock     # нічого — lock відповідає requirements.txt
 uvx pip-audit==2.10.1 -r requirements.lock --require-hashes --disable-pip --progress-spinner off   # No known vulnerabilities found
 cd ../.. && docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --config /repo/.gitleaks.toml --redact --no-banner   # no leaks found
@@ -131,15 +131,15 @@ export TEST_DATABASE_URL=postgresql+asyncpg://news:news@localhost:5432/news_hub_
 export TEST_REDIS_URL=redis://localhost:6379/15
 export DATABASE_URL=$TEST_DATABASE_URL
 alembic upgrade head && alembic check     # No new upgrade operations detected.
-pytest -q                                 # 363 passed
+pytest -q                                 # 364 passed
 ```
 
 Job `min-versions` — через [`uv`](https://docs.astral.sh/uv/):
 
 ```bash
-uv venv --python 3.10 .venv
+uv venv --python 3.11 .venv
 uv pip install --resolution lowest-direct -r requirements-dev.txt
-.venv/bin/pytest -q                       # 363 passed
+.venv/bin/pytest -q                       # 364 passed
 ```
 
 Усі ці числа — з локального запуску 2026-11-12 (виводи й нюанси — у [контрольній точці](checkpoint.md#check)). Завершених прогонів GitHub Actions для цього workflow на момент написання ще не було: перший прогін стояв у черзі.

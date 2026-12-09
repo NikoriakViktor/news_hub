@@ -35,7 +35,7 @@ flowchart LR
 | [FastAPI, Flask і Django](fastapi_flask_django.md) | той самий API на трьох фреймворках; ASGI і WSGI; як обрати | `examples/frameworks_compared` |
 | [FastAPI і Django REST Framework](fastapi_vs_drf.md) | той самий API нотаток на обох; що чому відповідає; як обрати | `examples/fastapi_vs_drf` |
 
-Версії, на яких перевірено приклади: FastAPI 0.162, Starlette 1.10, Pydantic 2.13, uvicorn 0.54. Нижня межа в `requirements.txt` кроку 2 — `fastapi>=0.115`.
+Версії, на яких перевірено приклади (2026-12-09): FastAPI 0.166, Starlette 1.10, Pydantic 2.14, uvicorn 0.56. Нижня межа в `requirements.txt` кроку 2 — `fastapi>=0.166` (Python 3.11+); що нового у FastAPI 0.163–0.166 — [довідник](../reference/whats_new.md).
 
 ## На практиці — Zero to Hero { #practice }
 

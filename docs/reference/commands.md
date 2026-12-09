@@ -11,7 +11,7 @@
 | `python -m venv .venv && source .venv/bin/activate` | віртуальне оточення (Windows: `.venv\Scripts\activate`) | 1 |
 | `pip install -r requirements.txt` | залежності кроку | 1–9 |
 | `pip install -r requirements-dev.txt` | застосунок + pytest, mypy, fakeredis (`requirements.txt` — лише те, що йде в образ) | 10–12 |
-| `uv pip compile requirements.txt --universal --python-version 3.10 --generate-hashes -o requirements.lock` | точні версії всіх 70 пакетів образу з sha256; запускати після кожної зміни `requirements.txt` | 12 |
+| `uv pip compile requirements.txt --universal --python-version 3.11 --generate-hashes -o requirements.lock` | точні версії всіх 68 пакетів образу з sha256; запускати після кожної зміни `requirements.txt` | 12 |
 | `pip install --require-hashes -r requirements.lock` | те, що робить Dockerfile кроку 12: пакет без хешу чи з іншим хешем — помилка | 12 |
 | `pip install -r requirements-docs.txt` | MkDocs для книги (корінь репозиторію) | — |
 
@@ -144,20 +144,20 @@ curl -X POST localhost:8000/api/scrape -H "Authorization: Bearer $TOKEN" -H 'Con
 
 ```bash
 pip install -r requirements-dev.txt
-pytest -m unit -q && pytest -q                      # job tests (Python 3.10 і 3.13)
+pytest -m unit -q && pytest -q                      # job tests (Python 3.11 і 3.13)
 mypy --strict news_hub                               # job mypy
 alembic upgrade head && alembic check               # job postgres (з DATABASE_URL на PostgreSQL)
 pytest -m docker -q                                  # job image
 ADMIN_PASSWORD=… python scripts/make_env.py && ADMIN_PASSWORD=… ./scripts/smoke.sh
 # job supply-chain («залежності й секрети»):
-uv pip compile requirements.txt --universal --python-version 3.10 --generate-hashes -o requirements.lock
+uv pip compile requirements.txt --universal --python-version 3.11 --generate-hashes -o requirements.lock
 git diff --exit-code -- requirements.lock          # lock відповідає requirements.txt
 uvx pip-audit==2.10.1 -r requirements.lock --require-hashes --disable-pip
 docker run --rm -v "$(git rev-parse --show-toplevel):/repo:ro" ghcr.io/gitleaks/gitleaks:v8.30.1 \
   git /repo --config /repo/.gitleaks.toml --redact --no-banner
 ```
 
-Мінімальні версії: `uv venv --python 3.10 .venv && uv pip install --resolution lowest-direct -r requirements-dev.txt
+Мінімальні версії: `uv venv --python 3.11 .venv && uv pip install --resolution lowest-direct -r requirements-dev.txt
 && .venv/bin/pytest -q`. Докладно — [крок 12](../tutorials/12_ci_cd/what_to_check.md).
 
 ## Книга { #docs }

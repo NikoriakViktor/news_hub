@@ -50,7 +50,7 @@ flowchart TD
 | **job** | набір кроків на окремій чистій віртуальній машині (runner); jobs ідуть паралельно, якщо немає `needs` | `tests`, `min-versions`, `postgres`, `types`, `docker`, `publish` |
 | **step** | `uses: дія@версія` (готова дія з Marketplace) або `run: команда` | `actions/checkout@v5`, `run: pytest -q` |
 | **services** | контейнери поруч з job, доступні на `localhost:порт` | PostgreSQL 16 і Redis 7 у job `postgres` |
-| **matrix** | один job у кількох варіантах | `python: ["3.10", "3.13"]` |
+| **matrix** | один job у кількох варіантах | `python: ["3.11", "3.13"]` |
 | **secrets / `GITHUB_TOKEN`** | секрети репозиторію й тимчасовий токен прогону | `secrets.GITHUB_TOKEN` у `publish` |
 
 Крок зелений, коли команда завершилась з кодом виходу `0`. Це той самий контракт, що в `set -e` у `scripts/smoke.sh` і `backup.sh` (крок 11):

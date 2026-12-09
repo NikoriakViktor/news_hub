@@ -7,7 +7,7 @@
 
 ## Задача { #task }
 
-371 тест у 28 файлах — забагато, щоб тримати в голові. Ця сторінка відповідає на три питання:
+372 тести у 28 файлах — забагато, щоб тримати в голові. Ця сторінка відповідає на три питання:
 
 1. **Що в тестах справжнє, а що підмінене** — і чого тому тести не бачать.
 2. **Що ловить кожен файл** і які модулі він покриває.
@@ -19,12 +19,12 @@
 
 | Команда | Результат |
 |---|---|
-| `pytest --collect-only -m ""` | 371 тест: unit 212, integration 151, docker 6, live 2 |
-| `pytest -q` | `363 passed, 8 deselected in 19.33s` |
-| `pytest -m unit -q` | `212 passed, 159 deselected in 6.57s` |
-| `pytest -m integration -q` | `151 passed, 220 deselected in 18.44s` |
-| `TEST_DATABASE_URL=postgresql+asyncpg://… TEST_REDIS_URL=redis://…/15 pytest -q` | `363 passed, 8 deselected` за 34–36 с (PostgreSQL 16, Redis 7) |
-| `pytest -m docker -q` | `6 passed, 365 deselected in 26.27s` |
+| `pytest --collect-only -m ""` | 372 тести: unit 212, integration 152, docker 6, live 2 |
+| `pytest -q` | `364 passed, 8 deselected in 15.28s` |
+| `pytest -m unit -q` | `212 passed, 160 deselected in 3.01s` |
+| `pytest -m integration -q` | `152 passed, 220 deselected in 13.79s` |
+| `TEST_DATABASE_URL=postgresql+asyncpg://… TEST_REDIS_URL=redis://…/15 pytest -q` | `364 passed, 8 deselected` за 31 с (PostgreSQL 16, Redis 7) |
+| `pytest -m docker -q` | `6 passed, 366 deselected in 50.30s` |
 | `mypy --strict news_hub` | `Success: no issues found in 26 source files` |
 | `pytest -m llm` | не запускалось: потрібен ключ і мережа, витрачає квоту |
 
@@ -54,7 +54,7 @@ flowchart TD
     classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
     classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
 
-    U["unit · 212<br>функція чи клас"] --> I["integration · 151<br>API + база + Redis"]
+    U["unit · 212<br>функція чи клас"] --> I["integration · 152<br>API + база + Redis"]
     I --> D["docker · 6<br>образ і контейнер"]
     I --> L["live · 2<br>справжня модель"]
     CI["CI: smoke.sh<br>увесь стек через nginx"] -.-> D
@@ -131,11 +131,11 @@ fakeredis теж пройде — ловить його лише справжн�
 | `test_webhooks.py` | 15 | 8 | підпис HMAC повертає id доставки, відхилені (× 11: змінене тіло, старий, змінений id доставки, немає id, `../../etc/passwd` як id…), `claim_delivery` — та сама доставка приймається один раз, переслана з новим часом зберігає id, секрет Telegram |
 | `test_bot_formatting.py` | 33 | 9 | `esc`, `link`, `split_message`, `normalize_keyword` (× 9), `matches` (× 6), правила HTML двійника (× 8), `BotSettings` (без адмінів — вони в `AdminSettings`) |
 
-### `tests/integration/` — 151 { #integration }
+### `tests/integration/` — 152 { #integration }
 
 | Файл | Тестів | Крок | Що ловить |
 |---|---|---|---|
-| `test_api.py` | 17 | 5 | список і фільтри (× 4), `422` (× 5), збір знімка, повторний збір нічого не додає, OpenAPI |
+| `test_api.py` | 18 | 5, 8 | список і фільтри (× 4), `422` (× 5), збір знімка, повторний збір нічого не додає, OpenAPI; завелике тіло → `413` (крок 8) |
 | `test_crud.py` | 9 | 5 | `201` з полями з URL, `409` на той самий url, `PATCH` лише переданих полів, пошук без регістру й буквальний, `GROUP BY`, **невдалий COMMIT — `500`, а не `200`** |
 | `test_db.py` | 4 | 5 | **справжній** `get_db` (не копія з conftest): COMMIT, ROLLBACK; гілка PostgreSQL у `make_engine` |
 | `test_redis.py` | 9 | 5 | `X-Request-ID`, MISS → HIT, запис скидає кеш, `409` не скидає, `429` з `Retry-After`, ключ ліміту без TTL «лікується», фонова задача done / failed |
@@ -220,7 +220,7 @@ pytest -q
 ```
 
 Так і працює job `postgres` у CI. Локально (на інших портах) це дало `No new upgrade operations detected.` і
-`363 passed, 8 deselected` — у трьох прогонах поспіль.
+`364 passed, 8 deselected`.
 
 !!! warning "Якщо тест з токеном адміна зрідка падає з `401 недійсний токен`"
     Під час першої перевірки цієї сторінки три з чотирнадцяти прогонів на PostgreSQL упали — щоразу один тест і щоразу
@@ -245,7 +245,7 @@ flowchart LR
     classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
     classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
 
-    T["tests<br>Python 3.10 · 3.13"] --> D["docker<br>образ + smoke"]
+    T["tests<br>Python 3.11 · 3.13"] --> D["docker<br>образ + smoke"]
     T --> P["publish<br>ghcr.io"]
     M["min-versions<br>uv lowest-direct"] --> P
     PG["postgres<br>Alembic + PostgreSQL"] --> P
@@ -266,9 +266,9 @@ flowchart LR
 
 | Job | Що запускає | Які тести | Що ловить, чого не ловлять інші |
 |---|---|---|---|
-| `tests` (матриця 3.10, 3.13) | `pytest -m unit -q`, потім `pytest -q` | 212, потім 363 | синтаксис і поведінка на найстарішому й найновішому Python |
-| `min-versions` | `uv pip install --resolution lowest-direct -r requirements-dev.txt`, `pytest -q` | 363 | нижні межі в `requirements.txt` неправдиві (так у кроці 5 знайшлась вада `parser.py` з `beautifulsoup4 4.12`) |
-| `postgres` | `alembic upgrade head`, `alembic check`, `pytest -q` з `TEST_DATABASE_URL` / `TEST_REDIS_URL` | 363 | міграції, SQL PostgreSQL, гонки на справжньому Redis |
+| `tests` (матриця 3.11, 3.13) | `pytest -m unit -q`, потім `pytest -q` | 212, потім 364 | синтаксис і поведінка на найстарішому й найновішому Python |
+| `min-versions` | `uv pip install --resolution lowest-direct -r requirements-dev.txt`, `pytest -q` | 364 | нижні межі в `requirements.txt` неправдиві (так у кроці 5 знайшлась вада `parser.py` з `beautifulsoup4 4.12`) |
+| `postgres` | `alembic upgrade head`, `alembic check`, `pytest -q` з `TEST_DATABASE_URL` / `TEST_REDIS_URL` | 364 | міграції, SQL PostgreSQL, гонки на справжньому Redis |
 | `types` | `mypy --strict news_hub` | — | типи |
 | `supply-chain` («залежності й секрети») | `uv pip compile … --generate-hashes` + `git diff --exit-code -- requirements.lock`; `uvx pip-audit==2.10.1 -r requirements.lock --require-hashes`; gitleaks v8.30.1 (у Docker) по **всій** історії git (`fetch-depth: 0`) з `.gitleaks.toml` | — | `requirements.lock` розійшовся з `requirements.txt`; відома вразливість у будь-якому з 70 пакетів образу; секрет у будь-якому коміті — навіть видалений наступним |
 | `docker` (`needs: tests`) | `pytest -m docker -q`, `scripts/make_env.py`, `scripts/smoke.sh` | 6 + smoke | образ, Compose, nginx, `migrate`, порти назовні |
@@ -281,7 +281,7 @@ flowchart LR
 Що job `supply-chain` показав на фінальному коді (локально, тими самими командами):
 
 ```text
-$ uv pip compile requirements.txt --universal --python-version 3.10 --generate-hashes -o requirements.lock
+$ uv pip compile requirements.txt --universal --python-version 3.11 --generate-hashes -o requirements.lock
 $ cmp requirements.lock <копія до перегенерації>      # без виводу: lock не змінився
 $ uvx pip-audit==2.10.1 -r requirements.lock --require-hashes --disable-pip --progress-spinner off
 No known vulnerabilities found

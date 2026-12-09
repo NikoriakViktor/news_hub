@@ -126,7 +126,7 @@ class Booking(BaseModel):
 3. **`assert` працює, але `python -O` прибирає всі `assert`**, і правило зникне в продакшні. Для правил — `raise ValueError`.
 4. **`info.data` в `field_validator`** містить лише поля, оголошені **вище** й уже перевірені. `end` оголошено нижче за `start` — `KeyError`, тобто знову `500`. Правила між полями — у `model_validator(mode="after")`, де є всі поля.
 
-Ще дві речі, які RAG-відповіді часто подають як помилки, а Pydantic 2.13 їх прощає:
+Ще дві речі, які RAG-відповіді часто подають як помилки, а Pydantic 2.14 їх прощає:
 
 - **`@field_validator` без `@classmethod`** працює: Pydantic сам робить метод класовим. `@classmethod` пишуть заради mypy й читача.
 - **`@computed_field` без `@property`** теж працює в рантаймі. Але mypy бачить метод: `n: int = a.size` → «expression has type "Callable[[], int]"». Тому `@computed_field` + `@property` завжди разом.
@@ -161,7 +161,7 @@ class Point(BaseModel):
    {'promo_code': 'SALE2026', 'base_price': '100', 'discount': '15', 'start': '2026-12-01', 'end': '2026-12-10', 'final_price': '85'}
    422 {'type': 'value_error', 'loc': ['body'], 'msg': 'Value error, паролі не збігаються', 'input': {'email': 'a@b.c', 'password': 'hunter2-secret', 'password_repeat': 'hunter3'}, 'ctx': {'error': {}}}
    OpenAPI: ['Booking-Input', 'Booking-Output']
-   Booking-Output.final_price: {'type': 'string', 'pattern': '^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$', 'title': 'Final Price', 'readOnly': True} | required: True
+   Booking-Output.final_price: {'type': 'string', 'title': 'Final Price', 'readOnly': True} | required: True
    Booking-Input має final_price: False
 ```
 

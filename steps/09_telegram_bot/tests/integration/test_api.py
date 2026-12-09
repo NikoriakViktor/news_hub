@@ -2,10 +2,12 @@
 
 Фікстура `client` (conftest.py) дає порожню тестову базу і скрапер-заглушку.
 """
+from collections.abc import Iterator
+
 import pytest
 from fastapi.testclient import TestClient
 
-from news_hub.api import app, get_scrapers
+from news_hub.api import MAX_BODY_SIZE, app, get_scrapers
 from news_hub.scraper import ScrapeOutcome
 
 
@@ -94,3 +96,19 @@ def test_custom_pages_reach_scraper_as_strings(client: TestClient) -> None:
     pages = ["https://www.rbc.ua/ukr/news/", "https://auto.rbc.ua/"]
     assert client.post("/api/scrape", json={"pages": pages}).status_code == 200
     assert received == [pages]
+
+
+def test_body_over_limit_is_413(client: TestClient, anon: TestClient) -> None:
+    """Крок 8: max_body_size — завелике тіло відхиляється до JSON, Pydantic і перевірки JWT."""
+    big = {"title": "Гривня " + "x" * MAX_BODY_SIZE, "url": "https://www.rbc.ua/ukr/news/hryvnia-1.html"}
+    for c in (client, anon):                      # і адмін, і анонім: тіло читається раніше, ніж перевіряють вхід
+        response = c.post("/api/news", json=big)
+        assert (response.status_code, response.text) == (413, "Content Too Large")
+
+    def chunks() -> Iterator[bytes]:              # без Content-Length: ліміт рахує прочитані байти
+        yield b'{"title": "'
+        yield b"y" * (MAX_BODY_SIZE + 1)
+        yield b'", "url": "https://www.rbc.ua/ukr/news/hryvnia-2.html"}'
+
+    assert client.post("/api/news", content=chunks(), headers={"Content-Type": "application/json"}).status_code == 413
+    assert client.get("/api/news/count").json() == {"count": 0}

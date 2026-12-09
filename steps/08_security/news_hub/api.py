@@ -95,6 +95,11 @@ def docs_enabled(value: str | None = None) -> bool:
 
 DOCS = docs_enabled()
 
+# Тіло запиту — не більше 1 МіБ: API приймає JSON, а не файли. FastAPI (з 0.164) рахує прочитані байти,
+# навіть без Content-Length, і відповідає 413 ще до розбору JSON і до перевірки входу адміна.
+# nginx (крок 11) має такий самий ліміт; цей працює й без проксі — у тестах і при запуску uvicorn напряму.
+MAX_BODY_SIZE = 1024 * 1024
+
 app = FastAPI(
     title="news_hub API",
     docs_url="/docs" if DOCS else None,
@@ -104,6 +109,7 @@ app = FastAPI(
                 "аналіз LLM; запис — лише адміну з JWT. Крок 8.",
     version="0.8.0",
     lifespan=lifespan,
+    max_body_size=MAX_BODY_SIZE,
     openapi_tags=[
         {"name": "news", "description": "Новини в базі"},
         {"name": "scrape", "description": "Зібрати новини з сайту або знімка"},

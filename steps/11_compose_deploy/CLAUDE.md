@@ -2,7 +2,7 @@
 
 Сторінки rbc.ua → `parse_rbc_news` → `RawNews` → перевірка `NewsItem` (Pydantic) → PostgreSQL / SQLite
 (SQLAlchemy 2 async) → кеш Redis → FastAPI → аналіз LLM (Gemini / Anthropic) → Telegram-бот (aiogram) → образ Docker → Compose (nginx, міграції, бекап).
-Запис — лише адміну з JWT. Python 3.10+.
+Запис — лише адміну з JWT. Python 3.11+.
 
 ## Команди
 - `pytest -m unit` — швидкі тести без бази, Redis і мережі; запускати після кожної зміни

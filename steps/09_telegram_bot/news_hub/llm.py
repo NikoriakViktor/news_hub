@@ -46,9 +46,16 @@ LLM_MAX_TOKENS = int(os.getenv("LLM_MAX_TOKENS", "2048"))      # стеля ві
 
 # Коди, після яких варто спробувати іншу модель: 404 — модель прибрали, 429 — квота, 5xx — перевантаження
 RETRY_NEXT_MODEL = {404, 408, 429, 500, 502, 503, 504}
-# Мережеві збої: SDK ходить через aiohttp, якщо він встановлений (у нас — так), інакше через httpx.
+# Мережеві збої: SDK ходить через aiohttp, якщо він встановлений (у нас — так), інакше через httpx
+# (google-genai < 3) або httpx2 (google-genai 3.x: форк httpx з тими самими класами винятків).
 # Тайм-аут aiohttp — TimeoutError (у 3.10 — asyncio.TimeoutError, окремий клас).
-NETWORK_ERRORS = (TimeoutError, asyncio.TimeoutError, aiohttp.ClientError, httpx.TransportError)
+try:
+    import httpx2
+    _HTTPX2_ERRORS: tuple[type[BaseException], ...] = (httpx2.TransportError,)
+except ImportError:                                  # google-genai < 3 і без httpx2
+    _HTTPX2_ERRORS = ()
+NETWORK_ERRORS: tuple[type[BaseException], ...] = (TimeoutError, asyncio.TimeoutError, aiohttp.ClientError,
+                                                    httpx.TransportError, *_HTTPX2_ERRORS)
 
 
 class LLMError(Exception):
@@ -99,8 +106,11 @@ class GeminiClient:
         self.models = list(models)
         self.max_tokens = max_tokens
         # Один клієнт на весь застосунок: він тримає пул HTTP-з'єднань
+        # api_version явно: google-genai 3.0 змінив типову версію з v1beta на v1, а книгу (structured
+        # output з response_json_schema, пул моделей) перевірено на v1beta
         self._client = genai.Client(api_key=api_key,
-                                    http_options=genai_types.HttpOptions(timeout=int(timeout * 1000)))
+                                    http_options=genai_types.HttpOptions(api_version="v1beta",
+                                                                         timeout=int(timeout * 1000)))
 
     async def generate(self, prompt: str, *, system: str, schema: type[BaseModel]) -> LLMReply:
         config = genai_types.GenerateContentConfig(

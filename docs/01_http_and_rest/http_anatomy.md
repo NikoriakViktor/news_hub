@@ -1,12 +1,124 @@
 # HTTP-запит і відповідь зсередини
 
-## Проблема { #problem }
+> **Що ти винесеш з цього розділу.** Ти побачиш, з чого складається HTTP-повідомлення, байт за байтом. Ти знатимеш, звідки FastAPI бере кожен параметр твоєї функції. А коли щось «не доходить», ти зможеш сам знайти причину.
+>
+> **Як читати.** У розділі є питання «Подумай». Спершу дай відповідь сам, хоч навмання, і лише потім розгорни підказку. Правильна відповідь тут менш важлива: важливо помітити, де твоє уявлення розійшлося з тим, що показав справжній запуск.
 
-FastAPI ховає HTTP за функціями й типами: пишеш `payload: Payload`, а тіло запиту вже розібране й перевірене. Це зручно, доки щось не ламається. Заголовок «не доходить», клієнт отримує `307` замість даних, cookie не зберігається в браузері, секрет з'являється в журналі сервера. Щоб розібратися в таких випадках, треба знати, що насправді йде по мережі і звідки FastAPI бере кожен параметр.
+## Історія: заголовок, якого «немає» { #story }
 
-## Ментальна модель { #mental-model }
+Марта пише бекенд новинного застосунку на FastAPI. Андрій робить мобільний клієнт. Щоб знаходити запити в журналах, вони домовились: клієнт додає до кожного запиту свій ідентифікатор, а сервер його читає.
 
-HTTP/1.1 — **текст** у визначеному порядку: стартовий рядок, заголовки, порожній рядок, тіло. Запит і відповідь влаштовані однаково, різниться лише перший рядок.
+Марта пише функцію:
+
+```python
+@app.post("/inspect")
+async def inspect_http(x_request_id: Annotated[str | None, Header()] = None) -> dict:
+    return {"x_request_id": x_request_id}
+```
+
+Андрій пише: «Шлю `X_Request_ID: under`, а у відповіді в тебе `null`. У тебе баг». Марта перевіряє свій код і бачить, що все правильно. Перевіряє код Андрія — заголовок там є.
+
+Хтось із двох помиляється. Але щоб зрозуміти хто, треба побачити те, що FastAPI від нас **ховає**: що саме лежить у мережі між телефоном Андрія і функцією Марти. Цим ми й займемось. Розгадку отримаєш [наприкінці](#solution), і до неї ти дійдеш сам.
+
+## Крок 1. Ідея: HTTP — це лист { #idea }
+
+Забудьмо на хвилину про код. Уяви, що клієнт і сервер спілкуються **паперовими листами**.
+
+??? question "Подумай: що має бути в листі, щоб поштар доставив його, а адресат зрозумів, що робити?"
+    Вийде приблизно такий перелік:
+
+    1. **Що зробити й куди.** «Прошу видати / прийняти / видалити» і адреса: «відділ новин, полиця 42».
+    2. **Примітки на конверті.** Хто пише, якою мовою вміст, скільки сторінок усередині, «терміново».
+    3. **Сам вміст** — сторінки всередині конверта. Його може й не бути: для «просто видайте мені новину» вмісту не треба.
+
+    Це майже точно HTTP-запит. Порівняй:
+
+    | У листі | У HTTP | Приклад |
+    |---|---|---|
+    | що зробити | **метод** | `GET` — видай, `POST` — прийми, `DELETE` — видали |
+    | куди | **шлях** і **рядок запиту** | `/api/news/42`, `?lang=uk` |
+    | примітки на конверті | **заголовки** | `User-Agent: MyClient/1.0`, `Content-Type: application/json` |
+    | вміст | **тіло** | `{"message": "Привіт"}` |
+
+Відповідь сервера — **лист у зворотний бік**. У ній теж є конверт з примітками (заголовки) і вміст (тіло). Тільки замість «що зробити» в першому рядку стоїть **результат**: «200 — зроблено», «404 — такої полиці немає».
+
+## Крок 2. Як лист виглядає насправді { #wire }
+
+Тепер подивимось на справжні байти. Для цього в [`examples/http_anatomy`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/http_anatomy) є два файли:
+
+- `inspect_app.py` — сервер, який повертає все, що отримав;
+- `raw_client.py` — клієнт без жодних бібліотек: він кладе текст прямо в мережеве з'єднання (сокет). Тож ми бачимо кожен символ, що йде по мережі.
+
+```bash
+uvicorn inspect_app:app --port 8014     # термінал 1: сервер
+python raw_client.py                    # термінал 2: клієнт
+```
+
+??? question "Подумай: HTTP — це двійковий формат, як картинка, чи звичайний текст, який можна прочитати очима?"
+    Дивись сам — ось запит, який надіслав `raw_client.py`, без жодних змін:
+
+    ```text
+    POST /inspect?debug=1 HTTP/1.1
+    Host: 127.0.0.1:8014
+    User-Agent: MyClient/1.0
+    X-Request-ID: abc-1
+    Cookie: session_id=tok-123
+    Content-Type: application/json
+    Content-Length: 27
+    Connection: close
+
+    {"message": "Привіт"}
+    ```
+
+    HTTP/1.1 — **звичайний текст**. Його можна набрати руками (так і робить `raw_client.py`). Новіші версії (HTTP/2, HTTP/3) передають ті самі частини в двійковому вигляді, але зміст у них той самий.
+
+Прочитаймо цей лист рядок за рядком:
+
+1. **`POST /inspect?debug=1 HTTP/1.1`** — перший рядок: що зробити (`POST`), куди (`/inspect`), з якими уточненнями (`?debug=1`) і якою версією протоколу. Зверни увагу: рядок запиту `?debug=1` — **частина адреси**, а не окрема секція листа.
+2. **`Ім'я: значення`** — заголовки, кожен в окремому рядку. Це примітки на конверті.
+3. **Порожній рядок** — межа між конвертом і вмістом.
+4. **`{"message": "Привіт"}`** — тіло.
+
+??? question "Подумай: як сервер дізнається, що тіло закінчилось? Може, клієнт хоче надіслати ще один абзац?"
+    Він не може здогадатись. Йому **кажуть**: `Content-Length: 27` — «у тілі рівно 27 байтів». Сервер читає 27 байтів і вважає лист повним.
+
+    А тепер порахуй символи в `{"message": "Привіт"}`. Їх 21, а заголовок каже 27.
+
+??? question "Подумай: звідки взялися ще 6?"
+    `Content-Length` рахує **байти**, а не символи. У кодуванні UTF-8 латинська літера займає 1 байт, а кирилична — 2. У «Привіт» 6 кириличних літер, тож кожна додає ще по байту: 21 + 6 = 27.
+
+    Перевір сам:
+
+    ```python
+    >>> len('{"message": "Привіт"}'), len('{"message": "Привіт"}'.encode())
+    (21, 27)
+    ```
+
+    Хто пише свій HTTP-клієнт і рахує `len(рядок)`, надсилає `Content-Length: 21`. Тоді сервер обріже тіло посеред слова. HTTP-бібліотеки (`httpx`, `requests`) рахують байти самі, тому з ними такої помилки не буває.
+
+Тепер відповідь сервера — лист у зворотний бік:
+
+```text
+HTTP/1.1 200 OK
+date: Wed, 09 Dec 2026 21:46:59 GMT
+server: uvicorn
+content-length: 201
+content-type: application/json
+x-server: news-hub-demo
+set-cookie: visited=true; Path=/; SameSite=lax
+Connection: close
+
+{"method":"POST","path":"/inspect","query":{"debug":"1"},"user_agent":"MyClient/1.0","x_request_id":"abc-1","session_id":"tok-123","raw_body":"{\"message\": \"Привіт\"}","message":"Привіт"}
+```
+
+Будова та сама: перший рядок, заголовки, порожній рядок, тіло. Відрізняється лише перший рядок: замість «що зробити» тут **результат** `200 OK`.
+
+??? question "Подумай: клієнт надіслав `Content-Type`, а сервер відповів `content-type` малими літерами. Це помилка?"
+    Ні. Імена заголовків **не залежать від регістру**: `Content-Type`, `content-type` і `CONTENT-TYPE` — той самий заголовок. Сервер вільний писати їх як хоче, а клієнт мусить читати будь-який варіант.
+
+## Крок 3. Хто розпаковує лист { #unpack }
+
+Між мережею і функцією Марти лист проходить через двох «працівників пошти»:
 
 ```mermaid
 flowchart LR
@@ -14,189 +126,161 @@ flowchart LR
     classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
     classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
 
-    subgraph REQ ["запит"]
-        direction TB
-        A1["стартовий рядок<br>POST /inspect?debug=1 HTTP/1.1"] --> A2["заголовки<br>Host, User-Agent, Cookie, Content-Type, Content-Length"] --> A3["порожній рядок"] --> A4["тіло<br>JSON"]
-    end
-    subgraph RESP ["відповідь"]
-        direction TB
-        B1["статус-рядок<br>HTTP/1.1 200 OK"] --> B2["заголовки<br>content-type, content-length, set-cookie"] --> B3["порожній рядок"] --> B4["тіло<br>JSON"]
-    end
-    REQ -->|"uvicorn → FastAPI → функція"| RESP
+    N["мережа<br>текст HTTP"] --> U["uvicorn<br>читає байти,<br>розбирає на частини"]
+    U --> F["FastAPI<br>знаходить маршрут,<br>роздає частини параметрам,<br>перевіряє типи"]
+    F --> E["твоя функція<br>отримує готові значення"]
+    E -->|"повертає dict"| F2["FastAPI<br>робить JSON,<br>статус і заголовки"]
+    F2 --> U2["uvicorn<br>пише текст відповіді"] --> N2["мережа"]
 
-    class A1,B1 warning
-    class A2,A3,B2,B3 step
-    class A4,B4 success
+    class N,N2 warning
+    class U,U2,F,F2 step
+    class E success
 ```
 
-| Частина запиту | Що в ній | Як дістати у FastAPI |
-|---|---|---|
-| метод | `GET`, `POST`, `PUT`, `PATCH`, `DELETE` | декоратор `@app.post(...)`; `request.method` |
-| шлях | `/inspect`, `/api/news/42` | параметр шляху `news_id: int`; `request.url.path` |
-| рядок запиту (query) | `?debug=1&limit=5` після `?` | параметр функції `limit: int = 10` або `Query()`; `request.query_params` |
-| заголовки | пари `Ім'я: значення` | <code>Annotated[str &#124; None, Header()]</code>; `request.headers` |
-| cookie | заголовок `Cookie: session_id=tok-123` | <code>Annotated[str &#124; None, Cookie()]</code>; `request.cookies` |
-| тіло | JSON, форма, файл | модель Pydantic; `await request.body()`, `await request.json()` |
+- **uvicorn** — сортувальник. Він читає байти з мережі, бачить перший рядок, заголовки й тіло і передає їх далі вже розібраними.
+- **FastAPI** — секретар. Він дивиться на **підпис твоєї функції** і роздає кожному параметру потрібну частину листа.
 
-| Частина відповіді | Як задати у FastAPI |
-|---|---|
-| статус-код | `status_code=201` у декораторі; `response.status_code`; `HTTPException(404)` |
-| заголовки | параметр `response: Response` → `response.headers["X-..."] = ...` |
-| cookie | `response.set_cookie(...)` |
-| тіло | те, що повертає функція (через `response_model` → JSON); або готовий `JSONResponse`, `StreamingResponse`, `FileResponse` |
+??? question "Подумай: функція має параметри `user_agent`, `x_request_id`, `session_id` і `payload: Payload`. Як FastAPI вирішує, з якої частини листа взяти кожен?"
+    З того, як параметр **оголошено**:
 
-`Request` і `Response` — класи Starlette, FastAPI лише реекспортує їх (`from fastapi import Request, Response`).
+    ```python title="inspect_app.py"
+    @app.post("/inspect")
+    async def inspect_http(
+        request: Request,                                             # увесь лист як є
+        response: Response,                                           # бланк відповіді, щоб дописати заголовки
+        payload: Payload,                                             # модель Pydantic → тіло
+        user_agent: Annotated[str | None, Header()] = None,           # Header() → заголовок
+        x_request_id: Annotated[str | None, Header()] = None,
+        session_id: Annotated[str | None, Cookie()] = None,           # Cookie() → заголовок Cookie
+    ) -> dict:
+        response.headers["X-Server"] = "news-hub-demo"
+        response.set_cookie("visited", "true")
+        return {
+            "method": request.method,
+            "path": request.url.path,
+            "query": dict(request.query_params),
+            "user_agent": user_agent,
+            "x_request_id": x_request_id,
+            "session_id": session_id,
+            "raw_body": (await request.body()).decode(),
+            "message": payload.message,
+        }
+    ```
 
-## Мінімальний приклад: що йде по мережі { #wire }
+    Правило таке:
 
-Код — [`examples/http_anatomy`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/http_anatomy). Ендпоінт збирає всі частини запиту й додає заголовок і cookie у відповідь:
+    - **модель Pydantic** — це тіло;
+    - **`Header()`** — заголовок;
+    - **`Cookie()`** — cookie;
+    - **ім'я, яке є в шляху** (`/news/{news_id}`) — шлях;
+    - **решта простих типів** — рядок запиту (`?limit=5`).
 
-```python title="inspect_app.py"
-@app.post("/inspect")
-async def inspect_http(
-    request: Request,
-    response: Response,
-    payload: Payload,
-    user_agent: Annotated[str | None, Header()] = None,
-    x_request_id: Annotated[str | None, Header()] = None,
-    session_id: Annotated[str | None, Cookie()] = None,
-) -> dict:
-    response.headers["X-Server"] = "news-hub-demo"
-    response.set_cookie("visited", "true")
-    return {
-        "method": request.method,
-        "path": request.url.path,
-        "query": dict(request.query_params),
-        "user_agent": user_agent,
-        "x_request_id": x_request_id,
-        "session_id": session_id,
-        "raw_body": (await request.body()).decode(),
-        "message": payload.message,
-    }
-```
+    `Request` — увесь лист як є, на випадок, якщо потрібне щось нестандартне.
 
-`raw_client.py` надсилає запит прямо в сокет, без бібліотек, тож видно кожен байт:
+??? question "Подумай: заголовок називається `User-Agent`, з дефісом. А в Python ім'я змінної не може містити дефіс. Як FastAPI зв'язує параметр `user_agent` із заголовком?"
+    FastAPI перетворює ім'я параметра: `_` замінює на `-` і не зважає на регістр. Тож `user_agent` шукає заголовок `user-agent`, а `x_request_id` — заголовок `x-request-id`.
 
-```bash
-uvicorn inspect_app:app --port 8014     # термінал 1
-python raw_client.py                    # термінал 2
-```
+    Подивись у відповідь сервера вище: `"user_agent":"MyClient/1.0","x_request_id":"abc-1"`. Обидва заголовки знайшлися.
+
+## Розгадка історії { #solution }
+
+Тепер у тебе є все, щоб розплутати суперечку Марти й Андрія.
+
+??? question "Подумай: Андрій шле `X_Request_ID`. Що шукає FastAPI для параметра `x_request_id`? Збігаються ці імена чи ні?"
+    FastAPI шукає `x-request-id` — з **дефісами**, бо так перетворив ім'я параметра. Андрій шле `x_request_id` — з **підкресленнями**. Для HTTP це два **різні** заголовки. Справжній запуск:
+
+    ```text
+    === POST /inspect HTTP/1.1 {'X_Request_ID': 'under'} {"message":"m"}
+    HTTP/1.1 200 OK
+    ...
+    {"method":"POST","path":"/inspect","query":{},"user_agent":null,"x_request_id":null,"session_id":null,"raw_body":"{\"message\":\"m\"}","message":"m"}
+    ```
+
+    Помиляється Андрій: у HTTP імена заголовків пишуть через дефіс. І це не дрібниця. Якщо перед сервером стоїть nginx, він за замовчуванням **викидає** заголовки з підкресленням (`underscores_in_headers off`). Тоді навіть `request.headers` не побачить цього заголовка.
+
+    Правильно: `X-Request-ID: under`.
+
+Зверни увагу, **як** ми знайшли причину. Ми не гадали в коді. Ми подивились на справжній лист і порівняли його з тим, що чекала функція. Це головний прийом налагодження HTTP.
+
+## Коли лист не доходить до функції { #not-reached }
+
+Буває, що функція **взагалі не викликається**, а клієнт усе одно отримує відповідь. Хто ж тоді відповідає? Отже, лист зупинили раніше: uvicorn, маршрутизатор або FastAPI ще до виклику функції.
+
+Для кожного випадку спершу спробуй передбачити відповідь сам, а потім звір зі справжнім запуском.
+
+### Випадок 1: коса риска { #slash }
+
+Маршрут оголошено як `@app.get("/items/")`. Клієнт питає `GET /items`, без риски в кінці.
+
+??? question "Подумай: 404 («немає такого») чи щось інше?"
+    ```text
+    === GET /items HTTP/1.1
+    HTTP/1.1 307 Temporary Redirect
+    server: uvicorn
+    content-length: 0
+    location: http://127.0.0.1:8014/items/
+    ```
+
+    Не 404. Starlette, на якому побудований FastAPI, помітив майже правильну адресу і відповів **переадресацією**: «тобі сюди», заголовок `location`. Браузер піде за нею сам. А клієнт, який за переадресаціями не ходить, отримає порожню відповідь і довго дивуватиметься, «чому сервер нічого не повернув».
+
+    **Правило:** пиши шлях точно так, як у маршруті.
+
+### Випадок 2: правильна адреса, неправильна дія { #method }
+
+Маршрут `/items/` вміє лише `GET`. Клієнт надсилає `DELETE /items/`.
+
+??? question "Подумай: чим це відрізняється від випадку «адреси немає»?"
+    ```text
+    === DELETE /items/ HTTP/1.1
+    HTTP/1.1 405 Method Not Allowed
+    allow: GET
+    content-type: application/json
+    {"detail":"Method Not Allowed"}
+    ```
+
+    `404` означає «такої адреси немає». `405` означає «адреса є, але такої дії тут не роблять». Заголовок `allow` ще й підказує, які дії дозволені.
+
+### Випадок 3: лист без потрібної сторінки { #validation }
+
+Клієнт надсилає `POST /inspect` з тілом `{}`, а модель `Payload` вимагає поле `message`.
+
+??? question "Подумай: функція викличеться з порожнім `message` чи ні?"
+    ```text
+    === POST /inspect HTTP/1.1  {}
+    HTTP/1.1 422 Unprocessable Content
+    content-type: application/json
+    {"detail":[{"type":"missing","loc":["body","message"],"msg":"Field required","input":{}}]}
+    ```
+
+    Не викличеться. FastAPI перевіряє лист **до** виклику функції і повертає `422`. Найкорисніша частина тут — `loc`. Вона каже, **де саме** проблема: `["body", "message"]` означає «у тілі немає поля `message`». Перший елемент `loc` завжди називає частину листа: `body`, `query`, `header`, `path` або `cookie`.
+
+## Що сервер пам'ятає про кожен лист { #access-log }
+
+uvicorn записує кожен запит у журнал. Ось журнал запусків вище:
 
 ```text
-=== ЗАПИТ
-POST /inspect?debug=1 HTTP/1.1
-Host: 127.0.0.1:8014
-User-Agent: MyClient/1.0
-X-Request-ID: abc-1
-Cookie: session_id=tok-123
-Content-Type: application/json
-Content-Length: 27
-Connection: close
-
-{"message": "Привіт"}
-
-=== ВІДПОВІДЬ
-HTTP/1.1 200 OK
-date: Wed, 11 Nov 2026 15:44:28 GMT
-server: uvicorn
-content-length: 201
-content-type: application/json
-x-server: news-hub-demo
-set-cookie: visited=true; Path=/; SameSite=lax
-connection: close
-
-{"method":"POST","path":"/inspect","query":{"debug":"1"},"user_agent":"MyClient/1.0","x_request_id":"abc-1","session_id":"tok-123","raw_body":"{\"message\": \"Привіт\"}","message":"Привіт"}
+INFO:     127.0.0.1:37732 - "POST /inspect?debug=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37740 - "GET /items HTTP/1.1" 307 Temporary Redirect
+INFO:     127.0.0.1:37754 - "DELETE /items/ HTTP/1.1" 405 Method Not Allowed
+INFO:     127.0.0.1:37766 - "POST /inspect HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:37780 - "POST /inspect HTTP/1.1" 200 OK
 ```
 
-Що тут видно:
+??? question "Подумай: пароль можна передати в адресі (`?password=...`) або в тілі. Яке місце небезпечніше і чому? Підказка: подивись, що саме записано в журнал."
+    У журналі є **перший рядок листа разом з рядком запиту** (`?debug=1`), але немає ні заголовків, ні тіла. Тож усе, що стоїть в адресі, осідає в журналах сервера, проксі й в історії браузера. Звідти його може прочитати будь-хто з доступом до журналів.
 
-- **`Content-Length: 27` — у байтах, а не в символах.** `{"message": "Привіт"}` — 21 символ, але кожна кирилична літера в UTF-8 займає 2 байти. Хто рахує довжину рядка замість байтів, обрізає тіло.
-- **Імена заголовків не залежать від регістру.** Клієнт надіслав `X-Request-ID`, uvicorn відповів `content-type`, `x-server` малими літерами, і це однаково правильно.
-- **FastAPI сам зіставляє імена.** Параметр `user_agent` прочитав заголовок `User-Agent`: `_` у назві параметра стає `-`, регістр ігнорується.
-- **Рядок запиту — частина стартового рядка**, а не окремий блок: `?debug=1` прийшов у `request.query_params`.
-- **`set_cookie` за замовчуванням** додав `Path=/; SameSite=lax`, але не `Secure` і не `HttpOnly` (див. [Безпеку](#security)).
+    **Правило:** секрети передають у заголовках (`Authorization`) або в тілі, але ніколи в URL.
 
-## Коли до функції не доходить { #not-reached }
+## Cookie: примітка, яку браузер повертає сам { #cookies }
 
-Той самий клієнт, чотири запити, які ендпоінт не обробляє як очікується:
+У відповіді був заголовок `set-cookie: visited=true; Path=/; SameSite=lax`. Це прохання до браузера: «запам'ятай `visited=true` і додавай до кожного наступного листа на цей сайт». Браузер так і робить: надсилає заголовок `Cookie: visited=true`. Саме так `session_id=tok-123` потрапив у наш перший запит.
 
-```text
-=== GET /items HTTP/1.1
-HTTP/1.1 307 Temporary Redirect
-server: uvicorn
-content-length: 0
-location: http://127.0.0.1:8014/items/
+??? question "Подумай: у cookie лежить токен сесії. Хто ще, крім сервера, може його прочитати чи надіслати?"
+    Таких загроз три. Від кожної захищає окремий прапорець:
 
-=== DELETE /items/ HTTP/1.1
-HTTP/1.1 405 Method Not Allowed
-server: uvicorn
-allow: GET
-content-type: application/json
-{"detail":"Method Not Allowed"}
-
-=== POST /inspect HTTP/1.1  {}
-HTTP/1.1 422 Unprocessable Entity
-content-type: application/json
-{"detail":[{"type":"missing","loc":["body","message"],"msg":"Field required","input":{}}]}
-
-=== POST /inspect HTTP/1.1 {'X_Request_ID': 'under'} {"message":"m"}
-HTTP/1.1 200 OK
-{"method":"POST", ..., "x_request_id":null, ...}
-```
-
-(Вивід скорочено: прибрано однакові заголовки `content-length`, `connection` і частину тіла.)
-
-| Відповідь | Чому | Що робити |
-|---|---|---|
-| `307` + `location` | маршрут оголошено як `/items/`, а запит — на `/items`. Starlette сам перенаправляє на варіант з косою рискою (`redirect_slashes=True`) | писати шлях точно як у маршруті. Клієнти, що не йдуть за редиректом, бачать порожню відповідь; за проксі `location` може вийти з `http://` замість `https://` |
-| `405` + `allow` | шлях існує, методу немає. Заголовок `allow` перелічує дозволені методи | перевірити метод; `405` — не про косу риску |
-| `422` + `loc` | тіло не відповідає моделі: `["body", "message"]` — поле відсутнє | читати `detail[].loc`: перший елемент — частина запиту (`body`, `query`, `header`, `path`, `cookie`) |
-| `200`, але `x_request_id: null` | заголовок надіслано як `X_Request_ID`. FastAPI шукає `x-request-id` з дефісом, і підкреслення в імені заголовка з ним не збігається | у HTTP імена заголовків пишуть з дефісами. nginx за замовчуванням ще й відкидає заголовки з `_` (`underscores_in_headers off`) |
-
-## Журнал сервера { #access-log }
-
-uvicorn записує в журнал кожен запит — **стартовий рядок разом з рядком запиту**:
-
-```text
-INFO:     127.0.0.1:43168 - "POST /inspect?debug=1 HTTP/1.1" 200 OK
-INFO:     127.0.0.1:43178 - "GET /items HTTP/1.1" 307 Temporary Redirect
-INFO:     127.0.0.1:43180 - "DELETE /items/ HTTP/1.1" 405 Method Not Allowed
-INFO:     127.0.0.1:43184 - "POST /inspect HTTP/1.1" 422 Unprocessable Entity
-```
-
-Заголовків і тіла в журналі немає. Тому все, що передають у URL (`?token=...`), опиняється в журналах сервера, проксі й історії браузера.
-
-## У News Hub { #news-hub }
-
-| Частина HTTP | Де | Крок |
-|---|---|---|
-| рядок запиту з перевіркою | `GET /api/news?category=&lang=&skip=&limit=` | [2](../tutorials/02_fastapi_basics/fastapi_app.md) |
-| тіло JSON → модель | `POST /api/scrape` з `ScrapeRequest` | [2](../tutorials/02_fastapi_basics/scrape_endpoint.md) |
-| `Request` напряму | `get_store(request)` бере сховище з `request.app.state` | [2](../tutorials/02_fastapi_basics/depends_and_lifespan.md) |
-| заголовки відповіді | `X-Request-ID`, `X-Process-Time` від middleware; `Retry-After` при `429` | [4](../tutorials/04_middleware_redis/index.md) |
-| заголовок `Authorization` | `Bearer <JWT>` адміна | [8](../tutorials/08_security/index.md) |
-| `X-Forwarded-For` | справжній IP клієнта за nginx | [11](../tutorials/11_compose_deploy/index.md) |
-
-## Типові помилки { #mistakes }
-
-| Помилка | Наслідок | Як правильно |
-|---|---|---|
-| `Content-Length` = `len(рядок)` | тіло обрізане або сервер чекає ще байтів | `len(body.encode())`; HTTP-бібліотеки рахують самі |
-| запит на `/items`, маршрут `/items/` | `307`, а не дані | шлях як у маршруті |
-| `X_Token` у заголовку | параметр `x_token` отримує `None`; за nginx заголовок зникає взагалі | `X-Token` |
-| `Header()` без значення за замовчуванням | без заголовка — `422` з `loc: ["header", ...]` | `= None`, якщо заголовок необов'язковий |
-| `await request.json()` поряд з моделлю тіла | дані розбираються двічі, перевірку моделі легко обійти | або модель, або `Request`; `Request` — для того, чого моделлю не описати |
-
-## Налагодження { #debugging }
-
-- Що прийшло насправді — `request.headers`, `request.query_params`, `await request.body()` у тимчасовому ендпоінті, як `/inspect` вище.
-- Що пішло назад — `curl -i URL` (заголовки відповіді) або `curl -v URL` (ще й заголовки запиту).
-- `422` — перший елемент `loc` каже, у якій частині запиту шукати.
-- `307` у журналі uvicorn поруч із запитом, що «нічого не повернув», — майже завжди коса риска в кінці.
-
-## Безпека { #security }
-
-- **Cookie з сесією чи токеном** — лише з прапорцями:
+    - **JavaScript на сторінці.** Якщо зловмисник вставив свій скрипт (XSS), скрипт прочитає cookie. Захищає `HttpOnly`: скрипти такої cookie не бачать.
+    - **Будь-хто в мережі.** Якщо сайт відкрито через `http://`, лист іде відкритим текстом, разом з cookie. Захищає `Secure`: таку cookie браузер надсилає лише через HTTPS.
+    - **Чужий сайт.** Він може змусити браузер надіслати запит на твій сайт, і браузер сам додасть cookie (CSRF). Захищає `SameSite`: він обмежує, з яких сайтів cookie додається.
 
     ```python
     response.set_cookie("sid", token, httponly=True, secure=True, samesite="strict", max_age=3600)
@@ -206,31 +290,69 @@ INFO:     127.0.0.1:43184 - "POST /inspect HTTP/1.1" 422 Unprocessable Entity
     set-cookie: sid=tok; HttpOnly; Max-Age=3600; Path=/; SameSite=strict; Secure
     ```
 
-    `HttpOnly` — JavaScript сторінки не прочитає cookie (захист від крадіжки через XSS). `Secure` — браузер надсилає її лише через HTTPS. `SameSite` — обмежує надсилання з чужих сайтів (захист від CSRF).
-- **Секрети — у заголовках або тілі, не в URL**: рядок запиту записується в журнали ([вище](#access-log)).
-- **HTTP без TLS передає все відкритим текстом**, і `Authorization`, і `Cookie`. Ззовні — лише HTTPS ([крок 11](../tutorials/11_compose_deploy/index.md)).
-- **Заголовкам від клієнта не вірити**: `X-Forwarded-For`, `User-Agent`, `X-Request-ID` клієнт пише що завгодно. `X-Forwarded-For` можна брати лише від свого проксі (`--forwarded-allow-ips`).
+    Зверни увагу на нашу першу відповідь: там стояв лише `SameSite=lax`. За замовчуванням FastAPI **не ставить** `HttpOnly` і `Secure`, тож для сесій їх треба вказувати явно.
 
-## Питання { #questions }
+## Підсумок: чотири думки цього розділу { #summary }
 
-1. З яких частин складається HTTP-запит і чим відповідь відрізняється від нього?
-2. Чому для `{"message": "Привіт"}` `Content-Length` — 27, а не 21?
-3. Клієнт отримав `307` на `GET /items`. Що не так і що є в заголовку `location`?
-4. Чим `405` відрізняється від `404`?
-5. Чому параметр `x_request_id` отримав `None`, хоча заголовок `X_Request_ID` надіслано?
-6. Які прапорці потрібні cookie із сесією і від чого захищає кожен?
+1. **HTTP — це лист:** перший рядок (що і куди, або результат), заголовки (примітки на конверті), порожній рядок, тіло.
+2. **FastAPI розкладає лист по параметрах функції** за тим, як вони оголошені: модель — тіло, `Header()` — заголовок, решта — шлях або рядок запиту.
+3. **Коли «щось не доходить», дивись на справжній лист**, а не в код: `curl -v`, `request.headers`, сирий клієнт.
+4. **Частина листів зупиняється до функції:** `307` — коса риска, `405` — не той метод, `422` — не та форма даних (дивись `loc`).
+
+## Перевір себе { #questions }
+
+1. Ти надсилаєш `{"title": "Київ"}`. `len()` рядка дорівнює 17. Яким буде `Content-Length`?
+2. Мобільний клієнт отримує порожню відповідь на `GET /api/news`, а в журналі сервера — `307`. Що ти скажеш розробникові клієнта?
+3. Твій параметр `api_key: Annotated[str | None, Header()] = None` завжди `None`. Які дві причини перевіриш першими?
+4. Колега пропонує передавати токен як `?token=...`, «бо так простіше тестувати». Що ти йому відповіси?
 
 ??? success "Відповіді"
 
-    1. Стартовий рядок (метод, шлях з рядком запиту, версія), заголовки, порожній рядок, тіло. У відповіді замість стартового рядка — статус-рядок (`HTTP/1.1 200 OK`), решта так само.
-    2. `Content-Length` рахує байти: кожна з 6 кириличних літер у UTF-8 займає 2 байти.
-    3. Маршрут оголошено як `/items/`; Starlette перенаправляє на нього, `location: http://127.0.0.1:8014/items/`.
-    4. `404` — такого шляху немає; `405` — шлях є, але не для цього методу, а заголовок `allow` перелічує дозволені.
-    5. FastAPI шукає заголовок `x-request-id` з дефісом; ім'я з підкресленням з ним не збігається.
-    6. `HttpOnly` — від крадіжки через XSS; `Secure` — лише через HTTPS; `SameSite` — від CSRF.
+    1. 21 байт: у «Київ» 4 кириличні літери, кожна займає на байт більше (17 + 4).
+    2. Маршрут оголошено з косою рискою в кінці. Клієнт має питати `/api/news/` (або маршрут треба змінити), а сам клієнт, судячи з усього, не ходить за переадресацією.
+    3. Клієнт шле `api_key` з підкресленням замість `api-key`. Або між ними стоїть проксі (nginx), який викидає заголовки з `_`.
+    4. Адреса з токеном осідає в журналах сервера, проксі й в історії браузера. Токен краще класти в заголовок `Authorization`.
+
+## Довідка { #reference }
+
+Таблиці для швидкого пошуку, коли ідею вже зрозуміло.
+
+| Частина запиту | Приклад | Як дістати у FastAPI |
+|---|---|---|
+| метод | `GET`, `POST`, `PUT`, `PATCH`, `DELETE` | декоратор `@app.post(...)`; `request.method` |
+| шлях | `/api/news/42` | параметр шляху `news_id: int`; `request.url.path` |
+| рядок запиту | `?debug=1&limit=5` | параметр функції `limit: int = 10` або `Query()`; `request.query_params` |
+| заголовки | `X-Request-ID: abc-1` | <code>Annotated[str &#124; None, Header()]</code>; `request.headers` |
+| cookie | `Cookie: session_id=tok-123` | <code>Annotated[str &#124; None, Cookie()]</code>; `request.cookies` |
+| тіло | JSON, форма, файл | модель Pydantic; `await request.body()`, `await request.json()` |
+
+| Частина відповіді | Як задати у FastAPI |
+|---|---|
+| статус-код | `status_code=201` у декораторі; `response.status_code`; `HTTPException(404)` |
+| заголовки | параметр `response: Response` → `response.headers["X-..."] = ...` |
+| cookie | `response.set_cookie(...)` |
+| тіло | те, що повертає функція (через `response_model` → JSON); або `JSONResponse`, `StreamingResponse`, `FileResponse` |
+
+| Симптом | Причина | Що робити |
+|---|---|---|
+| тіло обрізане | `Content-Length` = `len(рядок)` | `len(body.encode())`; або HTTP-бібліотека |
+| `307` замість даних | коса риска в кінці шляху | шлях як у маршруті |
+| заголовок завжди `None` | `_` замість `-` в імені; nginx відкидає `_` | `X-Token`, а не `X_Token` |
+| `422` з `loc: ["header", ...]` | `Header()` без значення за замовчуванням | `= None`, якщо заголовок необов'язковий |
+| секрет у журналі | секрет передано в URL | заголовок або тіло |
+
+**У News Hub:**
+
+- рядок запиту з перевіркою: `GET /api/news?lang=&limit=` ([крок 2](../tutorials/02_fastapi_basics/fastapi_app.md));
+- тіло → модель: `POST /api/scrape` ([крок 2](../tutorials/02_fastapi_basics/scrape_endpoint.md));
+- заголовки відповіді `X-Request-ID`, `Retry-After` ([крок 4](../tutorials/04_middleware_redis/index.md));
+- `Authorization: Bearer` ([крок 8](../tutorials/08_security/index.md));
+- `X-Forwarded-For` за nginx ([крок 11](../tutorials/11_compose_deploy/index.md)).
+
+`Request` і `Response` — класи Starlette; FastAPI лише реекспортує їх (`from fastapi import Request, Response`). Вивід у розділі отримано 2026-12-09 на FastAPI 0.166, Starlette 1.10, uvicorn 0.56 (порт у виводі замінено на 8014, як у README прикладу).
 
 ## Що далі { #next }
 
-[Методи HTTP: безпечність, ідемпотентність, кеш](http_methods.md).
+Ти знаєш, з чого складається лист. Наступне питання — **що означає дія** в першому рядку. Чому `GET` можна безпечно повторити, а `POST` — ні? І що з цього випливає для кешу: [Методи HTTP: безпечність, ідемпотентність, кеш](http_methods.md).
 
 **Джерела:** [RFC 9110 — HTTP Semantics](https://www.rfc-editor.org/rfc/rfc9110); [RFC 9112 — HTTP/1.1](https://www.rfc-editor.org/rfc/rfc9112); FastAPI — [Header Parameters](https://fastapi.tiangolo.com/tutorial/header-params/), [Cookie Parameters](https://fastapi.tiangolo.com/tutorial/cookie-params/), [Using the Request Directly](https://fastapi.tiangolo.com/advanced/using-request-directly/), [Response — Change Headers](https://fastapi.tiangolo.com/advanced/response-headers/); [Starlette — Requests](https://starlette.dev/requests/), [Responses](https://starlette.dev/responses/); [MDN — Set-Cookie](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Set-Cookie).

@@ -214,10 +214,65 @@ https://…/api/news → 200
 | `TrustedHostMiddleware(allowed_hosts=[...])` | `400 Invalid host header` для чужого `Host` | підтримує `*.example.com`; захищає від підміни `Host` у посиланнях (скидання пароля) і кеш-отруєння |
 | `HTTPSRedirectMiddleware` | `http://` → `307` на `https://` з тим самим шляхом і запитом | за проксі, що знімає TLS, застосунок бачить `http` і зациклиться, якщо не довіряє `X-Forwarded-Proto` |
 | `CORSMiddleware` | заголовки CORS і preflight | [окремий розділ](cors.md) |
-| `RequestBodyLimitMiddleware(max_body_size=...)` | `413` для завеликого тіла | є в Starlette 1.10, на якій перевірено демо; у News Hub ту саму роль виконує `client_max_body_size 1m` у nginx |
+| `RequestBodyLimitMiddleware(max_body_size=...)` | `413` для завеликого тіла | є в Starlette 1.10; у FastAPI 0.164+ зручніше `max_body_size` — з різними лімітами для роутерів і ендпоінтів ([нижче](#body-limit)) |
 | `SessionMiddleware` | підписана cookie з сесією | потрібен `itsdangerous`; для JWT-API не потрібен |
 
 Багато з цього можна зробити й у nginx: стиснення, HTTPS, розмір тіла, перевірку `Host`. Робити це двічі не треба. Обери одне місце й запиши, де саме.
+
+## Ліміт тіла запиту: `max_body_size` { #body-limit }
+
+Обмежити розмір тіла — типова робота для middleware: зупинити запит до того, як застосунок прочитає його в пам'ять. Starlette 1.10 має для цього `RequestBodyLimitMiddleware`. З FastAPI 0.164 той самий ліміт задається параметром `max_body_size` — на застосунку, `APIRouter`, `include_router()` чи ендпоінті, тож різні маршрути можуть мати різні ліміти ([Request Body Limits](https://fastapi.tiangolo.com/advanced/request-body-limits/)). З FastAPI 0.165 до нього додались `form_limits` для форм.
+
+Код — [`examples/fastapi_limits/body_limits_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/fastapi_limits/body_limits_demo.py):
+
+```python
+app = FastAPI(max_body_size=1 * KiB)                              # ліміт застосунку
+uploads = APIRouter(prefix="/uploads", max_body_size=100 * KiB)   # роутер завантажень — більший
+
+
+@uploads.post("/small", max_body_size=10 * KiB)                   # ендпоінт — свій
+def upload_small(file: Annotated[bytes, File()]) -> dict[str, int]: ...
+
+
+@app.post("/notes", max_body_size=100 * KiB, form_limits={"max_fields": 3, "max_part_size": 2 * KiB})
+def create_note(title: Annotated[str, Form()], text: Annotated[str, Form()]) -> dict[str, int]: ...
+```
+
+```text
+Ліміт застосунку (1 КіБ) — POST /items:
+  JSON на 100 байтів                                   → 200 {"fields":1}
+  JSON на 2 КіБ                                        → 413 Content Too Large
+  2 КіБ шматками, без Content-Length                   → 413 {"detail":"Content Too Large"}
+  невалідний JSON на 2 КіБ (Pydantic до нього не дійде) → 413 Content Too Large
+
+Роутер (100 КіБ) і ендпоінт (10 КіБ) — успадкування:
+  POST /uploads/      файл 50 КіБ                      → 200 {"size":51200}
+  POST /uploads/small файл 50 КіБ                      → 413 Content Too Large
+  POST /uploads/small файл 5 КіБ                       → 200 {"size":5120}
+
+form_limits (max_fields=3, max_part_size=2 КіБ) — POST /notes:
+  2 поля                                               → 200 {"title":1,"text":1}
+  5 полів                                              → 400 {"detail":"Too many fields. Maximum number of fields is 3."}
+  поле text на 3 КіБ                                   → 400 {"detail":"Field exceeded maximum size of 2KB."}
+```
+
+Що видно:
+
+- **Ліміт рахує все тіло**, а не окреме поле: невалідний JSON на 2 КіБ отримує `413`, а не `422` — до розбору справа не доходить.
+- **Без `Content-Length` теж працює:** FastAPI рахує прочитані байти. Відповідь трохи інша: із заголовком розмір відомий наперед, і `413` приходить текстом; шматками — ліміт спрацьовує під час читання, і `413` приходить JSON `{"detail": ...}`. Клієнту важливий код, а не тіло.
+- **Успадкування:** `None` (за замовчуванням) — «як у того, хто містить»; ендпоінт може задати і менший, і більший ліміт. Ніде не задано — тіло не обмежене.
+- **`form_limits`** обмежує розбір форм (`Form`, `File`, `UploadFile`): `max_fields` і `max_files` за замовчуванням 1000, `max_part_size` (розмір текстового поля) — 1 МіБ. Перевищення — `400`, а не `413`. Розмір файлів обмежує лише `max_body_size`.
+
+**Пастка: middleware, що читає тіло.** Middleware виконується до вибору маршруту, тож для `await request.body()` у ньому діє ліміт **застосунку**, а не роутера:
+
+```text
+Middleware, що читає тіло, читає його ДО вибору маршруту — для нього діє ліміт застосунку:
+  POST /upload файл 50 КіБ (роутер дозволяє 100 КіБ)   → 413 Content Too Large
+```
+
+Якщо такому middleware треба пропускати великі завантаження, документація FastAPI радить зробити ліміт застосунку великим, а малі ліміти поставити на ендпоінти.
+
+News Hub приймає лише JSON, тому має один ліміт — 1 МіБ на весь застосунок, з [кроку 8](../tutorials/08_security/security_tests.md#body-limit). Такий самий ліміт стоїть і в nginx (`client_max_body_size 1m`, крок 11). Ліміт у застосунку не залежить від проксі: він діє і в тестах, і при запуску `uvicorn` напряму.
 
 ## У News Hub { #news-hub }
 

@@ -164,7 +164,7 @@ mypy_only.py:58: note:         def send(self, text: str, to: str) -> None
 
 ```text
 --- Annotated з метаданими на першому місці
-   AttributeError: 'Depends' object has no attribute '__mro__'
+   AttributeError: 'Depends' object has no attribute '__qualname__'
    Annotated[int]: Annotated[...] should be used with at least two arguments (a type and an annotation).
 ```
 

@@ -51,9 +51,9 @@ class Order(BaseModel):
 ```text
 --- 1. exc.errors(): усі ключі
    title='Order' error_count=4
-   {'type': 'value_error', 'loc': ('email',), 'msg': 'Value error, email без @', 'input': 'olena', 'ctx': {'error': ValueError('email без @')}, 'url': 'https://errors.pydantic.dev/2.13/v/value_error'}
-   {'type': 'string_pattern_mismatch', 'loc': ('items', 1, 'sku'), 'msg': "String should match pattern '^[A-Z]{3}-\\d{4}$'", 'input': 'bad', 'ctx': {'pattern': '^[A-Z]{3}-\\d{4}$'}, 'url': 'https://errors.pydantic.dev/2.13/v/string_pattern_mismatch'}
-   {'type': 'greater_than_equal', 'loc': ('items', 1, 'qty'), 'msg': 'Input should be greater than or equal to 1', 'input': 0, 'ctx': {'ge': 1}, 'url': 'https://errors.pydantic.dev/2.13/v/greater_than_equal'}
+   {'type': 'value_error', 'loc': ('email',), 'msg': 'Value error, email без @', 'input': 'olena', 'ctx': {'error': ValueError('email без @')}, 'url': 'https://errors.pydantic.dev/2.14/v/value_error'}
+   {'type': 'string_pattern_mismatch', 'loc': ('items', 1, 'sku'), 'msg': "String should match pattern '^[A-Z]{3}-\\d{4}$'", 'input': 'bad', 'ctx': {'pattern': '^[A-Z]{3}-\\d{4}$'}, 'url': 'https://errors.pydantic.dev/2.14/v/string_pattern_mismatch'}
+   {'type': 'greater_than_equal', 'loc': ('items', 1, 'qty'), 'msg': 'Input should be greater than or equal to 1', 'input': 0, 'ctx': {'ge': 1}, 'url': 'https://errors.pydantic.dev/2.14/v/greater_than_equal'}
    {'type': 'coupon_unknown', 'loc': ('coupon',), 'msg': 'Купон FREE не діє', 'input': 'FREE', 'ctx': {'coupon': 'FREE'}}
 ```
 

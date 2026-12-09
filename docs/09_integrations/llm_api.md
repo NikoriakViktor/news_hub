@@ -116,7 +116,7 @@ analysis = NewsAnalysis.model_validate_json(reply.content[0].text)
    перевірена відповідь                   summary='НБУ знизив облікову ставку' category='Економіка' sentiment='позитивна' keywords=['НБУ', 'ставка']
 ```
 
-Найцікавіший рядок — що `transform_schema` (SDK `anthropic` 2.8) зробив з обмеженнями. `minLength`, `maxLength`, `maxItems` **перенесено в `description`**: провайдер не обіцяє їх дотримуватись, це лише підказка моделі. `enum` (з `Literal`), `required` і `additionalProperties: false` лишились у схемі.
+Найцікавіший рядок — що `transform_schema` (SDK `anthropic` 2.19) зробив з обмеженнями. `minLength`, `maxLength`, `maxItems` **перенесено в `description`**: провайдер не обіцяє їх дотримуватись, це лише підказка моделі. `enum` (з `Literal`), `required` і `additionalProperties: false` лишились у схемі.
 
 | У Pydantic | У JSON Schema | Де перевіряється |
 |---|---|---|

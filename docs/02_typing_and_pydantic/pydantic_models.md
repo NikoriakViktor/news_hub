@@ -156,7 +156,7 @@ class NewsPatchSafe(BaseModel):
 
 ## Міграція з Pydantic 1 { #migration }
 
-[`examples/pydantic_v2/migration_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/pydantic_v2/migration_demo.py) — той самий код, запущений на Pydantic 1.10 і 2.13:
+[`examples/pydantic_v2/migration_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/pydantic_v2/migration_demo.py) — той самий код, запущений на Pydantic 1.10 і 2.14:
 
 ```text
 === Pydantic 1.10.27
@@ -181,7 +181,7 @@ class NewsPatchSafe(BaseModel):
 ```
 
 ```text
-=== Pydantic 2.13.5
+=== Pydantic 2.14.4
 --- перетворення типів
    name=123 (int → str)               ValidationError: string_type
    qty='5' (str → int)                5
@@ -250,7 +250,7 @@ class NewsPatchSafe(BaseModel):
 ## Безпека { #security }
 
 - **Окрема модель відповіді — головний захист від витоку.** `NewsOut` не має полів, яких клієнт не повинен бачити, і `from_attributes` бере з рядка бази лише їх. `Field(exclude=True)` і `SerializeAsAny` — пам'ятати, що робить кожен.
-- **`max_length` на кожному рядку й списку з запиту.** Без нього в базу чи до LLM потрапить рядок на мегабайти. Але `max_length` перевіряється вже **після** того, як тіло прочитане й розібране. Від величезних тіл захищає ліміт розміру запиту перед застосунком — у News Hub `client_max_body_size 1m` у nginx ([крок 11](../tutorials/11_compose_deploy/index.md)).
+- **`max_length` на кожному рядку й списку з запиту.** Без нього в базу чи до LLM потрапить рядок на мегабайти. Але `max_length` перевіряється вже **після** того, як тіло прочитане й розібране. Від величезних тіл захищає ліміт розміру запиту, який спрацьовує до розбору: `max_body_size` у FastAPI 0.164+ ([крок 8](../tutorials/08_security/security_tests.md#body-limit)) і `client_max_body_size 1m` у nginx ([крок 11](../tutorials/11_compose_deploy/index.md)).
 - **`input` у `ValidationError`** містить надіслане значення, разом з паролями: не пиши `exc.errors()` у журнал як є ([Формат помилок](../01_http_and_rest/errors.md#naive)).
 - **Явний `null` і `PATCH`**: якщо `null` для поля заборонений бізнес-правилом, перевіряй це в моделі, а не сподівайся на `NOT NULL` у базі — це `500` замість `422`.
 
@@ -272,7 +272,7 @@ class NewsPatchSafe(BaseModel):
     4. `model_config = ConfigDict(from_attributes=True)`.
     5. Будь-які дві-три з: `int` не стає рядком; `float` з дробовою частиною не стає `int`; `Optional[X]` без значення за замовчуванням обов'язкове; підклас віддає лише поля оголошеного типу.
     6. Pydantic лише попереджає, а ключ лишається `orm_mode`, і `from_attributes` не вмикається.
-    7. Перевірка йде після того, як тіло прочитане й розібране; обмежувати розмір треба до застосунку (nginx `client_max_body_size`).
+    7. Перевірка йде після того, як тіло прочитане й розібране; обмежувати розмір треба до розбору: `max_body_size` у FastAPI 0.164+ або `client_max_body_size` у nginx.
 
 ## Що далі { #next }
 

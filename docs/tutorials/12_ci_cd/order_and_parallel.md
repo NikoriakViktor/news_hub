@@ -18,7 +18,7 @@ Jobs без `needs` стартують одночасно, кожен на св�
 
 ```yaml title=".github/workflows/news_hub.yml (скорочено)"
 jobs:
-  tests:          # matrix: 3.10, 3.13 — needs немає
+  tests:          # matrix: 3.11, 3.13 — needs немає
   min-versions:   # needs немає
   postgres:       # needs немає
   types:          # needs немає
@@ -91,7 +91,7 @@ flowchart TD
     end
     subgraph T1 ["хвиля 1: шість запусків паралельно"]
         direction LR
-        A1["pytest 3.10"] ~~~ B1["pytest 3.13"] ~~~ C1["мін. версії"] ~~~ D1["mypy"] ~~~ E1["PostgreSQL<br>+ Redis"] ~~~ K1["lock, pip-audit,<br>gitleaks"]
+        A1["pytest 3.11"] ~~~ B1["pytest 3.13"] ~~~ C1["мін. версії"] ~~~ D1["mypy"] ~~~ E1["PostgreSQL<br>+ Redis"] ~~~ K1["lock, pip-audit,<br>gitleaks"]
     end
     subgraph T2 ["хвиля 2: needs tests (обидва з matrix)"]
         direction LR
@@ -123,7 +123,7 @@ flowchart TD
 
     subgraph W1 ["хвиля 1"]
         direction LR
-        A1["pytest 3.10:<br>failed"] ~~~ B1["pytest 3.13: доходить<br>до кінця (fail-fast: false)"] ~~~ C1["мін. версії, mypy,<br>PostgreSQL, supply-chain"]
+        A1["pytest 3.11:<br>failed"] ~~~ B1["pytest 3.13: доходить<br>до кінця (fail-fast: false)"] ~~~ C1["мін. версії, mypy,<br>PostgreSQL, supply-chain"]
     end
     subgraph W2 ["хвиля 2"]
         direction LR
@@ -141,8 +141,8 @@ flowchart TD
     class S2,G3 warning
 ```
 
-- **`needs` не виконано → job `skipped`**, а не «червоний»: у PR одна червона причина (`pytest · Python 3.10`), без лавини наслідків від образу й smoke.
-- **`fail-fast: false`.** За замовчуванням (`fail-fast: true`) GitHub скасовує решту варіантів matrix, щойно один упав. Тоді не видно, чи проблема в одній версії Python, чи в обох. Коментар у файлі: «впала 3.10 — все одно дізнатися, що з 3.13».
+- **`needs` не виконано → job `skipped`**, а не «червоний»: у PR одна червона причина (`pytest · Python 3.11`), без лавини наслідків від образу й smoke.
+- **`fail-fast: false`.** За замовчуванням (`fail-fast: true`) GitHub скасовує решту варіантів matrix, щойно один упав. Тоді не видно, чи проблема в одній версії Python, чи в обох. Коментар у файлі: «впала 3.11 — все одно дізнатися, що з 3.13».
 - Інші jobs хвилі 1 від `tests` не залежать і доходять до кінця: за один прогін — усі незалежні причини.
 
 ## Ціна паралельності { #cost }

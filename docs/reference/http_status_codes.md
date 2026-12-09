@@ -20,6 +20,7 @@
 | `404 Not Found` | новини, джерела чи задачі (зокрема задачі, старшої за добу) немає; невідомий шлях; `/docs`, `/redoc`, `/openapi.json` при `DOCS_ENABLED=false` (у Compose — за замовчуванням) | `get_news_or_404`, `get_source_or_404`, `get_*_job`; маршрутизатор | — |
 | `405 Method Not Allowed` | метод, якого в шляху немає: `PUT /api/news/1` | маршрутизатор | `Allow` |
 | `409 Conflict` | новина чи джерело з таким `url` уже є (`IntegrityError`); доставка webhook з цим id ще обробляється (рідка гонка: id зайнято, завдання ще не створене) | `create_news`, `create_source`, `scrape_webhook` | — |
+| `413 Content Too Large` | тіло запиту більше за 1 МіБ (`MAX_BODY_SIZE`) — ще до розбору JSON і перевірки токена | FastAPI (`max_body_size`, крок 8); за nginx — сам nginx (`client_max_body_size 1m`) | — |
 | `422 Unprocessable Content` | параметри й тіло не пройшли перевірку; `pages` не з rbc.ua; `null` у `PATCH`; тіло `POST /api/news` не пройшло `NewsItem`; тіло webhook не `ScrapeRequest` | FastAPI; ручні `HTTPException(422, ...)` | — |
 | `429 Too Many Requests` | ліміт: збір — `RATE_LIMIT_REQUESTS` за `RATE_LIMIT_WINDOW`, аналіз — `ANALYZE_RATE_LIMIT`, вхід — `LOGIN_RATE_LIMIT` за `LOGIN_RATE_WINDOW` з однієї адреси; вхід під одним іменем — `LOGIN_FAIL_LIMIT` невдалих за `LOGIN_FAIL_WINDOW` з усіх адрес | middleware `rate_limit`; `LoginGuard` в `admin_token` | `Retry-After`, `X-RateLimit-Limit`, `X-RateLimit-Remaining` |
 | `500 Internal Server Error` | необроблений виняток; невдалий `COMMIT` (саме `500`, не `201` — завдяки `scope="function"`); відповідь не пройшла `response_model` | FastAPI / Starlette | — |
@@ -27,7 +28,7 @@
 | `503 Service Unavailable` | база чи Redis недоступні (`/health/ready`); адмін-доступ не налаштовано; LLM не налаштовано; breaker відкритий; webhook вимкнено; бот вимкнений чи в режимі polling | `ready`, `get_admin_settings`, `get_llm_client`, `llm_error_handler`, `get_webhook_secret`, `telegram_webhook` | `Retry-After` — коли breaker відкритий |
 
 Перед API стоїть nginx (`nginx/nginx.conf`, крок 11): він сам відповідає `200 ok` на `/nginx-health`, `413` на
-тіло більше за `client_max_body_size 1m` і `502`, якщо `api` ще не готовий
+тіло більше за `client_max_body_size 1m` (без nginx той самий `413` дає застосунок: `max_body_size`, крок 8) і `502`, якщо `api` ще не готовий
 ([Порядок запуску](../tutorials/11_compose_deploy/startup_order.md)).
 
 ## Перевірено запуском { #run }

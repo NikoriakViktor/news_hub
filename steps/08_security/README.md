@@ -68,7 +68,7 @@ news_hub/
 
 ```bash
 pip install -r requirements.txt
-pytest                      # 294 тести: SQLite у пам'яті + fakeredis + локальні aiohttp-сервери + FakeLLM
+pytest                      # 295 тестів: SQLite у пам'яті + fakeredis + локальні aiohttp-сервери + FakeLLM
 pytest -m unit              # лише швидкі, без бази, Redis і мережі
 pytest --cov=news_hub       # покриття (налаштування — .coveragerc)
 mypy --strict news_hub      # перевірка типів

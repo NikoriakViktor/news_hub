@@ -109,7 +109,7 @@ class Settings(BaseSettings):
 --- 5. один екземпляр на процес
    settings_cached() двічі — той самий об'єкт: True
    після settings_clear_cache(): False
-   from pydantic import BaseSettings: PydanticImportError `BaseSettings` has been moved to the `pydantic-settings` package. See https://docs.pydanti
+   from pydantic import BaseSettings: PydanticImportError `BaseSettings` has been moved to the `pydantic-settings` package. See https://pydantic.dev
 ```
 
 `Settings()` щоразу читає змінні середовища, `.env` і файли секретів. Тому налаштування створюють один раз:

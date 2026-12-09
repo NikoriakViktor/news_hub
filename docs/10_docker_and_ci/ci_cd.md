@@ -89,7 +89,7 @@ on:
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.10", "3.13"]
+        python: ["3.11", "3.13"]
         experimental: [false]
         include:
           - python: "3.14"
@@ -100,7 +100,7 @@ on:
 
 | job | `matrix.python` | `matrix.experimental` | падіння блокує PR? |
 |---|---|---|---|
-| pytest · Python 3.10 | 3.10 | false | так |
+| pytest · Python 3.11 | 3.11 | false | так |
 | pytest · Python 3.13 | 3.13 | false | так |
 | pytest · Python 3.14 | 3.14 | true | ні (`continue-on-error`) |
 
@@ -251,7 +251,7 @@ Environment створюють у Settings → Environments, і він дода�
       - name: requirements.lock відповідає requirements.txt
         # uv бере версії з наявного lock: файл змінюється, лише коли змінився requirements.txt
         run: |
-          uv pip compile requirements.txt --universal --python-version 3.10 --generate-hashes -o requirements.lock
+          uv pip compile requirements.txt --universal --python-version 3.11 --generate-hashes -o requirements.lock
           git diff --exit-code -- requirements.lock
       - name: відомі вразливості в залежностях образу (pip-audit, база PyPA)
         run: uvx pip-audit==2.10.1 -r requirements.lock --require-hashes --disable-pip --progress-spinner off
@@ -268,7 +268,7 @@ Environment створюють у Settings → Environments, і він дода�
 **1. Lock синхронізований з `requirements.txt`.** Образ встановлює залежності з `requirements.lock` з `--require-hashes` ([образ](docker_image.md#news-hub)). Якщо хтось додав залежність у `requirements.txt` і забув перегенерувати lock, у CI все виглядатиме нормально, а на сервер поїдуть старі пакети. Перевірка використовує властивість `uv pip compile`: якщо файл `-o` уже існує, uv **віддає перевагу версіям, які в ньому записані**, поки вони задовольняють вимоги. Тому повторна генерація не «підтягує» нові релізи, а відтворює той самий файл. `git diff --exit-code` падає лише тоді, коли lock справді розійшовся з `requirements.txt`. У копії кроку 12:
 
 ```text
-$ uv pip compile requirements.txt --universal --python-version 3.10 --generate-hashes -o requirements.lock   # без змін
+$ uv pip compile requirements.txt --universal --python-version 3.11 --generate-hashes -o requirements.lock   # без змін
 lock in sync                                                       ← файл байт у байт той самий
 
 $ echo 'tenacity>=8' >> requirements.txt && uv pip compile … -o requirements.lock
@@ -329,7 +329,7 @@ workflows/broken.yml:19:3: job "deploy" needs job "tests" which does not exist i
 |---|---|---|
 | події, `paths`, `concurrency` | `news_hub.yml`, `steps.yml`: PR без `branches`, `paths` з самим workflow | [крок 12: тригери](../tutorials/12_ci_cd/triggers.md) |
 | `needs`, `if` | `docker` після `tests`; `publish` після всіх і лише на push у `main` | [крок 12: порядок](../tutorials/12_ci_cd/order_and_parallel.md) |
-| матриця | `python: ["3.10", "3.13"]`, `fail-fast: false`; у `steps.yml` — 13 папок | [крок 12: що перевіряти](../tutorials/12_ci_cd/what_to_check.md#matrix) |
+| матриця | `python: ["3.11", "3.13"]`, `fail-fast: false`; у `steps.yml` — 13 папок | [крок 12: що перевіряти](../tutorials/12_ci_cd/what_to_check.md#matrix) |
 | `services` | PostgreSQL 16 і Redis 7 з healthcheck | [крок 12](../tutorials/12_ci_cd/what_to_check.md#postgres) |
 | кеш | `setup-python` з `cache: pip`; у `docs.yml` — `actions/cache` з тижневим ключем | — |
 | права | `contents: read`; `packages: write` лише в `publish`; `docs.yml` — `contents: write` для `gh-pages` | [крок 12: права](../tutorials/12_ci_cd/permissions_and_publish.md#permissions) |
@@ -363,7 +363,7 @@ workflows/broken.yml:19:3: job "deploy" needs job "tests" which does not exist i
 | workflow не запустився | `on`, `branches`, `paths`; вкладка Actions показує помилку розбору файла |
 | job «Skipped» | його `if` або пропущений `needs`; дивись граф прогону |
 | помилка виразу чи порожнє значення | `actionlint`; крок `run: echo '${{ toJSON(matrix) }}'` (лише для несекретних контекстів) |
-| тест падає лише в CI | інша версія Python чи залежностей, немає сервісу; відтвори в контейнері: `docker run --rm -v "$PWD":/w -w /w python:3.10 …` |
+| тест падає лише в CI | інша версія Python чи залежностей, немає сервісу; відтвори в контейнері: `docker run --rm -v "$PWD":/w -w /w python:3.11 …` |
 | кеш не відновлюється | ключ змінився: дивись `Cache restored from key` / `Cache not found` у журналі кроку |
 | деталі виконання | Re-run jobs → «Enable debug logging» (`ACTIONS_STEP_DEBUG`) |
 | `Resource not accessible by integration` | токену бракує дозволу в `permissions` |

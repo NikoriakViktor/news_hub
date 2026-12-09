@@ -23,12 +23,14 @@
 | [`tests/integration/test_admin_api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/tests/integration/test_admin_api.py) | `PUBLIC` = усі незахищені маршрути; кожен закритий без токена → 401 (14 випадків); вхід, 4 погані входи, brute-force → 429, прострочений, `alg: none`, роль → 403, не налаштовано → 503, Swagger; токен — `no-store`; 20 невдач на одне ім'я → 429; заголовки безпеки; `DOCS_ENABLED` (7 значень) | 36 |
 | [`tests/integration/test_sources_ssrf.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/tests/integration/test_sources_ssrf.py) | справжній aiohttp проти двох локальних серверів: стрічка через перенаправлення; перенаправлення на внутрішній сервіс, метадані, `file://` → 400 (внутрішній сервер — 0 запитів); HTML, ~2,6 МБ без `Content-Length`, петля → 502; `localhost` за DNS → 400; 5 небезпечних джерел не зберігаються; CRUD джерел | 14 |
 | [`tests/integration/test_webhooks_api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/tests/integration/test_webhooks_api.py) | 202 без JWT; 4 × 401; точний повтор → 200 і те саме завдання; повтор з новим підписом не збирає вдруге; непідписане сміття — 401, а не 422; без секрету — 503 | 9 |
-| **разом** | | **126** |
+| [`tests/integration/test_api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/tests/integration/test_api.py) (новий тест) | завелике тіло → 413 і від адміна, і від аноніма; тіло шматками без `Content-Length` → 413; нічого не збережено | 1 |
+| **разом** | | **127** |
 
 ```text
 $ pytest -q tests/unit/test_security.py tests/unit/test_safe_fetch.py tests/unit/test_webhooks.py \
-      tests/integration/test_admin_api.py tests/integration/test_sources_ssrf.py tests/integration/test_webhooks_api.py
-126 passed in 1.38s
+      tests/integration/test_admin_api.py tests/integration/test_sources_ssrf.py tests/integration/test_webhooks_api.py \
+      "tests/integration/test_api.py::test_body_over_limit_is_413"
+127 passed in 1.42s
 ```
 
 Ні мережі, ні справжнього DNS-сервера: SSRF-тести працюють проти локальних aiohttp-серверів, а `localhost` резолвиться без мережі.
@@ -186,6 +188,63 @@ def test_resent_delivery_with_new_signature_does_not_scrape_twice(anon: TestClie
 
 Для входу — `test_login_lockout_counts_failures_per_name_from_any_address`. «Тисячу адрес» тест імітує, знявши ліміт на адресу: `monkeypatch.setitem(LIMITS, "login", (1000, 300))` — для цього `LIMITS` і винесено на рівень модуля.
 
+## Завелике тіло запиту: `max_body_size` { #body-limit }
+
+**Задача.** `POST /api/news` приймає JSON з двома короткими рядками. `max_length` у `NewsCreate` обмежує поля, але перевірка йде **після** того, як тіло прочитане й розібране: запит на 500 МБ сервер спершу прочитає в пам'ять, потім розбере JSON і лише тоді відповість `422`. Кожен такий запит займає пам'ять і процесор, а відправити його може будь-хто: тіло читається раніше, ніж перевіряють токен.
+
+nginx з `client_max_body_size 1m` ([крок 11](../11_compose_deploy/nginx_real_ip.md)) таке зупиняє, але лише коли запит іде через nginx. У тестах, при запуску `uvicorn` напряму чи за іншим проксі ліміту немає.
+
+**Зміна.** З FastAPI 0.164 ліміт тіла задається параметром `max_body_size` (у байтах) на застосунку, `APIRouter`, `include_router()` або окремому ендпоінті ([FastAPI: Request Body Limits](https://fastapi.tiangolo.com/advanced/request-body-limits/)). News Hub приймає лише JSON, тож вистачає одного ліміту на весь застосунок:
+
+```python title="news_hub/api.py (фрагмент)"
+# Тіло запиту — не більше 1 МіБ: API приймає JSON, а не файли. FastAPI (з 0.164) рахує прочитані байти,
+# навіть без Content-Length, і відповідає 413 ще до розбору JSON і до перевірки входу адміна.
+# nginx (крок 11) має такий самий ліміт; цей працює й без проксі — у тестах і при запуску uvicorn напряму.
+MAX_BODY_SIZE = 1024 * 1024
+
+app = FastAPI(
+    ...
+    lifespan=lifespan,
+    max_body_size=MAX_BODY_SIZE,
+)
+```
+
+Як це працює, за документацією FastAPI:
+
+- **Рахується все тіло**, а не окреме поле: JSON цілком, а для форми — і файли, і поля, і байти кодування `multipart`. URL і заголовки — поза тілом.
+- **Рахуються прочитані байти**, а не заголовок `Content-Length`. Клієнт, що шле тіло шматками (`Transfer-Encoding: chunked`) без `Content-Length`, теж зупиниться, щойно прочитане перевищить ліміт.
+- **Відповідь — `413 Content Too Large`**, якщо відповідь ще не почалась. Обробник ендпоінта не викликається, Pydantic тіла не бачить.
+- **Ліміти успадковуються:** `None` (за замовчуванням) на роутері чи ендпоінті — «як у того, хто містить»; ендпоінт може задати свій, більший або менший. Ніде не задано — тіло не обмежене. `0` — дозволене лише порожнє тіло.
+- **Middleware, що читає тіло** (`await request.body()`), читає його ще до вибору маршруту — для нього діє ліміт застосунку, а не ендпоінта.
+
+**Тест.** Атака — тим самим способом, що й справжня: велике тіло від адміна й від аноніма і тіло шматками без `Content-Length`:
+
+```python title="tests/integration/test_api.py (фрагмент)"
+def test_body_over_limit_is_413(client: TestClient, anon: TestClient) -> None:
+    """Крок 8: max_body_size — завелике тіло відхиляється до JSON, Pydantic і перевірки JWT."""
+    big = {"title": "Гривня " + "x" * MAX_BODY_SIZE, "url": "https://www.rbc.ua/ukr/news/hryvnia-1.html"}
+    for c in (client, anon):                      # і адмін, і анонім: тіло читається раніше, ніж перевіряють вхід
+        response = c.post("/api/news", json=big)
+        assert (response.status_code, response.text) == (413, "Content Too Large")
+
+    def chunks() -> Iterator[bytes]:              # без Content-Length: ліміт рахує прочитані байти
+        yield b'{"title": "'
+        yield b"y" * (MAX_BODY_SIZE + 1)
+        yield b'", "url": "https://www.rbc.ua/ukr/news/hryvnia-2.html"}'
+
+    assert client.post("/api/news", content=chunks(), headers={"Content-Type": "application/json"}).status_code == 413
+    assert client.get("/api/news/count").json() == {"count": 0}
+```
+
+**Результат.** Без налаштованого входу адміна (`JWT_SECRET` не задано) малий запит доходить до `require_admin` і отримує `503`, а великий зупиняється раніше:
+
+```text
+POST /api/news, тіло > 1 МіБ, без токена -> 413 'Content Too Large'
+POST /api/news, мале тіло, без токена    -> 503 {'detail': 'адмін-доступ не налаштовано: задай JWT_SECRET і ADMIN_PASSWORD_HASH'}
+```
+
+Порядок важливий: перевірка розміру не залежить від того, хто надіслав запит, і нічого не коштує, тому стоїть першою. `max_body_size` — з FastAPI 0.164, тому в `requirements.txt` межа `fastapi>=0.166` (з 0.166 — ще й [lifespan-залежності](../../03_fastapi_core/dependencies.md#lifespan-deps)).
+
 ## Що ловлять тести, а що — ні { #mutations }
 
 Навмисні поломки захисту в копії кроку (код самого кроку не змінюється):
@@ -193,13 +252,13 @@ def test_resent_delivery_with_new_signature_does_not_scrape_twice(anon: TestClie
 | Поломка | Результат `pytest` |
 |---|---|
 | прибрати `dependencies=[AdminDep]` з `DELETE /api/news` | `8 failed, 19 passed` у `test_admin_api.py` |
-| прибрати `nx=True` у `claim_delivery` | `3 failed, 291 passed`: `test_same_delivery_is_claimed_once` (unit), `test_exact_replay_returns_same_job` і `test_resent_delivery_with_new_signature_does_not_scrape_twice` (API) |
-| прибрати `await guard.failed(...)` в `admin_token` | `1 failed, 293 passed`: `test_login_lockout_counts_failures_per_name_from_any_address` |
-| прибрати `app.add_middleware(SecurityHeadersMiddleware)` | `1 failed, 293 passed`: `test_security_headers_on_every_answer` |
-| прибрати `Cache-Control: no-store` з відповіді входу | `1 failed, 293 passed`: `test_login_and_use_token` (`KeyError`) |
+| прибрати `nx=True` у `claim_delivery` | `3 failed, 292 passed`: `test_same_delivery_is_claimed_once` (unit), `test_exact_replay_returns_same_job` і `test_resent_delivery_with_new_signature_does_not_scrape_twice` (API) |
+| прибрати `await guard.failed(...)` в `admin_token` | `1 failed, 294 passed`: `test_login_lockout_counts_failures_per_name_from_any_address` |
+| прибрати `app.add_middleware(SecurityHeadersMiddleware)` | `1 failed, 294 passed`: `test_security_headers_on_every_answer` |
+| прибрати `Cache-Control: no-store` з відповіді входу | `1 failed, 294 passed`: `test_login_and_use_token` (`KeyError`) |
 | `max_redirects=0` у фікстурі `local_policy` | `1 failed, 13 passed` у `test_sources_ssrf.py` — розбір у [контрольній точці](checkpoint.md#modify) |
-| `hmac.compare_digest(...)` → `signature != sign(...)` | **`294 passed`** — жоден тест не впав |
-| `await run_in_threadpool(authenticate, ...)` → `authenticate(...)` | **`294 passed`** — жоден тест не впав |
+| `hmac.compare_digest(...)` → `signature != sign(...)` | **`295 passed`** — жоден тест не впав |
+| `await run_in_threadpool(authenticate, ...)` → `authenticate(...)` | **`295 passed`** — жоден тест не впав |
 
 Дві останні поломки не видні тестам: код дає **той самий результат**, різниця лише в **часі**. Для `compare_digest` — у часі порівняння. Для `run_in_threadpool` — у тому, чи чекають інші запити, поки bcrypt рахує 0,2 с ([вимір](admin_jwt.md#threadpool)): тест робить один запит за раз і цього не бачить. А `!=` зупиняється на першому неспівпадінні, і за часом відповіді підпис можна підбирати по символу. Функціональний тест такого не бачить. Тому обидва правила записано в `CLAUDE.md` кроку для AI-асистента — «Секрети порівнюються `hmac.compare_digest`, не `==`» і «bcrypt в `async def` — лише через `run_in_threadpool`» — і це пункти рецензії коду.
 
@@ -207,9 +266,9 @@ def test_resent_delivery_with_new_signature_does_not_scrape_twice(anon: TestClie
 
 ```text
 $ pytest -q
-294 passed, 2 deselected in 8.18s
+295 passed, 2 deselected in 7.07s
 $ pytest -q -m unit
-172 passed, 124 deselected in 3.87s
+172 passed, 125 deselected in 2.85s
 $ mypy --strict news_hub
 Success: no issues found in 18 source files
 ```

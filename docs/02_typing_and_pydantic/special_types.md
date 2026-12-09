@@ -161,7 +161,7 @@
 
 ## Питання { #questions }
 
-1. Що повертає `HttpUrl` у Pydantic 2.13? А в Pydantic 1?
+1. Що повертає `HttpUrl` у Pydantic 2.14? А в Pydantic 1?
 2. Чому `url == "https://example.com/"` дає `False`?
 3. Як зберегти `HttpUrl` у колонку `String` бази?
 4. Чи захищає `HttpUrl` від SSRF? Чому?

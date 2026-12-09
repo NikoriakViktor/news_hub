@@ -35,8 +35,11 @@ pytest -q
 ```
 
 ```text
-294 passed, 2 deselected in 10.25s
+295 passed, 2 deselected in 7.07s
 ```
+
+!!! note "Числа в розв'язку"
+    Виводи `pytest` у розв'язку нижче отримано до того, як у крок 8 додали тест ліміту тіла запиту (`test_body_over_limit_is_413`, FastAPI 0.164+). На поточному коді в кожному виводі на один тест більше: він integration, тож у `-m unit` і `-m docker` він серед `deselected`.
 
 Перечитайте [`news_hub/security.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/news_hub/security.py) (`require_admin`, `decode_token` з `require: ["exp", "sub", "role"]`, `LoginGuard`), вхід `admin_token` у [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/news_hub/api.py) (лічильник невдач на ім'я, bcrypt у `run_in_threadpool`, `Cache-Control: no-store`) і [`tests/integration/test_admin_api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/tests/integration/test_admin_api.py): там `test_every_other_endpoint_requires_admin` обходить усі маршрути й шукає `require_admin` у залежностях.
 

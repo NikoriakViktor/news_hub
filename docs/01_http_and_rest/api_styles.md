@@ -29,7 +29,7 @@ flowchart LR
     class SSE,WS,REST,GQL,GRPC,WH success
 ```
 
-| Стиль | Транспорт | Хто починає | Контракт | Підтримка у FastAPI 0.162 |
+| Стиль | Транспорт | Хто починає | Контракт | Підтримка у FastAPI 0.166 |
 |---|---|---|---|---|
 | REST | HTTP, JSON | клієнт | OpenAPI | основне призначення |
 | GraphQL | один `POST /graphql`, JSON | клієнт | схема GraphQL | немає; бібліотека Strawberry (`GraphQLRouter`) |
