@@ -2377,6 +2377,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#body-limit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ліміт тіла запиту: max_body_size
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#news-hub" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3882,6 +3893,8 @@
       
         
       
+        
+      
     
     
     
@@ -4080,6 +4093,17 @@
     <span class="md-ellipsis">
       
         Вбудовані middleware
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#body-limit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ліміт тіла запиту: max_body_size
       
     </span>
   </a>
@@ -4482,7 +4506,7 @@
 <tr>
 <td><code>RequestBodyLimitMiddleware(max_body_size=...)</code></td>
 <td><code>413</code> для завеликого тіла</td>
-<td>є в Starlette 1.10, на якій перевірено демо; у News Hub ту саму роль виконує <code>client_max_body_size 1m</code> у nginx</td>
+<td>є в Starlette 1.10; у FastAPI 0.164+ зручніше <code>max_body_size</code> — з різними лімітами для роутерів і ендпоінтів (<a href="#body-limit">нижче</a>)</td>
 </tr>
 <tr>
 <td><code>SessionMiddleware</code></td>
@@ -4492,11 +4516,54 @@
 </tbody>
 </table>
 <p>Багато з цього можна зробити й у nginx: стиснення, HTTPS, розмір тіла, перевірку <code>Host</code>. Робити це двічі не треба. Обери одне місце й запиши, де саме.</p>
+<h2 id="body-limit">Ліміт тіла запиту: <code>max_body_size</code><a class="headerlink" href="#body-limit" title="Permanent link">&para;</a></h2>
+<p>Обмежити розмір тіла — типова робота для middleware: зупинити запит до того, як застосунок прочитає його в пам'ять. Starlette 1.10 має для цього <code>RequestBodyLimitMiddleware</code>. З FastAPI 0.164 той самий ліміт задається параметром <code>max_body_size</code> — на застосунку, <code>APIRouter</code>, <code>include_router()</code> чи ендпоінті, тож різні маршрути можуть мати різні ліміти (<a href="https://fastapi.tiangolo.com/advanced/request-body-limits/">Request Body Limits</a>). З FastAPI 0.165 до нього додались <code>form_limits</code> для форм.</p>
+<p>Код — <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/fastapi_limits/body_limits_demo.py"><code>examples/fastapi_limits/body_limits_demo.py</code></a>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">(</span><span class="n">max_body_size</span><span class="o">=</span><span class="mi">1</span> <span class="o">*</span> <span class="n">KiB</span><span class="p">)</span>                              <span class="c1"># ліміт застосунку</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="n">uploads</span> <span class="o">=</span> <span class="n">APIRouter</span><span class="p">(</span><span class="n">prefix</span><span class="o">=</span><span class="s2">"/uploads"</span><span class="p">,</span> <span class="n">max_body_size</span><span class="o">=</span><span class="mi">100</span> <span class="o">*</span> <span class="n">KiB</span><span class="p">)</span>   <span class="c1"># роутер завантажень — більший</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="nd">@uploads</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/small"</span><span class="p">,</span> <span class="n">max_body_size</span><span class="o">=</span><span class="mi">10</span> <span class="o">*</span> <span class="n">KiB</span><span class="p">)</span>                   <span class="c1"># ендпоінт — свій</span>
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="k">def</span><span class="w"> </span><span class="nf">upload_small</span><span class="p">(</span><span class="n">file</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">bytes</span><span class="p">,</span> <span class="n">File</span><span class="p">()])</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span> <span class="o">...</span>
+<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>
+<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>
+<a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a><span class="nd">@app</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/notes"</span><span class="p">,</span> <span class="n">max_body_size</span><span class="o">=</span><span class="mi">100</span> <span class="o">*</span> <span class="n">KiB</span><span class="p">,</span> <span class="n">form_limits</span><span class="o">=</span><span class="p">{</span><span class="s2">"max_fields"</span><span class="p">:</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"max_part_size"</span><span class="p">:</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">KiB</span><span class="p">})</span>
+<a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a><span class="k">def</span><span class="w"> </span><span class="nf">create_note</span><span class="p">(</span><span class="n">title</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Form</span><span class="p">()],</span> <span class="n">text</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Form</span><span class="p">()])</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span> <span class="o">...</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>Ліміт застосунку (1 КіБ) — POST /items:
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>  JSON на 100 байтів                                   → 200 {"fields":1}
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>  JSON на 2 КіБ                                        → 413 Content Too Large
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>  2 КіБ шматками, без Content-Length                   → 413 {"detail":"Content Too Large"}
+<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>  невалідний JSON на 2 КіБ (Pydantic до нього не дійде) → 413 Content Too Large
+<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>
+<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a>Роутер (100 КіБ) і ендпоінт (10 КіБ) — успадкування:
+<a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a>  POST /uploads/      файл 50 КіБ                      → 200 {"size":51200}
+<a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a>  POST /uploads/small файл 50 КіБ                      → 413 Content Too Large
+<a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a>  POST /uploads/small файл 5 КіБ                       → 200 {"size":5120}
+<a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a>
+<a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a>form_limits (max_fields=3, max_part_size=2 КіБ) — POST /notes:
+<a id="__codelineno-11-13" name="__codelineno-11-13" href="#__codelineno-11-13"></a>  2 поля                                               → 200 {"title":1,"text":1}
+<a id="__codelineno-11-14" name="__codelineno-11-14" href="#__codelineno-11-14"></a>  5 полів                                              → 400 {"detail":"Too many fields. Maximum number of fields is 3."}
+<a id="__codelineno-11-15" name="__codelineno-11-15" href="#__codelineno-11-15"></a>  поле text на 3 КіБ                                   → 400 {"detail":"Field exceeded maximum size of 2KB."}
+</code></pre></div>
+<p>Що видно:</p>
+<ul>
+<li><strong>Ліміт рахує все тіло</strong>, а не окреме поле: невалідний JSON на 2 КіБ отримує <code>413</code>, а не <code>422</code> — до розбору справа не доходить.</li>
+<li><strong>Без <code>Content-Length</code> теж працює:</strong> FastAPI рахує прочитані байти. Відповідь трохи інша: із заголовком розмір відомий наперед, і <code>413</code> приходить текстом; шматками — ліміт спрацьовує під час читання, і <code>413</code> приходить JSON <code>{"detail": ...}</code>. Клієнту важливий код, а не тіло.</li>
+<li><strong>Успадкування:</strong> <code>None</code> (за замовчуванням) — «як у того, хто містить»; ендпоінт може задати і менший, і більший ліміт. Ніде не задано — тіло не обмежене.</li>
+<li><strong><code>form_limits</code></strong> обмежує розбір форм (<code>Form</code>, <code>File</code>, <code>UploadFile</code>): <code>max_fields</code> і <code>max_files</code> за замовчуванням 1000, <code>max_part_size</code> (розмір текстового поля) — 1 МіБ. Перевищення — <code>400</code>, а не <code>413</code>. Розмір файлів обмежує лише <code>max_body_size</code>.</li>
+</ul>
+<p><strong>Пастка: middleware, що читає тіло.</strong> Middleware виконується до вибору маршруту, тож для <code>await request.body()</code> у ньому діє ліміт <strong>застосунку</strong>, а не роутера:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>Middleware, що читає тіло, читає його ДО вибору маршруту — для нього діє ліміт застосунку:
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>  POST /upload файл 50 КіБ (роутер дозволяє 100 КіБ)   → 413 Content Too Large
+</code></pre></div>
+<p>Якщо такому middleware треба пропускати великі завантаження, документація FastAPI радить зробити ліміт застосунку великим, а малі ліміти поставити на ендпоінти.</p>
+<p>News Hub приймає лише JSON, тому має один ліміт — 1 МіБ на весь застосунок, з <a href="../../tutorials/08_security/security_tests/#body-limit">кроку 8</a>. Такий самий ліміт стоїть і в nginx (<code>client_max_body_size 1m</code>, крок 11). Ліміт у застосунку не залежить від проксі: він діє і в тестах, і при запуску <code>uvicorn</code> напряму.</p>
 <h2 id="news-hub">У News Hub<a class="headerlink" href="#news-hub" title="Permanent link">&para;</a></h2>
 <p>Три middleware-функції в <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/04_middleware_redis/news_hub/middleware.py"><code>steps/04_middleware_redis/news_hub/middleware.py</code></a>: <code>request_context</code> (зовнішній: <code>X-Request-ID</code>, <code>X-Process-Time</code>, журнал), <code>rate_limit</code> (відповідає <code>429</code> сам, не кидаючи винятків) і <code>invalidate_cache</code> (найближчий до ендпоінта: бачить статус після COMMIT). Реєстрація — у зворотному порядку:</p>
-<div class="highlight"><span class="filename">steps/12_ci_cd/news_hub/api.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="n">app</span><span class="o">.</span><span class="n">middleware</span><span class="p">(</span><span class="s2">"http"</span><span class="p">)(</span><span class="n">invalidate_cache</span><span class="p">)</span>
-<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="n">app</span><span class="o">.</span><span class="n">middleware</span><span class="p">(</span><span class="s2">"http"</span><span class="p">)(</span><span class="n">rate_limit</span><span class="p">)</span>
-<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="n">app</span><span class="o">.</span><span class="n">middleware</span><span class="p">(</span><span class="s2">"http"</span><span class="p">)(</span><span class="n">request_context</span><span class="p">)</span>
+<div class="highlight"><span class="filename">steps/12_ci_cd/news_hub/api.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="n">app</span><span class="o">.</span><span class="n">middleware</span><span class="p">(</span><span class="s2">"http"</span><span class="p">)(</span><span class="n">invalidate_cache</span><span class="p">)</span>
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="n">app</span><span class="o">.</span><span class="n">middleware</span><span class="p">(</span><span class="s2">"http"</span><span class="p">)(</span><span class="n">rate_limit</span><span class="p">)</span>
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="n">app</span><span class="o">.</span><span class="n">middleware</span><span class="p">(</span><span class="s2">"http"</span><span class="p">)(</span><span class="n">request_context</span><span class="p">)</span>
 </code></pre></div>
 <p>Розбір кожного — <a href="../../tutorials/04_middleware_redis/middleware/">крок 4</a>, <a href="../../tutorials/04_middleware_redis/rate_limit/">rate limit</a>. Що з цієї сторінки стосується News Hub:</p>
 <ul>

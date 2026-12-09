@@ -2927,6 +2927,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#body-limit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Завелике тіло запиту: max_body_size
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#mutations" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4172,6 +4183,8 @@
       
         
       
+        
+      
     
     
     
@@ -4320,6 +4333,17 @@
     <span class="md-ellipsis">
       
         Атаки як тести
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#body-limit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Завелике тіло запиту: max_body_size
       
     </span>
   </a>
@@ -4499,15 +4523,21 @@
 <td style="text-align: right;">9</td>
 </tr>
 <tr>
+<td><a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/tests/integration/test_api.py"><code>tests/integration/test_api.py</code></a> (новий тест)</td>
+<td>завелике тіло → 413 і від адміна, і від аноніма; тіло шматками без <code>Content-Length</code> → 413; нічого не збережено</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr>
 <td><strong>разом</strong></td>
 <td></td>
-<td style="text-align: right;"><strong>126</strong></td>
+<td style="text-align: right;"><strong>127</strong></td>
 </tr>
 </tbody>
 </table>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>$ pytest -q tests/unit/test_security.py tests/unit/test_safe_fetch.py tests/unit/test_webhooks.py \
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>      tests/integration/test_admin_api.py tests/integration/test_sources_ssrf.py tests/integration/test_webhooks_api.py
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>126 passed in 1.38s
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>      tests/integration/test_admin_api.py tests/integration/test_sources_ssrf.py tests/integration/test_webhooks_api.py \
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>      "tests/integration/test_api.py::test_body_over_limit_is_413"
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>127 passed in 1.42s
 </code></pre></div>
 <p>Ні мережі, ні справжнього DNS-сервера: SSRF-тести працюють проти локальних aiohttp-серверів, а <code>localhost</code> резолвиться без мережі.</p>
 <h2 id="fixtures">Фікстури: <code>client</code> — адмін, <code>anon</code> — будь-хто<a class="headerlink" href="#fixtures" title="Permanent link">&para;</a></h2>
@@ -4634,6 +4664,50 @@
 <a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>    <span class="k">assert</span> <span class="n">other</span><span class="o">.</span><span class="n">status_code</span> <span class="o">==</span> <span class="mi">202</span> <span class="ow">and</span> <span class="n">other</span><span class="o">.</span><span class="n">json</span><span class="p">()[</span><span class="s2">"job_id"</span><span class="p">]</span> <span class="o">!=</span> <span class="n">first</span><span class="o">.</span><span class="n">json</span><span class="p">()[</span><span class="s2">"job_id"</span><span class="p">]</span>
 </code></pre></div>
 <p>Для входу — <code>test_login_lockout_counts_failures_per_name_from_any_address</code>. «Тисячу адрес» тест імітує, знявши ліміт на адресу: <code>monkeypatch.setitem(LIMITS, "login", (1000, 300))</code> — для цього <code>LIMITS</code> і винесено на рівень модуля.</p>
+<h2 id="body-limit">Завелике тіло запиту: <code>max_body_size</code><a class="headerlink" href="#body-limit" title="Permanent link">&para;</a></h2>
+<p><strong>Задача.</strong> <code>POST /api/news</code> приймає JSON з двома короткими рядками. <code>max_length</code> у <code>NewsCreate</code> обмежує поля, але перевірка йде <strong>після</strong> того, як тіло прочитане й розібране: запит на 500 МБ сервер спершу прочитає в пам'ять, потім розбере JSON і лише тоді відповість <code>422</code>. Кожен такий запит займає пам'ять і процесор, а відправити його може будь-хто: тіло читається раніше, ніж перевіряють токен.</p>
+<p>nginx з <code>client_max_body_size 1m</code> (<a href="../../11_compose_deploy/nginx_real_ip/">крок 11</a>) таке зупиняє, але лише коли запит іде через nginx. У тестах, при запуску <code>uvicorn</code> напряму чи за іншим проксі ліміту немає.</p>
+<p><strong>Зміна.</strong> З FastAPI 0.164 ліміт тіла задається параметром <code>max_body_size</code> (у байтах) на застосунку, <code>APIRouter</code>, <code>include_router()</code> або окремому ендпоінті (<a href="https://fastapi.tiangolo.com/advanced/request-body-limits/">FastAPI: Request Body Limits</a>). News Hub приймає лише JSON, тож вистачає одного ліміту на весь застосунок:</p>
+<div class="highlight"><span class="filename">news_hub/api.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="c1"># Тіло запиту — не більше 1 МіБ: API приймає JSON, а не файли. FastAPI (з 0.164) рахує прочитані байти,</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="c1"># навіть без Content-Length, і відповідає 413 ще до розбору JSON і до перевірки входу адміна.</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="c1"># nginx (крок 11) має такий самий ліміт; цей працює й без проксі — у тестах і при запуску uvicorn напряму.</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="n">MAX_BODY_SIZE</span> <span class="o">=</span> <span class="mi">1024</span> <span class="o">*</span> <span class="mi">1024</span>
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">(</span>
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>    <span class="o">...</span>
+<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>    <span class="n">lifespan</span><span class="o">=</span><span class="n">lifespan</span><span class="p">,</span>
+<a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>    <span class="n">max_body_size</span><span class="o">=</span><span class="n">MAX_BODY_SIZE</span><span class="p">,</span>
+<a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a><span class="p">)</span>
+</code></pre></div>
+<p>Як це працює, за документацією FastAPI:</p>
+<ul>
+<li><strong>Рахується все тіло</strong>, а не окреме поле: JSON цілком, а для форми — і файли, і поля, і байти кодування <code>multipart</code>. URL і заголовки — поза тілом.</li>
+<li><strong>Рахуються прочитані байти</strong>, а не заголовок <code>Content-Length</code>. Клієнт, що шле тіло шматками (<code>Transfer-Encoding: chunked</code>) без <code>Content-Length</code>, теж зупиниться, щойно прочитане перевищить ліміт.</li>
+<li><strong>Відповідь — <code>413 Content Too Large</code></strong>, якщо відповідь ще не почалась. Обробник ендпоінта не викликається, Pydantic тіла не бачить.</li>
+<li><strong>Ліміти успадковуються:</strong> <code>None</code> (за замовчуванням) на роутері чи ендпоінті — «як у того, хто містить»; ендпоінт може задати свій, більший або менший. Ніде не задано — тіло не обмежене. <code>0</code> — дозволене лише порожнє тіло.</li>
+<li><strong>Middleware, що читає тіло</strong> (<code>await request.body()</code>), читає його ще до вибору маршруту — для нього діє ліміт застосунку, а не ендпоінта.</li>
+</ul>
+<p><strong>Тест.</strong> Атака — тим самим способом, що й справжня: велике тіло від адміна й від аноніма і тіло шматками без <code>Content-Length</code>:</p>
+<div class="highlight"><span class="filename">tests/integration/test_api.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">test_body_over_limit_is_413</span><span class="p">(</span><span class="n">client</span><span class="p">:</span> <span class="n">TestClient</span><span class="p">,</span> <span class="n">anon</span><span class="p">:</span> <span class="n">TestClient</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">    </span><span class="sd">"""Крок 8: max_body_size — завелике тіло відхиляється до JSON, Pydantic і перевірки JWT."""</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>    <span class="n">big</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"title"</span><span class="p">:</span> <span class="s2">"Гривня "</span> <span class="o">+</span> <span class="s2">"x"</span> <span class="o">*</span> <span class="n">MAX_BODY_SIZE</span><span class="p">,</span> <span class="s2">"url"</span><span class="p">:</span> <span class="s2">"https://www.rbc.ua/ukr/news/hryvnia-1.html"</span><span class="p">}</span>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>    <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="p">(</span><span class="n">client</span><span class="p">,</span> <span class="n">anon</span><span class="p">):</span>                      <span class="c1"># і адмін, і анонім: тіло читається раніше, ніж перевіряють вхід</span>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>        <span class="n">response</span> <span class="o">=</span> <span class="n">c</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/api/news"</span><span class="p">,</span> <span class="n">json</span><span class="o">=</span><span class="n">big</span><span class="p">)</span>
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>        <span class="k">assert</span> <span class="p">(</span><span class="n">response</span><span class="o">.</span><span class="n">status_code</span><span class="p">,</span> <span class="n">response</span><span class="o">.</span><span class="n">text</span><span class="p">)</span> <span class="o">==</span> <span class="p">(</span><span class="mi">413</span><span class="p">,</span> <span class="s2">"Content Too Large"</span><span class="p">)</span>
+<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>
+<a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">chunks</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="nb">bytes</span><span class="p">]:</span>              <span class="c1"># без Content-Length: ліміт рахує прочитані байти</span>
+<a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a>        <span class="k">yield</span> <span class="sa">b</span><span class="s1">'{"title": "'</span>
+<a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a>        <span class="k">yield</span> <span class="sa">b</span><span class="s2">"y"</span> <span class="o">*</span> <span class="p">(</span><span class="n">MAX_BODY_SIZE</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+<a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a>        <span class="k">yield</span> <span class="sa">b</span><span class="s1">'", "url": "https://www.rbc.ua/ukr/news/hryvnia-2.html"}'</span>
+<a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a>
+<a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a>    <span class="k">assert</span> <span class="n">client</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/api/news"</span><span class="p">,</span> <span class="n">content</span><span class="o">=</span><span class="n">chunks</span><span class="p">(),</span> <span class="n">headers</span><span class="o">=</span><span class="p">{</span><span class="s2">"Content-Type"</span><span class="p">:</span> <span class="s2">"application/json"</span><span class="p">})</span><span class="o">.</span><span class="n">status_code</span> <span class="o">==</span> <span class="mi">413</span>
+<a id="__codelineno-9-14" name="__codelineno-9-14" href="#__codelineno-9-14"></a>    <span class="k">assert</span> <span class="n">client</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/api/news/count"</span><span class="p">)</span><span class="o">.</span><span class="n">json</span><span class="p">()</span> <span class="o">==</span> <span class="p">{</span><span class="s2">"count"</span><span class="p">:</span> <span class="mi">0</span><span class="p">}</span>
+</code></pre></div>
+<p><strong>Результат.</strong> Без налаштованого входу адміна (<code>JWT_SECRET</code> не задано) малий запит доходить до <code>require_admin</code> і отримує <code>503</code>, а великий зупиняється раніше:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>POST /api/news, тіло &gt; 1 МіБ, без токена -&gt; 413 'Content Too Large'
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>POST /api/news, мале тіло, без токена    -&gt; 503 {'detail': 'адмін-доступ не налаштовано: задай JWT_SECRET і ADMIN_PASSWORD_HASH'}
+</code></pre></div>
+<p>Порядок важливий: перевірка розміру не залежить від того, хто надіслав запит, і нічого не коштує, тому стоїть першою. <code>max_body_size</code> — з FastAPI 0.164, тому в <code>requirements.txt</code> межа <code>fastapi&gt;=0.166</code> (з 0.166 — ще й <a href="../../../03_fastapi_core/dependencies/#lifespan-deps">lifespan-залежності</a>).</p>
 <h2 id="mutations">Що ловлять тести, а що — ні<a class="headerlink" href="#mutations" title="Permanent link">&para;</a></h2>
 <p>Навмисні поломки захисту в копії кроку (код самого кроку не змінюється):</p>
 <table>
@@ -4650,19 +4724,19 @@
 </tr>
 <tr>
 <td>прибрати <code>nx=True</code> у <code>claim_delivery</code></td>
-<td><code>3 failed, 291 passed</code>: <code>test_same_delivery_is_claimed_once</code> (unit), <code>test_exact_replay_returns_same_job</code> і <code>test_resent_delivery_with_new_signature_does_not_scrape_twice</code> (API)</td>
+<td><code>3 failed, 292 passed</code>: <code>test_same_delivery_is_claimed_once</code> (unit), <code>test_exact_replay_returns_same_job</code> і <code>test_resent_delivery_with_new_signature_does_not_scrape_twice</code> (API)</td>
 </tr>
 <tr>
 <td>прибрати <code>await guard.failed(...)</code> в <code>admin_token</code></td>
-<td><code>1 failed, 293 passed</code>: <code>test_login_lockout_counts_failures_per_name_from_any_address</code></td>
+<td><code>1 failed, 294 passed</code>: <code>test_login_lockout_counts_failures_per_name_from_any_address</code></td>
 </tr>
 <tr>
 <td>прибрати <code>app.add_middleware(SecurityHeadersMiddleware)</code></td>
-<td><code>1 failed, 293 passed</code>: <code>test_security_headers_on_every_answer</code></td>
+<td><code>1 failed, 294 passed</code>: <code>test_security_headers_on_every_answer</code></td>
 </tr>
 <tr>
 <td>прибрати <code>Cache-Control: no-store</code> з відповіді входу</td>
-<td><code>1 failed, 293 passed</code>: <code>test_login_and_use_token</code> (<code>KeyError</code>)</td>
+<td><code>1 failed, 294 passed</code>: <code>test_login_and_use_token</code> (<code>KeyError</code>)</td>
 </tr>
 <tr>
 <td><code>max_redirects=0</code> у фікстурі <code>local_policy</code></td>
@@ -4670,27 +4744,27 @@
 </tr>
 <tr>
 <td><code>hmac.compare_digest(...)</code> → <code>signature != sign(...)</code></td>
-<td><strong><code>294 passed</code></strong> — жоден тест не впав</td>
+<td><strong><code>295 passed</code></strong> — жоден тест не впав</td>
 </tr>
 <tr>
 <td><code>await run_in_threadpool(authenticate, ...)</code> → <code>authenticate(...)</code></td>
-<td><strong><code>294 passed</code></strong> — жоден тест не впав</td>
+<td><strong><code>295 passed</code></strong> — жоден тест не впав</td>
 </tr>
 </tbody>
 </table>
 <p>Дві останні поломки не видні тестам: код дає <strong>той самий результат</strong>, різниця лише в <strong>часі</strong>. Для <code>compare_digest</code> — у часі порівняння. Для <code>run_in_threadpool</code> — у тому, чи чекають інші запити, поки bcrypt рахує 0,2 с (<a href="../admin_jwt/#threadpool">вимір</a>): тест робить один запит за раз і цього не бачить. А <code>!=</code> зупиняється на першому неспівпадінні, і за часом відповіді підпис можна підбирати по символу. Функціональний тест такого не бачить. Тому обидва правила записано в <code>CLAUDE.md</code> кроку для AI-асистента — «Секрети порівнюються <code>hmac.compare_digest</code>, не <code>==</code>» і «bcrypt в <code>async def</code> — лише через <code>run_in_threadpool</code>» — і це пункти рецензії коду.</p>
 <h2 id="run">Запуск<a class="headerlink" href="#run" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>$ pytest -q
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>294 passed, 2 deselected in 8.18s
-<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>$ pytest -q -m unit
-<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>172 passed, 124 deselected in 3.87s
-<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>$ mypy --strict news_hub
-<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>Success: no issues found in 18 source files
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>$ pytest -q
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>295 passed, 2 deselected in 7.07s
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>$ pytest -q -m unit
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>172 passed, 125 deselected in 2.85s
+<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>$ mypy --strict news_hub
+<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>Success: no issues found in 18 source files
 </code></pre></div>
 <p><code>2 deselected</code> — справжні виклики LLM з кроку 7 (<code>pytest -m llm</code>). Ті самі тести на PostgreSQL і справжньому Redis: <code>TEST_DATABASE_URL=… TEST_REDIS_URL=… pytest</code> (команда — у <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/README.md">README кроку</a>).</p>
 <p>Нові залежності мають мінімальні версії з причиною:</p>
-<div class="highlight"><span class="filename">requirements.txt (нове)</span><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>PyJWT&gt;=2.4             # крок 8: JWT адміна (2.4 — виправлено підміну алгоритму, CVE-2022-29217)
-<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>bcrypt&gt;=4.0            # крок 8: хеш пароля адміна — напряму, без passlib (passlib 1.7.4 не працює з bcrypt 5)
+<div class="highlight"><span class="filename">requirements.txt (нове)</span><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>PyJWT&gt;=2.4             # крок 8: JWT адміна (2.4 — виправлено підміну алгоритму, CVE-2022-29217)
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>bcrypt&gt;=4.0            # крок 8: хеш пароля адміна — напряму, без passlib (passlib 1.7.4 не працює з bcrypt 5)
 </code></pre></div>
 <h2 id="rule">Правило<a class="headerlink" href="#rule" title="Permanent link">&para;</a></h2>
 <div class="admonition tip">

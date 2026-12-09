@@ -875,6 +875,8 @@
       
         
       
+        
+      
     
     
     
@@ -1404,6 +1406,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../whats_new/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Що нового у версіях
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1677,7 +1707,7 @@
 
 <h1 id="шпаргалка-fastapi">Шпаргалка FastAPI<a class="headerlink" href="#шпаргалка-fastapi" title="Permanent link">&para;</a></h1>
 <p>Усі фрагменти — з <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/reference/cheatsheet_check.py"><code>examples/reference/cheatsheet_check.py</code></a>:
-скрипт запускає кожен через <code>TestClient</code>, рядки «→» нижче — його вивід (FastAPI 0.162).</p>
+скрипт запускає кожен через <code>TestClient</code>, рядки «→» нижче — його вивід (FastAPI 0.166, Pydantic 2.14; перевірено 2026-12-09).</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">cd</span><span class="w"> </span>examples/reference
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements.txt
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>python<span class="w"> </span>cheatsheet_check.py
@@ -1870,7 +1900,7 @@
 "loc", "msg", "input"}]}</code>, див. <a href="../../02_typing_and_pydantic/validation_error/"><code>ValidationError</code></a>.</p>
 <ul>
 <li><code>x_token</code> → <code>X-Token</code>: підкреслення в імені параметра стає дефісом. Заголовок <code>X_Token</code> з підкресленням nginx
-  за замовчуванням відкидає (<a href="../../01_http_and_rest/http_anatomy/#mistakes">HTTP-запит і відповідь</a>).</li>
+  за замовчуванням відкидає (<a href="../../01_http_and_rest/http_anatomy/#reference">HTTP-запит і відповідь</a>).</li>
 <li><code>str | None</code> без <code>= None</code> — <strong>обов'язковий</strong> параметр, який може бути <code>null</code>
   (<a href="../../02_typing_and_pydantic/type_hints/">анотації типів</a>).</li>
 </ul>
@@ -1964,6 +1994,16 @@
 <td><code>steps/12_ci_cd/news_hub/api.py</code></td>
 </tr>
 <tr>
+<td>один раз на весь застосунок</td>
+<td><code>Depends(get_pool, scope="lifespan")</code> (FastAPI ≥ 0.166): до <code>yield</code> — при старті, після — при зупинці</td>
+<td><a href="../../03_fastapi_core/dependencies/#lifespan-deps">lifespan-залежності</a></td>
+</tr>
+<tr>
+<td>не більше N одночасно</td>
+<td><code>Depends(get_session, max_concurrency=5)</code> (FastAPI ≥ 0.163); ліміт — на об'єкт <code>Depends</code>, тож один alias на всі маршрути</td>
+<td><a href="../../03_fastapi_core/dependencies/#max-concurrency">ліміт одночасності</a></td>
+</tr>
+<tr>
 <td>на маршрут, роутер, застосунок</td>
 <td><code>dependencies=[…]</code> у декораторі, <code>APIRouter(…)</code>, <code>FastAPI(…)</code></td>
 <td><a href="../../03_fastapi_core/dependencies/#levels">Де підключати</a></td>
@@ -2007,7 +2047,8 @@
 <p><code>Depends(get_db)</code> без дужок після <code>get_db</code>: <code>Depends(get_db())</code> викликає функцію один раз при імпорті.</p>
 <h2 id="lifespan"><code>lifespan</code><a class="headerlink" href="#lifespan" title="Permanent link">&para;</a></h2>
 <p>Ресурси на весь час роботи процесу: пул з'єднань, клієнт Redis, HTTP-клієнт LLM, бот. До <code>yield</code> — старт,
-після — зупинка. <code>@app.on_event("startup")</code> застарів (<code>DeprecationWarning</code>).</p>
+після — зупинка. <code>@app.on_event("startup")</code> застарів (<code>DeprecationWarning: on_event is deprecated, use lifespan dependencies instead.</code>).
+З FastAPI 0.166 той самий ресурс можна оголосити залежністю <code>Depends(..., scope="lifespan")</code> — <a href="../../03_fastapi_core/dependencies/#lifespan-deps">lifespan-залежності</a>.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nd">@asynccontextmanager</span>
 <a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">lifespan</span><span class="p">(</span><span class="n">app</span><span class="p">:</span> <span class="n">FastAPI</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AsyncIterator</span><span class="p">[</span><span class="kc">None</span><span class="p">]:</span>
 <a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>    <span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">store</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"1"</span><span class="p">:</span> <span class="s2">"перша новина"</span><span class="p">}</span>      <span class="c1"># ресурс на весь час роботи сервера</span>

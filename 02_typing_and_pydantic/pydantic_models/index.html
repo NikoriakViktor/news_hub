@@ -3865,6 +3865,8 @@
       
         
       
+        
+      
     
     
     
@@ -4436,7 +4438,7 @@
 <li><strong><code>Field(exclude=True)</code></strong> — поле є в моделі, але ніколи не потрапляє у вивід. Надійніше — окрема модель відповіді без цього поля, як <code>NewsOut</code> у News Hub.</li>
 </ul>
 <h2 id="migration">Міграція з Pydantic 1<a class="headerlink" href="#migration" title="Permanent link">&para;</a></h2>
-<p><a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/pydantic_v2/migration_demo.py"><code>examples/pydantic_v2/migration_demo.py</code></a> — той самий код, запущений на Pydantic 1.10 і 2.13:</p>
+<p><a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/pydantic_v2/migration_demo.py"><code>examples/pydantic_v2/migration_demo.py</code></a> — той самий код, запущений на Pydantic 1.10 і 2.14:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>=== Pydantic 1.10.27
 <a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>--- перетворення типів
 <a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>   name=123 (int → str)               '123'
@@ -4457,7 +4459,7 @@
 <a id="__codelineno-8-18" name="__codelineno-8-18" href="#__codelineno-8-18"></a>--- підклас у полі базового типу
 <a id="__codelineno-8-19" name="__codelineno-8-19" href="#__codelineno-8-19"></a>   Team(owner=Admin(...)).dict()      {'owner': {'name': 'o', 'password_hash': 'h'}}
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>=== Pydantic 2.13.5
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>=== Pydantic 2.14.4
 <a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>--- перетворення типів
 <a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>   name=123 (int → str)               ValidationError: string_type
 <a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>   qty='5' (str → int)                5
@@ -4597,7 +4599,7 @@
 <h2 id="security">Безпека<a class="headerlink" href="#security" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Окрема модель відповіді — головний захист від витоку.</strong> <code>NewsOut</code> не має полів, яких клієнт не повинен бачити, і <code>from_attributes</code> бере з рядка бази лише їх. <code>Field(exclude=True)</code> і <code>SerializeAsAny</code> — пам'ятати, що робить кожен.</li>
-<li><strong><code>max_length</code> на кожному рядку й списку з запиту.</strong> Без нього в базу чи до LLM потрапить рядок на мегабайти. Але <code>max_length</code> перевіряється вже <strong>після</strong> того, як тіло прочитане й розібране. Від величезних тіл захищає ліміт розміру запиту перед застосунком — у News Hub <code>client_max_body_size 1m</code> у nginx (<a href="../../tutorials/11_compose_deploy/">крок 11</a>).</li>
+<li><strong><code>max_length</code> на кожному рядку й списку з запиту.</strong> Без нього в базу чи до LLM потрапить рядок на мегабайти. Але <code>max_length</code> перевіряється вже <strong>після</strong> того, як тіло прочитане й розібране. Від величезних тіл захищає ліміт розміру запиту, який спрацьовує до розбору: <code>max_body_size</code> у FastAPI 0.164+ (<a href="../../tutorials/08_security/security_tests/#body-limit">крок 8</a>) і <code>client_max_body_size 1m</code> у nginx (<a href="../../tutorials/11_compose_deploy/">крок 11</a>).</li>
 <li><strong><code>input</code> у <code>ValidationError</code></strong> містить надіслане значення, разом з паролями: не пиши <code>exc.errors()</code> у журнал як є (<a href="../../01_http_and_rest/errors/#naive">Формат помилок</a>).</li>
 <li><strong>Явний <code>null</code> і <code>PATCH</code></strong>: якщо <code>null</code> для поля заборонений бізнес-правилом, перевіряй це в моделі, а не сподівайся на <code>NOT NULL</code> у базі — це <code>500</code> замість <code>422</code>.</li>
 </ul>
@@ -4620,7 +4622,7 @@
 <li><code>model_config = ConfigDict(from_attributes=True)</code>.</li>
 <li>Будь-які дві-три з: <code>int</code> не стає рядком; <code>float</code> з дробовою частиною не стає <code>int</code>; <code>Optional[X]</code> без значення за замовчуванням обов'язкове; підклас віддає лише поля оголошеного типу.</li>
 <li>Pydantic лише попереджає, а ключ лишається <code>orm_mode</code>, і <code>from_attributes</code> не вмикається.</li>
-<li>Перевірка йде після того, як тіло прочитане й розібране; обмежувати розмір треба до застосунку (nginx <code>client_max_body_size</code>).</li>
+<li>Перевірка йде після того, як тіло прочитане й розібране; обмежувати розмір треба до розбору: <code>max_body_size</code> у FastAPI 0.164+ або <code>client_max_body_size</code> у nginx.</li>
 </ol>
 </details>
 <h2 id="next">Що далі<a class="headerlink" href="#next" title="Permanent link">&para;</a></h2>

@@ -4167,6 +4167,8 @@
       
         
       
+        
+      
     
     
     
@@ -4566,7 +4568,7 @@
 <div class="admonition danger">
 <p class="admonition-title">З FastAPI 0.118 код після <code>yield</code> за замовчуванням іде вже після відповіді</p>
 <p>До FastAPI 0.118 код після <code>yield</code> виконувався <strong>до</strong> відповіді. З 0.118 за замовчуванням — <strong>після</strong>: клієнт отримує <code>200</code>/<code>201</code> ще до COMMIT. Якщо COMMIT не вдасться (обрив з'єднання, обмеження, що перевіряється при COMMIT), клієнт уже почув «збережено», а даних немає.</p>
-<p><code>Depends(get_db, scope="function")</code> (є з FastAPI 0.121, тому <code>fastapi&gt;=0.121</code> у <code>requirements.txt</code>) завершує залежність <strong>до</strong> відправлення відповіді.</p>
+<p><code>Depends(get_db, scope="function")</code> (є з FastAPI 0.121; у <code>requirements.txt</code> межа вища — <code>fastapi&gt;=0.166</code>, бо кроки 8+ користуються <code>max_body_size</code>) завершує залежність <strong>до</strong> відправлення відповіді.</p>
 </div>
 <p>Тест закріплює це правило. Він підміняє <code>get_db</code> версією, де замість COMMIT — виняток:</p>
 <div class="highlight"><span class="filename">tests/test_crud.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">test_failed_commit_is_500_not_200</span><span class="p">(</span><span class="n">client</span><span class="p">:</span> <span class="n">TestClient</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -4584,7 +4586,7 @@
 <a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>    <span class="n">app</span><span class="o">.</span><span class="n">dependency_overrides</span><span class="p">[</span><span class="n">get_db</span><span class="p">]</span> <span class="o">=</span> <span class="n">working_db</span>
 </code></pre></div>
 <h2 id="result">Результат: що буде без <code>scope="function"</code><a class="headerlink" href="#result" title="Permanent link">&para;</a></h2>
-<p>У копії кроку замінили <code>Depends(get_db, scope="function")</code> на <code>Depends(get_db)</code> і запустили тести (FastAPI 0.162.4):</p>
+<p>У копії кроку замінили <code>Depends(get_db, scope="function")</code> на <code>Depends(get_db)</code> і запустили тести (FastAPI 0.166.0):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>&gt;       assert quiet.post("/api/news", json=NEW).status_code == 500
 <a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>E       AssertionError: assert 201 == 500
 <a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>E        +  where 201 = &lt;Response [201 Created]&gt;.status_code

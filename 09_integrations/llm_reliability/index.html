@@ -3926,6 +3926,8 @@
       
         
       
+        
+      
     
     
     
@@ -4456,7 +4458,7 @@
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>   результат                                TimeoutError за 0.20 с
 </code></pre></div>
 <ul>
-<li><strong>Тайм-аут SDK за замовчуванням великий.</strong> SDK <code>anthropic</code> 2.8 у кожному запиті надсилає заголовок <code>x-stainless-timeout: 600</code>, а в його коді <code>DEFAULT_TIMEOUT = httpx2.Timeout(timeout=10 * 60, connect=5.0)</code> — 10 хвилин. Задай свій: <code>AsyncAnthropic(timeout=30)</code>; у Gemini — <code>HttpOptions(timeout=мілісекунди)</code>, як у <code>GeminiClient</code>.</li>
+<li><strong>Тайм-аут SDK за замовчуванням великий.</strong> SDK <code>anthropic</code> 2.19 у кожному запиті надсилає заголовок <code>x-stainless-timeout: 600</code>, а в його коді <code>DEFAULT_TIMEOUT = httpx2.Timeout(timeout=10 * 60, connect=5.0)</code> — 10 хвилин. Задай свій: <code>AsyncAnthropic(timeout=30)</code>; у Gemini — <code>HttpOptions(timeout=мілісекунди)</code>, як у <code>GeminiClient</code>.</li>
 <li><strong>Тайм-аут одного виклику × кількість спроб</strong> — це скільки чекатиме користувач у найгіршому разі. Тому в повторів є ще й загальний <code>deadline</code>.</li>
 <li><strong><code>asyncio.wait_for</code> скасовує корутину</strong>, а не лише перестає чекати: HTTP-запит буде перервано. Але провайдер, можливо, вже згенерував відповідь — і виставить за неї рахунок.</li>
 </ul>
@@ -4532,7 +4534,7 @@
 <a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>   результат                                ok
 <a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>   400 → без повтору                        BadRequestError, запитів: 1
 </code></pre></div>
-<p>У коді SDK <code>anthropic</code> 2.8 (<code>_base_client.py</code>): повторює <code>408</code>, <code>409</code>, <code>429</code> і всі <code>5xx</code>, а також помилки з'єднання й тайм-аути; слухається заголовка <code>retry-after</code>; інакше пауза <code>0.5 × 2^n</code> секунд, не більше 8, помножена на випадкове від 0.75 до 1. Номер спроби видно в заголовку <code>x-stainless-retry-count</code> — зручно в журналі провайдера. У News Hub <code>AnthropicClient</code> покладається саме на це (<code>max_retries=2</code>), а <code>GeminiClient</code> замість повторів переходить на наступну модель пулу.</p>
+<p>У коді SDK <code>anthropic</code> 2.19 (<code>_base_client.py</code>): повторює <code>408</code>, <code>409</code>, <code>429</code> і всі <code>5xx</code>, а також помилки з'єднання й тайм-аути; слухається заголовка <code>retry-after</code>; інакше пауза <code>0.5 × 2^n</code> секунд, не більше 8, помножена на випадкове від 0.75 до 1. Номер спроби видно в заголовку <code>x-stainless-retry-count</code> — зручно в журналі провайдера. У News Hub <code>AnthropicClient</code> покладається саме на це (<code>max_retries=2</code>), а <code>GeminiClient</code> замість повторів переходить на наступну модель пулу.</p>
 <h2 id="model-pool">Пул моделей<a class="headerlink" href="#model-pool" title="Permanent link">&para;</a></h2>
 <p>У кожної моделі своя квота й своє навантаження. Коли перша вичерпала ліміт (<code>429</code>) чи її прибрали (<code>404</code>), наступна ще може відповісти:</p>
 <div class="highlight"><span class="filename">llm_kit.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">NEXT_MODEL</span> <span class="o">=</span> <span class="p">{</span><span class="mi">404</span><span class="p">,</span> <span class="mi">429</span><span class="p">,</span> <span class="mi">500</span><span class="p">,</span> <span class="mi">502</span><span class="p">,</span> <span class="mi">503</span><span class="p">,</span> <span class="mi">504</span><span class="p">,</span> <span class="mi">529</span><span class="p">}</span>          <span class="c1"># у іншої моделі — своя квота й навантаження</span>
@@ -4687,7 +4689,7 @@
 <a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>   наївно: міток &lt;news&gt; / &lt;/news&gt;           (3, 3)
 <a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>   наївно: інструкція й дані                один рядок
 <a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>   build_prompt: міток                      (1, 1)
-<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>   модель «послухалась» → схема             [('extra_forbidden', 'admin'), ('literal_error', 'sentiment')]
+<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>   модель «послухалась» → схема             [('literal_error', 'sentiment'), ('extra_forbidden', 'admin')]
 </code></pre></div>
 <ul>
 <li><strong>Наївний промпт</strong> склеює інструкцію й заголовок в один рядок. Міток по три: одна пара — в тексті інструкції, одна — наша, одна — <strong>принесена заголовком</strong>: він «закрив» блок даних і дописав своє.</li>
