@@ -11,7 +11,7 @@ AI-агент для розробки (тут — Claude Code) не лише п�
 
 [Крок 6](../tutorials/06_ai_dev_tools/index.md) відповідає на це для News Hub і проводить експеримент «одне завдання — два запити». Ця сторінка — довідник механізмів: де лежать файли, як читаються правила, які є події hooks і що з цього справді межа безпеки.
 
-Інструмент змінюється щомісяця. Усі факти тут звірено з [документацією Claude Code](https://code.claude.com/docs/en/overview) станом на листопад 2026. Якщо щось не працює, джерело правди — `claude --help` і документація.
+Інструмент змінюється щомісяця. Усі факти тут звірено з [документацією Claude Code](https://code.claude.com/docs/en/overview) станом на листопад 2026. Якщо щось не працює, джерело правди — `claude --help` і документація. Короткі таблиці — [довідник Claude Code](../reference/claude_code.md).
 
 ## Ментальна модель { #mental-model }
 
@@ -225,7 +225,7 @@ Permissions стосуються інструментів агента. Але `
 | `Stop`, `SubagentStop` | агент / субагент закінчив відповідь | остаточна перевірка |
 | `SessionStart`, `SessionEnd`, `PreCompact` | початок, кінець сесії, стиснення розмови | підготовка середовища, журнал |
 
-Усього подій 33 — повний список у [Hooks reference](https://code.claude.com/docs/en/hooks). Hook типу `command` отримує на stdin JSON: спільні поля `session_id`, `cwd`, `hook_event_name`, а для подій інструментів — `tool_name` і `tool_input` (для файлів — `tool_input.file_path`). Шлях до проєкту — у змінній `$CLAUDE_PROJECT_DIR`.
+Усього подій 34 — повний список у [Hooks reference](https://code.claude.com/docs/en/hooks). Hook типу `command` отримує на stdin JSON: спільні поля `session_id`, `cwd`, `hook_event_name`, а для подій інструментів — `tool_name` і `tool_input` (для файлів — `tool_input.file_path`). Шлях до проєкту — у змінній `$CLAUDE_PROJECT_DIR`.
 
 | Код виходу | `PreToolUse` | `PostToolUse` |
 |---|---|---|

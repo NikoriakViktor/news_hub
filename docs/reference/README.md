@@ -17,9 +17,8 @@
 | [Команди](commands.md) | запуск, тести, маркери, mypy, Alembic, Docker, Compose, скрипти | README кроків, CI |
 | [Глосарій](glossary.md) | терміни книги з посиланнями | — |
 | [Типові помилки](troubleshooting.md) | повідомлення → причина → що зробити → де розібрано | розділи «Типові помилки» кроків і частин |
+| [Claude Code](claude_code.md) | що для чого, команди й клавіші, де лежать файли, дозволи, hooks, skills, MCP, стартовий набір | документація Claude Code (грудень 2026), `steps/12_ci_cd/.claude/` |
 
-У роботі: довідник Claude Code (встановлення, `CLAUDE.md`, дозволи, hooks, skills, MCP, безпека) — до того
-часу див. [крок 6](../tutorials/06_ai_dev_tools/index.md).
 
 ## Версії { #versions }
 
