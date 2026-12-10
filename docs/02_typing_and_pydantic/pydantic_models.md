@@ -1,16 +1,51 @@
 # Моделі Pydantic 2
 
-## Проблема { #problem }
+> **Що ти винесеш з цього розділу.** Ти знатимеш обидва напрямки роботи моделі: як вона **перевіряє** дані на вході (`model_validate`) і як **віддає** їх на виході (`model_dump`). Ти побачиш на справжніх запусках, чому `PATCH` затирає поля, чому `json.dumps` падає на моделі і як не віддати клієнту хеш пароля. А якщо в тебе є код на Pydantic 1, ти знатимеш, що в ньому зламається мовчки.
+
+## Історія: оновлення, яке зіпсувало новину { #story }
+
+Марта й Андрій роблять стрічку новин. У Марти є ендпоінт `PATCH /news/{id}`: він має змінити **лише** ті поля, які надіслав клієнт. Модель тіла проста — усі поля необов'язкові:
+
+```python
+class NewsPatch(BaseModel):
+    title: str | None = Field(None, min_length=10)
+    category: str | None = None
+    pinned: bool = False
+```
+
+Андрій надсилає `{"category": "Спорт"}`. Категорія змінилась. Але заголовок новини став `null`, а закріплена новина раптом відкріпилась.
+
+Марта читає код і бачить: вона записує в базу `patch.model_dump()`. Вона міняє його на `model_dump(exclude_none=True)` — «не записувати `None`». Заголовок більше не зникає. Але новина й далі відкріплюється після кожної зміни категорії: `pinned: False` записується, хоча його ніхто не надсилав.
+
+Тоді Марта пробує `model_dump(exclude_defaults=True)` — «не записувати значення за замовчуванням». Зміна категорії тепер чиста. Зате Андрій більше не може відкріпити новину: тіло `{"pinned": false}` просто нічого не змінює.
+
+До того ж Марта хоче покласти готову модель у кеш Redis через `json.dumps(model.model_dump())` і отримує `TypeError`.
+
+Три проблеми — і всі про те, як модель **віддає** дані. Розгадку отримаєш [наприкінці](#solution), і до неї ти дійдеш сам.
+
+## Крок 1. Ідея: приймальня і пакувальня { #idea }
+
+Уяви пункт прийому посилок.
+
+- **Приймальня.** Тобі приносять коробку з написом «книга, до 2 кг». Працівник відкриває, зважує, перевіряє. Якщо всередині цегла — посилку не приймають і кажуть, що саме не так. Якщо все добре — посилка тепер «перевірена», і далі з нею працюють спокійно.
+- **Пакувальня.** Перевірену посилку треба кудись відправити. Для сусіднього відділу її можна віддати як є. Для авіапошти — переупакувати за суворими правилами: лише дозволені матеріали. А в накладну вписують лише ті речі, які справді є в посилці.
+
+Модель Pydantic — це обидві кімнати. Приймальня — перевірка на вході. Пакувальня — перетворення на виході.
+
+??? question "Подумай: на виході ти хочеш віддати «лише те, що клієнт надіслав у `PATCH`». Яку інформацію модель мусить для цього пам'ятати з приймальні?"
+    Не лише значення полів, а й **які поля прийшли**. Значення `None` у полі може означати дві різні речі: «клієнт надіслав `null`» або «клієнт це поле не надсилав, і спрацювало значення за замовчуванням». Pydantic справді це пам'ятає — побачиш у [кроці 6](#exclude-unset).
+
+## Крок 2. Ментальна модель: два напрямки { #mental-model }
 
 Дані приходять ззовні як словники й рядки: JSON запиту, рядок з бази, відповідь LLM, файл знімка. Код далі хоче працювати з об'єктами, у яких поля мають обіцяні типи й обмеження. Модель Pydantic — це місце, де одне перетворюється на інше: **перевірка на вході** (`model_validate`) і **перетворення на виході** (`model_dump`). Обидва напрямки мають параметри, від яких залежить, чи потрапить `null` у базу, чи піде хеш пароля клієнту і чи впаде `json.dumps`. Окремо — ті, хто переходить з Pydantic 1: частина старого коду працює з попередженням, а частина поводиться інакше без жодного попередження.
 
-## Ментальна модель { #mental-model }
+Ось обидва напрямки на одній схемі:
 
 ```mermaid
 flowchart LR
     classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
     classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
-    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
 
     IN["dict, JSON, об'єкт з атрибутами"] -->|"model_validate<br>model_validate_json"| M["модель:<br>типи + обмеження Field"]
     IN -->|"не пройшло"| E["ValidationError"]
@@ -22,6 +57,14 @@ flowchart LR
     class M,PY,JS,STR success
     class E error
 ```
+
+Прочитаймо схему зліва направо:
+
+- **Вхід.** `model_validate` приймає словник або об'єкт з атрибутами. `model_validate_json` приймає рядок JSON і розбирає його сам. Якщо дані не підходять, виникає `ValidationError` — виняток (помилка Python), у якому перелічено **всі** проблеми.
+- **Модель.** Об'єкт, у якого поля мають обіцяні типи й обмеження з `Field`.
+- **Вихід.** Три способи віддати дані. `model_dump()` — словник з об'єктами Python. `model_dump(mode="json")` — словник лише з тим, що є в JSON. `model_dump_json()` — одразу готовий рядок JSON.
+
+Якщо ти бачив Pydantic 1, назви там були інші. Ось повна відповідність:
 
 | Задача | Pydantic 2 | Pydantic 1 |
 |---|---|---|
@@ -36,9 +79,18 @@ flowchart LR
 | валідатор поля / моделі | `@field_validator` / `@model_validator` | `@validator` / `@root_validator` |
 | перевірити не-модель (`list[X]`, `TypedDict`) | `TypeAdapter(list[X]).validate_python(...)` | `parse_obj_as(list[X], ...)` |
 
-## `Field`: обмеження { #field }
+Кілька термінів з таблиці:
 
-[`examples/pydantic_v2/models_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/pydantic_v2/models_demo.py):
+- **ORM** (object-relational mapping) — бібліотека, яка показує рядки бази як об'єкти Python. У News Hub це SQLAlchemy.
+- **JSON Schema** — стандартний машинний опис того, яким має бути JSON. FastAPI будує з нього `/docs`.
+- **Валідатор** — твоя власна функція перевірки поля чи всієї моделі. Докладно — у розділі [Валідатори](validators.md).
+- **`TypeAdapter`** — «модель без моделі»: перевіряє будь-який тип, наприклад `list[X]`, без окремого класу.
+
+Усі методи Pydantic 2 починаються з `model_`. Так вони не конфліктують з твоїми полями: поле `json` чи `copy` у моделі — не проблема.
+
+## Крок 3. `Field`: обмеження { #field }
+
+Почнемо з приймальні. `Field(...)` додає до поля обмеження: найменшу довжину, межі числа, шаблон. Приклад — [`examples/pydantic_v2/models_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/pydantic_v2/models_demo.py):
 
 ```python title="models_demo.py (фрагмент)"
 class ProductCreate(BaseModel):
@@ -48,13 +100,29 @@ class ProductCreate(BaseModel):
     tags: list[str] = Field(default_factory=list, max_length=5)
 ```
 
-```text
---- 1. Field: обмеження
-   ('string_too_short', ('name',), 'А')
-   ('greater_than', ('price',), -10)
-   ('string_pattern_mismatch', ('sku',), 'bad_sku')
-   ('too_long', ('tags',), ['a', 'a', 'a', 'a', 'a', 'a'])
-```
+Прочитаймо поля:
+
+- `name` — рядок від 2 до 50 символів.
+- `price` — `Decimal` (точне десяткове число, без похибок `float`), більше нуля (`gt` — greater than), щонайбільше 10 цифр, з них 2 після коми.
+- `sku` — артикул за **регулярним виразом** (шаблоном рядка): три великі латинські літери, дефіс, чотири цифри.
+- `tags` — список не довший за 5 елементів. `default_factory=list` створює новий порожній список для кожного об'єкта.
+
+Скрипт надсилає в модель погані дані у **всіх чотирьох** полях одразу: `{"name": "А", "price": -10, "sku": "bad_sku", "tags": ["a"] * 6}`.
+
+??? question "Подумай: Pydantic зупиниться на першій помилці чи покаже всі чотири? І що буде в `input` для ціни — `-10` чи `-10.0`?"
+    Усі чотири. Кожен рядок — тип помилки, шлях до поля і значення, яке прийшло:
+
+    ```text
+    --- 1. Field: обмеження
+       ('string_too_short', ('name',), 'А')
+       ('greater_than', ('price',), -10)
+       ('string_pattern_mismatch', ('sku',), 'bad_sku')
+       ('too_long', ('tags',), ['a', 'a', 'a', 'a', 'a', 'a'])
+    ```
+
+Помилки зібрано всі одразу, а не до першої: клієнт виправляє запит за один раз. `input` — значення, яке надіслав клієнт, без змін (`-10`, а не `-10.0`).
+
+Ось усі параметри `Field`, які трапляються найчастіше:
 
 | Для чого | Параметри `Field` |
 |---|---|
@@ -66,41 +134,105 @@ class ProductCreate(BaseModel):
 | документація | `description`, `examples`, `title` — потрапляють у `/docs` |
 | вивід | `exclude=True` — ніколи не потрапляє в `model_dump` |
 
-Помилки зібрано всі одразу, а не до першої: клієнт виправляє запит за один раз. `input` — значення, яке надіслав клієнт, без змін (`-10`, а не `-10.0`).
+Розшифруймо скорочення. `gt` — більше (greater than), `ge` — більше або дорівнює, `lt` — менше, `le` — менше або дорівнює, `multiple_of` — кратне. **Аліас** (alias) — інше ім'я поля в JSON: наприклад, у Python `published_at`, а в JSON `publishedAt`. `validation_alias` діє лише на вході, `serialization_alias` — лише на виході.
 
-## `model_dump`: `mode="python"` і `mode="json"` { #dump }
+## Крок 4. `model_dump`: `mode="python"` і `mode="json"` { #dump }
 
-```text
---- 2. model_dump(): mode='python' проти mode='json'
-   id         UUID      → '6f1c0a2e-8f4b-4e7e-9a77-2a1f3c4d5e6f'
-   name       str       → 'Ноутбук'
-   price      Decimal   → '25000.50'
-   created_at datetime  → '2026-11-11T12:05:00Z'
-   site       HttpUrl   → 'https://shop.example/'
-   tags       set       → ['sale']
-   json.dumps(model_dump()): Object of type UUID is not JSON serializable
-   model_dump_json(): {"id":"6f1c0a2e-8f4b-4e7e-9a77-2a1f3c4d5e6f","name":"Ноутбук","price":"25000.50" ...
-```
+Тепер пакувальня. Модель `Product` має поля шести різних типів: `UUID` (унікальний ідентифікатор), `str`, `Decimal`, `datetime`, `HttpUrl` (адреса) і `set` (множина). Скрипт порівнює `model_dump()` і `model_dump(mode="json")` для кожного поля.
+
+??? question "Подумай: що з цих шести значень можна покласти в `json.dumps` без помилки?"
+    Лише `str`. Ліворуч — тип у `model_dump()`, праворуч — що дає `mode="json"`:
+
+    ```text
+    --- 2. model_dump(): mode='python' проти mode='json'
+       id         UUID      → '6f1c0a2e-8f4b-4e7e-9a77-2a1f3c4d5e6f'
+       name       str       → 'Ноутбук'
+       price      Decimal   → '25000.50'
+       created_at datetime  → '2026-11-11T12:05:00Z'
+       site       HttpUrl   → 'https://shop.example/'
+       tags       set       → ['sale']
+       json.dumps(model_dump()): Object of type UUID is not JSON serializable
+       model_dump_json(): {"id":"6f1c0a2e-8f4b-4e7e-9a77-2a1f3c4d5e6f","name":"Ноутбук","price":"25000.50" ...
+    ```
+
+    `json.dumps` упав на першому ж незнайомому типі — `UUID`. Модуль `json` знає лише рядки, числа, `True`/`False`, `None`, списки й словники.
 
 - **`model_dump()`** (режим `python`) лишає об'єкти Python: `UUID`, `Decimal`, `datetime`, `HttpUrl`, `set`. Зручно далі в коді, але `json.dumps` на цьому падає.
 - **`model_dump(mode="json")`** — лише типи JSON. `Decimal` стає **рядком** `"25000.50"` (не числом, щоб не втратити точність). `datetime` з UTC — рядком ISO 8601 з `Z`. `set` — списком. `HttpUrl` — нормалізованою адресою з `/` у кінці.
 - **`model_dump_json()`** — одразу рядок JSON, швидше за `json.dumps(model_dump(mode="json"))`. News Hub так кладе аналіз LLM у Redis (`analysis.model_dump_json()`).
 
+Два терміни звідси. **ISO 8601** — міжнародний формат запису дати й часу: `2026-11-11T12:05:00Z`. Літера `Z` означає UTC — всесвітній час без зсуву. **Нормалізована адреса** — адреса, зведена до одного стандартного вигляду. Докладно — у розділі [URL, email і дати](special_types.md).
+
 FastAPI сам перетворює модель у JSON для відповіді. `mode="json"` потрібен, коли словник іде **не** у відповідь FastAPI: у Redis, черги, `JSONResponse`, файл.
 
-## `model_validate` з об'єкта: `from_attributes` { #from-attributes }
+## Крок 5. `model_validate` з об'єкта: `from_attributes` { #from-attributes }
 
-```text
---- 3. model_validate з об'єкта
-   from_attributes=True: id=1 name='olena'
-   без from_attributes: model_type
+Рядок з бази приходить не словником, а **об'єктом з атрибутами**: `row.id`, `row.name`. У прикладі його імітує простий `dataclass` `Row` з трьома полями: `id`, `name` і `password_hash`. Дві моделі мають лише `id` і `name`: `UserOut` з `ConfigDict(from_attributes=True)` і `UserOutNoAttrs` без нього.
+
+```python title="models_demo.py (фрагмент)"
+@dataclass
+class Row:                      # замість рядка з бази: об'єкт з атрибутами, не словник
+    id: int
+    name: str
+    password_hash: str
+
+
+class UserOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    name: str
 ```
+
+??? question "Подумай: що дасть `UserOut.model_validate(row)`? А `UserOutNoAttrs.model_validate(row)`? І чи потрапить у результат `password_hash`?"
+    ```text
+    --- 3. model_validate з об'єкта
+       from_attributes=True: id=1 name='olena'
+       без from_attributes: model_type
+    ```
+
+    З `from_attributes` модель прочитала атрибути об'єкта. Без нього — помилка `model_type`: «я чекала словник або модель». `password_hash` у результат не потрапив: у моделі такого поля немає.
 
 Рядок з бази (`NewsRow` у News Hub) — об'єкт з атрибутами, а не словник. Без `ConfigDict(from_attributes=True)` модель його не прийме. Поля, яких у моделі немає (`password_hash` в `Row`), не потрапляють у результат: модель відповіді — ще й фільтр.
 
-## `exclude_unset` і `PATCH` { #exclude-unset }
+`ConfigDict` — це налаштування моделі. Про `from_attributes` з вкладеними моделями й async-базою — у розділі [`ConfigDict`](config_dict.md#from-attributes).
+
+## Крок 6. `exclude_unset` і `PATCH` { #exclude-unset }
 
 `PATCH` має змінити лише ті поля, які клієнт передав. Для цього модель пам'ятає, що саме передали (`model_fields_set`):
+
+Це та сама модель `NewsPatch` з історії: `title` і `category` за замовчуванням `None`, `pinned` — `False`. Скрипт надсилає три різні тіла і для кожного друкує чотири варіанти `model_dump` і `model_fields_set` — множину полів, які справді прийшли.
+
+- `exclude_unset=True` — відкинути поля, яких **не було** в тілі.
+- `exclude_defaults=True` — відкинути поля, значення яких **дорівнює** значенню за замовчуванням.
+- `exclude_none=True` — відкинути поля, значення яких **`None`**.
+
+??? question "Подумай: тіло `{"category": "Спорт"}`. Який з чотирьох варіантів дасть рівно `{'category': 'Спорт'}`?"
+    Два — `exclude_unset` і `exclude_defaults`. `model_dump()` дав `title: None` і `pinned: False`, яких ніхто не надсилав. Саме це й затерло новину Марти. `exclude_none` лишив `pinned: False`.
+
+    ```text
+       тіло {"category": "Спорт"}  model_dump()={'title': None, 'category': 'Спорт', 'pinned': False}
+                                   exclude_unset={'category': 'Спорт'}  exclude_defaults={'category': 'Спорт'}  exclude_none={'category': 'Спорт', 'pinned': False}  fields_set={'category'}
+    ```
+
+??? question "Подумай: тіло `{"pinned": false}` — клієнт свідомо відкріплює новину. Котрий варіант збереже цю зміну?"
+    Лише `exclude_unset` (і `exclude_none`, але випадково: `False` — не `None`). `exclude_defaults` відкинув `pinned`, бо `False` дорівнює значенню за замовчуванням. Зміна зникла.
+
+    ```text
+       тіло {"pinned": false}      model_dump()={'title': None, 'category': None, 'pinned': False}
+                                   exclude_unset={'pinned': False}  exclude_defaults={}  exclude_none={'pinned': False}  fields_set={'pinned'}
+    ```
+
+??? question "Подумай: а тіло `{"title": null}`? Поле передали, але значення — `null`."
+    `exclude_unset` пропустив `None`: поле ж передали.
+
+    ```text
+       тіло {"title": null}        model_dump()={'title': None, 'category': None, 'pinned': False}
+                                   exclude_unset={'title': None}  exclude_defaults={}  exclude_none={'pinned': False}  fields_set={'title'}
+    ```
+
+    Тепер у базу піде `title = None`. Що з цим робити — нижче.
+
+Ось увесь вивід разом:
 
 ```text
 --- 4. exclude_unset, exclude_defaults, exclude_none
@@ -111,6 +243,8 @@ FastAPI сам перетворює модель у JSON для відповід
    тіло {"pinned": false}      model_dump()={'title': None, 'category': None, 'pinned': False}
                                exclude_unset={'pinned': False}  exclude_defaults={}  exclude_none={'pinned': False}  fields_set={'pinned'}
 ```
+
+І таблиця, яка зводить усі чотири варіанти:
 
 | Параметр | Що відкидає | Для `PATCH` |
 |---|---|---|
@@ -134,29 +268,61 @@ class NewsPatchSafe(BaseModel):
         return value
 ```
 
-```text
---- 4b. явний null у PATCH
-   без тіла: {}
-   {'title': None}: [('value_error', ('title',), None)] Value error, поле можна не передавати, але не можна передати null
-```
+Прочитаймо валідатор:
+
+- `@field_validator("title", "category")` — «запускай цю функцію для полів `title` і `category`».
+- `@classmethod` — валідатор належить класу, а не окремому об'єкту: об'єкта ще немає, його саме перевіряють.
+- Якщо прийшло `None`, валідатор кидає `ValueError`. Pydantic перетворює його на помилку перевірки з типом `value_error`.
+
+??? question "Подумай: порожнє тіло `{}`. Поле `title` має значення за замовчуванням `None`. Чи не впаде валідатор і на ньому?"
+    Не впаде:
+
+    ```text
+    --- 4b. явний null у PATCH
+       без тіла: {}
+       {'title': None}: [('value_error', ('title',), None)] Value error, поле можна не передавати, але не можна передати null
+    ```
 
 Валідатор поля не запускається для значення за замовчуванням (`validate_default=False`), тому порожнє тіло проходить, а явний `null` — ні.
 
-## Що віддає `model_dump`: підкласи й `exclude` { #output }
+## Крок 7. Що віддає `model_dump`: підкласи й `exclude` { #output }
 
-```text
---- 5. підклас у полі базового типу
-   {'owner': {'name': 'olena'}, 'any_owner': {'name': 'olena', 'password_hash': '$2b$12$...'}}
---- 6. Field(exclude=True)
-   {'name': 'olena'}
-```
+Ще два питання пакувальні: що буде, коли в поле поклали «більший» об'єкт, і як сховати поле назавжди.
+
+У прикладі `Admin` — підклас `User` з додатковим полем `password_hash`. Модель `Team` має два поля: `owner: User` і `any_owner: SerializeAsAny[User]`. В обидва кладуть того самого `Admin`.
+
+??? question "Подумай: поле оголошене як `User`, а в нього поклали `Admin` з `password_hash`. Чи піде хеш у `model_dump()`?"
+    У звичайному полі — ні. У `SerializeAsAny` — так:
+
+    ```text
+    --- 5. підклас у полі базового типу
+       {'owner': {'name': 'olena'}, 'any_owner': {'name': 'olena', 'password_hash': '$2b$12$...'}}
+    --- 6. Field(exclude=True)
+       {'name': 'olena'}
+    ```
+
+    Другий блок — модель `Account` з `password_hash: str = Field(exclude=True)`. Поле є в моделі, але у вивід не потрапило.
 
 - **Поле типу `User`, у яке поклали `Admin`**, віддає лише поля `User`. Pydantic 1 віддавав усі поля підкласу, разом з `password_hash`. Стару поведінку повертає `SerializeAsAny[User]` — і разом з нею витік.
 - **`Field(exclude=True)`** — поле є в моделі, але ніколи не потрапляє у вивід. Надійніше — окрема модель відповіді без цього поля, як `NewsOut` у News Hub.
 
-## Міграція з Pydantic 1 { #migration }
+## Розгадка історії { #solution }
 
-[`examples/pydantic_v2/migration_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/pydantic_v2/migration_demo.py) — той самий код, запущений на Pydantic 1.10 і 2.14:
+Повернімось до Марти.
+
+??? question "Подумай: як Марті записати в базу лише те, що надіслав Андрій, і нічого не втратити?"
+    - **`model_dump(exclude_unset=True)`.** Він відкидає лише ті поля, яких не було в тілі. `{"category": "Спорт"}` дасть рівно `{'category': 'Спорт'}`, а `{"pinned": false}` — рівно `{'pinned': False}`.
+    - `exclude_none` не підходить: він лишає `pinned: False`, якого ніхто не надсилав. `exclude_defaults` не підходить: він губить свідоме `{"pinned": false}`.
+    - **Валідатор `not_null`** закриває останню щілину: явний `{"title": null}` дає `422` ще на вході, а не `500` у базі.
+    - **Для Redis** — `model_dump_json()` або `model_dump(mode="json")`. Тоді `UUID`, `datetime` і `Decimal` стануть рядками, і `json.dumps` не знадобиться.
+
+У News Hub саме так: `update_news` записує `body.model_dump(exclude_unset=True)`, а аналіз LLM іде в Redis через `model_dump_json()`.
+
+## Крок 8. Міграція з Pydantic 1 { #migration }
+
+Багато коду в інтернеті й у старих проєктах написано на Pydantic 1. Що з ним станеться на Pydantic 2? [`examples/pydantic_v2/migration_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/pydantic_v2/migration_demo.py) — той самий код, запущений на Pydantic 1.10 і 2.14:
+
+Спершу — вивід на Pydantic 1. Це «як було»:
 
 ```text
 === Pydantic 1.10.27
@@ -180,29 +346,34 @@ class NewsPatchSafe(BaseModel):
    Team(owner=Admin(...)).dict()      {'owner': {'name': 'o', 'password_hash': 'h'}}
 ```
 
-```text
-=== Pydantic 2.14.4
---- перетворення типів
-   name=123 (int → str)               ValidationError: string_type
-   qty='5' (str → int)                5
-   qty=1.5 (float → int)              ValidationError: int_from_float
-   qty=True (bool → int)              1
-   Optional[str] без note             ValidationError: missing
---- старі методи
-   .dict()                            {'name': 'a', 'qty': 1, 'note': None}  ⚠ PydanticDeprecatedSince20
-   .json()                            '{"name":"a","qty":1,"note":null}'  ⚠ PydanticDeprecatedSince20
-   .parse_obj({...})                  Item(name='a', qty=1, note=None)  ⚠ PydanticDeprecatedSince20
-   .copy(update=...)                  2  ⚠ PydanticDeprecatedSince20
-   .schema()['required']              ['name', 'qty', 'note']  ⚠ PydanticDeprecatedSince20
-   .model_dump()                      {'name': 'a', 'qty': 1, 'note': None}
-   .model_copy(update=...)            '2'
---- class Config: orm_mode
-   Config.orm_mode + from_orm()       PydanticUserError: You must set the config attribute `from_attributes=True` to use from_or  ⚠ PydanticDeprecatedSince20
---- @validator
-   @validator                         'a'  ⚠ PydanticDeprecatedSince20
---- підклас у полі базового типу
-   Team(owner=Admin(...)).dict()      {'owner': {'name': 'o'}}  ⚠ PydanticDeprecatedSince20
-```
+Pydantic 1 був дуже поступливим: число `123` ставало рядком, `1.5` мовчки обрізалось до `1`, а `Optional[str]` без значення ставав необов'язковим.
+
+??? question "Подумай: які з цих рядків на Pydantic 2 дадуть інший результат? Спробуй вгадати хоча б три."
+    ```text
+    === Pydantic 2.14.4
+    --- перетворення типів
+       name=123 (int → str)               ValidationError: string_type
+       qty='5' (str → int)                5
+       qty=1.5 (float → int)              ValidationError: int_from_float
+       qty=True (bool → int)              1
+       Optional[str] без note             ValidationError: missing
+    --- старі методи
+       .dict()                            {'name': 'a', 'qty': 1, 'note': None}  ⚠ PydanticDeprecatedSince20
+       .json()                            '{"name":"a","qty":1,"note":null}'  ⚠ PydanticDeprecatedSince20
+       .parse_obj({...})                  Item(name='a', qty=1, note=None)  ⚠ PydanticDeprecatedSince20
+       .copy(update=...)                  2  ⚠ PydanticDeprecatedSince20
+       .schema()['required']              ['name', 'qty', 'note']  ⚠ PydanticDeprecatedSince20
+       .model_dump()                      {'name': 'a', 'qty': 1, 'note': None}
+       .model_copy(update=...)            '2'
+    --- class Config: orm_mode
+       Config.orm_mode + from_orm()       PydanticUserError: You must set the config attribute `from_attributes=True` to use from_or  ⚠ PydanticDeprecatedSince20
+    --- @validator
+       @validator                         'a'  ⚠ PydanticDeprecatedSince20
+    --- підклас у полі базового типу
+       Team(owner=Admin(...)).dict()      {'owner': {'name': 'o'}}  ⚠ PydanticDeprecatedSince20
+    ```
+
+    Позначка `⚠ PydanticDeprecatedSince20` означає «працює, але застаріло з версії 2.0».
 
 Три групи змін:
 
@@ -214,7 +385,11 @@ class NewsPatchSafe(BaseModel):
     - **`model_copy(update=...)` не перевіряє значення**: поле `qty: int` отримало рядок `'2'`. `.copy` у Pydantic 1 теж не перевіряв, але від `model_*` цього легко чекати. Для перевірки — `Model.model_validate({**old.model_dump(), **changes})`.
 3. **Ламається з оманливим повідомленням** — `class Config: orm_mode = True`. Pydantic 2 попереджає «'orm_mode' has been renamed to 'from_attributes'», але сам не перейменовує: у `model_config` лишається `{'orm_mode': True}`, і `from_orm` / `model_validate` з об'єкта падає. Треба писати `model_config = ConfigDict(from_attributes=True)`.
 
+Друга група — найнебезпечніша. Тести, які перевіряють лише «нема винятку», її не помітять. Після міграції варто прогнати тести з даними на межі: числа рядком, дробові числа в цілих полях, пропущені `Optional`-поля.
+
 ## У News Hub { #news-hub }
+
+Кожен прийом з розділу має своє місце в News Hub:
 
 | Що | Де |
 |---|---|
@@ -226,7 +401,85 @@ class NewsPatchSafe(BaseModel):
 | `TypeAdapter(list[RawNews])` | перевірка знімка `rbc_news_snapshot.json` (крок 1) |
 | `max_length` на кожному рядку з запиту | `TokenRequest.password` (`max_length=1000`), `SourceCreate.url`, `NewsPatch` |
 
-## Типові помилки { #mistakes }
+Зверни увагу на `exclude_none` у статусі задачі. Для `PATCH` він поганий, а тут — правильний. Там `None` означає «результату ще немає», і зберігати порожнє поле немає сенсу. Параметр не «добрий» чи «поганий» сам по собі: важить, що означає `None` у твоїх даних.
+
+## Пастки { #mistakes }
+
+Кожна пастка тут — неправильне пакування або забута перевірка. Спробуй передбачити наслідок.
+
+### Справа 1: модель у Redis через `json.dumps` { #json-dumps }
+
+Код кладе модель у кеш: `redis.set(key, json.dumps(model.model_dump()))`.
+
+??? question "Подумай: у моделі є поле `id: UUID`. Що станеться?"
+    `TypeError: Object of type UUID is not JSON serializable` — ти бачив це в [кроці 4](#dump). Те саме з `datetime`, `Decimal`, `HttpUrl`.
+
+    **Правило:** `model.model_dump_json()` або `model.model_dump(mode="json")`.
+
+### Справа 2: «розумний» `exclude_none` у `PATCH` { #patch-exclude }
+
+Розробник знає, що `model_dump()` затирає поля, і пише `exclude_none=True` або `exclude_defaults=True`.
+
+??? question "Подумай: що зламається в кожному з двох варіантів?"
+    - `exclude_none` пропускає непередані поля зі значенням не `None` (`pinned: False`) і відкидає свідомо переданий `null`.
+    - `exclude_defaults` губить свідому зміну на значення за замовчуванням (`{"pinned": false}`).
+
+    **Правило:** для `PATCH` — лише `exclude_unset=True`. А якщо `null` заборонений — валідатор, як `NewsPatchSafe`.
+
+### Справа 3: перевірена копія, яка нічого не перевірила { #model-copy }
+
+Код бере перевірену модель і застосовує зміни з запиту: `item.model_copy(update=changes)`.
+
+??? question "Подумай: у `changes` прийшло `{"qty": "2"}`, а поле `qty: int`. Що буде в копії?"
+    Рядок `'2'` — ти бачив це в міграції: `.model_copy(update=...) '2'`. `model_copy` не перевіряє значення взагалі.
+
+    **Правило:** для даних ззовні — `Model.model_validate({**old.model_dump(), **changes})`.
+
+### Справа 4: `orm_mode`, який «перейменовано» { #orm-mode }
+
+Код з Pydantic 1 має `class Config: orm_mode = True`. Pydantic 2 пише попередження «'orm_mode' has been renamed to 'from_attributes'».
+
+??? question "Подумай: якщо Pydantic сам каже «перейменовано», то він і перейменував?"
+    Ні. Ключ лишається `orm_mode`, а `from_attributes` не вмикається. `from_orm` падає з `PydanticUserError`.
+
+    **Правило:** `model_config = ConfigDict(from_attributes=True)`.
+
+### Справа 5: спільний список за замовчуванням { #mutable-default }
+
+У звичайному класі Python є відома пастка: `def __init__(self, tags=[])`. А чи є вона в моделях Pydantic?
+
+```python
+class Plain:
+    def __init__(self, tags=[]):
+        self.tags = tags
+
+
+class Model(BaseModel):
+    tags: list[str] = []
+
+
+a, b = Plain(), Plain()
+a.tags.append("x")
+print("звичайний клас:", b.tags)
+
+m1, m2 = Model(), Model()
+m1.tags.append("x")
+print("модель Pydantic:", m2.tags)
+```
+
+??? question "Подумай: додали `"x"` у перший об'єкт. Що побачимо в другому — у звичайному класі й у моделі?"
+    ```text
+    звичайний клас: ['x']
+    модель Pydantic: []
+    ```
+
+    У звичайному класі обидва об'єкти ділять **один** список: значення за замовчуванням створюється один раз. Pydantic копіює `[]` для кожного об'єкта, тож у моделі пастки немає.
+
+    **Правило:** у моделях `[]` безпечний, але `default_factory=list` зрозуміліший і працює скрізь, зокрема в `dataclass`.
+
+### Усі пастки разом { #mistakes-summary }
+
+Ось ці справи, а також пастки з кроків вище, — в одній таблиці:
 
 | Помилка | Наслідок | Як правильно |
 |---|---|---|
@@ -242,6 +495,8 @@ class NewsPatchSafe(BaseModel):
 
 ## Налагодження { #debugging }
 
+Коли модель поводиться не так, як ти чекав, почни з цього:
+
 - **`model_fields_set`** показує, які поля передали: перше, що варто подивитися, коли `PATCH` змінює не те.
 - **`exc.errors()`** — список з `type`, `loc`, `msg`, `input`. `type` стабільний між версіями Pydantic, за ним і перевіряють у тестах, а не за `msg`.
 - **Попередження міграції** — `python -W error::DeprecationWarning -m pytest` перетворить усі `PydanticDeprecatedSince20` на помилки й покаже кожне старе місце.
@@ -249,12 +504,22 @@ class NewsPatchSafe(BaseModel):
 
 ## Безпека { #security }
 
+Модель — не лише зручність, а й захист. Ось на що звернути увагу:
+
 - **Окрема модель відповіді — головний захист від витоку.** `NewsOut` не має полів, яких клієнт не повинен бачити, і `from_attributes` бере з рядка бази лише їх. `Field(exclude=True)` і `SerializeAsAny` — пам'ятати, що робить кожен.
 - **`max_length` на кожному рядку й списку з запиту.** Без нього в базу чи до LLM потрапить рядок на мегабайти. Але `max_length` перевіряється вже **після** того, як тіло прочитане й розібране. Від величезних тіл захищає ліміт розміру запиту, який спрацьовує до розбору: `max_body_size` у FastAPI 0.164+ ([крок 8](../tutorials/08_security/security_tests.md#body-limit)) і `client_max_body_size 1m` у nginx ([крок 11](../tutorials/11_compose_deploy/index.md)).
 - **`input` у `ValidationError`** містить надіслане значення, разом з паролями: не пиши `exc.errors()` у журнал як є ([Формат помилок](../01_http_and_rest/errors.md#naive)).
 - **Явний `null` і `PATCH`**: якщо `null` для поля заборонений бізнес-правилом, перевіряй це в моделі, а не сподівайся на `NOT NULL` у базі — це `500` замість `422`.
 
-## Питання { #questions }
+## Підсумок { #summary }
+
+1. **Модель працює в два боки:** `model_validate` перевіряє вхід, `model_dump` пакує вихід. Помилки на вході збираються всі одразу.
+2. **`model_dump()` лишає об'єкти Python.** Для JSON поза FastAPI — `mode="json"` або `model_dump_json()`.
+3. **Для `PATCH` — лише `exclude_unset=True`.** Явний `null` при цьому проходить, тому забороняй його валідатором.
+4. **Модель відповіді — фільтр.** Поля, яких у ній немає, не підуть клієнту. `SerializeAsAny` цей фільтр вимикає.
+5. **Pydantic 2 змінив поведінку мовчки** в кількох місцях: `int` не стає рядком, `Optional` без `= None` обов'язковий, `orm_mode` не працює.
+
+## Перевір себе { #questions }
 
 1. Чим `model_dump()` відрізняється від `model_dump(mode="json")` для `Decimal` і `datetime`?
 2. Який параметр `model_dump` правильний для `PATCH` і чому не `exclude_none`?
@@ -274,8 +539,76 @@ class NewsPatchSafe(BaseModel):
     6. Pydantic лише попереджає, а ключ лишається `orm_mode`, і `from_attributes` не вмикається.
     7. Перевірка йде після того, як тіло прочитане й розібране; обмежувати розмір треба до розбору: `max_body_size` у FastAPI 0.164+ або `client_max_body_size` у nginx.
 
+## Довідка { #reference }
+
+Копії таблиць з розділу для швидкого пошуку.
+
+### Pydantic 2 і Pydantic 1 { #reference-methods }
+
+| Задача | Pydantic 2 | Pydantic 1 |
+|---|---|---|
+| перевірити словник | `Model.model_validate(data)` | `Model.parse_obj(data)` |
+| перевірити рядок JSON | `Model.model_validate_json(text)` | `Model.parse_raw(text)` |
+| перевірити об'єкт з атрибутами (ORM) | `model_validate(obj)` + `ConfigDict(from_attributes=True)` | `from_orm(obj)` + `Config.orm_mode` |
+| у словник | `model_dump()` | `.dict()` |
+| у рядок JSON | `model_dump_json()` | `.json()` |
+| копія зі змінами | `model_copy(update=...)` | `.copy(update=...)` |
+| JSON Schema | `Model.model_json_schema()` | `Model.schema()` |
+| налаштування | `model_config = ConfigDict(...)` | `class Config:` |
+| валідатор поля / моделі | `@field_validator` / `@model_validator` | `@validator` / `@root_validator` |
+| перевірити не-модель (`list[X]`, `TypedDict`) | `TypeAdapter(list[X]).validate_python(...)` | `parse_obj_as(list[X], ...)` |
+
+### Параметри `Field` { #reference-field }
+
+| Для чого | Параметри `Field` |
+|---|---|
+| числа | `gt`, `ge`, `lt`, `le`, `multiple_of`; для `Decimal` — `max_digits`, `decimal_places` |
+| рядки | `min_length`, `max_length`, `pattern` |
+| списки, множини | `min_length`, `max_length` — кількість елементів |
+| значення за замовчуванням | `default`, `default_factory` (для `list`, `dict` і всього змінюваного) |
+| імена в JSON | `alias`, `validation_alias`, `serialization_alias` |
+| документація | `description`, `examples`, `title` — потрапляють у `/docs` |
+| вивід | `exclude=True` — ніколи не потрапляє в `model_dump` |
+
+### `model_dump` для `PATCH` { #reference-patch }
+
+| Параметр | Що відкидає | Для `PATCH` |
+|---|---|---|
+| нічого | — | **ні**: `title: None` і `pinned: False` перезапишуть те, що в базі |
+| `exclude_unset=True` | поля, яких не було в тілі | **так** — єдиний правильний |
+| `exclude_defaults=True` | поля зі значенням, що дорівнює значенню за замовчуванням | ні: `{"pinned": false}` — свідома зміна, а вона зникла |
+| `exclude_none=True` | поля зі значенням `None` | ні: лишився `pinned: False`, якого ніхто не передавав |
+
+### Типові помилки { #mistakes-table }
+
+| Помилка | Наслідок | Як правильно |
+|---|---|---|
+| `model_dump()` без параметрів у `PATCH` | поля, яких не передали, перезаписуються `None` і значеннями за замовчуванням | `exclude_unset=True` |
+| `exclude_none` або `exclude_defaults` у `PATCH` | свідомо передане `false` / `0` зникає, або непередане потрапляє | `exclude_unset=True` |
+| <code>str &#124; None = None</code> у `PATCH` без перевірки на `null` | `{"title": null}` доходить до бази — `500` | валідатор, що забороняє `None` |
+| `json.dumps(model.model_dump())` | `TypeError` на `UUID`, `datetime`, `Decimal` | `model_dump(mode="json")` або `model_dump_json()` |
+| `class Config: orm_mode = True` у Pydantic 2 | `from_orm` / `model_validate` з об'єкта падає, попри «renamed» у попередженні | `model_config = ConfigDict(from_attributes=True)` |
+| чекати, що `Optional[X]` необов'язкове | `422 Field required` після міграції | <code>X &#124; None = None</code> |
+| `model_copy(update=...)` для даних ззовні | значення не перевіряються | `model_validate` зі зміненим словником |
+| `default=[]` замість `default_factory=list` у звичайному класі | спільний список на всі екземпляри | у моделях Pydantic `[]` безпечний (копіюється), але `default_factory` зрозуміліший і працює скрізь |
+| `SerializeAsAny` «щоб віддавало все» | службові поля підкласу йдуть клієнту | окрема модель відповіді |
+
+### У News Hub { #news-hub-table }
+
+| Що | Де |
+|---|---|
+| `Field(min_length=10, max_length=300)` на заголовку | `NewsItem` у `models.py` ([крок 1](../tutorials/01_typing_pydantic/index.md)) |
+| `model_validate` з рядка бази, `from_attributes=True` | `NewsOut`, `SourceOut` в `api.py` ([крок 3](../tutorials/03_sqlalchemy_alembic/index.md)) |
+| `model_dump(exclude_unset=True)` для `PATCH` | `update_news`, модель `NewsPatch` (крок 3) |
+| `model_validate_json` / `model_dump_json` | аналіз LLM: відповідь моделі й кеш у Redis ([крок 7](../tutorials/07_llm_api/index.md)) |
+| `model_dump(exclude_none=True)` | статус фонової задачі в Redis ([крок 4](../tutorials/04_middleware_redis/index.md)) — там `None` означає «ще немає», і не зберігати його правильно |
+| `TypeAdapter(list[RawNews])` | перевірка знімка `rbc_news_snapshot.json` (крок 1) |
+| `max_length` на кожному рядку з запиту | `TokenRequest.password` (`max_length=1000`), `SourceCreate.url`, `NewsPatch` |
+
+Виводи `models_demo.py` і `migration_demo.py` повторно перевірено 2026-12-10 на Pydantic 2.14.4 і 1.10.27: вони збігаються з наведеними в розділі.
+
 ## Що далі { #next }
 
-[Режими lax і strict](strict_mode.md).
+У міграції ти бачив дивну річ: `"5"` Pydantic перетворює на `5`, а `123` на `"123"` — уже ні. Хто вирішує, що можна перетворити, а що ні, і як вимкнути будь-які перетворення? Це — [Режими lax і strict](strict_mode.md).
 
 **Джерела:** Pydantic — [Models](https://docs.pydantic.dev/latest/concepts/models/), [Fields](https://docs.pydantic.dev/latest/concepts/fields/), [Serialization](https://docs.pydantic.dev/latest/concepts/serialization/) (розділи «model_dump», «Serializing with duck-typing / SerializeAsAny»), [Validators](https://docs.pydantic.dev/latest/concepts/validators/), [Conversion Table](https://docs.pydantic.dev/latest/concepts/conversion_table/), [Migration Guide](https://docs.pydantic.dev/latest/migration/); FastAPI — [Body — Updates: Partial updates with PATCH](https://fastapi.tiangolo.com/tutorial/body-updates/).
