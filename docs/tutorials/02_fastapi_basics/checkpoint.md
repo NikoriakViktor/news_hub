@@ -1,5 +1,7 @@
 # Контрольна точка: крок 2
 
+> **Що ти винесеш з цього розділу.** Ти перевіриш, що крок працює, і закриєш історію кроку: чи отримав Андрій свої новини. Потім — практика за зростанням самостійності: розібраний приклад, зміна прикладу, власний ендпоінт і пошук помилки в чужому коді.
+
 ## Перевір, що крок робочий { #check }
 
 З папки `steps/02_fastapi_basics`:
@@ -14,6 +16,21 @@ Success: no issues found in 7 source files
 
 Порівняно з кроком 1 додалось 11 тестів API: порожнє сховище, збір зі знімка й фільтри, повторний збір, відхилені новини від скрапера-заглушки, чотири випадки `422`, очищення, перелік шляхів в OpenAPI.
 
+??? question "Подумай: 11 тестів API надсилають запити до сервера, і серед них є живий збір. Чому вони проходять за частку секунди й без мережі?"
+    Бо `TestClient` надсилає запити прямо в застосунок, без uvicorn і мережі. А живий скрапер тести підміняють через `app.dependency_overrides[get_scrapers]` на підробку, яка одразу повертає дві заготовлені новини ([розділ 2](depends_and_lifespan.md#tests)). Кожен тест відкриває `with TestClient(app)`, тож отримує нове порожнє сховище.
+
+## Розгадка історії кроку { #story-solved }
+
+На початку кроку Андрій питав: «Куди мені звертатися?» І ми поставили сервісові три вимоги ([вступ кроку](index.md#problem)). Перевір, чим закрито кожну:
+
+| Вимога | Чим закрито | Де перевірили |
+|---|---|---|
+| перевіряти все, що приходить ззовні | типи параметрів, `Query(...)`, `Literal`, модель `ScrapeRequest` з валідатором; порушення → `422` з `loc` | [розділ 1](fastapi_app.md#errors), [розділ 3](scrape_endpoint.md#result) |
+| описувати себе | `/openapi.json`, `/docs`, `/redoc` з коду; колекція Postman | [розділ 4](openapi_and_postman.md#openapi) |
+| не зупинятися під час збору | `async def` + `aiohttp`, сторінки одночасно через `gather` | [розділ 5](async_measurements.md#results), [розділ 3](scrape_endpoint.md#live) |
+
+Тепер в Андрія є адреса `GET /api/news`, кнопка «оновити» `POST /api/scrape` і меню `/docs`, яке не застаріє.
+
 ## Чекліст { #checklist }
 
 - [ ] `uvicorn news_hub.api:app --reload` запускається, `/health` відповідає `{"status": "ok"}`.
@@ -25,11 +42,34 @@ Success: no issues found in 7 source files
 
 ## Типові помилки { #mistakes }
 
+Кожна помилка нижче — маленька детективна справа: симптом, причина, що зробити. Спершу спробуй здогадатися про причину сам.
+
+??? question "Подумай: ти запускаєш `uvicorn news_hub.api:app` і бачиш `No module named 'news_hub'`. Код на місці. У чому справа?"
+    uvicorn шукає модуль `news_hub` відносно **поточної папки**. Якщо ти стоїш не в `steps/02_fastapi_basics`, а, скажімо, у корені репозиторію, папки `news_hub` поруч немає. Справжній вивід uvicorn 0.56 закінчується так:
+
+    ```text
+    ModuleNotFoundError: No module named 'news_hub'
+    ```
+
+    Старіші версії uvicorn писали те саме інакше: `Error loading ASGI app. Could not import module "news_hub.api"`. Рішення одне: `cd steps/02_fastapi_basics`.
+
+??? question "Подумай: сервер не стартує з `address already in use`, хоча ти «нічого не запускав». Що сталося?"
+    На порту вже слухає інший процес: часто — твій же uvicorn, запущений раніше в іншому терміналі. Справжній вивід:
+
+    ```text
+    ERROR:    [Errno 98] error while attempting to bind on address ('127.0.0.1', 8000): address already in use
+    ```
+
+    Зупини старий процес або запусти на іншому порту: `uvicorn ... --port 8010`.
+
+Усі типові помилки разом:
+
 | Симптом | Причина | Що зробити |
 |---|---|---|
-| `Error loading ASGI app. Could not import module "news_hub.api"` | uvicorn запущено не з папки кроку | `cd steps/02_fastapi_basics`, потім `uvicorn news_hub.api:app` |
+| `ModuleNotFoundError: No module named 'news_hub'` (у старіших uvicorn — `Error loading ASGI app. Could not import module "news_hub.api"`) | uvicorn запущено не з папки кроку | `cd steps/02_fastapi_basics`, потім `uvicorn news_hub.api:app` |
 | `AttributeError: 'State' object has no attribute 'store'` у тесті | `TestClient(app)` без `with` — `lifespan` не запустився | `with TestClient(app) as client:` |
 | `422` на запит, який «точно правильний» | параметр передано не туди: модель — у тілі JSON, простий тип — у рядку запиту | дивись `loc`: `["query", …]` чи `["body", …]` |
+| `422` з `loc: ["body"]` і `Field required` на `POST /api/scrape` | тіло не надіслано зовсім | надішли хоча б `{}` |
 | `POST /api/scrape` повертає сторінки з `error: ClientResponseError: 403` | сайт не пускає запити з твоєї мережі | працюй зі знімком: `{"source": "snapshot"}` |
 | `[Errno 98] address already in use` (Windows: `[WinError 10048]`) | порт 8000 зайнятий іншим процесом | `uvicorn ... --port 8010` |
 
@@ -39,9 +79,14 @@ Success: no issues found in 7 source files
 
 Задача: список джерел з кількістю новин — `{"rbc.ua": 167, "auto.rbc.ua": 1}`.
 
+Розв'яжемо її в три кроки. Ці три питання варто ставити собі перед кожним новим ендпоінтом.
+
 1. **Шлях і метод.** Читаємо, отже `GET`; ресурс — джерела новин → `/api/news/sources`.
 2. **Звідки дані.** `store.stats()["source"]` уже рахує джерела, нової логіки не треба.
 3. **Що повертаємо.** `dict[str, int]`: анотація результату одразу стає схемою в `/docs`.
+
+??? question "Подумай: чи потрібна новому ендпоінту власна логіка підрахунку, чи щось уже є в `NewsStore`?"
+    Уже є. `NewsStore.stats()` повертає словники `category`, `lang` і `source` з кількістю новин. Нам потрібен лише третій. Ендпоінт — тонкий шар над сховищем: він перекладає HTTP-запит у виклик методу.
 
 ```python
 from fastapi.testclient import TestClient
@@ -60,10 +105,13 @@ with TestClient(app) as client:
     print("/api/news/sources" in client.get("/openapi.json").json()["paths"])
 ```
 
-```text
-{'rbc.ua': 167, 'auto.rbc.ua': 1}
-True
-```
+??? question "Подумай: що надрукує другий `print`? Ми ж не писали жодної документації для нового ендпоінта."
+    ```text
+    {'rbc.ua': 167, 'auto.rbc.ua': 1}
+    True
+    ```
+
+    Новий маршрут одразу з'явився в описі OpenAPI, а отже, і в `/docs`. Документацію не писали — FastAPI склав її з коду.
 
 Порядок маршрутів має значення. Якби в застосунку був маршрут `/api/news/{news_id}`, оголошений **раніше**, запит `/api/news/sources` потрапив би в нього з `news_id="sources"`. Конкретні шляхи оголошуй перед шляхами з параметрами — [докладніше](../../03_fastapi_core/routes_and_validation.md#route-order).
 
@@ -81,6 +129,9 @@ True
 - пошук — метод `NewsStore.search(q, limit)`, а не код в ендпоінті.
 
 **Критерії перевірки:** `?q=Зеленськ` на знімку повертає лише новини з цим словом у заголовку (у знімку їх 11); `?q=а` → `422`; тест у `tests/test_api.py`; `mypy --strict` чистий.
+
+??? question "Подумай: чому пошук має бути методом `NewsStore.search`, а не кодом в ендпоінті?"
+    З тієї ж причини, що й `find`: у кроці 3 сховище стане базою, і пошук там робитиметься SQL-запитом. Якщо логіка пошуку живе в сховищі, ендпоінт не зміниться. Якщо в ендпоінті — його доведеться переписувати.
 
 У прототипі `/api/news/trends` робив пошук через `$regex` з рядка користувача. Чому так не варто — [крок 8](../08_security/index.md).
 
@@ -145,4 +196,4 @@ async def scrape_page(url: str, store: StoreDep) -> dict[str, int]:
 
 ## Що далі { #next }
 
-[Крок 3. База даних: SQLAlchemy і Alembic](../03_sqlalchemy_alembic/index.md) — `NewsStore` → SQLAlchemy: новини переживають перезапуск сервера, унікальний `url` стає обмеженням бази, `GET /api/news` — SQL-запитом з фільтрами.
+Сервіс працює, але пам'ятає новини лише доти, доки живе процес: після перезапуску сховище порожнє. Тому наступний крок — [Крок 3. База даних: SQLAlchemy і Alembic](../03_sqlalchemy_alembic/index.md) — `NewsStore` → SQLAlchemy: новини переживають перезапуск сервера, унікальний `url` стає обмеженням бази, `GET /api/news` — SQL-запитом з фільтрами.
