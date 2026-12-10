@@ -48,10 +48,10 @@ class ScrapeRequest(BaseModel):
 
 
 class ScrapeReport(BaseModel):
-    source: str
-    mode: str
-    total_time: float
-    pages: list[PageResult]
+    source: str = Field(description="live — сайт; snapshot — знімок")
+    mode: str = Field(description="async — сторінки одночасно; sequential — по черзі")
+    total_time: float = Field(description="скільки секунд тривав збір")
+    pages: list[PageResult] = Field(description="кожна сторінка: час, кількість новин, помилка; для snapshot — []")
     news_found: int = Field(description="усього новин на сторінках (без дублікатів)")
     news_valid: int = Field(description="пройшли перевірку NewsItem")
     news_saved: int = Field(description="нових у сховищі")
@@ -59,7 +59,7 @@ class ScrapeReport(BaseModel):
     rejected: list[str] = Field(description="перші 5 причин відхилення")
 
 
-@app.post("/api/scrape", response_model=ScrapeReport, tags=["scrape"], summary="Зібрати новини")
+@app.post("/api/scrape", response_model=ScrapeReport, tags=["scrape"], summary="Зібрати новини", description=SCRAPE_DOC)
 async def scrape(
     request: ScrapeRequest,
     store: StoreDep,

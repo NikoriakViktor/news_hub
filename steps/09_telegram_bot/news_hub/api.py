@@ -39,10 +39,10 @@ import os
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from aiogram.types import Update
-from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, Request, Response, status
+from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Path, Query, Request, Response, status
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl, TypeAdapter, ValidationError, field_validator
@@ -128,24 +128,60 @@ DOCS = docs_enabled()
 # nginx (крок 11) має такий самий ліміт; цей працює й без проксі — у тестах і при запуску uvicorn напряму.
 MAX_BODY_SIZE = 1024 * 1024
 
+API_DESCRIPTION = """Новинний агрегатор: збирає новини з rbc.ua, перевіряє кожну моделлю `NewsItem` і віддає їх через
+HTTP. Новини зберігаються у базі (PostgreSQL або SQLite). Мовна модель (Gemini або Anthropic) робить для новини
+підсумок, тему й тональність. Telegram-бот показує новини й сповіщає підписників.
+
+**Крок 9: Telegram-бот.**
+
+## Як почати
+
+1. `POST /api/admin/token` з ім'ям і паролем адміна → `access_token`.
+2. Кнопка **Authorize** угорі сторінки → встав `access_token` → **Authorize**.
+3. `POST /api/scrape` з тілом `{"source": "snapshot"}` — завантажити збережений знімок стрічки.
+4. `GET /api/news?limit=5`, `GET /api/news/search?q=...`, `GET /api/news/stats` — читання, токен не потрібен.
+
+## Доступ
+
+- Читання новин (`GET /api/news…`) — для всіх, без токена.
+- Запис, збір, аналіз і RSS-джерела — лише адміну: заголовок `Authorization: Bearer <access_token>`. Немає токена чи він
+  прострочений → `401`; адмін-доступ не налаштовано на сервері → `503`.
+- Тіло запиту — не більше 1 МіБ, інакше `413`.
+
+## Кеш і ліміти
+
+- `GET /api/news` і `GET /api/news/stats` кешуються в Redis на 60 с; заголовок `X-Cache` — `HIT` (з кешу) або `MISS` (з
+  бази). Після будь-якого запису кеш скидається.
+- Збір (`POST /api/scrape…`) — не більше 5 запитів за 60 с з однієї адреси;
+- аналіз LLM — не більше 10 запитів за 60 с з однієї адреси;
+- вхід адміна — не більше 5 спроб за 300 с з однієї адреси.
+- Понад ліміт → `429` і заголовок `Retry-After`: скільки секунд почекати.
+- Кожна відповідь має заголовки `X-Request-ID` (id запиту для пошуку в журналі) і `X-Process-Time` (скільки тривала
+  обробка).
+
+## Помилки
+
+Помилка — JSON з полем `detail`. Не пройшла перевірка параметрів чи тіла → `422`, а в `detail` — список: де помилка
+(`loc`), що не так (`msg`) і її тип (`type`). Інші помилки — рядок: `{"detail": "новини 42 немає"}`.
+"""
+
 app = FastAPI(
     title="news_hub API",
     docs_url="/docs" if DOCS else None,
     redoc_url="/redoc" if DOCS else None,
     openapi_url="/openapi.json" if DOCS else None,
-    description="Новинний агрегатор: парсинг rbc.ua → перевірені `NewsItem` → база → кеш → API → "
-                "аналіз LLM; запис — лише адміну з JWT; Telegram-бот. Крок 9.",
+    description=API_DESCRIPTION,
     version="0.9.0",
     lifespan=lifespan,
     max_body_size=MAX_BODY_SIZE,
     openapi_tags=[
-        {"name": "news", "description": "Новини в базі"},
-        {"name": "scrape", "description": "Зібрати новини з сайту або знімка"},
-        {"name": "analyze", "description": "Аналіз новин моделлю (Gemini або Anthropic)"},
-        {"name": "admin", "description": "Вхід адміна і RSS-джерела"},
-        {"name": "webhooks", "description": "Запити від інших систем, підписані HMAC"},
-        {"name": "telegram", "description": "Webhook Telegram-бота"},
-        {"name": "system", "description": "Службові ендпоінти"},
+        {"name": "news", "description": "Новини: читання й пошук — для всіх; зміна й видалення — лише адміну"},
+        {"name": "scrape", "description": "Зібрати новини з сайту rbc.ua або зі збереженого знімка; одразу або у фоні"},
+        {"name": "analyze", "description": "Аналіз новин мовною моделлю: підсумок, тема, тональність"},
+        {"name": "admin", "description": "Вхід адміна (JWT) і RSS-джерела"},
+        {"name": "webhooks", "description": "Запити від інших систем, підписані HMAC: збір за розкладом"},
+        {"name": "telegram", "description": "Webhook Telegram-бота: сюди Telegram надсилає повідомлення"},
+        {"name": "system", "description": "Службові ендпоінти: чи працює сервер"},
     ],
 )
 
@@ -229,7 +265,8 @@ async def llm_error_handler(request: Request, error: Exception) -> JSONResponse:
     return JSONResponse(status_code=502, content={"detail": f"{reason}: {error}"})
 
 
-async def get_news_or_404(news_id: int, repo: RepoDep) -> NewsRow:
+async def get_news_or_404(news_id: Annotated[int, Path(description="id новини в базі")],
+                          repo: RepoDep) -> NewsRow:
     row = await repo.get(news_id)
     if row is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"новини {news_id} немає")
@@ -247,14 +284,14 @@ class NewsOut(NewsItem):
     """NewsItem + те, що дає база. from_attributes — будується з об'єкта NewsRow."""
     model_config = ConfigDict(from_attributes=True)
 
-    id: int
-    scraped_at: datetime
+    id: int = Field(description="номер новини в базі: для /api/news/{news_id}", examples=[42])
+    scraped_at: datetime = Field(description="коли новину збережено в базу")
     # аналіз LLM (крок 7); None — ще не аналізували
-    summary: str | None = None
-    ai_category: str | None = None
-    sentiment: str | None = None
-    keywords: list[str] | None = None
-    analyzed_at: datetime | None = None
+    summary: str | None = Field(default=None, description="про що новина, одним реченням")
+    ai_category: str | None = Field(default=None, description="тема: Політика, Економіка, …, Інше")
+    sentiment: str | None = Field(default=None, description="тональність: позитивна, нейтральна або негативна")
+    keywords: list[str] | None = Field(default=None, description="до 5 ключових слів")
+    analyzed_at: datetime | None = Field(default=None, description="коли проаналізовано; null — ще не аналізували")
 
 
 class NewsCreate(BaseModel):
@@ -294,10 +331,10 @@ class ScrapeRequest(BaseModel):
 
 
 class ScrapeReport(BaseModel):
-    source: str
-    mode: str
-    total_time: float
-    pages: list[PageResult]
+    source: str = Field(description="live — сайт; snapshot — знімок")
+    mode: str = Field(description="async — сторінки одночасно; sequential — по черзі")
+    total_time: float = Field(description="скільки секунд тривав збір")
+    pages: list[PageResult] = Field(description="кожна сторінка: час, кількість новин, помилка; для snapshot — []")
     news_found: int = Field(description="усього новин на сторінках (без дублікатів)")
     news_valid: int = Field(description="пройшли перевірку NewsItem")
     news_saved: int = Field(description="нових у базі")
@@ -306,22 +343,22 @@ class ScrapeReport(BaseModel):
 
 
 class Stats(BaseModel):
-    total: int
-    category: dict[str, int]
-    lang: dict[str, int]
-    source: dict[str, int]
+    total: int = Field(description="усього новин", examples=[168])
+    category: dict[str, int] = Field(description="категорія → кількість новин")
+    lang: dict[str, int] = Field(description="мова → кількість новин")
+    source: dict[str, int] = Field(description="джерело (домен) → кількість новин")
     ai_category: dict[str, int] = Field(description="тема за аналізом LLM (лише проаналізовані)")
-    sentiment: dict[str, int]
+    sentiment: dict[str, int] = Field(description="тональність за аналізом LLM (лише проаналізовані)")
 
 
 class AnalyzeOut(BaseModel):
-    news_id: int
+    news_id: int = Field(description="id новини, яку аналізували")
     source: Literal["db", "cache", "llm"] = Field(description="db — уже був у базі; cache — з Redis; llm — новий виклик")
     model: str | None = Field(description="яка модель відповіла (None — без виклику)")
-    input_tokens: int = 0
-    output_tokens: int = 0
-    analyzed_at: datetime
-    analysis: NewsAnalysis
+    input_tokens: int = Field(default=0, description="токенів у запиті до моделі; 0 — моделі не викликали")
+    output_tokens: int = Field(default=0, description="токенів у відповіді моделі")
+    analyzed_at: datetime = Field(description="коли зроблено аналіз")
+    analysis: NewsAnalysis = Field(description="результат: summary, category, sentiment, keywords")
 
 
 class AnalyzeJobRequest(BaseModel):
@@ -329,10 +366,55 @@ class AnalyzeJobRequest(BaseModel):
 
 
 # ---------------------------------------------------------------------------
+# Опис для /docs: відповіді з помилками, спільні для кількох ендпоінтів
+# ---------------------------------------------------------------------------
+
+def error_doc(description: str, detail: str) -> dict[str, Any]:
+    """Відповідь з помилкою для /docs: коли вона буває і приклад тіла {"detail": ...}."""
+    return {"description": description, "content": {"application/json": {"example": {"detail": detail}}}}
+
+
+NEWS_NOT_FOUND = error_doc("Новини з таким `news_id` немає в базі.", "новини 42 немає")
+NEWS_EXISTS = error_doc("Новина з таким `url` уже є в базі.",
+                        "новина з url https://www.rbc.ua/ukr/news/kurs-1.html уже є")
+SCRAPE_JOB_NOT_FOUND = error_doc("Задачі з таким `job_id` немає: неправильний id або минула доба.",
+                                 "задачі 3f2a9c1b7d4e немає")
+SCRAPE_TOO_MANY = error_doc("Забагато запитів на збір з однієї адреси: більше 5 за 60 с (`RATE_LIMIT_REQUESTS` за "
+                            "`RATE_LIMIT_WINDOW`). Скільки секунд чекати — у заголовку `Retry-After`.",
+                            "забагато запитів: 5 за 60 с; спробуй через 42 с")
+ANALYZE_JOB_NOT_FOUND = error_doc("Задачі аналізу з таким `job_id` немає: неправильний id, це задача "
+                                  "збору або минула доба.", "задачі аналізу 3f2a9c1b7d4e немає")
+ANALYZE_TOO_MANY = error_doc("Забагато запитів на аналіз з однієї адреси: більше 10 за 60 с (`ANALYZE_RATE_LIMIT`). "
+                             "Скільки секунд чекати — у заголовку `Retry-After`.",
+                             "забагато запитів: 10 за 60 с; спробуй через 42 с")
+LLM_FAILED = error_doc("Провайдер LLM не відповів або двічі повернув відповідь, що не проходить перевірку.",
+                       "провайдер LLM недоступний: timeout")
+SOURCE_NOT_FOUND = error_doc("RSS-джерела з таким `source_id` немає.", "джерела 7 немає")
+BODY_TOO_LARGE: dict[str, Any] = {"description": "Тіло запиту більше за 1 МіБ (`MAX_BODY_SIZE`).",
+                                  "content": {"text/plain": {"example": "Content Too Large"}}}
+
+
+Responses = dict[int | str, dict[str, Any]]
+ADMIN_ONLY: Responses = {
+    401: error_doc("Немає токена, він підроблений або прострочений. Новий токен — `POST /api/admin/token`.",
+                   "потрібен токен: Authorization: Bearer <access_token>"),
+    403: error_doc("Токен справжній, але без ролі адміністратора.", "потрібні права адміністратора"),
+    503: error_doc("Адмін-доступ не налаштовано на сервері: не задано `JWT_SECRET` і `ADMIN_PASSWORD_HASH`.",
+                   "адмін-доступ не налаштовано: задай JWT_SECRET і ADMIN_PASSWORD_HASH"),
+}
+
+
+# ---------------------------------------------------------------------------
 # Ендпоінти: список, статистика, збір
 # ---------------------------------------------------------------------------
 
-@app.get("/health", tags=["system"])
+HEALTH_DOC = """Відповідає `{"status": "ok"}`, якщо сервер запущений і приймає запити.
+
+Нічого не читає й не змінює. Цю адресу періодично питають системи моніторингу: немає відповіді — сервер не працює.
+"""
+
+
+@app.get("/health", tags=["system"], summary="Сервер працює", description=HEALTH_DOC)
 async def health() -> dict[str, str]:
     return {"status": "ok"}
 
@@ -344,17 +426,42 @@ def cached_json(payload: str | bytes, state: str) -> Response:
     return Response(content=payload, media_type="application/json", headers={"X-Cache": state})
 
 
-@app.get("/api/news", response_model=list[NewsOut], tags=["news"], summary="Список новин")
+LIST_NEWS_DOC = """Новини у базі з фільтрами й пагінацією, у порядку `id` (спершу давніші записи).
+
+**Фільтри** (усі необов'язкові; задано кілька — мають виконатись усі):
+
+- `category` — розділ сайту: `Новини`, `Економіка`, …;
+- `source` — домен: `rbc.ua`, `auto.rbc.ua`, …;
+- `lang` — мова: `uk` або `ru`;
+- `ai_category` — тема за аналізом LLM: `Політика`, `Економіка`, …, `Інше`;
+- `sentiment` — тональність за аналізом LLM: `позитивна`, `нейтральна` або `негативна`.
+
+Новини, яких ще не аналізували, під фільтри `ai_category` і `sentiment` не потрапляють.
+
+**Пагінація:** `skip` — скільки новин пропустити, `limit` — скільки віддати (1–1000). Друга сторінка по 20 новин:
+`?skip=20&limit=20`.
+
+Приклад: `GET /api/news?lang=uk&limit=5` — п'ять новин українською.
+
+**Кеш:** відповідь зберігається в Redis на 60 с. Заголовок `X-Cache`: `MISS` — порахували в базі, `HIT` — взяли з кешу.
+Після будь-якого запису в новини кеш скидається.
+
+Нічого не знайшлося — порожній список `[]`, а не помилка. Новин ще немає — спершу збери їх: `POST /api/scrape`.
+Неправильне значення параметра (`limit=0`, `lang=en`) → `422`.
+"""
+
+
+@app.get("/api/news", response_model=list[NewsOut], tags=["news"], summary="Список новин", description=LIST_NEWS_DOC)
 async def list_news(
     repo: RepoDep,
     cache: CacheDep,
-    skip: int = Query(0, ge=0),
-    limit: int = Query(50, ge=1, le=1000),
+    skip: int = Query(0, ge=0, description="скільки новин пропустити: для наступних сторінок"),
+    limit: int = Query(50, ge=1, le=1000, description="скільки новин віддати"),
     category: str = Query("", description="Новини, Економіка, …"),
     source: str = Query("", description="rbc.ua, auto.rbc.ua, …"),
-    lang: Literal["uk", "ru"] | None = Query(None),
+    lang: Literal["uk", "ru"] | None = Query(None, description="мова новини; не задано — усі"),
     ai_category: Topic | None = Query(None, description="тема за аналізом LLM"),
-    sentiment: Sentiment | None = Query(None),
+    sentiment: Sentiment | None = Query(None, description="тональність за аналізом LLM"),
 ) -> Response:
     """Новини з фільтрами й пагінацією: `?lang=uk&limit=5`. Відповідь кешується в Redis на 60 с."""
     key = await cache.key("list", {"skip": skip, "limit": limit, "category": category, "source": source,
@@ -369,22 +476,48 @@ async def list_news(
     return cached_json(payload, "MISS")
 
 
-@app.get("/api/news/search", response_model=list[NewsOut], tags=["news"], summary="Пошук у заголовках")
+SEARCH_NEWS_DOC = """Новини, у заголовку яких є рядок `q`, без урахування регістру: `?q=гривн` знайде і «Гривня», і
+«гривні».
+
+- `q` — від 2 до 60 символів;
+- `limit` — скільки новин віддати, 1–100 (за замовчуванням 20).
+
+Нічого не знайшлося — `[]`. Відповідь не кешується.
+"""
+
+
+@app.get("/api/news/search", response_model=list[NewsOut], tags=["news"], summary="Пошук у заголовках",
+         description=SEARCH_NEWS_DOC)
 async def search_news(
     repo: RepoDep,
     q: str = Query(min_length=2, max_length=60, description="слово або частина слова"),
-    limit: int = Query(20, ge=1, le=100),
+    limit: int = Query(20, ge=1, le=100, description="скільки новин віддати"),
 ) -> list[NewsRow]:
     """Оголошено ДО `/api/news/{news_id}`: інакше «search» потрапив би в news_id і отримав 422."""
     return await repo.search(q, limit)
 
 
-@app.get("/api/news/count", tags=["news"])
+NEWS_COUNT_DOC = """Скільки новин зараз у базі: `{"count": 168}`. Швидше, ніж завантажувати весь список.
+"""
+
+
+@app.get("/api/news/count", tags=["news"], summary="Кількість новин", description=NEWS_COUNT_DOC)
 async def news_count(repo: RepoDep) -> dict[str, int]:
     return {"count": await repo.count()}
 
 
-@app.get("/api/news/stats", response_model=Stats, tags=["news"])
+NEWS_STATS_DOC = """Скільки всього новин у базі (`total`) і скільки їх у кожній категорії, мові, джерелі, темі й
+тональності.
+
+Приклад: `{"total": 168, "category": {"Новини": 120, "Економіка": 30}, "lang": {"uk": 150, "ru": 18}, …}`.
+
+`ai_category` і `sentiment` рахують лише новини, які вже аналізували.
+
+Рахує база (`GROUP BY`). Відповідь кешується в Redis на 60 с (заголовок `X-Cache`).
+"""
+
+
+@app.get("/api/news/stats", response_model=Stats, tags=["news"], summary="Статистика новин", description=NEWS_STATS_DOC)
 async def news_stats(repo: RepoDep, cache: CacheDep) -> Response:
     """Скільки новин у кожній категорії, мові, джерелі, темі й тональності — GROUP BY у базі; кеш 60 с."""
     key = await cache.key("stats", {})
@@ -406,8 +539,37 @@ async def collect(request: ScrapeRequest, scrapers: dict[str, Scraper]) -> Scrap
     return await scrapers[request.mode](pages)
 
 
-@app.post("/api/scrape", response_model=ScrapeReport, tags=["scrape"], summary="Зібрати новини",
-          dependencies=[AdminDep])
+SCRAPE_DOC = """Завантажує новини, перевіряє кожну моделлю `NewsItem` і зберігає нові у базу. Відповідь — звіт: скільки
+новин знайдено (`news_found`), скільки пройшли перевірку (`news_valid`), скільки нових збережено (`news_saved`) і
+скільки їх тепер усього (`news_total`).
+
+**Тіло запиту** (усі поля необов'язкові):
+
+- `source`: `live` — завантажити сторінки rbc.ua (потрібна мережа), `snapshot` — взяти збережений знімок стрічки (без
+  мережі);
+- `mode`: `async` — сторінки одночасно, `sequential` — по черзі (лише для `live`);
+- `pages`: свій список сторінок — до 20 адрес, лише rbc.ua і його піддомени; не задано — стандартний список.
+
+Приклад для першого запуску: `{"source": "snapshot"}`.
+
+Новина, яка вже є у базі (той самий `url`), вдруге не зберігається. Сторінка, що не завантажилась, — не помилка запиту:
+її помилка буде в `pages[].error`. Новини, що не пройшли перевірку, — у `rejected` (перші 5).
+
+Невідоме значення `source` чи `mode`, не адреса або адреса не з rbc.ua в `pages`, більше 20 сторінок → `422`.
+
+Кеш новин після цього скидається.
+
+**Ліміт:** не більше 5 запитів на збір за 60 с з однієї адреси (разом з `POST /api/scrape/jobs`), далі `429`.
+
+Нові новини після відповіді надсилаються підписникам Telegram-бота.
+
+**Доступ:** лише адмін — заголовок `Authorization: Bearer <токен>` (токен дає `POST /api/admin/token`; у `/docs` —
+кнопка **Authorize**).
+"""
+
+
+@app.post("/api/scrape", response_model=ScrapeReport, tags=["scrape"], summary="Зібрати новини", description=SCRAPE_DOC,
+          dependencies=[AdminDep], responses={**ADMIN_ONLY, 413: BODY_TOO_LARGE, 429: SCRAPE_TOO_MANY})
 async def scrape(request: ScrapeRequest, repo: RepoDep, scrapers: ScrapersDep, background: BackgroundTasks,
                  notifier: NotifierDep) -> ScrapeReport:
     """Завантажує сторінки (або знімок), перевіряє кожну новину моделлю `NewsItem`, зберігає нові."""
@@ -423,8 +585,26 @@ async def scrape(request: ScrapeRequest, repo: RepoDep, scrapers: ScrapersDep, b
     )
 
 
+START_SCRAPE_JOB_DOC = """Те саме, що `POST /api/scrape`, але без очікування: сервер одразу відповідає `202 Accepted` з
+`job_id`, а збір іде вже після відповіді. Тіло — як у `POST /api/scrape`, наприклад `{"source": "snapshot"}`.
+
+Статус задачі — `GET /api/scrape/jobs/{job_id}`: `queued` → `running` → `done` (або `failed`, текст — у `error`). Статус
+зберігається в Redis добу.
+
+Кеш новин скидає сама фонова задача, коли збереже нові новини.
+
+Нові новини після збору надсилаються підписникам Telegram-бота.
+
+**Ліміт:** не більше 5 запитів на збір за 60 с з однієї адреси (разом з `POST /api/scrape/jobs`), далі `429`.
+
+**Доступ:** лише адмін — заголовок `Authorization: Bearer <токен>` (токен дає `POST /api/admin/token`; у `/docs` —
+кнопка **Authorize**).
+"""
+
+
 @app.post("/api/scrape/jobs", response_model=JobStatus, status_code=status.HTTP_202_ACCEPTED, tags=["scrape"],
-          summary="Зібрати новини у фоні", dependencies=[AdminDep])
+          summary="Зібрати новини у фоні", description=START_SCRAPE_JOB_DOC, dependencies=[AdminDep],
+          responses={**ADMIN_ONLY, 413: BODY_TOO_LARGE, 429: SCRAPE_TOO_MANY})
 async def start_scrape_job(request: ScrapeRequest, background: BackgroundTasks, redis: RedisDep,
                            scrapers: ScrapersDep, session_factory: SessionFactoryDep, notifier: NotifierDep,
                            ) -> JobStatus:
@@ -435,16 +615,39 @@ async def start_scrape_job(request: ScrapeRequest, background: BackgroundTasks, 
     return job
 
 
-@app.get("/api/scrape/jobs/{job_id}", response_model=JobStatus, tags=["scrape"], dependencies=[AdminDep],
-         responses={404: {"description": "такої задачі немає (або минула доба)"}})
-async def get_scrape_job(job_id: str, redis: RedisDep) -> JobStatus:
+SCRAPE_JOB_DOC = """Стан задачі, яку створив `POST /api/scrape/jobs` або `POST /api/webhooks/scrape`: `status`, а коли
+задача закінчилась, — `news_found`, `news_saved` і `finished_at` (або `error`, якщо збір не вдався).
+
+Опитуй цю адресу раз на кілька секунд, доки `status` не стане `done` чи `failed`. Через добу після створення задача
+зникає з Redis — тоді `404`.
+
+**Доступ:** лише адмін — заголовок `Authorization: Bearer <токен>` (токен дає `POST /api/admin/token`; у `/docs` —
+кнопка **Authorize**).
+"""
+
+
+@app.get("/api/scrape/jobs/{job_id}", response_model=JobStatus, tags=["scrape"], summary="Статус фонового збору",
+         description=SCRAPE_JOB_DOC, dependencies=[AdminDep], responses={**ADMIN_ONLY, 404: SCRAPE_JOB_NOT_FOUND})
+async def get_scrape_job(job_id: Annotated[str, Path(description="job_id з відповіді POST /api/scrape/jobs")],
+                         redis: RedisDep) -> JobStatus:
     job = await JobStore(redis).get(job_id)
     if job is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"задачі {job_id} немає")
     return job
 
 
-@app.delete("/api/news", tags=["news"], dependencies=[AdminDep])
+DELETE_ALL_NEWS_DOC = """Видаляє всі новини з бази й повертає, скільки їх було: `{"deleted": 168}`. Скасувати це не
+можна.
+
+Кеш новин після цього скидається.
+
+**Доступ:** лише адмін — заголовок `Authorization: Bearer <токен>` (токен дає `POST /api/admin/token`; у `/docs` —
+кнопка **Authorize**).
+"""
+
+
+@app.delete("/api/news", tags=["news"], summary="Видалити всі новини", description=DELETE_ALL_NEWS_DOC,
+            dependencies=[AdminDep], responses=ADMIN_ONLY)
 async def delete_all_news(repo: RepoDep) -> dict[str, int]:
     return {"deleted": await repo.clear()}
 
@@ -453,8 +656,38 @@ async def delete_all_news(repo: RepoDep) -> dict[str, int]:
 # CRUD окремої новини
 # ---------------------------------------------------------------------------
 
+CREATE_NEWS_DOC = """Створює новину з тіла запиту й повертає її разом з `id` (`201 Created`).
+
+**Тіло запиту:**
+
+- `title` — заголовок, 10–300 символів;
+- `url` — адреса новини на rbc.ua, pravda.com.ua або epravda.com.ua;
+- `published_time` — необов'язково: час `HH:MM` або дата з часом ISO (`2026-05-08T14:19:00`).
+
+`source`, `lang` і `category` сервер визначає з `url` сам — так само, як для новин з парсера:
+`https://www.rbc.ua/ukr/news/...` → `rbc.ua`, `uk`, `Новини`.
+
+Приклад тіла:
+
+```json
+{"title": "Курс гривні на сьогодні: що змінилось",
+ "url": "https://www.rbc.ua/ukr/news/kurs-1.html",
+ "published_time": "14:19"}
+```
+
+Новина з таким самим `url` уже є → `409`. Заголовок закороткий, адреса не з rbc.ua, pravda.com.ua або epravda.com.ua →
+`422`.
+
+Кеш новин після цього скидається.
+
+**Доступ:** лише адмін — заголовок `Authorization: Bearer <токен>` (токен дає `POST /api/admin/token`; у `/docs` —
+кнопка **Authorize**).
+"""
+
+
 @app.post("/api/news", response_model=NewsOut, status_code=status.HTTP_201_CREATED, tags=["news"],
-          dependencies=[AdminDep], responses={409: {"description": "новина з таким url уже є"}})
+          summary="Додати новину вручну", description=CREATE_NEWS_DOC, dependencies=[AdminDep],
+          responses={**ADMIN_ONLY, 409: NEWS_EXISTS, 413: BODY_TOO_LARGE})
 async def create_news(body: NewsCreate, repo: RepoDep) -> NewsRow:
     """Додати новину вручну. Перевірка — та сама модель NewsItem, що й для парсера."""
     try:
@@ -469,14 +702,40 @@ async def create_news(body: NewsCreate, repo: RepoDep) -> NewsRow:
         raise HTTPException(status.HTTP_409_CONFLICT, detail=f"новина з url {item.url} уже є") from error
 
 
-@app.get("/api/news/{news_id}", response_model=NewsOut, tags=["news"],
-         responses={404: {"description": "такої новини немає"}})
+GET_NEWS_DOC = """Повертає новину за її `id` у базі (`id` є в кожній новині зі списку `GET /api/news`).
+
+Якщо новину вже аналізували, у відповіді є й результат аналізу: `summary`, `ai_category`, `sentiment`, `keywords`.
+
+Немає такої новини → `404`. `id` — ціле число: `abc` замість числа → `422`.
+"""
+
+
+@app.get("/api/news/{news_id}", response_model=NewsOut, tags=["news"], summary="Одна новина за id",
+         description=GET_NEWS_DOC, responses={404: NEWS_NOT_FOUND})
 async def get_news(row: RowDep) -> NewsRow:
     return row
 
 
-@app.patch("/api/news/{news_id}", response_model=NewsOut, tags=["news"], dependencies=[AdminDep],
-           responses={404: {"description": "такої новини немає"}})
+UPDATE_NEWS_DOC = """Змінює заголовок і/або категорію новини. Передавай лише ті поля, які міняєш: решта лишається як
+була.
+
+- `title` — 10–300 символів;
+- `category` — 2–100 символів.
+
+Приклад: `{"category": "Економіка"}`. Відповідь — новина після зміни.
+
+`null` замість значення → `422`: поле обов'язкове, стерти його не можна. Немає такої новини → `404`.
+
+Кеш новин після цього скидається.
+
+**Доступ:** лише адмін — заголовок `Authorization: Bearer <токен>` (токен дає `POST /api/admin/token`; у `/docs` —
+кнопка **Authorize**).
+"""
+
+
+@app.patch("/api/news/{news_id}", response_model=NewsOut, tags=["news"], summary="Змінити новину",
+           description=UPDATE_NEWS_DOC, dependencies=[AdminDep],
+           responses={**ADMIN_ONLY, 404: NEWS_NOT_FOUND, 413: BODY_TOO_LARGE})
 async def update_news(body: NewsPatch, row: RowDep) -> NewsRow:
     """Змінити заголовок і/або категорію; поля, яких немає в тілі, не чіпаємо."""
     for field, value in body.model_dump(exclude_unset=True).items():
@@ -484,8 +743,17 @@ async def update_news(body: NewsPatch, row: RowDep) -> NewsRow:
     return row
 
 
-@app.delete("/api/news/{news_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["news"],
-            dependencies=[AdminDep], responses={404: {"description": "такої новини немає"}})
+DELETE_NEWS_DOC = """Видаляє одну новину. Успіх — `204 No Content`, без тіла відповіді. Немає такої новини → `404`.
+
+Кеш новин після цього скидається.
+
+**Доступ:** лише адмін — заголовок `Authorization: Bearer <токен>` (токен дає `POST /api/admin/token`; у `/docs` —
+кнопка **Authorize**).
+"""
+
+
+@app.delete("/api/news/{news_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["news"], summary="Видалити новину",
+            description=DELETE_NEWS_DOC, dependencies=[AdminDep], responses={**ADMIN_ONLY, 404: NEWS_NOT_FOUND})
 async def delete_news(row: RowDep, repo: RepoDep) -> Response:
     await repo.delete(row)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -495,10 +763,38 @@ async def delete_news(row: RowDep, repo: RepoDep) -> Response:
 # Аналіз LLM (крок 7)
 # ---------------------------------------------------------------------------
 
+ANALYZE_DOC = """Мовна модель (Gemini або Anthropic — залежить від `LLM_PROVIDER`) читає заголовок новини й повертає в
+`analysis`:
+
+- `summary` — про що новина, одним реченням українською;
+- `category` — тема з переліку: `Політика`, `Економіка`, `Суспільство`, `Спорт`, `Світ`, `Технології`, `Інше`;
+- `sentiment` — тональність: `позитивна`, `нейтральна` або `негативна`;
+- `keywords` — до 5 ключових слів.
+
+Результат зберігається в новині: після цього її бачать фільтри `ai_category` і `sentiment` у `GET /api/news`.
+
+**Звідки відповідь** (поле `source`): `db` — новину вже аналізували, модель не викликалась; `cache` — такий самий
+заголовок уже аналізували (кеш у Redis); `llm` — новий виклик моделі (`model`, `input_tokens`, `output_tokens`
+показують, скільки він коштував).
+
+`?force=true` — аналізувати заново, навіть якщо результат уже є.
+
+**Ліміт:** не більше 10 запитів на аналіз за 60 с з однієї адреси (разом з `POST /api/analyze/jobs`), далі `429`.
+
+Немає такої новини → `404`. Провайдер не відповів або двічі повернув відповідь, що не проходить перевірку → `502`.
+Адмін-доступ або LLM не налаштовано, або провайдер тимчасово вимкнений (circuit breaker) → `503`.
+
+**Доступ:** лише адмін — заголовок `Authorization: Bearer <токен>` (токен дає `POST /api/admin/token`; у `/docs` —
+кнопка **Authorize**).
+"""
+
+
 @app.post("/api/news/{news_id}/analyze", response_model=AnalyzeOut, tags=["analyze"], summary="Аналіз новини LLM",
-          dependencies=[AdminDep], responses={404: {"description": "такої новини немає"},
-                     502: {"description": "провайдер не відповів або відповідь не пройшла перевірку"},
-                     503: {"description": "LLM не налаштовано або breaker відкритий"}})
+          description=ANALYZE_DOC, dependencies=[AdminDep],
+          responses={**ADMIN_ONLY, 404: NEWS_NOT_FOUND, 429: ANALYZE_TOO_MANY, 502: LLM_FAILED,
+                     503: error_doc("Адмін-доступ не налаштовано, LLM не налаштовано (немає ключа API) "
+                                    "або circuit breaker відкритий (скільки чекати — у `Retry-After`).",
+                                    "LLM не налаштовано: задай GEMINI_API_KEY")})
 async def analyze(row: RowDep, repo: RepoDep, llm: LLMDep, redis: RedisDep,
                   force: bool = Query(False, description="аналізувати заново, навіть якщо результат уже є")
                   ) -> AnalyzeOut:
@@ -514,8 +810,25 @@ async def analyze(row: RowDep, repo: RepoDep, llm: LLMDep, redis: RedisDep,
                       output_tokens=result.output_tokens, analyzed_at=analyzed_at, analysis=result.analysis)
 
 
+START_ANALYZE_JOB_DOC = """Пакетний аналіз: сервер одразу відповідає `202 Accepted` з `job_id`, а вже після відповіді по
+одній обробляє новини, яких ще не аналізували, — не більше `limit` (1–200, за замовчуванням 20).
+
+Тіло: `{"limit": 20}`. Статус і лічильники `news_analyzed` / `news_failed` — `GET /api/analyze/jobs/{job_id}`.
+
+Чи налаштовано LLM, сервер перевіряє одразу: немає ключа API → `503`, задача не створюється.
+
+**Ліміт:** не більше 10 запитів на аналіз за 60 с з однієї адреси (разом з `POST /api/analyze/jobs`), далі `429`.
+
+**Доступ:** лише адмін — заголовок `Authorization: Bearer <токен>` (токен дає `POST /api/admin/token`; у `/docs` —
+кнопка **Authorize**).
+"""
+
+
 @app.post("/api/analyze/jobs", response_model=JobStatus, status_code=status.HTTP_202_ACCEPTED, tags=["analyze"],
-          summary="Проаналізувати новини у фоні", dependencies=[AdminDep])
+          summary="Проаналізувати новини у фоні", description=START_ANALYZE_JOB_DOC, dependencies=[AdminDep],
+          responses={**ADMIN_ONLY, 413: BODY_TOO_LARGE, 429: ANALYZE_TOO_MANY,
+                     503: error_doc("Адмін-доступ не налаштовано або LLM не налаштовано (немає ключа API).",
+                                    "LLM не налаштовано: задай GEMINI_API_KEY")})
 async def start_analyze_job(request: AnalyzeJobRequest, background: BackgroundTasks, redis: RedisDep, llm: LLMDep,
                             session_factory: Annotated[async_sessionmaker[AsyncSession],
                                                        Depends(get_session_factory)],
@@ -526,9 +839,21 @@ async def start_analyze_job(request: AnalyzeJobRequest, background: BackgroundTa
     return job
 
 
-@app.get("/api/analyze/jobs/{job_id}", response_model=JobStatus, tags=["analyze"], dependencies=[AdminDep],
-         responses={404: {"description": "такої задачі немає (або минула доба)"}})
-async def get_analyze_job(job_id: str, redis: RedisDep) -> JobStatus:
+ANALYZE_JOB_DOC = """Стан задачі з `POST /api/analyze/jobs`: `queued` → `running` → `done` (або `failed`, текст — у
+`error`). `news_found` — скільки новин без аналізу знайшлося, `news_analyzed` — скільки проаналізовано, `news_failed` —
+скільки не вдалося.
+
+`job_id` задачі збору тут не знайдеться → `404`. Через добу задача зникає з Redis — теж `404`.
+
+**Доступ:** лише адмін — заголовок `Authorization: Bearer <токен>` (токен дає `POST /api/admin/token`; у `/docs` —
+кнопка **Authorize**).
+"""
+
+
+@app.get("/api/analyze/jobs/{job_id}", response_model=JobStatus, tags=["analyze"], summary="Статус фонового аналізу",
+         description=ANALYZE_JOB_DOC, dependencies=[AdminDep], responses={**ADMIN_ONLY, 404: ANALYZE_JOB_NOT_FOUND})
+async def get_analyze_job(job_id: Annotated[str, Path(description="job_id з відповіді POST /api/analyze/jobs")],
+                          redis: RedisDep) -> JobStatus:
     job = await JobStore(redis).get(job_id)
     if job is None or job.kind != "analyze":
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"задачі аналізу {job_id} немає")
@@ -545,14 +870,37 @@ class TokenRequest(BaseModel):
 
 
 class TokenResponse(BaseModel):
-    access_token: str
-    token_type: Literal["bearer"] = "bearer"
+    access_token: str = Field(description="JWT: передавай у заголовку Authorization: Bearer <access_token>")
+    token_type: Literal["bearer"] = Field(default="bearer", description="тип токена — завжди bearer")
     expires_in: int = Field(description="секунд")
 
 
+ADMIN_TOKEN_DOC = """Обмінює ім'я й пароль адміністратора на токен доступу (JWT).
+
+Тіло: `{"username": "admin", "password": "..."}`. Відповідь: `access_token`, `token_type` (`bearer`) і `expires_in` —
+скільки секунд токен дійсний (за замовчуванням 30 хвилин, `JWT_EXPIRE_MINUTES`).
+
+Далі передавай токен у заголовку `Authorization: Bearer <access_token>`. У `/docs`: кнопка **Authorize** → встав
+`access_token` → закриті ендпоінти працюватимуть до кінця строку дії токена.
+
+На неправильне ім'я і на неправильний пароль відповідь однакова — `401`: сервер не підказує, що саме не так.
+
+**Ліміти:** не більше 5 спроб за 300 с з однієї адреси. Після 20 невдалих входів під одним іменем за 15 хвилин вхід під
+цим іменем закривається для всіх адрес до кінця цих 15 хвилин. В обох випадках — `429` і `Retry-After`.
+
+Адмін-доступ не налаштовано на сервері (`JWT_SECRET`, `ADMIN_PASSWORD_HASH`) → `503`.
+"""
+
+
 @app.post("/api/admin/token", response_model=TokenResponse, tags=["admin"], summary="Вхід адміна → JWT",
-          responses={401: {"description": "неправильне ім'я або пароль"},
-                     429: {"description": "забагато спроб входу"}})
+          description=ADMIN_TOKEN_DOC,
+          responses={401: error_doc("Неправильне ім'я або пароль.", "неправильне ім'я або пароль"),
+                     413: BODY_TOO_LARGE,
+                     429: error_doc("Забагато спроб входу: з цієї адреси або під цим іменем. "
+                                    "Скільки чекати — у `Retry-After`.",
+                                    "забагато невдалих входів під цим іменем; спробуй через 600 с"),
+                     503: error_doc("Адмін-доступ не налаштовано: не задано `JWT_SECRET` і `ADMIN_PASSWORD_HASH`.",
+                                    "адмін-доступ не налаштовано: задай JWT_SECRET і ADMIN_PASSWORD_HASH")})
 async def admin_token(body: TokenRequest, settings: AdminSettingsDep, redis: RedisDep,
                       response: Response) -> TokenResponse:
     """Одна відповідь на «немає такого імені» і «не той пароль» — не підказуємо, що саме не так.
@@ -601,27 +949,28 @@ class SourceCreate(BaseModel):
 class SourceOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: int
-    url: str
-    name: str
-    created_at: datetime
+    id: int = Field(description="id джерела: для /api/sources/{source_id}")
+    url: str = Field(description="адреса RSS-стрічки")
+    name: str = Field(description="назва джерела")
+    created_at: datetime = Field(description="коли джерело додано")
 
 
 class SourceFetchReport(BaseModel):
-    source_id: int
+    source_id: int = Field(description="id джерела")
     final_url: str = Field(description="адреса після перенаправлень")
-    redirects: int
-    news_found: int
-    news_valid: int
-    news_saved: int
-    rejected: list[str]
+    redirects: int = Field(description="скільки було перенаправлень (не більше 3)")
+    news_found: int = Field(description="усього новин у стрічці")
+    news_valid: int = Field(description="пройшли перевірку NewsItem")
+    news_saved: int = Field(description="нових у базі")
+    rejected: list[str] = Field(description="перші 5 причин відхилення")
 
 
 def unsafe(error: UnsafeURL) -> HTTPException:
     return HTTPException(status.HTTP_400_BAD_REQUEST, detail=f"заборонена адреса: {error}")
 
 
-async def get_source_or_404(source_id: int, sources: SourcesDep) -> SourceRow:
+async def get_source_or_404(source_id: Annotated[int, Path(description="id джерела з GET /api/sources")],
+                            sources: SourcesDep) -> SourceRow:
     row = await sources.get(source_id)
     if row is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"джерела {source_id} немає")
@@ -631,10 +980,32 @@ async def get_source_or_404(source_id: int, sources: SourcesDep) -> SourceRow:
 SourceDep = Annotated[SourceRow, Depends(get_source_or_404)]
 
 
+CREATE_SOURCE_DOC = """Зберігає адресу RSS-стрічки, з якої потім можна збирати новини:
+`POST /api/sources/{source_id}/fetch`.
+
+Тіло: `url` (до 500 символів) і `name` (2–100 символів). Приклад:
+`{"url": "https://www.pravda.com.ua/rss/view_news/", "name": "Українська правда"}`.
+
+Адреса перевіряється одразу, без звернення до мережі: лише `http` або `https`, порт 80 або 443, без логіна й пароля в
+адресі, IP-адреса в адресі — лише публічна. Інакше → `400`. Куди адреса веде насправді (DNS, перенаправлення), сервер
+перевіряє під час кожного збору.
+
+Таке джерело вже є → `409`.
+
+**Доступ:** лише адмін — заголовок `Authorization: Bearer <токен>` (токен дає `POST /api/admin/token`; у `/docs` —
+кнопка **Authorize**).
+"""
+
+
 @app.post("/api/sources", response_model=SourceOut, status_code=status.HTTP_201_CREATED, tags=["admin"],
-          summary="Додати RSS-джерело", dependencies=[AdminDep],
-          responses={400: {"description": "адреса заборонена (схема, порт, логін у URL, не публічна IP)"},
-                     409: {"description": "таке джерело вже є"}})
+          summary="Додати RSS-джерело", description=CREATE_SOURCE_DOC, dependencies=[AdminDep],
+          responses={**ADMIN_ONLY,
+                     400: error_doc("Адреса заборонена: схема не http/https, інший порт, логін у адресі "
+                                    "або не публічна IP.",
+                                    "заборонена адреса: порт 8080: дозволено [80, 443]"),
+                     409: error_doc("Джерело з такою адресою вже є.",
+                                    "джерело https://www.pravda.com.ua/rss/view_news/ уже є"),
+                     413: BODY_TOO_LARGE})
 async def create_source(body: SourceCreate, sources: SourcesDep, policy: FetchPolicyDep) -> SourceRow:
     """Перевірка без мережі (схема, порт, IP в адресі); DNS і з'єднання перевіряються при кожному збиранні."""
     try:
@@ -647,22 +1018,67 @@ async def create_source(body: SourceCreate, sources: SourcesDep, policy: FetchPo
         raise HTTPException(status.HTTP_409_CONFLICT, detail=f"джерело {url} уже є") from error
 
 
-@app.get("/api/sources", response_model=list[SourceOut], tags=["admin"], dependencies=[AdminDep])
+LIST_SOURCES_DOC = """Усі збережені RSS-джерела в порядку `id`: `id`, `url`, `name` і `created_at` (коли додано). Джерел
+немає — `[]`.
+
+**Доступ:** лише адмін — заголовок `Authorization: Bearer <токен>` (токен дає `POST /api/admin/token`; у `/docs` —
+кнопка **Authorize**).
+"""
+
+
+@app.get("/api/sources", response_model=list[SourceOut], tags=["admin"], summary="Список RSS-джерел",
+         description=LIST_SOURCES_DOC, dependencies=[AdminDep], responses=ADMIN_ONLY)
 async def list_sources(sources: SourcesDep) -> list[SourceRow]:
     return await sources.all()
 
 
+DELETE_SOURCE_DOC = """Видаляє джерело зі списку. Новини, які з нього вже зібрано, лишаються в базі. Успіх —
+`204 No Content`, без тіла відповіді. Немає такого джерела → `404`.
+
+**Доступ:** лише адмін — заголовок `Authorization: Bearer <токен>` (токен дає `POST /api/admin/token`; у `/docs` —
+кнопка **Authorize**).
+"""
+
+
 @app.delete("/api/sources/{source_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["admin"],
-            dependencies=[AdminDep])
+            summary="Видалити RSS-джерело", description=DELETE_SOURCE_DOC, dependencies=[AdminDep],
+            responses={**ADMIN_ONLY, 404: SOURCE_NOT_FOUND})
 async def delete_source(row: SourceDep, sources: SourcesDep) -> Response:
     await sources.delete(row)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
+FETCH_SOURCE_DOC = """Завантажує RSS-стрічку джерела, розбирає її (RSS 2.0), перевіряє кожну новину моделлю `NewsItem` і
+зберігає нові в базу. Приймаються новини з rbc.ua, pravda.com.ua і epravda.com.ua; решта потрапляє в `rejected`.
+
+Завантаження — лише через захищений клієнт `safe_fetch`: перед з'єднанням він перевіряє, куди насправді веде адреса
+(DNS), так само перевіряє кожне перенаправлення (не більше 3), обмежує розмір (2 МБ) і час (10 с) відповіді. Так сервер
+не можна змусити звернутися до внутрішньої мережі (SSRF).
+
+Відповідь — звіт: `final_url` (адреса після перенаправлень), `redirects`, скільки новин знайдено, пройшло перевірку й
+нових збережено; `rejected` — перші 5 причин відхилення. Сам вміст стрічки назовні не віддається.
+
+Адреса чи перенаправлення ведуть туди, куди серверу не можна → `400`. Джерело не відповіло, відповідь завелика або це не
+RSS → `502`. Немає такого джерела → `404`.
+
+Кеш новин після збору скидається.
+
+Нові новини після відповіді надсилаються підписникам Telegram-бота.
+
+**Доступ:** лише адмін — заголовок `Authorization: Bearer <токен>` (токен дає `POST /api/admin/token`; у `/docs` —
+кнопка **Authorize**).
+"""
+
+
 @app.post("/api/sources/{source_id}/fetch", response_model=SourceFetchReport, tags=["admin"],
-          summary="Зібрати новини з RSS-джерела", dependencies=[AdminDep],
-          responses={400: {"description": "адреса (чи перенаправлення) веде туди, куди серверу не можна"},
-                     502: {"description": "джерело не відповіло, завелике або не RSS"}})
+          summary="Зібрати новини з RSS-джерела", description=FETCH_SOURCE_DOC, dependencies=[AdminDep],
+          responses={**ADMIN_ONLY,
+                     400: error_doc("Адреса джерела або перенаправлення веде туди, куди серверу не можна "
+                                    "(не публічна IP тощо).",
+                                    "заборонена адреса: адреса 10.0.0.5 — приватна мережа"),
+                     404: SOURCE_NOT_FOUND,
+                     502: error_doc("Джерело не відповіло, відповідь завелика, не того типу або це не RSS.",
+                                    "джерело недоступне: таймаут 10.0 с")})
 async def fetch_source(row: SourceDep, repo: RepoDep, policy: FetchPolicyDep, background: BackgroundTasks,
                        notifier: NotifierDep) -> SourceFetchReport:
     """RSS → `parse_pravda_rss` (RSS 2.0) → `NewsItem` → база. Вміст відповіді назовні не віддаємо — лише підсумок."""
@@ -696,12 +1112,41 @@ def get_webhook_secret(request: Request) -> bytes:
     return secret
 
 
-@app.post("/api/webhooks/scrape", response_model=JobStatus, status_code=status.HTTP_202_ACCEPTED,
-          tags=["webhooks"], summary="Збір за підписаним запитом",
-          responses={200: {"description": "повтор доставки з тим самим X-Webhook-Delivery: те саме завдання",
-                           "model": JobStatus},
-                     401: {"description": "немає підпису, він не збігається або запит застарий"},
-                     409: {"description": "та сама доставка ще обробляється"}})
+SCRAPE_WEBHOOK_DOC = """Для зовнішнього планувальника (cron, GitHub Actions): запускає фоновий збір, як
+`POST /api/scrape/jobs`, але замість токена адміна запит підписується спільним секретом `WEBHOOK_SECRET`.
+
+**Заголовки:**
+
+- `X-Webhook-Timestamp` — час відправлення, секунди Unix;
+- `X-Webhook-Delivery` — унікальний id доставки: 8–64 символи `A-Z a-z 0-9 _ -`;
+- `X-Webhook-Signature` — `sha256=` + HMAC-SHA256(секрет, `<timestamp>.<delivery>.<тіло>`) у hex.
+
+Тіло — як у `POST /api/scrape/jobs`; порожнє тіло — те саме, що `{}`. Підпис рахується від сирих байтів тіла, тож
+надіслати треба рівно ті байти, які підписали.
+
+- нова доставка → `202` і нова задача (статус — `GET /api/scrape/jobs/{job_id}`);
+- повтор з тим самим `X-Webhook-Delivery` → `200` і та сама задача: збір удруге не запускається;
+- немає заголовків, підпис не збігається або запит старший за 5 хвилин → `401`.
+
+Вручну з `/docs` такий запит не надішлеш: підпис треба порахувати (функція `sign` у `news_hub/webhooks.py`).
+
+Нові новини після збору надсилаються підписникам Telegram-бота.
+"""
+
+
+@app.post("/api/webhooks/scrape", response_model=JobStatus, status_code=status.HTTP_202_ACCEPTED, tags=["webhooks"],
+          summary="Збір за підписаним запитом", description=SCRAPE_WEBHOOK_DOC,
+          responses={200: {"description": "Повтор доставки з тим самим `X-Webhook-Delivery`: та сама задача, "
+                                         "збір удруге не запускається.", "model": JobStatus},
+                     401: error_doc("Немає заголовків підпису, підпис не збігається або запит старший за 5 хвилин.",
+                                    "підпис не збігається"),
+                     409: error_doc("Та сама доставка ще обробляється: перший запит ще не встиг створити задачу.",
+                                    "ця доставка ще обробляється"),
+                     413: BODY_TOO_LARGE,
+                     422: {"description": "Підпис правильний, але тіло — не JSON або не проходить "
+                                         "перевірку `ScrapeRequest`."},
+                     503: error_doc("Webhook вимкнено: на сервері не задано `WEBHOOK_SECRET`.",
+                                    "webhook вимкнено: задай WEBHOOK_SECRET")})
 async def scrape_webhook(request: Request, response: Response, background: BackgroundTasks, redis: RedisDep,
                          scrapers: ScrapersDep, notifier: NotifierDep,
                          secret: Annotated[bytes, Depends(get_webhook_secret)],
@@ -738,9 +1183,26 @@ async def scrape_webhook(request: Request, response: Response, background: Backg
 TELEGRAM_SECRET_HEADER = "X-Telegram-Bot-Api-Secret-Token"
 
 
-@app.post("/api/telegram/webhook", tags=["telegram"], summary="Update від Telegram",
-          responses={401: {"description": "секретний заголовок не збігається"},
-                     503: {"description": "бот вимкнений або працює в режимі polling"}})
+TELEGRAM_WEBHOOK_DOC = """Сюди Telegram надсилає повідомлення боту (update), коли бот працює в режимі webhook
+(`TELEGRAM_WEBHOOK_URL`). Людям і власним клієнтам викликати цю адресу не потрібно.
+
+Telegram додає заголовок `X-Telegram-Bot-Api-Secret-Token` із секретом, який сервер передав йому в `setWebhook`. Секрет
+не збігається → `401`.
+
+Сервер одразу відповідає `{"ok": true}`, а обробляє update (команди `/news`, `/digest`, підписки…) вже після відповіді:
+Telegram чекає швидкої відповіді, а не дочекавшись — надсилає той самий update ще раз.
+
+Бот вимкнений (`BOT_TOKEN` не задано) або працює через polling → `503`. Тіло — не update Telegram → `400`.
+"""
+
+
+@app.post("/api/telegram/webhook", tags=["telegram"], summary="Update від Telegram", description=TELEGRAM_WEBHOOK_DOC,
+          responses={400: error_doc("Тіло запиту — не update Telegram.", "це не update Telegram"),
+                     401: error_doc("Секретний заголовок `X-Telegram-Bot-Api-Secret-Token` не збігається.",
+                                    "неправильний секрет webhook"),
+                     413: BODY_TOO_LARGE,
+                     503: error_doc("Бот вимкнений або працює в режимі polling.",
+                                    "бот вимкнений або працює через polling")})
 async def telegram_webhook(request: Request, background: BackgroundTasks) -> dict[str, bool]:
     """Telegram надсилає update сюди з секретом у заголовку (setWebhook(secret_token=…)).
 

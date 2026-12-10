@@ -33,15 +33,32 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.store.clear()              # після зупинки
 
 
+API_DESCRIPTION = """Новинний агрегатор: збирає новини з rbc.ua, перевіряє кожну моделлю `NewsItem` і віддає їх через
+HTTP. Новини зберігаються у пам'яті процесу.
+
+**Крок 2: FastAPI. Сховище в пам'яті: після перезапуску сервера воно порожнє.**
+
+## Як почати
+
+1. `POST /api/scrape` з тілом `{"source": "snapshot"}` — завантажити збережений знімок стрічки (мережа не потрібна).
+2. `GET /api/news?limit=5` — перші п'ять новин.
+3. `GET /api/news/stats` — скільки новин у кожній категорії, мові й джерелі.
+
+## Помилки
+
+Помилка — JSON з полем `detail`. Не пройшла перевірка параметрів чи тіла → `422`, а в `detail` — список: де помилка
+(`loc`), що не так (`msg`) і її тип (`type`).
+"""
+
 app = FastAPI(
     title="news_hub API",
-    description="Новинний агрегатор: парсинг rbc.ua → перевірені `NewsItem` → API. Крок 2.",
+    description=API_DESCRIPTION,
     version="0.2.0",
     lifespan=lifespan,
     openapi_tags=[
-        {"name": "news", "description": "Новини, що вже зібрані"},
-        {"name": "scrape", "description": "Зібрати новини з сайту або знімка"},
-        {"name": "system", "description": "Службові ендпоінти"},
+        {"name": "news", "description": "Новини: читання й видалення"},
+        {"name": "scrape", "description": "Зібрати новини з сайту rbc.ua або зі збереженого знімка"},
+        {"name": "system", "description": "Службові ендпоінти: чи працює сервер"},
     ],
 )
 
@@ -81,10 +98,10 @@ class ScrapeRequest(BaseModel):
 
 
 class ScrapeReport(BaseModel):
-    source: str
-    mode: str
-    total_time: float
-    pages: list[PageResult]
+    source: str = Field(description="live — сайт; snapshot — знімок")
+    mode: str = Field(description="async — сторінки одночасно; sequential — по черзі")
+    total_time: float = Field(description="скільки секунд тривав збір")
+    pages: list[PageResult] = Field(description="кожна сторінка: час, кількість новин, помилка; для snapshot — []")
     news_found: int = Field(description="усього новин на сторінках (без дублікатів)")
     news_valid: int = Field(description="пройшли перевірку NewsItem")
     news_saved: int = Field(description="нових у сховищі")
@@ -93,46 +110,100 @@ class ScrapeReport(BaseModel):
 
 
 class Stats(BaseModel):
-    total: int
-    category: dict[str, int]
-    lang: dict[str, int]
-    source: dict[str, int]
+    total: int = Field(description="усього новин", examples=[168])
+    category: dict[str, int] = Field(description="категорія → кількість новин")
+    lang: dict[str, int] = Field(description="мова → кількість новин")
+    source: dict[str, int] = Field(description="джерело (домен) → кількість новин")
 
 
 # ---------------------------------------------------------------------------
 # Ендпоінти
 # ---------------------------------------------------------------------------
 
-@app.get("/health", tags=["system"])
+HEALTH_DOC = """Відповідає `{"status": "ok"}`, якщо сервер запущений і приймає запити.
+
+Нічого не читає й не змінює. Цю адресу періодично питають системи моніторингу: немає відповіді — сервер не працює.
+"""
+
+
+@app.get("/health", tags=["system"], summary="Сервер працює", description=HEALTH_DOC)
 async def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.get("/api/news", response_model=list[NewsItem], tags=["news"], summary="Список новин")
+LIST_NEWS_DOC = """Новини у сховищі з фільтрами й пагінацією, у порядку додавання.
+
+**Фільтри** (усі необов'язкові; задано кілька — мають виконатись усі):
+
+- `category` — розділ сайту: `Новини`, `Економіка`, …;
+- `source` — домен: `rbc.ua`, `auto.rbc.ua`, …;
+- `lang` — мова: `uk` або `ru`.
+
+**Пагінація:** `skip` — скільки новин пропустити, `limit` — скільки віддати (1–1000). Друга сторінка по 20 новин:
+`?skip=20&limit=20`.
+
+Приклад: `GET /api/news?lang=uk&limit=5` — п'ять новин українською.
+
+Нічого не знайшлося — порожній список `[]`, а не помилка. Новин ще немає — спершу збери їх: `POST /api/scrape`.
+Неправильне значення параметра (`limit=0`, `lang=en`) → `422`.
+"""
+
+
+@app.get("/api/news", response_model=list[NewsItem], tags=["news"], summary="Список новин", description=LIST_NEWS_DOC)
 async def list_news(
     store: StoreDep,
-    skip: int = Query(0, ge=0),
-    limit: int = Query(50, ge=1, le=1000),
+    skip: int = Query(0, ge=0, description="скільки новин пропустити: для наступних сторінок"),
+    limit: int = Query(50, ge=1, le=1000, description="скільки новин віддати"),
     category: str = Query("", description="Новини, Економіка, …"),
     source: str = Query("", description="rbc.ua, auto.rbc.ua, …"),
-    lang: Literal["uk", "ru"] | None = Query(None),
+    lang: Literal["uk", "ru"] | None = Query(None, description="мова новини; не задано — усі"),
 ) -> list[NewsItem]:
     """Новини з фільтрами й пагінацією: `?lang=uk&limit=5`."""
     return store.find(skip=skip, limit=limit, category=category, source=source, lang=lang or "")
 
 
-@app.get("/api/news/count", tags=["news"])
+NEWS_COUNT_DOC = """Скільки новин зараз у сховищі: `{"count": 168}`. Швидше, ніж завантажувати весь список.
+"""
+
+
+@app.get("/api/news/count", tags=["news"], summary="Кількість новин", description=NEWS_COUNT_DOC)
 async def news_count(store: StoreDep) -> dict[str, int]:
     return {"count": store.count()}
 
 
-@app.get("/api/news/stats", response_model=Stats, tags=["news"])
+NEWS_STATS_DOC = """Скільки всього новин у сховищі (`total`) і скільки їх у кожній категорії, мові й джерелі.
+
+Приклад: `{"total": 168, "category": {"Новини": 120, "Економіка": 30}, "lang": {"uk": 150, "ru": 18}, …}`.
+"""
+
+
+@app.get("/api/news/stats", response_model=Stats, tags=["news"], summary="Статистика новин", description=NEWS_STATS_DOC)
 async def news_stats(store: StoreDep) -> Stats:
     """Скільки новин у кожній категорії, мові й джерелі."""
     return Stats(total=store.count(), **store.stats())
 
 
-@app.post("/api/scrape", response_model=ScrapeReport, tags=["scrape"], summary="Зібрати новини")
+SCRAPE_DOC = """Завантажує новини, перевіряє кожну моделлю `NewsItem` і зберігає нові у сховище. Відповідь — звіт:
+скільки новин знайдено (`news_found`), скільки пройшли перевірку (`news_valid`), скільки нових збережено (`news_saved`)
+і скільки їх тепер усього (`news_total`).
+
+**Тіло запиту** (усі поля необов'язкові):
+
+- `source`: `live` — завантажити сторінки rbc.ua (потрібна мережа), `snapshot` — взяти збережений знімок стрічки (без
+  мережі);
+- `mode`: `async` — сторінки одночасно, `sequential` — по черзі (лише для `live`);
+- `pages`: свій список сторінок — до 20 адрес, лише rbc.ua; не задано — стандартний список.
+
+Приклад для першого запуску: `{"source": "snapshot"}`.
+
+Новина, яка вже є у сховищі (той самий `url`), вдруге не зберігається. Сторінка, що не завантажилась, — не помилка
+запиту: її помилка буде в `pages[].error`. Новини, що не пройшли перевірку, — у `rejected` (перші 5).
+
+Невідоме значення `source` чи `mode`, не адреса або адреса не з rbc.ua в `pages`, більше 20 сторінок → `422`.
+"""
+
+
+@app.post("/api/scrape", response_model=ScrapeReport, tags=["scrape"], summary="Зібрати новини", description=SCRAPE_DOC)
 async def scrape(
     request: ScrapeRequest,
     store: StoreDep,
@@ -154,6 +225,11 @@ async def scrape(
     )
 
 
-@app.delete("/api/news", tags=["news"])
+DELETE_ALL_NEWS_DOC = """Видаляє всі новини зі сховища й повертає, скільки їх було: `{"deleted": 168}`. Скасувати це не
+можна.
+"""
+
+
+@app.delete("/api/news", tags=["news"], summary="Видалити всі новини", description=DELETE_ALL_NEWS_DOC)
 async def delete_all_news(store: StoreDep) -> dict[str, int]:
     return {"deleted": store.clear()}

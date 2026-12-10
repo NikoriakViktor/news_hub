@@ -16,7 +16,7 @@ from collections.abc import Awaitable, Callable, Mapping
 from datetime import datetime, timezone
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -33,18 +33,19 @@ JOB_TTL = 24 * 3600
 
 
 class JobStatus(BaseModel):
-    job_id: str
-    kind: Literal["scrape", "analyze"] = "scrape"
-    status: Literal["queued", "running", "done", "failed"]
-    source: str
-    mode: str
-    news_found: int = 0
-    news_saved: int = 0
-    news_analyzed: int = 0
-    news_failed: int = 0
-    error: str | None = None
-    created_at: str
-    finished_at: str | None = None
+    job_id: str = Field(description="id задачі: для GET …/jobs/{job_id}", examples=["3f2a9c1b7d4e"])
+    kind: Literal["scrape", "analyze"] = Field(default="scrape", description="scrape — збір; analyze — аналіз LLM")
+    status: Literal["queued", "running", "done", "failed"] = Field(
+        description="queued — у черзі; running — виконується; done — готово; failed — помилка (див. error)")
+    source: str = Field(description="збір: live або snapshot; аналіз: db")
+    mode: str = Field(description="збір: async або sequential; аналіз: назва моделі")
+    news_found: int = Field(default=0, description="збір: новин знайдено; аналіз: новин без аналізу")
+    news_saved: int = Field(default=0, description="збір: нових новин збережено")
+    news_analyzed: int = Field(default=0, description="аналіз: скільки новин проаналізовано")
+    news_failed: int = Field(default=0, description="аналіз: скільки новин не вдалося проаналізувати")
+    error: str | None = Field(default=None, description="що пішло не так (лише для failed)")
+    created_at: str = Field(description="коли задачу створено, UTC ISO 8601")
+    finished_at: str | None = Field(default=None, description="коли задача закінчилась; null — ще працює")
 
 
 def _now() -> str:

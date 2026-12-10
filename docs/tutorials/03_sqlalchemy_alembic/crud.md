@@ -36,7 +36,8 @@
 Цю спільну частину винесено в залежність `get_news_or_404`:
 
 ```python title="news_hub/api.py (фрагмент)"
-async def get_news_or_404(news_id: int, repo: RepoDep) -> NewsRow:
+async def get_news_or_404(news_id: Annotated[int, Path(description="id новини в базі")],
+                          repo: RepoDep) -> NewsRow:
     row = await repo.get(news_id)
     if row is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"новини {news_id} немає")
@@ -46,18 +47,18 @@ async def get_news_or_404(news_id: int, repo: RepoDep) -> NewsRow:
 RowDep = Annotated[NewsRow, Depends(get_news_or_404)]
 
 
-@app.get("/api/news/{news_id}", response_model=NewsOut, tags=["news"],
-         responses={404: {"description": "такої новини немає"}})
+@app.get("/api/news/{news_id}", response_model=NewsOut, tags=["news"], summary="Одна новина за id",
+         description=GET_NEWS_DOC, responses={404: NEWS_NOT_FOUND})
 async def get_news(row: RowDep) -> NewsRow:
     return row
 ```
 
 Що тут відбувається:
 
-- `news_id: int` у залежності — це параметр **шляху**: FastAPI бере його з `/api/news/{news_id}`, бо ім'я збігається з тим, що в шляху. `/api/news/abc` → `422` з `loc: ["path", "news_id"]`, до бази запит не доходить.
+- `news_id` у залежності — це параметр **шляху** типу `int` (`Path(description=...)` лише додає опис для `/docs`): FastAPI бере його з `/api/news/{news_id}`, бо ім'я збігається з тим, що в шляху. `/api/news/abc` → `422` з `loc: ["path", "news_id"]`, до бази запит не доходить.
 - `repo: RepoDep` — залежність сама просить репозиторій. Залежності можуть мати свої залежності.
 - `RowDep = Annotated[NewsRow, Depends(get_news_or_404)]` — коротке ім'я для «новина, знайдена за `news_id`, або `404`».
-- `responses={404: ...}` — лише опис для `/docs`; сам `404` дає `HTTPException`.
+- `responses={404: ...}` — лише опис для `/docs`; сам `404` дає `HTTPException`. `NEWS_NOT_FOUND` (функція `error_doc` у тому ж файлі) — опис і приклад тіла відповіді `{"detail": "новини 42 немає"}`, спільні для всіх ендпоінтів з `{news_id}`. `summary` і `description=GET_NEWS_DOC` (рядок Markdown над декоратором) — заголовок і повний опис операції в `/docs`.
 - Ендпоінт `get_news` — один рядок: усю роботу зробила залежність.
 
 ??? question "Подумай: клієнт питає `GET /api/news/abc`. Чи викличеться `repo.get`?"
@@ -76,7 +77,7 @@ class NewsCreate(BaseModel):
 
 
 @app.post("/api/news", response_model=NewsOut, status_code=status.HTTP_201_CREATED, tags=["news"],
-          responses={409: {"description": "новина з таким url уже є"}})
+          summary="Додати новину вручну", description=CREATE_NEWS_DOC, responses={409: NEWS_EXISTS})
 async def create_news(body: NewsCreate, repo: RepoDep) -> NewsRow:
     """Додати новину вручну. Перевірка — та сама модель NewsItem, що й для парсера."""
     try:
@@ -138,8 +139,8 @@ class NewsPatch(BaseModel):
         return value
 
 
-@app.patch("/api/news/{news_id}", response_model=NewsOut, tags=["news"],
-           responses={404: {"description": "такої новини немає"}})
+@app.patch("/api/news/{news_id}", response_model=NewsOut, tags=["news"], summary="Змінити новину",
+           description=UPDATE_NEWS_DOC, responses={404: NEWS_NOT_FOUND})
 async def update_news(body: NewsPatch, row: RowDep) -> NewsRow:
     """Змінити заголовок і/або категорію; поля, яких немає в тілі, не чіпаємо."""
     for field, value in body.model_dump(exclude_unset=True).items():
@@ -200,8 +201,8 @@ for raw in ({"category": "Економіка"}, {"title": None}, {}):
 ## Зміна 4: `DELETE` — `204` без тіла { #delete }
 
 ```python title="news_hub/api.py (фрагмент)"
-@app.delete("/api/news/{news_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["news"],
-            responses={404: {"description": "такої новини немає"}})
+@app.delete("/api/news/{news_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["news"], summary="Видалити новину",
+            description=DELETE_NEWS_DOC, responses={404: NEWS_NOT_FOUND})
 async def delete_news(row: RowDep, repo: RepoDep) -> Response:
     await repo.delete(row)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -217,11 +218,12 @@ async def delete_news(row: RowDep, repo: RepoDep) -> Response:
 ## Пошук: `GET /api/news/search` { #search }
 
 ```python title="news_hub/api.py (фрагмент)"
-@app.get("/api/news/search", response_model=list[NewsOut], tags=["news"], summary="Пошук у заголовках")
+@app.get("/api/news/search", response_model=list[NewsOut], tags=["news"], summary="Пошук у заголовках",
+         description=SEARCH_NEWS_DOC)
 async def search_news(
     repo: RepoDep,
     q: str = Query(min_length=2, max_length=60, description="слово або частина слова"),
-    limit: int = Query(20, ge=1, le=100),
+    limit: int = Query(20, ge=1, le=100, description="скільки новин віддати"),
 ) -> list[NewsRow]:
     """Оголошено ДО `/api/news/{news_id}`: інакше «search» потрапив би в news_id і отримав 422."""
     return await repo.search(q, limit)

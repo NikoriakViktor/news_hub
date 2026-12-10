@@ -135,8 +135,8 @@ def get_webhook_secret(request: Request) -> bytes:
     return secret
 
 
-@app.post("/api/webhooks/scrape", response_model=JobStatus, status_code=status.HTTP_202_ACCEPTED,
-          tags=["webhooks"], summary="Збір за підписаним запитом", ...)
+@app.post("/api/webhooks/scrape", response_model=JobStatus, status_code=status.HTTP_202_ACCEPTED, tags=["webhooks"],
+          summary="Збір за підписаним запитом", description=SCRAPE_WEBHOOK_DOC, ...)
 async def scrape_webhook(request: Request, response: Response, background: BackgroundTasks, redis: RedisDep,
                          scrapers: ScrapersDep,
                          secret: Annotated[bytes, Depends(get_webhook_secret)],

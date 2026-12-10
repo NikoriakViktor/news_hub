@@ -23,13 +23,18 @@
 Чому не одна перевірка: якщо впала база, перезапуск API не допоможе — лише створить хвилю перезапусків. Тому `/health` бази не торкається, а `/health/ready` каже, чого саме бракує, — без адреси бази й тексту помилки (вони лише в журналі):
 
 ```python title="news_hub/api.py (фрагмент)"
-@app.get("/health", tags=["system"], summary="Процес живий (liveness)")
+@app.get("/health", tags=["system"], summary="Процес живий (liveness)", description=HEALTH_DOC)
 async def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.get("/health/ready", tags=["system"], summary="База й Redis доступні (readiness)",
-         responses={503: {"description": "база чи Redis недоступні"}})
+@app.get("/health/ready", tags=["system"], summary="База й Redis доступні (readiness)", description=READY_DOC,
+         responses={200: {"description": "База й Redis відповідають.",
+                         "content": {"application/json": {"example": {
+                             "status": "ok", "checks": {"database": "ok", "redis": "ok"}}}}},
+                    503: {"description": "База чи Redis недоступні: сервер живий, але запити з даними не обробить.",
+                         "content": {"application/json": {"example": {
+                             "status": "unavailable", "checks": {"database": "ok", "redis": "ConnectionError"}}}}}})
 async def ready(db: SessionDep, redis: RedisDep) -> JSONResponse:
     """Назовні — лише «ok»/назва винятку: адреса бази й текст помилки лишаються в журналі."""
     checks: dict[str, str] = {}

@@ -20,13 +20,13 @@
 
 ```python title="news_hub/api.py (фрагмент)"
 class AnalyzeOut(BaseModel):
-    news_id: int
+    news_id: int = Field(description="id новини, яку аналізували")
     source: Literal["db", "cache", "llm"] = Field(description="db — уже був у базі; cache — з Redis; llm — новий виклик")
     model: str | None = Field(description="яка модель відповіла (None — без виклику)")
-    input_tokens: int = 0
-    output_tokens: int = 0
-    analyzed_at: datetime
-    analysis: NewsAnalysis
+    input_tokens: int = Field(default=0, description="токенів у запиті до моделі; 0 — моделі не викликали")
+    output_tokens: int = Field(default=0, description="токенів у відповіді моделі")
+    analyzed_at: datetime = Field(description="коли зроблено аналіз")
+    analysis: NewsAnalysis = Field(description="результат: summary, category, sentiment, keywords")
 
 
 class AnalyzeJobRequest(BaseModel):

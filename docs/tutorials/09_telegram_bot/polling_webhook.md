@@ -270,9 +270,13 @@ async def start_bot(app: FastAPI) -> None:
 TELEGRAM_SECRET_HEADER = "X-Telegram-Bot-Api-Secret-Token"
 
 
-@app.post("/api/telegram/webhook", tags=["telegram"], summary="Update від Telegram",
-          responses={401: {"description": "секретний заголовок не збігається"},
-                     503: {"description": "бот вимкнений або працює в режимі polling"}})
+@app.post("/api/telegram/webhook", tags=["telegram"], summary="Update від Telegram", description=TELEGRAM_WEBHOOK_DOC,
+          responses={400: error_doc("Тіло запиту — не update Telegram.", "це не update Telegram"),
+                     401: error_doc("Секретний заголовок `X-Telegram-Bot-Api-Secret-Token` не збігається.",
+                                    "неправильний секрет webhook"),
+                     413: BODY_TOO_LARGE,
+                     503: error_doc("Бот вимкнений або працює в режимі polling.",
+                                    "бот вимкнений або працює через polling")})
 async def telegram_webhook(request: Request, background: BackgroundTasks) -> dict[str, bool]:
     bot, dispatcher, settings = request.app.state.bot, request.app.state.dispatcher, request.app.state.telegram
     if bot is None or dispatcher is None or settings is None or settings.webhook_secret is None:

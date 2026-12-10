@@ -79,7 +79,7 @@ def test_openapi_lists_endpoints(client: TestClient) -> None:
                           "/api/news/{news_id}/analyze", "/api/analyze/jobs", "/api/analyze/jobs/{job_id}",  # крок 7
                           "/api/admin/token", "/api/sources", "/api/sources/{source_id}",          # крок 8
                           "/api/sources/{source_id}/fetch", "/api/webhooks/scrape",
-                          "/api/telegram/webhook"}                                                   # крок 9; ready — 48
+                          "/api/telegram/webhook"}                                                   # крок 9; ready — крок 10
     assert set(paths["/api/news/{news_id}"]) == {"get", "patch", "delete"}
     assert set(paths["/api/news"]) == {"get", "post", "delete"}
 

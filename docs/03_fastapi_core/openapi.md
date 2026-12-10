@@ -102,13 +102,13 @@ Read Book {'type': 'integer', 'title': 'Book Id'}
 
 ```text
 GET    /api/news          ['news'] Список новин
-DELETE /api/news          ['news'] Delete All News
+DELETE /api/news          ['news'] Видалити всі новини
 POST   /api/scrape        ['scrape'] Зібрати новини
 ...
 ['HTTPValidationError', 'NewsItem', 'PageResult', 'ScrapeReport', 'ScrapeRequest', 'Stats', 'ValidationError']
 ```
 
-`Delete All News` — summary з назви функції `delete_all_news`: тут його не задали явно. Для API, який читають люди, варто задавати `summary` усім операціям.
+Тут `summary` задано всім операціям (`"Видалити всі новини"`), а повний опис — `description=...` у кожному декораторі. Без `summary` FastAPI зробив би його з назви функції: `delete_all_news` → `Delete All News`. Для API, який читають люди, варто задавати `summary` усім операціям.
 
 ## Типові помилки { #mistakes }
 

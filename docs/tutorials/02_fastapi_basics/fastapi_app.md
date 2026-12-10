@@ -49,14 +49,14 @@ app = FastAPI(
 )
 
 
-@app.get("/api/news", response_model=list[NewsItem], tags=["news"], summary="Список новин")
+@app.get("/api/news", response_model=list[NewsItem], tags=["news"], summary="Список новин", description=LIST_NEWS_DOC)
 async def list_news(
     store: StoreDep,                        # розділ 2: сховище через Depends
-    skip: int = Query(0, ge=0),
-    limit: int = Query(50, ge=1, le=1000),
+    skip: int = Query(0, ge=0, description="скільки новин пропустити: для наступних сторінок"),
+    limit: int = Query(50, ge=1, le=1000, description="скільки новин віддати"),
     category: str = Query("", description="Новини, Економіка, …"),
     source: str = Query("", description="rbc.ua, auto.rbc.ua, …"),
-    lang: Literal["uk", "ru"] | None = Query(None),
+    lang: Literal["uk", "ru"] | None = Query(None, description="мова новини; не задано — усі"),
 ) -> list[NewsItem]:
     """Новини з фільтрами й пагінацією: `?lang=uk&limit=5`."""
     return store.find(skip=skip, limit=limit, category=category, source=source, lang=lang or "")
@@ -66,6 +66,7 @@ async def list_news(
 
 - `app = FastAPI(...)` — сам застосунок. `title` і `version` потраплять в опис API. `lifespan` і `openapi_tags` розберемо пізніше.
 - `@app.get("/api/news", ...)` — **маршрут**: «на запит `GET /api/news` виклич функцію нижче». Метод (`get`) плюс шлях (`/api/news`) однозначно вибирають функцію.
+- `summary` і `description=LIST_NEWS_DOC` — заголовок і повний опис ендпоінта для `/docs`. `LIST_NEWS_DOC` — рядок Markdown, оголошений у файлі просто над декоратором. Докладніше — у [розділі 4](openapi_and_postman.md#openapi).
 - `store: StoreDep` — сховище новин. Звідки воно береться, пояснює [розділ 2](depends_and_lifespan.md). Поки що прийми: функція його отримує готовим.
 - `skip`, `limit`, `category`, `source`, `lang` — параметри **рядка запиту** (`?skip=...&limit=...`).
 - `lang: Literal["uk", "ru"] | None` — «або `uk`, або `ru`, або взагалі не передано».
@@ -86,12 +87,12 @@ async def list_news(
 Поруч — службові ендпоінти, без параметрів:
 
 ```python title="news_hub/api.py (фрагмент)"
-@app.get("/health", tags=["system"])
+@app.get("/health", tags=["system"], summary="Сервер працює", description=HEALTH_DOC)
 async def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.get("/api/news/count", tags=["news"])
+@app.get("/api/news/count", tags=["news"], summary="Кількість новин", description=NEWS_COUNT_DOC)
 async def news_count(store: StoreDep) -> dict[str, int]:
     return {"count": store.count()}
 ```

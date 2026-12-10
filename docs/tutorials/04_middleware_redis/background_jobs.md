@@ -64,7 +64,8 @@ async def collect(request: ScrapeRequest, scrapers: dict[str, Scraper]) -> Scrap
     return await scrapers[request.mode](pages)
 
 
-@app.post("/api/scrape", response_model=ScrapeReport, tags=["scrape"], summary="Зібрати новини")
+@app.post("/api/scrape", response_model=ScrapeReport, tags=["scrape"], summary="Зібрати новини", description=SCRAPE_DOC,
+          responses={429: SCRAPE_TOO_MANY})
 async def scrape(request: ScrapeRequest, repo: RepoDep, scrapers: ScrapersDep) -> ScrapeReport:
     """Завантажує сторінки (або знімок), перевіряє кожну новину моделлю `NewsItem`, зберігає нові."""
     outcome = await collect(request, scrapers)
@@ -83,7 +84,7 @@ async def scrape(request: ScrapeRequest, repo: RepoDep, scrapers: ScrapersDep) -
 
 ```python title="news_hub/api.py (фрагмент)"
 @app.post("/api/scrape/jobs", response_model=JobStatus, status_code=status.HTTP_202_ACCEPTED, tags=["scrape"],
-          summary="Зібрати новини у фоні")
+          summary="Зібрати новини у фоні", description=START_SCRAPE_JOB_DOC, responses={429: SCRAPE_TOO_MANY})
 async def start_scrape_job(request: ScrapeRequest, background: BackgroundTasks, redis: RedisDep,
                            scrapers: ScrapersDep,
                            session_factory: Annotated[async_sessionmaker[AsyncSession], Depends(get_session_factory)],
@@ -94,9 +95,10 @@ async def start_scrape_job(request: ScrapeRequest, background: BackgroundTasks, 
     return job
 
 
-@app.get("/api/scrape/jobs/{job_id}", response_model=JobStatus, tags=["scrape"],
-         responses={404: {"description": "такої задачі немає (або минула доба)"}})
-async def get_scrape_job(job_id: str, redis: RedisDep) -> JobStatus:
+@app.get("/api/scrape/jobs/{job_id}", response_model=JobStatus, tags=["scrape"], summary="Статус фонового збору",
+         description=SCRAPE_JOB_DOC, responses={404: SCRAPE_JOB_NOT_FOUND})
+async def get_scrape_job(job_id: Annotated[str, Path(description="job_id з відповіді POST /api/scrape/jobs")],
+                         redis: RedisDep) -> JobStatus:
     job = await JobStore(redis).get(job_id)
     if job is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"задачі {job_id} немає")
@@ -141,15 +143,16 @@ JOB_TTL = 24 * 3600
 
 
 class JobStatus(BaseModel):
-    job_id: str
-    status: Literal["queued", "running", "done", "failed"]
-    source: str
-    mode: str
-    news_found: int = 0
-    news_saved: int = 0
-    error: str | None = None
-    created_at: str
-    finished_at: str | None = None
+    job_id: str = Field(description="id задачі: для GET …/jobs/{job_id}", examples=["3f2a9c1b7d4e"])
+    status: Literal["queued", "running", "done", "failed"] = Field(
+        description="queued — у черзі; running — виконується; done — готово; failed — помилка (див. error)")
+    source: str = Field(description="live або snapshot")
+    mode: str = Field(description="async або sequential")
+    news_found: int = Field(default=0, description="скільки новин знайдено")
+    news_saved: int = Field(default=0, description="нових новин збережено")
+    error: str | None = Field(default=None, description="що пішло не так (лише для failed)")
+    created_at: str = Field(description="коли задачу створено, UTC ISO 8601")
+    finished_at: str | None = Field(default=None, description="коли задача закінчилась; null — ще працює")
 
 
 class JobStore:

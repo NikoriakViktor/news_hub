@@ -260,8 +260,8 @@ class NewsOut(NewsItem):
     """NewsItem + те, що дає база. from_attributes — будується з об'єкта NewsRow."""
     model_config = ConfigDict(from_attributes=True)
 
-    id: int
-    scraped_at: datetime
+    id: int = Field(description="номер новини в базі: для /api/news/{news_id}", examples=[42])
+    scraped_at: datetime = Field(description="коли новину збережено в базу")
 ```
 
 - `NewsOut(NewsItem)` — усі поля й правила `NewsItem` плюс два поля від бази.

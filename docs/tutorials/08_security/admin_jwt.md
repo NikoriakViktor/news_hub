@@ -281,7 +281,8 @@ flowchart TD
 Захист — `dependencies=[AdminDep]` у декораторі. Функції ендпоінта не треба знати, хто адмін, — вона просто не виконається без токена:
 
 ```python title="news_hub/api.py (фрагмент)"
-@app.delete("/api/news", tags=["news"], dependencies=[AdminDep])
+@app.delete("/api/news", tags=["news"], summary="Видалити всі новини", description=DELETE_ALL_NEWS_DOC,
+            dependencies=[AdminDep], responses=ADMIN_ONLY)
 async def delete_all_news(repo: RepoDep) -> dict[str, int]:
     return {"deleted": await repo.clear()}
 ```
@@ -318,8 +319,14 @@ class TokenRequest(BaseModel):
 
 
 @app.post("/api/admin/token", response_model=TokenResponse, tags=["admin"], summary="Вхід адміна → JWT",
-          responses={401: {"description": "неправильне ім'я або пароль"},
-                     429: {"description": "забагато спроб входу"}})
+          description=ADMIN_TOKEN_DOC,
+          responses={401: error_doc("Неправильне ім'я або пароль.", "неправильне ім'я або пароль"),
+                     413: BODY_TOO_LARGE,
+                     429: error_doc("Забагато спроб входу: з цієї адреси або під цим іменем. "
+                                    "Скільки чекати — у `Retry-After`.",
+                                    "забагато невдалих входів під цим іменем; спробуй через 600 с"),
+                     503: error_doc("Адмін-доступ не налаштовано: не задано `JWT_SECRET` і `ADMIN_PASSWORD_HASH`.",
+                                    "адмін-доступ не налаштовано: задай JWT_SECRET і ADMIN_PASSWORD_HASH")})
 async def admin_token(body: TokenRequest, settings: AdminSettingsDep, redis: RedisDep,
                       response: Response) -> TokenResponse:
     """Одна відповідь на «немає такого імені» і «не той пароль» — не підказуємо, що саме не так.

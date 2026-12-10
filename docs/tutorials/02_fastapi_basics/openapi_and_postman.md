@@ -39,25 +39,25 @@ print(sorted(schema["components"]["schemas"]))
 
 Що робить код: бере опис, друкує версію стандарту й назву API, потім кожну пару «шлях + метод» з її тегами й коротким описом (`summary`), а наприкінці — назви всіх моделей.
 
-??? question "Подумай: для `list_news` ми задали `summary='Список новин'`, а для `delete_all_news` — ні. Що буде в `summary` у другого?"
+??? question "Подумай: `summary` ми задали кожному ендпоінту. А що було б у `summary` для `delete_all_news`, якби його не задали?"
     ```text
     3.1.0 | news_hub API 0.2.0
-    GET    /health            ['system'] Health
+    GET    /health            ['system'] Сервер працює
     GET    /api/news          ['news'] Список новин
-    DELETE /api/news          ['news'] Delete All News
-    GET    /api/news/count    ['news'] News Count
-    GET    /api/news/stats    ['news'] News Stats
+    DELETE /api/news          ['news'] Видалити всі новини
+    GET    /api/news/count    ['news'] Кількість новин
+    GET    /api/news/stats    ['news'] Статистика новин
     POST   /api/scrape        ['scrape'] Зібрати новини
     ['HTTPValidationError', 'NewsItem', 'PageResult', 'ScrapeReport', 'ScrapeRequest', 'Stats', 'ValidationError']
     ```
 
-    Де `summary` задано (`"Список новин"`), там він і є. Де ні — FastAPI робить його з назви функції: `delete_all_news` → `Delete All News`. Тому навіть назва функції — частина документації.
+    У кожної операції — `summary` з коду (`"Видалити всі новини"`). Без нього FastAPI зробив би його з назви функції: `delete_all_news` → `Delete All News`. Тому навіть назва функції — частина документації.
 
 Що ми бачимо в описі:
 
 - `3.1.0` — версія стандарту OpenAPI, `news_hub API 0.2.0` — `title` і `version` з `FastAPI(...)`.
 - Шість пар «метод + шлях» з тегами `news`, `scrape`, `system` — це `openapi_tags` і `tags=[...]` з коду.
-- Де `summary` задано (`"Список новин"`), там він і є; де ні — FastAPI робить його з назви функції: `delete_all_news` → `Delete All News`.
+- `summary` — короткий заголовок операції з декоратора (`"Список новин"`); де його немає, FastAPI робить його з назви функції: `delete_all_news` → `Delete All News`. Повний опис — `description=...` у декораторі (у кроці це рядки Markdown `LIST_NEWS_DOC`, `SCRAPE_DOC`… над кожним ендпоінтом): `/docs` показує його, коли розгорнеш операцію.
 - `components.schemas` — моделі: наші (`NewsItem`, `ScrapeRequest`…) і дві службові для `422` (`HTTPValidationError`, `ValidationError`).
 
 ??? question "Подумай: ми ніде не писали моделі `HTTPValidationError`. Звідки вона в описі?"
@@ -67,11 +67,11 @@ print(sorted(schema["components"]["schemas"]))
     Так. Ось параметри `GET /api/news` з `/openapi.json`:
 
     ```text
-    skip query {'type': 'integer', 'minimum': 0, 'default': 0, 'title': 'Skip'}
-    limit query {'type': 'integer', 'maximum': 1000, 'minimum': 1, 'default': 50, 'title': 'Limit'}
+    skip query {'type': 'integer', 'minimum': 0, 'description': 'скільки новин пропустити: для наступних сторінок', 'default': 0, 'title': 'Skip'}
+    limit query {'type': 'integer', 'maximum': 1000, 'minimum': 1, 'description': 'скільки новин віддати', 'default': 50, 'title': 'Limit'}
     category query {'type': 'string', 'description': 'Новини, Економіка, …', 'default': '', 'title': 'Category'}
     source query {'type': 'string', 'description': 'rbc.ua, auto.rbc.ua, …', 'default': '', 'title': 'Source'}
-    lang query {'anyOf': [{'enum': ['uk', 'ru'], 'type': 'string'}, {'type': 'null'}], 'title': 'Lang'}
+    lang query {'anyOf': [{'enum': ['uk', 'ru'], 'type': 'string'}, {'type': 'null'}], 'description': 'мова новини; не задано — усі', 'title': 'Lang'}
     ```
 
     `ge=1` став `minimum: 1`, `le=1000` — `maximum: 1000`, `Literal["uk", "ru"]` — `enum`. `description` з `Query(...)` теж тут. Ті самі записи і перевіряють запит, і описують його. Тому опис не може розійтися з поведінкою — це «меню, яке друкує кухня».

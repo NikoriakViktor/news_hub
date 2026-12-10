@@ -282,7 +282,7 @@ def get_fetch_policy() -> FetchPolicy:
 
 
 @app.post("/api/sources", response_model=SourceOut, status_code=status.HTTP_201_CREATED, tags=["admin"],
-          summary="Додати RSS-джерело", dependencies=[AdminDep], ...)
+          summary="Додати RSS-джерело", description=CREATE_SOURCE_DOC, dependencies=[AdminDep], ...)
 async def create_source(body: SourceCreate, sources: SourcesDep, policy: FetchPolicyDep) -> SourceRow:
     """Перевірка без мережі (схема, порт, IP в адресі); DNS і з'єднання перевіряються при кожному збиранні."""
     try:
@@ -296,7 +296,7 @@ async def create_source(body: SourceCreate, sources: SourcesDep, policy: FetchPo
 
 
 @app.post("/api/sources/{source_id}/fetch", response_model=SourceFetchReport, tags=["admin"],
-          summary="Зібрати новини з RSS-джерела", dependencies=[AdminDep], ...)
+          summary="Зібрати новини з RSS-джерела", description=FETCH_SOURCE_DOC, dependencies=[AdminDep], ...)
 async def fetch_source(row: SourceDep, repo: RepoDep, policy: FetchPolicyDep) -> SourceFetchReport:
     """RSS → `parse_pravda_rss` (RSS 2.0) → `NewsItem` → база. Вміст відповіді назовні не віддаємо — лише підсумок."""
     try:
