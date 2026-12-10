@@ -69,7 +69,7 @@ async def test_start_shows_menu_and_escapes_user_name(telegram: BotHarness) -> N
     markup = last_markup(telegram)
     assert keyboard_rows(markup) == [["📰 Новини", "🌍 Світ", "🧭 Дайджест"], ["🔎 Пошук", "💬 Запитати"],
                                      ["🔔 Підписки", "📊 Статистика"], ["❓ Допомога", "🛠 Адмін"]]   # 1001 — адмін
-    assert markup["resize_keyboard"] is True and markup["is_persistent"] is True
+    assert markup["resize_keyboard"] is True and markup["is_persistent"] is False
     await telegram.say("/start", chat_id=2002)
     assert keyboard_rows(last_markup(telegram, 2002))[-1] == ["❓ Допомога"]
 

@@ -3,7 +3,8 @@
 Два види клавіатур Telegram:
 - **reply** (`ReplyKeyboardMarkup`) — замість звичайної клавіатури телефона; натискання = звичайне текстове
   повідомлення «📰 Новини». Нова reply-клавіатура **замінює** стару — так /start прибирає кнопки, що лишилися
-  від попереднього бота на тому самому токені. `is_persistent` — меню не ховається.
+  від попереднього бота на тому самому токені. `is_persistent=False` — людина може згорнути меню
+  значком біля поля введення (з `True` Telegram не дає його сховати).
 - **inline** (`InlineKeyboardMarkup`) — під конкретним повідомленням; натискання приходить як `callback_query`
   з рядком `callback_data` (до 64 байтів), і бот може **змінити те саме повідомлення** (`editMessageText`).
 
@@ -74,7 +75,7 @@ def main_menu(admin: bool = False, webapp_url: str | None = None) -> ReplyKeyboa
             [KeyboardButton(text=BTN_HELP)] + ([KeyboardButton(text=BTN_ADMIN)] if admin else [])]
     if webapp_url:                                  # Telegram відкриває Mini App лише за https://
         rows.append([KeyboardButton(text=BTN_APP, web_app=WebAppInfo(url=webapp_url))])
-    return ReplyKeyboardMarkup(keyboard=rows, resize_keyboard=True, is_persistent=True,
+    return ReplyKeyboardMarkup(keyboard=rows, resize_keyboard=True, is_persistent=False,
                                input_field_placeholder="Вибери кнопку або напиши питання…")
 
 
