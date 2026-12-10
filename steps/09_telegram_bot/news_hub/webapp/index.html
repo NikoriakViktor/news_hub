@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<!--
+  Mini App news_hub (крок 9): одна сторінка без збірки — HTML + CSS + JS, без бібліотек. Показує те, чого немає на
+  звичайному новинному сайті: ПОДІЇ з кількох джерел, їхній АНАЛІЗ (суть, чому важливо, що далі), порівняння того,
+  як джерела їх описують, питання з джерелами і «📊 Аналітику» — стан інформаційного поля й тренди.
+
+  Дані — з того самого API, що й бот:
+    GET  /api/events/top                   «За хвилину» (карусель) і «Головне зараз»: події за вагою
+    GET  /api/events/{id}                  екран події: хронологія повідомлень
+    GET  /api/events/{id}/analysis         готовий аналіз з кешу (без моделі — працює й у браузері)
+    POST /api/events/{id}/analysis         порахувати аналіз + «що кажуть джерела» (один виклик, лише з токеном)
+    GET  /api/analytics?period=            цифри «📊 Аналітики» з бази (без моделі)
+    POST /api/analytics/summary?period=    «🧭 Аналітичний підсумок» — один виклик на день (лише з токеном)
+    POST /api/ask                          «Запитай про новини» — відповідь з пронумерованими джерелами
+    POST /api/webapp/auth                  initData Telegram → токен
+    WS   /ws/news                          нові повідомлення → пігулка «+N нових» (список не стрибає)
+
+  Безпека: увесь текст з API — через textContent, ніколи innerHTML; посилання — лише http(s); графіки — SVG, який
+  будує наш код (createElementNS). CSP сторінки (WEBAPP_CSP в api.py): вбудовані <script> і <style>; обробники
+  подій — лише addEventListener. Кольори — з теми Telegram (var(--tg-theme-…)); у браузері — запасні (світла й темна).
+-->
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>news_hub</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: var(--tg-theme-bg-color, #ffffff);
+    --bg2: var(--tg-theme-secondary-bg-color, #f1f2f6);
+    --card: var(--tg-theme-section-bg-color, var(--tg-theme-bg-color, #ffffff));
+    --text: var(--tg-theme-text-color, #17191c);
+    --hint: var(--tg-theme-hint-color, #6d7480);
+    --link: var(--tg-theme-link-color, #2a7ad8);
+    --accent: var(--tg-theme-button-color, #2a7ad8);
+    --accent-text: var(--tg-theme-button-text-color, #ffffff);
+    --line: var(--tg-theme-section-separator-color, rgba(128, 128, 128, .22));
+    --danger: var(--tg-theme-destructive-text-color, #d9403a);
+    --ok: #2fa84f;
+    --pos: #2fa84f; --neu: #9aa1ab; --neg: #d9403a;
+    --radius: 14px;
+    --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px;
+    --t-xs: 12px; --t-s: 13px; --t-m: 15px; --t-l: 17px; --t-xl: 20px; --t-xxl: 34px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not(.tg) { --bg: #16181c; --bg2: #0e0f12; --card: #1f2228; --text: #eceef2; --hint: #8d94a0;
+                     --link: #6ab2ff; --accent: #3d8ff0; --line: rgba(255, 255, 255, .1); }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg2); color: var(--text);
+               font: var(--t-m)/1.45 -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+               -webkit-text-size-adjust: 100%; }
+  body { padding-bottom: calc(var(--s5) + env(safe-area-inset-bottom)); }
+  a { color: var(--link); text-decoration: none; }
+  button { font: inherit; color: inherit; }
+  [hidden] { display: none !important; }
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+  /* --- шапка: питання, «наживо», вкладки --- */
+  header { position: sticky; top: 0; z-index: 5; background: var(--bg2); padding: var(--s2) var(--s3) 0; }
+  .bar, .tabs, .banner { max-width: 720px; margin-left: auto; margin-right: auto; }
+  .bar { display: flex; gap: var(--s2); align-items: center; }
+  #back { min-width: 44px; height: 44px; border: 0; border-radius: 12px; background: var(--card); font-size: var(--t-l);
+          cursor: pointer; }
+  form#ask { flex: 1; display: flex; min-width: 0; height: 44px; background: var(--card); border-radius: 12px;
+             box-shadow: inset 0 0 0 1px var(--line); }
+  #q { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--text); padding: 0 var(--s3);
+       font-size: var(--t-m); outline: none; }
+  #q::placeholder { color: var(--hint); }
+  #askBtn { min-width: 44px; border: 0; background: transparent; color: var(--link); font-size: var(--t-l); cursor: pointer; }
+  #live { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 var(--s1);
+          font-size: var(--t-xs); color: var(--hint); white-space: nowrap; }
+  #live i { width: 8px; height: 8px; border-radius: 50%; background: var(--hint); }
+  #live.on i { background: var(--ok); box-shadow: 0 0 0 3px rgba(47, 168, 79, .2); }
+  #live.off i { background: var(--danger); }
+  .tabs { display: flex; gap: var(--s1); padding: var(--s2) 0; }
+  .tabs button, .seg button { flex: 1; min-height: 44px; border: 0; border-radius: 12px; background: transparent;
+                              color: var(--hint); font-weight: 600; cursor: pointer; }
+  .tabs button[aria-selected="true"], .seg button[aria-pressed="true"] { background: var(--card); color: var(--text); }
+  .banner { margin-top: var(--s2); padding: var(--s2) var(--s3); border-radius: 12px; background: var(--card);
+            color: var(--hint); font-size: var(--t-s); }
+
+  main { padding: 0 var(--s3); max-width: 720px; margin: 0 auto; }
+  h2 { font-size: var(--t-l); margin: var(--s4) var(--s1) var(--s2); }
+  h2 small { font-weight: 400; font-size: var(--t-s); color: var(--hint); margin-left: var(--s1); }
+  .note { color: var(--hint); font-size: var(--t-s); margin: var(--s2) 0; }
+
+  /* --- карусель: scroll-snap, наступна картка виглядає з-за краю --- */
+  .carousel { position: relative; }
+  .track { display: flex; gap: var(--s3); overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth;
+           -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; scrollbar-width: none;
+           padding: 2px 0 var(--s1); outline: none; }
+  .track::-webkit-scrollbar { display: none; }
+  .track:focus-visible { box-shadow: 0 0 0 2px var(--accent); border-radius: var(--radius); }
+  .track > * { flex: 0 0 85%; scroll-snap-align: start; }
+  .slide { position: relative; display: flex; flex-direction: column; gap: var(--s2); min-height: 172px; margin: 0;
+           text-align: left; background: var(--card); border: 0; border-radius: 18px; padding: var(--s4); cursor: pointer;
+           border-top: 4px solid var(--topic, var(--accent)); -webkit-tap-highlight-color: transparent; }
+  .slide .top { display: flex; justify-content: space-between; align-items: center; font-size: var(--t-xs);
+                color: var(--topic, var(--hint)); font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+  .slide .title { font-size: var(--t-l); -webkit-line-clamp: 3; }
+  .slide .why { font-size: var(--t-s); color: var(--text); opacity: .9; display: -webkit-box; -webkit-box-orient: vertical;
+                -webkit-line-clamp: 3; overflow: hidden; }
+  .slide .chips { margin-top: auto; }
+  .dots { display: flex; justify-content: center; gap: 6px; padding: var(--s2) 0 0; min-height: 16px; }
+  .dots i { width: 6px; height: 6px; border-radius: 3px; background: var(--line); transition: width .2s, background .2s; }
+  .dots i.on { width: 18px; background: var(--accent); }
+  .arrow { position: absolute; top: 50%; transform: translateY(-70%); width: 44px; height: 44px; border-radius: 50%;
+           border: 0; background: var(--card); box-shadow: 0 2px 10px rgba(0, 0, 0, .15); cursor: pointer; display: none; }
+  .arrow.prev { left: -8px; } .arrow.next { right: -8px; }
+  @media (hover: hover) and (pointer: fine) { .arrow { display: block; } .arrow:disabled { opacity: .3; cursor: default; } }
+  .chiprow { display: flex; gap: var(--s1); overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
+             margin-top: var(--s2); padding-bottom: 2px; }
+  .chiprow::-webkit-scrollbar { display: none; }
+  .chiprow > * { flex: 0 0 auto; scroll-snap-align: start; }
+
+  /* --- картка події --- */
+  .card { display: block; width: 100%; text-align: left; background: var(--card); border: 0; border-radius: var(--radius);
+          padding: var(--s3) var(--s4); margin: 0 0 var(--s2); cursor: pointer; min-height: 44px;
+          border-left: 4px solid var(--topic, transparent); -webkit-tap-highlight-color: transparent; transition: transform .12s; }
+  .card:active, .slide:active { transform: scale(.985); }
+  .title { font-size: var(--t-m); font-weight: 600; line-height: 1.35; display: -webkit-box; -webkit-box-orient: vertical;
+           -webkit-line-clamp: 4; overflow: hidden; }
+  .about { margin-top: var(--s1); font-size: var(--t-s); opacity: .85; display: -webkit-box;
+           -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .whyline { margin-top: var(--s1); font-size: var(--t-s); }
+  .whyline b { color: var(--accent); }
+  .chips { display: flex; flex-wrap: wrap; gap: var(--s1); margin-top: var(--s2); }
+  .chip { font-size: var(--t-xs); padding: 2px 8px; border-radius: 999px; background: var(--bg2); color: var(--text);
+          white-space: nowrap; }
+  .chip.count { background: var(--accent); color: var(--accent-text); font-weight: 600; }
+  .meta { margin-top: var(--s2); font-size: var(--t-xs); color: var(--hint); }
+  .compact { padding: var(--s2) var(--s4); }
+  .compact .title { font-weight: 500; -webkit-line-clamp: 2; }
+  .compact .meta { margin-top: 2px; }
+
+  /* --- скелети: місце зарезервоване, без стрибків --- */
+  .sk { background: var(--card); border-radius: var(--radius); margin-bottom: var(--s2); padding: var(--s3) var(--s4); }
+  .track > .sk { min-height: 172px; margin: 0; border-radius: 18px; }
+  .sk i { display: block; height: 12px; border-radius: 6px; margin: 6px 0; background: var(--bg2);
+          background-image: linear-gradient(90deg, transparent, rgba(128, 128, 128, .15), transparent);
+          background-size: 200% 100%; animation: shimmer 1.2s infinite linear; }
+  .sk i:nth-child(1) { width: 85%; height: 14px; } .sk i:nth-child(2) { width: 65%; } .sk i:nth-child(3) { width: 40%; }
+  @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+  @media (prefers-reduced-motion: reduce) { .sk i { animation: none; } .card, .slide { transition: none; }
+                                            .track { scroll-behavior: auto; } }
+
+  /* --- стани: порожньо / помилка --- */
+  .state { text-align: center; padding: var(--s5) var(--s4); color: var(--hint); background: var(--card);
+           border-radius: var(--radius); margin-bottom: var(--s2); }
+  .state b { display: block; color: var(--text); font-size: var(--t-m); margin-bottom: var(--s1); }
+  .btn { min-height: 44px; padding: 0 var(--s4); border: 0; border-radius: 12px; cursor: pointer;
+         background: var(--accent); color: var(--accent-text); font-weight: 600; }
+  .btn.ghost { background: var(--bg2); color: var(--link); }
+  .state .btn { margin-top: var(--s3); }
+
+  #fresh { position: fixed; left: 50%; transform: translateX(-50%); top: calc(124px + env(safe-area-inset-top)); z-index: 6;
+           min-height: 44px; padding: 0 var(--s4); border: 0; border-radius: 999px; background: var(--accent);
+           color: var(--accent-text); font-weight: 600; cursor: pointer; box-shadow: 0 4px 14px rgba(0, 0, 0, .18); }
+
+  /* --- відповідь на питання --- */
+  #answer { background: var(--card); border-radius: var(--radius); padding: var(--s2) var(--s4) var(--s3); margin-top: var(--s2); }
+  #answer .q { font-size: var(--t-s); color: var(--hint); }
+  #answer .a { margin: var(--s1) 0 var(--s3); white-space: pre-line; }
+  .src { display: flex; gap: var(--s2); overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
+  .src::-webkit-scrollbar { display: none; }
+  .src a { flex: 0 0 auto; scroll-snap-align: start; display: inline-flex; align-items: center; gap: 6px; min-height: 44px;
+           max-width: 85%; padding: 0 var(--s3); border-radius: 12px; background: var(--bg2); font-size: var(--t-s); }
+  .src a b { color: var(--accent-text); background: var(--accent); border-radius: 6px; padding: 0 6px; font-size: var(--t-xs); }
+  .src a span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: var(--s2); }
+  .close { min-width: 44px; min-height: 44px; border: 0; background: transparent; color: var(--hint); font-size: var(--t-l);
+           cursor: pointer; }
+
+  /* --- панелі: подія, аналітика --- */
+  #event h1 { font-size: var(--t-xl); line-height: 1.3; margin: var(--s3) var(--s1) var(--s1); }
+  #event > div:first-child { padding: 0 var(--s1); }
+  .panel { background: var(--card); border-radius: var(--radius); padding: var(--s3) var(--s4); margin-top: var(--s3); }
+  .panel h3 { font-size: var(--t-m); margin: 0 0 var(--s2); }
+  .panel h4 { font-size: var(--t-s); margin: var(--s3) 0 var(--s1); color: var(--hint); font-weight: 600; }
+  .panel ul { margin: 0; padding-left: 20px; }
+  .panel li { margin: var(--s1) 0; }
+  .panel li small { color: var(--hint); }
+  .facts { margin: 0; }
+  .facts dt { font-size: var(--t-xs); color: var(--hint); font-weight: 600; text-transform: uppercase; letter-spacing: .03em;
+              margin-top: var(--s3); }
+  .facts dt:first-child { margin-top: 0; }
+  .facts dd { margin: 2px 0 0; }
+  .assess { font-size: var(--t-xs); color: var(--hint); font-weight: 400; text-transform: none; letter-spacing: 0; }
+  .timeline { list-style: none; padding: 0; margin: 0; }
+  .timeline li { position: relative; padding: 0 0 var(--s3) var(--s4); border-left: 2px solid var(--line); margin-left: 4px; }
+  .timeline li::before { content: ""; position: absolute; left: -6px; top: 4px; width: 10px; height: 10px; border-radius: 50%;
+                         background: var(--accent); }
+  .timeline li:last-child { border-left-color: transparent; padding-bottom: 0; }
+  .timeline .when { font-size: var(--t-xs); color: var(--hint); }
+  .timeline a { display: block; font-weight: 600; padding: 2px 0; }
+  .timeline p { margin: 2px 0 0; font-size: var(--t-s); opacity: .85; }
+  .seg { display: flex; gap: var(--s1); background: var(--bg2); border-radius: 14px; padding: 3px; margin: var(--s3) 0 0; }
+  .big { font-size: var(--t-xxl); font-weight: 700; line-height: 1; }
+  .pulse { display: grid; grid-template-columns: 150px 1fr; gap: var(--s3); align-items: center; }
+  .watch { background: var(--bg2); border-radius: 14px; padding: var(--s3); min-height: 84px; font-size: var(--t-s); }
+  .watch b { display: block; font-size: var(--t-xs); color: var(--hint); margin-bottom: var(--s1); }
+  .trend { display: grid; grid-template-columns: 1fr 72px 76px; gap: var(--s2); align-items: center; width: 100%; min-height: 44px;
+           border: 0; background: transparent; padding: var(--s1) 0; text-align: left; cursor: pointer; border-bottom: 1px solid var(--line); }
+  .trend:last-child { border-bottom: 0; }
+  .trend .d { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .up { color: var(--pos); } .down { color: var(--neg); }
+  svg { display: block; width: 100%; height: auto; overflow: visible; }
+  svg text { fill: var(--text); font: 11px -apple-system, system-ui, sans-serif; }
+  svg .muted { fill: var(--hint); }
+  svg .bar { fill: var(--accent); } svg .track-bg { fill: var(--bg2); }
+  svg .pos { fill: var(--pos); } svg .neu { fill: var(--neu); } svg .neg { fill: var(--neg); }
+  svg .spark { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  svg .needle { stroke: var(--text); stroke-width: 3; stroke-linecap: round; }
+  .example { display: block; width: 100%; text-align: left; border: 0; background: var(--bg2); border-radius: 10px;
+             min-height: 44px; padding: var(--s2) var(--s3); margin-top: var(--s1); cursor: pointer; font-size: var(--t-s); }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <button id="back" type="button" aria-label="Назад" hidden>←</button>
+    <form id="ask" role="search" autocomplete="off">
+      <input id="q" name="q" maxlength="300" placeholder="Запитай про новини…" enterkeyhint="send" aria-label="Питання">
+      <button id="askBtn" type="submit" aria-label="Запитати">➤</button>
+    </form>
+    <span id="live" role="status" title="Живе оновлення"><i></i><span>з'єднання…</span></span>
+  </div>
+  <div class="tabs" role="tablist" id="tabs">
+    <button type="button" role="tab" id="tabHome" aria-selected="true" aria-controls="home">📰 Головне</button>
+    <button type="button" role="tab" id="tabStats" aria-selected="false" aria-controls="analytics">📊 Аналітика</button>
+  </div>
+  <p id="browserHint" class="banner" hidden>Відкрито в браузері: читати можна, а «Запитати», новий аналіз події й
+    підсумок дня — у Telegram (потрібен вхід).</p>
+</header>
+<button id="fresh" type="button" hidden></button>
+<main>
+  <section id="home" role="tabpanel" aria-labelledby="tabHome">
+    <div id="answer" hidden></div>
+    <h2>⚡ За хвилину <small>найбільше за добу</small></h2>
+    <div id="minute"></div>
+    <h2>Головне зараз <small>події з кількох джерел</small></h2>
+    <div id="events"></div>
+    <h2 id="moreTitle">Ще новини <small>одне джерело</small></h2>
+    <div id="more"></div>
+  </section>
+  <section id="analytics" role="tabpanel" aria-labelledby="tabStats" hidden>
+    <h2>Стан інформаційного поля</h2>
+    <p class="note" id="fieldNote">За заголовками новин зібраних джерел — це не соцопитування.</p>
+    <div class="seg" id="period">
+      <button type="button" data-period="today" aria-pressed="true">Сьогодні</button>
+      <button type="button" data-period="7d" aria-pressed="false">7 днів</button>
+    </div>
+    <div id="stats"></div>
+  </section>
+  <section id="event" hidden></section>
+</main>
+<script>
+"use strict";
+const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+const inTelegram = Boolean(tg && tg.initData);           // у звичайному браузері initData порожній
+const $ = id => document.getElementById(id);
+const SVG = "http://www.w3.org/2000/svg";
+let token = null;
+
+// --- Telegram: тема, кнопка «Назад», вібровідгук -------------------------------------------------------
+function supports(version) { return Boolean(inTelegram && tg.isVersionAtLeast && tg.isVersionAtLeast(version)); }
+function haptic(kind) {
+  if (!supports("6.1") || !tg.HapticFeedback) return;
+  if (kind === "tap") tg.HapticFeedback.impactOccurred("light");
+  else if (kind === "tick") tg.HapticFeedback.selectionChanged && tg.HapticFeedback.selectionChanged();
+  else tg.HapticFeedback.notificationOccurred(kind);        // success / error / warning
+}
+if (inTelegram) {
+  document.documentElement.classList.add("tg");              // кольори — з теми Telegram, не з prefers-color-scheme
+  tg.ready();
+  tg.expand();
+} else {
+  $("browserHint").hidden = false;
+}
+
+// --- дрібниці ------------------------------------------------------------------------------------------
+function el(tag, text, cls) {
+  const node = document.createElement(tag);
+  if (text !== undefined && text !== null) node.textContent = text;
+  if (cls) node.className = cls;
+  return node;
+}
+function svg(tag, attrs, text) {
+  const node = document.createElementNS(SVG, tag);
+  for (const [key, value] of Object.entries(attrs || {})) node.setAttribute(key, String(value));
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+function safeUrl(url) {
+  try { const u = new URL(url); return u.protocol === "https:" || u.protocol === "http:" ? u.href : null; }
+  catch (error) { return null; }
+}
+function linkTo(url, text, cls) {
+  const a = el("a", text, cls);
+  const href = safeUrl(url);
+  if (href) { a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer"; }
+  return a;
+}
+document.addEventListener("click", event => {               // у Telegram — посилання його браузером
+  const a = event.target.closest("a[href]");
+  if (!a || !inTelegram) return;
+  event.preventDefault();
+  haptic("tap");
+  tg.openLink(a.href);
+});
+function when(iso) { return new Date(/[zZ]$|[+-]\d\d:\d\d$/.test(iso) ? iso : iso + "Z"); }   // без поясу — UTC
+const clock = new Intl.DateTimeFormat("uk-UA", {timeZone: "Europe/Kyiv", hour: "2-digit", minute: "2-digit"});
+const day = new Intl.DateTimeFormat("uk-UA", {timeZone: "Europe/Kyiv", day: "numeric", month: "short"});
+function ago(iso) {
+  const minutes = Math.max(0, Math.round((Date.now() - when(iso).getTime()) / 60000));
+  if (minutes < 1) return "щойно";
+  if (minutes < 60) return `${minutes} хв тому`;
+  if (minutes < 24 * 60) return `${Math.floor(minutes / 60)} год тому`;
+  return day.format(when(iso));
+}
+function plural(n, one, few, many) {
+  const last = n % 10, teen = n % 100 >= 11 && n % 100 <= 14;
+  return `${n} ${!teen && last === 1 ? one : !teen && last >= 2 && last <= 4 ? few : many}`;
+}
+function sourcesWord(n) { return plural(n, "джерело", "джерела", "джерел"); }
+function signed(n) { return (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n); }
+const TOPIC_COLOR = {"Політика": "#5b6ee1", "Економіка": "#2a9d8f", "Суспільство": "#e07a2f", "Спорт": "#3fa34d",
+                     "Світ": "#2f80c2", "Технології": "#8e5bd6", "Інше": "#8a8f98"};
+const TONE = {"позитивна": "🟢", "нейтральна": "⚪", "негативна": "🔴"};
+function topicStyle(node, topic) { if (topic && TOPIC_COLOR[topic]) node.style.setProperty("--topic", TOPIC_COLOR[topic]); }
+function skeletons(target, count, cls) {
+  target.replaceChildren(...Array.from({length: count}, () => {
+    const box = el("div", undefined, "sk " + (cls || ""));
+    box.append(el("i"), el("i"), el("i"));
+    return box;
+  }));
+}
+function stateBox(title, text, retry) {
+  const box = el("div", undefined, "state");
+  box.append(el("b", title), el("span", text));
+  if (retry) {
+    const again = el("button", "Спробувати ще", "btn ghost");
+    again.type = "button";
+    again.addEventListener("click", () => { haptic("tap"); retry(); });
+    box.append(el("br"), again);
+  }
+  return box;
+}
+
+// --- карусель: CSS scroll-snap + крапки + стрілки й клавіші на комп'ютері ------------------------------------
+function carousel(slides, label) {
+  const box = el("div", undefined, "carousel");
+  box.setAttribute("role", "region");
+  box.setAttribute("aria-roledescription", "карусель");
+  box.setAttribute("aria-label", label);
+  const track = el("div", undefined, "track");
+  track.tabIndex = 0;
+  track.append(...slides);
+  const dots = el("div", undefined, "dots");
+  dots.setAttribute("aria-hidden", "true");
+  slides.forEach(() => dots.append(el("i")));
+  const prev = el("button", "‹", "arrow prev"), next = el("button", "›", "arrow next");
+  prev.type = next.type = "button";
+  prev.setAttribute("aria-label", "Попередня"); next.setAttribute("aria-label", "Наступна");
+  let current = -1;
+  function index() {
+    const first = track.firstElementChild;
+    if (!first) return 0;
+    const step = first.getBoundingClientRect().width + parseFloat(getComputedStyle(track).columnGap || "12");
+    return Math.max(0, Math.min(slides.length - 1, Math.round(track.scrollLeft / step)));
+  }
+  function update() {
+    const now = index();
+    if (now !== current && current !== -1) haptic("tick");
+    current = now;
+    [...dots.children].forEach((dot, i) => dot.classList.toggle("on", i === now));
+    prev.disabled = now === 0;
+    next.disabled = now >= slides.length - 1;
+    box.dataset.index = String(now);
+  }
+  function go(to) {
+    const target = slides[Math.max(0, Math.min(slides.length - 1, to))];
+    if (target) track.scrollTo({left: target.offsetLeft - track.offsetLeft, behavior: "smooth"});
+  }
+  let frame = 0;
+  track.addEventListener("scroll", () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(update); },
+                         {passive: true});
+  track.addEventListener("keydown", event => {
+    if (event.key === "ArrowRight") { event.preventDefault(); go(index() + 1); }
+    if (event.key === "ArrowLeft") { event.preventDefault(); go(index() - 1); }
+  });
+  prev.addEventListener("click", () => go(index() - 1));
+  next.addEventListener("click", () => go(index() + 1));
+  box.append(track, prev, next, dots);
+  requestAnimationFrame(update);
+  return box;
+}
+function skeletonCarousel(target, count) {
+  const box = el("div", undefined, "carousel");
+  const track = el("div", undefined, "track");
+  skeletons(track, count);
+  const dots = el("div", undefined, "dots");
+  box.append(track, dots);
+  target.replaceChildren(box);
+}
+
+// --- API ------------------------------------------------------------------------------------------------
+class ApiError extends Error {
+  constructor(status, message, retryAfter) { super(message); this.status = status; this.retryAfter = retryAfter; }
+}
+async function api(path, options = {}) {
+  const headers = Object.assign({"Content-Type": "application/json"}, options.headers || {});
+  if (token) headers.Authorization = "Bearer " + token;
+  let response;
+  try { response = await fetch(path, Object.assign({}, options, {headers})); }
+  catch (error) { throw new ApiError(0, "Немає з'єднання з сервером — перевір інтернет.", null); }
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const wait = response.headers.get("Retry-After");
+    const text = response.status === 429 ? `⏳ Забагато запитів — спробуй через ${wait || 60} с.`
+               : response.status === 502 || response.status === 503 ? "Модель зараз не відповідає — спробуй трохи пізніше."
+               : typeof body.detail === "string" ? body.detail : `Помилка ${response.status}`;
+    throw new ApiError(response.status, text, wait);
+  }
+  return body;
+}
+async function login() {
+  if (!inTelegram) return;
+  try {
+    token = (await api("/api/webapp/auth", {method: "POST", body: JSON.stringify({init_data: tg.initData})})).access_token;
+  } catch (error) { console.warn("вхід Mini App:", error.message); }   // без токена — лише читання
+}
+
+// --- картки подій -----------------------------------------------------------------------------------------
+function chips(event, max) {
+  const box = el("div", undefined, "chips chiprow");
+  if (event.source_count > 1) box.append(el("span", sourcesWord(event.source_count), "chip count"));
+  for (const name of event.sources.slice(0, max)) box.append(el("span", name, "chip"));
+  if (event.sources.length > max) box.append(el("span", `+${event.sources.length - max}`, "chip"));
+  return box;
+}
+function mixMark(event) {                                     // 🇺🇦/🌍 — пишуть і українські, і світові медіа
+  return event.regions.includes("ua") && event.regions.includes("world") ? "🇺🇦/🌍 · " : "";
+}
+function timeSpan(event) {
+  const first = when(event.first_at), last = when(event.last_at);
+  if (event.size < 2 || last - first < 60000) return ago(event.last_at);
+  return `перше ${clock.format(first)} · останнє ${ago(event.last_at)}`;
+}
+function flag(item) { return item.lang === "en" ? "🇬🇧 " : ""; }
+function slide(event) {                                      // картка каруселі «За хвилину»
+  const card = el("button", undefined, "slide");
+  card.type = "button";
+  card.dataset.event = String(event.event_id);
+  topicStyle(card, event.topic);
+  const top = el("div", undefined, "top");
+  top.append(el("span", event.topic || "Подія"), el("span", (TONE[event.tone] || "") + " " + mixMark(event).replace(" · ", "")));
+  card.append(top, el("div", flag(event) + event.title, "title"));
+  const line = event.why || event.about;
+  if (line) card.append(el("div", (event.why ? "Чому важливо: " : "") + line, "why"));
+  card.append(chips(event, 3));
+  card.addEventListener("click", () => { haptic("tap"); openEvent(event.event_id); });
+  return card;
+}
+function eventCard(event, kind) {
+  const card = el("button", undefined, "card" + (kind === "compact" ? " compact" : ""));
+  card.type = "button";
+  card.dataset.event = String(event.event_id);
+  topicStyle(card, event.topic);
+  card.append(el("div", flag(event) + event.title, "title"));
+  if (kind === "compact") {
+    card.append(el("div", `${event.sources[0] || ""} · ${ago(event.last_at)}`, "meta"));
+  } else {
+    if (event.why) {
+      const why = el("div", undefined, "whyline");
+      why.append(el("b", "Чому важливо: "), document.createTextNode(event.why));
+      card.append(why);
+    } else if (event.about) {
+      card.append(el("div", event.about, "about"));
+    }
+    card.append(chips(event, 3), el("div", (TONE[event.tone] ? TONE[event.tone] + " · " : "") + mixMark(event) +
+                                           timeSpan(event), "meta"));
+  }
+  card.addEventListener("click", () => { haptic("tap"); openEvent(event.event_id); });
+  return card;
+}
+
+// --- головний екран ------------------------------------------------------------------------------------
+let homeLoaded = false;
+async function loadHome() {
+  if (!homeLoaded) {
+    skeletonCarousel($("minute"), 2);
+    skeletons($("events"), 3);
+    skeletons($("more"), 2);
+  }
+  let top;
+  try { top = await api("/api/events/top?limit=20&more=20"); }
+  catch (error) {
+    if (homeLoaded) return;                                   // уже показане не прибираємо через збій оновлення
+    $("minute").replaceChildren();
+    $("events").replaceChildren(stateBox("Не вдалося завантажити", error.message, loadHome));
+    $("more").replaceChildren();
+    return;
+  }
+  homeLoaded = true;
+  const biggest = top.events.slice().sort((a, b) => b.source_count - a.source_count || b.score - a.score).slice(0, 5);
+  $("minute").replaceChildren(biggest.length ? carousel(biggest.map(slide), "Найбільші події доби")
+                                             : el("p", "Поки жодна подія не з'явилася в кількох джерелах.", "note"));
+  $("events").replaceChildren(...(top.events.length ? top.events.map(event => eventCard(event, "full"))
+    : [stateBox("Подій з кількох джерел поки немає", "Щойно кілька сайтів напишуть про одне — подія з'явиться тут.")]));
+  $("more").replaceChildren(...top.more.map(event => eventCard(event, "compact")));
+  $("moreTitle").hidden = top.more.length === 0;
+  if (!top.events.length && !top.more.length) {
+    $("events").replaceChildren(stateBox("Новин поки немає", "Вони з'являться після першого збору.", loadHome));
+  }
+}
+
+// --- вкладки й екрани ---------------------------------------------------------------------------------------
+let tab = "home", current = null;
+function showView(name) {
+  $("home").hidden = name !== "home";
+  $("analytics").hidden = name !== "analytics";
+  $("event").hidden = name !== "event";
+  $("tabs").hidden = name === "event";
+  $("tabHome").setAttribute("aria-selected", String(name === "home"));
+  $("tabStats").setAttribute("aria-selected", String(name === "analytics"));
+  if (supports("6.1")) { if (name === "event") tg.BackButton.show(); else tg.BackButton.hide(); }
+  $("back").hidden = inTelegram || name !== "event";         // у браузері — своя кнопка «←»
+  updateFresh();
+  window.scrollTo(0, 0);
+}
+function switchTab(name) {
+  if (tab === name && current === null) return;
+  haptic("tick");
+  tab = name;
+  if (current !== null) { history.back(); return; }
+  showView(name);
+  if (name === "analytics") loadAnalytics();
+}
+$("tabHome").addEventListener("click", () => switchTab("home"));
+$("tabStats").addEventListener("click", () => switchTab("analytics"));
+
+// --- екран події: аналіз одразу, порівняння джерел, хронологія -----------------------------------------------
+async function openEvent(id, push = true) {
+  current = id;
+  if (push) history.pushState({event: id}, "", "#event-" + id);
+  showView("event");
+  const box = $("event");
+  skeletons(box, 4);
+  let event;
+  try { event = await api(`/api/events/${id}`); }
+  catch (error) {
+    if (current === id) box.replaceChildren(stateBox("Подію не відкрито", error.message, () => openEvent(id, false)));
+    return;
+  }
+  if (current !== id) return;                                // поки вантажили, людина пішла назад
+  const header = el("div");
+  header.append(el("h1", flag(event) + event.title));
+  header.append(chips(event, 8), el("div", mixMark(event) + timeSpan(event), "meta"));
+  const analysis = el("div", undefined, "panel");
+  box.replaceChildren(header, analysis, timelinePanel(event));
+  loadAnalysis(event, analysis);
+}
+async function loadAnalysis(event, panel) {
+  panel.replaceChildren(el("h3", "🧠 Аналіз"));
+  const body = el("div");
+  panel.append(body);
+  skeletons(body, 2);
+  let result;
+  try {
+    result = await api(`/api/events/${event.event_id}/analysis`);          // готовий — без моделі
+    if (!result.ready && token) result = await api(`/api/events/${event.event_id}/analysis`, {method: "POST"});
+  } catch (error) {
+    haptic("error");
+    body.replaceChildren(stateBox("Аналіз не вдався", error.message, () => loadAnalysis(event, panel)));
+    return;
+  }
+  if (current !== event.event_id) return;
+  if (!result.ready) {
+    body.replaceChildren(el("p", token ? (result.note || "Аналізу немає.")
+                                       : "Аналізу цієї події ще немає; порахувати його можна в Telegram.", "note"));
+    return;
+  }
+  if (result.source === "llm") haptic("success");
+  const facts = el("dl", undefined, "facts");
+  function fact(title, text, extra) {
+    if (!text) return;
+    const dt = el("dt", title);
+    if (extra) dt.append(" ", el("span", extra, "assess"));
+    facts.append(dt, el("dd", text));
+  }
+  fact("Суть", result.gist);
+  fact("Чому це важливо", result.why);
+  fact("Кого стосується", result.who);
+  fact("Що може бути далі", result.next, "— оцінка моделі, не факт");
+  fact("Тон", result.tone ? `${TONE[result.tone] || ""} ${result.tone}` : "");
+  const parts = [facts];
+  if (result.actors.length) {
+    const row = el("div", undefined, "chiprow");
+    for (const name of result.actors) row.append(el("span", name, "chip"));
+    parts.push(el("h4", "Хто"), row);
+  }
+  parts.push(el("h4", "🔍 Що кажуть джерела"));
+  if (result.compare_note) {
+    parts.push(el("p", result.compare_note, "note"));
+  } else {
+    function section(title, items, render) {
+      if (!items.length) return;
+      const list = el("ul");
+      for (const item of items) list.append(render(item));
+      parts.push(el("p", title, "note"), list);
+    }
+    section("✅ Усі погоджуються", result.agree, text => el("li", text));
+    section("↔️ Різниться або лише в деяких", result.differ, item => {
+      const li = el("li", item.point + " ");
+      li.append(el("small", "— " + item.sources.join(", ")));
+      return li;
+    });
+    section("❓ Ще невідомо", result.unknown, text => el("li", text));
+  }
+  parts.push(el("p", "Лише з заголовків і описів: " + result.sources.map(s => s.name).join(", ") + ".", "note"));
+  body.replaceChildren(...parts);
+}
+function timelinePanel(event) {
+  const panel = el("div", undefined, "panel");
+  panel.append(el("h3", `🕒 Хронологія · ${event.size}`));
+  const list = el("ol", undefined, "timeline");
+  for (const report of event.reports) {
+    const at = when(report.scraped_at);
+    const item = el("li");
+    item.append(el("div", `${day.format(at)}, ${clock.format(at)} · ${report.source_name}`, "when"),
+                linkTo(report.url, flag(report) + report.title));
+    const text = report.brief || report.lead;
+    if (text) item.append(el("p", text));
+    list.append(item);
+  }
+  panel.append(list);
+  return panel;
+}
+function goBack() { current = null; showView(tab); }
+if (supports("6.1")) tg.BackButton.onClick(() => { haptic("tap"); history.back(); });
+$("back").addEventListener("click", () => { haptic("tap"); history.back(); });
+window.addEventListener("popstate", event => {
+  if (event.state && event.state.event) openEvent(event.state.event, false);
+  else { goBack(); if (tab === "analytics" && !statsLoaded) loadAnalytics(); }
+});
+
+// --- «📊 Аналітика»: SVG-графіки нашим кодом, біля кожного стовпця — число --------------------------------------
+let period = "today", statsLoaded = false, statsToken = 0;
+$("period").addEventListener("click", event => {
+  const button = event.target.closest("button[data-period]");
+  if (!button || button.dataset.period === period) return;
+  haptic("tick");
+  period = button.dataset.period;
+  for (const b of $("period").children) b.setAttribute("aria-pressed", String(b === button));
+  loadAnalytics();
+});
+function panel(title, ...children) {
+  const box = el("div", undefined, "panel");
+  box.append(el("h3", title), ...children);
+  return box;
+}
+function hbars(rows, format) {                               // [{label, value, text}] → горизонтальні стовпці
+  const max = Math.max(1, ...rows.map(r => r.value)), height = rows.length * 34;
+  const chart = svg("svg", {viewBox: `0 0 320 ${height}`, role: "img"});
+  rows.forEach((row, i) => {
+    const y = i * 34;
+    chart.append(svg("text", {x: 0, y: y + 11}, row.label),
+                 svg("rect", {x: 0, y: y + 16, width: 260, height: 10, rx: 5, class: "track-bg"}),
+                 svg("rect", {x: 0, y: y + 16, width: Math.max(2, 260 * row.value / max), height: 10, rx: 5, class: "bar"}),
+                 svg("text", {x: 320, y: y + 25, "text-anchor": "end"}, format(row)));
+  });
+  return chart;
+}
+function toneBars(rows) {                                    // тон: 3 сегменти + числа поруч (не лише колір)
+  const chart = svg("svg", {viewBox: `0 0 320 ${rows.length * 38}`, role: "img"});
+  rows.forEach((row, i) => {
+    const y = i * 38, total = Math.max(1, row.total);
+    chart.append(svg("text", {x: 0, y: y + 11}, row.name),
+                 svg("text", {x: 320, y: y + 11, "text-anchor": "end", class: "muted"},
+                     `🟢${row.positive} ⚪${row.neutral} 🔴${row.negative}`));
+    let x = 0;
+    for (const [value, cls] of [[row.positive, "pos"], [row.neutral, "neu"], [row.negative, "neg"]]) {
+      const width = 320 * value / total;
+      if (width > 0) chart.append(svg("rect", {x, y: y + 17, width, height: 12, class: cls}));
+      x += width;
+    }
+  });
+  return chart;
+}
+function sparkline(values, width = 72, height = 22) {
+  const chart = svg("svg", {viewBox: `0 0 ${width} ${height}`, role: "img", "aria-label": values.join(", ")});
+  const known = values.map((v, i) => [i, v]).filter(([, v]) => v !== null && v !== undefined);
+  if (known.length < 2) return chart;
+  const min = Math.min(...known.map(([, v]) => v)), max = Math.max(...known.map(([, v]) => v)), span = max - min || 1;
+  const step = width / (values.length - 1);
+  const points = known.map(([i, v]) => `${(i * step).toFixed(1)},${(height - 2 - (height - 4) * (v - min) / span).toFixed(1)}`);
+  chart.append(svg("polyline", {points: points.join(" "), class: "spark"}));
+  return chart;
+}
+function gauge(index) {                                       // півколо −100…+100 і стрілка
+  const chart = svg("svg", {viewBox: "0 0 150 88", role: "img", "aria-label": `індекс ${index}`});
+  const arc = (from, to, cls) => {
+    const a = Math.PI * (1 - (from + 100) / 200), b = Math.PI * (1 - (to + 100) / 200);
+    const p = angle => [75 + 62 * Math.cos(angle), 78 - 62 * Math.sin(angle)];
+    const [x1, y1] = p(a), [x2, y2] = p(b);
+    chart.append(svg("path", {d: `M${x1} ${y1} A62 62 0 0 1 ${x2} ${y2}`, fill: "none", "stroke-width": 12, class: cls}));
+  };
+  arc(-100, -34, "negs"); arc(-33, 33, "neus"); arc(34, 100, "poss");
+  for (const path of chart.querySelectorAll("path")) {
+    path.style.stroke = path.getAttribute("class") === "negs" ? "var(--neg)" : path.getAttribute("class") === "neus"
+                      ? "var(--neu)" : "var(--pos)";
+  }
+  if (index !== null) {
+    const angle = Math.PI * (1 - (index + 100) / 200);
+    chart.append(svg("line", {x1: 75, y1: 78, x2: 75 + 48 * Math.cos(angle), y2: 78 - 48 * Math.sin(angle), class: "needle"}),
+                 svg("circle", {cx: 75, cy: 78, r: 5, class: "bar"}));
+  }
+  chart.append(svg("text", {x: 4, y: 88, class: "muted"}, "−100"), svg("text", {x: 146, y: 88, "text-anchor": "end", class: "muted"}, "+100"));
+  return chart;
+}
+function hoursChart(hours) {
+  const max = Math.max(1, ...hours), chart = svg("svg", {viewBox: "0 0 336 128", role: "img"});
+  hours.forEach((value, hour) => {
+    const x = hour * 14, height = 88 * value / max;
+    chart.append(svg("rect", {x: x + 2, y: 100 - height, width: 10, height: Math.max(height, value ? 2 : 0), rx: 2, class: "bar"}));
+    if (value) chart.append(svg("text", {x: x + 7, y: 96 - height, "text-anchor": "middle", style: "font-size:8px"}, String(value)));
+    if (hour % 3 === 0) chart.append(svg("text", {x: x + 7, y: 116, "text-anchor": "middle", class: "muted"}, String(hour)));
+  });
+  return chart;
+}
+async function related(term, box) {                          // тренд → пов'язані новини → подія
+  box.replaceChildren();
+  skeletons(box, 1);
+  try {
+    const items = await api(`/api/news/search?newest=true&limit=5&q=${encodeURIComponent(term)}`);
+    box.replaceChildren(...(items.length ? items.map(item => {
+      const button = el("button", item.title, "example");
+      button.type = "button";
+      button.addEventListener("click", async () => {
+        haptic("tap");
+        try { openEvent((await api(`/api/news/${item.id}/event`)).event_id); } catch (error) { console.warn(error.message); }
+      });
+      return button;
+    }) : [el("p", "Новин за цим словом не знайшлося.", "note")]));
+  } catch (error) { box.replaceChildren(el("p", error.message, "note")); }
+}
+function trendList(items, kind) {
+  const box = el("div");
+  for (const item of items) {
+    const row = el("button", undefined, "trend");
+    row.type = "button";
+    row.append(el("span", (item.kind === "topic" ? "🏷 " : "") + item.name),
+               sparkline(item.series),
+               el("span", kind === "new" ? `${item.count} нов.` : `${item.delta > 0 ? "▲" : "▼"} ${signed(item.delta)} п.п.`,
+                  "d " + (kind === "new" || item.delta > 0 ? "up" : "down")));
+    const more = el("div");
+    row.addEventListener("click", () => { haptic("tap"); related(item.name, more); });
+    box.append(row, more);
+  }
+  return box;
+}
+function moodPanel(title, items, empty) {
+  if (!items.length) return panel(title, el("p", empty, "note"));
+  const children = [];
+  for (const mood of items) {
+    children.push(el("p", `${mood.topic}: ${plural(mood.count, "новина", "новини", "новин")} · ${Math.round(100 * mood.share)}% теми`));
+    for (const example of mood.examples) {
+      const button = el("button", example.title, "example");
+      button.type = "button";
+      button.addEventListener("click", () => { haptic("tap"); openEvent(example.event_id); });
+      children.push(button);
+    }
+  }
+  return panel(title, ...children);
+}
+async function loadSummary(box) {
+  if (!token) {
+    box.replaceChildren(el("p", "Підсумок пише модель — це доступно в Telegram. Графіки нижче — з бази, без моделі.", "note"));
+    return;
+  }
+  skeletons(box, 2);
+  let result;
+  try { result = await api(`/api/analytics/summary?period=${period}`, {method: "POST"}); }
+  catch (error) { box.replaceChildren(stateBox("Підсумок не вдався", error.message, () => loadSummary(box))); return; }
+  if (!result.analysis) { box.replaceChildren(el("p", result.note || "Підсумку немає.", "note")); return; }
+  const parts = [];
+  if (result.text) parts.push(el("p", result.text));
+  if (result.state) parts.push(el("h4", "📈 Стан і тренди"), el("p", result.state));
+  if (result.watch.length) {
+    parts.push(el("h4", "👀 За чим стежити — оцінка, не факт"));
+    parts.push(carousel(result.watch.map((item, i) => {
+      const card = el("div", undefined, "watch");
+      card.append(el("b", `${i + 1} з ${result.watch.length}`), document.createTextNode(item));
+      return card;
+    }), "За чим стежити"));
+  }
+  if (result.dropped) parts.push(el("p", `Перевірка цифр відкинула речень: ${result.dropped}.`, "note"));
+  box.replaceChildren(...parts);
+}
+async function loadAnalytics() {
+  const mine = ++statsToken, box = $("stats");
+  skeletons(box, 4);
+  let data;
+  try { data = await api(`/api/analytics?period=${period}`); }
+  catch (error) { box.replaceChildren(stateBox("Аналітика не завантажилась", error.message, loadAnalytics)); return; }
+  if (mine !== statsToken) return;
+  statsLoaded = true;
+  $("fieldNote").textContent = `За заголовками ${sourcesWord(data.sources)} — це не соцопитування. ` +
+                               `${plural(data.total, "новина", "новини", "новин")}, проаналізовано ${data.analyzed}.`;
+  if (!data.total) { box.replaceChildren(stateBox("За цей період новин немає", "Зазирни після першого збору.")); return; }
+  const summary = el("div");
+  const parts = [panel("🧭 Аналітичний підсумок", summary)];
+  // пульс
+  const pulse = data.pulse, left = el("div"), right = el("div");
+  left.append(gauge(pulse.index));
+  right.append(el("div", pulse.index === null ? "замало даних" : signed(pulse.index), pulse.index === null ? "note" : "big"),
+               el("div", `на ${plural(pulse.sample, "новині", "новинах", "новинах")} з тоном`, "note"));
+  if (pulse.change !== null) right.append(el("div", `${pulse.change >= 0 ? "▲" : "▼"} ${signed(pulse.change)} до ${period === "today" ? "вчора" : "попередніх 7 днів"}`,
+                                             pulse.change >= 0 ? "up" : "down"));
+  const grid = el("div", undefined, "pulse");
+  grid.append(left, right);
+  const groups = el("p", pulse.groups.map(g => `${g.name}: ${g.index === null ? `замало даних (${g.sample})` : signed(g.index)}`)
+                                    .join(" · ") || "", "note");
+  const series = el("div");
+  series.append(el("p", "7 днів:", "note"), sparkline(pulse.series.map(p => p.index), 300, 40),
+                el("p", pulse.series.map(p => `${day.format(new Date(p.day + "T12:00:00Z"))}: ${p.index === null ? "—" : signed(p.index)}`).join(" · "), "note"));
+  parts.push(panel("🌡 Пульс — індекс настрою новин", grid, groups, series,
+                   el("p", "(позитивні − негативні) / проаналізовані × 100. Тон заголовків, а не людей.", "note")));
+  // тренди
+  if (data.base_days < 2) {
+    parts.push(panel("📈 Тренди", el("p", "Для трендів потрібно хоча б 2 дні даних до періоду — зазирни пізніше.", "note")));
+  } else {
+    const trends = [];
+    trends.push(el("h4", "▲ Зростає"), data.rising.length ? trendList(data.rising, "up") : el("p", "Нічого помітного.", "note"));
+    trends.push(el("h4", "▼ Спадає"), data.falling.length ? trendList(data.falling, "down") : el("p", "Нічого помітного.", "note"));
+    if (data.new_terms.length) trends.push(el("h4", "✨ Нове в порядку денному"), trendList(data.new_terms, "new"));
+    trends.push(el("p", "Частка новин теми чи слова проти середньої за попередні дні; поріг — 3 новини. Торкнись — пов'язані новини.", "note"));
+    parts.push(panel("📈 Тренди", ...trends));
+  }
+  parts.push(moodPanel("😟 Що турбує", data.worries, "Негативних тем помітно немає."),
+             moodPanel("🌱 Що дає надію", data.hopes, "Позитивних тем помітно немає."));
+  if (data.topics.length) parts.push(panel("🏷 Теми", hbars(data.topics.map(t => ({label: t.name, value: t.count, share: t.share})),
+                                                          r => `${r.value} · ${Math.round(100 * r.share)}%`)));
+  if (data.tone_by_topic.length) parts.push(panel("Тон за темою", toneBars(data.tone_by_topic)));
+  if (data.tone_by_group.length) parts.push(panel("Тон: Україна / Світ / Крипто", toneBars(data.tone_by_group)));
+  const agenda = data.agenda;
+  parts.push(panel("🌍 Порядок денний: Україна vs світ",
+                   hbars([{label: "🇺🇦/🌍 пишуть і там, і там", value: agenda.both},
+                          {label: "лише українські медіа", value: agenda.ua_only},
+                          {label: "лише світові медіа", value: agenda.world_only}], r => String(r.value)),
+                   el("p", "Кількість подій за період.", "note")));
+  if (data.mentions.length) {
+    const row = el("div", undefined, "chips");
+    for (const m of data.mentions) row.append(el("span", `${m.name} · ${m.count}`, "chip"));
+    parts.push(panel("💬 Згадки", row));
+  }
+  parts.push(panel("🕒 Активність за годинами (Київ)", hoursChart(data.hours)));
+  box.replaceChildren(...parts);
+  loadSummary(summary);
+}
+
+// --- «Запитай про новини» ------------------------------------------------------------------------------------
+const WEB_NOTE = {failed: "🌐 Пошук у мережі зараз не відповідає.", limited: "🌐 Пошук у мережі — трохи згодом.",
+                  empty: "🌐 У мережі теж нічого не знайшлося."};
+$("ask").addEventListener("submit", async event => {
+  event.preventDefault();
+  const question = $("q").value.trim();
+  const box = $("answer");
+  tab = "home";
+  if (current !== null) history.back(); else showView("home");
+  box.hidden = false;
+  if (question.length < 3) {
+    box.replaceChildren(answerHead(question), el("p", "Напиши питання — хоча б кілька слів.", "note"));
+    return;
+  }
+  if (!token) {
+    box.replaceChildren(answerHead(question), el("p", "Відповіді з джерелами дає модель — це доступно в Telegram.", "note"));
+    return;
+  }
+  haptic("tap");
+  $("q").blur();
+  const loading = el("div");
+  skeletons(loading, 1);
+  box.replaceChildren(answerHead(question), loading);
+  let result;
+  try { result = await api("/api/ask", {method: "POST", body: JSON.stringify({question})}); }
+  catch (error) { haptic("error"); box.replaceChildren(answerHead(question), el("p", error.message, "note")); return; }
+  haptic("success");
+  const parts = [answerHead(question), el("p", result.answer || result.note || "", result.answer ? "a" : "note")];
+  const sources = result.sources.map(item => ({title: item.title, url: item.url, source: item.source}))
+    .concat(result.web.map(item => ({title: "🌐 " + item.title, url: item.url, source: item.source})));
+  if (sources.length) {
+    const list = el("div", undefined, "src");
+    sources.forEach((item, index) => {
+      const a = linkTo(item.url);
+      a.append(el("b", String(index + 1)), el("span", `${item.source} — ${item.title}`));
+      list.append(a);
+    });
+    parts.push(list);
+  }
+  if (!result.web.length && WEB_NOTE[result.web_status]) parts.push(el("p", WEB_NOTE[result.web_status], "note"));
+  box.replaceChildren(...parts);
+});
+function answerHead(question) {
+  const head = el("div", undefined, "row");
+  head.append(el("div", question ? "❓ " + question : "❓", "q"));
+  const close = el("button", "✕", "close");
+  close.type = "button";
+  close.setAttribute("aria-label", "Закрити відповідь");
+  close.addEventListener("click", () => { $("answer").hidden = true; $("q").value = ""; });
+  head.append(close);
+  return head;
+}
+
+// --- наживо: WebSocket, пігулка «+N нових», перепідключення ----------------------------------------------------
+// Зелена крапка — з'єднання відкрите; червона — лише коли його немає (і ми перепідключаємось); сіра — з'єднуємось.
+let socket = null, delay = 1000, retryTimer = null, lastMessage = 0, pending = 0, missed = false;
+function setLive(state) {
+  $("live").className = state;
+  $("live").lastElementChild.textContent = state === "on" ? "наживо" : state === "off" ? "офлайн" : "з'єднання…";
+}
+function updateFresh() {
+  const pill = $("fresh");
+  pill.hidden = !(pending > 0 || missed) || $("home").hidden;
+  pill.textContent = pending > 0 ? `↑ +${pending} нових` : "↻ Оновити";
+}
+$("fresh").addEventListener("click", async () => {
+  haptic("tap");
+  pending = 0; missed = false;
+  updateFresh();
+  window.scrollTo({top: 0, behavior: "smooth"});
+  statsLoaded = false;
+  await loadHome();
+});
+function connect() {
+  clearTimeout(retryTimer);
+  if (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)) return;
+  if (!socket) setLive("");
+  const scheme = location.protocol === "https:" ? "wss:" : "ws:";
+  const ws = new WebSocket(`${scheme}//${location.host}/ws/news`);
+  socket = ws;
+  ws.addEventListener("open", () => { delay = 1000; lastMessage = Date.now(); setLive("on"); });
+  ws.addEventListener("message", event => {
+    lastMessage = Date.now();
+    let message;
+    try { message = JSON.parse(event.data); } catch (error) { return; }
+    if (message.type !== "news" || !Array.isArray(message.items)) return;
+    pending += message.items.length;                         // нові повідомлення: подій або джерел до відомих
+    statsLoaded = false;
+    updateFresh();
+  });
+  ws.addEventListener("close", () => {
+    if (socket !== ws) return;                               // старе з'єднання, яке ми вже замінили
+    setLive("off");
+    missed = homeLoaded;                                      // поки нас не було, могли прийти новини
+    updateFresh();
+    retryTimer = setTimeout(connect, delay);
+    delay = Math.min(delay * 2, 30000);
+  });
+}
+// сервер шле ping кожні 25 с; тиша понад 70 с — з'єднання «мертве» (мобільна мережа), закриваємо й перепідключаємось
+setInterval(() => {
+  if (socket && socket.readyState === WebSocket.OPEN && Date.now() - lastMessage > 70000) socket.close();
+}, 10000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { delay = 1000; connect(); } });
+window.addEventListener("online", () => { delay = 1000; connect(); });
+
+// --- старт --------------------------------------------------------------------------------------------------
+history.replaceState({}, "", location.pathname + location.search);
+login().then(loadHome).then(connect);
+</script>
+</body>
+</html>

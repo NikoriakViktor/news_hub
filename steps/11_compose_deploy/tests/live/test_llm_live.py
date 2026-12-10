@@ -1,7 +1,7 @@
 """Крок 7: справжні виклики моделі — лише на вимогу й з ключем. Кожен запуск витрачає квоту/гроші.
 
     GEMINI_API_KEY=… pytest -m llm                       # Gemini
-    LLM_PROVIDER=anthropic ANTHROPIC_API_KEY=… ANTHROPIC_MODEL=… pytest -m llm
+    LLM_PROVIDER=claude ANTHROPIC_API_KEY=… pytest -m llm      # Claude (claude-haiku-5-5; інша — CLAUDE_MODEL)
 
 Без ключа тести пропускаються; звичайний `pytest` їх не запускає (addopts у pytest.ini: -m "not llm").
 Модель відповідає щоразу трохи інакше, тому перевіряємо не текст, а контракт: відповідь проходить NewsAnalysis.
@@ -45,8 +45,10 @@ async def test_real_model_answers_valid_analysis(titles: list[str]) -> None:
 
 
 @pytest.mark.asyncio
-async def test_gemini_accepts_request_shape() -> None:
-    """Невалідний ключ → запит дійшов до перевірки ключа, тобто схема й параметри Google прийняв."""
+async def test_gemini_accepts_request_shape(caplog: pytest.LogCaptureFixture) -> None:
+    """Невалідний ключ → запит дійшов до перевірки ключа, тобто схема й параметри Google прийняв.
+
+    Текст відповіді Google — лише в лозі: у винятку (і далі в API та боті) — коротка причина з кодом."""
     client = GeminiClient(api_key="invalid-key-for-contract-test", models=["gemini-2.5-flash"])
     with pytest.raises(LLMUnavailable) as error:
         try:
@@ -54,4 +56,4 @@ async def test_gemini_accepts_request_shape() -> None:
                                   schema=NewsAnalysis)
         finally:
             await client.aclose()                                # інакше aiohttp-сесія переживе цикл подій
-    assert "API key not valid" in str(error.value)
+    assert "API key not valid" in caplog.text and str(error.value) == "gemini відхилив запит (400)"

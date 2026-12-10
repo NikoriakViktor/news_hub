@@ -25,15 +25,17 @@ def test_scrape_snapshot_then_filter(client: TestClient) -> None:
     assert (report["news_found"], report["news_valid"], report["news_saved"]) == (168, 168, 168)
 
     uk = client.get("/api/news", params={"lang": "uk", "limit": 1000}).json()
-    assert len(uk) == 30 and all(n["lang"] == "uk" for n in uk)
-    assert client.get("/api/news/stats").json()["lang"] == {"ru": 138, "uk": 30}
+    # мова — з літер заголовка (крок 9); 6 заголовків без «своїх» літер — за адресою: rbc.ua /rus/ → uk (2),
+    # /ukr/ → ru (4, усі справді російські: «Реформа ВСУ», «Условий для снижения нет…»)
+    assert len(uk) == 138 and all(n["lang"] == "uk" for n in uk)
+    assert client.get("/api/news/stats").json()["lang"] == {"ru": 30, "uk": 138}
 
 
 @pytest.mark.parametrize(("params", "expected"), [
     ({"source": "auto.rbc.ua"}, 1),
     ({"category": "Новини", "source": "rbc.ua"}, 167),
     ({"category": "Спорт"}, 0),
-    ({"source": "auto.rbc.ua", "lang": "uk"}, 0),                  # фільтри поєднуються через AND
+    ({"source": "auto.rbc.ua", "lang": "ru"}, 0),                  # фільтри поєднуються через AND
 ])
 def test_filters_combine(client: TestClient, params: dict[str, str], expected: int) -> None:
     """Крок 5: фільтри category і source не перевіряв жоден тест (покриття: repository.py, рядки 71, 73)."""
@@ -55,7 +57,7 @@ def test_live_scrape_uses_scraper_and_rejects_bad_items(client: TestClient) -> N
 
 @pytest.mark.parametrize(("method", "url", "kwargs", "field"), [
     ("get", "/api/news", {"params": {"limit": 0}}, "limit"),
-    ("get", "/api/news", {"params": {"lang": "en"}}, "lang"),
+    ("get", "/api/news", {"params": {"lang": "de"}}, "lang"),
     ("post", "/api/scrape", {"json": {"mode": "fast"}}, "mode"),
     ("post", "/api/scrape", {"json": {"pages": ["https://example.com/"]}}, "pages"),
     ("post", "/api/scrape", {"json": {"pages": ["https://fakerbc.ua/"]}}, "pages"),     # крок 5
@@ -79,7 +81,14 @@ def test_openapi_lists_endpoints(client: TestClient) -> None:
                           "/api/news/{news_id}/analyze", "/api/analyze/jobs", "/api/analyze/jobs/{job_id}",  # крок 7
                           "/api/admin/token", "/api/sources", "/api/sources/{source_id}",          # крок 8
                           "/api/sources/{source_id}/fetch", "/api/webhooks/scrape",
-                          "/api/telegram/webhook"}                                                   # крок 9; ready — крок 10
+                          "/api/telegram/webhook", "/api/features", "/api/digest", "/api/ask",       # крок 9
+                          "/api/news/{news_id}/explain", "/api/subscriptions/{chat_id}",
+                          "/api/subscriptions/{chat_id}/{subscription_id}", "/api/chats/{chat_id}/settings",
+                          "/app", "/api/webapp/auth", "/api/subscriptions/{chat_id}/topics",
+                          "/api/subscriptions/{chat_id}/topics/{topic_id}", "/api/events", "/api/news/{news_id}/event",
+                          "/api/events/top", "/api/events/{event_id}", "/api/events/{event_id}/analysis",
+                          "/api/analytics", "/api/analytics/summary",
+                          "/api/search"}      # ready — крок 10; WebSocket /ws/news в OpenAPI немає
     assert set(paths["/api/news/{news_id}"]) == {"get", "patch", "delete"}
     assert set(paths["/api/news"]) == {"get", "post", "delete"}
 

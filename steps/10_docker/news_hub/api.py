@@ -29,7 +29,17 @@
 - з `BOT_TOKEN` у lifespan збираються Bot і Dispatcher; з `TELEGRAM_WEBHOOK_URL` — `setWebhook` із секретом;
 - `POST /api/telegram/webhook` — update від Telegram (заголовок X-Telegram-Bot-Api-Secret-Token, `verify_secret_token`),
   обробка — після відповіді 200;
-- після кожного збору (API, фонова задача, RSS-джерело) нові новини йдуть підписникам (`Notifier`).
+- після кожного збору (API, фонова задача, RSS-джерело) нові новини йдуть підписникам (`Notifier`);
+- бот — фронтенд цього API (bot/client.py): у режимі webhook він живе тут і ходить у API через
+  `httpx.ASGITransport(app)`; ендпоінти для бота й людей: підписки й налаштування чату (роль `bot`),
+  `GET /api/features`, `GET /api/digest`, `POST /api/news/{id}/explain`, `POST /api/ask`;
+- свіжі новини самі: цикл розкладу в lifespan — збирач (`SCRAPE_INTERVAL_MINUTES`) і ранковий дайджест;
+- Mini App: `GET /app` (сторінка) і `POST /api/webapp/auth` (перевірка initData); живе оновлення —
+  WebSocket `GET /ws/news` (Redis pub/sub, live.py);
+- «Тиша замість потоку»: теми своїми словами (`/api/subscriptions/{chat_id}/topics`, topics.py);
+- «Одна подія — одна картка»: після збору нові новини розбираються по подіях (events.py), `GET /api/events`;
+- пошук (search.py, websearch.py): без регістру кирилиці, за основами й варіантами слів; `GET /api/search` —
+  ще й у мережі (Google Новини), коли в базі замало; світові стрічки (sites.py) — фільтр `group` у /api/events.
 Крок 10 — контейнер (Dockerfile):
 - `GET /health` — «процес живий» (liveness, HEALTHCHECK образу): не торкається бази, тож падіння PostgreSQL
   не робить контейнер «unhealthy» і не змушує його перезапускати;
@@ -38,41 +48,62 @@
 Запуск: alembic upgrade head && uvicorn news_hub.api:app --reload  →  http://127.0.0.1:8000/docs
 (Redis: docker compose up -d redis; адреса — REDIS_URL)
 """
+import asyncio
 import logging
 import os
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections import Counter
+from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from contextlib import asynccontextmanager
-from datetime import datetime
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+from pathlib import Path as FilePath
 from typing import Annotated, Any, Literal
 
+import httpx
 from aiogram.types import Update
-from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Path, Query, Request, Response, status
+from fastapi import (BackgroundTasks, Depends, FastAPI, HTTPException, Path, Query, Request, Response, WebSocket,
+                     status)
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl, TypeAdapter, ValidationError, field_validator
 from redis.asyncio import Redis
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from . import assist, live
 from .analysis import AnalysisCache, InvalidLLMOutput, NewsAnalysis, Sentiment, Topic, analyze_news
+from .bot.client import NewsHubClient
+from .bot.factory import allowed_updates, create_bot, create_dispatcher, setup_bot_profile
+from .bot.formatting import normalize_keyword
+from .bot.settings import load_bot_settings, load_webapp_url
 from .cache import NewsCache, get_redis, make_redis
+from .collector import Collector, load_collect_interval, load_foreign_feeds, run_schedule
 from .db import SessionFactory, engine, get_db
+from .digest import Digest, build_digest
+from . import analytics, events
+from .events import EventGrouper
 from .jobs import JobStatus, JobStore, new_job_id, run_analyze_job, run_scrape_job
-from .llm import CircuitBreaker, CircuitOpen, GuardedLLM, LLMClient, LLMError, make_llm
-from .middleware import SecurityHeadersMiddleware, invalidate_cache, rate_limit, request_context
+from .llm import ANALYSIS_OFF, CircuitBreaker, CircuitOpen, GuardedLLM, LLMClient, LLMError, is_real_llm, make_llm
+from .middleware import (LIMITS, RateLimiter, SecurityHeadersMiddleware, invalidate_cache, rate_client, rate_limit,
+                         request_context)
+from .lead import article_fetcher
 from .models import NewsItem, is_rbc_host, validate_news
-from .bot.factory import create_bot, create_dispatcher, set_commands
-from .bot.settings import load_bot_settings
-from .notify import Notifier
-from .repository import NewsRepository, SourceRepository
+from .notify import MorningDigest, Notifier, NotifyReport
+from .repository import (ChatSettingsRepository, NewNews, NewsRepository, SourceRepository, SubscriptionRepository,
+                         TopicRepository, refresh_search_text)
 from .rss import parse_pravda_rss
 from .safe_fetch import DEFAULT_POLICY, FetchError, FetchPolicy, UnsafeURL, check_url, safe_fetch
 from .scraper import PageResult, ScrapeOutcome, scrape_all_async, scrape_sequential
-from .security import (AdminDep, AdminSettingsDep, LoginGuard, authenticate, create_access_token,
-                       load_admin_settings, telegram_admin_ids)
+from .search import expand, llm_variants
+from .security import (AdminDep, AdminSettingsDep, BotDep, LoginGuard, ReaderDep, TokenSigner, authenticate,
+                       create_access_token, load_admin_settings, telegram_admin_ids)
 from .snapshot import load_snapshot
-from .tables import NewsRow, SourceRow
+from .tables import ChatSettingsRow, NewsRow, SourceRow, TopicRow
+from .topics import MAX_TOPICS, TopicNotifier, topic_keywords
+from .sites import GROUPS, Group, Lang, site_name
+from .webapp_auth import InitDataError, verify_init_data
+from .websearch import WEB_THRESHOLD, WebItem, WebResult, WebStatus, web_fetcher, web_search
 from .webhooks import WebhookRejected, claim_delivery, load_webhook_secret, verify_secret_token, verify_signature
 
 logger = logging.getLogger("news_hub")
@@ -97,8 +128,20 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.webhook_secret = load_webhook_secret()
     app.state.redis = make_redis()       # таблиці створює міграція: alembic upgrade head
     app.state.llm = make_llm()           # None — немає ключа: аналіз відповідатиме 503
+    app.state.live = live.ConnectionManager()               # крок 9: клієнти WebSocket /ws/news
+    app.state.live_origins = live.load_allowed_origins()
+    app.state.webapp_url = load_webapp_url()
+    app.state.web_fetch = web_fetcher() if load_web_search() else None     # крок 9: пошук у мережі
+    background = [asyncio.create_task(live.listen(app.state.redis, app.state.live))]
     await start_bot(app)                 # крок 9: без BOT_TOKEN — бота немає, API працює як раніше
+    if (schedule := scheduled_tasks(app)):
+        background.append(asyncio.create_task(run_schedule(schedule)))
     yield
+    for task in background:                                 # розклад і слухач Redis — разом із застосунком
+        task.cancel()
+    await asyncio.gather(*background, return_exceptions=True)
+    if app.state.bot_client is not None:
+        await app.state.bot_client.aclose()
     if app.state.bot is not None:
         await app.state.bot.session.close()   # webhook НЕ видаляємо: під час перезапуску його вже міг
                                               # поставити новий процес, і Telegram перестав би надсилати update
@@ -109,17 +152,42 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 async def start_bot(app: FastAPI) -> None:
+    """Крок 9: бот у процесі API. Сповіщення, збирач і ранковий дайджест — тут у будь-якому режимі.
+
+    У режимі webhook тут же й обробка update: бот ходить у цей самий застосунок через `httpx.ASGITransport(app)` —
+    той самий клієнт API, що й у polling, з усіма middleware, але без мережі й без запиту «самому собі».
+    """
     app.state.telegram = settings = load_bot_settings()
-    app.state.bot = app.state.dispatcher = None
+    app.state.bot = app.state.dispatcher = app.state.bot_client = None
     if settings is None:
         return
     app.state.bot = bot = create_bot(settings.token, settings.api_url)
-    app.state.dispatcher = create_dispatcher(SessionFactory, app.state.redis, app.state.llm,
-                                             telegram_admin_ids(app.state.admin))
+    signer = TokenSigner(app.state.admin) if app.state.admin is not None else None
+    app.state.bot_client = client = NewsHubClient("http://news_hub", signer, transport=httpx.ASGITransport(app=app))
+    app.state.dispatcher = dp = create_dispatcher(client, app.state.redis, telegram_admin_ids(app.state.admin),
+                                                  settings.webapp_url)
     if settings.webhook_url:
         await bot.set_webhook(settings.webhook_url, secret_token=settings.webhook_secret,
-                              allowed_updates=["message"])
-    await set_commands(bot)
+                              allowed_updates=allowed_updates(dp))
+    await setup_bot_profile(bot, settings.webapp_url)
+
+
+def scheduled_tasks(app: FastAPI) -> list[Callable[[], Awaitable[object]]]:
+    """Що робить цикл розкладу: збирач (якщо SCRAPE_INTERVAL_MINUTES) і ранковий дайджест (якщо є бот)."""
+    tasks: list[Callable[[], Awaitable[object]]] = []
+    if (interval := load_collect_interval()) is not None:
+        tasks.append(Collector(SessionFactory, app.state.redis, interval,
+                               notify=fanout_for(app, app.state.redis, SessionFactory), llm=app.state.llm,
+                               foreign=load_foreign_feeds(), fetch_article=article_fetcher()))
+    if app.state.bot is not None:
+        tasks.append(MorningDigest(app.state.bot, SessionFactory, app.state.llm))
+    return tasks
+
+
+def load_web_search(value: str | None = None) -> bool:
+    """WEB_SEARCH=on|off (типово on): чи шукати в мережі, коли в базі замало (websearch.py)."""
+    value = os.getenv("WEB_SEARCH", "on") if value is None else value
+    return value.strip().lower() not in {"0", "false", "no", "off"}
 
 
 def docs_enabled(value: str | None = None) -> bool:
@@ -148,6 +216,17 @@ HTTP. Новини зберігаються у базі (PostgreSQL або SQLit
 3. `POST /api/scrape` з тілом `{"source": "snapshot"}` — завантажити збережений знімок стрічки.
 4. `GET /api/news?limit=5`, `GET /api/news/search?q=...`, `GET /api/news/stats` — читання, токен не потрібен.
 
+## Telegram-бот і Mini App
+
+Бот — фронтенд цього API: кожна його кнопка — запит сюди. Службові ендпоінти бота (підписки, налаштування чату)
+приймають лише токен ролі `bot`, який бот підписує сам ключем `JWT_SECRET`. «Поясни простіше», «Запитати» і аналіз
+новини — з токеном адміна, бота (від імені людини: заголовок `X-Bot-User`) або людини з Mini App
+(`POST /api/webapp/auth`). Сторінка Mini App — `GET /app`.
+
+**Живе оновлення:** WebSocket `GET /ws/news` (його немає в цьому списку: OpenAPI не описує WebSocket). Після кожного
+збору, що зберіг нові новини, сервер надсилає `{"type": "news", "items": [{"id", "title", "url"}]}`; раз на 25 с —
+`{"type": "ping"}`. Токен не потрібен; браузерам — лише з того самого хоста або з `LIVE_ALLOWED_ORIGINS`.
+
 ## Доступ
 
 - Читання новин (`GET /api/news…`) — для всіх, без токена.
@@ -160,7 +239,7 @@ HTTP. Новини зберігаються у базі (PostgreSQL або SQLit
 - `GET /api/news` і `GET /api/news/stats` кешуються в Redis на 60 с; заголовок `X-Cache` — `HIT` (з кешу) або `MISS` (з
   бази). Після будь-якого запису кеш скидається.
 - Збір (`POST /api/scrape…`) — не більше 5 запитів за 60 с з однієї адреси;
-- аналіз LLM — не більше 10 запитів за 60 с з однієї адреси;
+- аналіз LLM, «простіше» і питання — не більше 10 запитів за 60 с з однієї адреси (через бота — на людину);
 - вхід адміна — не більше 5 спроб за 300 с з однієї адреси.
 - Понад ліміт → `429` і заголовок `Retry-After`: скільки секунд почекати.
 - Кожна відповідь має заголовки `X-Request-ID` (id запиту для пошуку в журналі) і `X-Process-Time` (скільки тривала
@@ -188,6 +267,11 @@ app = FastAPI(
         {"name": "admin", "description": "Вхід адміна (JWT) і RSS-джерела"},
         {"name": "webhooks", "description": "Запити від інших систем, підписані HMAC: збір за розкладом"},
         {"name": "telegram", "description": "Webhook Telegram-бота: сюди Telegram надсилає повідомлення"},
+        {"name": "bot", "description": "Службові ендпоінти Telegram-бота: підписки (слова й теми) і налаштування "
+                                       "чату (роль `bot`)"},
+        {"name": "events", "description": "Одна подія — одна картка: новини різних сайтів про те саме"},
+        {"name": "assist", "description": "Для людей: дайджест, «поясни простіше», питання до новин"},
+        {"name": "webapp", "description": "Mini App: сторінка і вхід через initData Telegram"},
         {"name": "system", "description": "Службові ендпоінти: чи працює сервер"},
     ],
 )
@@ -235,13 +319,57 @@ CacheDep = Annotated[NewsCache, Depends(get_cache)]
 SessionFactoryDep = Annotated[async_sessionmaker[AsyncSession], Depends(get_session_factory)]
 
 
-def get_notifier(request: Request, session_factory: SessionFactoryDep) -> Notifier | None:
+def notifier_for(app: FastAPI, session_factory: async_sessionmaker[AsyncSession]) -> Notifier | None:
     """Крок 9: хто сповіщає підписників після збору; None — бот вимкнений."""
-    bot = request.app.state.bot
+    bot = app.state.bot
     return Notifier(bot, session_factory) if bot is not None else None
 
 
-NotifierDep = Annotated[Notifier | None, Depends(get_notifier)]
+@dataclass
+class NewsFanout:
+    """Крок 9: що відбувається з новими новинами після будь-якого збору.
+
+    0) розбір по подіях (events.py): та сама подія з кількох сайтів — один event_id;
+    1) у канал Redis → WebSocket `/ws/news` (Mini App оновлюється сама); 2) підписникам на слова в Telegram;
+    3) підписникам на теми своїми словами (topics.py). 2 і 3 — якщо є бот.
+    Викликається після COMMIT: фоновою задачею після відповіді, з фонового збору або зі збирача за розкладом.
+    Кожен крок — окремо: збій одного (Redis, модель) не зупиняє решту.
+    """
+    redis: Redis
+    notifier: Notifier | None
+    events: EventGrouper | None = None
+    topics: TopicNotifier | None = None
+
+    async def __call__(self, news: Sequence[NewNews]) -> NotifyReport | None:
+        if self.events is not None:
+            try:
+                news, _ = await self.events(news)
+            except Exception:
+                logger.exception("події: розбір не вдався — новини підуть як окремі події")
+        try:
+            await live.publish_news(self.redis, news)
+        except Exception:                                  # живе оновлення — зручність, а не умова збору
+            logger.exception("live: публікація в Redis не вдалася")
+        report = await self.notifier(news) if self.notifier is not None else None
+        if self.topics is not None:
+            try:
+                await self.topics(news)
+            except Exception:
+                logger.exception("теми: розсилка не вдалася")
+        return report
+
+
+def fanout_for(app: FastAPI, redis: Redis, session_factory: async_sessionmaker[AsyncSession]) -> NewsFanout:
+    bot, llm = app.state.bot, app.state.llm
+    return NewsFanout(redis, notifier_for(app, session_factory), EventGrouper(session_factory, llm),
+                      TopicNotifier(bot, session_factory, llm) if bot is not None else None)
+
+
+def get_notifier(request: Request, session_factory: SessionFactoryDep, redis: RedisDep) -> NewsFanout:
+    return fanout_for(request.app, redis, session_factory)
+
+
+NotifierDep = Annotated[NewsFanout, Depends(get_notifier)]
 
 
 def get_llm_client(request: Request) -> LLMClient:
@@ -249,8 +377,8 @@ def get_llm_client(request: Request) -> LLMClient:
     llm: LLMClient | None = request.app.state.llm
     if llm is None:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE,
-                            detail="LLM не налаштовано: задай GEMINI_API_KEY (або LLM_PROVIDER=anthropic + "
-                                   "ANTHROPIC_API_KEY і ANTHROPIC_MODEL)")
+                            detail="LLM не налаштовано: задай GEMINI_API_KEY (або LLM_PROVIDER=claude + "
+                                   "ANTHROPIC_API_KEY)")
     return llm
 
 
@@ -299,6 +427,17 @@ class NewsOut(NewsItem):
     sentiment: str | None = Field(default=None, description="тональність: позитивна, нейтральна або негативна")
     keywords: list[str] | None = Field(default=None, description="до 5 ключових слів")
     analyzed_at: datetime | None = Field(default=None, description="коли проаналізовано; null — ще не аналізували")
+    original_title: str | None = Field(default=None, description="крок 9: оригінал англійською, якщо title — переклад")
+    lead: str | None = Field(default=None, description="крок 9: опис зі стрічки сайту чи сторінки статті, без HTML, "
+                                                       "до 200 символів; null — опису немає")
+    brief: str | None = Field(default=None, description="крок 9: опис одним реченням від моделі (до 160 символів), "
+                                                        "написаний під час збору; null — немає (тоді показуйте lead)")
+
+    @field_validator("lead", "brief", mode="before")
+    @classmethod
+    def empty_is_null(cls, value: Any) -> Any:
+        """У базі "" — «шукали, опису немає»; клієнтам однаково: null."""
+        return value or None
 
 
 class NewsCreate(BaseModel):
@@ -409,6 +548,16 @@ ADMIN_ONLY: Responses = {
     503: error_doc("Адмін-доступ не налаштовано на сервері: не задано `JWT_SECRET` і `ADMIN_PASSWORD_HASH`.",
                    "адмін-доступ не налаштовано: задай JWT_SECRET і ADMIN_PASSWORD_HASH"),
 }
+READER_ONLY: Responses = {
+    401: error_doc("Немає токена, він підроблений або прострочений.", "потрібен токен: Authorization: Bearer <access_token>"),
+    403: error_doc("Токен справжній, але з невідомою роллю.", "невідома роль токена"),
+    503: ADMIN_ONLY[503],
+}
+BOT_ONLY: Responses = {
+    401: READER_ONLY[401],
+    403: error_doc("Токен справжній, але не Telegram-бота (роль не `bot`).", "лише для Telegram-бота"),
+    503: ADMIN_ONLY[503],
+}
 
 
 # ---------------------------------------------------------------------------
@@ -478,22 +627,28 @@ LIST_NEWS_DOC = """Новини у базі з фільтрами й пагін�
 
 - `category` — розділ сайту: `Новини`, `Економіка`, …;
 - `source` — домен: `rbc.ua`, `auto.rbc.ua`, …;
-- `lang` — мова: `uk` або `ru`;
+- `lang` — мова: `uk`, `ru` або `en` (світові стрічки без перекладу);
 - `ai_category` — тема за аналізом LLM: `Політика`, `Економіка`, …, `Інше`;
 - `sentiment` — тональність за аналізом LLM: `позитивна`, `нейтральна` або `негативна`.
 
 Новини, яких ще не аналізували, під фільтри `ai_category` і `sentiment` не потрапляють.
+
+**Порядок:** за замовчуванням спершу давніші; `newest=true` — спершу найновіші (так показують бот і Mini App).
 
 **Пагінація:** `skip` — скільки новин пропустити, `limit` — скільки віддати (1–1000). Друга сторінка по 20 новин:
 `?skip=20&limit=20`.
 
 Приклад: `GET /api/news?lang=uk&limit=5` — п'ять новин українською.
 
+**Опис у картці:** `brief` — одне речення від моделі (пише збирач, коли є модель), `lead` — опис зі стрічки сайту
+чи сторінки статті. Показуйте `brief`, а якщо він `null` — `lead`; обидва `null` — лише заголовок. Ті самі поля —
+у `/api/news/search`, `/api/search`, `/api/events`, `/api/ask` і `/api/digest`.
+
 **Кеш:** відповідь зберігається в Redis на 60 с. Заголовок `X-Cache`: `MISS` — порахували в базі, `HIT` — взяли з кешу.
 Після будь-якого запису в новини кеш скидається.
 
 Нічого не знайшлося — порожній список `[]`, а не помилка. Новин ще немає — спершу збери їх: `POST /api/scrape`.
-Неправильне значення параметра (`limit=0`, `lang=en`) → `422`.
+Неправильне значення параметра (`limit=0`, `lang=de`) → `422`.
 """
 
 
@@ -505,28 +660,31 @@ async def list_news(
     limit: int = Query(50, ge=1, le=1000, description="скільки новин віддати"),
     category: str = Query("", description="Новини, Економіка, …"),
     source: str = Query("", description="rbc.ua, auto.rbc.ua, …"),
-    lang: Literal["uk", "ru"] | None = Query(None, description="мова новини; не задано — усі"),
+    lang: Lang | None = Query(None, description="мова новини (крок 9: ще й en); не задано — усі"),
     ai_category: Topic | None = Query(None, description="тема за аналізом LLM"),
     sentiment: Sentiment | None = Query(None, description="тональність за аналізом LLM"),
+    newest: bool = Query(False, description="крок 9: спершу найновіші (стрічка бота й Mini App)"),
 ) -> Response:
     """Новини з фільтрами й пагінацією: `?lang=uk&limit=5`. Відповідь кешується в Redis на 60 с."""
     key = await cache.key("list", {"skip": skip, "limit": limit, "category": category, "source": source,
                                    "lang": lang or "", "ai_category": ai_category or "",
-                                   "sentiment": sentiment or ""})
+                                   "sentiment": sentiment or "", "newest": newest})
     if (cached := await cache.get(key)) is not None:
         return cached_json(cached, "HIT")                       # база не потрібна
     rows = await repo.find(skip=skip, limit=limit, category=category, source=source, lang=lang or "",
-                           ai_category=ai_category or "", sentiment=sentiment or "")
+                           ai_category=ai_category or "", sentiment=sentiment or "", newest=newest)
     payload = NEWS_LIST.dump_json([NewsOut.model_validate(row) for row in rows]).decode()
     await cache.set(key, payload)
     return cached_json(payload, "MISS")
 
 
 SEARCH_NEWS_DOC = """Новини, у заголовку яких є рядок `q`, без урахування регістру: `?q=гривн` знайде і «Гривня», і
-«гривні».
+«гривні». Крок 9: регістр не важить і для кирилиці в SQLite (`?q=нбу` знайде «НБУ»); шукаємо також в оригінальному
+заголовку, підсумку й ключових словах. Основи слів, синоніми й пошук у мережі — у `GET /api/search`.
 
 - `q` — від 2 до 60 символів;
-- `limit` — скільки новин віддати, 1–100 (за замовчуванням 20).
+- `limit` — скільки новин віддати, 1–100 (за замовчуванням 20);
+- `newest=true` — спершу найновіші.
 
 Нічого не знайшлося — `[]`. Відповідь не кешується.
 """
@@ -538,9 +696,10 @@ async def search_news(
     repo: RepoDep,
     q: str = Query(min_length=2, max_length=60, description="слово або частина слова"),
     limit: int = Query(20, ge=1, le=100, description="скільки новин віддати"),
+    newest: bool = Query(False, description="крок 9: спершу найновіші"),
 ) -> list[NewsRow]:
     """Оголошено ДО `/api/news/{news_id}`: інакше «search» потрапив би в news_id і отримав 422."""
-    return await repo.search(q, limit)
+    return await repo.search(q, limit, newest=newest)
 
 
 NEWS_COUNT_DOC = """Скільки новин зараз у базі: `{"count": 168}`. Швидше, ніж завантажувати весь список.
@@ -622,7 +781,7 @@ async def scrape(request: ScrapeRequest, repo: RepoDep, scrapers: ScrapersDep, b
     outcome = await collect(request, scrapers)
     valid, rejected = validate_news(outcome.news)
     new = await repo.insert_new(valid)
-    if notifier is not None and new:
+    if new:
         background.add_task(notifier, new)              # після відповіді — тобто вже після COMMIT
     return ScrapeReport(
         source=request.source, mode=request.mode, total_time=outcome.total_time, pages=outcome.pages,
@@ -786,6 +945,8 @@ async def update_news(body: NewsPatch, row: RowDep) -> NewsRow:
     """Змінити заголовок і/або категорію; поля, яких немає в тілі, не чіпаємо."""
     for field, value in body.model_dump(exclude_unset=True).items():
         setattr(row, field, value)
+    # новий заголовок — новий рядок пошуку (крок 9)
+    refresh_search_text(row)
     return row
 
 
@@ -826,18 +987,19 @@ ANALYZE_DOC = """Мовна модель (Gemini або Anthropic — залеж
 `?force=true` — аналізувати заново, навіть якщо результат уже є.
 
 **Ліміт:** не більше 10 запитів на аналіз за 60 с з однієї адреси (разом з `POST /api/analyze/jobs`), далі `429`.
+Запит бота з заголовком `X-Bot-User` рахується на цю людину, а не на весь бот.
 
 Немає такої новини → `404`. Провайдер не відповів або двічі повернув відповідь, що не проходить перевірку → `502`.
 Адмін-доступ або LLM не налаштовано, або провайдер тимчасово вимкнений (circuit breaker) → `503`.
 
-**Доступ:** лише адмін — заголовок `Authorization: Bearer <токен>` (токен дає `POST /api/admin/token`; у `/docs` —
-кнопка **Authorize**).
+**Доступ:** з токеном — адмін (`POST /api/admin/token`), Telegram-бот (кнопка «🤖 Аналіз») або людина з Mini App
+(`POST /api/webapp/auth`). Без токена → `401`: кожен виклик моделі коштує грошей.
 """
 
 
 @app.post("/api/news/{news_id}/analyze", response_model=AnalyzeOut, tags=["analyze"], summary="Аналіз новини LLM",
-          description=ANALYZE_DOC, dependencies=[AdminDep],
-          responses={**ADMIN_ONLY, 404: NEWS_NOT_FOUND, 429: ANALYZE_TOO_MANY, 502: LLM_FAILED,
+          description=ANALYZE_DOC, dependencies=[ReaderDep],
+          responses={**READER_ONLY, 404: NEWS_NOT_FOUND, 429: ANALYZE_TOO_MANY, 502: LLM_FAILED,
                      503: error_doc("Адмін-доступ не налаштовано, LLM не налаштовано (немає ключа API) "
                                     "або circuit breaker відкритий (скільки чекати — у `Retry-After`).",
                                     "LLM не налаштовано: задай GEMINI_API_KEY")})
@@ -1140,7 +1302,7 @@ async def fetch_source(row: SourceDep, repo: RepoDep, policy: FetchPolicyDep, ba
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, detail=f"це не RSS: {error}") from error
     valid, rejected = validate_news(raw)
     new = await repo.insert_new(valid)
-    if notifier is not None and new:
+    if new:
         background.add_task(notifier, new)
     return SourceFetchReport(source_id=row.id, final_url=result.url, redirects=result.redirects,
                              news_found=len(raw), news_valid=len(valid), news_saved=len(new),
@@ -1266,3 +1428,829 @@ async def telegram_webhook(request: Request, background: BackgroundTasks) -> dic
         raise HTTPException(status.HTTP_400_BAD_REQUEST, detail="це не update Telegram") from error
     background.add_task(dispatcher.feed_update, bot, update)
     return {"ok": True}
+
+
+# ---------------------------------------------------------------------------
+# Крок 9: бот-фронтенд — що потрібно людям і боту
+# ---------------------------------------------------------------------------
+
+def get_llm_optional(request: Request) -> LLMClient | None:
+    """Клієнт LLM або None: функції для людей не падають 503, а чесно кажуть «аналіз вимкнено»."""
+    llm: LLMClient | None = request.app.state.llm
+    return llm
+
+
+LLMOptionalDep = Annotated[LLMClient | None, Depends(get_llm_optional)]
+
+
+class FeaturesOut(BaseModel):
+    analysis: bool = Field(description="чи є справжня модель: аналіз, «простіше», питання, теми в дайджесті")
+    provider: str | None = Field(description="який провайдер: gemini, claude, anthropic; null — немає")
+    note: str | None = Field(default=None, description="чому аналізу немає і як увімкнути")
+    webapp: bool = Field(description="чи задано WEBAPP_URL (кнопка Mini App у боті)")
+
+
+FEATURES_DOC = """Що зараз уміє сервер — щоб клієнт (бот, Mini App) показав людині кнопки чесно.
+
+`analysis` — чи є справжня мовна модель. Без ключа (`GEMINI_API_KEY`) або з `LLM_PROVIDER=fake` — `false`, а `note`
+пояснює, як увімкнути: FakeLLM лише повторює заголовок, і показувати це як «аналіз» не можна.
+"""
+
+
+@app.get("/api/features", response_model=FeaturesOut, tags=["assist"], summary="Що вміє сервер",
+         description=FEATURES_DOC)
+async def features(request: Request, llm: LLMOptionalDep) -> FeaturesOut:
+    real = is_real_llm(llm)
+    return FeaturesOut(analysis=real, provider=llm.name if real and llm is not None else None,
+                       note=None if real else ANALYSIS_OFF, webapp=request.app.state.webapp_url is not None)
+
+
+DIGEST_DOC = """«Головне зараз»: останні новини українською (`limit`, за замовчуванням 10), проаналізовані — за темами
+(`groups`, більші теми вище, «Інше» — останнє), решта — у `headlines`. `pending` — id новин без аналізу: клієнт може
+проаналізувати їх (`POST /api/news/{news_id}/analyze`) і запитати дайджест ще раз.
+
+Без справжньої моделі (`analysis: false`) тем немає зовсім: лише `headlines` і `note` — як увімкнути аналіз.
+Дайджест лише читає базу й нічого не змінює. Той самий дайджест бот надсилає щоранку («⏰ Щодня о 9:00»).
+"""
+
+
+@app.get("/api/digest", response_model=Digest, tags=["assist"], summary="Дайджест за темами", description=DIGEST_DOC)
+async def digest(repo: RepoDep, llm: LLMOptionalDep,
+                 limit: int = Query(10, ge=1, le=30, description="скільки останніх новин розглянути")) -> Digest:
+    return await build_digest(repo, is_real_llm(llm), ANALYSIS_OFF, limit)
+
+
+class ExplainOut(BaseModel):
+    news_id: int = Field(description="id новини")
+    analysis: bool = Field(description="чи є справжня модель; false — тексту немає, див. note")
+    text: str | None = Field(default=None, description="два прості речення про новину")
+    note: str | None = Field(default=None, description="чому пояснення немає")
+    source: Literal["cache", "llm"] | None = Field(default=None, description="cache — з Redis; llm — новий виклик")
+
+
+EXPLAIN_DOC = """«Поясни простіше»: модель переказує новину двома короткими реченнями без термінів.
+
+Результат кешується в Redis на тиждень за хешем заголовка (`source: cache` — без нового виклику моделі). Без справжньої
+моделі — `200` з `analysis: false` і `note`, як увімкнути (а не вигаданий текст).
+
+**Ліміт:** разом з аналізом — 10 запитів за 60 с (через бота — на людину). **Доступ:** токен адміна, бота або людини з
+Mini App.
+"""
+
+
+@app.post("/api/news/{news_id}/explain", response_model=ExplainOut, tags=["assist"], summary="Поясни простіше",
+          description=EXPLAIN_DOC, dependencies=[ReaderDep],
+          responses={**READER_ONLY, 404: NEWS_NOT_FOUND, 429: ANALYZE_TOO_MANY, 502: LLM_FAILED})
+async def explain_news(row: RowDep, llm: LLMOptionalDep, redis: RedisDep) -> ExplainOut:
+    if llm is None or not is_real_llm(llm):
+        return ExplainOut(news_id=row.id, analysis=False, note=ANALYSIS_OFF)
+    result, cached = await assist.explain(row.title, GuardedLLM(llm, CircuitBreaker(redis)), redis)
+    return ExplainOut(news_id=row.id, analysis=True, text=result.text, source="cache" if cached else "llm")
+
+
+class AskIn(BaseModel):
+    question: str = Field(min_length=3, max_length=300, examples=["Що з курсом гривні?"])
+
+
+class AskResponse(BaseModel):
+    analysis: bool = Field(description="чи відповідала модель; false — лише знайдені новини й note")
+    answer: str | None = Field(default=None, description="відповідь моделі за знайденими новинами")
+    note: str | None = Field(default=None, description="чому відповіді моделі немає")
+    sources: list[NewsOut] = Field(description="новини, на які спирається відповідь (або знайдені, якщо моделі немає)")
+    web: list[WebItem] = Field(default_factory=list, description="крок 9: статті з мережі, на які спирається відповідь "
+                                                                 "(або знайдені, якщо моделі немає)")
+    web_status: WebStatus = Field("skipped", description="пошук у мережі: як у `GET /api/search`")
+
+
+ASK_DOC = """«Запитай про новини»: сервер шукає в заголовках слова з питання (`бюджетом` → `бюдже…`), і модель відповідає
+**лише** за знайденими новинами, називаючи їх id. Посилання на джерела (`sources`) бере сервер з бази, а не модель.
+
+Крок 9: знайшлося менше 3 новин — сервер шукає ще й у мережі (як `GET /api/search`), і модель відповідає зі свіжих
+статей, з посиланнями в `web`. Нічого не знайшлося ніде — відповідь без виклику моделі. Без справжньої моделі —
+`analysis: false`, `note` і знайдені новини та статті. Відповідь кешується в Redis на 10 хвилин.
+
+**Ліміт:** разом з аналізом — 10 запитів за 60 с (через бота — на людину). **Доступ:** токен адміна, бота або людини з
+Mini App.
+"""
+
+
+NOTHING_FOUND: dict[str, str] = {
+    "off": "У зібраних новинах про це нічого немає.",
+    "empty": "Ні в зібраних новинах, ні в мережі про це нічого не знайшлося.",
+    "failed": "У зібраних новинах про це нічого немає, а пошук у мережі зараз не відповідає — спробуй пізніше.",
+    "limited": "У зібраних новинах про це нічого немає; пошук у мережі — трохи згодом (ліміт пошуків).",
+}
+
+
+@app.post("/api/ask", response_model=AskResponse, tags=["assist"], summary="Питання до новин", description=ASK_DOC,
+          dependencies=[ReaderDep],
+          responses={**READER_ONLY, 413: BODY_TOO_LARGE, 429: ANALYZE_TOO_MANY, 502: LLM_FAILED})
+async def ask_news(body: AskIn, request: Request, repo: RepoDep, llm: LLMOptionalDep,
+                   redis: RedisDep) -> AskResponse:
+    rows = await repo.search_any(assist.question_words(body.question))
+    web = WebResult(status="skipped")
+    if len(rows) < WEB_THRESHOLD:                            # у базі замало — свіжі статті з мережі
+        web = await web_lookup(request, redis, body.question.strip().rstrip("?").strip())
+    if llm is None or not is_real_llm(llm):
+        return AskResponse(analysis=False, note=ANALYSIS_OFF, sources=[NewsOut.model_validate(row) for row in rows[:5]],
+                           web=web.items, web_status=web.status)
+    if not rows and not web.items:
+        return AskResponse(analysis=True, answer=NOTHING_FOUND.get(web.status, NOTHING_FOUND["off"]),
+                           sources=[], web_status=web.status)
+    answer = await assist.ask(body.question, rows, GuardedLLM(llm, CircuitBreaker(redis)), redis, web.items)
+    by_id = {row.id: row for row in rows}
+    return AskResponse(analysis=True, answer=answer.answer,
+                       sources=[NewsOut.model_validate(by_id[i]) for i in answer.sources if i in by_id],
+                       web=[web.items[-i - 1] for i in answer.sources if -len(web.items) <= i < 0],
+                       web_status=web.status)
+
+
+# --- пошук з варіантами слів і в мережі (крок 9) ---------------------------------------
+
+async def web_lookup(request: Request, redis: Redis, q: str) -> WebResult:
+    """Пошук у мережі з лімітом на людину (`LIMITS["web"]`). Вимкнено (WEB_SEARCH=off) — статус off."""
+    fetch = getattr(request.app.state, "web_fetch", None)
+    if fetch is None:
+        return WebResult(status="off")
+    limit, window = LIMITS["web"]
+    allowed, _, _ = await RateLimiter(redis, limit=limit, window=window).hit(rate_client(request), "web")
+    if not allowed:
+        return WebResult(status="limited")
+    return await web_search(q, redis, fetch)
+
+
+class SearchOut(BaseModel):
+    query: str = Field(description="запит, як його надіслали")
+    variants: list[str] = Field(description="що шукали насправді: основи слів, написання зі словника й від моделі")
+    items: list[NewsOut] = Field(description="новини з бази, спершу найновіші")
+    web: list[WebItem] = Field(description="статті з мережі (Google Новини) — не з бази, без id")
+    web_status: WebStatus = Field(description="off — пошук у мережі вимкнено (WEB_SEARCH=off) або не просили "
+                                              "(web=false); skipped — у базі вистачило; ok / empty — знайдено / "
+                                              "нічого; failed — мережа не відповіла; limited — ліміт пошуків")
+
+
+SEARCH_DOC = """Пошук для людей (бот, Mini App): спершу в базі, а коли там менше 3 новин — ще й у мережі.
+
+У базі шукаємо без урахування регістру будь-якої абетки, у заголовку, оригіналі, підсумку й ключових словах; за
+**основою** слова (`біткоїн` знайде «біткоїна», «Біткоїну») і за іншими написаннями: невеликий вбудований словник
+(`біткоїн` → bitcoin, BTC, биткоин), а коли знайшлося менше 3 і є справжня модель — ще й її варіанти (кеш у Redis на
+тиждень). Що саме шукали — у `variants`.
+
+`web=true` (за замовчуванням) і в базі менше 3 — запит до RSS пошуку Google Новин через `safe_fetch` (кеш 10 хвилин,
+ліміт — 10 пошуків у мережі за 60 с на людину, `WEB_RATE_LIMIT`). Результати — у `web`, у базу їх не пишемо.
+Мережа не відповіла — `web_status: failed` (а не порожня відповідь без пояснень).
+
+- `q` — від 2 до 60 символів; `limit` — 1–50 новин з бази (за замовчуванням 10).
+
+**Доступ:** токен адміна, бота або людини з Mini App — бо цей пошук іде в мережу й до моделі. Просто пошук у базі
+без токена — `GET /api/news/search`.
+"""
+
+
+@app.get("/api/search", response_model=SearchOut, tags=["news"], summary="Пошук (база + мережа)",
+         description=SEARCH_DOC, dependencies=[ReaderDep], responses=READER_ONLY)
+async def search(
+    request: Request, repo: RepoDep, llm: LLMOptionalDep, redis: RedisDep,
+    q: str = Query(min_length=2, max_length=60, description="слово чи кілька слів"),
+    limit: int = Query(10, ge=1, le=50, description="скільки новин з бази віддати"),
+    web: bool = Query(True, description="шукати в мережі, якщо в базі менше 3"),
+) -> SearchOut:
+    query = expand(q)
+    rows = await repo.search(query, limit, newest=True) if not query.empty else []
+    if len(rows) < WEB_THRESHOLD and (extra := await llm_variants(q, llm, redis)):
+        query = expand(q, extra)
+        rows = await repo.search(query, limit, newest=True)
+    result = WebResult(status="off" if not web else "skipped")
+    if web and len(rows) < WEB_THRESHOLD:
+        result = await web_lookup(request, redis, q)
+    return SearchOut(query=q, variants=query.variants(), items=[NewsOut.model_validate(row) for row in rows],
+                     web=result.items, web_status=result.status)
+
+
+# --- підписки й налаштування чату (лише бот) -----------------------------------
+
+MAX_SUBSCRIPTIONS = 10
+ChatId = Annotated[int, Path(description="id чату Telegram (групи — від'ємні, довші за 32 біти)")]
+
+
+def get_subscriptions(session: SessionDep) -> SubscriptionRepository:
+    return SubscriptionRepository(session)
+
+
+SubscriptionsDep = Annotated[SubscriptionRepository, Depends(get_subscriptions)]
+
+
+class SubscriptionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int = Field(description="id підписки: для DELETE")
+    keyword: str = Field(description="слово (без регістру)")
+
+
+class SubscribeIn(BaseModel):
+    keyword: str = Field(max_length=100, examples=["бюджет"])
+
+
+class SubscribeOut(SubscriptionOut):
+    created: bool = Field(description="true — нова; false — така вже була")
+
+
+BOT_ACCESS = """**Доступ:** лише Telegram-бот — токен ролі `bot`, який бот підписує сам ключем `JWT_SECRET`. Токен адміна
+сюди не підходить (`403`): ці дані — від імені чату, а не адміністратора."""
+
+
+@app.get("/api/subscriptions/{chat_id}", response_model=list[SubscriptionOut], tags=["bot"],
+         summary="Підписки чату", dependencies=[BotDep], responses=BOT_ONLY,
+         description="Слова, на які підписаний чат, за абеткою.\n\n" + BOT_ACCESS)
+async def list_subscriptions(chat_id: ChatId, subscriptions: SubscriptionsDep) -> list[Any]:
+    return list(await subscriptions.list_for_chat(chat_id))
+
+
+@app.post("/api/subscriptions/{chat_id}", response_model=SubscribeOut, status_code=status.HTTP_201_CREATED,
+          tags=["bot"], summary="Підписати чат на слово", dependencies=[BotDep],
+          responses={**BOT_ONLY, 200: {"description": "Така підписка вже є (`created: false`).", "model": SubscribeOut},
+                     409: error_doc("У чату вже 10 підписок.", "не більше 10 підписок"),
+                     413: BODY_TOO_LARGE,
+                     422: error_doc("Не одне слово 2–40 символів.", "одне слово, 2–40 літер")},
+          description="Тіло: `{\"keyword\": \"Бюджет\"}`. Слово зберігається без регістру; одне слово 2–40 символів "
+                      "(літери, цифри, апостроф, дефіс), інакше `422`. Нова — `201`, вже була — `200`. Після "
+                      "кожного збору бот повідомить про новини, у заголовку яких є слово, що починається з цього.\n\n"
+                      + BOT_ACCESS)
+async def subscribe_chat(chat_id: ChatId, body: SubscribeIn, subscriptions: SubscriptionsDep,
+                         response: Response) -> SubscribeOut:
+    keyword = normalize_keyword(body.keyword)
+    if keyword is None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail="одне слово, 2–40 літер")
+    current = await subscriptions.list_for_chat(chat_id)
+    existing = [row for row in current if row.keyword == keyword]
+    if existing:
+        response.status_code = status.HTTP_200_OK
+        return SubscribeOut(id=existing[0].id, keyword=keyword, created=False)
+    if len(current) >= MAX_SUBSCRIPTIONS:
+        raise HTTPException(status.HTTP_409_CONFLICT, detail=f"не більше {MAX_SUBSCRIPTIONS} підписок")
+    await subscriptions.subscribe(chat_id, keyword)
+    created = [row for row in await subscriptions.list_for_chat(chat_id) if row.keyword == keyword]
+    return SubscribeOut(id=created[0].id, keyword=keyword, created=True)
+
+
+@app.delete("/api/subscriptions/{chat_id}/{subscription_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["bot"],
+            summary="Скасувати підписку", dependencies=[BotDep],
+            responses={**BOT_ONLY, 404: error_doc("У цього чату такої підписки немає.", "підписки 7 немає")},
+            description="Видаляє підписку за id — лише свого чату: чужу підписку з тим самим id не видалить (`404`).\n\n"
+                        + BOT_ACCESS)
+async def unsubscribe_chat(chat_id: ChatId, subscription_id: Annotated[int, Path(description="id підписки")],
+                           subscriptions: SubscriptionsDep) -> Response:
+    if await subscriptions.unsubscribe_id(chat_id, subscription_id) is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"підписки {subscription_id} немає")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# --- теми своїми словами («Тиша замість потоку») --------------------------------------------------------
+
+class TopicIn(BaseModel):
+    text: str = Field(min_length=3, max_length=200, description="тема своїми словами",
+                      examples=["ціни на пальне й тарифи на світло"])
+
+    @field_validator("text")
+    @classmethod
+    def one_line(cls, value: str) -> str:
+        return " ".join(value.split())
+
+
+class TopicOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int = Field(description="id теми")
+    text: str = Field(description="тема, як її написала людина")
+    keywords: list[str] = Field(description="основи слів-фільтра: новина без жодної з них моделі не показується")
+
+
+class TopicCreated(TopicOut):
+    created: bool = Field(description="false — така тема в чату вже є")
+    smart: bool = Field(description="чи допомогла модель з ключовими словами; false — лише слова самої теми")
+
+
+def get_topics(session: SessionDep) -> TopicRepository:
+    return TopicRepository(session)
+
+
+TopicsDep = Annotated[TopicRepository, Depends(get_topics)]
+TOPICS_DOC = """Тема своїми словами замість одного слова: «ціни на пальне й тарифи на світло».
+
+Як працює: коли тему створено, з неї **один раз** витягуються основи ключових слів (модель додає синоніми; без
+моделі — слова самої теми). Після кожного збору новини без жодного збігу відкидаються без моделі; решту — до
+15 на тему — модель перевіряє одним викликом (не більше 10 викликів за збір на всі теми). Немає моделі (чи
+`LLM_PROVIDER=fake`) — надходять усі збіги фільтра. Чат отримує одне повідомлення на тему; та сама подія з
+кількох сайтів — одним рядком.
+"""
+
+
+@app.get("/api/subscriptions/{chat_id}/topics", response_model=list[TopicOut], tags=["bot"],
+         summary="Теми чату", dependencies=[BotDep], responses=BOT_ONLY,
+         description=TOPICS_DOC + "\n\n" + BOT_ACCESS)
+async def list_topics(chat_id: ChatId, topics: TopicsDep) -> list[TopicRow]:
+    return await topics.list_for_chat(chat_id)
+
+
+@app.post("/api/subscriptions/{chat_id}/topics", response_model=TopicCreated, status_code=status.HTTP_201_CREATED,
+          tags=["bot"], summary="Підписати чат на тему своїми словами", dependencies=[BotDep],
+          responses={**BOT_ONLY, 200: {"description": "Така тема вже є (`created: false`).", "model": TopicCreated},
+                     409: error_doc(f"У чату вже {MAX_TOPICS} тем.", f"не більше {MAX_TOPICS} тем"),
+                     413: BODY_TOO_LARGE,
+                     422: error_doc("У темі немає жодного слова, за яким шукати.", "напиши тему словами")},
+          description="Тіло: `{\"text\": \"ціни на пальне\"}` (3–200 символів). Нова — `201`, вже була — `200`.\n\n"
+                      + TOPICS_DOC + "\n\n" + BOT_ACCESS)
+async def create_topic(chat_id: ChatId, body: TopicIn, topics: TopicsDep, llm: LLMOptionalDep,
+                       response: Response) -> TopicCreated:
+    current = await topics.list_for_chat(chat_id)
+    if (same := next((row for row in current if row.text == body.text), None)) is not None:
+        response.status_code = status.HTTP_200_OK
+        return TopicCreated(id=same.id, text=same.text, keywords=same.keywords, created=False, smart=False)
+    if len(current) >= MAX_TOPICS:
+        raise HTTPException(status.HTTP_409_CONFLICT, detail=f"не більше {MAX_TOPICS} тем")
+    keywords, smart = await topic_keywords(body.text, llm)
+    if not keywords:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail="напиши тему словами")
+    row = await topics.create(chat_id, body.text, keywords)
+    return TopicCreated(id=row.id, text=row.text, keywords=row.keywords, created=True, smart=smart)
+
+
+@app.delete("/api/subscriptions/{chat_id}/topics/{topic_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["bot"],
+            summary="Скасувати тему", dependencies=[BotDep],
+            responses={**BOT_ONLY, 404: error_doc("У цього чату такої теми немає.", "теми 3 немає")},
+            description="Видаляє тему за id — лише свого чату (чужа → `404`).\n\n" + BOT_ACCESS)
+async def delete_topic(chat_id: ChatId, topic_id: Annotated[int, Path(description="id теми")],
+                       topics: TopicsDep) -> Response:
+    if await topics.remove(chat_id, topic_id) is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"теми {topic_id} немає")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# --- події («Одна подія — одна картка») ------------------------------------------------------------------
+
+class EventMember(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int = Field(description="id новини")
+    title: str = Field(description="заголовок — як його написав цей сайт")
+    url: str = Field(description="посилання")
+    source: str = Field(description="домен джерела")
+
+
+class EventOut(NewsOut):
+    event_id: int = Field(description="id події: id першої новини події")
+    size: int = Field(description="скільки новин (джерел) у події")
+    sources: list[str] = Field(description="домени всіх джерел події без повторів")
+    also: list[EventMember] = Field(description="інші новини тієї самої події — інші сайти, інші заголовки")
+
+
+EVENTS_DOC = """Стрічка подій: та сама новина з кількох сайтів — **одна** картка. З кожної події — найновіша
+новина, а в `also` — інші джерела з їхніми заголовками (де сайти пишуть по-різному).
+
+Як новини потрапляють в одну подію (після кожного збору): та сама мова, зібрані протягом 48 годин, схожість
+заголовків (частка спільних основ слів) від 0.5; сумнівні пари (0.3–0.5) перевіряє модель, якщо вона є, — не
+більше 5 питань за збір. Без моделі сумнівна пара — дві події.
+
+Параметри — як у `GET /api/news`: `lang`, `ai_category`, `skip`, `limit` (1–50). Спершу найновіші.
+Крок 9: `group` — сайти якої групи реєстру: `ua` (українські), `world` (BBC, Guardian, DW, Euronews, Al Jazeera,
+NPR), `crypto` (CoinDesk, Cointelegraph). Перекладені заголовки світових стрічок мають `lang: uk` і
+`original_title`; без моделі — `lang: en`.
+"""
+
+
+def event_out(lead: NewsRow, members: Sequence[NewsRow]) -> EventOut:
+    others = [row for row in members if row.id != lead.id]
+    sources = list(dict.fromkeys(row.source for row in [lead, *others]))
+    return EventOut.model_validate({**NewsOut.model_validate(lead).model_dump(), "event_id": lead.event_id or lead.id,
+                                    "size": len(others) + 1, "sources": sources,
+                                    "also": [EventMember.model_validate(row) for row in others]})
+
+
+@app.get("/api/events", response_model=list[EventOut], tags=["events"], summary="Стрічка подій",
+         description=EVENTS_DOC)
+async def list_events(
+    repo: RepoDep,
+    skip: int = Query(0, ge=0, description="скільки подій пропустити"),
+    limit: int = Query(10, ge=1, le=50, description="скільки подій віддати"),
+    lang: Lang | None = Query(None, description="мова заголовка; не задано — усі"),
+    ai_category: Topic | None = Query(None, description="тема за аналізом LLM"),
+    group: Group | None = Query(None, description="крок 9: " + ", ".join(f"{k} — {v}" for k, v in GROUPS.items())),
+) -> list[EventOut]:
+    leads = await repo.find_events(skip=skip, limit=limit, lang=lang or "", ai_category=ai_category or "",
+                                   group=group)
+    members = await repo.event_members(row.event_id or row.id for row in leads)
+    return [event_out(row, members[row.event_id or row.id]) for row in leads]
+
+
+@app.get("/api/news/{news_id}/event", response_model=EventOut, tags=["events"], summary="Подія новини",
+         description="Новина `news_id` і решта новин тієї самої події (`also`). Немає новини → `404`.",
+         responses={404: NEWS_NOT_FOUND})
+async def news_event(row: RowDep, repo: RepoDep) -> EventOut:
+    key = row.event_id or row.id
+    return event_out(row, (await repo.event_members([key]))[key])
+
+
+
+
+# --- «Головне зараз» і «Що кажуть джерела» (Mini App) ------------------------------------------------------
+
+class EventSummary(BaseModel):
+    event_id: int = Field(description="id події: id її першої новини")
+    title: str = Field(description="один заголовок події: українською, з описом від моделі, найсвіжіший")
+    url: str = Field(description="посилання на новину з цим заголовком")
+    lang: str = Field(description="мова заголовка: en — світова новина без перекладу (моделі немає)")
+    about: str | None = Field(description="одним рядком: опис моделі, підсумок аналізу або опис зі стрічки; "
+                                          "null — немає")
+    sources: list[str] = Field(description="різні джерела за назвою сайту, у порядку першої новини")
+    source_count: int = Field(description="скільки різних джерел")
+    size: int = Field(description="скільки новин (повідомлень) у події")
+    first_at: datetime = Field(description="коли зібрано перше повідомлення")
+    last_at: datetime = Field(description="коли зібрано останнє повідомлення")
+    regions: list[Group] = Field(description="групи сайтів: ua — українські, world — світові, crypto; "
+                                             "ua + world — пишуть і українські, і закордонні медіа")
+    score: float = Field(description="вага: різні джерела × свіжість (половина за кожну добу без нових повідомлень)")
+    topic: str | None = Field(default=None, description="тема (ai_category) з аналізу новин події; null — не аналізували")
+    tone: str | None = Field(default=None, description="тон: з аналізу події, інакше з аналізу її новин")
+    why: str | None = Field(default=None, description="«чому це важливо» з готового аналізу події; null — аналізу ще "
+                                                      "немає (його рахує збирач для головних подій або POST …/analysis)")
+
+
+class TopEvents(BaseModel):
+    hours: int = Field(description="за скільки годин")
+    events: list[EventSummary] = Field(description="події з двох і більше джерел, за вагою")
+    more: list[EventSummary] = Field(description="«Ще новини»: з одного джерела, спершу найсвіжіші")
+
+
+class EventReport(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int = Field(description="id новини")
+    title: str
+    url: str
+    source: str = Field(description="домен")
+    source_name: str = Field("", description="назва сайту")
+    lang: str
+    original_title: str | None = None
+    lead: str | None = Field(default=None, description="опис зі стрічки сайту")
+    brief: str | None = Field(default=None, description="опис одним реченням від моделі")
+    scraped_at: datetime = Field(description="коли зібрано (UTC)")
+
+    @field_validator("lead", "brief", mode="before")
+    @classmethod
+    def empty_is_null(cls, value: Any) -> Any:
+        return value or None
+
+    @field_validator("scraped_at")
+    @classmethod
+    def utc(cls, value: datetime) -> datetime:
+        """SQLite віддає час без поясу — у JSON має бути «+00:00», інакше браузер прочитає його як місцевий."""
+        return events.aware(value)
+
+
+class EventDetail(EventSummary):
+    reports: list[EventReport] = Field(description="хронологія: усі повідомлення події, від першого")
+
+
+def event_summary(event: events.RankedEvent, ready: assist.EventAnalysis | None = None) -> EventSummary:
+    main = events.headline(event.rows)
+    topics = Counter(row.ai_category for row in event.rows if row.ai_category)
+    tones = Counter(row.sentiment for row in event.rows if row.sentiment)
+    return EventSummary(event_id=event.key, title=main.title, url=main.url, lang=main.lang,
+                        about=ready.gist if ready else events.one_liner(event.rows, main), sources=event.sources,
+                        source_count=len(event.sources), size=len(event.rows), first_at=event.first,
+                        last_at=event.last, regions=events.regions(event.rows), score=event.score,
+                        topic=topics.most_common(1)[0][0] if topics else None,
+                        tone=ready.tone if ready else (tones.most_common(1)[0][0] if tones else None),
+                        why=ready.why if ready else None)
+
+
+async def summaries(redis: Redis, ranked: Sequence[events.RankedEvent]) -> list[EventSummary]:
+    """Зведення подій + готовий аналіз з кешу (одним MGET, без виклику моделі)."""
+    ready = await assist.cached_events(redis, [assist.event_input(event.rows) for event in ranked])
+    return [event_summary(event, found) for event, found in zip(ranked, ready, strict=True)]
+
+
+TOP_DOC = """«Головне зараз»: не заголовки, а **події** — та сама новина з кількох сайтів одна (див. `GET /api/events`).
+
+Беремо події, у яких за останні `hours` годин (1–48, за замовчуванням 24) з'явилося хоч одне повідомлення, і
+рахуємо вагу: **скільки різних джерел** пише про подію × свіжість (вага зменшується вдвічі за кожну добу від
+останнього повідомлення). `events` — події з двох і більше джерел за вагою (`limit`, 1–30); `more` — «Ще новини» з
+одного джерела, спершу найсвіжіші (`more`, 0–50).
+
+Джерела рахуються за сайтом: bbc.com і bbc.co.uk — одне «BBC News». `regions` — чиї медіа пишуть: `ua` і `world`
+разом — і українські, і закордонні. Модель не викликається: це лише база. Якщо аналіз події вже готовий (збирач
+рахує його для головних подій), `about` — його суть, `why` — «чому це важливо», `tone` — тон.
+"""
+
+
+@app.get("/api/events/top", response_model=TopEvents, tags=["events"], summary="Головне зараз", description=TOP_DOC)
+async def top_events(
+    repo: RepoDep,
+    redis: RedisDep,
+    hours: int = Query(24, ge=1, le=48, description="за скільки останніх годин"),
+    limit: int = Query(15, ge=1, le=30, description="скільки подій з кількох джерел"),
+    more: int = Query(20, ge=0, le=50, description="скільки новин з одного джерела"),
+) -> TopEvents:
+    keys = await repo.event_keys_since(timedelta(hours=hours))
+    ranked = events.rank(await repo.event_members(keys), datetime.now(timezone.utc))
+    multi = [event for event in ranked if len(event.sources) >= 2][:limit]
+    single = sorted((event for event in ranked if len(event.sources) < 2), key=lambda event: -event.last.timestamp())
+    return TopEvents(hours=hours, events=await summaries(redis, multi), more=await summaries(redis, single[:more]))
+
+
+EVENT_NOT_FOUND = error_doc("Події з таким `event_id` немає (event_id — id першої новини події).", "події 42 немає")
+
+
+async def event_rows(event_id: int, repo: NewsRepository) -> list[NewsRow]:
+    rows = (await repo.event_members([event_id]))[event_id]
+    if not rows:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"події {event_id} немає")
+    return rows
+
+
+EventIdPath = Annotated[int, Path(description="id події: `event_id` з `GET /api/events/top`")]
+
+
+@app.get("/api/events/{event_id}", response_model=EventDetail, tags=["events"], summary="Подія: хронологія",
+         responses={404: EVENT_NOT_FOUND},
+         description="Подія і всі її повідомлення від першого (`reports`): джерело, час, заголовок, опис. "
+                     "Те саме зведення, що в `GET /api/events/top`. Модель не викликається.")
+async def event_detail(event_id: EventIdPath, repo: RepoDep, redis: RedisDep) -> EventDetail:
+    rows = await event_rows(event_id, repo)
+    event = events.rank({event_id: rows}, datetime.now(timezone.utc))[0]
+    reports = [EventReport.model_validate(row).model_copy(update={"source_name": site_name(row.source)})
+               for row in event.rows]
+    summary = (await summaries(redis, [event]))[0]
+    return EventDetail(**summary.model_dump(), reports=reports)
+
+
+class DiffOut(BaseModel):
+    point: str = Field(description="у чому розходяться джерела або що повідомляють лише деякі")
+    sources: list[str] = Field(description="назви саме тих джерел, яких стосується пункт")
+
+
+class AnalysisSource(BaseModel):
+    n: int = Field(description="номер джерела в запиті до моделі")
+    name: str = Field(description="назва сайту")
+    title: str
+    url: str
+
+
+class EventAnalysisOut(BaseModel):
+    event_id: int
+    ready: bool = Field(description="чи є аналіз (GET — лише готовий з кешу; POST — порахує, якщо є модель)")
+    note: str | None = Field(default=None, description="чому аналізу немає")
+    gist: str | None = Field(default=None, description="суть події: 1–2 речення")
+    why: str | None = Field(default=None, description="чому це важливо")
+    who: str | None = Field(default=None, description="кого стосується")
+    next: str | None = Field(default=None, description="що може бути далі — ОЦІНКА моделі з текстів, а не факт")
+    tone: str | None = Field(default=None, description="тон подачі: позитивна, нейтральна або негативна")
+    actors: list[str] = Field(default_factory=list, description="люди й організації, названі в повідомленнях")
+    compare_note: str | None = Field(default=None, description="чому порівняння джерел немає (одне джерело)")
+    agree: list[str] = Field(default_factory=list, description="що підтверджують усі джерела")
+    differ: list[DiffOut] = Field(default_factory=list, description="де джерела розходяться / що лише в деяких")
+    unknown: list[str] = Field(default_factory=list, description="чого з повідомлень ще не видно")
+    sources: list[AnalysisSource] = Field(default_factory=list, description="які повідомлення бачила модель")
+    source: Literal["cache", "llm"] | None = Field(default=None, description="cache — з Redis; llm — новий виклик")
+
+
+ONE_SOURCE = "Про цю подію поки пише лише одне джерело — порівнювати нема з чим."
+NOT_READY = "Аналізу цієї події ще немає — його можна попросити (POST, потрібен токен)."
+
+ANALYSIS_DOC = """«🧠 Аналіз події» і «🔍 Що кажуть джерела» — **один** виклик моделі. Вона бачить лише заголовки й описи
+повідомлень події (перше повідомлення кожного сайту, до 8) і повертає JSON за схемою, який перевіряє Pydantic:
+`gist` — суть, `why` — чому це важливо, `who` — кого стосується, `next` — що може бути далі (**оцінка**, а не факт),
+`tone`, `actors` — люди й організації з текстів; `agree` / `differ` (з назвами джерел) / `unknown` — порівняння
+джерел. Промпт забороняє додавати факти, яких у текстах немає; назви джерел за номерами підставляє сервер.
+
+Кеш у Redis на 3 доби за «версією» події — набором сайтів і їхніх перших повідомлень: ще одна замітка того самого
+сайту не оплачує новий виклик, новий сайт — так. Для головних подій аналіз заздалегідь рахує збирач.
+Одне джерело — аналіз є, порівняння немає (`compare_note`).
+"""
+
+
+def analysis_out(event_id: int, rows: Sequence[NewsRow], result: assist.EventAnalysis | None, note: str | None = None,
+                 source: Literal["cache", "llm"] | None = None) -> EventAnalysisOut:
+    names = [site_name(row.source) for row in rows]
+    shown = [AnalysisSource(n=n, name=name, title=row.title, url=row.url)
+             for n, (row, name) in enumerate(zip(rows, names, strict=True), 1)]
+    if result is None:
+        return EventAnalysisOut(event_id=event_id, ready=False, note=note, sources=shown,
+                                compare_note=ONE_SOURCE if len(rows) < 2 else None)
+    return EventAnalysisOut(event_id=event_id, ready=True, gist=result.gist, why=result.why, who=result.who,
+                            next=result.next, tone=result.tone, actors=result.actors, agree=result.agree,
+                            unknown=result.unknown, compare_note=ONE_SOURCE if len(rows) < 2 else None,
+                            differ=[DiffOut(point=point.point, sources=[names[n - 1] for n in point.sources])
+                                    for point in result.differ],
+                            sources=shown, source=source)
+
+
+@app.get("/api/events/{event_id}/analysis", response_model=EventAnalysisOut, tags=["events"],
+         summary="Готовий аналіз події", responses={404: EVENT_NOT_FOUND},
+         description="Лише те, що вже пораховано (кеш): `ready: false` — аналізу ще немає. Модель **не** викликається, "
+                     "тож токен не потрібен — так його бачить і звичайний браузер.\n\n" + ANALYSIS_DOC)
+async def cached_event_analysis(event_id: EventIdPath, repo: RepoDep, redis: RedisDep) -> EventAnalysisOut:
+    rows = assist.event_input(await event_rows(event_id, repo))
+    found = await assist.cached_event(redis, rows)
+    return analysis_out(event_id, rows, found, None if found else NOT_READY, "cache" if found else None)
+
+
+@app.post("/api/events/{event_id}/analysis", response_model=EventAnalysisOut, tags=["assist"],
+          summary="Аналіз події й порівняння джерел", dependencies=[ReaderDep],
+          responses={**READER_ONLY, 404: EVENT_NOT_FOUND, 429: ANALYZE_TOO_MANY, 502: LLM_FAILED},
+          description=ANALYSIS_DOC + "\nБез моделі — `ready: false` і `note`, як увімкнути (готовий аналіз з кешу "
+                      "віддається й тоді).\n\n**Ліміт:** разом з аналізом — 10 запитів за 60 с. **Доступ:** токен "
+                      "адміна, бота або людини з Mini App.")
+async def event_analysis(event_id: EventIdPath, repo: RepoDep, llm: LLMOptionalDep, redis: RedisDep) -> EventAnalysisOut:
+    rows = assist.event_input(await event_rows(event_id, repo))
+    if (found := await assist.cached_event(redis, rows)) is not None:
+        return analysis_out(event_id, rows, found, source="cache")
+    if llm is None or not is_real_llm(llm):
+        return analysis_out(event_id, rows, None, ANALYSIS_OFF)
+    result, cached = await assist.analyze_event(rows, GuardedLLM(llm, CircuitBreaker(redis)), redis)
+    return analysis_out(event_id, rows, result, source="cache" if cached else "llm")
+
+
+# --- «📊 Аналітика» і «🧭 Аналітичний підсумок» ---------------------------------------------------------------
+
+ANALYTICS_DOC = """«📊 Аналітика» — **стан інформаційного поля** за заголовками зібраних джерел (`sources`), а не думка людей:
+це не соцопитування. Лише з бази, **без** виклику моделі, тому публічно, як `GET /api/news/stats`.
+`period`: `today` — від опівночі за Києвом, `7d` — останні 7 діб.
+
+- `pulse` — «🌡 Пульс»: індекс настрою = (позитивні − негативні) / проаналізовані × 100, від −100 до +100;
+  `sample` — на скількох новинах; менше 10 — `index: null` («замало даних»). `previous`/`change` — попередній
+  період; `groups` — Україна / Світ / Крипто; `series` — індекс за кожен з 7 днів;
+- `rising`, `falling` — теми й ключові слова, чия частка зросла / впала проти середньої за попередні дні
+  (`base_days`, до 7; `delta` — у відсоткових пунктах; поріг — 3 новини); `new_terms` — слова, яких у базі не було;
+  трендів немає, поки `base_days` < 2;
+- `worries`, `hopes` — теми з найбільшою кількістю негативних / позитивних новин, з прикладами подій;
+- `topics` — частки тем; `tone_by_topic`, `tone_by_group` — тон за темою і за групою сайтів;
+- `mentions` — найчастіші ключові слова; `agenda` — події, про які пишуть і українські, і світові медіа,
+  проти тих, що лише з одного боку; `hours` — 24 числа: новин за кожну годину доби за Києвом.
+
+Минулі дні беруться зі знімків `analytics_days` (збирач пише їх раз на день), тож тренди переживають чистку старих
+новин. Кеш у Redis (60 с) з версією новин: будь-який запис у новини — нові цифри. Тему й тон мають лише
+проаналізовані новини (`analyzed` з `total`).
+"""
+
+
+@app.get("/api/analytics", response_model=analytics.Analytics, tags=["events"], summary="Аналітика",
+         description=ANALYTICS_DOC)
+async def get_analytics(session: SessionDep, cache: CacheDep,
+                        period: analytics.Period = Query("today", description="today — сьогодні; 7d — 7 днів")
+                        ) -> Response:
+    day = datetime.now(timezone.utc).astimezone(analytics.KYIV).date().isoformat()   # нова доба — новий ключ
+    key = await cache.key("analytics", {"period": period, "day": day})
+    if (cached := await cache.get(key)) is not None:
+        return cached_json(cached, "HIT")
+    payload = (await analytics.build(session, period)).model_dump_json()
+    await cache.set(key, payload)
+    return cached_json(payload, "MISS")
+
+
+class DaySummaryOut(BaseModel):
+    period: analytics.Period
+    day: str = Field(description="дата за Києвом: підсумок рахується раз на день і період")
+    analysis: bool = Field(description="чи є підсумок моделі; false — див. note")
+    note: str | None = None
+    text: str | None = Field(default=None, description="4–6 речень: що відбувається і чому це важливо")
+    state: str | None = Field(default=None, description="«стан і тренди»: тлумачення цифр Аналітики")
+    watch: list[str] = Field(default_factory=list, description="3 речі, за якими стежити (оцінка, не факт)")
+    dropped: int = Field(default=0, description="речень, відкинутих перевіркою: число, якого немає в даних")
+    source: Literal["cache", "llm"] | None = None
+
+
+NUMBERS_FAILED = "Підсумок моделі не пройшов перевірку цифр — дивись графіки нижче."
+
+
+def summary_out(period: analytics.Period, day: str, result: assist.DaySummary,
+                source: Literal["cache", "llm"]) -> DaySummaryOut:
+    if not result.text and not result.state:
+        return DaySummaryOut(period=period, day=day, analysis=False, note=NUMBERS_FAILED, dropped=result.dropped)
+    return DaySummaryOut(period=period, day=day, analysis=True, text=result.text or None, state=result.state or None,
+                         watch=result.watch, dropped=result.dropped, source=source)
+
+
+SUMMARY_DOC = """«🧭 Аналітичний підсумок»: один виклик моделі на день (за Києвом) і період — далі з кешу. Модель бачить
+головні події (з кількома джерелами й «чому важливо», якщо аналіз події вже є) і цифри `GET /api/analytics`: індекс
+настрою, тренди, теми. `text` — що відбувається і чому це важливо, `state` — «стан і тренди», `watch` — 3 речі.
+
+Числа перевіряє **код**, а не довіра до моделі: речення з числом, якого немає в даних, відкидаємо (`dropped`); якщо
+не лишилось нічого — `analysis: false` і `note`. Промпт забороняє додавати факти. Без моделі — `analysis: false` і
+`note`; графіки Аналітики від цього не залежать.
+
+**Ліміт:** разом з аналізом — 10 запитів за 60 с. **Доступ:** токен адміна, бота або людини з Mini App.
+"""
+
+
+@app.post("/api/analytics/summary", response_model=DaySummaryOut, tags=["assist"], summary="Аналітичний підсумок",
+          description=SUMMARY_DOC, dependencies=[ReaderDep],
+          responses={**READER_ONLY, 429: ANALYZE_TOO_MANY, 502: LLM_FAILED})
+async def analytics_summary(session: SessionDep, repo: RepoDep, llm: LLMOptionalDep, redis: RedisDep,
+                            period: analytics.Period = Query("today", description="today — сьогодні; 7d — 7 днів")
+                            ) -> DaySummaryOut:
+    now = datetime.now(timezone.utc)
+    day = now.astimezone(analytics.KYIV).date().isoformat()
+    cached = await assist._cache_get(redis, assist.day_cache_key(period, day), assist.DaySummary)
+    if cached is not None:
+        return summary_out(period, day, cached, "cache")
+    if llm is None or not is_real_llm(llm):
+        return DaySummaryOut(period=period, day=day, analysis=False, note=ANALYSIS_OFF)
+    data = await analytics.build(session, period, now)
+    start, _ = analytics.window(period, now)
+    keys = await repo.event_keys_since(now - start)
+    ranked = [event for event in events.rank(await repo.event_members(keys), now) if len(event.sources) >= 2][:8]
+    tops = await summaries(redis, ranked)
+    if not data.total:
+        return DaySummaryOut(period=period, day=day, analysis=False, note="За цей період новин ще немає.")
+    text = analytics.summary_input(data, [(item.title, item.source_count, item.why) for item in tops])
+    result, hit = await assist.day_summary(text, period, day, GuardedLLM(llm, CircuitBreaker(redis)), redis)
+    return summary_out(period, day, result, "cache" if hit else "llm")
+class ChatSettingsIn(BaseModel):
+    digest_enabled: bool = Field(description="надсилати ранковий дайджест")
+    digest_hour: int = Field(9, ge=0, le=23, description="о котрій годині за Києвом, 0–23")
+
+
+class ChatSettingsOut(ChatSettingsIn):
+    model_config = ConfigDict(from_attributes=True)
+    chat_id: int = Field(description="id чату Telegram")
+
+
+@app.get("/api/chats/{chat_id}/settings", response_model=ChatSettingsOut, tags=["bot"],
+         summary="Налаштування чату", dependencies=[BotDep], responses=BOT_ONLY,
+         description="Ранковий дайджест чату: `digest_enabled` і `digest_hour` (за Києвом). Чат ще нічого не "
+                     "налаштовував — значення за замовчуванням: вимкнено, 9:00.\n\n" + BOT_ACCESS)
+async def get_chat_settings(chat_id: ChatId, session: SessionDep) -> ChatSettingsOut:
+    row = await ChatSettingsRepository(session).get(chat_id)
+    if row is None:
+        return ChatSettingsOut(chat_id=chat_id, digest_enabled=False, digest_hour=9)
+    return ChatSettingsOut.model_validate(row)
+
+
+@app.put("/api/chats/{chat_id}/settings", response_model=ChatSettingsOut, tags=["bot"],
+         summary="Змінити налаштування чату", dependencies=[BotDep], responses={**BOT_ONLY, 413: BODY_TOO_LARGE},
+         description="Тіло: `{\"digest_enabled\": true, \"digest_hour\": 9}`. Ранковий дайджест надсилає цикл розкладу "
+                     "API раз на день о цій годині (за Києвом). Година поза 0–23 → `422`.\n\n" + BOT_ACCESS)
+async def put_chat_settings(chat_id: ChatId, body: ChatSettingsIn, session: SessionDep) -> ChatSettingsRow:
+    return await ChatSettingsRepository(session).save(chat_id, body.digest_enabled, body.digest_hour)
+
+
+# --- Mini App ------------------------------------------------------------------
+
+WEBAPP_PAGE = FilePath(__file__).parent / "webapp" / "index.html"
+WEBAPP_CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline' https://telegram.org; "
+              "style-src 'self' 'unsafe-inline'; connect-src 'self' ws: wss:; img-src 'self' data:; "
+              "frame-ancestors 'self' https://web.telegram.org https://*.telegram.org")
+
+
+@app.get("/app", response_class=HTMLResponse, tags=["webapp"], summary="Сторінка Mini App",
+         description="Одна HTML-сторінка: стрічка, пошук, картка з аналізом, живе оновлення через `/ws/news`. "
+                     "У Telegram відкривається кнопкою «📱 Застосунок» (потрібен `WEBAPP_URL` з https://); "
+                     "локально — у браузері.")
+async def webapp_page() -> HTMLResponse:
+    return HTMLResponse(WEBAPP_PAGE.read_text(encoding="utf-8"), headers={"Content-Security-Policy": WEBAPP_CSP})
+
+
+@app.get("/", include_in_schema=False)
+async def root_page() -> RedirectResponse:
+    """Корінь сайту веде на Mini App: людина, що відкрила голу адресу, бачить стрічку, а не «Not Found»."""
+    return RedirectResponse("/app")
+
+
+class WebAppAuthIn(BaseModel):
+    init_data: str = Field(max_length=4096, description="window.Telegram.WebApp.initData")
+
+
+class WebAppAuthOut(BaseModel):
+    access_token: str = Field(description="JWT ролі `user` для «Поясни простіше», «Запитати», аналізу")
+    token_type: Literal["bearer"] = "bearer"
+    expires_in: int = Field(description="секунд")
+    user_id: int = Field(description="id користувача Telegram")
+    first_name: str = Field(description="ім'я в Telegram")
+
+
+WEBAPP_TOKEN_MINUTES = 60
+
+
+@app.post("/api/webapp/auth", response_model=WebAppAuthOut, tags=["webapp"], summary="Вхід з Mini App (initData)",
+          responses={401: error_doc("initData підроблений або застарів.", "підпис initData не збігається"),
+                     413: BODY_TOO_LARGE,
+                     503: error_doc("Бот вимкнений (немає BOT_TOKEN) або не задано JWT_SECRET.",
+                                    "Mini App вимкнено: потрібні BOT_TOKEN і JWT_SECRET")},
+          description="Telegram дає сторінці Mini App рядок `initData`, підписаний токеном бота. Сервер перевіряє "
+                      "підпис (HMAC-SHA256, ключ — з `BOT_TOKEN`) і вік (не старший за добу) і видає JWT ролі `user` "
+                      "на 60 хвилин. Без такої перевірки будь-хто назвався б будь-ким.")
+async def webapp_auth(body: WebAppAuthIn, request: Request) -> WebAppAuthOut:
+    telegram, admin = request.app.state.telegram, request.app.state.admin
+    if telegram is None or admin is None:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE,
+                            detail="Mini App вимкнено: потрібні BOT_TOKEN і JWT_SECRET")
+    try:
+        user = verify_init_data(body.init_data, telegram.token)
+    except InitDataError as error:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail=str(error)) from error
+    token = create_access_token(admin, f"tg{user['id']}", role="user", minutes=WEBAPP_TOKEN_MINUTES)
+    return WebAppAuthOut(access_token=token, expires_in=WEBAPP_TOKEN_MINUTES * 60, user_id=user["id"],
+                         first_name=str(user.get("first_name", "")))
+
+
+@app.websocket("/ws/news")
+async def news_websocket(websocket: WebSocket) -> None:
+    """Живе оновлення стрічки (live.py). Не в OpenAPI — описано в API_DESCRIPTION."""
+    await live.serve(websocket, websocket.app.state.live, websocket.app.state.live_origins)

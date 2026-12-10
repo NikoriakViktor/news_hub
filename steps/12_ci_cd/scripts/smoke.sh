@@ -50,5 +50,11 @@ check "заголовки безпеки через nginx" nosniff \
 check "nginx без версії" "nginx" \
     "$(curl -sI "$base/nginx-health" | tr -d '\r' | awk -F': ' 'tolower($1)=="server" {print $2}')"
 
+# Крок 9: WebSocket живої стрічки через nginx — рукостискання 101 (без Upgrade у nginx було б 400)
+check "WebSocket /ws/news через nginx" 101 "$(curl -s -o /dev/null -w '%{http_code}' --http1.1 --max-time 3 \
+    -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' \
+    -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' "$base/ws/news" || true)"
+check "Mini App /app" 200 "$(curl -s -o /dev/null -w '%{http_code}' "$base/app")"
+
 check "база й Redis без портів назовні" "" "$(docker compose ps postgres redis --format '{{.Ports}}' | grep -- '->' || true)"
 echo "smoke: усе гаразд"

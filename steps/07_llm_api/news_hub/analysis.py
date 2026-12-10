@@ -20,6 +20,7 @@ from redis.asyncio import Redis
 from redis.exceptions import RedisError
 
 from .llm import LLMClient, LLMError, LLMReply
+from .llm import InvalidLLMOutput as _InvalidLLMOutput
 
 logger = logging.getLogger("news_hub")
 
@@ -49,8 +50,9 @@ class NewsAnalysis(BaseModel):
     keywords: list[str] = Field(max_length=5)
 
 
-class InvalidLLMOutput(LLMError):
-    """Модель двічі повернула відповідь, що не проходить NewsAnalysis → 502."""
+# Модель двічі повернула відповідь, що не проходить NewsAnalysis → 502. Клас живе в llm.py (його кидає й
+# клієнт Claude: відмова, обрізана відповідь); тут — та сама назва, як і раніше
+InvalidLLMOutput = _InvalidLLMOutput
 
 
 @dataclass(frozen=True)

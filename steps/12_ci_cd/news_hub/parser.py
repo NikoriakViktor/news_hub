@@ -13,7 +13,7 @@ from typing import Callable
 
 from bs4 import BeautifulSoup, Tag
 # Pydantic перевіряє TypedDict з typing лише на Python 3.12+; typing_extensions — на будь-якому
-from typing_extensions import TypedDict
+from typing_extensions import NotRequired, TypedDict
 
 BASE_URL = "https://www.rbc.ua"
 
@@ -35,6 +35,9 @@ class RawNews(TypedDict):
     category: str
     description: str
     datetime: str
+    # крок 9, світові стрічки: збирач переклав заголовок — оригінал і мова перекладу
+    original_title: NotRequired[str]
+    lang: NotRequired[str]
 
 
 def _classes(tag: Tag) -> str:

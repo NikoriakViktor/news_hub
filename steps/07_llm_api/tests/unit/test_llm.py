@@ -16,7 +16,8 @@ import pytest
 from google.genai import errors as genai_errors
 from redis.asyncio import Redis
 
-from news_hub.analysis import NewsAnalysis
+from news_hub import llm as llm_module
+from news_hub.analysis import InvalidLLMOutput, NewsAnalysis, analyze_news
 from news_hub.llm import (MODEL_POOL, AnthropicClient, CircuitBreaker, CircuitOpen, FakeLLM, GeminiClient,
                           GuardedLLM, LLMUnavailable, make_llm)
 
@@ -106,12 +107,61 @@ async def test_gemini_client_error_stops_at_once(code: int) -> None:
 
 
 @pytest.mark.asyncio
-async def test_gemini_all_models_fail() -> None:
+async def test_gemini_all_models_fail(caplog: pytest.LogCaptureFixture) -> None:
+    """Перелік моделей і кодів — у лог; у винятку (а з ним у відповіді API й у боті) — коротка причина."""
     client, fake = gemini_with(*[gemini_error(429)] * len(MODEL_POOL))
-    with pytest.raises(LLMUnavailable, match="усі моделі") as error:
+    with caplog.at_level("WARNING", logger="news_hub"), pytest.raises(LLMUnavailable) as error:
         await generate(client)
-    assert all(f"{model}: 429" in str(error.value) for model in MODEL_POOL)
+    assert str(error.value) == "моделі Gemini зараз недоступні"
+    assert not any(model in str(error.value) for model in MODEL_POOL)
+    assert all(f"{model}: 429" in caplog.text for model in MODEL_POOL)
+    assert len(fake.calls) == len(MODEL_POOL)                          # 429 — квота: повтор не допоможе
+
+
+def test_model_pool_is_current() -> None:
+    """gemini-2.0-* з 10.12.2026 повертають 404; аліас «-latest» у пулі — щоб пул старів повільніше."""
+    assert not any(model.startswith("gemini-2.0") for model in MODEL_POOL)
+    assert any(model.endswith("-latest") for model in MODEL_POOL)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("code", [503, 504])
+async def test_gemini_overloaded_model_retried_once(code: int, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Перевантажена (503/504) — один повтор першої такої моделі після паузи, коли решта пулу теж не змогла."""
+    monkeypatch.setattr(llm_module, "RETRY_BACKOFF", 0.0)
+    rest = [gemini_error(429)] * (len(MODEL_POOL) - 1)
+    client, fake = gemini_with(gemini_error(code), *rest, gemini_ok())
+    reply = await generate(client)
+    assert reply.model == MODEL_POOL[0]
+    assert [call["model"] for call in fake.calls] == [*MODEL_POOL, MODEL_POOL[0]]
+
+
+@pytest.mark.asyncio
+async def test_gemini_retry_only_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(llm_module, "RETRY_BACKOFF", 0.0)
+    client, fake = gemini_with(*[gemini_error(503)] * (len(MODEL_POOL) + 1))
+    with pytest.raises(LLMUnavailable):
+        await generate(client)
+    assert len(fake.calls) == len(MODEL_POOL) + 1                      # пул + один повтор, не більше
+
+
+@pytest.mark.asyncio
+async def test_gemini_retry_respects_timeout_budget(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Пауза перед повтором не виходить за тайм-аут: якщо часу вже немає — здаємось одразу."""
+    monkeypatch.setattr(llm_module, "RETRY_BACKOFF", 5.0)
+    client, fake = gemini_with(*[gemini_error(503)] * (len(MODEL_POOL) + 1))
+    client.timeout = 1.0
+    with pytest.raises(LLMUnavailable):
+        await generate(client)
     assert len(fake.calls) == len(MODEL_POOL)
+
+
+@pytest.mark.asyncio
+async def test_gemini_client_error_hides_provider_message() -> None:
+    client, _ = gemini_with(gemini_error(400))
+    with pytest.raises(LLMUnavailable) as error:
+        await generate(client)
+    assert str(error.value) == "gemini відхилив запит (400)"            # без тексту провайдера
 
 
 @pytest.mark.asyncio
@@ -144,8 +194,7 @@ def anthropic_with(outcome: Any) -> tuple[AnthropicClient, FakeMessages]:
 
 @pytest.mark.asyncio
 async def test_anthropic_json_schema_request() -> None:
-    message = SimpleNamespace(content=[SimpleNamespace(type="text", text=OK_JSON)], model="test-model",
-                              usage=SimpleNamespace(input_tokens=90, output_tokens=30))
+    message = claude_message(model="test-model")
     client, fake = anthropic_with(message)
     reply = await generate(client)
     assert (reply.text, reply.model, reply.input_tokens, reply.output_tokens) == (OK_JSON, "test-model", 90, 30)
@@ -160,8 +209,105 @@ async def test_anthropic_json_schema_request() -> None:
 async def test_anthropic_error_is_llm_unavailable() -> None:
     error = anthropic.APIConnectionError(request=httpx2.Request("POST", "https://api.anthropic.com/v1/messages"))
     client, _ = anthropic_with(error)
-    with pytest.raises(LLMUnavailable, match="APIConnectionError"):
+    with pytest.raises(LLMUnavailable, match="немає з'єднання"):
         await generate(client)
+
+
+# --- Claude (LLM_PROVIDER=claude): Haiku 5.5, effort low, stop_reason, типізовані винятки SDK ---------------
+
+def claude_message(text: str = OK_JSON, stop_reason: str = "end_turn", model: str = "claude-haiku-5-5") -> Any:
+    """Як anthropic.types.Message: блоки контенту (thinking — без тексту для нас), stop_reason, usage."""
+    return SimpleNamespace(content=[SimpleNamespace(type="thinking", thinking="…"),
+                                    SimpleNamespace(type="text", text=text)],
+                           model=model, stop_reason=stop_reason,
+                           usage=SimpleNamespace(input_tokens=90, output_tokens=30))
+
+
+def claude_with(outcome: Any) -> tuple[AnthropicClient, FakeMessages]:
+    client = AnthropicClient(api_key="test-key", model="claude-haiku-5-5", effort="low", name="claude")
+    fake = FakeMessages(outcome)
+    client._client = SimpleNamespace(messages=fake)  # type: ignore[assignment]
+    return client, fake
+
+
+def status_error(cls: type[anthropic.APIStatusError], code: int) -> anthropic.APIStatusError:
+    request = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
+    return cls(f"error {code}", response=httpx2.Response(code, request=request), body=None)
+
+
+@pytest.mark.asyncio
+async def test_claude_request_shape_and_usage() -> None:
+    client, fake = claude_with(claude_message())
+    reply = await generate(client)
+    assert (reply.text, reply.model, reply.input_tokens, reply.output_tokens) == (
+        OK_JSON, "claude-haiku-5-5", 90, 30)                          # текст — лише з блоків type == "text"
+    assert fake.kwargs["model"] == "claude-haiku-5-5" and fake.kwargs["max_tokens"] == client.max_tokens
+    assert fake.kwargs["output_config"]["effort"] == "low"
+    assert fake.kwargs["output_config"]["format"]["type"] == "json_schema"
+    assert fake.kwargs["messages"] == [{"role": "user", "content": "<news>Уряд ухвалив бюджет</news>"}]  # без prefill
+    assert not {"temperature", "top_p", "top_k", "thinking"} & set(fake.kwargs)   # Haiku 5.5: інакше 400
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("stop_reason", "message"), [("refusal", "відмовилась"), ("max_tokens", "обрізано")])
+async def test_claude_stop_reason_is_invalid_output(stop_reason: str, message: str) -> None:
+    client, _ = claude_with(claude_message(stop_reason=stop_reason))
+    with pytest.raises(InvalidLLMOutput, match=message):
+        await generate(client)
+
+
+@pytest.mark.asyncio
+async def test_claude_invalid_json_twice_is_invalid_output() -> None:
+    """Схему перевіряє Pydantic і після structured outputs: двічі не та відповідь → InvalidLLMOutput."""
+    client, fake = claude_with(claude_message('{"summary": "x"}'))
+    with pytest.raises(InvalidLLMOutput):
+        await analyze_news("Уряд ухвалив бюджет на рік", client)
+    assert "Попередня відповідь не пройшла перевірку" in fake.kwargs["messages"][0]["content"]   # друга спроба
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("error", "reason"), [
+    (status_error(anthropic.AuthenticationError, 401), "claude: ключ не прийнято (401)"),
+    (status_error(anthropic.PermissionDeniedError, 403), "claude: ключ не прийнято (403)"),
+    (status_error(anthropic.RateLimitError, 429), "claude: ліміт запитів (429)"),
+    (status_error(anthropic.InternalServerError, 500), "claude: сервіс перевантажений (500)"),
+    (status_error(anthropic.InternalServerError, 529), "claude: сервіс перевантажений (529)"),
+    (status_error(anthropic.BadRequestError, 400), "claude: відхилив запит (400)"),
+    (status_error(anthropic.NotFoundError, 404), "claude: відхилив запит (404)"),
+], ids=["401", "403", "429", "500", "529", "400", "404"])
+async def test_claude_errors_map_to_short_reasons(error: Exception, reason: str,
+                                                  caplog: pytest.LogCaptureFixture) -> None:
+    client, _ = claude_with(error)
+    with caplog.at_level("WARNING", logger="news_hub"), pytest.raises(LLMUnavailable) as raised:
+        await generate(client)
+    assert str(raised.value) == reason                                 # людям — коротко
+    assert type(error).__name__ in caplog.text                        # подробиці — у лог
+
+
+@pytest.mark.asyncio
+async def test_claude_failures_count_in_breaker() -> None:
+    """Збій Claude — той самий LLMUnavailable: breaker рахує його так само, як збій Gemini."""
+    client, _ = claude_with(status_error(anthropic.RateLimitError, 429))
+    breaker = CircuitBreaker(fakeredis.FakeAsyncRedis(), threshold=1, cooldown=60)
+    with pytest.raises(LLMUnavailable):
+        await generate(GuardedLLM(client, breaker))
+    with pytest.raises(CircuitOpen):
+        await generate(GuardedLLM(client, breaker))
+
+
+def test_make_llm_claude(monkeypatch: pytest.MonkeyPatch) -> None:
+    for name in ("ANTHROPIC_API_KEY", "CLAUDE_MODEL", "CLAUDE_EFFORT"):
+        monkeypatch.delenv(name, raising=False)
+    assert make_llm("claude") is None                                  # без ключа — «аналіз вимкнено», як у Gemini
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    claude = make_llm("claude")
+    assert isinstance(claude, AnthropicClient)
+    assert (claude.name, claude.model, claude.effort) == ("claude", "claude-haiku-5-5", "low")
+    monkeypatch.setenv("CLAUDE_MODEL", "claude-sonnet-5-5")
+    assert make_llm("claude").model == "claude-sonnet-5-5"             # type: ignore[union-attr]
+    monkeypatch.setenv("CLAUDE_EFFORT", "turbo")
+    with pytest.raises(ValueError, match="CLAUDE_EFFORT"):
+        make_llm("claude")
 
 
 # --- FakeLLM і make_llm ---------------------------------------------------------

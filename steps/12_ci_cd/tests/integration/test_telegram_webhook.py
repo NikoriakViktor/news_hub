@@ -22,7 +22,20 @@ async def test_update_with_secret_is_answered(bot_api: httpx.AsyncClient, twin: 
     response = await bot_api.post(URL, json=twin.make_update("/help"),
                                   headers={"X-Telegram-Bot-Api-Secret-Token": WEBHOOK_SECRET})
     assert response.json() == {"ok": True}
-    assert twin.sent(1001)[0].startswith("<b>Команди</b>")
+    assert twin.sent(1001)[0].startswith("<b>Що я вмію</b>")
+
+
+async def test_button_press_through_webhook(bot_api: httpx.AsyncClient, twin: TelegramTwin) -> None:
+    """Натискання кнопки — теж update (callback_query): webhook → бот → API (ASGITransport) → editMessageText."""
+    headers = {"X-Telegram-Bot-Api-Secret-Token": WEBHOOK_SECRET}
+    await bot_api.post("/api/scrape", json={"source": "snapshot"})
+    await bot_api.post(URL, json=twin.make_update("/news"), headers=headers)
+    [message] = twin.chat_messages(1001)
+    older = next(b["callback_data"] for b in twin.buttons(message) if b["text"] == "Старіші ➡️")
+    response = await bot_api.post(URL, json=twin.make_callback(older, 1001, message["message_id"]), headers=headers)
+    assert response.json() == {"ok": True}
+    assert twin.messages[(1001, message["message_id"])]["text"].startswith("📰 <b>Свіжі новини</b> · 6–10")
+    assert len(twin.answers) == 1                                        # на натискання відповіли
 
 
 @pytest.mark.parametrize("headers", [{}, {"X-Telegram-Bot-Api-Secret-Token": "guess"},
@@ -55,10 +68,11 @@ async def test_lifespan_sets_webhook_and_keeps_it(twin: TelegramTwin, monkeypatc
     async with app.router.lifespan_context(app):
         assert await app.state.bot_setup is True                        # крок 11: реєстрація — фонова задача
         assert (twin.webhook_url, twin.webhook_secret) == ("https://news.example/api/telegram/webhook", WEBHOOK_SECRET)
-        assert [method for method, _ in twin.calls] == ["setWebhook", "setMyCommands"]
+        assert [method for method, _ in twin.calls] == ["setWebhook", "setMyCommands", "setMyDescription",
+                                                        "setMyShortDescription", "setChatMenuButton"]
+        assert set(twin.allowed_updates) == {"message", "callback_query"}   # інакше кнопки мовчать
     assert twin.webhook_url                                              # після зупинки webhook на місці
-    app.state.bot = app.state.dispatcher = app.state.telegram = None
-
+    app.state.bot = app.state.dispatcher = app.state.telegram = app.state.bot_client = None
 
 def free_port() -> int:
     with socket.socket() as probe:
@@ -88,7 +102,7 @@ async def test_api_starts_while_telegram_is_down(monkeypatch: pytest.MonkeyPatch
             assert twin.webhook_url == "https://news.example/api/telegram/webhook"
         finally:
             await twin.stop()
-    app.state.bot = app.state.dispatcher = app.state.telegram = None
+    app.state.bot = app.state.dispatcher = app.state.telegram = app.state.bot_client = None
 
 
 async def test_wrong_token_does_not_stop_api(twin: TelegramTwin, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -98,4 +112,4 @@ async def test_wrong_token_does_not_stop_api(twin: TelegramTwin, monkeypatch: py
     async with app.router.lifespan_context(app):
         assert await asyncio.wait_for(app.state.bot_setup, 5) is False
     assert twin.webhook_url == ""
-    app.state.bot = app.state.dispatcher = app.state.telegram = None
+    app.state.bot = app.state.dispatcher = app.state.telegram = app.state.bot_client = None

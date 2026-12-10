@@ -50,6 +50,15 @@ def test_expired_token() -> None:
         decode_token(SETTINGS, old)
 
 
+def test_clock_skew_is_tolerated_but_limited() -> None:
+    """Годинник того, хто підписав, трохи попереду (інший контейнер, WSL) — токен приймаємо; далеко попереду — ні."""
+    soon = create_access_token(SETTINGS, "admin", now=datetime.now(timezone.utc) + timedelta(seconds=3))
+    assert decode_token(SETTINGS, soon)["sub"] == "admin"
+    future = create_access_token(SETTINGS, "admin", now=datetime.now(timezone.utc) + timedelta(minutes=5))
+    with pytest.raises(jwt.ImmatureSignatureError):
+        decode_token(SETTINGS, future)
+
+
 def _b64(data: dict[str, object]) -> str:
     return base64.urlsafe_b64encode(json.dumps(data).encode()).rstrip(b"=").decode()
 

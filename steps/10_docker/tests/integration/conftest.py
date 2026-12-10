@@ -22,6 +22,7 @@ os.environ.update({
     "WEBHOOK_SECRET": "test-webhook-secret-" + "y" * 32,
 })
 from collections.abc import AsyncIterator, Iterator
+from dataclasses import dataclass
 
 import httpx
 import pytest
@@ -95,6 +96,7 @@ def anon() -> Iterator[TestClient]:
     db.install()
     with TestClient(app) as c:
         app.state.llm = FakeLLM()               # крок 7: навіть з GEMINI_API_KEY у середовищі — без платних викликів
+        app.state.web_fetch = None              # крок 9: тести не ходять у мережу; пошук у мережі — лише з фейком
         c.portal.call(db.create_tables)         # у циклі подій застосунку, де працюватиме engine
         c.portal.call(app.state.redis.flushdb)  # чистий Redis (для TEST_REDIS_URL — окрема база 15)
         yield c
@@ -119,6 +121,7 @@ async def aclient() -> AsyncIterator[httpx.AsyncClient]:
     db.install()
     async with app.router.lifespan_context(app):
         app.state.llm = FakeLLM()
+        app.state.web_fetch = None
         await db.create_tables()
         await app.state.redis.flushdb()
         transport = httpx.ASGITransport(app=app)
@@ -150,35 +153,79 @@ async def twin() -> AsyncIterator[TelegramTwin]:
     await telegram.stop()
 
 
+@dataclass
+class Press:
+    """Що сталося після натискання кнопки: відповідь на натискання, текст того повідомлення, нові повідомлення."""
+    answer: str | None
+    text: str
+    sent: list[str]
+    message_id: int
+
+
 class BotHarness:
-    """Бот і диспетчер над тестовою базою; say(...) — повідомлення «від користувача» через feed_update."""
+    """Бот-фронтенд над справжнім API (ASGITransport, тестова база); say(...) — повідомлення «від користувача»,
+    press(...) — натискання inline-кнопки. Обидва — через feed_update, як webhook чи polling."""
 
     def __init__(self, twin: TelegramTwin, factory: async_sessionmaker[AsyncSession], redis: object,
-                 llm: FakeLLM | None, admin_ids: frozenset[int]) -> None:
+                 admin_ids: frozenset[int], webapp_url: str | None = None) -> None:
+        from news_hub.bot.client import NewsHubClient
         from news_hub.bot.factory import create_bot, create_dispatcher
+        from news_hub.security import TokenSigner
+        settings = load_admin_settings()
+        assert settings is not None
         self.twin, self.factory, self.redis = twin, factory, redis
         self.bot = create_bot(twin.token, twin.url)
-        self.dp = create_dispatcher(factory, redis, llm, admin_ids)  # type: ignore[arg-type]
+        self.client = NewsHubClient("http://news_hub", TokenSigner(settings), transport=httpx.ASGITransport(app=app))
+        self.dp = create_dispatcher(self.client, redis, admin_ids, webapp_url)  # type: ignore[arg-type]
+
+    async def feed(self, update: dict[str, object]) -> None:
+        from aiogram.types import Update
+        await self.dp.feed_update(self.bot, Update.model_validate(update, context={"bot": self.bot}))
 
     async def say(self, text: str, chat_id: int = 1001, **user: object) -> list[str]:
-        """Надіслати текст боту; повертає, що бот відповів цьому чату."""
-        from aiogram.types import Update
+        """Надіслати текст боту; повертає, що бот відповів цьому чату (нові повідомлення)."""
         before = len(self.twin.sent(chat_id))
-        update = Update.model_validate(self.twin.make_update(text, chat_id=chat_id, **user), context={"bot": self.bot})
-        await self.dp.feed_update(self.bot, update)
+        await self.feed(self.twin.make_update(text, chat_id=chat_id, **user))
         return self.twin.sent(chat_id)[before:]
+
+    def find(self, label: str, chat_id: int = 1001) -> tuple[int, str]:
+        """Найновіше повідомлення бота з inline-кнопкою, текст якої починається з label → (id, callback_data)."""
+        for message in reversed(self.twin.chat_messages(chat_id)):
+            for button in self.twin.buttons(message):
+                if button["text"].startswith(label) and "callback_data" in button:
+                    return message["message_id"], button["callback_data"]
+        raise AssertionError(f"кнопки «{label}» немає")
+
+    def labels(self, chat_id: int = 1001) -> list[str]:
+        """Підписи кнопок під останнім повідомленням бота."""
+        return [button["text"] for button in self.twin.buttons(self.twin.chat_messages(chat_id)[-1])]
+
+    async def press(self, label: str, chat_id: int = 1001) -> Press:
+        message_id, data = self.find(label, chat_id)
+        return await self.press_data(data, message_id, chat_id)
+
+    async def press_data(self, data: str, message_id: int, chat_id: int = 1001) -> Press:
+        sent, answers = len(self.twin.sent(chat_id)), len(self.twin.answers)
+        await self.feed(self.twin.make_callback(data, chat_id, message_id))
+        new_answers = self.twin.answers[answers:]
+        assert len(new_answers) == 1, f"на натискання має бути рівно одна відповідь: {new_answers}"
+        return Press(answer=new_answers[0].get("text"), text=self.twin.messages[(chat_id, message_id)]["text"],
+                     sent=self.twin.sent(chat_id)[sent:], message_id=message_id)
 
 
 @pytest_asyncio.fixture
-async def telegram(twin: TelegramTwin) -> AsyncIterator[BotHarness]:
-    import fakeredis
-    db = TestDatabase()
-    await db.create_tables()
-    harness = BotHarness(twin, db.factory, fakeredis.FakeAsyncRedis(decode_responses=True), FakeLLM(),
-                         admin_ids=frozenset({1001}))
+async def telegram(aclient: httpx.AsyncClient, twin: TelegramTwin) -> AsyncIterator[BotHarness]:
+    """Бот проти двійника Telegram; дані — з API в тому самому процесі (ASGITransport) над тестовою базою.
+
+    app.state.bot — той самий бот: сповіщення після збору API надсилає в двійник.
+    """
+    factory = app.dependency_overrides[get_session_factory]()
+    harness = BotHarness(twin, factory, app.state.redis, admin_ids=frozenset({1001}))
+    app.state.bot = harness.bot
     yield harness
+    app.state.bot = None
+    await harness.client.aclose()
     await harness.bot.session.close()
-    await db.engine.dispose()
 
 
 WEBHOOK_SECRET = "telegram-webhook-secret-" + "z" * 32
@@ -187,13 +234,18 @@ WEBHOOK_SECRET = "telegram-webhook-secret-" + "z" * 32
 @pytest_asyncio.fixture
 async def bot_api(aclient: httpx.AsyncClient, twin: TelegramTwin) -> AsyncIterator[httpx.AsyncClient]:
     """API (aclient, адмін) з увімкненим ботом на двійнику — як після lifespan з BOT_TOKEN і webhook."""
+    from news_hub.bot.client import NewsHubClient
     from news_hub.bot.factory import create_bot, create_dispatcher
     from news_hub.bot.settings import BotSettings
-    factory = app.dependency_overrides[get_session_factory]()
+    from news_hub.security import TokenSigner
+    settings = load_admin_settings()
+    assert settings is not None
+    client = NewsHubClient("http://news_hub", TokenSigner(settings), transport=httpx.ASGITransport(app=app))
     app.state.bot = create_bot(twin.token, twin.url)
-    app.state.dispatcher = create_dispatcher(factory, app.state.redis, FakeLLM(), frozenset({1001}))
+    app.state.dispatcher = create_dispatcher(client, app.state.redis, frozenset({1001}))
     app.state.telegram = BotSettings(token=twin.token, api_url=twin.url, webhook_url="https://news.example/hook",
                                      webhook_secret=WEBHOOK_SECRET)
     yield aclient
+    await client.aclose()
     await app.state.bot.session.close()
     app.state.bot = app.state.dispatcher = app.state.telegram = None

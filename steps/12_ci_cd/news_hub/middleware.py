@@ -16,6 +16,10 @@ Rate limit — `RateLimitRepository` + `RateLimitMiddleware` стартовог�
 Крок 7: аналіз LLM коштує грошей і квоти — свій ліміт (`ANALYZE_RATE_LIMIT`), ключ `rate:analyze:<адреса>`.
 Крок 8: вхід адміна — `LOGIN_RATE_LIMIT` спроб за `LOGIN_RATE_WINDOW` с з однієї адреси: пароль не підбереш
 перебором (bcrypt сповільнює кожну спробу, ліміт — їхню кількість); збір з RSS-джерела теж скидає кеш.
+Крок 9: бот — клієнт API, і всі його користувачі приходять з однієї адреси. Щоб вони не ділили один ліміт на
+всіх, ключ ліміту — `rate_client`: з токеном ролі `bot` — id людини із заголовка `X-Bot-User`, з токеном Mini App
+(`user`) — її `sub`; без такого токена заголовок ігнорується (інакше будь-хто обходив би ліміт, вигадуючи id).
+Дії з LLM («простіше», питання, аналіз події, підсумок дня) — під тим самим лімітом `analyze`.
 Виправлення безпеки (після рецензії):
 - `LIMITS` — одна таблиця лімітів: бот (`/scrape`) бере ліміт збору звідси ж, а не має власного (чи жодного);
 - `SecurityHeadersMiddleware` — браузер не вгадує тип (`nosniff`), не вбудовує відповіді у фрейм, не передає
@@ -23,11 +27,13 @@ Rate limit — `RateLimitRepository` + `RateLimitMiddleware` стартовог�
   вантажить скрипти з CDN. HSTS ставить той, хто знімає TLS (nginx чи Caddy), а не застосунок.
 """
 import logging
+import math
 import os
 import time
 import uuid
 from collections.abc import Awaitable, Callable
 
+import jwt
 from fastapi import Request, Response
 from fastapi.responses import JSONResponse
 from redis.asyncio import Redis
@@ -35,6 +41,7 @@ from starlette.datastructures import MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from .cache import NewsCache, get_redis
+from .security import decode_token
 
 logger = logging.getLogger("news_hub")
 
@@ -46,9 +53,12 @@ ANALYZE_RATE_LIMIT = int(os.getenv("ANALYZE_RATE_LIMIT", "10"))    # запит�
 LOGIN_RATE_LIMIT = int(os.getenv("LOGIN_RATE_LIMIT", "5"))         # крок 8: спроб входу за вікно
 LOGIN_RATE_WINDOW = int(os.getenv("LOGIN_RATE_WINDOW", "300"))     # секунд
 
+WEB_RATE_LIMIT = int(os.getenv("WEB_RATE_LIMIT", "10"))            # крок 9: пошуків у мережі за вікно
+
 # дія → (запитів, за скільки секунд); ключ лічильника — rate:<дія>:<клієнт>
+# web — пошук у мережі (websearch.py): рахує сам ендпоінт /api/search і лише тоді, коли справді йде в мережу
 LIMITS = {"scrape": (RATE_LIMIT_REQUESTS, RATE_LIMIT_WINDOW), "analyze": (ANALYZE_RATE_LIMIT, RATE_LIMIT_WINDOW),
-          "login": (LOGIN_RATE_LIMIT, LOGIN_RATE_WINDOW)}
+          "login": (LOGIN_RATE_LIMIT, LOGIN_RATE_WINDOW), "web": (WEB_RATE_LIMIT, RATE_LIMIT_WINDOW)}
 
 SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",        # JSON — це JSON, а не «може, HTML»
@@ -58,6 +68,7 @@ SECURITY_HEADERS = {
 }
 API_CSP = "default-src 'none'; frame-ancestors 'none'"   # API віддає дані, а не сторінки: нічого не вантажити
 DOCS_PATHS = ("/docs", "/redoc")
+FRAMEABLE_PATHS = ("/app",)    # крок 9: Mini App у Telegram Web відкривається у фреймі — дозволяє CSP frame-ancestors
 
 
 async def request_context(request: Request, call_next: CallNext) -> Response:
@@ -89,12 +100,14 @@ class SecurityHeadersMiddleware:
             await self.app(scope, receive, send)
             return
         is_docs = str(scope["path"]).startswith(DOCS_PATHS)
+        frameable = str(scope["path"]) in FRAMEABLE_PATHS
 
         async def send_with_headers(message: Message) -> None:
             if message["type"] == "http.response.start":
                 headers = MutableHeaders(scope=message)
                 for name, value in SECURITY_HEADERS.items():
-                    headers.setdefault(name, value)
+                    if not (frameable and name == "X-Frame-Options"):
+                        headers.setdefault(name, value)
                 if not is_docs:
                     headers.setdefault("Content-Security-Policy", API_CSP)
             await send(message)
@@ -114,9 +127,12 @@ class RateLimiter:
         async with self._redis.pipeline(transaction=True) as pipe:      # MULTI … EXEC: разом або ніяк
             pipe.incr(key)
             pipe.expire(key, self.window, nx=True)                        # TTL лише новому ключу
-            pipe.ttl(key)
-            count, _, ttl = await pipe.execute()
-        return count <= self.limit, count, max(ttl, 0)
+            pipe.pttl(key)
+            count, _, pttl = await pipe.execute()
+        # PTTL і округлення вгору, а не TTL: TTL відкидає дробову частину, і за мілісекунду після встановлення
+        # вікна 60 с давав 59 — «спробуй через 59 с» (і тест, що чекав 60, падав, коли запит перетинав межу секунди).
+        # Retry-After, округлений угору, не просить повернутися раніше, ніж вікно справді скінчиться.
+        return count <= self.limit, count, max(math.ceil(pttl / 1000), 0)
 
 
 def limited_action(request: Request) -> str | None:
@@ -128,9 +144,32 @@ def limited_action(request: Request) -> str | None:
         return "login"
     if path.startswith("/api/scrape"):
         return "scrape"
-    if path.endswith("/analyze") or path.startswith("/api/analyze"):
+    if (path.endswith(("/analyze", "/explain", "/analysis")) or path.startswith("/api/analyze")
+            or path in ("/api/ask", "/api/analytics/summary")):
         return "analyze"
     return None
+
+
+BOT_USER_HEADER = "X-Bot-User"
+
+
+def rate_client(request: Request) -> str:
+    """Чий це запит для ліміту: адреса клієнта — або людина, якщо так каже перевірений токен (крок 9)."""
+    address = request.client.host if request.client else "unknown"
+    authorization = request.headers.get("Authorization", "")
+    settings = getattr(request.app.state, "admin", None)
+    if settings is None or not authorization.startswith("Bearer "):
+        return address
+    try:
+        payload = decode_token(settings, authorization.removeprefix("Bearer "))
+    except jwt.InvalidTokenError:
+        return address                               # недійсний токен відхилить ендпоінт; тут — просто адреса
+    user = request.headers.get(BOT_USER_HEADER, "")
+    if payload["role"] == "bot" and user.isascii() and user.lstrip("-").isdecimal():
+        return f"tg{user}"
+    if payload["role"] == "user":
+        return str(payload["sub"])
+    return address
 
 
 async def rate_limit(request: Request, call_next: CallNext) -> Response:
@@ -139,7 +178,7 @@ async def rate_limit(request: Request, call_next: CallNext) -> Response:
         return await call_next(request)
     limit, window = LIMITS[action]
     limiter = RateLimiter(get_redis(request), limit=limit, window=window)
-    client = request.client.host if request.client else "unknown"
+    client = rate_client(request)
     allowed, count, ttl = await limiter.hit(client, action)
     headers = {"X-RateLimit-Limit": str(limiter.limit),
                "X-RateLimit-Remaining": str(max(limiter.limit - count, 0))}

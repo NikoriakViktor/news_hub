@@ -7,14 +7,31 @@ from tests.factories import make_raw
 
 
 def test_fields_derived_from_url():
-    news = NewsItem.from_raw(make_raw())
-    assert (news.source, news.lang, news.category) == ("rbc.ua", "uk", "Новини")
+    news = NewsItem.from_raw(make_raw())               # «Уряд затвердив новий бюджет» — без «своїх» літер мови
+    # крок 9: мову тоді вирішує адреса, а на rbc.ua за /ukr/ лежать російські тексти (models.LANGS)
+    assert (news.source, news.lang, news.category) == ("rbc.ua", "ru", "Новини")
     assert news.published_time is not None and news.published_time.hour == 14
 
 
 def test_subdomain_is_parsed_not_replaced():
     news = NewsItem.from_raw(make_raw(url="https://auto.rbc.ua/rus/news/speka-1778085857.html"))
-    assert (news.source, news.lang, news.category) == ("auto.rbc.ua", "ru", "Новини")
+    assert (news.source, news.lang, news.category) == ("auto.rbc.ua", "uk", "Новини")   # /rus/ на rbc.ua — uk
+
+
+@pytest.mark.parametrize(("title", "url", "lang", "category"), [
+    # текст певніший за адресу
+    ("Уряд затвердив бюджет на рік", "https://www.rbc.ua/ukr/news/b-1.html", "uk", "Новини"),
+    ("Правительство объявило бюджет", "https://www.rbc.ua/rus/news/b-2.html", "ru", "Новини"),
+    # більшість літер: українська новина з російським ім'ям у лапках лишається українською
+    ("Що відомо про «Лёшу» і його слова", "https://www.rbc.ua/ukr/news/b-3.html", "uk", "Новини"),
+    # перевернуте правило — лише для rbc.ua: на pravda.com.ua /rus/ — справді російська версія
+    ("НБУ: курс долара на 2027", "https://www.pravda.com.ua/rus/news/2026/12/10/8067031/", "ru", "Новини"),
+    ("НБУ: курс долара на 2027", "https://www.pravda.com.ua/news/2026/12/10/8067031/", "uk", "Новини"),
+    ("НБУ: курс долара на 2027", "https://www.epravda.com.ua/news/2026/09/26/712345/", "uk", "Новини"),
+])
+def test_lang_text_first_url_fallback(title, url, lang, category):
+    news = NewsItem.from_raw(make_raw(title=title, url=url))
+    assert (news.lang, news.category) == (lang, category)
 
 
 def test_empty_time_is_none():

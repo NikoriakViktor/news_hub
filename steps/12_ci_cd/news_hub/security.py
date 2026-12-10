@@ -21,6 +21,13 @@
 
 JWT: header.payload.signature, підпис — HMAC-SHA256(header.payload, JWT_SECRET). Сервер нічого не
 зберігає: будь-хто, хто знає секрет, може випустити токен — тому секрет довгий, випадковий і лише в env.
+
+Крок 9 — бот як клієнт API. Ролі в токені:
+- `admin` — адмін (вхід паролем або адмін з `BOT_ADMIN_IDS`, токен для якого підписав бот);
+- `bot` — сам бот: службові ендпоінти (підписки, налаштування чатів) і дії від імені користувача, чий id —
+  у заголовку `X-Bot-User` (ліміти рахуються на людину, а не на весь бот);
+- `user` — людина з Mini App після перевірки `initData` (`sub` = `tg<id>`).
+Бот не знає пароля адміна: він сам підписує короткі токени ключем `JWT_SECRET` (`TokenSigner`).
 """
 import argparse
 import getpass
@@ -32,7 +39,7 @@ import secrets
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 import bcrypt
 import jwt
@@ -41,6 +48,10 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from redis.asyncio import Redis
 
 JWT_ALGORITHM = "HS256"          # у коді, а не з env: алгоритм — не налаштування
+# Годинники машин розходяться: токен, підписаний щойно (бот в іншому контейнері, процес на іншому ядрі, WSL,
+# що підводить час назад на частку секунди), може мати iat «з майбутнього» — і PyJWT відхилив би його як
+# ImmatureSignatureError → 401. 10 секунд допуску на iat/nbf/exp — не дірка: токен і так живе хвилини.
+CLOCK_SKEW_SECONDS = 10
 MIN_SECRET_LENGTH = 32
 BCRYPT_HASH = re.compile(r"\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}")     # $2b$12$ + сіль і хеш (22 + 31)
 BCRYPT_MAX_BYTES = 72
@@ -158,17 +169,41 @@ class LoginGuard:
 # Токен
 # ---------------------------------------------------------------------------
 
-def create_access_token(settings: AdminSettings, subject: str, now: datetime | None = None) -> str:
+Role = Literal["admin", "bot", "user"]
+
+
+def create_access_token(settings: AdminSettings, subject: str, now: datetime | None = None,
+                        role: Role = "admin", minutes: int | None = None) -> str:
     now = now or datetime.now(timezone.utc)
-    payload = {"sub": subject, "role": "admin", "iat": now,
-               "exp": now + timedelta(minutes=settings.expire_minutes)}
+    payload = {"sub": subject, "role": role, "iat": now,
+               "exp": now + timedelta(minutes=minutes or settings.expire_minutes)}
     return jwt.encode(payload, settings.jwt_secret, algorithm=JWT_ALGORITHM)
+
+
+class TokenSigner:
+    """Крок 9: короткі токени, які бот підписує сам (`JWT_SECRET`), — пароль адміна боту не потрібен.
+
+    Токен живе `minutes` хвилин; новий підписується за хвилину до кінця старого (кеш у пам'яті процесу).
+    """
+
+    def __init__(self, settings: AdminSettings, minutes: int = 10) -> None:
+        self._settings, self._minutes = settings, minutes
+        self._cache: dict[tuple[str, str], tuple[str, datetime]] = {}
+
+    def token(self, subject: str, role: Role) -> str:
+        now = datetime.now(timezone.utc)
+        cached = self._cache.get((subject, role))
+        if cached is not None and cached[1] - now > timedelta(minutes=1):
+            return cached[0]
+        token = create_access_token(self._settings, subject, now=now, role=role, minutes=self._minutes)
+        self._cache[(subject, role)] = (token, now + timedelta(minutes=self._minutes))
+        return token
 
 
 def decode_token(settings: AdminSettings, token: str) -> dict[str, Any]:
     """Підпис, строк дії і обов'язкові поля. Помилки — jwt.ExpiredSignatureError / jwt.InvalidTokenError."""
     payload: dict[str, Any] = jwt.decode(token, settings.jwt_secret, algorithms=[JWT_ALGORITHM],
-                                         options={"require": ["exp", "sub", "role"]})
+                                         options={"require": ["exp", "sub", "role"]}, leeway=CLOCK_SKEW_SECONDS)
     return payload
 
 
@@ -194,24 +229,54 @@ def _unauthorized(detail: str) -> HTTPException:
     return HTTPException(status.HTTP_401_UNAUTHORIZED, detail=detail, headers={"WWW-Authenticate": "Bearer"})
 
 
-def require_admin(settings: AdminSettingsDep,
-                  credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)]) -> str:
-    """401 — немає токена, підроблений чи прострочений; 403 — токен справжній, але не адміна."""
+CredentialsDep = Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)]
+
+
+def _payload(settings: AdminSettings, credentials: HTTPAuthorizationCredentials | None) -> dict[str, Any]:
+    """401 — немає токена, підроблений чи прострочений."""
     if credentials is None:
         raise _unauthorized("потрібен токен: Authorization: Bearer <access_token>")
     try:
-        payload = decode_token(settings, credentials.credentials)
+        return decode_token(settings, credentials.credentials)
     except jwt.ExpiredSignatureError as error:
         raise _unauthorized("токен прострочений") from error
     except jwt.InvalidTokenError as error:
         raise _unauthorized("недійсний токен") from error
+
+
+def require_admin(settings: AdminSettingsDep, credentials: CredentialsDep) -> str:
+    """401 — немає токена, підроблений чи прострочений; 403 — токен справжній, але не адміна."""
+    payload = _payload(settings, credentials)
     if payload["role"] != "admin":
         raise HTTPException(status.HTTP_403_FORBIDDEN, detail="потрібні права адміністратора")
     subject: str = payload["sub"]
     return subject
 
 
+def require_bot(settings: AdminSettingsDep, credentials: CredentialsDep) -> str:
+    """Крок 9: службові ендпоінти бота (підписки, налаштування чатів) — лише токен ролі `bot`."""
+    payload = _payload(settings, credentials)
+    if payload["role"] != "bot":
+        raise HTTPException(status.HTTP_403_FORBIDDEN, detail="лише для Telegram-бота")
+    subject: str = payload["sub"]
+    return subject
+
+
+def require_reader(settings: AdminSettingsDep, credentials: CredentialsDep) -> str:
+    """Крок 9: дії з LLM (аналіз, «простіше», питання) — адмін, бот від імені людини або людина з Mini App.
+
+    Анонімно — ні: кожен виклик моделі коштує грошей, і ліміт треба рахувати на когось.
+    """
+    payload = _payload(settings, credentials)
+    if payload["role"] not in ("admin", "bot", "user"):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, detail="невідома роль токена")
+    subject: str = payload["sub"]
+    return subject
+
+
 AdminDep = Depends(require_admin)
+BotDep = Depends(require_bot)
+ReaderDep = Depends(require_reader)
 
 
 def env_lines(password: str, quoted: bool = True) -> list[str]:

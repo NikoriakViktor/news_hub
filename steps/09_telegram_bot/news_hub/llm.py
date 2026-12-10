@@ -12,8 +12,11 @@
 - breaker окремо від провайдера (`GuardedLLM` обгортає будь-який `LLMClient`), лічильник — атомарний.
 
 Налаштування — змінні середовища (ключі — лише там, ніколи в коді):
-    LLM_PROVIDER=gemini|anthropic|fake   GEMINI_API_KEY   GEMINI_MODELS=модель1,модель2
-    ANTHROPIC_API_KEY   ANTHROPIC_MODEL   LLM_TIMEOUT=30   LLM_MAX_TOKENS=2048
+    LLM_PROVIDER=gemini|claude|anthropic|fake   GEMINI_API_KEY   GEMINI_MODELS=модель1,модель2
+    ANTHROPIC_API_KEY   CLAUDE_MODEL (claude-haiku-5-5)   ANTHROPIC_MODEL (для anthropic)
+    LLM_TIMEOUT=30   LLM_MAX_TOKENS=2048
+Claude (`LLM_PROVIDER=claude`): проста й дешева модель `claude-haiku-5-5` за замовчуванням, `effort: low`;
+JSON за схемою — structured outputs (`output_config.format`); `stop_reason` перевіряється до читання тексту.
 """
 import asyncio
 import json
@@ -23,10 +26,11 @@ import time
 from collections import deque
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Literal, Protocol
 
 import aiohttp
 import anthropic
+from anthropic.types import OutputConfigParam
 import httpx
 from google import genai
 from google.genai import errors as genai_errors
@@ -37,15 +41,21 @@ from redis.exceptions import RedisError
 
 logger = logging.getLogger("news_hub")
 
-# Від кращої моделі до легшої: у кожної своя квота, тож коли перша вичерпала ліміт (429),
-# наступна ще може відповісти. Список моделей змінюється — перевизначення: GEMINI_MODELS.
-MODEL_POOL: list[str] = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash", "gemini-2.0-flash-lite"]
+# Швидкі моделі першими: у кожної своя квота, тож коли одна вичерпала ліміт (429) чи перевантажена (503),
+# наступна ще може відповісти. Моделі старіють: gemini-2.0-* уже повертають 404 (перевірено 10.12.2026).
+# Аліаси «-latest» Google переводить на свіжу модель сам — пул старіє повільніше.
+# Перевизначення без зміни коду: GEMINI_MODELS=модель1,модель2.
+MODEL_POOL: list[str] = ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.5-flash", "gemini-2.5-flash"]
 
 LLM_TIMEOUT = float(os.getenv("LLM_TIMEOUT", "30"))            # секунд на один запит до моделі
 LLM_MAX_TOKENS = int(os.getenv("LLM_MAX_TOKENS", "2048"))      # стеля відповіді: платимо за фактичні токени
 
 # Коди, після яких варто спробувати іншу модель: 404 — модель прибрали, 429 — квота, 5xx — перевантаження
 RETRY_NEXT_MODEL = {404, 408, 429, 500, 502, 503, 504}
+# 503/504 — модель перевантажена «саме зараз»: за мить вона часто вже відповідає. Тому перед тим як здатися,
+# пробуємо першу перевантажену модель ще раз — один раз, після короткої паузи і лише якщо вкладаємось у тайм-аут.
+RETRY_SAME_MODEL = {503, 504}
+RETRY_BACKOFF = 1.0                                             # секунд паузи перед повтором
 # Мережеві збої: SDK ходить через aiohttp, якщо він встановлений (у нас — так), інакше через httpx
 # (google-genai < 3) або httpx2 (google-genai 3.x: форк httpx з тими самими класами винятків).
 # Тайм-аут aiohttp — TimeoutError (у 3.10 — asyncio.TimeoutError, окремий клас).
@@ -64,6 +74,18 @@ class LLMError(Exception):
 
 class LLMUnavailable(LLMError):
     """Провайдер не відповів (усі моделі пулу або помилка запиту) → API повертає 502."""
+
+
+class InvalidLLMOutput(LLMError):
+    """Відповідь моделі не годиться: двічі не пройшла схему, модель відмовилась чи обрізала відповідь → 502.
+
+    Не рахується як збій провайдера в breaker: модель відповіла, лише не те.
+    """
+
+
+class TruncatedLLMOutput(InvalidLLMOutput):
+    """Відповідь обрізано на стелі max_tokens (крок 9): JSON неповний. Пакетний виклик може повторити меншим
+    пакетом (describe.py); для решти це та сама невалідна відповідь."""
 
 
 class CircuitOpen(LLMError):
@@ -88,7 +110,10 @@ class LLMClient(Protocol):
 
     name: str
 
-    async def generate(self, prompt: str, *, system: str, schema: type[BaseModel]) -> LLMReply: ...
+    async def generate(self, prompt: str, *, system: str, schema: type[BaseModel],
+                       max_tokens: int | None = None) -> LLMReply:
+        """max_tokens — стеля саме цього виклику (пакетний опис новин); None — стеля клієнта (LLM_MAX_TOKENS)."""
+        ...
 
     async def aclose(self) -> None:
         """Закрити HTTP-з'єднання клієнта (lifespan при зупинці застосунку)."""
@@ -105,6 +130,7 @@ class GeminiClient:
                  max_tokens: int = LLM_MAX_TOKENS) -> None:
         self.models = list(models)
         self.max_tokens = max_tokens
+        self.timeout = timeout
         # Один клієнт на весь застосунок: він тримає пул HTTP-з'єднань
         # api_version явно: google-genai 3.0 змінив типову версію з v1beta на v1, а книгу (structured
         # output з response_json_schema, пул моделей) перевірено на v1beta
@@ -112,7 +138,8 @@ class GeminiClient:
                                     http_options=genai_types.HttpOptions(api_version="v1beta",
                                                                          timeout=int(timeout * 1000)))
 
-    async def generate(self, prompt: str, *, system: str, schema: type[BaseModel]) -> LLMReply:
+    async def generate(self, prompt: str, *, system: str, schema: type[BaseModel],
+                       max_tokens: int | None = None) -> LLMReply:
         config = genai_types.GenerateContentConfig(
             system_instruction=system,
             response_mime_type="application/json",   # лише JSON…
@@ -120,25 +147,42 @@ class GeminiClient:
             # приймає лише підмножину OpenAPI і відхиляє схему з additionalProperties (extra="forbid") — 400
             response_json_schema=schema.model_json_schema(),
             temperature=0.2,                         # класифікація, а не творчість: менше випадковості
-            max_output_tokens=self.max_tokens,
+            max_output_tokens=max_tokens or self.max_tokens,
             automatic_function_calling=genai_types.AutomaticFunctionCallingConfig(disable=True),  # інструментів немає
         )
         failures: list[str] = []
-        for model in self.models:
+        attempts = list(self.models)          # черга спроб: повтор перевантаженої моделі додається в кінець
+        retried = False
+        began = time.monotonic()
+        for index, model in enumerate(attempts):
+            if index >= len(self.models):     # це повтор: пауза, але не довше за бюджет одного тайм-ауту
+                if time.monotonic() - began + RETRY_BACKOFF > self.timeout:
+                    break
+                await asyncio.sleep(RETRY_BACKOFF)
             start = time.perf_counter()
             try:
                 response = await self._client.aio.models.generate_content(model=model, contents=prompt,
                                                                           config=config)
             except genai_errors.APIError as error:
                 failures.append(f"{model}: {error.code}")
-                logger.warning("gemini %s → %s за %.1f с", model, error.code, time.perf_counter() - start)
+                logger.warning("gemini %s → %s за %.1f с: %s", model, error.code, time.perf_counter() - start,
+                               error.message)
                 if error.code not in RETRY_NEXT_MODEL:
-                    raise LLMUnavailable(f"gemini відхилив запит ({error.code}): {error.message}") from error
+                    # подробиці провайдера — лише в лог; назовні — коротка причина
+                    raise LLMUnavailable(f"gemini відхилив запит ({error.code})") from error
+                if error.code in RETRY_SAME_MODEL and not retried:
+                    attempts.append(model)
+                    retried = True
                 continue
             except NETWORK_ERRORS as error:                 # тайм-аут, обрив з'єднання
                 failures.append(f"{model}: {type(error).__name__}")
                 logger.warning("gemini %s → %s", model, type(error).__name__)
                 continue
+            # обрізано на стелі — JSON неповний (getattr: відповідь без candidates — не обрізана)
+            candidates = getattr(response, "candidates", None) or []
+            if candidates and str(getattr(candidates[0], "finish_reason", "") or "").endswith("MAX_TOKENS"):
+                logger.warning("gemini %s: відповідь обрізано на %s токенах", model, max_tokens or self.max_tokens)
+                raise TruncatedLLMOutput(f"{self.name}: відповідь обрізано (max_tokens)")
             usage = response.usage_metadata
             reply = LLMReply(
                 text=response.text or "", model=model,
@@ -150,7 +194,9 @@ class GeminiClient:
             logger.info("gemini %s: %s+%s токенів за %.1f с", model, reply.input_tokens, reply.output_tokens,
                         time.perf_counter() - start)
             return reply
-        raise LLMUnavailable("усі моделі Gemini недоступні: " + ", ".join(failures))
+        # Перелік моделей і кодів — для людини, що читає лог, а не для користувача бота
+        logger.warning("gemini: жодна модель не відповіла: %s", ", ".join(failures))
+        raise LLMUnavailable("моделі Gemini зараз недоступні")
 
     async def aclose(self) -> None:
         await self._client.aio.aclose()
@@ -160,31 +206,74 @@ class GeminiClient:
 # Anthropic — та сама роль, інший провайдер. Модель — лише зі змінної ANTHROPIC_MODEL.
 # ---------------------------------------------------------------------------
 
+CLAUDE_MODEL = "claude-haiku-5-5"       # проста й дешева модель Claude; перевизначення — CLAUDE_MODEL
+Effort = Literal["low", "medium", "high", "xhigh", "max"]
+EFFORTS: tuple[Effort, ...] = ("low", "medium", "high", "xhigh", "max")
+CLAUDE_EFFORT: Effort = "low"           # класифікація й короткі відповіді: глибоке «обдумування» не потрібне
+
+
 class AnthropicClient:
+    """Claude через офіційний SDK `anthropic` (AsyncAnthropic). Без temperature/top_p/top_k і без prefill:
+    Haiku 5.5 на них відповідає 400; глибину відповіді задає `output_config.effort`."""
+
     name = "anthropic"
 
     def __init__(self, api_key: str, model: str, timeout: float = LLM_TIMEOUT,
-                 max_tokens: int = LLM_MAX_TOKENS) -> None:
+                 max_tokens: int = LLM_MAX_TOKENS, effort: Effort | None = None, name: str = "anthropic") -> None:
         self.model = model
         self.max_tokens = max_tokens
-        # SDK сам повторює запит при 429/5xx (max_retries), тож пулу моделей тут немає
+        self.effort = effort
+        self.name = name
+        # SDK сам повторює запит при 429/5xx і обриві з'єднання (max_retries) — власного циклу повторів немає;
+        # timeout — на одну спробу, як у Gemini (LLM_TIMEOUT)
         self._client = anthropic.AsyncAnthropic(api_key=api_key, timeout=timeout, max_retries=2)
 
-    async def generate(self, prompt: str, *, system: str, schema: type[BaseModel]) -> LLMReply:
+    async def generate(self, prompt: str, *, system: str, schema: type[BaseModel],
+                       max_tokens: int | None = None) -> LLMReply:
+        # structured outputs: відповідь — JSON за схемою (transform_schema пристосовує схему Pydantic);
+        # перевірку Pydantic після відповіді це не скасовує — вона межа довіри
+        output_config: OutputConfigParam = {"format": {"type": "json_schema",
+                                                       "schema": anthropic.transform_schema(schema)}}
+        if self.effort is not None:
+            output_config["effort"] = self.effort
+        start = time.perf_counter()
         try:
             response = await self._client.messages.create(
                 model=self.model,
-                max_tokens=self.max_tokens,
+                max_tokens=max_tokens or self.max_tokens,
                 system=system,
                 messages=[{"role": "user", "content": prompt}],
-                # structured outputs: відповідь — JSON за схемою (transform_schema пристосовує схему Pydantic)
-                output_config={"format": {"type": "json_schema", "schema": anthropic.transform_schema(schema)}},
+                output_config=output_config,
             )
-        except anthropic.APIError as error:
-            raise LLMUnavailable(f"anthropic: {type(error).__name__}: {error}") from error
+        # від конкретного до загального: кожен клас — свій висновок (і свій рядок у лозі)
+        except (anthropic.AuthenticationError, anthropic.PermissionDeniedError) as error:
+            raise self._unavailable(error, f"ключ не прийнято ({error.status_code})") from error
+        except anthropic.RateLimitError as error:
+            raise self._unavailable(error, "ліміт запитів (429)") from error
+        except anthropic.InternalServerError as error:                 # 5xx, зокрема 529 «перевантажено»
+            raise self._unavailable(error, f"сервіс перевантажений ({error.status_code})") from error
+        except anthropic.APIStatusError as error:                      # 400, 404 (немає моделі) та інші
+            raise self._unavailable(error, f"відхилив запит ({error.status_code})") from error
+        except anthropic.APIConnectionError as error:                  # мережа, тайм-аут (APITimeoutError)
+            raise self._unavailable(error, "немає з'єднання") from error
+        # stop_reason — до читання тексту: відмова чи обрізаний JSON — не відповідь
+        if response.stop_reason == "refusal":
+            logger.warning("claude %s: відмова (refusal)", self.model)
+            raise InvalidLLMOutput(f"{self.name}: модель відмовилась відповідати")
+        if response.stop_reason == "max_tokens":
+            logger.warning("claude %s: відповідь обрізано на %s токенах", self.model, max_tokens or self.max_tokens)
+            raise TruncatedLLMOutput(f"{self.name}: відповідь обрізано (max_tokens)")
         text = "".join(block.text for block in response.content if block.type == "text")
-        return LLMReply(text=text, model=response.model, input_tokens=response.usage.input_tokens,
-                        output_tokens=response.usage.output_tokens)
+        reply = LLMReply(text=text, model=response.model, input_tokens=response.usage.input_tokens,
+                         output_tokens=response.usage.output_tokens)
+        logger.info("%s %s: %s+%s токенів за %.1f с", self.name, reply.model, reply.input_tokens,
+                    reply.output_tokens, time.perf_counter() - start)
+        return reply
+
+    def _unavailable(self, error: anthropic.APIError, reason: str) -> LLMUnavailable:
+        """Подробиці SDK — у лог; назовні (API, бот) — коротка причина без нутрощів провайдера."""
+        logger.warning("%s %s → %s: %s", self.name, self.model, type(error).__name__, error)
+        return LLMUnavailable(f"{self.name}: {reason}")
 
     async def aclose(self) -> None:
         await self._client.close()
@@ -217,10 +306,13 @@ class FakeLLM:
         self.fallback = fallback
         self.calls: list[str] = []
         self.systems: list[str] = []
+        self.limits: list[int | None] = []         # max_tokens кожного виклику (None — стеля клієнта)
 
-    async def generate(self, prompt: str, *, system: str, schema: type[BaseModel]) -> LLMReply:
+    async def generate(self, prompt: str, *, system: str, schema: type[BaseModel],
+                       max_tokens: int | None = None) -> LLMReply:
         self.calls.append(prompt)
         self.systems.append(system)
+        self.limits.append(max_tokens)
         reply = self.replies.popleft() if self.replies else self.fallback(prompt)
         if isinstance(reply, Exception):
             raise reply
@@ -283,11 +375,12 @@ class GuardedLLM:
         self.inner, self.breaker = inner, breaker
         self.name = inner.name
 
-    async def generate(self, prompt: str, *, system: str, schema: type[BaseModel]) -> LLMReply:
+    async def generate(self, prompt: str, *, system: str, schema: type[BaseModel],
+                       max_tokens: int | None = None) -> LLMReply:
         if wait := await self.breaker.retry_after():
             raise CircuitOpen(wait)
         try:
-            reply = await self.inner.generate(prompt, system=system, schema=schema)
+            reply = await self.inner.generate(prompt, system=system, schema=schema, max_tokens=max_tokens)
         except LLMUnavailable:
             await self.breaker.record_failure()
             raise
@@ -296,6 +389,16 @@ class GuardedLLM:
 
     async def aclose(self) -> None:
         await self.inner.aclose()
+
+
+ANALYSIS_OFF = ("Аналіз моделлю вимкнено: на сервері немає ключа LLM (або LLM_PROVIDER=fake). "
+                "Щоб увімкнути — задай GEMINI_API_KEY (чи LLM_PROVIDER=claude з ANTHROPIC_API_KEY) "
+                "і перезапусти API.")
+
+
+def is_real_llm(llm: LLMClient | None) -> bool:
+    """Крок 9: чи є справжня модель. FakeLLM лише повторює заголовок — показувати це людям як «аналіз» не можна."""
+    return llm is not None and llm.name != "fake"
 
 
 def make_llm(provider: str | None = None) -> LLMClient | None:
@@ -308,7 +411,15 @@ def make_llm(provider: str | None = None) -> LLMClient | None:
             return None
         models = [m.strip() for m in os.getenv("GEMINI_MODELS", "").split(",") if m.strip()] or MODEL_POOL
         return GeminiClient(key, models)
-    if provider == "anthropic":
+    if provider == "claude":                 # Claude: модель за замовчуванням — проста й дешева
+        if not (key := os.getenv("ANTHROPIC_API_KEY")):
+            return None
+        effort = os.getenv("CLAUDE_EFFORT", "").strip() or CLAUDE_EFFORT       # порожньо в .env — як не задано
+        if effort not in EFFORTS:
+            raise ValueError(f"CLAUDE_EFFORT: {effort!r} — одне з {', '.join(EFFORTS)}")
+        return AnthropicClient(key, os.getenv("CLAUDE_MODEL", "").strip() or CLAUDE_MODEL,
+                               effort=EFFORTS[EFFORTS.index(effort)], name="claude")
+    if provider == "anthropic":              # крок 7: модель — лише з ANTHROPIC_MODEL
         key, model = os.getenv("ANTHROPIC_API_KEY"), os.getenv("ANTHROPIC_MODEL")
         return AnthropicClient(key, model) if key and model else None
-    raise ValueError(f"невідомий LLM_PROVIDER: {provider!r} (gemini, anthropic або fake)")
+    raise ValueError(f"невідомий LLM_PROVIDER: {provider!r} (gemini, claude, anthropic або fake)")

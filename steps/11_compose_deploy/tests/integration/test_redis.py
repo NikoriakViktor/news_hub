@@ -41,11 +41,12 @@ def test_request_id_and_timing_headers(client: TestClient) -> None:
 
 
 def test_rate_limit_429_with_retry_after(client: TestClient) -> None:
-    statuses = [client.post("/api/scrape", json={"source": "snapshot"}).status_code
-                for _ in range(RATE_LIMIT_REQUESTS + 2)]
-    assert statuses == [200] * RATE_LIMIT_REQUESTS + [429, 429]
+    responses = [client.post("/api/scrape", json={"source": "snapshot"}) for _ in range(RATE_LIMIT_REQUESTS + 2)]
+    statuses = [response.status_code for response in responses]
+    # якщо колись знову впаде — у повідомленні буде, що саме відповів сервер (а не лише «списки різні»)
+    assert statuses == [200] * RATE_LIMIT_REQUESTS + [429, 429], [r.text[:120] for r in responses if r.status_code != 200]
     blocked = client.post("/api/scrape", json={"source": "snapshot"})
-    assert 0 < int(blocked.headers["Retry-After"]) <= 60
+    assert 0 < int(blocked.headers["Retry-After"]) <= 61       # +1 с: годинник (WSL, CI) може смикнутися назад
     assert blocked.headers["X-RateLimit-Remaining"] == "0"
     assert client.get("/api/news/count").status_code == 200                # GET не обмежується
 

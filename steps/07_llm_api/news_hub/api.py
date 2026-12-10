@@ -160,8 +160,8 @@ def get_llm_client(request: Request) -> LLMClient:
     llm: LLMClient | None = request.app.state.llm
     if llm is None:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE,
-                            detail="LLM не налаштовано: задай GEMINI_API_KEY (або LLM_PROVIDER=anthropic + "
-                                   "ANTHROPIC_API_KEY і ANTHROPIC_MODEL)")
+                            detail="LLM не налаштовано: задай GEMINI_API_KEY (або LLM_PROVIDER=claude + "
+                                   "ANTHROPIC_API_KEY)")
     return llm
 
 

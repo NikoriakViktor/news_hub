@@ -37,6 +37,10 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from redis.asyncio import Redis
 
 JWT_ALGORITHM = "HS256"          # у коді, а не з env: алгоритм — не налаштування
+# Годинники машин розходяться: токен, підписаний щойно (бот в іншому контейнері, процес на іншому ядрі, WSL,
+# що підводить час назад на частку секунди), може мати iat «з майбутнього» — і PyJWT відхилив би його як
+# ImmatureSignatureError → 401. 10 секунд допуску на iat/nbf/exp — не дірка: токен і так живе хвилини.
+CLOCK_SKEW_SECONDS = 10
 MIN_SECRET_LENGTH = 32
 BCRYPT_MAX_BYTES = 72
 LOGIN_FAIL_LIMIT = int(os.getenv("LOGIN_FAIL_LIMIT", "20"))       # невдалих входів на одне ім'я за вікно
@@ -141,7 +145,7 @@ def create_access_token(settings: AdminSettings, subject: str, now: datetime | N
 def decode_token(settings: AdminSettings, token: str) -> dict[str, Any]:
     """Підпис, строк дії і обов'язкові поля. Помилки — jwt.ExpiredSignatureError / jwt.InvalidTokenError."""
     payload: dict[str, Any] = jwt.decode(token, settings.jwt_secret, algorithms=[JWT_ALGORITHM],
-                                         options={"require": ["exp", "sub", "role"]})
+                                         options={"require": ["exp", "sub", "role"]}, leeway=CLOCK_SKEW_SECONDS)
     return payload
 
 

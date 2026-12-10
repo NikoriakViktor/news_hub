@@ -8,6 +8,8 @@
 # Порядок запуску: postgres (healthy) → migrate (завершився з кодом 0) → api (healthy) → nginx.
 # Бот у режимі polling — лише з профілем: docker compose --profile polling up -d
 # (з TELEGRAM_WEBHOOK_URL бот працює всередині api, окремий сервіс не потрібен).
+# Бот — фронтенд API (крок 9): у polling він ходить в api по HTTP (API_URL), сповіщення, збирач
+# (SCRAPE_INTERVAL_MINUTES) і ранковий дайджест працюють лише в api — в обох режимах.
 name: news_hub
 
 x-app: &app
@@ -65,6 +67,14 @@ services:
       FORWARDED_ALLOW_IPS: ${NGINX_IP:-172.28.0.10}
       # /docs і /openapi.json на сервері — карта всіх ендпоінтів для будь-кого; увімкнути: DOCS_ENABLED=true у .env
       DOCS_ENABLED: ${DOCS_ENABLED:-false}
+      # Крок 9: збирач за розкладом (хвилини; 0 — вимкнено), адреса Mini App (лише https://) і сайти,
+      # з яких браузер може відкрити WebSocket /ws/news (свій хост дозволено завжди)
+      SCRAPE_INTERVAL_MINUTES: ${SCRAPE_INTERVAL_MINUTES:-0}
+      WEBAPP_URL: ${WEBAPP_URL:-}
+      LIVE_ALLOWED_ORIGINS: ${LIVE_ALLOWED_ORIGINS:-}
+      # Світові стрічки в збирачі й пошук у мережі (Google Новини) — on | off
+      FOREIGN_FEEDS: ${FOREIGN_FEEDS:-on}
+      WEB_SEARCH: ${WEB_SEARCH:-on}
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -104,11 +114,14 @@ services:
     <<: *app
     profiles: [polling]
     command: ["python", "-m", "news_hub.bot"]
+    environment:
+      <<: *app-env
+      API_URL: http://api:8000     # крок 9: бот — клієнт API; напряму, без nginx (обидва в мережі backend)
     healthcheck:
       disable: true                # бот не слухає порт: HEALTHCHECK образу тут завжди «unhealthy»
     depends_on:
-      migrate:
-        condition: service_completed_successfully
+      api:
+        condition: service_healthy # без API боту нічого показати (і міграції api вже дочекався)
       redis:
         condition: service_healthy
     restart: unless-stopped

@@ -1,4 +1,8 @@
-"""Крок 8: хто може писати. Читання — будь-хто; запис, збір, аналіз, джерела — лише адмін з JWT."""
+"""Крок 8: хто може писати. Читання — будь-хто; запис, збір, аналіз, джерела — лише адмін з JWT.
+
+Крок 9: ще дві ролі токена. `bot` — службові ендпоінти бота (підписки, налаштування чату); дії з LLM для людей
+(аналіз, «простіше», питання) — адмін, бот від імені людини або людина з Mini App (`require_reader`).
+"""
 from datetime import datetime, timedelta, timezone
 
 import jwt
@@ -8,7 +12,8 @@ from fastapi.testclient import TestClient
 
 from news_hub.api import app, docs_enabled
 from news_hub.middleware import LIMITS
-from news_hub.security import LOGIN_FAIL_LIMIT, AdminSettings, create_access_token, load_admin_settings, require_admin
+from news_hub.security import (LOGIN_FAIL_LIMIT, AdminSettings, create_access_token, load_admin_settings,
+                               require_admin, require_bot, require_reader)
 
 from .conftest import ADMIN_PASSWORD
 
@@ -20,14 +25,22 @@ PUBLIC = {
     ("POST", "/api/admin/token"),                   # вхід — пароль
     ("POST", "/api/webhooks/scrape"),               # свій захист — підпис HMAC (test_webhooks_api.py)
     ("POST", "/api/telegram/webhook"),              # крок 9: свій захист — секретний заголовок Telegram
+    ("GET", "/api/features"),                       # крок 9: що вміє сервер — без секретів, лише так/ні й назва моделі
+    ("GET", "/api/digest"),                         # крок 9: лише читає базу, як GET /api/news
+    ("GET", "/"), ("GET", "/app"),                                # крок 9: сторінка Mini App (дані — з тих самих ендпоінтів)
+    ("POST", "/api/webapp/auth"),                   # крок 9: свій захист — підпис initData токеном бота (HMAC)
+    ("GET", "/api/events"), ("GET", "/api/news/{news_id}/event"),   # крок 9: читання, як GET /api/news
+    ("GET", "/api/events/top"), ("GET", "/api/events/{event_id}"),  # Mini App: «Головне зараз», хронологія
+    ("GET", "/api/events/{event_id}/analysis"), ("GET", "/api/analytics"),   # готовий аналіз з кешу; цифри з бази
 }
+PROTECTED_BY = (require_admin, require_bot, require_reader)
 
 
 def admin_protected(route: APIRoute) -> bool:
     stack = list(route.dependant.dependencies)
     while stack:
         dependency = stack.pop()
-        if dependency.call is require_admin:
+        if dependency.call in PROTECTED_BY:
             return True
         stack.extend(dependency.dependencies)
     return False
@@ -45,7 +58,9 @@ def test_every_other_endpoint_requires_admin() -> None:
 
 @pytest.mark.parametrize(("method", "path"), sorted({(m, p) for m, p, _ in endpoints()} - PUBLIC))
 def test_anonymous_gets_401(anon: TestClient, method: str, path: str) -> None:
-    url = path.replace("{news_id}", "1").replace("{job_id}", "abc").replace("{source_id}", "1")
+    url = path.replace("{news_id}", "1").replace("{job_id}", "abc").replace("{source_id}", "1") \
+        .replace("{chat_id}", "1001").replace("{subscription_id}", "1") \
+        .replace("{topic_id}", "1")
     response = anon.request(method, url, json={})
     assert response.status_code == 401, response.text
     assert response.headers["WWW-Authenticate"] == "Bearer"
