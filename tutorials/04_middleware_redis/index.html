@@ -4153,7 +4153,18 @@
   <a href="#problem" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Проблема
+        Історія: сто однакових запитів
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#idea" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ідея: приймальня редакції
       
     </span>
   </a>
@@ -4220,6 +4231,17 @@
     <span class="md-ellipsis">
       
         Порівняння з кроком 3
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Підсумок
       
     </span>
   </a>
@@ -4327,17 +4349,67 @@
 <blockquote>
 <p><strong>Код кроку:</strong> <a href="https://github.com/NikoriakViktor/news_hub/tree/main/steps/04_middleware_redis"><code>steps/04_middleware_redis</code></a>.</p>
 <p><strong>Передумови:</strong> <a href="../03_sqlalchemy_alembic/">Крок 3. База даних: SQLAlchemy і Alembic</a> — новини в базі, <code>NewsRepository</code>, <code>get_db</code> робить COMMIT до відповіді.</p>
+<p><strong>Що ти винесеш з цього кроку.</strong> Ти навчишся писати код, який обгортає <strong>кожен</strong> запит: позначає його, міряє час і пише в журнал. Ти поставиш перед базою кеш у Redis і зрозумієш, чому скидати його можна лише після COMMIT. Ти обмежиш, як часто один клієнт може запускати збір новин, і винесеш довгий збір у фон: клієнт отримає відповідь одразу, а результат забере пізніше.</p>
+<p><strong>Як читати.</strong> У кожному розділі є питання «Подумай». Спершу дай відповідь сам, хоч навмання, і лише потім розгорни підказку. Відповіді підтверджено справжніми запусками коду кроку.</p>
 </blockquote>
 <h2 id="where">Де ми зараз<a class="headerlink" href="#where" title="Permanent link">&para;</a></h2>
 <p>Після кроку 3 агрегатор зберігає новини в базі: <code>NewsRepository</code> виконує весь SQL, унікальний <code>url</code> гарантує база, <code>GET/POST/PATCH/DELETE /api/news…</code> — повний CRUD, а <code>Depends(get_db, scope="function")</code> робить COMMIT <strong>до</strong> відповіді клієнту.</p>
 <p>Це вже справжній сервіс. А в живого сервісу з'являються проблеми, яких не видно, поки ним користуєшся сам.</p>
-<h2 id="problem">Проблема<a class="headerlink" href="#problem" title="Permanent link">&para;</a></h2>
+<h2 id="problem">Історія: сто однакових запитів<a class="headerlink" href="#problem" title="Permanent link">&para;</a></h2>
+<p>Уявімо, що News Hub став популярним. Стрічку відкривають з телефонів, бот питає її щохвилини, хтось вивів її на екран у редакції. Новини ж змінюються лише тоді, коли запускають збір.</p>
+<p>Проведемо дослід з кодом кроку 3. Зберемо знімок новин, а потім <strong>сто разів поспіль</strong> попросимо ту саму сторінку стрічки. Порахуємо, скільки разів застосунок звернувся до бази із <code>SELECT</code>. Для підрахунку підпишемося на подію SQLAlchemy <code>before_cursor_execute</code>: вона спрацьовує перед кожним SQL-запитом.</p>
+<div class="highlight"><span class="filename">count_sql.py</span><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi.testclient</span><span class="w"> </span><span class="kn">import</span> <span class="n">TestClient</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">sqlalchemy</span><span class="w"> </span><span class="kn">import</span> <span class="n">event</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">news_hub.api</span><span class="w"> </span><span class="kn">import</span> <span class="n">app</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">news_hub.db</span><span class="w"> </span><span class="kn">import</span> <span class="n">engine</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="n">selects</span> <span class="o">=</span> <span class="mi">0</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="nd">@event</span><span class="o">.</span><span class="n">listens_for</span><span class="p">(</span><span class="n">engine</span><span class="o">.</span><span class="n">sync_engine</span><span class="p">,</span> <span class="s2">"before_cursor_execute"</span><span class="p">)</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="k">def</span><span class="w"> </span><span class="nf">count</span><span class="p">(</span><span class="n">conn</span><span class="p">,</span> <span class="n">cursor</span><span class="p">,</span> <span class="n">statement</span><span class="p">,</span> <span class="n">parameters</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="n">executemany</span><span class="p">):</span>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    <span class="k">global</span> <span class="n">selects</span>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>    <span class="k">if</span> <span class="n">statement</span><span class="o">.</span><span class="n">lstrip</span><span class="p">()</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"SELECT"</span><span class="p">):</span>
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>        <span class="n">selects</span> <span class="o">+=</span> <span class="mi">1</span>
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="k">with</span> <span class="n">TestClient</span><span class="p">(</span><span class="n">app</span><span class="p">)</span> <span class="k">as</span> <span class="n">client</span><span class="p">:</span>
+<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>    <span class="n">client</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/api/scrape"</span><span class="p">,</span> <span class="n">json</span><span class="o">=</span><span class="p">{</span><span class="s2">"source"</span><span class="p">:</span> <span class="s2">"snapshot"</span><span class="p">})</span>
+<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>    <span class="n">selects</span> <span class="o">=</span> <span class="mi">0</span>
+<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">100</span><span class="p">):</span>
+<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>        <span class="n">client</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/api/news"</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="p">{</span><span class="s2">"lang"</span><span class="p">:</span> <span class="s2">"uk"</span><span class="p">,</span> <span class="s2">"limit"</span><span class="p">:</span> <span class="mi">10</span><span class="p">})</span>
+<a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>    <span class="nb">print</span><span class="p">(</span><span class="s2">"100 × GET /api/news → SELECT до бази:"</span><span class="p">,</span> <span class="n">selects</span><span class="p">)</span>
+</code></pre></div>
+<details class="question">
+<summary>Подумай: між запитами новини не змінювались. Скільки <code>SELECT</code> виконає крок 3 на сто однакових запитів?</summary>
+<p>Справжній запуск кроку 3 (база — файл SQLite після <code>alembic upgrade head</code>):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>100 × GET /api/news → SELECT до бази: 100
+</code></pre></div>
+<p>Сто. Сервер щоразу йде в базу по відповідь, яку вже знав секунду тому. На сотні клієнтів це сотні однакових запитів щохвилини, і база зайнята повторенням того самого.</p>
+</details>
+<p>Наприкінці кроку той самий скрипт покаже зовсім інше число. Як цього досягнуто — у розділі <a href="cache/">Кеш стрічки в Redis</a>, а сам повторний дослід — у <a href="checkpoint/#solution">контрольній точці</a>.</p>
+<p>Це не єдина проблема живого сервісу. Ось усі чотири, які розв'язує крок:</p>
 <ul>
 <li><strong>Кожен <code>GET /api/news</code> — запит до бази</strong>, навіть якщо стрічка не змінювалась годину. Стрічку й статистику читають сотні разів, а змінюються вони лише під час збору.</li>
 <li><strong><code>POST /api/scrape</code> можна смикати без обмежень.</strong> Кожен живий збір — сім сторінок rbc.ua (крок 2). Скрипт у циклі навантажить і наш сервер, і чужий сайт.</li>
 <li><strong>Збір триває секунди, а клієнт увесь цей час чекає.</strong> Сім сторінок з тайм-аутом 15 с кожна: клієнт може відвалитись за тайм-аутом, проксі — обірвати з'єднання.</li>
 <li><strong>У журналі нема за що вхопитись.</strong> Коли щось піде не так, не видно, який саме запит це був і скільки він тривав.</li>
 </ul>
+<h2 id="idea">Ідея: приймальня редакції<a class="headerlink" href="#idea" title="Permanent link">&para;</a></h2>
+<p>Уяви редакцію з <a href="../03_sqlalchemy_alembic/#idea">кроку 3</a>, до якої щодня приходять сотні відвідувачів. Поки що кожен іде просто в архів і сам шукає потрібну картку. Архіваріус зайнятий одним і тим самим. Хтось приходить двадцятий раз за хвилину. А той, хто замовив велику довідку, стоїть біля столу годину й чекає.</p>
+<details class="question">
+<summary>Подумай: що має з'явитися в редакції, щоб архів не захлинувся, а відвідувачі не стояли в черзі?</summary>
+<p>Потрібна <strong>приймальня</strong> на вході, через яку проходить кожен відвідувач:</p>
+<ol>
+<li><strong>Черговий на вході</strong> записує кожного: видає перепустку з номером, відмічає час приходу й виходу. Відділи всередині про нього не знають. Це <strong>middleware</strong> з <code>X-Request-ID</code> і <code>X-Process-Time</code>.</li>
+<li><strong>Дошка біля входу</strong> з копією сьогоднішньої стрічки. Хто питає стрічку, читає її з дошки, і в архів ходити не треба. Коли архів змінюється, стару копію знімають. Це <strong>кеш у Redis</strong>.</li>
+<li><strong>Правило черги:</strong> не більше п'яти великих замовлень за хвилину від однієї людини. Двадцятому відвідувачу черговий каже «приходьте за хвилину». Це <strong>rate limit</strong> і код <code>429</code>.</li>
+<li><strong>Квиток із номером</strong> для довгих замовлень: «ваша довідка буде готова, номер 17, перевіряйте». Відвідувач іде у своїх справах. Це <strong>фонова задача</strong>, код <code>202</code> і статус за <code>job_id</code>.</li>
+</ol>
+<p>Сам архів (база) лишається тим самим. Приймальня стоїть <strong>перед</strong> ним, а не замість нього.</p>
+</details>
+<p>Звідси й план кроку. Поставити чергового на вході. Повісити дошку з копією стрічки. Обмежити замовлення. Видавати квитки на довгу роботу.</p>
 <h2 id="what">Що додаємо<a class="headerlink" href="#what" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -4371,6 +4443,10 @@
 </tbody>
 </table>
 <p>Redis — новий сервіс поруч із базою: сервер, що тримає ключі зі значеннями в пам'яті й сам видаляє ключ, коли минає його час життя (TTL). Для розробки — <code>docker compose up -d redis</code>, для тестів — <code>fakeredis</code> у пам'яті процесу.</p>
+<details class="question">
+<summary>Подумай: навіщо окремий сервер Redis? Чому б не тримати кеш просто у словнику Python всередині процесу?</summary>
+<p>Згадай історію <a href="../03_sqlalchemy_alembic/#problem">кроку 3</a>: словник у пам'яті процесу бачить лише цей процес і втрачає все при перезапуску. Кеш у словнику мав би ту саму ваду: кожен воркер uvicorn тримав би власну копію, і скинути кеш в усіх відразу було б нікому. Redis — окремий процес, до якого ходять <strong>усі</strong> воркери. Тому й кеш, і лічильники лімітів, і статуси задач у них спільні.</p>
+</details>
 <h2 id="architecture">Архітектура: було → стало<a class="headerlink" href="#architecture" title="Permanent link">&para;</a></h2>
 <pre class="mermaid"><code>flowchart TD
     classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
@@ -4401,13 +4477,21 @@
     class D0,D1 success
     class MW,BG warning
     class K decision</code></pre>
+<p>Прочитаймо нову схему зліва направо. Кожен запит спершу проходить через middleware: це черговий на вході. Далі ендпоінт дивиться в Redis. Знайшов готову відповідь (<strong>hit</strong>, «влучання») — віддає її, і база не потрібна. Не знайшов (<strong>miss</strong>, «промах») — іде через репозиторій у базу, як у кроці 3. Довгий збір ендпоінт не виконує сам: він відповідає <code>202</code> і передає роботу фоновій задачі.</p>
+<details class="question">
+<summary>Подумай: на схемі кеш, ліміти й статуси задач лежать у Redis, а новини — лише в базі. Що станеться, якщо Redis перезапуститься і втратить усі дані?</summary>
+<p>Нічого страшного. Кеш перерахується з бази при першому ж промаху. Лічильники лімітів почнуть з нуля, тож клієнт отримає кілька зайвих спроб. Статуси старих задач зникнуть, але самі новини вже збережено в базі. У Redis лежить лише те, що можна <strong>втратити без шкоди</strong>.</p>
+</details>
+<p>Чотири думки, на яких тримається крок:</p>
 <ul>
 <li><strong>Middleware — наскрізне.</strong> Журнал, час, ліміт, інвалідація кешу стосуються всіх ендпоінтів, тому їх не копіюють у кожен.</li>
 <li><strong>Redis — не основне сховище.</strong> Кеш, лічильники лімітів, статуси задач можна втратити без шкоди: кеш перерахується, ліміт почнеться з нуля, статус задачі — лише для зручності. Новини — тільки в базі.</li>
 <li><strong>Порядок подій важливий.</strong> Інвалідація кешу — після COMMIT; фонова задача — після відповіді й зі своєю сесією бази.</li>
 <li><strong>Адреса клієнта.</strong> Ліміт рахується за <code>request.client.host</code> — адресою того, хто підключився. За проксі це адреса проксі, і всі клієнти ділитимуть один ліміт. Як nginx передає справжню адресу і кому можна вірити — <a href="../11_compose_deploy/">крок 11</a>.</li>
 </ul>
+<p><strong>Інвалідація кешу</strong> — це «зробити кеш недійсним»: після зміни даних стару копію вже не можна віддавати. <strong>Проксі</strong> — проміжний сервер між клієнтом і застосунком; він приймає запити й пересилає їх далі.</p>
 <h2 id="files">Файли кроку<a class="headerlink" href="#files" title="Permanent link">&para;</a></h2>
+<p>Тепер те саме, але по файлах: що з'являється, що змінюється, що лишається як було.</p>
 <table>
 <thead>
 <tr>
@@ -4480,26 +4564,42 @@
 <p>Теорія до кроку — <a href="../../06_middleware_cache_jobs/">Частина VI. Middleware, кеш і фонові задачі</a>; ще один стандартний middleware — <a href="../../06_middleware_cache_jobs/cors/">CORS</a>.</p>
 <h2 id="run">Запуск<a class="headerlink" href="#run" title="Permanent link">&para;</a></h2>
 <p>З папки кроку <code>steps/04_middleware_redis</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements.txt
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>pytest<span class="w"> </span>-q<span class="w">                           </span><span class="c1"># 41 passed: SQLite у пам'яті + fakeredis</span>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>mypy<span class="w"> </span>--strict<span class="w"> </span>news_hub<span class="w">              </span><span class="c1"># Success: no issues found in 12 source files</span>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>docker<span class="w"> </span>compose<span class="w"> </span>up<span class="w"> </span>-d<span class="w"> </span>redis<span class="w">          </span><span class="c1"># Redis 7 на localhost:6379 (db — PostgreSQL з кроку 3, якщо потрібен)</span>
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="nb">export</span><span class="w"> </span><span class="nv">REDIS_URL</span><span class="o">=</span>redis://localhost:6379/0<span class="w">     </span><span class="c1"># Windows: set REDIS_URL=...; без сервера: REDIS_URL=fakeredis://</span>
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>alembic<span class="w"> </span>upgrade<span class="w"> </span>head
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>uvicorn<span class="w"> </span>news_hub.api:app<span class="w"> </span>--reload<span class="w">   </span><span class="c1"># → http://127.0.0.1:8000/docs</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements.txt
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>pytest<span class="w"> </span>-q<span class="w">                           </span><span class="c1"># 41 passed: SQLite у пам'яті + fakeredis</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>mypy<span class="w"> </span>--strict<span class="w"> </span>news_hub<span class="w">              </span><span class="c1"># Success: no issues found in 12 source files</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>docker<span class="w"> </span>compose<span class="w"> </span>up<span class="w"> </span>-d<span class="w"> </span>redis<span class="w">          </span><span class="c1"># Redis 7 на localhost:6379 (db — PostgreSQL з кроку 3, якщо потрібен)</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="nb">export</span><span class="w"> </span><span class="nv">REDIS_URL</span><span class="o">=</span>redis://localhost:6379/0<span class="w">     </span><span class="c1"># Windows: set REDIS_URL=...; без сервера: REDIS_URL=fakeredis://</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>alembic<span class="w"> </span>upgrade<span class="w"> </span>head
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>uvicorn<span class="w"> </span>news_hub.api:app<span class="w"> </span>--reload<span class="w">   </span><span class="c1"># → http://127.0.0.1:8000/docs</span>
 </code></pre></div>
 <p>Без <code>REDIS_URL</code> застосунок підключається до <code>redis://localhost:6379/0</code>. <code>fakeredis://</code> тримає дані в пам'яті процесу: кеш і ліміти працюють, але зникають з перезапуском і не спільні між процесами — це для тестів і пробних запусків, не для сервера.</p>
+<details class="question">
+<summary>Подумай: що буде, якщо забути <code>docker compose up -d redis</code> і одразу запустити uvicorn без <code>REDIS_URL</code>?</summary>
+<p>Сервер стартує, і <code>/health</code> відповідає <code>200</code>: клієнт Redis підключається лише з першою командою. А от <code>GET /api/news</code> уже ходить у кеш і повертає <code>500</code>. У журналі uvicorn:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>redis.exceptions.ConnectionError: Error 111 connecting to localhost:6397. Connection refused.
+</code></pre></div>
+<p>(Для досліду <code>REDIS_URL</code> вказував на порт <code>6397</code>, де нічого не слухає; без <code>REDIS_URL</code> у повідомленні буде <code>6379</code>.) Що з цим робити — у <a href="checkpoint/#mistakes">типових помилках</a>.</p>
+</details>
 <p>Ті самі тести на справжніх серверах (Redis-база 15 очищується перед кожним тестом; базу <code>news_hub_test</code> створи заздалегідь):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nv">TEST_DATABASE_URL</span><span class="o">=</span>postgresql+asyncpg://news:news@localhost:5432/news_hub_test<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nv">TEST_REDIS_URL</span><span class="o">=</span>redis://localhost:6379/15<span class="w"> </span>pytest
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nv">TEST_DATABASE_URL</span><span class="o">=</span>postgresql+asyncpg://news:news@localhost:5432/news_hub_test<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nv">TEST_REDIS_URL</span><span class="o">=</span>redis://localhost:6379/15<span class="w"> </span>pytest
 </code></pre></div>
 <p>На справжньому Redis 7 (<code>TEST_REDIS_URL</code>, база — SQLite у пам'яті) результат той самий: <code>41 passed</code>.</p>
 <h2 id="diff">Порівняння з кроком 3<a class="headerlink" href="#diff" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>git<span class="w"> </span>diff<span class="w"> </span>--no-index<span class="w"> </span>--stat<span class="w"> </span>steps/03_sqlalchemy_alembic<span class="w"> </span>steps/04_middleware_redis
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>git<span class="w"> </span>diff<span class="w"> </span>--no-index<span class="w"> </span>steps/03_sqlalchemy_alembic/news_hub<span class="w"> </span>steps/04_middleware_redis/news_hub
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>git<span class="w"> </span>diff<span class="w"> </span>--no-index<span class="w"> </span>--stat<span class="w"> </span>steps/03_sqlalchemy_alembic<span class="w"> </span>steps/04_middleware_redis
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>git<span class="w"> </span>diff<span class="w"> </span>--no-index<span class="w"> </span>steps/03_sqlalchemy_alembic/news_hub<span class="w"> </span>steps/04_middleware_redis/news_hub
 </code></pre></div>
 <p>Три нові модулі (<code>cache.py</code>, <code>jobs.py</code>, <code>middleware.py</code>) і зміни в <code>api.py</code>. Репозиторій, таблиці й міграції не змінились: Redis з'явився <strong>поруч</strong> із базою, а не замість неї.</p>
+<p>Дослід з історії запускали так: <code>count_sql.py</code> з папки кроку, <code>DATABASE_URL</code> — файл SQLite після <code>alembic upgrade head</code>; для кроку 4 ще <code>REDIS_URL=fakeredis://</code> (FastAPI 0.166, SQLAlchemy 2.1.10).</p>
+<h2 id="summary">Підсумок<a class="headerlink" href="#summary" title="Permanent link">&para;</a></h2>
+<ol>
+<li>Те, що стосується кожного запиту (позначка, час, журнал, ліміт, скидання кешу), живе в middleware, а не в ендпоінтах.</li>
+<li>Кеш у Redis стоїть перед базою: однакові запити не ходять у базу щоразу. Скидають його лише після COMMIT.</li>
+<li>Rate limit відсікає надто часті запити кодом <code>429</code> ще до ендпоінта і бази.</li>
+<li>Довгу роботу виносять у фон: клієнт одразу отримує <code>202</code> і <code>job_id</code>, а статус перевіряє окремо.</li>
+<li>У Redis — лише те, що можна втратити без шкоди. Новини — тільки в базі.</li>
+</ol>
 <h2 id="next">Що далі<a class="headerlink" href="#next" title="Permanent link">&para;</a></h2>
 <p><a href="../05_api_testing/">Крок 5. Тестування API</a>: тести розділяться на unit та integration, мережу підмінять мок і фейковий сервер, API перевірятимуть асинхронно через <code>httpx</code> — зокрема 10 одночасних <code>POST /api/scrape</code>, які мають упертися рівно в ліміт.</p>
 
