@@ -4153,7 +4153,18 @@
   <a href="#problem" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Проблема
+        Історія: новини, які зникають
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#idea" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ідея: дошка в кімнаті і спільний архів
       
     </span>
   </a>
@@ -4183,17 +4194,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#files" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Файли кроку
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#reading-order" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4216,10 +4216,32 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Файли кроку
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#diff" class="md-nav__link">
     <span class="md-ellipsis">
       
         Порівняння з кроком 2
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Підсумок
       
     </span>
   </a>
@@ -4327,19 +4349,51 @@
 <blockquote>
 <p><strong>Код кроку:</strong> <a href="https://github.com/NikoriakViktor/news_hub/tree/main/steps/03_sqlalchemy_alembic"><code>steps/03_sqlalchemy_alembic</code></a>.</p>
 <p><strong>Передумови:</strong> <a href="../02_fastapi_basics/">Крок 2. Перший API на FastAPI</a> — є FastAPI-застосунок і сховище <code>NewsStore</code> через <code>Depends</code>.</p>
+<p><strong>Що ти винесеш з цього кроку.</strong> Ти переселиш новини з пам'яті процесу в базу даних. Ти зрозумієш, що таке engine, сесія і транзакція, навіщо репозиторій і чому COMMIT має статися до відповіді клієнту. Ти додаси повний CRUD окремої новини і навчишся змінювати схему бази міграціями, не втрачаючи даних.</p>
+<p><strong>Як читати.</strong> У кожному розділі є питання «Подумай». Спершу дай відповідь сам, хоч навмання, і лише потім розгорни підказку. Відповіді підтверджено справжніми запусками коду кроку.</p>
 </blockquote>
 <h2 id="where">Де ми зараз<a class="headerlink" href="#where" title="Permanent link">&para;</a></h2>
-<p>Після кроку 2 агрегатор — HTTP-сервіс: <code>POST /api/scrape</code> збирає новини, <code>GET /api/news</code> віддає їх з фільтрами, <code>/docs</code> описує API. Ендпоінти отримують сховище через <code>Depends(get_store)</code> і не знають, як воно влаштоване.</p>
-<p>А влаштоване воно просто: <code>NewsStore</code> — словник <code>url → NewsItem</code> у пам'яті процесу uvicorn.</p>
-<h2 id="problem">Проблема<a class="headerlink" href="#problem" title="Permanent link">&para;</a></h2>
-<p>Словник у пам'яті не годиться для справжнього сервісу:</p>
+<p>Після кроку 2 агрегатор — HTTP-сервіс. <code>POST /api/scrape</code> збирає новини, <code>GET /api/news</code> віддає їх з фільтрами, <code>/docs</code> описує API. Ендпоінти отримують сховище через <code>Depends(get_store)</code> і не знають, як воно влаштоване.</p>
+<p>А влаштоване воно просто: <code>NewsStore</code> — це словник <code>url → NewsItem</code> у пам'яті процесу uvicorn.</p>
+<h2 id="problem">Історія: новини, які зникають<a class="headerlink" href="#problem" title="Permanent link">&para;</a></h2>
+<p>Проведемо два досліди з кодом кроку 2. Спершу запустимо <strong>два</strong> процеси uvicorn, на портах 8031 і 8032. Так буває на сервері: щоб витримати більше запитів, запускають кілька копій застосунку. Їх називають <strong>воркерами</strong>. Зберемо знімок новин через перший процес і спитаємо кількість новин в обох.</p>
+<details class="question">
+<summary>Подумай: перший процес зберіг 168 новин. Скільки новин покаже другий?</summary>
+<p>Справжній запуск кроку 2:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>8031 POST /api/scrape: {'news_saved': 168, 'news_total': 168}
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>8031 GET /api/news/count: {'count': 168}
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>8032 GET /api/news/count: {'count': 0}
+</code></pre></div>
+<p>Нуль. Кожен процес має <strong>власну пам'ять</strong>, а отже власний словник <code>NewsStore</code>. Другий процес про новини першого нічого не знає. Клієнт, чий запит потрапив на «не той» воркер, бачить порожню стрічку.</p>
+</details>
+<p>Другий дослід: зупинимо перший процес (<code>Ctrl+C</code>) і запустимо його знову.</p>
+<details class="question">
+<summary>Подумай: що поверне <code>GET /api/news/count</code> після перезапуску?</summary>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>8031 GET /api/news/count: {'count': 0}
+</code></pre></div>
+<p>Словник жив у пам'яті процесу. Процес завершився, пам'ять звільнилась, новин немає. Так стається при кожному перезапуску: оновлення коду, <code>--reload</code>, падіння сервера.</p>
+</details>
+<p>Є ще дві проблеми. Дослід їх не показує, але ти помітиш їх, щойно API почне рости:</p>
 <ul>
-<li><strong>зупинили сервер — новин немає.</strong> Кожен перезапуск (оновлення коду, <code>--reload</code>, падіння) починає з порожнього сховища;</li>
-<li><strong>два процеси — два різні сховища.</strong> Запустиш два uvicorn — кожен бачитиме лише свої новини;</li>
 <li><strong>унікальність <code>url</code> тримає лише наш код.</strong> Будь-яка інша програма, що пише дані, про це правило не знає;</li>
 <li><strong>немає окремої новини.</strong> Знайти, змінити чи видалити одну новину API не вміє: у неї немає ідентифікатора.</li>
 </ul>
-<p>Потрібна <strong>база даних</strong>: дані живуть поза процесом, правила (<code>UNIQUE</code>, <code>NOT NULL</code>) перевіряє сама база, кожен рядок має <code>id</code>. І ще потрібен спосіб змінювати схему бази разом із кодом, не втрачаючи вже зібраних новин.</p>
+<p>Наприкінці кроку ти повториш обидва досліди й побачиш інший результат. Розгадка — <a href="crud/#persistence">у розділі про CRUD</a>.</p>
+<h2 id="idea">Ідея: дошка в кімнаті і спільний архів<a class="headerlink" href="#idea" title="Permanent link">&para;</a></h2>
+<p>Уяви редакцію. Поки що кожен журналіст записує новини <strong>крейдою на дошці у своїй кімнаті</strong>. Колега із сусідньої кімнати цієї дошки не бачить. А ввечері прибиральниця дошку витирає.</p>
+<details class="question">
+<summary>Подумай: що має змінитися в редакції, щоб записи бачили всі і щоб вони переживали ніч?</summary>
+<p>Потрібен <strong>спільний архів</strong> поза кімнатами:</p>
+<ol>
+<li>Архів стоїть окремо, тож записи не зникають, коли журналіст іде додому. Це <strong>база даних</strong>: окрема програма (PostgreSQL) або файл (SQLite).</li>
+<li>До архіву ходять усі журналісти. Це кілька процесів з тим самим <code>DATABASE_URL</code>.</li>
+<li>В архіві є <strong>архіваріус</strong>, який сам стежить за правилами: «картку з таким <code>url</code> уже заведено». Це обмеження бази <code>UNIQUE</code> і <code>NOT NULL</code>.</li>
+<li>Кожна картка має <strong>номер</strong>. Це <code>id</code>, за яким можна знайти, змінити чи видалити одну новину.</li>
+<li>Якщо змінюється сама форма картки (з'являється нове поле), архів не викидають. Картки переписують за інструкцією. Це <strong>міграції</strong>.</li>
+</ol>
+</details>
+<p>Отже, потрібна <strong>база даних</strong>: дані живуть поза процесом, правила (<code>UNIQUE</code>, <code>NOT NULL</code>) перевіряє сама база, кожен рядок має <code>id</code>. І ще потрібен спосіб змінювати схему бази разом із кодом, не втрачаючи вже зібраних новин.</p>
+<p>Звідси й план кроку. Підключитися до архіву. Навчити код говорити з ним. Ходити до нього раз на запит. Працювати з окремими картками. Змінювати форму карток інструкціями.</p>
 <h2 id="what">Що додаємо<a class="headerlink" href="#what" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -4412,13 +4466,59 @@
     class G1 warning
     class DB,M1 success
     class N1,N2,N3 success</code></pre>
+<p>Кожен блок нової схеми має одну роботу. <code>api.py</code> приймає HTTP. <code>NewsRepository</code> пише SQL. <code>get_db</code> відкриває й закриває транзакцію. Alembic створює і змінює таблиці.</p>
+<details class="question">
+<summary>Подумай: ендпоінти кроку 3 не знають, PostgreSQL під ними чи SQLite. Хто ж тоді знає, і як у цьому переконатися?</summary>
+<p>Знає лише <strong>репозиторій</strong> — єдине місце з SQL. А переконують у цьому тести: ті самі 32 тести проходять на обох базах. Базу для тестів вибирає змінна <code>TEST_DATABASE_URL</code>.</p>
+</details>
+<p>Чотири думки, на яких тримається крок:</p>
 <ul>
 <li><strong>Репозиторій — єдине місце з SQL.</strong> Ендпоінти не знають, PostgreSQL під ними чи SQLite. Ті самі 32 тести проходять на обох базах (<code>TEST_DATABASE_URL</code>).</li>
-<li><strong>Транзакція = запит.</strong> <code>get_db</code> відкриває сесію, ендпоінт працює, COMMIT — до відповіді (<code>scope="function"</code>). Той самий принцип для кількох репозиторіїв називають Unit of Work — <a href="../../05_databases/">Частина V</a>.</li>
+<li><strong>Транзакція = запит.</strong> <code>get_db</code> відкриває сесію, ендпоінт працює, а COMMIT стається до відповіді (<code>scope="function"</code>). Той самий принцип для кількох репозиторіїв називають Unit of Work — <a href="../../05_databases/">Частина V</a>.</li>
 <li><strong>Правила даних — у базі.</strong> <code>UNIQUE (url)</code> тримає і API, і міграції, і будь-яку іншу програму, що пише в <code>news</code>. Код лише перетворює порушення на зрозумілий <code>409</code>.</li>
-<li><strong>Схема — у git.</strong> <code>tables.py</code> описує, якою таблиця має бути; <code>migrations/</code> — як до цього дійти з будь-якої попередньої версії.</li>
+<li><strong>Схема — у git.</strong> <code>tables.py</code> описує, якою таблиця має бути. <code>migrations/</code> описує, як до цього дійти з будь-якої попередньої версії.</li>
 </ul>
+<h2 id="reading-order">Порядок читання<a class="headerlink" href="#reading-order" title="Permanent link">&para;</a></h2>
+<ol>
+<li><a href="engine_and_table/">Engine, сесії й таблиця</a> — підключення до бази й таблиця як клас.</li>
+<li><a href="repository/">Репозиторій замість <code>NewsStore</code></a> — ті самі методи, але SQL; <code>ON CONFLICT</code> і дірки в <code>id</code>.</li>
+<li><a href="session_per_request/">Сесія на запит і COMMIT до відповіді</a> — <code>get_db</code>, <code>flush</code>, <code>scope="function"</code>.</li>
+<li><a href="crud/">Повний CRUD</a> — <code>201</code>, <code>404</code>, <code>409</code>, <code>204</code>, <code>PATCH</code> лише переданих полів.</li>
+<li><a href="alembic/">Міграції Alembic</a> — схема бази як код.</li>
+<li><a href="checkpoint/">Контрольна точка</a> — тести, практика, самоперевірка.</li>
+</ol>
+<p>Теорія до кроку — <a href="../../05_databases/">Частина V. Бази даних: SQLAlchemy async і Alembic</a> і <a href="../../03_fastapi_core/dependencies/#yield-timing">Залежності: коли виконується код після <code>yield</code></a>.</p>
+<h2 id="run">Запуск<a class="headerlink" href="#run" title="Permanent link">&para;</a></h2>
+<p>З папки кроку <code>steps/03_sqlalchemy_alembic</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements.txt
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>pytest<span class="w"> </span>-q<span class="w">                           </span><span class="c1"># 32 passed (SQLite у пам'яті)</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>mypy<span class="w"> </span>--strict<span class="w"> </span>news_hub<span class="w">              </span><span class="c1"># Success: no issues found in 9 source files</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="c1"># база: без DATABASE_URL — файл news_hub.db (SQLite) поруч із проєктом; з PostgreSQL:</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>docker<span class="w"> </span>compose<span class="w"> </span>up<span class="w"> </span>-d<span class="w"> </span>db
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="nb">export</span><span class="w"> </span><span class="nv">DATABASE_URL</span><span class="o">=</span>postgresql+asyncpg://news:news@localhost:5432/news_hub<span class="w">   </span><span class="c1"># Windows: set DATABASE_URL=...</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>alembic<span class="w"> </span>upgrade<span class="w"> </span>head<span class="w">                </span><span class="c1"># створити / оновити таблиці</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>uvicorn<span class="w"> </span>news_hub.api:app<span class="w"> </span>--reload<span class="w">   </span><span class="c1"># → http://127.0.0.1:8000/docs</span>
+</code></pre></div>
+<p>Ті самі тести на PostgreSQL (базу <code>news_hub_test</code> створи заздалегідь):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nv">TEST_DATABASE_URL</span><span class="o">=</span>postgresql+asyncpg://news:news@localhost:5432/news_hub_test<span class="w"> </span>pytest<span class="w"> </span>-q<span class="w">   </span><span class="c1"># 32 passed</span>
+</code></pre></div>
+<ul>
+<li><code>/docs</code>: спершу <code>POST /api/scrape</code> з <code>{"source": "snapshot"}</code>, потім <code>GET /api/news</code>;</li>
+<li>Postman: Import → <code>postman/news_hub.postman_collection.json</code> → Run collection;</li>
+<li>без Postman: <code>npx newman run postman/news_hub.postman_collection.json</code>.</li>
+</ul>
+<details class="question">
+<summary>Подумай: що буде, якщо пропустити <code>alembic upgrade head</code> і одразу запустити uvicorn?</summary>
+<p><code>lifespan</code> у кроці 3 таблиць <strong>не створює</strong> — це робота міграцій. Сервер стартує, і <code>/health</code> відповідає. Але <code>GET /api/news</code> повертає <code>500</code>, а в журналі uvicorn — <code>sqlite3.OperationalError: no such table: news</code>.</p>
+</details>
+<div class="admonition warning">
+<p class="admonition-title">Спершу <code>alembic upgrade head</code></p>
+<p><code>lifespan</code> у кроці 3 таблиць <strong>не створює</strong> — це робота міграцій. Без <code>alembic upgrade head</code> сервер стартує і <code>/health</code> відповідає, але <code>GET /api/news</code> повертає <code>500</code>, а в журналі uvicorn — <code>sqlite3.OperationalError: no such table: news</code>. Запускай <code>alembic upgrade head</code> з тим самим <code>DATABASE_URL</code>, що й сервер.</p>
+</div>
 <h2 id="files">Файли кроку<a class="headerlink" href="#files" title="Permanent link">&para;</a></h2>
+<p>Тепер те саме, але по файлах: що з'являється, що змінюється, що зникає.</p>
 <table>
 <thead>
 <tr>
@@ -4501,65 +4601,38 @@
 </tbody>
 </table>
 <p>Структура після кроку:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>news_hub/
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>├── news_hub/
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>│   ├── parser.py     ← parse_rbc_news + типи: HTML → list[RawNews]
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>│   ├── models.py     ← NewsItem (Pydantic), validate_news: RawNews → перевірені / відхилені
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>│   ├── snapshot.py   ← знімок стрічки: data/rbc_news_snapshot.json → list[RawNews]
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>│   ├── scraper.py    ← крок 2: сторінки rbc.ua через aiohttp — разом (gather) або по черзі
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>│   ├── db.py         ← крок 3: engine, сесії, get_db (сесія й транзакція на запит)
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>│   ├── tables.py     ← крок 3: NewsRow — таблиця news (SQLAlchemy 2.0)
-<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>│   ├── repository.py ← крок 3: NewsRepository — увесь SQL; замінив NewsStore з кроку 2
-<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>│   └── api.py        ← FastAPI: /api/news (+ CRUD /api/news/{id}), /stats, POST /api/scrape
-<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>├── data/rbc_news_snapshot.json   ← 168 новин, зібраних parse_rbc_news
-<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>├── migrations/       ← крок 3: Alembic — версії схеми бази (0001: таблиця news)
-<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>├── alembic.ini
-<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>├── docker-compose.yml ← крок 3: PostgreSQL 16 для розробки
-<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>├── postman/news_hub.postman_collection.json   ← 13 запитів з перевірками
-<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>├── examples/         ← before_dict.py / after_typed.py — що бачить mypy
-<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>└── tests/            ← pytest: моделі, парсер, знімок, API і CRUD (TestClient; SQLite або PostgreSQL)
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>news_hub/
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>├── news_hub/
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>│   ├── parser.py     ← parse_rbc_news + типи: HTML → list[RawNews]
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>│   ├── models.py     ← NewsItem (Pydantic), validate_news: RawNews → перевірені / відхилені
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>│   ├── snapshot.py   ← знімок стрічки: data/rbc_news_snapshot.json → list[RawNews]
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>│   ├── scraper.py    ← крок 2: сторінки rbc.ua через aiohttp — разом (gather) або по черзі
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>│   ├── db.py         ← крок 3: engine, сесії, get_db (сесія й транзакція на запит)
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>│   ├── tables.py     ← крок 3: NewsRow — таблиця news (SQLAlchemy 2.0)
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>│   ├── repository.py ← крок 3: NewsRepository — увесь SQL; замінив NewsStore з кроку 2
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>│   └── api.py        ← FastAPI: /api/news (+ CRUD /api/news/{id}), /stats, POST /api/scrape
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>├── data/rbc_news_snapshot.json   ← 168 новин, зібраних parse_rbc_news
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>├── migrations/       ← крок 3: Alembic — версії схеми бази (0001: таблиця news)
+<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>├── alembic.ini
+<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>├── docker-compose.yml ← крок 3: PostgreSQL 16 для розробки
+<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>├── postman/news_hub.postman_collection.json   ← 13 запитів з перевірками
+<a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>├── examples/         ← before_dict.py / after_typed.py — що бачить mypy
+<a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a>└── tests/            ← pytest: моделі, парсер, знімок, API і CRUD (TestClient; SQLite або PostgreSQL)
 </code></pre></div>
-<h2 id="reading-order">Порядок читання<a class="headerlink" href="#reading-order" title="Permanent link">&para;</a></h2>
-<ol>
-<li><a href="engine_and_table/">Engine, сесії й таблиця</a> — підключення до бази й таблиця як клас.</li>
-<li><a href="repository/">Репозиторій замість <code>NewsStore</code></a> — ті самі методи, але SQL; <code>ON CONFLICT</code> і дірки в <code>id</code>.</li>
-<li><a href="session_per_request/">Сесія на запит і COMMIT до відповіді</a> — <code>get_db</code>, <code>flush</code>, <code>scope="function"</code>.</li>
-<li><a href="crud/">Повний CRUD</a> — <code>201</code>, <code>404</code>, <code>409</code>, <code>204</code>, <code>PATCH</code> лише переданих полів.</li>
-<li><a href="alembic/">Міграції Alembic</a> — схема бази як код.</li>
-<li><a href="checkpoint/">Контрольна точка</a> — тести, практика, самоперевірка.</li>
-</ol>
-<p>Теорія до кроку — <a href="../../05_databases/">Частина V. Бази даних: SQLAlchemy async і Alembic</a> і <a href="../../03_fastapi_core/dependencies/#yield-timing">Залежності: коли виконується код після <code>yield</code></a>.</p>
-<h2 id="run">Запуск<a class="headerlink" href="#run" title="Permanent link">&para;</a></h2>
-<p>З папки кроку <code>steps/03_sqlalchemy_alembic</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements.txt
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>pytest<span class="w"> </span>-q<span class="w">                           </span><span class="c1"># 32 passed (SQLite у пам'яті)</span>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>mypy<span class="w"> </span>--strict<span class="w"> </span>news_hub<span class="w">              </span><span class="c1"># Success: no issues found in 9 source files</span>
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="c1"># база: без DATABASE_URL — файл news_hub.db (SQLite) поруч із проєктом; з PostgreSQL:</span>
-<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>docker<span class="w"> </span>compose<span class="w"> </span>up<span class="w"> </span>-d<span class="w"> </span>db
-<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="nb">export</span><span class="w"> </span><span class="nv">DATABASE_URL</span><span class="o">=</span>postgresql+asyncpg://news:news@localhost:5432/news_hub<span class="w">   </span><span class="c1"># Windows: set DATABASE_URL=...</span>
-<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>
-<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>alembic<span class="w"> </span>upgrade<span class="w"> </span>head<span class="w">                </span><span class="c1"># створити / оновити таблиці</span>
-<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>uvicorn<span class="w"> </span>news_hub.api:app<span class="w"> </span>--reload<span class="w">   </span><span class="c1"># → http://127.0.0.1:8000/docs</span>
-</code></pre></div>
-<p>Ті самі тести на PostgreSQL (базу <code>news_hub_test</code> створи заздалегідь):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nv">TEST_DATABASE_URL</span><span class="o">=</span>postgresql+asyncpg://news:news@localhost:5432/news_hub_test<span class="w"> </span>pytest<span class="w"> </span>-q<span class="w">   </span><span class="c1"># 32 passed</span>
-</code></pre></div>
-<ul>
-<li><code>/docs</code>: спершу <code>POST /api/scrape</code> з <code>{"source": "snapshot"}</code>, потім <code>GET /api/news</code>;</li>
-<li>Postman: Import → <code>postman/news_hub.postman_collection.json</code> → Run collection;</li>
-<li>без Postman: <code>npx newman run postman/news_hub.postman_collection.json</code>.</li>
-</ul>
-<div class="admonition warning">
-<p class="admonition-title">Спершу <code>alembic upgrade head</code></p>
-<p><code>lifespan</code> у кроці 3 таблиць <strong>не створює</strong> — це робота міграцій. Без <code>alembic upgrade head</code> сервер стартує і <code>/health</code> відповідає, але <code>GET /api/news</code> повертає <code>500</code>, а в журналі uvicorn — <code>sqlite3.OperationalError: no such table: news</code>.</p>
-</div>
 <h2 id="diff">Порівняння з кроком 2<a class="headerlink" href="#diff" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>git<span class="w"> </span>diff<span class="w"> </span>--no-index<span class="w"> </span>--stat<span class="w"> </span>steps/02_fastapi_basics<span class="w"> </span>steps/03_sqlalchemy_alembic
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>git<span class="w"> </span>diff<span class="w"> </span>--no-index<span class="w"> </span>steps/02_fastapi_basics/news_hub<span class="w"> </span>steps/03_sqlalchemy_alembic/news_hub
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>git<span class="w"> </span>diff<span class="w"> </span>--no-index<span class="w"> </span>--stat<span class="w"> </span>steps/02_fastapi_basics<span class="w"> </span>steps/03_sqlalchemy_alembic
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>git<span class="w"> </span>diff<span class="w"> </span>--no-index<span class="w"> </span>steps/02_fastapi_basics/news_hub<span class="w"> </span>steps/03_sqlalchemy_alembic/news_hub
 </code></pre></div>
+<p>Досліди з історії запускали на коді кроку 2: два процеси <code>uvicorn news_hub.api:app --port 8031</code> і <code>--port 8032</code> (FastAPI 0.166, uvicorn 0.56).</p>
+<h2 id="summary">Підсумок<a class="headerlink" href="#summary" title="Permanent link">&para;</a></h2>
+<ol>
+<li>Дані в пам'яті процесу зникають разом із процесом, і інші процеси їх не бачать. Їхнє місце — у базі даних.</li>
+<li>Ендпоінти не знають, яка база під ними: увесь SQL живе в репозиторії.</li>
+<li>Один HTTP-запит — одна сесія й одна транзакція, і COMMIT стається до відповіді.</li>
+<li>Правила даних (<code>UNIQUE</code>, <code>NOT NULL</code>) перевіряє сама база, а схему змінюють лише міграції.</li>
+</ol>
 <h2 id="next">Що далі<a class="headerlink" href="#next" title="Permanent link">&para;</a></h2>
-<p><a href="../04_middleware_redis/">Крок 4. Middleware, кеш і Redis</a>: кожен <code>GET /api/news</code> тепер — SQL-запит. Крок 4 поставить перед репозиторієм кеш у Redis, обмежить частоту запитів і винесе збір у фон.</p>
+<p><a href="../04_middleware_redis/">Крок 4. Middleware, кеш і Redis</a>: тепер кожен <code>GET /api/news</code> — це SQL-запит до бази. Природне наступне питання — як не ходити в базу за тим самим щоразу. Крок 4 поставить перед репозиторієм кеш у Redis, обмежить частоту запитів і винесе збір у фон.</p>
 
 
 

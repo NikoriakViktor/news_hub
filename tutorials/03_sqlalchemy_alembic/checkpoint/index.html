@@ -4548,7 +4548,11 @@
 
 
 <h1 id="контрольна-точка-крок-3">Контрольна точка: крок 3<a class="headerlink" href="#контрольна-точка-крок-3" title="Permanent link">&para;</a></h1>
+<blockquote>
+<p><strong>Що ти винесеш з цього розділу.</strong> Ти перевіриш, що крок працює на обох базах, пройдеш чекліст і таблицю типових помилок, розбереш пошук як готовий приклад і сам напишеш міграцію <code>0002</code>. А у двох вправах «Знайди помилку» ти спершу сам пояснюєш, що пішло не так, і лише потім читаєш розбір.</p>
+</blockquote>
 <h2 id="check">Перевір, що крок робочий<a class="headerlink" href="#check" title="Permanent link">&para;</a></h2>
+<p>Почнемо з найпростішого: чи все зібране в кроці справді працює. Тести запускаються двічі — на SQLite у пам'яті (за замовчуванням) і на PostgreSQL (через <code>TEST_DATABASE_URL</code>). Так ми перевіряємо обіцянку з <a href="../#architecture">огляду кроку</a>: ендпоінти не знають, яка база під ними.</p>
 <p>З папки <code>steps/03_sqlalchemy_alembic</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>$ pytest -q -p no:cacheprovider
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>................................                                         [100%]
@@ -4562,6 +4566,7 @@
 <p>Час залежить від машини. Тести на PostgreSQL перевірено з PostgreSQL 16 (<code>postgres:16-alpine</code>, той самий образ, що в <code>docker-compose.yml</code>).</p>
 <p>Порівняно з кроком 2 додалось 9 тестів CRUD у <code>tests/test_crud.py</code>: <code>201</code> з <code>id</code> і виведеними полями, <code>409</code> на той самий <code>url</code>, <code>422</code> на неправильну новину, <code>404</code>, <code>PATCH</code> лише переданих полів і збереження змін, <code>204</code>, статистика з <code>GROUP BY</code>, «COMMIT не вдався → <code>500</code>», пошук без урахування регістру. У <code>tests/test_api.py</code> — ті самі 11 тестів, тепер на тестовій базі; перевірка OpenAPI знає нові шляхи.</p>
 <h2 id="checklist">Чекліст<a class="headerlink" href="#checklist" title="Permanent link">&para;</a></h2>
+<p>Кожен пункт — те, що ти маєш уміти зробити або пояснити сам, без підказок. Якщо пункт не виходить, поруч є посилання на розділ, де про це йдеться.</p>
 <ul class="task-list">
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> <code>alembic upgrade head</code> створює таблицю; <code>alembic current</code> → <code>0001 (head)</code>; <code>alembic check</code> → <code>No new upgrade operations detected.</code></li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> <code>POST /api/scrape</code> з <code>{"source": "snapshot"}</code> → <code>news_saved: 168</code>; удруге → <code>news_saved: 0</code>, <code>news_total: 168</code>.</li>
@@ -4569,10 +4574,12 @@
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> <code>PATCH /api/news/{id}</code> з <code>{"category": "Економіка"}</code> змінює категорію й не чіпає заголовок; <code>GET</code> після цього показує нову категорію.</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> <code>DELETE /api/news/{id}</code> → <code>204</code> без тіла; повторний <code>GET</code> → <code>404</code>.</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Після перезапуску uvicorn <code>GET /api/news/count</code> повертає те саме число.</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Можеш пояснити, чому на PostgreSQL нова новина після двох зборів отримує <code>id = 337</code>, а на SQLite — <code>169</code>.</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Можеш пояснити, що зміниться для клієнта, якщо прибрати <code>scope="function"</code>.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Два процеси uvicorn з тим самим <code>DATABASE_URL</code> показують однаковий <code>count</code> (<a href="../crud/#persistence">розгадка історії</a>).</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Можеш пояснити, чому на PostgreSQL нова новина після двох зборів отримує <code>id = 337</code>, а на SQLite — <code>169</code> (<a href="../repository/#id-gaps">дірки в <code>id</code></a>).</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Можеш пояснити, що зміниться для клієнта, якщо прибрати <code>scope="function"</code> (<a href="../session_per_request/#result">сесія на запит</a>).</li>
 </ul>
 <h2 id="mistakes">Типові помилки<a class="headerlink" href="#mistakes" title="Permanent link">&para;</a></h2>
+<p>Кожен рядок — справжній симптом, який трапляється в цьому кроці. Читай таблицю як детектив: симптом → причина → що зробити. Найчастіша причина — дві різні бази там, де ти думаєш, що вона одна: сервер, <code>alembic</code> і тести беруть адресу зі змінних середовища, і варто одній з них розійтися — починаються дива.</p>
 <table>
 <thead>
 <tr>
@@ -4654,11 +4661,19 @@
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>    <span class="nb">print</span><span class="p">(</span><span class="nb">repr</span><span class="p">(</span><span class="n">q</span><span class="p">),</span> <span class="s2">"→"</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">found</span><span class="p">),</span> <span class="p">[</span><span class="n">news</span><span class="p">[</span><span class="s2">"title"</span><span class="p">][:</span><span class="mi">40</span><span class="p">]</span> <span class="k">for</span> <span class="n">news</span> <span class="ow">in</span> <span class="n">found</span><span class="p">[:</span><span class="mi">2</span><span class="p">]])</span>
 <a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="nb">print</span><span class="p">(</span><span class="n">api</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/api/news/search"</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="p">{</span><span class="s2">"q"</span><span class="p">:</span> <span class="s2">"а"</span><span class="p">})</span><span class="o">.</span><span class="n">status_code</span><span class="p">)</span>
 </code></pre></div>
+<details class="question">
+<summary>Подумай: скільки новин знайде <code>ЗЕЛЕНСЬК</code> порівняно із <code>зеленськ</code>? Що знайде <code>%%</code> — усі новини чи жодної? І що відповість сервер на <code>q=а</code>?</summary>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>'зеленськ' → 11 ['У Путіна образилися на дозвіл Зеленськог', 'Зеленський дозволив проведення параду в ']
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>'ЗЕЛЕНСЬК' → 11 ['У Путіна образилися на дозвіл Зеленськог', 'Зеленський дозволив проведення параду в ']
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>'%%' → 0 []
 <a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>422
 </code></pre></div>
+<ul>
+<li>Регістр не важить: обидва запити знаходять ті самі 11 новин (на SQLite — завдяки підміні <code>lower()</code>).</li>
+<li><code>%%</code> — не «будь-що», а буквально два знаки відсотка: <code>autoescape=True</code> екранував їх. Таких заголовків немає.</li>
+<li><code>q=а</code> — один символ, менше за <code>min_length=2</code>: <code>422</code> ще до SQL.</li>
+</ul>
+</details>
 <h3 id="modify">Зміни приклад<a class="headerlink" href="#modify" title="Permanent link">&para;</a></h3>
 <ol>
 <li>Додай до пошуку фільтр <code>lang: Literal["uk", "ru"] | None = Query(None)</code> — у репозиторії це ще одна умова <code>.where(NewsRow.lang == lang)</code>, як у <code>find</code>.</li>
@@ -4760,7 +4775,7 @@
 <div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>int 20
 <a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>IntegrityError UNIQUE constraint failed: news.url
 </code></pre></div>
-<p>Кожен збір «перевірив» усі 20 <code>url</code>, і кожен вирішив, що новин немає. Чому, і що з цим робити?</p>
+<p>Кожен збір «перевірив» усі 20 <code>url</code>, і кожен вирішив, що новин немає. Чому, і що з цим робити? Підказка: шукай у коді місця, де стоїть <code>await</code>, і подумай, що робить цикл подій, поки один збір чекає на базу.</p>
 <details class="success">
 <summary>Відповідь</summary>
 <p><strong>Гонка «перевір, потім зроби» (check-then-act).</strong> Між <code>SELECT</code> і <code>COMMIT</code> є проміжок, і на кожному <code>await</code> цикл подій перемикається на інший збір. Обидва встигли виконати <code>SELECT</code> раніше, ніж хтось зробив <code>COMMIT</code>, тож обидва «побачили» порожню таблицю. Перший COMMIT пройшов, другий упав на <code>UNIQUE</code>: у справжньому ендпоінті це був би <code>500</code>.</p>
@@ -4772,6 +4787,7 @@
 <p>База перевіряє унікальність атомарно: кожна новина вставлена рівно один раз, ніхто не впав. Для одиничного <code>POST /api/news</code> — те саме правило з іншого боку: <code>UNIQUE</code> у таблиці + <code>IntegrityError</code> → <code>409</code>.</p>
 </details>
 <h2 id="summary">Підсумок<a class="headerlink" href="#summary" title="Permanent link">&para;</a></h2>
+<p>Усе, що ти зібрав у кроці, в одній таблиці. Кожен рядок — поняття і те, що про нього треба пам'ятати.</p>
 <table>
 <thead>
 <tr>
@@ -4853,6 +4869,7 @@
 </ol>
 </details>
 <h2 id="next">Що далі<a class="headerlink" href="#next" title="Permanent link">&para;</a></h2>
+<p>Тепер кожен <code>GET /api/news</code> — це SQL-запит до бази. Наступне питання — як не ходити в базу за тим самим щоразу і як захистити API від надто частих запитів.</p>
 <p><a href="../../04_middleware_redis/">Крок 4. Middleware, кеш і Redis</a> — кеш <code>GET /api/news</code> перед репозиторієм, обмеження частоти запитів, фоновий збір.</p>
 
 

@@ -4153,7 +4153,18 @@
   <a href="#problem" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Проблема
+        Історія: новини, яких ніхто не бачить
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#idea" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ідея на високому рівні: віконце видачі
       
     </span>
   </a>
@@ -4327,18 +4338,38 @@
 <blockquote>
 <p><strong>Код кроку:</strong> <a href="https://github.com/NikoriakViktor/news_hub/tree/main/steps/02_fastapi_basics"><code>steps/02_fastapi_basics</code></a>.</p>
 <p><strong>Передумови:</strong> <a href="../01_typing_pydantic/">Крок 1. Типи і Pydantic</a> — є <code>parse_rbc_news</code> і модель <code>NewsItem</code>.</p>
+<p><strong>Що ти винесеш з цього кроку.</strong> Ти перетвориш скрипт, який парсить новини, на сервіс. Будь-яка програма зможе попросити в нього новини по HTTP і отримати JSON. Ти побачиш, як FastAPI сам перевіряє запити, як ендпоінт отримує сховище, не створюючи його, і як API описує себе без жодного рядка документації, написаного вручну.</p>
+<p><strong>Як читати.</strong> У кожному розділі є питання «Подумай». Спершу відповідай сам, хоч навмання, і лише потім розгортай відповідь. Відповіді підтверджені справжніми запусками коду кроку. Найкорисніше — помітити, де твоє передбачення розійшлося з запуском.</p>
 </blockquote>
 <h2 id="where">Де ми зараз<a class="headerlink" href="#where" title="Permanent link">&para;</a></h2>
-<p>Після кроку 1 агрегатор уміє <strong>перевіряти</strong> новини: <code>parse_rbc_news</code> перетворює HTML стрічки rbc.ua на сирі словники <code>RawNews</code>, а <code>validate_news</code> пропускає через модель <code>NewsItem</code> лише правильні, решту складає в <code>rejected</code> з причинами.</p>
-<p>Але все це живе всередині Python-процесу. Скористатися агрегатором може лише той, хто імпортує модуль <code>news_hub</code>. Браузер, Postman, інша програма чи Telegram-бот (крок 9) до нього не дістануться.</p>
-<h2 id="problem">Проблема<a class="headerlink" href="#problem" title="Permanent link">&para;</a></h2>
+<p>Після кроку 1 агрегатор уміє <strong>перевіряти</strong> новини. <code>parse_rbc_news</code> перетворює HTML стрічки rbc.ua на сирі словники <code>RawNews</code>. <code>validate_news</code> пропускає їх через модель <code>NewsItem</code>: правильні йдуть далі, решта потрапляє в <code>rejected</code> разом з причинами.</p>
+<p>Але все це живе всередині Python-процесу. Скористатися агрегатором може лише той, хто імпортує модуль <code>news_hub</code> у свій Python-код. Браузер, Postman, інша програма чи Telegram-бот (крок 9) до нього не дістануться.</p>
+<h2 id="problem">Історія: новини, яких ніхто не бачить<a class="headerlink" href="#problem" title="Permanent link">&para;</a></h2>
+<p>Андрій пише мобільний застосунок і хоче показувати в ньому новини News Hub. Він питає: «Куди мені звертатися? Яка адреса?»</p>
+<p>Адреси немає. Перевірені новини існують лише в пам'яті скрипта, поки той працює. Телефон Андрія не може «імпортувати модуль»: він уміє лише надсилати HTTP-запити.</p>
+<details class="question">
+<summary>Подумай: що саме має з'явитися, щоб Андрій отримав новини? Що мусить уміти ця річ, щоб нею можна було користуватися щодня?</summary>
+<p>Порівняй свій перелік з тим, що нижче. Якщо ти назвав лише «приймати запити й віддавати JSON» — це половина. Друга половина — те, що робить сервіс надійним і зручним для чужих людей.</p>
+</details>
 <p>Потрібен <strong>сервіс</strong>: програма, яка постійно працює, приймає HTTP-запити й відповідає JSON. І цей сервіс має:</p>
 <ul>
-<li>перевіряти все, що приходить ззовні, як <code>NewsItem</code> перевіряє дані з парсера;</li>
-<li>описувати себе: які адреси, які параметри, що повертає, — інакше клієнтам доведеться читати код;</li>
-<li>не зупинятися, поки завантажує сторінки rbc.ua.</li>
+<li><strong>перевіряти все, що приходить ззовні</strong>, як <code>NewsItem</code> перевіряє дані з парсера. Андрій може надіслати <code>limit=0</code> чи <code>lang=en</code>, і це не повинно дійти до нашого коду;</li>
+<li><strong>описувати себе</strong>: які адреси, які параметри, що повертає. Інакше клієнтам доведеться читати код;</li>
+<li><strong>не зупинятися, поки завантажує сторінки rbc.ua.</strong> Якщо збір новин займає секунду, інші клієнти за цю секунду не повинні застигнути.</li>
 </ul>
+<p>Ці три вимоги — план кроку. До кінця кроку ти виконаєш кожну і перевіриш запуском.</p>
+<h2 id="idea">Ідея на високому рівні: віконце видачі<a class="headerlink" href="#idea" title="Permanent link">&para;</a></h2>
+<p>Уяви, що скрипт — це кухар, який готує вдома. Страви смачні, але скуштувати їх може лише той, хто зайде до нього на кухню.</p>
+<p>API — це <strong>ресторан з віконцем видачі</strong>:</p>
+<ul>
+<li>є <strong>меню</strong> з адресами страв і правилами замовлення. У FastAPI це <code>/docs</code>, і воно друкується саме з коду;</li>
+<li>є <strong>офіціант</strong>, який перевіряє бланк замовлення, перш ніж нести його на кухню. «Порцій: 0» він поверне одразу, кухар цього навіть не побачить. У FastAPI це перевірка типів і код <code>422</code>;</li>
+<li>кухар <strong>не бігає по продукти</strong> під час кожного замовлення. Комора відкривається зранку, а кухар бере з неї, що треба. У FastAPI комору відкриває <code>lifespan</code>, а видає <code>Depends</code>;</li>
+<li>кухар <strong>не стоїть над каструлею</strong>, поки вода закипає: він ставить таймер і береться за інше замовлення. У FastAPI це <code>async def</code> і <code>await</code>.</li>
+</ul>
+<p>Ця аналогія повернеться в кожному розділі кроку.</p>
 <h2 id="what">Що додаємо<a class="headerlink" href="#what" title="Permanent link">&para;</a></h2>
+<p>Кожна вимога з історії перетворюється на конкретну зміну в коді:</p>
 <table>
 <thead>
 <tr>
@@ -4376,6 +4407,7 @@
 </tbody>
 </table>
 <h2 id="architecture">Архітектура: було → стало<a class="headerlink" href="#architecture" title="Permanent link">&para;</a></h2>
+<p>У кроці 1 News Hub був <strong>бібліотекою</strong>: твій код викликав його функції. У кроці 2 він стає <strong>сервісом</strong>: клієнт надсилає запит, а сервіс сам викликає потрібні функції.</p>
 <pre class="mermaid"><code>flowchart TD
     classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
     classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
@@ -4403,11 +4435,27 @@
     class API warning
     class V decision
     class ST success</code></pre>
+<p>Три ідеї цієї схеми:</p>
 <ul>
-<li><strong>Шари.</strong> <code>api.py</code> знає HTTP (маршрути, коди, моделі запитів), <code>scraper.py</code> — мережу, <code>parser.py</code> — HTML, <code>models.py</code> — правила даних, <code>store.py</code> — зберігання. Крок 3 замінить лише <code>store.py</code>.</li>
+<li><strong>Шари.</strong> Кожен файл знає лише своє. <code>api.py</code> знає HTTP (маршрути, коди, моделі запитів), <code>scraper.py</code> — мережу, <code>parser.py</code> — HTML, <code>models.py</code> — правила даних, <code>store.py</code> — зберігання. Крок 3 замінить лише <code>store.py</code>.</li>
 <li><strong>Залежності через <code>Depends</code>.</strong> Ендпоінт не створює сховище і не вибирає скрапер, а отримує їх. Тому тест підмінює скрапер одним рядком.</li>
 <li><strong>Одна модель.</strong> <code>NewsItem</code> перевіряє дані з парсера, описує відповідь API і схему в <code>/docs</code>.</li>
 </ul>
+<details class="question">
+<summary>Подумай: у кроці 3 новини переїдуть у базу даних. Які файли доведеться змінити, а які — ні?</summary>
+<p>Лише <code>store.py</code>. Ендпоінти в <code>api.py</code> не створюють сховище, а <strong>отримують</strong> його через <code>Depends</code> («дай мені сховище»). Їм байдуже, що це: словник у пам'яті чи база. Аби в нього були ті самі методи <code>find</code>, <code>add_many</code>, <code>count</code>.</p>
+<p>Та сама ідея дає ще одну перевагу вже зараз. Тест може підмінити скрапер одним рядком і не ходити в мережу. Як саме — у розділі <a href="depends_and_lifespan/#tests">Сховище через <code>Depends</code></a>.</p>
+</details>
+<details class="question">
+<summary>Подумай: на схемі модель <code>NewsItem</code> стоїть посередині. Скільки різних ролей вона виконує в кроці 2?</summary>
+<p>Три, і всі — одна й та сама модель з кроку 1:</p>
+<ol>
+<li>перевіряє дані з парсера (<code>validate_news</code>);</li>
+<li>описує форму відповіді API (<code>response_model=list[NewsItem]</code>);</li>
+<li>стає схемою в <code>/docs</code>, яку бачить Андрій.</li>
+</ol>
+<p>Тому вони не можуть розійтися: змінив модель — змінилися всі три.</p>
+</details>
 <h2 id="files">Файли кроку<a class="headerlink" href="#files" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -4472,7 +4520,16 @@
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>git<span class="w"> </span>diff<span class="w"> </span>--no-index<span class="w"> </span>steps/01_typing_pydantic/news_hub<span class="w"> </span>steps/02_fastapi_basics/news_hub
 </code></pre></div>
 <h2 id="next">Що далі<a class="headerlink" href="#next" title="Permanent link">&para;</a></h2>
-<p><a href="../03_sqlalchemy_alembic/">Крок 3. База даних: SQLAlchemy і Alembic</a>: <code>NewsStore</code> у пам'яті зникає з кожним перезапуском сервера. Крок 3 замінить його на базу <strong>з тими самими методами</strong>, тож ендпоінти не зміняться.</p>
+<p>Наприкінці кроку в тебе буде робочий сервіс. Але в нього лишиться одна слабкість.</p>
+<details class="question">
+<summary>Подумай: ти зібрав 375 новин, а потім перезапустив сервер. Скільки новин покаже <code>GET /api/news/count</code>?</summary>
+<p>Нуль. Справжній запуск, до перезапуску і після:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>{'count': 375}
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>{'count': 0}
+</code></pre></div>
+<p><code>NewsStore</code> тримає новини у словнику в пам'яті процесу. Процес зупинився — пам'ять звільнилась.</p>
+</details>
+<p>Тому наступний крок — <a href="../03_sqlalchemy_alembic/">Крок 3. База даних: SQLAlchemy і Alembic</a>: <code>NewsStore</code> у пам'яті зникає з кожним перезапуском сервера. Крок 3 замінить його на базу <strong>з тими самими методами</strong>, тож ендпоінти не зміняться.</p>
 
 
 

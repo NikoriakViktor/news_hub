@@ -1211,6 +1211,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#idea" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ідея: бланк замовлення
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#change" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1259,6 +1270,28 @@
     <span class="md-ellipsis">
       
         Правило
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Підсумок
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#self-check" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Перевір себе
       
     </span>
   </a>
@@ -4263,6 +4296,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#idea" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ідея: бланк замовлення
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#change" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4311,6 +4355,28 @@
     <span class="md-ellipsis">
       
         Правило
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Підсумок
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#self-check" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Перевір себе
       
     </span>
   </a>
@@ -4407,11 +4473,37 @@
 <blockquote>
 <p>Крок 2 · розділ 1 з 5. Код: <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/02_fastapi_basics/news_hub/api.py"><code>news_hub/api.py</code></a>.
 Теорія: <a href="../../../03_fastapi_core/routes_and_validation/">Маршрути, параметри і валідація</a>.</p>
+<p><strong>Що ти винесеш з цього розділу.</strong> Ти запустиш перший FastAPI-застосунок News Hub і надішлеш йому запити. Ти зрозумієш, як параметр звичайної Python-функції стає параметром HTTP-запиту, а його тип — правилом перевірки. І ти навчишся читати відповідь <code>422</code>: вона точно каже, що і де не так.</p>
 </blockquote>
 <h2 id="task">Задача<a class="headerlink" href="#task" title="Permanent link">&para;</a></h2>
-<p>Віддати перевірені новини по HTTP: <code>GET /api/news</code> зі списком, фільтрами за категорією, джерелом і мовою, пагінацією <code>skip</code>/<code>limit</code>. Неправильні параметри (<code>limit=0</code>, <code>lang=en</code>) не повинні дійти до нашого коду.</p>
+<p>Андрій хоче отримати перевірені новини по HTTP. Йому потрібно:</p>
+<ul>
+<li><code>GET /api/news</code> — список новин;</li>
+<li>фільтри за категорією, джерелом і мовою: <code>?lang=uk</code>;</li>
+<li>пагінація <code>skip</code>/<code>limit</code>: «пропусти 20, дай наступні 10».</li>
+</ul>
+<p>І ще одна умова, важливіша, ніж здається. Неправильні параметри (<code>limit=0</code>, <code>lang=en</code>) <strong>не повинні дійти до нашого коду</strong>. Андрій може помилитися, а може й навмисно надіслати дивне. Наш код не повинен через це падати чи мовчки повертати порожній список.</p>
+<details class="question">
+<summary>Подумай: як би ти перевіряв <code>limit</code> і <code>lang</code> у звичайній функції без FastAPI? Скільки рядків це забрало б?</summary>
+<p>Мабуть, так: перетворити рядок на число (<code>int(limit)</code>) і зловити <code>ValueError</code>; перевірити <code>1 &lt;= limit &lt;= 1000</code>; перевірити <code>lang in ("uk", "ru")</code>. На кожну помилку — свій текст. І ще треба не забути описати ці правила в документації для Андрія, а потім оновлювати її при кожній зміні.</p>
+<p>Виходить десяток рядків <code>if</code>, які легко забути оновити. FastAPI дозволяє не писати жодного з них. Далі побачиш як.</p>
+</details>
+<h2 id="idea">Ідея: бланк замовлення<a class="headerlink" href="#idea" title="Permanent link">&para;</a></h2>
+<p>Повернімося до ресторану з <a href="../#idea">вступу кроку</a>. Андрій заповнює <strong>бланк замовлення</strong>: «новини, мова — uk, кількість — 2». Офіціант (FastAPI) читає бланк <strong>до того</strong>, як іти на кухню:</p>
+<ul>
+<li>«кількість: 0» — повертає бланк одразу: так не можна;</li>
+<li>«кількість: багато» — повертає: тут має бути число;</li>
+<li>«мова: en» — повертає: такої в меню немає.</li>
+</ul>
+<p>Кухар (наша функція) отримує лише правильно заповнені бланки. А правила для офіціанта ми не пишемо окремо: FastAPI читає їх <strong>із підпису функції</strong>. Тип параметра і <code>Query(...)</code> — це і є правила.</p>
 <h2 id="change">Зміна: застосунок і перший ендпоінт<a class="headerlink" href="#change" title="Permanent link">&para;</a></h2>
-<p>FastAPI будує API з <strong>анотацій типів</strong>. Параметр функції стає параметром запиту, його тип і <code>Query(...)</code> — правилами перевірки, а <code>response_model</code> — формою відповіді. Це той самий Pydantic, що в кроці 1, тільки тепер на вході й виході HTTP.</p>
+<p>Головна думка розділу: FastAPI будує API з <strong>анотацій типів</strong>. Розкладемо її на три частини:</p>
+<ol>
+<li><strong>Параметр функції стає параметром запиту.</strong> Параметр <code>limit</code> функції означає <code>?limit=...</code> в адресі.</li>
+<li><strong>Тип параметра і <code>Query(...)</code> стають правилами перевірки.</strong> <code>int</code> — «має бути цілим числом»; <code>Query(50, ge=1, le=1000)</code> — «за замовчуванням 50, не менше 1, не більше 1000».</li>
+<li><strong><code>response_model</code> стає формою відповіді.</strong> FastAPI перетворить результат на JSON саме за цією моделлю.</li>
+</ol>
+<p>Це той самий Pydantic, що в кроці 1. Тільки тепер він стоїть на вході й виході HTTP.</p>
 <div class="highlight"><span class="filename">news_hub/api.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">(</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">title</span><span class="o">=</span><span class="s2">"news_hub API"</span><span class="p">,</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">version</span><span class="o">=</span><span class="s2">"0.2.0"</span><span class="p">,</span>
@@ -4432,6 +4524,19 @@
 <a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="w">    </span><span class="sd">"""Новини з фільтрами й пагінацією: `?lang=uk&amp;limit=5`."""</span>
 <a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>    <span class="k">return</span> <span class="n">store</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="n">skip</span><span class="o">=</span><span class="n">skip</span><span class="p">,</span> <span class="n">limit</span><span class="o">=</span><span class="n">limit</span><span class="p">,</span> <span class="n">category</span><span class="o">=</span><span class="n">category</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="n">source</span><span class="p">,</span> <span class="n">lang</span><span class="o">=</span><span class="n">lang</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span>
 </code></pre></div>
+<p>Прочитаймо рядок за рядком:</p>
+<ul>
+<li><code>app = FastAPI(...)</code> — сам застосунок. <code>title</code> і <code>version</code> потраплять в опис API. <code>lifespan</code> і <code>openapi_tags</code> розберемо пізніше.</li>
+<li><code>@app.get("/api/news", ...)</code> — <strong>маршрут</strong>: «на запит <code>GET /api/news</code> виклич функцію нижче». Метод (<code>get</code>) плюс шлях (<code>/api/news</code>) однозначно вибирають функцію.</li>
+<li><code>store: StoreDep</code> — сховище новин. Звідки воно береться, пояснює <a href="../depends_and_lifespan/">розділ 2</a>. Поки що прийми: функція його отримує готовим.</li>
+<li><code>skip</code>, <code>limit</code>, <code>category</code>, <code>source</code>, <code>lang</code> — параметри <strong>рядка запиту</strong> (<code>?skip=...&amp;limit=...</code>).</li>
+<li><code>lang: Literal["uk", "ru"] | None</code> — «або <code>uk</code>, або <code>ru</code>, або взагалі не передано».</li>
+<li>Тіло функції — один рядок: попросити сховище знайти новини. Жодної перевірки параметрів тут немає. Вона вже відбулась.</li>
+</ul>
+<details class="question">
+<summary>Подумай: ніде не написано «<code>limit</code> береться з рядка запиту». Як FastAPI це вирішує?</summary>
+<p>За типом параметра. <code>int</code>, <code>str</code>, <code>Literal[...]</code> — прості типи. Якщо такого імені немає в шляху (<code>/api/news/{news_id}</code>), то простий тип береться з <strong>рядка запиту</strong>: <code>?limit=5</code>. А Pydantic-модель FastAPI шукав би в <strong>тілі</strong> запиту. Це побачиш у <a href="../scrape_endpoint/#change">розділі 3</a>.</p>
+</details>
 <p>Що тут робить FastAPI без жодного рядка нашого коду:</p>
 <table>
 <thead>
@@ -4469,14 +4574,23 @@
 <a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">news_count</span><span class="p">(</span><span class="n">store</span><span class="p">:</span> <span class="n">StoreDep</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
 <a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>    <span class="k">return</span> <span class="p">{</span><span class="s2">"count"</span><span class="p">:</span> <span class="n">store</span><span class="o">.</span><span class="n">count</span><span class="p">()}</span>
 </code></pre></div>
-<p>Тут <code>response_model</code> немає: FastAPI бере форму відповіді з анотації результату <code>-&gt; dict[str, int]</code>.</p>
+<p><code>/health</code> — найпростіший ендпоінт: «я живий». Його питають системи моніторингу, а в кроці 10 — Docker.</p>
+<details class="question">
+<summary>Подумай: у <code>news_count</code> немає <code>response_model</code>. Звідки FastAPI знає, якою буде форма відповіді?</summary>
+<p>З анотації результату: <code>-&gt; dict[str, int]</code>. Якщо <code>response_model</code> не задано, FastAPI бере форму відповіді з анотації того, що функція повертає. Для <code>list_news</code> ми задали <code>response_model</code> явно, але анотація <code>-&gt; list[NewsItem]</code> каже те саме.</p>
+</details>
 <h2 id="result">Результат: запуск і перші запити<a class="headerlink" href="#result" title="Permanent link">&para;</a></h2>
-<p>З папки <code>steps/02_fastapi_basics</code>:</p>
+<p>Сервер запускає <strong>uvicorn</strong> — програма, яка слухає мережевий порт, читає HTTP-запити й передає їх застосунку FastAPI. З папки <code>steps/02_fastapi_basics</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements.txt
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>uvicorn<span class="w"> </span>news_hub.api:app<span class="w"> </span>--reload<span class="w">      </span><span class="c1"># INFO: Uvicorn running on http://127.0.0.1:8000</span>
 </code></pre></div>
-<p><code>news_hub.api:app</code> означає «модуль <code>news_hub/api.py</code>, змінна <code>app</code>». <code>--reload</code> перезапускає сервер, коли змінюється код.</p>
-<p>У другому терміналі (або в Python-консолі) — запити клієнтом <code>httpx</code>:</p>
+<ul>
+<li><code>news_hub.api:app</code> означає «модуль <code>news_hub/api.py</code>, змінна <code>app</code>».</li>
+<li><code>--reload</code> перезапускає сервер, коли змінюється код. Це зручно під час розробки, але не для роботи в продакшені.</li>
+</ul>
+<p>У другому терміналі (або в Python-консолі) — запити клієнтом <code>httpx</code>. Це HTTP-бібліотека: вона надсилає запити так само, як це робив би застосунок Андрія.</p>
+<details class="question">
+<summary>Подумай: сервер щойно запустився. Що поверне <code>GET /api/news</code>? А <code>/api/news/count</code>?</summary>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">httpx</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">api</span> <span class="o">=</span> <span class="n">httpx</span><span class="o">.</span><span class="n">Client</span><span class="p">(</span><span class="n">base_url</span><span class="o">=</span><span class="s2">"http://127.0.0.1:8000"</span><span class="p">)</span>
@@ -4486,7 +4600,9 @@
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>{'status': 'ok'}
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>[] {'count': 0}
 </code></pre></div>
-<p>Сховище порожнє: новин ще ніхто не збирав. Зберемо зі знімка (168 новин з кроку 1). Сам ендпоінт збору розбирає <a href="../scrape_endpoint/">розділ 3</a>:</p>
+<p>Сховище порожнє: новин ще ніхто не збирав. Порожній список — не помилка, а правильна відповідь «новин немає». Так само чесно відповідає статистика: <code>{'total': 0, 'category': {}, 'lang': {}, 'source': {}}</code>.</p>
+</details>
+<p>Зберемо новини зі знімка (168 новин з кроку 1). Сам ендпоінт збору розбирає <a href="../scrape_endpoint/">розділ 3</a>, тут ми лише користуємось ним:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">report</span> <span class="o">=</span> <span class="n">api</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/api/scrape"</span><span class="p">,</span> <span class="n">json</span><span class="o">=</span><span class="p">{</span><span class="s2">"source"</span><span class="p">:</span> <span class="s2">"snapshot"</span><span class="p">})</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="nb">print</span><span class="p">({</span><span class="n">key</span><span class="p">:</span> <span class="n">report</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"news_found"</span><span class="p">,</span> <span class="s2">"news_valid"</span><span class="p">,</span> <span class="s2">"news_saved"</span><span class="p">,</span> <span class="s2">"news_total"</span><span class="p">)})</span>
 <a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
@@ -4496,19 +4612,30 @@
 <a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">news</span><span class="p">)</span>
 <a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="nb">print</span><span class="p">(</span><span class="n">api</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/api/news/stats"</span><span class="p">)</span><span class="o">.</span><span class="n">json</span><span class="p">())</span>
 </code></pre></div>
+<details class="question">
+<summary>Подумай: <code>limit=2</code> і <code>lang=uk</code>. Скільки новин прийде і в якому форматі буде <code>published_time</code> — об'єкт <code>time</code> чи щось інше?</summary>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>{'news_found': 168, 'news_valid': 168, 'news_saved': 168, 'news_total': 168}
 <a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>200 application/json
 <a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>{'title': 'Реформа ВСУ', 'url': 'https://www.rbc.ua/ukr/news/reforma-zsu-kih-zmin-armiyi-chekati-vzhe-1777644218.html', 'source': 'rbc.ua', 'lang': 'uk', 'category': 'Новини', 'published_time': None}
 <a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>{'title': 'Долги теплокоммунэнерго перед "Нафтогазом" превысили 150 млрд грн, - Свириденко', 'url': 'https://www.rbc.ua/ukr/news/borgi-teplokomunenergo-pered-naftogazom-perevishchili-1778323211.html', 'source': 'rbc.ua', 'lang': 'uk', 'category': 'Новини', 'published_time': None}
 <a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>{'total': 168, 'category': {'Новини': 168}, 'lang': {'ru': 138, 'uk': 30}, 'source': {'rbc.ua': 167, 'auto.rbc.ua': 1}}
 </code></pre></div>
+<p>Дві новини, як і просили. JSON не має типу «час», тож об'єкт <code>time</code> у JSON бути не може. <code>response_model</code> перетворює його на рядок <code>"HH:MM:SS"</code>. У цих двох новин часу в стрічці не було, тому тут <code>null</code> (у Python — <code>None</code>). У наступних новинах знімка він є: <code>'14:19:00'</code>, <code>'13:40:00'</code>, …</p>
+</details>
 <p>Два спостереження:</p>
 <ul>
 <li><code>published_time</code> у JSON — <code>null</code>: у цих двох новин у стрічці не було часу. Для інших — рядок <code>"HH:MM:SS"</code>: <code>response_model</code> перетворює <code>time</code> на JSON сам.</li>
 <li>Обидві новини лежать під <code>/ukr/</code>, тож <code>lang="uk"</code>, а заголовки — російською («Реформа ВСУ», «Долги …»). Мову ми <strong>виводимо з URL</strong>, а не з тексту, і сайт не завжди кладе текст туди, куди обіцяє адреса. Визначати мову за змістом агрегатор навчиться з LLM у <a href="../../07_llm_api/">кроці 7</a>.</li>
 </ul>
+<details class="question">
+<summary>Подумай: у знімку 168 новин. Що поверне <code>?skip=160</code> (з <code>limit</code> за замовчуванням 50)?</summary>
+<p>Вісім новин: пропустили 160, лишилось 168 − 160 = 8. Це менше за <code>limit</code>, і це нормально: <code>limit</code> — це <strong>максимум</strong>, а не обіцянка. Справжній запуск повернув список довжиною <code>8</code>.</p>
+</details>
 <h2 id="errors">422: помилка перевірки<a class="headerlink" href="#errors" title="Permanent link">&para;</a></h2>
-<p>Неправильні параметри до нашої функції навіть не доходять. FastAPI відповідає <code>422 Unprocessable Content</code> з переліком помилок:</p>
+<p>Тепер те, заради чого ми описували параметри типами. Неправильні параметри до нашої функції навіть не доходять. FastAPI відповідає кодом <code>422 Unprocessable Content</code> («не можу обробити вміст») з переліком помилок.</p>
+<details class="question">
+<summary>Подумай: <code>?limit=0</code>. Що отримає Андрій: порожній список, <code>limit=50</code> за замовчуванням чи помилку? А <code>?limit=abc</code> і <code>?lang=en</code>?</summary>
+<p>Помилку <code>422</code> в усіх трьох випадках. Функція <code>list_news</code> не викликається жодного разу:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="k">for</span> <span class="n">params</span> <span class="ow">in</span> <span class="p">({</span><span class="s2">"limit"</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span> <span class="p">{</span><span class="s2">"limit"</span><span class="p">:</span> <span class="s2">"abc"</span><span class="p">},</span> <span class="p">{</span><span class="s2">"lang"</span><span class="p">:</span> <span class="s2">"en"</span><span class="p">}):</span>
 <a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>    <span class="n">response</span> <span class="o">=</span> <span class="n">api</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/api/news"</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="n">params</span><span class="p">)</span>
 <a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>    <span class="n">error</span> <span class="o">=</span> <span class="n">response</span><span class="o">.</span><span class="n">json</span><span class="p">()[</span><span class="s2">"detail"</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
@@ -4518,10 +4645,13 @@
 <a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>422 {'limit': 'abc'} → ['query', 'limit'] Input should be a valid integer, unable to parse string as an integer
 <a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>422 {'lang': 'en'} → ['query', 'lang'] Input should be 'uk' or 'ru'
 </code></pre></div>
+<p>Значення за замовчуванням спрацьовує лише тоді, коли параметра <strong>немає</strong>. Якщо параметр є, але неправильний, — це помилка, а не привід тихо підставити щось інше.</p>
+</details>
 <p>Повна відповідь на <code>?limit=0</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="p">{</span><span class="nt">"detail"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"greater_than_equal"</span><span class="p">,</span><span class="w"> </span><span class="nt">"loc"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"query"</span><span class="p">,</span><span class="w"> </span><span class="s2">"limit"</span><span class="p">],</span>
 <a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">             </span><span class="nt">"msg"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Input should be greater than or equal to 1"</span><span class="p">,</span><span class="w"> </span><span class="nt">"input"</span><span class="p">:</span><span class="w"> </span><span class="s2">"0"</span><span class="p">,</span><span class="w"> </span><span class="nt">"ctx"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"ge"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">}}]}</span>
 </code></pre></div>
+<p><code>detail</code> — це <strong>список</strong>: якщо помилок кілька, FastAPI поверне всі одразу. Кожна помилка має однакові поля:</p>
 <table>
 <thead>
 <tr>
@@ -4549,8 +4679,25 @@
 </tbody>
 </table>
 <p>Той самий формат отримає і Postman, і фронтенд, і бот: один раз навчився читати — читаєш скрізь.</p>
+<details class="question">
+<summary>Подумай: Андрій надіслав <code>limit=0</code> як число. Чому в <code>input</code> стоїть рядок <code>'0'</code>?</summary>
+<p>Бо адреса — це текст. <code>?limit=0</code> передається як символи <code>l-i-m-i-t-=-0</code>. Чисел у URL немає, є лише рядки. Тип <code>int</code> у підписі й змушує FastAPI спершу перетворити рядок <code>"0"</code> на число, а потім перевірити <code>ge=1</code>. Тому й <code>"abc"</code> дає іншу помилку: перетворити на число не вдалося взагалі (<code>int_parsing</code>).</p>
+</details>
+<p>Ще два випадки, які легко передбачити неправильно. Спершу відповідай сам.</p>
+<details class="question">
+<summary>Подумай: <code>?lang=</code> — параметр є, але порожній. Це «мову не вказано» (<code>None</code>) чи помилка?</summary>
+<p>Помилка. Справжня відповідь:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>422 {"detail":[{"type":"literal_error","loc":["query","lang"],"msg":"Input should be 'uk' or 'ru'","input":"","ctx":{"expected":"'uk' or 'ru'"}}]}
+</code></pre></div>
+<p><code>None</code> означає «параметра <strong>немає</strong> в адресі». А порожній рядок <code>""</code> — це значення, і воно не <code>uk</code> і не <code>ru</code>. Якщо клієнт будує адресу з порожніх полів форми, він має пропускати порожні параметри, а не надсилати <code>lang=</code>.</p>
+</details>
+<details class="question">
+<summary>Подумай: Андрій надіслав зайвий параметр <code>?foo=bar</code>, якого в підписі немає. <code>422</code> чи ні?</summary>
+<p>Ні: <code>200</code>, і в списку дві новини (запит був <code>?lang=uk&amp;limit=2&amp;foo=bar</code>). Невідомі параметри рядка запиту FastAPI просто ігнорує. Тому одруківка в імені (<code>?lmit=5</code>) не дасть помилки: параметр мовчки не спрацює, і прийде 50 новин за замовчуванням. Якщо «фільтр не працює» — спершу перевір написання імені.</p>
+</details>
+<p>Межі працюють з обох боків. <code>?skip=-1</code> дає <code>Input should be greater than or equal to 0</code>, а <code>?limit=1001</code> — <code>Input should be less than or equal to 1000</code>.</p>
 <h2 id="origin">Звідки взялося ядро<a class="headerlink" href="#origin" title="Permanent link">&para;</a></h2>
-<p>API не писали з нуля. Основа — перший FastAPI-прототип агрегатора: 618 рядків, 16 ендпоінтів, MongoDB, NLP, архівний парсер. Для першого кроку це забагато, тож узяли ядро, а решту перенесли в кроки, де для неї з'являється основа:</p>
+<p>API не писали з нуля. Основа — перший FastAPI-прототип агрегатора: 618 рядків, 16 ендпоінтів, MongoDB, NLP, архівний парсер. Для першого кроку це забагато: новачок загубився б одразу в шістнадцяти ендпоінтах, MongoDB і NLP. Тож узяли <strong>ядро</strong>, а решту перенесли в кроки, де для неї з'являється основа:</p>
 <table>
 <thead>
 <tr>
@@ -4629,12 +4776,41 @@
 </tr>
 </tbody>
 </table>
+<details class="question">
+<summary>Подумай: у прототипі <code>lang</code> був <code>str</code> з описом <code>uk | ru | unknown</code>. Що отримав би Андрій на <code>?lang=en</code>? Чим це гірше за <code>422</code>?</summary>
+<p>Порожній список і код <code>200</code>. Опис — лише текст для людини, перевірки він не робить. Сервер шукав би новини з мовою <code>en</code>, не знайшов би жодної і чесно повернув би <code>[]</code>.</p>
+<p>Андрій бачить <code>200</code> і порожній список. Він вирішить, що новин просто немає, а не що помилився сам. Помилка ховається. З <code>Literal["uk", "ru"]</code> він одразу отримує <code>422</code> і текст <code>Input should be 'uk' or 'ru'</code>.</p>
+</details>
 <h2 id="rule">Правило<a class="headerlink" href="#rule" title="Permanent link">&para;</a></h2>
 <div class="admonition tip">
 <p class="admonition-title">Правило</p>
 <p>Опиши параметр типом і обмеженням (<code>int</code>, <code>Query(ge=1)</code>, <code>Literal[...]</code>), а не перевіряй його <code>if</code>-ами всередині функції. Тоді перевірка, <code>422</code> з точним місцем помилки й опис у <code>/docs</code> з'являються разом і не розходяться.</p>
 </div>
-<p><strong>Далі:</strong> <a href="../depends_and_lifespan/">Сховище через <code>Depends</code> і <code>lifespan</code></a> — звідки береться <code>store: StoreDep</code>.</p>
+<h2 id="summary">Підсумок<a class="headerlink" href="#summary" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>Маршрут — це метод плюс шлях</strong>, прив'язані до функції: <code>@app.get("/api/news")</code>.</li>
+<li><strong>Параметр функції простого типу — це параметр рядка запиту.</strong> Його тип і <code>Query(...)</code> — правила перевірки.</li>
+<li><strong>Неправильний запит не доходить до функції:</strong> FastAPI відповідає <code>422</code>, а <code>loc</code> у відповіді каже, де саме помилка.</li>
+<li><strong><code>response_model</code> (або анотація результату) задає форму JSON-відповіді:</strong> <code>time</code> стає рядком, <code>HttpUrl</code> — рядком.</li>
+<li><strong>Значення за замовчуванням — лише для відсутнього параметра.</strong> Невідомі параметри ігноруються, тож одруківка в імені мовчить.</li>
+</ol>
+<h2 id="self-check">Перевір себе<a class="headerlink" href="#self-check" title="Permanent link">&para;</a></h2>
+<ol>
+<li>Яку відповідь отримає <code>GET /api/news?limit=5000</code> і що буде в <code>loc</code>?</li>
+<li>Андрій каже: «Фільтр <code>?categry=Новини</code> не працює, приходять усі новини». Чому немає <code>422</code>?</li>
+<li>Ти хочеш, щоб <code>limit</code> був не більшим за 100. Що змінити в коді і що ще зміниться саме?</li>
+<li>Чому <code>published_time</code> у JSON — рядок, а не об'єкт <code>time</code>?</li>
+</ol>
+<details class="success">
+<summary>Відповіді</summary>
+<ol>
+<li><code>422</code>, <code>loc: ["query", "limit"]</code>, <code>msg: Input should be less than or equal to 1000</code>.</li>
+<li>Невідомі параметри FastAPI ігнорує, а <code>category</code> не передано, тож діє значення за замовчуванням <code>""</code> — «без фільтра». Треба виправити одруківку.</li>
+<li><code>Query(50, ge=1, le=100)</code>. Разом з перевіркою зміниться опис параметра в <code>/docs</code> (<code>maximum: 100</code>) і текст помилки <code>422</code>.</li>
+<li>У JSON немає типу «час». <code>response_model</code> перетворює <code>time</code> на рядок <code>"HH:MM:SS"</code>.</li>
+</ol>
+</details>
+<p><strong>Далі:</strong> <a href="../depends_and_lifespan/">Сховище через <code>Depends</code> і <code>lifespan</code></a> — звідки береться <code>store: StoreDep</code>. Ендпоінти вже користуються сховищем, але ще не видно, хто його створює і чому функція не робить цього сама.</p>
 
 
 

@@ -1323,6 +1323,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#idea" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ідея: один кухар і таймер
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#two-ways" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1371,6 +1382,28 @@
     <span class="md-ellipsis">
       
         Правило
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Підсумок
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#self-check" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Перевір себе
       
     </span>
   </a>
@@ -4263,6 +4296,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#idea" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ідея: один кухар і таймер
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#two-ways" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4311,6 +4355,28 @@
     <span class="md-ellipsis">
       
         Правило
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Підсумок
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#self-check" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Перевір себе
       
     </span>
   </a>
@@ -4407,11 +4473,25 @@
 <blockquote>
 <p>Крок 2 · розділ 5 з 5. Код: <a href="https://github.com/NikoriakViktor/news_hub/tree/main/examples/fastapi_demo"><code>examples/fastapi_demo</code></a>.
 Теорія: <a href="../../../04_async/">Частина IV. Async і конкурентність</a>.</p>
+<p><strong>Що ти винесеш з цього розділу.</strong> Ти зрозумієш, чим <code>async def</code> відрізняється від <code>def</code> в ендпоінті: хто виконує функцію і що відбувається з рештою сервера, поки вона працює. Ти побачиш вимірами, як один блокуючий виклик зупиняє <strong>весь</strong> сервер. І навчишся перевіряти власні виміри, щоб не міряти випадково клієнта замість сервера.</p>
 </blockquote>
 <h2 id="task">Задача<a class="headerlink" href="#task" title="Permanent link">&para;</a></h2>
-<p>Усі ендпоінти агрегатора — <code>async def</code>, а скрапер — на <code>aiohttp</code>, а не на звичному <code>requests</code>. Чому? Що станеться, якщо в <code>async def</code> викликати щось блокуюче? Це не тема для суперечки, а питання, на яке можна відповісти вимірами.</p>
+<p>Усі ендпоінти агрегатора — <code>async def</code>, а скрапер — на <code>aiohttp</code>, а не на звичному <code>requests</code>. Колега питає: «Навіщо так складно? <code>requests</code> усі знають, давай ним».</p>
+<p>Чому так? Що станеться, якщо в <code>async def</code> викликати щось блокуюче? Це не тема для суперечки, а питання, на яке можна відповісти вимірами. Цим ми й займемось.</p>
+<details class="question">
+<summary>Подумай: ендпоінт чекає відповіді від rbc.ua 2 секунди. Поки він чекає, до сервера приходить ще один запит — <code>/health</code>. Коли той отримає відповідь: одразу чи через 2 секунди?</summary>
+<p>Залежить від того, <strong>як</strong> ендпоінт чекає. Якщо через <code>await</code> асинхронної бібліотеки — одразу. Якщо через блокуючий виклик (<code>requests.get</code>, <code>time.sleep</code>) усередині <code>async def</code> — лише через 2 секунди, коли ендпоінт закінчить. Нижче ти це побачиш і виміряєш.</p>
+</details>
+<h2 id="idea">Ідея: один кухар і таймер<a class="headerlink" href="#idea" title="Permanent link">&para;</a></h2>
+<p>Повернімося до ресторану з <a href="../#idea">вступу кроку</a>. Уяви, що на кухні <strong>один</strong> кухар, і він дуже швидкий. Замовлення: зварити яйце, 2 хвилини.</p>
+<ul>
+<li><strong>Кухар з таймером.</strong> Кладе яйце у воду, ставить таймер і йде до наступного замовлення. За ці 2 хвилини він розпочав ще десять страв. Таймер дзенькнув — дістав яйце. Це <code>await asyncio.sleep(2)</code>: «розбуди мене за 2 с, а поки займайся іншим».</li>
+<li><strong>Кухар, що дивиться на каструлю.</strong> Стоїть над яйцем 2 хвилини і не рухається. Усі інші замовлення чекають. Десять яєць — двадцять хвилин. Це <code>time.sleep(2)</code> в <code>async def</code>: функція тримає кухаря, і він нікого більше не обслуговує.</li>
+<li><strong>Кухар з помічниками.</strong> Біля кухні сидять 40 помічників. Нудні чекальні задачі кухар віддає їм: «постій над каструлею». Сам кухар вільний. Це звичайний <code>def</code>-ендпоінт: FastAPI віддає його в пул потоків.</li>
+</ul>
+<p>Кухар — це <strong>цикл подій</strong> (event loop): одна програма в одному потоці, яка по черзі веде всі <code>async</code>-задачі. Він працює швидко лише тоді, коли задачі самі кажуть «я чекаю, займися іншим». Це й робить <code>await</code>.</p>
 <h2 id="two-ways">Два способи виконати ендпоінт<a class="headerlink" href="#two-ways" title="Permanent link">&para;</a></h2>
-<p>FastAPI приймає і <code>async def</code>, і звичайний <code>def</code>. Різниця — у тому, <strong>хто</strong> виконує функцію:</p>
+<p>Тепер точно. FastAPI приймає і <code>async def</code>, і звичайний <code>def</code>. Різниця — у тому, <strong>хто</strong> виконує функцію:</p>
 <table>
 <thead>
 <tr>
@@ -4433,7 +4513,17 @@
 </tr>
 </tbody>
 </table>
+<p>Кілька термінів з таблиці:</p>
+<ul>
+<li><strong>Корутина</strong> — те, що повертає виклик <code>async def</code>-функції: задача, яку цикл подій може призупинити на <code>await</code> і продовжити пізніше.</li>
+<li><strong>Блокуючий виклик</strong> — функція, яка не повертає керування, доки не закінчить: <code>time.sleep</code>, <code>requests.get</code>, запит через синхронний драйвер бази. Вона не вміє сказати «я чекаю, займися іншим».</li>
+<li><strong>Пул потоків</strong> — набір заздалегідь створених потоків, яким FastAPI віддає <code>def</code>-ендпоінти. Блокуючий код займає один потік, а цикл подій лишається вільним.</li>
+</ul>
 <p>Небезпечне поєднання — <code>async def</code> + блокуючий виклик (<code>time.sleep</code>, <code>requests.get</code>, синхронний драйвер бази). Функція займає цикл подій, і <strong>весь сервер</strong> чекає.</p>
+<details class="question">
+<summary>Подумай: три одночасні запити до <code>async def</code>-ендпоінта з <code>time.sleep(2)</code>. Коли закінчиться кожен? І коли відповість <code>/health</code>, якщо його спитати через пів секунди?</summary>
+<p>Передбач, потім подивись на схему і на справжній вимір під нею.</p>
+</details>
 <p>Покроково — три одночасні запити до ендпоінта, що «чекає 2 секунди», у двох варіантах:</p>
 <pre class="mermaid"><code>flowchart TD
     classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
@@ -4478,8 +4568,27 @@
     class b4b,b6c error
     class a0a,a0b,a0c step
     class a0h,a2a,a2b,a2c success</code></pre>
+<p>Ось справжній вимір цієї схеми. Маленький скрипт (його нема в репозиторії, ми написали його для цієї сторінки) надсилає три одночасні запити до кожного ендпоінта демо-застосунку з наступного розділу, а через 0.5 с питає <code>/health</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span><span class="o">,</span><span class="w"> </span><span class="nn">time</span><span class="o">,</span><span class="w"> </span><span class="nn">httpx</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="k">async</span> <span class="k">with</span> <span class="n">httpx</span><span class="o">.</span><span class="n">AsyncClient</span><span class="p">(</span><span class="n">base_url</span><span class="o">=</span><span class="s2">"http://127.0.0.1:8001"</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="mi">60</span><span class="p">)</span> <span class="k">as</span> <span class="n">c</span><span class="p">:</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>        <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"/sync-broken"</span><span class="p">,</span> <span class="s2">"/sync-safe"</span><span class="p">,</span> <span class="s2">"/async-correct"</span><span class="p">):</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>            <span class="n">t0</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>            <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">one</span><span class="p">():</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>                <span class="k">await</span> <span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">path</span><span class="p">);</span> <span class="k">return</span> <span class="nb">round</span><span class="p">(</span><span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span> <span class="o">-</span> <span class="n">t0</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>            <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">health</span><span class="p">():</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>                <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mf">0.5</span><span class="p">);</span> <span class="n">t</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">();</span> <span class="k">await</span> <span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/health"</span><span class="p">);</span> <span class="k">return</span> <span class="nb">round</span><span class="p">(</span><span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span> <span class="o">-</span> <span class="n">t</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>            <span class="n">res</span> <span class="o">=</span> <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">gather</span><span class="p">(</span><span class="n">one</span><span class="p">(),</span> <span class="n">one</span><span class="p">(),</span> <span class="n">one</span><span class="p">(),</span> <span class="n">health</span><span class="p">())</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="si">:</span><span class="s2">15</span><span class="si">}</span><span class="s2"> запити готові на: </span><span class="si">{</span><span class="n">res</span><span class="p">[:</span><span class="mi">3</span><span class="p">]</span><span class="si">}</span><span class="s2"> с | /health під час них: </span><span class="si">{</span><span class="n">res</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span><span class="si">}</span><span class="s2"> с"</span><span class="p">)</span>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>/sync-broken    запити готові на: [2.02, 4.02, 6.02] с | /health під час них: 5.51 с
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>/sync-safe      запити готові на: [2.02, 2.02, 2.02] с | /health під час них: 0.0 с
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>/async-correct  запити готові на: [2.01, 2.01, 2.01] с | /health під час них: 0.0 с
+</code></pre></div>
+<p>Точно як на схемі. У <code>/sync-broken</code> запити закінчуються на 2, 4 і 6 секунді — по одному. А <code>/health</code>, спитаний на 0.5 с, чекав 5.51 с: він стояв у черзі за всіма трьома «сплячими». Сервер з одним ендпоінтом, що спить, не відповідав <strong>нікому</strong>.</p>
 <h2 id="demo">Дослід: <code>fastapi_demo</code><a class="headerlink" href="#demo" title="Permanent link">&para;</a></h2>
-<p><a href="https://github.com/NikoriakViktor/news_hub/tree/main/examples/fastapi_demo"><code>examples/fastapi_demo</code></a> — окремий маленький застосунок: шість ендпоінтів, які роблять одне й те саме (чекають або рахують), але по-різному:</p>
+<p>Три ендпоінти — це лише початок. <a href="https://github.com/NikoriakViktor/news_hub/tree/main/examples/fastapi_demo"><code>examples/fastapi_demo</code></a> — окремий маленький застосунок: шість ендпоінтів, які роблять одне й те саме (чекають або рахують), але по-різному:</p>
 <table>
 <thead>
 <tr>
@@ -4521,32 +4630,43 @@
 </tr>
 </tbody>
 </table>
-<div class="highlight"><span class="filename">examples/fastapi_demo/app/main.py (фрагменти)</span><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/sync-broken"</span><span class="p">)</span>
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">sync_broken</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">Request</span><span class="p">):</span>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>                     <span class="c1"># займає цикл подій на 2 с</span>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/sync-safe"</span><span class="p">)</span>
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="k">def</span><span class="w"> </span><span class="nf">sync_safe</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">Request</span><span class="p">):</span>
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>                     <span class="c1"># займає один потік з пулу, цикл вільний</span>
-<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>
-<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>
-<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/async-correct"</span><span class="p">)</span>
-<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">async_correct</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">Request</span><span class="p">):</span>
-<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>    <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>            <span class="c1"># віддає керування циклу на 2 с</span>
-<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>
-<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>
-<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/db-async-correct/</span><span class="si">{user_id}</span><span class="s2">"</span><span class="p">)</span>
-<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">db_async_correct</span><span class="p">(</span><span class="n">user_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">):</span>
-<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>    <span class="n">loop</span> <span class="o">=</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">get_event_loop</span><span class="p">()</span>
-<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>    <span class="n">user</span> <span class="o">=</span> <span class="k">await</span> <span class="n">loop</span><span class="o">.</span><span class="n">run_in_executor</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">_sync_db_query</span><span class="p">,</span> <span class="n">user_id</span><span class="p">)</span>   <span class="c1"># блокуючий виклик — у потік</span>
+<p>Два нові випадки потребують пояснення:</p>
+<ul>
+<li><strong>CPU-задача</strong> — не чекання, а справжня робота процесора: великий цикл обчислень. <code>await</code> тут нема чого чекати, тож вона тримає цикл подій увесь час обчислення. Рятує окремий <strong>процес</strong> (<code>ProcessPoolExecutor</code>): він рахує на іншому ядрі, а цикл подій лише чекає результат через <code>await</code>.</li>
+<li><strong><code>run_in_executor</code></strong> — спосіб викликати блокуючу функцію з <code>async def</code>, не блокуючи цикл: «виконай це в пулі потоків (або процесів), а я почекаю через <code>await</code>». Так працюють зі старими синхронними бібліотеками, яких не можна замінити.</li>
+</ul>
+<div class="highlight"><span class="filename">examples/fastapi_demo/app/main.py (фрагменти)</span><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/sync-broken"</span><span class="p">)</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">sync_broken</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">Request</span><span class="p">):</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>    <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>                     <span class="c1"># займає цикл подій на 2 с</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/sync-safe"</span><span class="p">)</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="k">def</span><span class="w"> </span><span class="nf">sync_safe</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">Request</span><span class="p">):</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>    <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>                     <span class="c1"># займає один потік з пулу, цикл вільний</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/async-correct"</span><span class="p">)</span>
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">async_correct</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">Request</span><span class="p">):</span>
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>    <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>            <span class="c1"># віддає керування циклу на 2 с</span>
+<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>
+<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>
+<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/db-async-correct/</span><span class="si">{user_id}</span><span class="s2">"</span><span class="p">)</span>
+<a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">db_async_correct</span><span class="p">(</span><span class="n">user_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">):</span>
+<a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a>    <span class="n">loop</span> <span class="o">=</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">get_event_loop</span><span class="p">()</span>
+<a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a>    <span class="n">user</span> <span class="o">=</span> <span class="k">await</span> <span class="n">loop</span><span class="o">.</span><span class="n">run_in_executor</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">_sync_db_query</span><span class="p">,</span> <span class="n">user_id</span><span class="p">)</span>   <span class="c1"># блокуючий виклик — у потік</span>
 </code></pre></div>
+<p>Різниця між <code>/sync-broken</code> і <code>/sync-safe</code> — <strong>одне слово</strong> <code>async</code>. Код всередині однаковий. Саме тому ця помилка така поширена: її не видно, доки на сервер не прийде навантаження.</p>
 <p>Запуск з папки <code>examples/fastapi_demo</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>app/requirements.txt<span class="w"> </span>aiohttp<span class="w">   </span><span class="c1"># aiohttp — клієнт load_test.py</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>uvicorn<span class="w"> </span>app.main:app<span class="w"> </span>--port<span class="w"> </span><span class="m">8001</span>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>python<span class="w"> </span>load_test.py<span class="w">                           </span><span class="c1"># в іншому терміналі: 5 тестів, Enter між ними</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>app/requirements.txt<span class="w"> </span>aiohttp<span class="w">   </span><span class="c1"># aiohttp — клієнт load_test.py</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>uvicorn<span class="w"> </span>app.main:app<span class="w"> </span>--port<span class="w"> </span><span class="m">8001</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>python<span class="w"> </span>load_test.py<span class="w">                           </span><span class="c1"># в іншому терміналі: 5 тестів, Enter між ними</span>
 </code></pre></div>
 <h2 id="results">Результат<a class="headerlink" href="#results" title="Permanent link">&para;</a></h2>
+<p>Перш ніж дивитись у таблицю, передбач кілька чисел.</p>
+<details class="question">
+<summary>Подумай: 10 одночасних запитів до <code>/sync-broken</code>. А 20? Скільки займе 500 запитів до <code>/async-correct</code>?</summary>
+<p><code>/sync-broken</code>: 10 × 2 = 20 с і 20 × 2 = 40 с — запити йдуть по одному. <code>/async-correct</code>: близько 2 с за будь-якої кількості, бо всі чекають одночасно. 500 запитів — трохи більше 2 с: на прийом і відповідь кожного запиту теж іде час.</p>
+</details>
 <p>Виміри на машині автора (4 ядра, один процес uvicorn). На іншій машині числа будуть трохи інші, співвідношення — ті самі:</p>
 <table>
 <thead>
@@ -4652,12 +4772,25 @@
 </tbody>
 </table>
 <p>Поки йшли 10 запитів до <code>/sync-broken</code>, тест щосекунди питав <code>/health</code> — і шість разів поспіль не дочекався відповіді за 2 с. Сервер не відповідав <strong>нікому</strong>.</p>
+<details class="question">
+<summary>Подумай: <code>/sync-safe</code> на 20 запитах — 2 с. Пул має 40 потоків. Що буде з 80 одночасними запитами?</summary>
+<p>Близько 4 с. Перші 40 запитів займуть усі 40 потоків і закінчаться за 2 с. Решта 40 чекатимуть вільного потоку і закінчаться ще за 2 с. Справжній вимір (2026-12-09, той самий клієнт на aiohttp без ліміту з'єднань):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>40 2.02
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>80 4.06
+</code></pre></div>
+<p>Тож <code>def</code> — це не безкоштовна паралельність. Вона обмежена розміром пулу. А <code>async def</code> з <code>await</code> такої стелі не має: 500 запитів — ті самі ~2 с.</p>
+</details>
 <div class="admonition warning">
 <p class="admonition-title">Спершу виміряй вимірювач</p>
 <p>Клієнт навантажувального тесту — теж частина досліду. <code>httpx.AsyncClient</code> на сотнях одночасних з'єднань сам стає вузьким місцем: 500 запитів до миттєвого <code>/health</code> через httpx тривають 5.66 с, через aiohttp — 0.22 с. І тайм-аут клієнта має бути більшим за тривалість тесту (20 × 2 = 40 с). Інакше клієнт обриває запити, а сервер їх усе одно виконує й гальмує наступний вимір. Тому <code>load_test.py</code> написано на aiohttp без ліміту з'єднань, з тайм-аутом 60 с.</p>
 <p>Правило: коли вимір дивує, перевір, що ти вимірюєш. Клієнт, мережа й тайм-аути — теж частина досліду.</p>
 </div>
+<details class="question">
+<summary>Подумай: ти міряєш 500 запитів і бачиш 5.66 с замість очікуваних ~2. Сервер повільний?</summary>
+<p>Не обов'язково. Спершу заміряй <strong>найшвидший</strong> можливий ендпоінт (<code>/health</code>) тим самим клієнтом. Якщо навіть він дає 5.66 с, гальмує клієнт, а не сервер. Саме так з'ясувалося, що httpx на сотнях з'єднань повільніший за aiohttp (5.66 с проти 0.22 с на тих самих 500 запитах до <code>/health</code>). Тому три запити в скрипті вище можна надсилати через httpx, а 500 — ні.</p>
+</details>
 <h2 id="news-hub">Що це означає для агрегатора<a class="headerlink" href="#news-hub" title="Permanent link">&para;</a></h2>
+<p>Повернімося до питання колеги: чому не <code>requests</code>?</p>
 <table>
 <thead>
 <tr>
@@ -4680,13 +4813,41 @@
 </tr>
 </tbody>
 </table>
+<details class="question">
+<summary>Подумай: якби <code>scrape</code> був <code>async def</code> і вантажив сторінки через <code>requests.get</code>, що сталося б з іншими клієнтами під час збору?</summary>
+<p>Вони чекали б. Це <code>/sync-broken</code>: поки <code>requests.get</code> чекає rbc.ua, цикл подій зайнятий, і навіть <code>/health</code> не відповідає. А сторінки вантажилися б по черзі, як у режимі <code>sequential</code>. Тож <code>requests</code> в <code>async def</code> програє двічі: сервер застигає, і збір повільніший.</p>
+</details>
 <p>Для CPU-задач (<code>/cpu-broken</code> → <code>/cpu-fixed</code> через <code>ProcessPoolExecutor</code>) і пулу з'єднань з базою — <a href="../../../04_async/">Частина IV. Async</a>.</p>
 <h2 id="rule">Правило<a class="headerlink" href="#rule" title="Permanent link">&para;</a></h2>
 <div class="admonition tip">
 <p class="admonition-title">Правило</p>
 <p>У <code>async def</code> — лише <code>await</code> асинхронних бібліотек. Блокуючий код (<code>requests</code>, <code>time.sleep</code>, синхронний драйвер, важкі обчислення) — у <code>def</code>-ендпоінт, <code>run_in_executor</code> або окремий процес. Сумніваєшся — виміряй: 10 одночасних запитів одразу покажуть, чи сервер працює паралельно.</p>
 </div>
-<p><strong>Далі:</strong> <a href="../checkpoint/">Контрольна точка</a>.</p>
+<h2 id="summary">Підсумок<a class="headerlink" href="#summary" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong><code>async def</code> виконує цикл подій — один на весь сервер.</strong> Поки корутина чекає через <code>await</code>, він обслуговує інших.</li>
+<li><strong>Блокуючий виклик в <code>async def</code> зупиняє весь сервер:</strong> запити йдуть по одному, навіть <code>/health</code> не відповідає.</li>
+<li><strong><code>def</code>-ендпоінт виконується в пулі потоків (40):</strong> блокуючий код там безпечний, але паралельність обмежена розміром пулу.</li>
+<li><strong>CPU-задачі потребують окремого процесу;</strong> старі синхронні бібліотеки — <code>run_in_executor</code>.</li>
+<li><strong>Перевір вимірювач:</strong> клієнт і тайм-аути — частина досліду.</li>
+</ol>
+<h2 id="self-check">Перевір себе<a class="headerlink" href="#self-check" title="Permanent link">&para;</a></h2>
+<ol>
+<li><code>async def</code> + <code>time.sleep(2)</code>, 20 одночасних запитів. Скільки чекатиме останній і чому? А з <code>def</code>?</li>
+<li>Колега замінив <code>async def</code> на <code>def</code> в ендпоінті з <code>requests.get</code> і каже: «тепер можна хоч 1000 запитів одночасно». Що ти йому відповіси?</li>
+<li>Ендпоінт <code>async def</code> рахує великий цикл без жодного <code>await</code>. Чи допоможе <code>await asyncio.sleep(0)</code> наприкінці функції?</li>
+<li>Чому для тесту на 500 запитів обрали aiohttp, а не httpx?</li>
+</ol>
+<details class="success">
+<summary>Відповіді</summary>
+<ol>
+<li>~40 с: <code>time.sleep</code> займає цикл подій, запити виконуються по черзі (виміряно: 40.03 с). З <code>def</code> — ~2 с: FastAPI виконує функції в пулі потоків (виміряно: 2.03 с).</li>
+<li>Пул має 40 потоків. 1000 запитів підуть пачками по 40: 80 запитів до <code>/sync-safe</code> уже тривали 4.06 с. Для масового чекання краще <code>async def</code> з асинхронним клієнтом.</li>
+<li>Ні. Цикл подій однаково зайнятий увесь час обчислення, а <code>await</code> наприкінці лише віддає керування, коли робота вже зроблена. Потрібен окремий процес (<code>/cpu-fixed</code>).</li>
+<li>httpx на сотнях одночасних з'єднань сам стає вузьким місцем: 500 запитів до <code>/health</code> — 5.66 с проти 0.22 с через aiohttp.</li>
+</ol>
+</details>
+<p><strong>Далі:</strong> <a href="../checkpoint/">Контрольна точка</a> — перевір, що крок робочий, і закріпи все на практиці.</p>
 
 
 

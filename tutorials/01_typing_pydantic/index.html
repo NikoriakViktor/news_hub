@@ -4153,7 +4153,18 @@
   <a href="#problem" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Проблема
+        Проблема: словник нічого не обіцяє
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#idea" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ідея: склад, коректор і контролер
       
     </span>
   </a>
@@ -4316,25 +4327,62 @@
 <blockquote>
 <p><strong>Код кроку:</strong> <a href="https://github.com/NikoriakViktor/news_hub/tree/main/steps/01_typing_pydantic"><code>steps/01_typing_pydantic</code></a>.</p>
 <p><strong>Передумови:</strong> функції, словники, класи й <code>@classmethod</code>, винятки, pytest; що таке клієнт, сервер і API — <a href="../00_first_api/">Крок 0</a>. Код News Hub починається тут.</p>
+<p><strong>Що ти винесеш з цього кроку.</strong> Ти візьмеш робочий, але «довірливий» парсер новин і навчиш проєкт не вірити даним на слово. Помилки в коді знаходитиме <code>mypy</code> ще до запуску. Помилки в даних зупинятиме модель Pydantic <code>NewsItem</code>. А погані новини не зникатимуть мовчки: ти бачитимеш кожну разом з причиною.</p>
+<p><strong>Як читати.</strong> На сторінках є питання «Подумай». Спершу дай відповідь сам, хоч навмання, і лише потім розгорни підказку. Тримай код кроку відкритим поруч: кожен вивід у книзі отримано справжнім запуском, і ти можеш його повторити.</p>
 </blockquote>
 <h2 id="where">Де ми зараз<a class="headerlink" href="#where" title="Permanent link">&para;</a></h2>
-<p>Книга будує <strong>новинний агрегатор</strong> News Hub: парсер стрічки новин, який крок за кроком обростає API, базою, кешем, підсумками від LLM, Telegram-ботом і Docker. Кожен наступний крок — рефакторинг попереднього.</p>
-<p>Починаємо не з нуля. Є робочий стартовий парсер rbc.ua — функція <code>parse_rbc_news(html) -&gt; list[dict]</code> без жодної анотації типу — і 168 новин, які вона зібрала (<code>data/rbc_news_snapshot.json</code>). Парсер шукає на сторінці контейнери новин, а якщо їх немає — посилання <code>/news/</code> з текстом «14:19 Заголовок». Кожна новина — словник з п'ятьма рядками: <code>title</code>, <code>url</code>, <code>category</code>, <code>description</code>, <code>datetime</code>.</p>
+<p>Ця книга будує <strong>новинний агрегатор</strong> News Hub. Агрегатор — програма, яка збирає новини з сайтів в одне місце. Почнемо з парсера стрічки новин. За 12 кроків він обросте API, базою даних, кешем, підсумками від LLM, Telegram-ботом і Docker. Кожен наступний крок — рефакторинг попереднього: ми не переписуємо проєкт, а покращуємо той самий код.</p>
+<p>Починаємо не з нуля. Є робочий стартовий парсер сайту rbc.ua — функція <code>parse_rbc_news(html) -&gt; list[dict]</code>. Вона отримує HTML сторінки й повертає список словників. Жодної анотації типу в ній немає.</p>
+<p>Як вона шукає новини? Спершу — контейнери новин на сторінці, тобто блоки з відомими CSS-класами. Якщо таких блоків немає, вона бере всі посилання, де в адресі є <code>/news/</code>, а в тексті — щось на кшталт «14:19 Заголовок». Кожна новина — словник з п'ятьма рядками: <code>title</code>, <code>url</code>, <code>category</code>, <code>description</code>, <code>datetime</code>.</p>
+<p>Парсер уже зібрав 168 новин. Вони лежать у файлі <code>data/rbc_news_snapshot.json</code>.</p>
 <div class="admonition note">
 <p class="admonition-title">Звідки дані</p>
-<p>Сайт <code>www.rbc.ua</code> доступний не з кожної мережі, тому агрегатор працює на <strong>знімку</strong> — 168 новинах, які <code>parse_rbc_news</code> зібрала раніше. Код парсера той самий; як запустити його на свіжій сторінці — у розділі <a href="#run">Запуск</a>.</p>
+<p>Сайт <code>www.rbc.ua</code> доступний не з кожної мережі. Тому агрегатор працює на <strong>знімку</strong> — 168 новинах, які <code>parse_rbc_news</code> зібрала раніше. Код парсера той самий. Як запустити його на свіжій сторінці — у розділі <a href="#run">Запуск</a>.</p>
 </div>
-<h2 id="problem">Проблема<a class="headerlink" href="#problem" title="Permanent link">&para;</a></h2>
-<p>Парсер повертає <code>list[dict]</code>, а словник нічого не гарантує:</p>
+<h2 id="problem">Проблема: словник нічого не обіцяє<a class="headerlink" href="#problem" title="Permanent link">&para;</a></h2>
+<p>Уяви, що тобі дали цей список і попросили першу просту функцію: показати заголовок великими літерами. Ти пишеш <code>item["titel"].upper()</code> — з одруківкою, як це буває о другій ночі.</p>
+<details class="question">
+<summary>Подумай: коли саме ти дізнаєшся про одруківку <code>titel</code>? Коли зберігаєш файл, коли запускаєш програму чи коли виконання дійде до цього рядка?</summary>
+<p>Лише тоді, коли рядок справді виконається:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>KeyError: 'titel'
+</code></pre></div>
+<p>Словник не знає, які ключі «правильні». Для нього <code>titel</code> — такий самий ключ, як <code>title</code>, просто його немає. Тож помилка чекає на запуск. А запуск — це часто найгірший момент: робота, справжні дані, користувачі.</p>
+</details>
+<p>Одруківка — лише перша з бід. Ось що ще ховається в даних стрічки:</p>
 <ul>
-<li>ключ може бути з одруківкою: <code>item["titel"]</code> — це <code>KeyError</code>, і дізнаєшся ти про нього лише тоді, коли рядок виконається, тобто в найгірший момент: у роботі, на справжніх даних;</li>
-<li>значення — порожнім рядком: у знімку <code>category</code> і <code>description</code> порожні <strong>в усіх</strong> 168 новин;</li>
-<li>«дата» — це лише <code>"14:19"</code> або <code>""</code>;</li>
-<li>URL — з чужого домену чи піддомену, і код, що «ріже» його рядком, тихо помиляється.</li>
+<li>ключ може бути з одруківкою: <code>item["titel"]</code> — це <code>KeyError</code> під час запуску, як ти щойно побачив;</li>
+<li>значення буває порожнім рядком: у знімку <code>category</code> і <code>description</code> порожні <strong>в усіх</strong> 168 новин;</li>
+<li>«дата» — це лише <code>"14:19"</code> або взагалі <code>""</code>;</li>
+<li>URL буває з чужого домену чи піддомену, і код, що «ріже» його як рядок, тихо помиляється.</li>
 </ul>
-<p>Потрібні дві речі: щоб помилки в <strong>коді</strong> знаходились до запуску і щоб помилки в <strong>даних</strong> не проходили далі парсера.</p>
+<details class="question">
+<summary>Подумай: це одна проблема чи дві? Чим одруківка <code>titel</code> відрізняється від порожнього <code>datetime</code>?</summary>
+<p>Це <strong>дві різні</strong> проблеми.</p>
+<ul>
+<li>Одруківка <code>titel</code> — помилка в <strong>коді</strong>. Її написав програміст. Вона є незалежно від того, які новини прийшли сьогодні.</li>
+<li>Порожній <code>datetime</code> — особливість <strong>даних</strong>. Код може бути бездоганним, а сайт завтра віддасть щось нове.</li>
+</ul>
+<p>Тож потрібні дві речі: щоб помилки в коді знаходились <strong>до</strong> запуску, і щоб помилки в даних не проходили <strong>далі</strong> парсера.</p>
+</details>
+<h2 id="idea">Ідея: склад, коректор і контролер<a class="headerlink" href="#idea" title="Permanent link">&para;</a></h2>
+<p>Уяви склад, куди щодня приїжджають вантажівки з коробками.</p>
+<ul>
+<li>Перш ніж склад відкриється, <strong>коректор</strong> читає інструкції для працівників. Він помічає: «тут написано "візьми коробку з полиці Б-7", а полиці Б-7 немає». Коректор не бачить сьогоднішніх коробок. Він перевіряє лише, чи інструкції узгоджені між собою.</li>
+<li>Біля воріт стоїть <strong>контролер</strong>. Він відкриває кожну коробку, яка приїхала, і звіряє її з накладною. Бите й чуже він не пускає на склад, а відкладає з актом: що саме не так.</li>
+<li>Після воріт працівники <strong>не перевіряють</strong> коробки вдруге. Вони знають: усе, що всередині, пройшло контроль.</li>
+</ul>
+<details class="question">
+<summary>Подумай: хто з них у Python — <code>mypy</code>, а хто — Pydantic?</summary>
+<p><strong><code>mypy</code> — коректор.</strong> Він читає код до запуску й шукає місця, де код суперечить сам собі: ключ, якого немає в описі новини, забутий випадок «значення може бути <code>None</code>».</p>
+<p><strong>Pydantic — контролер біля воріт.</strong> Він перевіряє справжні дані під час роботи: чи заголовок не закороткий, чи URL справді з rbc.ua, чи «14:19» — справжній час.</p>
+<p>Ворота — це <strong>межа довіри</strong>: місце, де «сирі» дані ззовні стають перевіреними. Одне не замінює іншого. Коректор не побачить битої коробки, а контролер не виправить помилку в інструкції.</p>
+</details>
 <h2 id="what">Що додаємо<a class="headerlink" href="#what" title="Permanent link">&para;</a></h2>
-<p>Два рефакторинги стартового коду: <strong>анотації типів</strong> (їх перевіряє <code>mypy</code> до запуску) і <strong>Pydantic-модель</strong> <code>NewsItem</code> (вона перевіряє дані під час роботи). Pydantic — фундамент FastAPI: у кроці 2 ця сама модель стане відповіддю API.</p>
+<p>Два рефакторинги стартового коду:</p>
+<ol>
+<li><strong>Анотації типів.</strong> Це підказки в коді: якого типу параметр чи результат. Їх читає <code>mypy</code> до запуску.</li>
+<li><strong>Pydantic-модель <code>NewsItem</code>.</strong> Вона перевіряє дані під час роботи. Pydantic — фундамент FastAPI: у кроці 2 ця сама модель стане відповіддю API.</li>
+</ol>
 <table>
 <thead>
 <tr>
@@ -4386,11 +4434,16 @@
     class V warning
     class R error
     class OK success</code></pre>
+<p>Прочитай схему як шлях однієї новини:</p>
 <ul>
 <li><strong>Межа довіри.</strong> Усе, що прийшло ззовні (HTML, файл, згодом — тіло HTTP-запиту), — «сире»: <code>RawNews</code>, лише рядки. Перевірка відбувається <strong>один раз</strong> — у <code>NewsItem</code>. Далі код працює з гарантіями.</li>
-<li><strong>Два інструменти — два моменти.</strong> <code>mypy</code> ловить помилки в <em>коді</em> до запуску; Pydantic — помилки в <em>даних</em> під час роботи.</li>
+<li><strong>Два інструменти — два моменти.</strong> <code>mypy</code> ловить помилки в <em>коді</em> до запуску. Pydantic ловить помилки в <em>даних</em> під час роботи.</li>
 <li><strong>Нічого не губиться мовчки.</strong> <code>validate_news</code> повертає не лише перевірені новини, а й відхилені з причинами.</li>
 </ul>
+<details class="question">
+<summary>Подумай: чому перевірка стоїть одразу після парсера, а не там, де новини використовують (в API, базі, боті)?</summary>
+<p>Бо тоді перевірок було б стільки, скільки місць використання, і кожна могла б трохи відрізнятися. Одна перевірка на вході — і всі наступні кроки отримують уже <code>NewsItem</code>. Як працівники складу після воріт: їм не треба знати правил контролю, досить знати, що контроль був.</p>
+</details>
 <h2 id="files">Файли кроку<a class="headerlink" href="#files" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -4445,7 +4498,7 @@
 </table>
 <h2 id="reading-order">Порядок читання<a class="headerlink" href="#reading-order" title="Permanent link">&para;</a></h2>
 <ol>
-<li><a href="type_hints_typeddict/">Анотації типів і <code>TypedDict</code></a> — що є в даних, <code>RawNews</code>, що бачить <code>mypy</code>, а що ні.</li>
+<li><a href="type_hints_typeddict/">Анотації типів і <code>TypedDict</code></a> — що насправді є в даних, <code>RawNews</code>, що бачить <code>mypy</code>, а чого не бачить.</li>
 <li><a href="newsitem_model/">Pydantic: модель <code>NewsItem</code></a> — поля, обмеження, валідатори, <code>ValidationError</code>, JSON Schema.</li>
 <li><a href="trust_boundary/">Межа довіри</a> — <code>validate_news</code>, <code>Rejected</code>, знімок через <code>TypeAdapter</code>, тести.</li>
 <li><a href="checkpoint/">Контрольна точка</a> — перевірка, практика, самоперевірка.</li>
@@ -4453,23 +4506,26 @@
 <p>Теорія до кроку — <a href="../../02_typing_and_pydantic/">Частина II. Типи і Pydantic</a>.</p>
 <h2 id="run">Запуск<a class="headerlink" href="#run" title="Permanent link">&para;</a></h2>
 <p>З папки кроку <code>steps/01_typing_pydantic</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements.txt
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>pytest<span class="w"> </span>-q<span class="w">                   </span><span class="c1"># 12 passed</span>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>mypy<span class="w"> </span>--strict<span class="w"> </span>news_hub<span class="w">      </span><span class="c1"># Success: no issues found in 4 source files</span>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>python<span class="w"> </span>-c<span class="w"> </span><span class="s2">"from news_hub.snapshot import load_snapshot; from news_hub.models import validate_news; print([len(x) for x in validate_news(load_snapshot())])"</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements.txt
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>pytest<span class="w"> </span>-q<span class="w">                   </span><span class="c1"># 12 passed</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>mypy<span class="w"> </span>--strict<span class="w"> </span>news_hub<span class="w">      </span><span class="c1"># Success: no issues found in 4 source files</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>python<span class="w"> </span>-c<span class="w"> </span><span class="s2">"from news_hub.snapshot import load_snapshot; from news_hub.models import validate_news; print([len(x) for x in validate_news(load_snapshot())])"</span>
 </code></pre></div>
-<p>Остання команда друкує <code>[168, 0]</code>: 168 перевірених новин, 0 відхилених.</p>
+<details class="question">
+<summary>Подумай: остання команда друкує список з двох чисел. Що це за числа, якщо <code>validate_news</code> повертає перевірені й відхилені новини?</summary>
+<p>Вона друкує <code>[168, 0]</code>: 168 перевірених новин і 0 відхилених. Стартовий парсер збирав коректні новини. Але тепер це не припущення, а факт, перевірений кодом.</p>
+</details>
 <p>Свіжа стрічка — коли <code>www.rbc.ua</code> доступний з твоєї мережі. Вивід тут не наводимо: він залежить від того, що сьогодні на сайті.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">requests</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">news_hub.parser</span><span class="w"> </span><span class="kn">import</span> <span class="n">parse_rbc_news</span>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">news_hub.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">validate_news</span>
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="n">html</span> <span class="o">=</span> <span class="n">requests</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"https://www.rbc.ua/ukr/news/"</span><span class="p">,</span> <span class="n">headers</span><span class="o">=</span><span class="p">{</span><span class="s2">"User-Agent"</span><span class="p">:</span> <span class="s2">"EduScraper/1.0"</span><span class="p">},</span> <span class="n">timeout</span><span class="o">=</span><span class="mi">15</span><span class="p">)</span><span class="o">.</span><span class="n">text</span>
-<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="n">valid</span><span class="p">,</span> <span class="n">rejected</span> <span class="o">=</span> <span class="n">validate_news</span><span class="p">(</span><span class="n">parse_rbc_news</span><span class="p">(</span><span class="n">html</span><span class="p">))</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">requests</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">news_hub.parser</span><span class="w"> </span><span class="kn">import</span> <span class="n">parse_rbc_news</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">news_hub.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">validate_news</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="n">html</span> <span class="o">=</span> <span class="n">requests</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"https://www.rbc.ua/ukr/news/"</span><span class="p">,</span> <span class="n">headers</span><span class="o">=</span><span class="p">{</span><span class="s2">"User-Agent"</span><span class="p">:</span> <span class="s2">"EduScraper/1.0"</span><span class="p">},</span> <span class="n">timeout</span><span class="o">=</span><span class="mi">15</span><span class="p">)</span><span class="o">.</span><span class="n">text</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="n">valid</span><span class="p">,</span> <span class="n">rejected</span> <span class="o">=</span> <span class="n">validate_news</span><span class="p">(</span><span class="n">parse_rbc_news</span><span class="p">(</span><span class="n">html</span><span class="p">))</span>
 </code></pre></div>
-<p><code>requests</code> не входить у <code>requirements.txt</code> кроку: встанови його окремо (<code>pip install requests</code>), якщо хочеш спробувати.</p>
+<p><code>requests</code> не входить у <code>requirements.txt</code> кроку. Встанови його окремо (<code>pip install requests</code>), якщо хочеш спробувати.</p>
 <h2 id="next">Що далі<a class="headerlink" href="#next" title="Permanent link">&para;</a></h2>
-<p><a href="../02_fastapi_basics/">Крок 2. Перший API на FastAPI</a>: агрегатор поки що — бібліотека, доступна лише з Python. Крок 2 віддасть перевірені <code>NewsItem</code> по HTTP: <code>GET /api/news</code>, <code>POST /api/scrape</code>, опис API в <code>/docs</code> з тієї самої JSON Schema.</p>
+<p>Після цього кроку агрегатор — бібліотека, якою можна скористатися лише з Python. Природне наступне питання: як віддати перевірені новини браузеру, Postman чи іншій програмі? <a href="../02_fastapi_basics/">Крок 2. Перший API на FastAPI</a> віддасть <code>NewsItem</code> по HTTP: <code>GET /api/news</code>, <code>POST /api/scrape</code> і опис API в <code>/docs</code>, побудований з тієї самої JSON Schema.</p>
 
 
 
