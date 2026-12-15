@@ -3742,6 +3742,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#ladder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Сходи абстракцій
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#розділи" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3859,6 +3870,68 @@
 
 <h1 id="частина-v-бази-даних-sqlalchemy-async-і-alembic">Частина V. Бази даних: SQLAlchemy async і Alembic<a class="headerlink" href="#частина-v-бази-даних-sqlalchemy-async-і-alembic" title="Permanent link">&para;</a></h1>
 <p>SQLAlchemy 2 в асинхронному режимі, сесія і транзакція на запит, патерни Repository і Unit of Work, пул з'єднань, міграції Alembic.</p>
+<h2 id="ladder">Сходи абстракцій<a class="headerlink" href="#ladder" title="Permanent link">&para;</a></h2>
+<p>Усі інструменти частини роблять одне й те саме: відправляють SQL у базу. Різниця — <strong>скільки ручної роботи кожен ховає</strong>. Кожна сходинка стоїть на попередній і нічого не скасовує: під ORM усе одно виконується SQL, а під репозиторієм — ORM.</p>
+<pre class="mermaid"><code>flowchart BT
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+
+    L1["1 · sqlite3 / asyncpg&lt;br&gt;SQL рядком, кортежі"] --&gt; L2["2 · SQLAlchemy Core&lt;br&gt;SQL з Python-виразів"]
+    L2 --&gt; L3["3 · SQLAlchemy ORM&lt;br&gt;рядок = об'єкт, сесія"]
+    L3 --&gt; L4["4 · Репозиторій&lt;br&gt;repo.latest(10)"]
+    L4 --&gt; L5["5 · FastAPI Depends&lt;br&gt;repo: RepoDep"]
+
+    class L1 step
+    class L2,L3 warning
+    class L4 decision
+    class L5 success</code></pre>
+<table>
+<thead>
+<tr>
+<th>Сходинка</th>
+<th>Що пишеш</th>
+<th>Що вона ховає</th>
+<th>Де розібрано</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. драйвер (<code>sqlite3</code>, <code>asyncpg</code>)</td>
+<td><code>conn.execute("SELECT … WHERE lang = ?", (lang,))</code></td>
+<td>лише мережу й протокол бази</td>
+<td><a href="sql_for_api/">SQL для API</a></td>
+</tr>
+<tr>
+<td>2. SQLAlchemy Core</td>
+<td><code>select(news).where(news.c.lang == lang)</code></td>
+<td>текст SQL, різницю діалектів (<code>?</code> чи <code>%(lang_1)s</code>), ін'єкції</td>
+<td><a href="sqlalchemy_async/#core-orm">SQLAlchemy async</a></td>
+</tr>
+<tr>
+<td>3. SQLAlchemy ORM</td>
+<td><code>session.add(NewsRow(...))</code>, <code>row.title</code></td>
+<td>кортежі → об'єкти, <code>INSERT</code>/<code>UPDATE</code> зі змін атрибутів, транзакцію</td>
+<td><a href="sqlalchemy_async/">SQLAlchemy async</a>, <a href="transactions_and_uow/">транзакції</a></td>
+</tr>
+<tr>
+<td>4. Репозиторій</td>
+<td><code>await repo.latest(10)</code></td>
+<td>який саме запит потрібен; у тестах — що бази немає</td>
+<td><a href="repository_pattern/">Repository</a></td>
+</tr>
+<tr>
+<td>5. <code>Depends</code></td>
+<td><code>repo: RepoDep</code></td>
+<td>звідки взялись сесія й репозиторій для цього запиту</td>
+<td><a href="../03_fastapi_core/dependencies/">Залежності</a></td>
+</tr>
+</tbody>
+</table>
+<p>Окремо від сходів — <strong>Alembic</strong>: він ховає не запити, а історію змін схеми (<a href="migrations/">Міграції</a>).</p>
+<p>Кожен розділ частини іде за однією схемою: <strong>спершу простий Python</strong> (<code>sqlite3</code> зі стандартної бібліотеки, справжній запуск) → <strong>проблема</strong> (що в ньому болить) → <strong>як це вирішує</strong> SQLAlchemy, патерн чи Alembic. Коли щось незрозуміло на верхній сходинці, спустись на одну нижче: там видно, що саме вона ховає.</p>
 <h2 id="розділи">Розділи<a class="headerlink" href="#розділи" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
