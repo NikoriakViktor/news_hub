@@ -69,6 +69,7 @@
 | engine, фабрика сесій, таблиця `news` як клас `NewsRow` | `news_hub/db.py`, `tables.py` | [Engine, сесії й таблиця](engine_and_table.md) |
 | `NewsRepository` — той самий контракт, що `NewsStore`, але SQL | `news_hub/repository.py` | [Репозиторій замість `NewsStore`](repository.md) |
 | `get_db`: одна сесія й транзакція на запит, COMMIT до відповіді | `news_hub/db.py`, `api.py` | [Сесія на запит і COMMIT до відповіді](session_per_request.md) |
+| залежності `SessionDep` → `RepoDep` → `RowDep`, `Query`, тіло: що отримує ендпоінт | `news_hub/api.py` | [Що отримує ендпоінт](endpoint_inputs.md) |
 | `POST /api/news`, `GET/PATCH/DELETE /api/news/{news_id}`, пошук; `201/404/409/204` | `news_hub/api.py` | [Повний CRUD](crud.md) |
 | міграції схеми, PostgreSQL у Docker | `migrations/`, `alembic.ini`, `docker-compose.yml` | [Міграції Alembic](alembic.md) |
 
@@ -128,9 +129,10 @@ flowchart TD
 1. [Engine, сесії й таблиця](engine_and_table.md) — підключення до бази й таблиця як клас.
 2. [Репозиторій замість `NewsStore`](repository.md) — ті самі методи, але SQL; `ON CONFLICT` і дірки в `id`.
 3. [Сесія на запит і COMMIT до відповіді](session_per_request.md) — `get_db`, `flush`, `scope="function"`.
-4. [Повний CRUD](crud.md) — `201`, `404`, `409`, `204`, `PATCH` лише переданих полів.
-5. [Міграції Alembic](alembic.md) — схема бази як код.
-6. [Контрольна точка](checkpoint.md) — тести, практика, самоперевірка.
+4. [Що отримує ендпоінт](endpoint_inputs.md) — шлях, `Query`, тіло, `Depends` і `Annotated`; шлях одного запиту від тексту до JSON.
+5. [Повний CRUD](crud.md) — `201`, `404`, `409`, `204`, `PATCH` лише переданих полів.
+6. [Міграції Alembic](alembic.md) — схема бази як код.
+7. [Контрольна точка](checkpoint.md) — тести, практика, самоперевірка.
 
 Теорія до кроку — [Частина V. Бази даних: SQLAlchemy async і Alembic](../../05_databases/README.md) і [Залежності: коли виконується код після `yield`](../../03_fastapi_core/dependencies.md#yield-timing).
 

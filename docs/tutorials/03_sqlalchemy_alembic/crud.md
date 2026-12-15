@@ -1,6 +1,6 @@
 # Повний CRUD
 
-> Крок 3 · розділ 4 з 5. Код: [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/news_hub/api.py), [`tests/test_crud.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/tests/test_crud.py), [`postman/news_hub.postman_collection.json`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/postman/news_hub.postman_collection.json).
+> Крок 3 · розділ 5 з 6. Код: [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/news_hub/api.py), [`tests/test_crud.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/tests/test_crud.py), [`postman/news_hub.postman_collection.json`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/postman/news_hub.postman_collection.json).
 > Теорія: [Коди статусу](../../01_http_and_rest/status_codes.md), [HTTP-методи](../../01_http_and_rest/http_methods.md).
 
 > **Що ти винесеш з цього розділу.** Ти додаси до API роботу з однією новиною: створити, прочитати, змінити, видалити. Це скорочено називають **CRUD** (Create, Read, Update, Delete). Ти навчишся відповідати точними кодами `201`, `404`, `409`, `204`, `422`, винесеш «знайди або 404» в одну залежність і розберешся, чому `PATCH` має змінювати лише передані поля. А наприкінці повториш досліди з огляду кроку й побачиш, що новини більше не зникають.
@@ -33,7 +33,7 @@
 
 ## Зміна 1: «знайди або `404`» — одна залежність { #row-dep }
 
-Цю спільну частину винесено в залежність `get_news_or_404`:
+Цю спільну частину винесено в залежність `get_news_or_404`. Як FastAPI її викликає і що означає `Annotated[…, Depends(…)]` — у [попередньому розділі](endpoint_inputs.md#by-hand).
 
 ```python title="news_hub/api.py (фрагмент)"
 async def get_news_or_404(news_id: Annotated[int, Path(description="id новини в базі")],

@@ -1,6 +1,6 @@
 # Сесія на запит і COMMIT до відповіді
 
-> Крок 3 · розділ 3 з 5. Код: [`news_hub/db.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/news_hub/db.py), [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/news_hub/api.py), [`tests/test_crud.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/tests/test_crud.py).
+> Крок 3 · розділ 3 з 6. Код: [`news_hub/db.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/news_hub/db.py), [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/news_hub/api.py), [`tests/test_crud.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/tests/test_crud.py).
 > Теорія: [Залежності: коли виконується код після `yield`](../../03_fastapi_core/dependencies.md#yield-timing).
 
 > **Що ти винесеш з цього розділу.** Ти зрозумієш, що таке транзакція і чому один HTTP-запит — це одна сесія й одна транзакція. Ти побачиш, як залежність з `yield` відкриває сесію, робить COMMIT або ROLLBACK і закриває її. Ти розрізниш `add`, `flush` і `commit`. І дізнаєшся про пастку свіжих версій FastAPI: без `scope="function"` клієнт може отримати «201 Created» для даних, яких у базі немає.
@@ -184,7 +184,7 @@ except IntegrityError as error:
 ??? question "Подумай: навіщо `flush` в `add`, якщо COMMIT однаково буде в `get_db`?"
     Дві причини:
 
-    1. **Помилку `UNIQUE` видно в ендпоінті.** `create_news` ловить `IntegrityError` і повертає `409` ([розділ 4](crud.md#create)). Без `flush` ендпоінт її не побачив би: `INSERT` пішов би в базу лише під час COMMIT у `get_db`, коли `try/except` в ендпоінті вже позаду.
+    1. **Помилку `UNIQUE` видно в ендпоінті.** `create_news` ловить `IntegrityError` і повертає `409` ([розділ 5](crud.md#create)). Без `flush` ендпоінт її не побачив би: `INSERT` пішов би в базу лише під час COMMIT у `get_db`, коли `try/except` в ендпоінті вже позаду.
     2. **У відповіді потрібні `id` і `scraped_at`.** Їх дає база, тобто лише після `INSERT`.
 
 Другу причину перевірили напряму: прибрали `flush()` з `add` у копії кроку. `POST /api/news` став `500` уже на першій новині:
@@ -353,4 +353,4 @@ def client() -> Iterator[TestClient]:
 | `Depends(get_db, scope="function")` | `SessionDep` | код після `yield` (COMMIT) — до відповіді; є з FastAPI 0.121 |
 | `StaticPool` | `tests/conftest.py`, лише SQLite | одне з'єднання на тест, база в пам'яті не зникає |
 
-**Далі:** [Повний CRUD](crud.md). Сесія й транзакція на місці. Тепер можна працювати з окремою новиною: створити, прочитати, змінити, видалити — і відповідати правильними кодами.
+**Далі:** [Що отримує ендпоінт](endpoint_inputs.md). Сесія й транзакція на місці. Перш ніж писати CRUD, розберемо, як FastAPI готує аргументи ендпоінта: шлях, `Query`, тіло й ланцюжок залежностей до бази.

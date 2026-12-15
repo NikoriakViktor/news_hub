@@ -1,5 +1,74 @@
 # SQLAlchemy 2 async: Core, ORM, сесія і завантаження зв'язків
 
+## Спершу — простий Python { #plain-python }
+
+Стандартна бібліотека Python має драйвер SQLite — `sqlite3`. Збережемо дві новини і знайдемо українські:
+
+```python title="plain_sql.py"
+import sqlite3
+
+conn = sqlite3.connect(":memory:")
+conn.execute("CREATE TABLE news (id INTEGER PRIMARY KEY, title TEXT NOT NULL, lang TEXT NOT NULL)")
+conn.executemany("INSERT INTO news (title, lang) VALUES (?, ?)",
+                 [("Курс гривні на сьогодні", "uk"), ("Погода в Києві", "ru")])
+
+lang = "uk"
+rows = conn.execute("SELECT id, title, lang FROM news WHERE lang = ?", (lang,)).fetchall()
+print("1. рядки:", rows)                                          # кортежі
+news = [{"id": r[0], "title": r[1], "lang": r[2]} for r in rows]  # у словники — руками
+print("2. словник:", news[0]["title"])
+
+lang = "uk' OR '1'='1"                                            # «мова» від зловмисника
+print("3. f-рядок:", conn.execute(f"SELECT id FROM news WHERE lang = '{lang}'").fetchall())
+```
+
+```text
+1. рядки: [(1, 'Курс гривні на сьогодні', 'uk')]
+2. словник: Курс гривні на сьогодні
+3. f-рядок: [(1,), (2,)]
+```
+
+Працює, але:
+
+- **результат — кортежі**: `r[1]` — це заголовок? Щоб отримати `news["title"]`, перекладаєш руками;
+- **SQL — рядок**: одна друкарська помилка в назві стовпця — і помилку побачиш лише під час запиту;
+- **f-рядок відкриває ін'єкцію**: у рядку 3 «мова» `uk' OR '1'='1` повернула **всі** новини;
+- **у кожної бази свій SQL**: SQLite чекає `?`, драйвер PostgreSQL — інший запис параметрів;
+- **`sqlite3` синхронний**: у `async def` він зупиняє весь сервер, поки чекає базу.
+
+## Як це вирішує SQLAlchemy { #solution }
+
+Таблицю описують класом, а запит будують з Python-виразів:
+
+```python title="sa_sql.py (фрагмент)"
+class NewsRow(Base):
+    __tablename__ = "news"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title: Mapped[str]
+    lang: Mapped[str]
+
+
+stmt = select(NewsRow).where(NewsRow.lang == "uk")
+rows = (await session.scalars(stmt)).all()
+```
+
+```text
+1. SQLite:     SELECT news.id, news.title, news.lang  FROM news  WHERE news.lang = ?
+   PostgreSQL: SELECT news.id, news.title, news.lang  FROM news  WHERE news.lang = %(lang_1)s::VARCHAR
+2. об'єкти: Курс гривні на сьогодні | NewsRow
+3. та сама «мова»: []
+```
+
+| Простий `sqlite3` | SQLAlchemy |
+|---|---|
+| SQL рядком | SQL з виразів `select(...).where(...)`; помилку в назві стовпця видно одразу |
+| кортежі, переклад руками | об'єкти `NewsRow`: `rows[0].title` |
+| f-рядок → ін'єкція | значення завжди окремим параметром: «мова» `uk' OR '1'='1` знайшла `[]` |
+| свій SQL під кожну базу | один вираз → SQL під діалект (рядок 1) |
+| синхронний драйвер | async-engine (`aiosqlite`, `asyncpg`) не блокує сервер |
+
+SQL нікуди не зник: SQLAlchemy **будує** його за тебе. Подивитися на нього можна завжди — `echo=True` або `str(stmt.compile(...))`.
+
 ## Проблема { #problem }
 
 Писати SQL рядками в ендпоінтах — це ін'єкції, ручне перетворення рядків на об'єкти й різний SQL для PostgreSQL і SQLite. SQLAlchemy будує SQL з Python-виразів і перетворює рядки на об'єкти. В асинхронному FastAPI до цього додаються пастки, яких у синхронному коді немає: звернення до незавантаженого зв'язку `news.source`, яке в Django чи синхронному SQLAlchemy тихо виконало б SQL, тут падає з `MissingGreenlet`, а «виправлення» в циклі перетворюється на N+1. Ця сторінка — як влаштовані engine, з'єднання й сесія, чим Core відрізняється від ORM і як завантажувати зв'язки так, щоб запитів було два, а не п'ятсот один.

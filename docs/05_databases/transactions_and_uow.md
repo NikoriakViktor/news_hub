@@ -1,5 +1,79 @@
 # Транзакції й Unit of Work
 
+## Спершу — простий Python { #plain-python }
+
+Опублікувати новину — це два записи: сама новина і рядок у журналі. Між ними — перевірка. На `sqlite3`, де кожен запит одразу підтверджується:
+
+```python title="plain_tx.py"
+import sqlite3
+
+conn = sqlite3.connect(":memory:", isolation_level=None)   # кожен запит — окремий COMMIT
+conn.execute("CREATE TABLE news (id INTEGER PRIMARY KEY, title TEXT)")
+conn.execute("CREATE TABLE log (news_id INTEGER, action TEXT)")
+
+
+def publish(title: str) -> None:
+    cur = conn.execute("INSERT INTO news (title) VALUES (?)", (title,))
+    if "реклама" in title:                                   # перевірка між двома записами
+        raise ValueError("рекламу не публікуємо")
+    conn.execute("INSERT INTO log VALUES (?, 'published')", (cur.lastrowid,))
+
+
+try:
+    publish("Купуйте! реклама")
+except ValueError as e:
+    print("помилка:", e)
+print("news:", conn.execute("SELECT * FROM news").fetchall(), "| log:", conn.execute("SELECT * FROM log").fetchall())
+
+
+def publish_safe(title: str) -> None:                        # виправлення руками
+    conn.execute("BEGIN")
+    try:
+        publish(title)
+        conn.execute("COMMIT")
+    except Exception:
+        conn.execute("ROLLBACK")
+        raise
+
+
+conn.execute("DELETE FROM news")
+try:
+    publish_safe("Купуйте! реклама")
+except ValueError as e:
+    print("помилка:", e)
+print("news:", conn.execute("SELECT * FROM news").fetchall(), "| log:", conn.execute("SELECT * FROM log").fetchall())
+```
+
+```text
+помилка: рекламу не публікуємо
+news: [(1, 'Купуйте! реклама')] | log: []
+помилка: рекламу не публікуємо
+news: [] | log: []
+```
+
+Перший раз перевірка не пройшла, а новина **лишилась** у базі — без запису в журналі. Дані розійшлись. Друга версія це виправляє: `BEGIN`, `COMMIT`, `ROLLBACK` руками. Але тепер цю обгортку треба не забути в **кожній** функції, що пише в базу.
+
+## Як це вирішує SQLAlchemy { #solution }
+
+Сесія і є такою обгорткою. `session.begin()` відкриває транзакцію і сам робить `COMMIT`, якщо блок пройшов без винятку, або `ROLLBACK`, якщо ні:
+
+```python title="sa_tx.py (фрагмент)"
+async with Session() as session, session.begin():   # COMMIT або ROLLBACK — сам
+    news = News(title=title)
+    session.add(news)
+    await session.flush()                             # INSERT, id вже є
+    if "реклама" in title:
+        raise ValueError("рекламу не публікуємо")
+    session.add(Log(news_id=news.id, action="published"))
+```
+
+```text
+помилка: рекламу не публікуємо
+news: 0 | log: 0
+```
+
+А у FastAPI цю обгортку один раз пишуть у залежності `get_db`, і кожен запит отримує свою транзакцію автоматично ([сесія на запит](../tutorials/03_sqlalchemy_alembic/session_per_request.md)).
+
 ## Проблема { #problem }
 
 Ендпоінт додає новину й запис у журнал, а між ними перевірка відхиляє новину. Що лишилося в базі — нічого, новина без запису в журналі чи обидва? Після `IntegrityError` наступний запит у тій самій сесії падає з незрозумілою `PendingRollbackError`. Десять одночасних «+1 перегляд» дають +1, і жодної помилки. `SELECT … FOR UPDATE`, який мав це виправити, на SQLite мовчки не працює. Межі транзакції треба задавати свідомо: де вона починається, що в неї входить, хто робить `COMMIT` і що буде, коли той самий рядок змінюють два запити одночасно.

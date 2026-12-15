@@ -1,6 +1,6 @@
 # Міграції Alembic
 
-> Крок 3 · розділ 5 з 5. Код: [`migrations/versions/0001_news_table.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/migrations/versions/0001_news_table.py), [`migrations/env.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/migrations/env.py), [`alembic.ini`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/alembic.ini), [`docker-compose.yml`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/docker-compose.yml).
+> Крок 3 · розділ 6 з 6. Код: [`migrations/versions/0001_news_table.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/migrations/versions/0001_news_table.py), [`migrations/env.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/migrations/env.py), [`alembic.ini`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/alembic.ini), [`docker-compose.yml`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/docker-compose.yml).
 > Теорія: [Частина V. Бази даних → міграції Alembic](../../05_databases/README.md).
 
 > **Що ти винесеш з цього розділу.** Ти зрозумієш, чому таблиці в робочій базі створюють і змінюють **міграціями**, а не `create_all()`. Ти прочитаєш першу міграцію кроку, запустиш її вперед і назад на SQLite і PostgreSQL, побачиш її SQL без бази і дізнаєшся, де autogenerate помиляється. І піднімеш PostgreSQL для розробки одним `docker compose up`.

@@ -1,10 +1,83 @@
 # Маршрути, параметри і валідація
 
+## Спершу — простий Python { #plain-python }
+
+Створити книгу: прийняти JSON, перевірити поля, зберегти, віддати клієнту без службового поля `isbn_internal`. Без фреймворку це виглядає так:
+
+```python title="plain_book.py"
+import json
+
+BOOKS: dict[int, dict] = {1: {"id": 1, "title": "Dune", "year": 1965, "isbn_internal": "X-1"}}
+
+
+def create_book(raw_body: bytes) -> tuple[int, dict]:
+    try:
+        data = json.loads(raw_body)                                   # 1. байти → словник
+    except json.JSONDecodeError:
+        return 400, {"error": "тіло не JSON"}
+    title = data.get("title")
+    if not isinstance(title, str) or not 1 <= len(title) <= 100:     # 2. правила title
+        return 400, {"error": "title: рядок 1–100 символів"}
+    year = data.get("year")
+    if not isinstance(year, int) or not 1450 <= year <= 2100:        # 3. правила year
+        return 400, {"error": "year: число 1450–2100"}
+    book_id = max(BOOKS) + 1
+    BOOKS[book_id] = {"id": book_id, "title": title, "year": year, "isbn_internal": f"X-{book_id}"}
+    out = {k: BOOKS[book_id][k] for k in ("id", "title", "year")}   # 4. не віддати isbn_internal
+    return 201, out
+```
+
+```text
+{"title": "Solaris", "year": 1961}   -> 201 {'id': 2, 'title': 'Solaris', 'year': 1961}
+{"title": "", "year": 3000}          -> 400 {'error': 'title: рядок 1–100 символів'}
+not json                             -> 400 {'error': 'тіло не JSON'}
+{"title": "Solaris", "year": "1961"} -> 400 {'error': 'year: число 1450–2100'}
+```
+
+??? question "Подумай: у другому запиті помилкові обидва поля. Про скільки помилок дізнався клієнт? А що з четвертим запитом?"
+    Лише про одну: перевірка `title` повернула відповідь, і до `year` справа не дійшла. Клієнт виправить `title`, надішле знову і лише тоді дізнається про `year`. А в четвертому запиті рік `"1961"` прийшов рядком, і ручна перевірка `isinstance(year, int)` його відкинула, хоча перетворити `"1961"` на `1961` було б доречно.
+
 ## Проблема { #problem }
 
-Усе, що приходить по HTTP, — рядки: шлях `/books/abc`, рядок запиту `?limit=0`, тіло `{"year": 3000}`. Перш ніж код зможе з цим працювати, треба вирішити: звідки взяти кожне значення, на який тип перетворити, які обмеження перевірити і що відповісти, якщо щось не так. І зробити це однаково в усіх ендпоінтах.
+Усе, що приходить по HTTP, — рядки: шлях `/books/abc`, рядок запиту `?limit=0`, тіло `{"year": 3000}`. Перш ніж код зможе з цим працювати, треба вирішити: звідки взяти кожне значення, на який тип перетворити, які обмеження перевірити і що відповісти, якщо щось не так. І зробити це однаково в усіх ендпоінтах. У простому Python кожне правило — свій `if`, помилки приходять по одній, а формат відповіді кожен ендпоінт вигадує сам.
 
-## Ментальна модель { #mental-model }
+## Як це вирішує Pydantic { #pydantic-solution }
+
+Спершу без FastAPI — лише модель. Правила переїжджають з `if` у **типи**:
+
+```python title="pyd_book.py"
+from pydantic import BaseModel, Field
+
+
+class BookIn(BaseModel):
+    title: str = Field(min_length=1, max_length=100)
+    year: int = Field(ge=1450, le=2100)
+```
+
+Ті самі чотири тіла через `BookIn.model_validate_json(...)`:
+
+```text
+{"title": "Solaris", "year": 1961}   -> BookIn(title='Solaris', year=1961)
+{"title": "", "year": 3000}          -> 2 помилки: [('title', 'String should have at least 1 character'),
+                                                    ('year', 'Input should be less than or equal to 2100')]
+not json                             -> 1 помилки: [('(тіло)', 'Invalid JSON: expected ident at line 1 column 2')]
+{"title": "Solaris", "year": "1961"} -> BookIn(title='Solaris', year=1961)
+```
+
+Кроки 1–3 простого Python (розібрати JSON, перевірити `title`, перевірити `year`) зробила модель. Обидві помилки — разом, а рядок `"1961"` став числом `1961`.
+
+Але Pydantic не знає про HTTP: він не читає тіло запиту, не вирішує, що `book_id` береться зі шляху, а `limit` — з `?limit=`, і не перетворює `ValidationError` на відповідь клієнту.
+
+## Як це вирішує FastAPI { #mental-model }
+
+FastAPI додає до Pydantic те, чого той не робить:
+
+| Хто | Що робить |
+|---|---|
+| **Pydantic** | перевіряє й перетворює дані за моделлю: `BookIn`, `Field`, `int`, `Literal` |
+| **FastAPI** | вирішує, **звідки** взяти кожне значення (шлях, рядок запиту, тіло), викликає Pydantic, перетворює помилки на `422` з `loc`, а `response_model=BookOut` (крок 4) пропускає відповідь через модель |
+
+На тих самих запитах FastAPI повертає обидві помилки разом (`422`, `loc: body.title` і `body.year`), а `"1961"` перетворює на `1961`: перевірено, `201 {'title': 'Solaris', 'year': 1961}`. Повний приклад — [нижче](#minimal).
 
 У FastAPI параметр функції сам каже, **звідки** його брати і **які правила** до нього застосувати:
 

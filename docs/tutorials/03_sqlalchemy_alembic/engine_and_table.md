@@ -1,6 +1,6 @@
 # Engine, сесії й таблиця
 
-> Крок 3 · розділ 1 з 5. Код: [`news_hub/db.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/news_hub/db.py), [`news_hub/tables.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/news_hub/tables.py).
+> Крок 3 · розділ 1 з 6. Код: [`news_hub/db.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/news_hub/db.py), [`news_hub/tables.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/news_hub/tables.py).
 > Теорія: [Частина V. Бази даних](../../05_databases/README.md).
 
 > **Що ти винесеш з цього розділу.** Ти зрозумієш, з яких частин складається підключення до бази: адреса, engine з пулом з'єднань, фабрика сесій. Ти опишеш таблицю `news` класом з анотаціями типів і побачиш, який SQL з нього виходить для PostgreSQL і для SQLite. І дізнаєшся, чому в проєкті тепер дві моделі однієї новини.
@@ -126,7 +126,7 @@ print(sqlite3.connect(":memory:").execute("select lower('ЗЕЛЕНСЬК'), low
 
     Латиницю `lower()` переводить у малі літери, а кирилицю лишає як є. Вбудований `lower()` SQLite знає лише латиницю.
 
-    Без підміни пошук без урахування регістру (`/api/news/search?q=ЗЕЛЕНСЬК`, [розділ 4](crud.md#search)) на SQLite не знаходив би нічого.
+    Без підміни пошук без урахування регістру (`/api/news/search?q=ЗЕЛЕНСЬК`, [розділ 5](crud.md#search)) на SQLite не знаходив би нічого.
 
 `_unicode_lower` реєструє на кожне нове з'єднання Python-версію `lower`. А Python кирилицю знає:
 

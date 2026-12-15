@@ -2,6 +2,80 @@
 
 > **Що ти винесеш з цього розділу.** Ти знатимеш обидва напрямки роботи моделі: як вона **перевіряє** дані на вході (`model_validate`) і як **віддає** їх на виході (`model_dump`). Ти побачиш на справжніх запусках, чому `PATCH` затирає поля, чому `json.dumps` падає на моделі і як не віддати клієнту хеш пароля. А якщо в тебе є код на Pydantic 1, ти знатимеш, що в ньому зламається мовчки.
 
+## Спершу — простий Python { #plain-python }
+
+Дані ззовні — словник: його дав JSON запиту, форма чи парсер. Перевіримо новину без жодної бібліотеки:
+
+```python title="plain_news.py"
+def check_news(raw: dict) -> dict:
+    """Перевірка новини руками: кожне правило — свій if."""
+    title = raw.get("title")
+    if not isinstance(title, str):
+        raise ValueError("title: має бути рядком")
+    title = title.strip()
+    if len(title) < 10:
+        raise ValueError("title: щонайменше 10 символів")
+    url = raw.get("url")
+    if not isinstance(url, str) or not url.startswith(("http://", "https://")):
+        raise ValueError("url: має бути адресою http(s)")
+    pinned = raw.get("pinned", False)
+    if pinned in ("true", "1"):          # з форми чи рядка запиту прийде текст
+        pinned = True
+    elif pinned in ("false", "0"):
+        pinned = False
+    if not isinstance(pinned, bool):
+        raise ValueError("pinned: має бути true/false")
+    return {"title": title, "url": url, "pinned": pinned}
+```
+
+```text
+{"title": "  Курс гривні на сьогодні  ", "url": "https://rbc.ua/1", "pinned": "true"}
+  -> {'title': 'Курс гривні на сьогодні', 'url': 'https://rbc.ua/1', 'pinned': True}
+{"title": "Коротко", "url": "rbc.ua/1"}
+  -> помилка: title: щонайменше 10 символів
+```
+
+Двадцять рядків на три поля. І вже видно, що болить:
+
+- **помилки по одній**: у другому прикладі зіпсовані і `title`, і `url`, а клієнт дізнався лише про `title`;
+- **результат — знову словник**: редактор не підкаже `news.title`, а друкарську помилку `news["titel"]` побачиш лише під час роботи;
+- **перетворення руками**: `"true"` → `True`, обрізати пробіли — кожне таке правило треба згадати і написати;
+- **правила розкидані** по `if`: щоб дізнатися, якою має бути новина, треба прочитати весь код.
+
+## Як це вирішує Pydantic { #pydantic-solution }
+
+Ті самі правила — оголошенням класу:
+
+```python title="pyd_news.py"
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl
+
+
+class News(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)   # обрізати пробіли
+
+    title: str = Field(min_length=10)                       # рядок, від 10 символів
+    url: HttpUrl                                            # справжня адреса
+    pinned: bool = False                                    # "true" → True сам
+```
+
+```text
+{"title": "  Курс гривні на сьогодні  ", "url": "https://rbc.ua/1", "pinned": "true"}
+  -> News(title='Курс гривні на сьогодні', url=HttpUrl('https://rbc.ua/1'), pinned=True)
+{"title": "Коротко", "url": "rbc.ua/1"}
+  -> 2 помилки: [('title', 'String should have at least 10 characters'),
+                 ('url', 'Input should be a valid URL, relative URL without a base')]
+```
+
+| Простий Python | Pydantic |
+|---|---|
+| кожне правило — свій `if` | правило — тип і `Field(...)` у полі класу |
+| перша помилка зупиняє перевірку | **усі** помилки разом, кожна з місцем (`loc`) |
+| результат — словник | результат — об'єкт `News` з підказками редактора |
+| перетворення (`"true"` → `True`, пробіли) пишеш сам | робить модель за типом і `ConfigDict` |
+| щоб зрозуміти правила, читай увесь код | правила видно в одному класі |
+
+Модель **перевіряє** дані на вході (`model_validate`) і **віддає** їх на виході (`model_dump`). Обидва напрямки — далі в цьому розділі. А FastAPI потім лише викликає цю саму модель для тіла кожного запиту — [маршрути і валідація](../03_fastapi_core/routes_and_validation.md#plain-python).
+
 ## Історія: оновлення, яке зіпсувало новину { #story }
 
 Марта й Андрій роблять стрічку новин. У Марти є ендпоінт `PATCH /news/{id}`: він має змінити **лише** ті поля, які надіслав клієнт. Модель тіла проста — усі поля необов'язкові:

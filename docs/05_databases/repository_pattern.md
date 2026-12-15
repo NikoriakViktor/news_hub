@@ -1,5 +1,65 @@
 # Патерн Repository
 
+## Спершу — простий Python { #plain-python }
+
+Репозиторій — не бібліотека, а спосіб розкласти код. Видно це вже на `sqlite3`:
+
+```python title="plain_repo.py"
+import sqlite3
+
+conn = sqlite3.connect(":memory:")
+conn.execute("CREATE TABLE news (id INTEGER PRIMARY KEY, title TEXT, lang TEXT)")
+conn.executemany("INSERT INTO news (title, lang) VALUES (?, ?)", [("Курс гривні", "uk"), ("Погода", "ru"), ("Спорт", "uk")])
+
+
+# 1. SQL прямо в «ендпоінтах»: той самий фільтр — двічі, і кожен потребує бази
+def latest_endpoint(lang: str) -> list[str]:
+    return [r[0] for r in conn.execute("SELECT title FROM news WHERE lang = ? ORDER BY id DESC LIMIT 10", (lang,))]
+
+
+def count_endpoint(lang: str) -> int:
+    return conn.execute("SELECT count(*) FROM news WHERE lang = ?", (lang,)).fetchone()[0]
+
+
+# 2. Репозиторій: увесь SQL в одному класі, ендпоінт знає лише методи
+class NewsRepository:
+    def __init__(self, conn: sqlite3.Connection) -> None:
+        self.conn = conn
+
+    def latest(self, lang: str, n: int = 10) -> list[str]:
+        return [r[0] for r in self.conn.execute(
+            "SELECT title FROM news WHERE lang = ? ORDER BY id DESC LIMIT ?", (lang, n))]
+
+
+class FakeNewsRepository:                       # для тестів: без бази
+    def __init__(self, titles: list[str]) -> None:
+        self.titles = titles
+
+    def latest(self, lang: str, n: int = 10) -> list[str]:
+        return self.titles[:n]
+
+
+def latest_endpoint_v2(repo: NewsRepository | FakeNewsRepository, lang: str) -> list[str]:
+    return repo.latest(lang)
+
+
+print("1.", latest_endpoint("uk"), count_endpoint("uk"))
+print("2. база:", latest_endpoint_v2(NewsRepository(conn), "uk"))
+print("   фейк:", latest_endpoint_v2(FakeNewsRepository(["Тестова новина"]), "uk"))
+```
+
+```text
+1. ['Спорт', 'Курс гривні'] 2
+2. база: ['Спорт', 'Курс гривні']
+   фейк: ['Тестова новина']
+```
+
+У першому варіанті умова `lang = ?` живе у двох «ендпоінтах», і кожен можна перевірити лише зі справжньою базою. У другому весь SQL — в одному класі, а ендпоінт знає лише метод `latest`. Тому в тесті йому дали фейк без бази, і код ендпоінта не змінився.
+
+## Як це вирішує патерн Repository { #solution }
+
+Ті самі два кроки, лише з SQLAlchemy: репозиторій отримує сесію і має методи мовою предметної області (`latest`, `add_many`, `count`). Ендпоінт отримує його через `Depends`, а тест підставляє фейк через `dependency_overrides`. Як не перестаратися і як зробити, щоб фейк не брехав, — далі на цій сторінці.
+
 ## Проблема { #problem }
 
 SQL прямо в ендпоінтах розсипається по всьому коду: зміна стовпця — десяток файлів, той самий фільтр написано тричі по-різному, а тест кожного ендпоінта потребує бази. Репозиторій збирає доступ до даних в одному місці й дає методи мовою предметної області: `repo.latest(10)` замість `select(...).order_by(...).limit(...)`. Але патерн легко довести до абсурду: абстрактний інтерфейс з однією реалізацією, репозиторій, що дослівно повторює методи сесії, фейк у пам'яті, який поводиться не так, як база, — і зелені тести при зламаному продакшні. Ця сторінка — коли репозиторій потрібен, коли зайвий і як тестувати так, щоб фейк не брехав.

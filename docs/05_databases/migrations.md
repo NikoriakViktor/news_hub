@@ -1,5 +1,55 @@
 # Міграції Alembic: autogenerate, дані, зміни без зупинки
 
+## Спершу — простий Python { #plain-python }
+
+Без інструментів таблицю створює сам застосунок при старті. Версія 1:
+
+```python title="plain_schema_v1.py"
+import sqlite3
+
+conn = sqlite3.connect("app.db")
+conn.execute("CREATE TABLE IF NOT EXISTS news (id INTEGER PRIMARY KEY, title TEXT)")   # версія 1
+conn.execute("INSERT INTO news (title) VALUES ('Курс гривні')")
+conn.commit()
+print("v1:", conn.execute("SELECT * FROM news").fetchall())
+```
+
+```text
+v1: [(1, 'Курс гривні')]
+```
+
+Тепер у коді з'явився стовпець `summary`. Версія 2 запускається на **тій самій** базі:
+
+```python title="plain_schema_v2.py"
+import sqlite3
+
+conn = sqlite3.connect("app.db")
+# версія 2: у коді додали стовпець summary
+conn.execute("CREATE TABLE IF NOT EXISTS news (id INTEGER PRIMARY KEY, title TEXT, summary TEXT)")
+try:
+    print("v2:", conn.execute("SELECT id, title, summary FROM news").fetchall())
+except sqlite3.OperationalError as e:
+    print("v2: помилка:", e)
+```
+
+```text
+v2: помилка: no such column: summary
+```
+
+`CREATE TABLE IF NOT EXISTS` побачив, що таблиця є, і **нічого не зробив**. Код чекає нову схему, база має стару. Виправити руками — написати `ALTER TABLE news ADD COLUMN summary TEXT`. Але тоді треба пам'ятати, на якому сервері його вже виконали, на якому ні, і в якому порядку виконувати наступні зміни. По суті — винайти власну систему версій схеми.
+
+## Як це вирішує Alembic { #solution }
+
+Alembic і є цією системою. Кожна зміна схеми — окремий файл-міграція з `upgrade()` і `downgrade()`. Яка версія вже застосована, база пам'ятає сама — у таблиці `alembic_version`. Команда `alembic upgrade head` виконує лише ті міграції, яких у цій базі ще не було. Перша міграція News Hub на SQLite:
+
+```text
+INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001, news table — таблиця новин агрегатора (крок 3)
+```
+
+Друга команда `alembic current` відповідає `0001 (head)`: база знає свою версію, і повторний запуск нічого не зробить.
+
 ## Проблема { #problem }
 
 `Base.metadata.create_all()` створює таблиці, яких немає, і не чіпає наявні. Робоча база з тисячами новин має отримати новий стовпець, індекс чи перейменування **без втрати даних**, на кожному сервері однаково й з можливістю відкотитися. Alembic зберігає зміни схеми як код. Але `alembic revision --autogenerate` — лише чернетка: перейменування він бачить як «видалити й додати» (з утратою даних), зміну `server_default` і `CHECK` не бачить зовсім, а в спільній базі пропонує видалити чужі таблиці. `NOT NULL` на заповненій таблиці падає, `CREATE INDEX` блокує запис, а нова версія застосунку з новим стовпцем ламає стару, яка ще працює під час розгортання.

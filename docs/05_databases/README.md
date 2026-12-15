@@ -2,6 +2,41 @@
 
 SQLAlchemy 2 в асинхронному режимі, сесія і транзакція на запит, патерни Repository і Unit of Work, пул з'єднань, міграції Alembic.
 
+## Сходи абстракцій { #ladder }
+
+Усі інструменти частини роблять одне й те саме: відправляють SQL у базу. Різниця — **скільки ручної роботи кожен ховає**. Кожна сходинка стоїть на попередній і нічого не скасовує: під ORM усе одно виконується SQL, а під репозиторієм — ORM.
+
+```mermaid
+flowchart BT
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+
+    L1["1 · sqlite3 / asyncpg<br>SQL рядком, кортежі"] --> L2["2 · SQLAlchemy Core<br>SQL з Python-виразів"]
+    L2 --> L3["3 · SQLAlchemy ORM<br>рядок = об'єкт, сесія"]
+    L3 --> L4["4 · Репозиторій<br>repo.latest(10)"]
+    L4 --> L5["5 · FastAPI Depends<br>repo: RepoDep"]
+
+    class L1 step
+    class L2,L3 warning
+    class L4 decision
+    class L5 success
+```
+
+| Сходинка | Що пишеш | Що вона ховає | Де розібрано |
+|---|---|---|---|
+| 1. драйвер (`sqlite3`, `asyncpg`) | `conn.execute("SELECT … WHERE lang = ?", (lang,))` | лише мережу й протокол бази | [SQL для API](sql_for_api.md) |
+| 2. SQLAlchemy Core | `select(news).where(news.c.lang == lang)` | текст SQL, різницю діалектів (`?` чи `%(lang_1)s`), ін'єкції | [SQLAlchemy async](sqlalchemy_async.md#core-orm) |
+| 3. SQLAlchemy ORM | `session.add(NewsRow(...))`, `row.title` | кортежі → об'єкти, `INSERT`/`UPDATE` зі змін атрибутів, транзакцію | [SQLAlchemy async](sqlalchemy_async.md), [транзакції](transactions_and_uow.md) |
+| 4. Репозиторій | `await repo.latest(10)` | який саме запит потрібен; у тестах — що бази немає | [Repository](repository_pattern.md) |
+| 5. `Depends` | `repo: RepoDep` | звідки взялись сесія й репозиторій для цього запиту | [Залежності](../03_fastapi_core/dependencies.md) |
+
+Окремо від сходів — **Alembic**: він ховає не запити, а історію змін схеми ([Міграції](migrations.md)).
+
+Кожен розділ частини іде за однією схемою: **спершу простий Python** (`sqlite3` зі стандартної бібліотеки, справжній запуск) → **проблема** (що в ньому болить) → **як це вирішує** SQLAlchemy, патерн чи Alembic. Коли щось незрозуміло на верхній сходинці, спустись на одну нижче: там видно, що саме вона ховає.
+
 ## Розділи
 
 | Розділ | Код | Стан |

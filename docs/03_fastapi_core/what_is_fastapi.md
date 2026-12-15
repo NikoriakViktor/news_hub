@@ -1,10 +1,97 @@
 # Що таке FastAPI
 
+## Спершу — простий Python { #plain-python }
+
+Один ендпоінт `GET /users/42?limit=5` без жодного фреймворку, на стандартній бібліотеці `http.server`:
+
+```python title="plain_server.py"
+import json
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from urllib.parse import parse_qs, urlsplit
+
+USERS = {42: {"id": 42, "name": "Оля"}}
+
+
+class Handler(BaseHTTPRequestHandler):
+    def do_GET(self) -> None:
+        parts = urlsplit(self.path)                      # 1. розібрати адресу
+        segments = parts.path.strip("/").split("/")
+        if len(segments) != 2 or segments[0] != "users":
+            return self.send_json(404, {"error": "not found"})
+        try:
+            user_id = int(segments[1])                   # 2. рядок → число
+        except ValueError:
+            return self.send_json(400, {"error": "user_id має бути числом"})
+        query = parse_qs(parts.query)                    # 3. рядок запиту
+        try:
+            limit = int(query.get("limit", ["10"])[0])
+        except ValueError:
+            return self.send_json(400, {"error": "limit має бути числом"})
+        if not 1 <= limit <= 100:                        # 4. обмеження
+            return self.send_json(400, {"error": "limit від 1 до 100"})
+        user = USERS.get(user_id)
+        if user is None:
+            return self.send_json(404, {"error": "немає такого користувача"})
+        self.send_json(200, {**user, "limit": limit})    # 5. результат → JSON
+
+    def send_json(self, status: int, data: dict) -> None:
+        body = json.dumps(data, ensure_ascii=False).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(body)
+
+
+if __name__ == "__main__":
+    HTTPServer(("127.0.0.1", 8766), Handler).serve_forever()
+```
+
+Справжні відповіді (`curl`):
+
+```text
+GET /users/42?limit=5   -> 200 {"id": 42, "name": "Оля", "limit": 5}
+GET /users/abc          -> 400 {"error": "user_id має бути числом"}
+GET /users/42?limit=0   -> 400 {"error": "limit від 1 до 100"}
+GET /users/42?limit=abc -> 400 {"error": "limit має бути числом"}
+GET /users/7            -> 404 {"error": "немає такого користувача"}
+```
+
+Працює. Але з тридцяти рядків справжньої логіки — два: знайти користувача і повернути його.
+
+??? question "Подумай: що станеться з цим кодом, коли ендпоінтів стане двадцять?"
+    Кожен повторить ті самі кроки: розібрати адресу, перетворити рядки на числа, перевірити межі, зібрати JSON. Десь забудуть перевірку, десь повідомлення про помилку матиме інший формат. А клієнт так і не дізнається, які параметри є: опису API в цьому коді немає взагалі.
+
 ## Проблема { #problem }
 
-HTTP API — це завжди та сама рутина: розібрати URL, дістати параметри, перетворити рядки на числа, перевірити обмеження, відповісти зрозумілою помилкою, перетворити результат на JSON, описати все це для клієнтів. Якщо робити це вручну в кожному обробнику, перевірки й документація неминуче розходяться з кодом.
+HTTP API — це завжди та сама рутина, яку видно в коді вище: розібрати URL, дістати параметри, перетворити рядки на числа, перевірити обмеження, відповісти зрозумілою помилкою, перетворити результат на JSON, описати все це для клієнтів. Якщо робити це вручну в кожному обробнику, перевірки й документація неминуче розходяться з кодом. А ручна перевірка зупиняється на **першій** помилці: на `/users/abc?limit=0` клієнт дізнається лише про `user_id`.
 
-FastAPI бере цю рутину на себе. Ти описуєш **що** приймає і повертає функція (типами), а **як** це перевірити, перетворити й задокументувати, вирішує фреймворк.
+## Як це вирішує FastAPI { #solution }
+
+Той самий ендпоінт:
+
+```python title="fa_users.py"
+from fastapi import FastAPI, HTTPException, Query
+
+app = FastAPI()
+USERS = {42: {"id": 42, "name": "Оля"}}
+
+
+@app.get("/users/{user_id}")
+async def get_user(user_id: int, limit: int = Query(10, ge=1, le=100)) -> dict:
+    if user_id not in USERS:
+        raise HTTPException(404, "немає такого користувача")
+    return {**USERS[user_id], "limit": limit}
+```
+
+```text
+GET /users/42?limit=5  -> 200 {"id": 42, "name": "Оля", "limit": 5}
+GET /users/abc         -> 422 [{"type": "int_parsing", "loc": ["path", "user_id"], …}]
+GET /users/42?limit=0  -> 422 [{"type": "greater_than_equal", "loc": ["query", "limit"], …}]
+GET /users/abc?limit=0 -> 422 [{"loc": ["path", "user_id"], …}, {"loc": ["query", "limit"], …}]
+GET /users/7           -> 404 {"detail": "немає такого користувача"}
+```
+
+Кроки 1–5 з простого Python зникли з коду: їх тепер робить фреймворк. Ти описуєш **що** приймає і повертає функція (типами), а **як** це перевірити, перетворити й задокументувати, вирішує FastAPI. Помилки він збирає **всі** одразу, і кожна має `loc` — місце, де вона сталася. А опис API (`/docs`) з'являється сам — [розділ про OpenAPI](openapi.md).
 
 ## Ментальна модель { #mental-model }
 

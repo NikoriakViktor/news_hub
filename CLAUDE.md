@@ -96,8 +96,14 @@ security and production notes. Record every source → book mapping in the local
 
 ### Page templates
 
-**Knowledge page (Parts I–X):** problem → mental model → concepts → how it works inside → minimal example →
-News Hub example → common mistakes → debugging → security → questions → what's next.
+**Knowledge page (Parts I–X):** plain Python first → problem → how FastAPI (the tool) solves it → mental model →
+concepts → how it works inside → minimal example → News Hub example → common mistakes → debugging → security →
+questions → what's next.
+
+«Спершу — простий Python» (`{ #plain-python }`): the same task with the standard library only, run for real, with
+its real output; a «Подумай» question about what hurts. «Проблема» then names that pain, and «Як це вирішує FastAPI»
+shows the same task with the tool and its real output. Simple first: no database or framework details until the
+plain version is understood. Between plain Python and FastAPI, show what Pydantic alone solves (`{ #pydantic-solution }`) and what FastAPI adds on top. Done: Part III (what_is_fastapi, routes_and_validation, dependencies, openapi), Part II pydantic_models, step 3 endpoint_inputs, Part V (README «Сходи абстракцій» + sqlalchemy_async, transactions_and_uow, repository_pattern, migrations; plain side uses stdlib `sqlite3`).
 
 **Zero to Hero step:** «Де ми зараз» → problem → what we add → architecture before/after (mermaid) →
 files of the step → implementation → walkthrough → check → tests of the step → «Порівняння з попереднім кроком»

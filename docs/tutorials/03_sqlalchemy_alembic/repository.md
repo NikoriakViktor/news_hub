@@ -1,6 +1,6 @@
 # Репозиторій замість `NewsStore`
 
-> Крок 3 · розділ 2 з 5. Код: [`news_hub/repository.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/news_hub/repository.py), [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/news_hub/api.py).
+> Крок 3 · розділ 2 з 6. Код: [`news_hub/repository.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/news_hub/repository.py), [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/news_hub/api.py).
 > Теорія: [Частина V. Бази даних → патерн Repository](../../05_databases/README.md).
 
 > **Що ти винесеш з цього розділу.** Ти заміниш словник `NewsStore` на клас `NewsRepository`, який говорить з базою, і майже не зачепиш ендпоінтів. Ти побачиш, який SQL будує SQLAlchemy з Python-виразів, чому значення з запиту ніколи не стають частиною тексту SQL, і як база сама відсіює дублікати одним оператором. А ще з'ясуєш, чому `id` новин іде з дірками і чому це нормально.
