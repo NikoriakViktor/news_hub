@@ -18,6 +18,22 @@ docker run -d --name api --network news -p 8000:8000 -v news_data:/data \
 
 Це чотири команди для однієї машини розробника, і база тут — SQLite на томі. На сервері ніхто не повторюватиме їх вручну після кожного оновлення, а помилка в порядку (API раніше за міграції) з'ясовується вже на живих користувачах.
 
+??? question "Подумай: News Hub нарешті має запрацювати на сервері, щоб Олена відкривала стрічку з телефона. Що з того, що ти досі робив руками, на сервері обов'язково піде не так?"
+    Майже все, що залежить від пам'яті людини. Забудеш прогнати міграції після оновлення — API працюватиме над старою схемою. Запустиш API раніше, ніж база готова, — він упаде. Відкриєш порт бази «на хвилинку» — його знайдуть боти. Запишеш пароль у файл, що лежить у git, — він стане публічним. Втратиш том — втратиш новини, якщо бекап ніколи не перевіряли. Цей крок переносить усі ці знання з голови у файли, які виконує машина.
+
+## Ідея: з кухні вдома — у справжній ресторан { #idea }
+
+Досі News Hub був як кухар, що готує вдома: усе під рукою, порядок дій — у голові. Тепер це ресторан на вулиці. Йому потрібні:
+
+- **розпорядок відкриття** — хто приходить першим і коли кухня «готова» ([розділ 1](startup_order.md));
+- **охорона на вході**, яка пускає гостей і чесно записує, хто прийшов ([розділ 2](nginx_real_ip.md));
+- **сейф для ключів** — секрети окремо від рецептів ([розділ 3](env_secrets.md));
+- **правило «відчиняємося, навіть якщо постачальник не бере трубку»** ([розділ 4](external_services.md));
+- **справжнє приміщення** з одними парадними дверима й ремонтом без довгого зачинення ([розділ 5](deploy.md));
+- **копії документів**, які час від часу перевіряють ([розділ 6](backup_restore.md)).
+
+Інструмент для першого пункту — і основа для всіх інших — Docker Compose: один файл описує всю систему, одна команда її запускає.
+
 ## Проблема { #problem }
 
 Потрібен **один опис усієї системи**: які контейнери, з яких образів, у яких мережах, з якими томами й змінними, у якому порядку вони стартують і як зрозуміти, що система справді готова. І цей опис має:
@@ -62,7 +78,7 @@ flowchart TD
         M["migrate<br>один раз"] --> PG["postgres<br>том pgdata"]
         A --> PG
         A --> RD["redis"]
-        B["bot<br>профіль polling"] --> PG
+        B["bot<br>профіль polling"] -- "HTTP, API_URL" --> A
         E[".env<br>секрети"] -.-> A
     end
     OLD --> NEW
@@ -79,7 +95,7 @@ flowchart TD
 | `nginx` | `nginx:1.27-alpine` | `${HTTP_PORT:-80}:80` | 1 | `api` healthy |
 | `api` | `news_hub:11` | — | 1…N | `migrate` завершився з кодом 0, `redis` healthy |
 | `migrate` | `news_hub:11` | — | один раз | `postgres` healthy |
-| `bot` | `news_hub:11` | — | 1, лише `--profile polling` | `migrate`, `redis` |
+| `bot` | `news_hub:11` | — | 1, лише `--profile polling` | `api` healthy, `redis` healthy |
 | `twin` | `news_hub:11` | `127.0.0.1:8081` | лише `--profile twin` | — |
 | `postgres`, `redis` | `postgres:16-alpine`, `redis:7-alpine` | — | 1 | — |
 
@@ -93,8 +109,8 @@ flowchart TD
 | Файл | Що в ньому | Новий? |
 |---|---|---|
 | [`docker-compose.yml`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/11_compose_deploy/docker-compose.yml) | `x-app`, сервіси `postgres`, `redis`, `migrate`, `api`, `nginx`, `bot` (профіль `polling`), `twin` (профіль `twin`); мережі `backend`, `edge`; `DOCS_ENABLED: ${DOCS_ENABLED:-false}` для `api` | переписаний: у кроці 10 — лише `db` і `redis` для розробки |
-| [`docker-compose.dev.yml`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/11_compose_deploy/docker-compose.dev.yml) | порти `127.0.0.1:5432` і `127.0.0.1:6379` для `uvicorn --reload` на своєму комп'ютері | новий |
-| [`nginx/nginx.conf`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/11_compose_deploy/nginx/nginx.conf) | `upstream` на `api:8000`, `/nginx-health`, `X-Forwarded-For $remote_addr`, `client_max_body_size 1m`, `proxy_read_timeout 65s`, `server_tokens off` | новий |
+| [`docker-compose.dev.yml`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/11_compose_deploy/docker-compose.dev.yml) | порти `127.0.0.1:5432` і `127.0.0.1:6379` для `fastapi dev` на своєму комп'ютері | новий |
+| [`nginx/nginx.conf`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/11_compose_deploy/nginx/nginx.conf) | `upstream` на `api:8000`, `/nginx-health`, `X-Forwarded-For $remote_addr`, `client_max_body_size 1m`, `proxy_read_timeout 65s`, `server_tokens off`, `location /ws/` для WebSocket (крок 9) | новий |
 | [`.env.example`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/11_compose_deploy/.env.example) | усі змінні стеку (зокрема `LOGIN_FAIL_*`, `DOCS_ENABLED`); правило про `$` і одинарні лапки | новий |
 | [`.gitignore`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/11_compose_deploy/.gitignore) | `.env`, `backups/` | новий |
 | [`scripts/backup.sh`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/11_compose_deploy/scripts/backup.sh), [`scripts/restore.sh`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/11_compose_deploy/scripts/restore.sh) | `pg_dump` / `psql` у контейнері `postgres`, `set -euo pipefail` | нові |
@@ -123,8 +139,8 @@ flowchart TD
 
 ```bash
 pip install -r requirements-dev.txt
-pytest -q                             # 364 passed, 8 deselected
-mypy --strict news_hub                # Success: no issues found in 26 source files
+pytest -q                             # 600 passed, 8 deselected
+mypy --strict news_hub                # Success: no issues found in 43 source files
 
 cp .env.example .env                  # заповнити: POSTGRES_PASSWORD, рядки з python -m news_hub.security
 docker compose up -d --build --wait   # postgres → migrate → api (healthy) → nginx
@@ -134,27 +150,26 @@ docker compose logs -f api            # журнал
 docker compose down                   # зупинити; дані лишаються в томі pgdata (down -v видалить і їх)
 ```
 
-Розробка без контейнера застосунку — база й Redis з Compose, API через `uvicorn --reload`:
+Розробка без контейнера застосунку — база й Redis з Compose, API через `fastapi dev` (автоперезапуск після зміни коду):
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d postgres redis
 export DATABASE_URL=postgresql+asyncpg://news:<POSTGRES_PASSWORD>@localhost:5432/news_hub
 export REDIS_URL=redis://localhost:6379/0
-alembic upgrade head && uvicorn news_hub.api:app --reload
+alembic upgrade head && fastapi dev
 ```
 
 Бот у режимі polling — `docker compose --profile polling up -d`. З `TELEGRAM_WEBHOOK_URL` бот працює всередині `api`, окремий сервіс не потрібен. Двійник Telegram з кроку 9 — `docker compose --profile twin up -d` (налаштування — у розділі [Зовнішній сервіс не зупиняє старт](external_services.md#twin)).
 
 !!! note "Як перевірялись виводи на сторінках кроку"
-    Усі виводи — зі справжніх запусків Docker Compose v2.40 (Docker 29.1) на машині, де вже працювали інші проєкти.
-    Тому стек запускався з іменем проєкту `-p newshub-step11-bookcheck` (контейнери звуться
-    `newshub-step11-bookcheck-api-1`, а не `news_hub-api-1`), з `HTTP_PORT=8091` (порт 80 був зайнятий) і з
-    підмережею `edge` `10.28.0.0/24` замість типової `172.28.0.0/24`, яка перетиналась з уже наявною мережею Docker
-    (див. [Типові помилки](checkpoint.md#mistakes)). Тому в журналах адреса nginx — `10.28.0.10`, а не `172.28.0.10`.
-    Тоді підмережу міняв окремий файл-доповнення Compose; тепер для цього є змінні `EDGE_SUBNET` і `NGINX_IP` у `.env`
-    ([nginx і справжній IP клієнта](nginx_real_ip.md#change)), і `docker-compose.yml` не змінюється: smoke-тест
-    кроку 12 з `EDGE_SUBNET=10.231.9.0/24 NGINX_IP=10.231.9.10` пройшов усі перевірки. Кроки на справжньому сервері
-    не виконувались: див. [Деплой](deploy.md).
+    Усі виводи — зі справжніх запусків 2026-12-16: Docker Compose v2.40 (Docker 29.1), uvicorn 0.58 в образі, на машині,
+    де вже працювали інші проєкти. Тому стек запускався з копії кроку з іменем проєкту `COMPOSE_PROJECT_NAME=nh11book`
+    (контейнери звуться `nh11book-api-1`, а не `news_hub-api-1`), з `HTTP_PORT=8091` (порт 80 зайнятий) і з
+    `EDGE_SUBNET=10.28.0.0/24`, `NGINX_IP=10.28.0.10` у `.env`: типова `172.28.0.0/24` перетиналась з уже наявною
+    мережею Docker — справжню помилку видно в [розділі 2](nginx_real_ip.md#change). Тому в журналах адреса nginx —
+    `10.28.0.10`, а не `172.28.0.10`. `docker-compose.yml` для цього не змінювався. Окремі досліди (залежність без
+    умови, зламана міграція, інша довіра до заголовків) запускались з невеликими файлами-доповненнями поверх нього —
+    на сторінках сказано, з якими. Кроки на справжньому сервері не виконувались: див. [Деплой](deploy.md).
 
 ## Порівняння з кроком 10 { #diff }
 
@@ -164,7 +179,18 @@ git diff --no-index steps/10_docker/docker-compose.yml steps/11_compose_deploy/d
 git diff --no-index steps/10_docker/news_hub steps/11_compose_deploy/news_hub
 ```
 
-У коді застосунку змінилися лише два файли: `api.py` (фонова реєстрація бота) і `security.py` (повна перевірка хешу). Решта кроку — конфігурація навколо того самого образу.
+У коді застосунку змінилися лише два файли: `api.py` (фонова реєстрація бота, версія `0.11.0`) і `security.py` (повна перевірка хешу):
+
+```text
+$ git diff --no-index --stat steps/10_docker/news_hub steps/11_compose_deploy/news_hub   # без __pycache__
+ .../news_hub/api.py                                |  49 +++++++++++++++++----
+ .../news_hub/security.py                           |  10 +++--
+```
+
+Решта кроку — конфігурація навколо того самого образу.
+
+??? question "Подумай: код змінився у двох файлах, а сторінок у кроці шість. Де тоді основна робота кроку?"
+    У тому, що оточує код: як запускається система, хто кого чекає, що відкрито назовні, звідки беруться секрети, як оновлюватися й відновлюватися. Цього не видно в `news_hub/`, але саме від цього залежить, чи побачить Олена стрічку новин. Код, який чудово працює на ноутбуці, може бути недоступним на сервері через одну пропущену умову в `depends_on`.
 
 ## Що далі { #next }
 

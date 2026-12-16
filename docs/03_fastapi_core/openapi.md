@@ -34,7 +34,7 @@ print("клієнт вірить документації, просить limit=
 
 ## Як це вирішує FastAPI { #solution }
 
-Межу пишуть **один раз** — у коді: `limit: int = Query(10, ge=1, le=50, description="скільки книг віддати")`. FastAPI сам кладе її в опис API:
+Межу пишуть **один раз** — у коді: `limit: Annotated[int, Query(ge=1, le=50, description="скільки книг віддати")] = 10`. FastAPI сам кладе її в опис API:
 
 ```json
 {"name": "limit", "in": "query", "required": false,
@@ -186,6 +186,6 @@ POST   /api/scrape        ['scrape'] Зібрати новини
 
 ## Що далі { #next }
 
-[FastAPI, Flask і Django](fastapi_flask_django.md).
+[Залежності: `Depends`](dependencies.md) — як ендпоінт отримує ресурси й перевірки, не створюючи їх сам, і чому їхні параметри теж з'являються в `/docs`.
 
 **Джерела:** [OpenAPI Specification](https://spec.openapis.org/oas/latest.html); FastAPI — [Metadata and Docs URLs](https://fastapi.tiangolo.com/tutorial/metadata/), [Path Operation Configuration](https://fastapi.tiangolo.com/tutorial/path-operation-configuration/), [Additional Responses in OpenAPI](https://fastapi.tiangolo.com/advanced/additional-responses/).

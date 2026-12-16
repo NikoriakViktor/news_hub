@@ -361,6 +361,6 @@ HTTP/1.1 422 Unprocessable Entity
 
 ## Що далі { #next }
 
-Методи й коди — це словник HTTP. Але як з цих слів скласти цілий API, щоб він витримав кілька серверів, кеші й проксі між клієнтом і тобою? На це відповідає архітектурний стиль, від якого API й отримали назву: [Принципи REST](rest_principles.md). Формат помилок `422` зсередини — [Маршрути, параметри і валідація](../03_fastapi_core/routes_and_validation.md).
+Методи й коди — це словник HTTP. Але як з цих слів скласти цілий API, щоб він витримав кілька серверів, кеші й проксі між клієнтом і тобою? На це відповідає архітектурний стиль, від якого API й отримали назву: [Принципи REST](rest_principles.md). Формат помилок `422` зсередини — [Тіло запиту і валідація](../03_fastapi_core/request_body.md); як ставити `201`, `204` і `404` у FastAPI — [Відповідь і помилки](../03_fastapi_core/responses_and_errors.md).
 
 **Джерела:** [RFC 9110 — HTTP Semantics, §15 Status Codes](https://www.rfc-editor.org/rfc/rfc9110#name-status-codes); [RFC 6585 — 429 Too Many Requests](https://www.rfc-editor.org/rfc/rfc6585#section-4); FastAPI — [Handling Errors](https://fastapi.tiangolo.com/tutorial/handling-errors/), [Response Status Code](https://fastapi.tiangolo.com/tutorial/response-status-code/); [Starlette — `starlette/status.py`](https://github.com/Kludex/starlette/blob/main/starlette/status.py); [MDN — HTTP response status codes](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status).

@@ -7,6 +7,19 @@
 | Складність | ★★☆ |
 | Орієнтовний час | 2–3 години |
 
+## Історія { #story }
+
+Мобільний розробник Тарас робить для News Hub нескінченну стрічку: людина гортає вниз, застосунок дозавантажує
+наступні 20 новин. Він бере те, що вже є: `GET /api/news?skip=0&limit=20`, потім `skip=20`, `skip=40`… На тестовій
+базі все гаразд.
+
+Через тиждень приходять скарги. Одні користувачі бачать ту саму новину двічі поспіль. Інші клянуться, що новина
+про облікову ставку була вранці на сайті, а в стрічці її не було. А ще стрічка «гальмує», коли гортаєш далеко вниз.
+Тарас не змінював нічого: змінювалися лише дані між запитами.
+
+У цій лабі ти знайдеш, чому `skip` губить і повторює новини, виміряєш, скільки коштує далека сторінка, і зробиш
+стрічку з курсором, якій байдуже, що відбувається з таблицею між запитами.
+
 ## Мета { #goal }
 
 **Задача.** `GET /api/news?skip=…&limit=…` з кроку 3 — пагінація зміщенням: `ORDER BY id OFFSET skip LIMIT limit`.
@@ -17,17 +30,19 @@
 
     ```text
     EXPLAIN (ANALYZE, COSTS OFF) SELECT id, title FROM demo_news ORDER BY id OFFSET 299950 LIMIT 50;
-     Limit (actual time=25.479..25.486 rows=50 loops=1)
-       ->  Index Scan using demo_news_pkey on demo_news (actual time=0.011..19.573 rows=300000 loops=1)
-     Execution Time: 25.503 ms
+     Limit (actual time=21.773..21.778 rows=50 loops=1)
+       ->  Index Scan using demo_news_pkey on demo_news (actual time=0.021..16.708 rows=300000 loops=1)
+     Execution Time: 21.800 ms
 
     EXPLAIN (ANALYZE, COSTS OFF) SELECT id, title FROM demo_news WHERE id > 299950 ORDER BY id LIMIT 50;
-     Limit (actual time=0.008..0.014 rows=50 loops=1)
-       ->  Index Scan using demo_news_pkey on demo_news (actual time=0.007..0.011 rows=50 loops=1)
+     Limit (actual time=0.008..0.013 rows=50 loops=1)
+       ->  Index Scan using demo_news_pkey on demo_news (actual time=0.007..0.010 rows=50 loops=1)
              Index Cond: (id > 299950)
-     Execution Time: 0.028 ms
+     Execution Time: 0.031 ms
     ```
 
+    Таблицю для виміру створено так: `CREATE TABLE demo_news (id serial PRIMARY KEY, title text NOT NULL)`,
+    `INSERT … SELECT 'Новина ' || i FROM generate_series(1, 300000) i`, `VACUUM ANALYZE demo_news`.
     Перший план прочитав `rows=300000`, щоб показати 50. Другий одразу пішов індексом до `id > 299950`.
     Ціна `OFFSET` росте з номером сторінки, ціна `WHERE id > …` — ні.
 
@@ -82,7 +97,7 @@ pytest -q
 ```
 
 ```text
-32 passed in 0.51s
+32 passed in 0.44s
 ```
 
 Код, який змінюватимеш:
@@ -226,25 +241,67 @@ FAILED tests/test_feed.py::test_bad_params_are_422[params0] - AssertionError:...
 FAILED tests/test_feed.py::test_bad_params_are_422[params1] - AssertionError:...
 FAILED tests/test_feed.py::test_bad_params_are_422[params2] - AssertionError:...
 FAILED tests/test_feed.py::test_bad_params_are_422[params3] - AssertionError:...
-FAILED tests/test_feed.py::test_feed_is_in_openapi - AssertionError: assert '...
-13 failed in 0.39s
+FAILED tests/test_feed.py::test_feed_is_in_openapi - assert '/api/news/feed' ...
+13 failed in 0.46s
 ```
 
 **Після** — увесь набір кроку разом з новими тестами, і типи:
 
 ```text
 $ pytest -q
-45 passed in 3.69s
+45 passed in 1.81s
 $ mypy --strict news_hub
 Success: no issues found in 9 source files
 ```
 
-Ті самі тести на PostgreSQL (`docker compose up -d db` з кроку 3 або власний контейнер):
+Ті самі тести на PostgreSQL 16 (`docker compose up -d db` з кроку 3 або власний контейнер; тут — контейнер
+`postgres:16-alpine` на порту 5589):
 
 ```text
-$ TEST_DATABASE_URL=postgresql+asyncpg://news:news@localhost:5591/news_hub_test pytest -q
-45 passed in 5.79s
+$ TEST_DATABASE_URL=postgresql+asyncpg://news:news@localhost:5589/news_hub_test pytest -q
+45 passed in 4.48s
 ```
+
+**Лаба готова, коли:**
+
+- [ ] `tests/test_feed.py` лежить у проєкті без змін і зелений; змінено лише один рядок у `test_openapi_lists_endpoints`;
+- [ ] усі 45 тестів зелені на SQLite, а якщо є Docker — і на PostgreSQL;
+- [ ] `mypy --strict news_hub` чистий;
+- [ ] ти можеш пояснити без тесту, чому `OFFSET` губить новини після видалення, а курсор — ні.
+
+## Подумай, перш ніж писати код { #think }
+
+??? question "Подумай: клієнт показав новини 1–5 (`skip=0&limit=5`). Поки він читав, дві з них видалили. Що поверне `skip=5`?"
+    `OFFSET 5` рахує п'ять рядків від **теперішнього** початку таблиці. Новин 1 і 2 уже немає, тож перші п'ять
+    рядків тепер 3, 4, 5, 6, 7, і сторінка 2 починається з восьмої. Новини 6 і 7 клієнт не побачить ніколи. Саме це
+    фіксує останній `assert` у `test_deleting_between_pages_does_not_shift_feed`: стара пагінація повертає
+    `all_ids[7:12]`, і цей `assert` зелений і до змін, і після.
+
+    Курсор питає інакше: «дай новини з `id > 5`». Видалення 1 і 2 цю умову не змінює, і друга сторінка — рівно
+    `all_ids[5:10]`.
+
+??? question "Подумай: чому `OFFSET 299950` повільний, якщо на `id` є індекс?"
+    Індекс уміє швидко знайти рядок за **значенням** (`id > 299950`), але не за **номером** у відсортованому списку.
+    Щоб пропустити 299 950 рядків, база мусить пройти їх один за одним. Це видно в плані з розділу [Мета](#goal):
+    `Index Scan … rows=300000` проти `rows=50` для `WHERE id > 299950`, 21.8 мс проти 0.03 мс.
+
+??? question "Подумай: що станеться, якщо оголосити `/api/news/feed` після `/api/news/{news_id}`?"
+    FastAPI перевіряє маршрути в порядку оголошення. Шаблон `/api/news/{news_id}` підходить і для
+    `/api/news/feed`, тож запит потрапить у `get_news`, а `"feed"` спробує стати `news_id: int`. Так відповідає крок 3
+    без твого ендпоінта (справжній запит у копії кроку):
+
+    ```text
+    422 {'detail': [{'type': 'int_parsing', 'loc': ['path', 'news_id'], 'msg': 'Input should be a valid integer, unable to parse string as an integer', 'input': 'feed'}]}
+    ```
+
+    Помилка про `news_id`, хоча клієнт про нього не питав. Тому `test_bad_params_are_422` перевіряє не лише код `422`,
+    а й те, що помилка саме в `limit`, `after_id` чи `lang`.
+
+??? question "Подумай: чому курсор — `id`, а не час збору `scraped_at`?"
+    Курсор мусить однозначно вказувати місце в стрічці. `id` унікальний і зростає. Кілька новин одного збору можуть
+    мати однаковий `scraped_at`, і тоді `WHERE scraped_at > :t` пропустить ті з них, що лишилися за межею сторінки.
+    Якщо стрічку треба впорядкувати за часом, курсором стає пара `(scraped_at, id)`: про це остання вправа в
+    [«Що перевірити самому»](#self-check).
 
 ## Підказки { #hints }
 
@@ -292,9 +349,9 @@ $ TEST_DATABASE_URL=postgresql+asyncpg://news:news@localhost:5591/news_hub_test 
     @app.get("/api/news/feed", response_model=FeedPage, tags=["news"], summary="Стрічка з курсором")
     async def news_feed(
         repo: RepoDep,
-        after_id: int = Query(0, ge=0, description="id останньої новини попередньої сторінки"),
-        limit: int = Query(20, ge=1, le=100),
-        lang: Literal["uk", "ru"] | None = Query(None),
+        after_id: Annotated[int, Query(ge=0, description="id останньої новини попередньої сторінки")] = 0,
+        limit: Annotated[int, Query(ge=1, le=100)] = 20,
+        lang: Annotated[Literal["uk", "ru"] | None, Query()] = None,
     ) -> FeedPage:
         """Оголошено ДО `/api/news/{news_id}`. Беремо limit + 1 рядок: зайвий означає «є ще сторінка»."""
         rows = await repo.feed(after_id=after_id, limit=limit + 1, lang=lang or "")
@@ -316,7 +373,7 @@ $ TEST_DATABASE_URL=postgresql+asyncpg://news:news@localhost:5591/news_hub_test 
 ## Що перевірити самому { #self-check }
 
 - [ ] Заміни `>` на `>=` у `feed` і запусти `pytest -q tests/test_feed.py`: має впасти 6 тестів, серед них
-      `test_walk_returns_every_news_once[1]` з «курсор не рухається». Поверни `>`.
+      `test_walk_returns_every_news_once[1]` з «курсор не рухається» (перевірено: `6 failed, 7 passed`). Поверни `>`.
 - [ ] Подивись SQL `GET /api/news/feed?after_id=100&limit=5` на PostgreSQL (`echo=True` у `make_engine`):
       `WHERE news.id > … ORDER BY news.id LIMIT …`, без `OFFSET`. На SQLite у тексті буде `LIMIT ? OFFSET ?` —
       це діалект SQLite завжди дописує `OFFSET` до `LIMIT` (зі значенням `0`), а не твій код. Потім виконай

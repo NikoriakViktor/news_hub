@@ -1,52 +1,127 @@
 # Зовнішній сервіс не зупиняє старт
 
 > Крок 11 · розділ 4 з 6. Код: [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/11_compose_deploy/news_hub/api.py) (`start_bot`, `register_bot`), [`tests/integration/test_telegram_webhook.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/11_compose_deploy/tests/integration/test_telegram_webhook.py).
-> Бот і webhook — [крок 9](../09_telegram_bot/index.md).
+> Бот і webhook — [крок 9](../09_telegram_bot/index.md). Приклади для запуску: [`examples/compose_deploy/background_retry.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/compose_deploy/background_retry.py), [`examples/compose_deploy/telegram_lifespan.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/compose_deploy/telegram_lifespan.py).
+
+> **Що ти винесеш з цього розділу.** Ти відрізнятимеш залежності, без яких застосунок не може працювати, від тих, без яких він лише робить менше. Ти побачиш, як недоступний Telegram у кроці 10 валить старт усього API, і перенесеш реєстрацію бота у фонову задачу з повторами. Ти перевіриш це в простому asyncio, на справжньому `lifespan` і в Compose з двійником Telegram, який з'являється пізніше за API.
 
 ## Задача { #task }
 
-У `.env` задано бота: `BOT_TOKEN`, `TELEGRAM_WEBHOOK_URL`, `TELEGRAM_WEBHOOK_SECRET`. При старті API реєструє webhook у Telegram (`setWebhook`) і меню команд. А Telegram у цю мить недоступний: збій мережі, DNS, блокування на сервері — або, як у Compose з двійником, контейнер `twin` ще не запущений. API новин від цього лягти не повинен.
+У `.env` задано бота: `BOT_TOKEN`, `TELEGRAM_WEBHOOK_URL`, `TELEGRAM_WEBHOOK_SECRET`. При старті API реєструє webhook у Telegram (`setWebhook`) і профіль бота (команди, опис, кнопка меню). А Telegram у цю мить недоступний: збій мережі, DNS, блокування на сервері — або, як у Compose з двійником, контейнер `twin` ще не запущений.
+
+Олена відкриває стрічку новин у браузері. Чи має вона отримати помилку через те, що бот не може достукатися до Telegram?
+
+??? question "Подумай: у `lifespan` News Hub створює підключення до бази, до Redis і до Telegram. Без якого з них API новин справді не може відповісти?"
+    Без бази й Redis: новини лежать у базі, кеш і ліміти — у Redis. Саме їх перевіряє `/health/ready`. А Telegram потрібен лише боту. Стрічка новин, пошук, аналіз від Telegram не залежать. Якщо через Telegram не стартує весь API, то недоступність **чужого** сервісу забирає в користувачів **наш**.
+
+## Ідея: ресторан відчиняється, навіть коли постачальник не бере трубку { #idea }
+
+Ресторан відчиняється о дев'ятій. Адміністратор зранку дзвонить постачальнику риби — підтвердити доставку. Постачальник не бере трубку.
+
+- **Погано:** адміністратор каже «поки не додзвонюся — не відчиняємо». Гості стоять під дверима, хоча кава, салати й десерти від риби не залежать.
+- **Добре:** ресторан відчиняється вчасно. Помічник у підсобці передзвонює постачальнику: через хвилину, через дві, через п'ять — усе рідше, щоб не набридати. Поки риби немає, біля рибних страв у меню написано «сьогодні немає». Додзвонився — записав у журнал. А якщо постачальник відповів «ми з вами не працюємо» — передзвонювати безглуздо, помічник записує це й більше не дзвонить.
+
+У коді: «відчинитися» — `yield` у `lifespan`, після якого uvicorn приймає запити. «Помічник у підсобці» — фонова задача `asyncio.create_task(register_bot(…))`. «Усе рідше» — паузи `1, 2, 5, 10, 30` секунд. «Ми з вами не працюємо» — `401` від Telegram, неправильний токен.
+
+## Спершу — простий asyncio { #plain-python }
+
+Скрипт [`background_retry.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/compose_deploy/background_retry.py) моделює це без FastAPI й aiogram: «Telegram» з'являється через 1 с після старту, а «API» відповідає на `GET /api/news` кожні 0,5 с. Дві версії старту — чекати реєстрацію прямо в старті і реєструватися у фоні:
+
+```python title="examples/compose_deploy/background_retry.py (головне)"
+async def startup_blocking() -> None:
+    await register()                                     # виняток тут = «Application startup failed»
+
+
+async def register_with_retries(delays: tuple[float, ...] = (0.2, 0.4, 1.0)) -> bool:
+    attempt = 0
+    while True:
+        try:
+            await register()
+            print(f"{t()}  бот зареєстрований (спроба {attempt + 1})")
+            return True
+        except ConnectionError as error:
+            delay = delays[min(attempt, len(delays) - 1)]
+            print(f"{t()}  Telegram недоступний ({error}): повтор через {delay} с")
+            await asyncio.sleep(delay)
+            attempt += 1
+...
+    setup = asyncio.create_task(register_with_retries())   # посилання тримаємо: задачу можна скасувати й дочекатися
+    await serve_news(until=1.6)
+```
+
+```text
+$ python examples/compose_deploy/background_retry.py
+--- 1. реєстрація в старті
+t=0.0 с  старт не вдався: Cannot connect to host telegram → жодного запиту новин
+--- 2. реєстрація у фоні з повторами
+t=0.0 с  GET /api/news → 200
+t=0.0 с  Telegram недоступний (Cannot connect to host telegram): повтор через 0.2 с
+t=0.2 с  Telegram недоступний (Cannot connect to host telegram): повтор через 0.4 с
+t=0.5 с  GET /api/news → 200
+t=0.6 с  Telegram недоступний (Cannot connect to host telegram): повтор через 1.0 с
+t=1.0 с  GET /api/news → 200
+t=1.5 с  GET /api/news → 200
+t=1.6 с  telegram: setWebhook → ok
+t=1.6 с  бот зареєстрований (спроба 4)
+t=2.0 с  реєстрація завершилась: True, результат: True
+```
+
+??? question "Подумай: у другій версії новини віддаються з першої ж мілісекунди. Що в цьому простому коді ще не продумано для справжнього застосунку?"
+    Кілька речей. Що робити при зупинці застосунку, якщо реєстрація ще триває (задачу треба скасувати)? Які помилки повторювати, а які ні: неправильний токен повтор не виправить, а `except Exception` сховав би в нескінченному циклі й помилку в нашому коді. Як не засипати журнал і Telegram, якщо збій триває годину (паузи мають рости до розумної межі). І як перевірити все це тестом за частки секунди, а не за хвилини. Код кроку відповідає на кожне з цих питань.
 
 ## Проблема: виняток у `lifespan` — старт не вдався { #problem }
 
-У кроці 9–10 реєстрація була прямо в `lifespan`:
+У кроках 9–10 реєстрація була прямо в `lifespan` (у функції `start_bot`, яку він викликає):
 
 ```python title="steps/10_docker/news_hub/api.py (фрагмент start_bot)"
     if settings.webhook_url:
         await bot.set_webhook(settings.webhook_url, secret_token=settings.webhook_secret,
-                              allowed_updates=["message"])
-    await set_commands(bot)
+                              allowed_updates=allowed_updates(dp))
+    await setup_bot_profile(bot, settings.webapp_url)
 ```
 
-Перевірка: `lifespan` застосунку кроку 10 з `TELEGRAM_API_URL=http://127.0.0.1:59999` (там ніхто не слухає):
+Перевірка на справжньому застосунку: скрипт [`telegram_lifespan.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/compose_deploy/telegram_lifespan.py) запускає `lifespan` кроку з `BOT_TOKEN` і `TELEGRAM_API_URL=http://127.0.0.1:59999` (там ніхто не слухає), базою SQLite у пам'яті й `fakeredis`:
 
 ```text
-aiogram.exceptions.TelegramNetworkError: HTTP Client says - ClientConnectorError: Cannot connect to host 127.0.0.1:59999 ssl:default [Connect call failed ('127.0.0.1', 59999)]
+$ python examples/compose_deploy/telegram_lifespan.py steps/10_docker
+старт не вдався: TelegramNetworkError: HTTP Client says - ClientConnectorError: Cannot connect to host 127.0.0.1:59999 ssl:default [Connect call failed ('127.0.0.1', 59999)]
 ```
 
-Виняток з `lifespan` означає для uvicorn «Application startup failed. Exiting.» У Compose це ланцюжок: процес завершився → `restart: unless-stopped` перезапускає → знову виняток → `api` ніколи не стає healthy → nginx, що чекає `service_healthy`, не стартує → **`GET /api/news` недоступний через те, що недоступний Telegram**. Новини з ботом пов'язані лише тим, що бот їх показує.
+Виняток з `lifespan` означає для uvicorn «Application startup failed. Exiting.» У Compose це ланцюжок:
+
+1. процес `api` завершився;
+2. `restart: unless-stopped` перезапускає його;
+3. знову виняток — і так по колу;
+4. `api` ніколи не стає healthy;
+5. nginx, що чекає `service_healthy`, не стартує;
+6. **`GET /api/news` недоступний через те, що недоступний Telegram.**
+
+Новини з ботом пов'язані лише тим, що бот їх показує.
 
 ## Зміна: реєстрація — фонова задача з повторами { #change }
 
 ```python title="news_hub/api.py (фрагмент)"
 async def start_bot(app: FastAPI) -> None:
     app.state.telegram = settings = load_bot_settings()
-    app.state.bot = app.state.dispatcher = app.state.bot_setup = None
+    app.state.bot = app.state.dispatcher = app.state.bot_client = app.state.bot_setup = None
     if settings is None:
         return
     app.state.bot = bot = create_bot(settings.token, settings.api_url)
-    app.state.dispatcher = create_dispatcher(SessionFactory, app.state.redis, app.state.llm,
-                                             telegram_admin_ids(app.state.admin))
+    signer = TokenSigner(app.state.admin) if app.state.admin is not None else None
+    app.state.bot_client = client = NewsHubClient("http://news_hub", signer, transport=httpx.ASGITransport(app=app))
+    app.state.dispatcher = dp = create_dispatcher(client, app.state.redis, telegram_admin_ids(app.state.admin),
+                                                  settings.webapp_url)
     # Крок 11: реєстрація в Telegram — у фоні. Раніше збій мережі до Telegram у lifespan зупиняв старт
     # усього API («Application startup failed»): контейнер перезапускався по колу, новини були недоступні.
-    app.state.bot_setup = asyncio.create_task(register_bot(bot, settings))
+    app.state.bot_setup = asyncio.create_task(register_bot(bot, settings, allowed_updates(dp)))
 
 
 TELEGRAM_RETRY_DELAYS = (1, 2, 5, 10, 30)       # секунд між спробами; далі — кожні 30 с
 
 
-async def register_bot(bot: Bot, settings: BotSettings) -> bool:
-    """setWebhook (якщо задано URL) і меню команд — з повторами, доки Telegram не відповість.
+async def register_bot(bot: Bot, settings: BotSettings, updates: list[str]) -> bool:
+    """setWebhook (якщо задано URL) і профіль бота (команди, опис, кнопка меню) — з повторами, доки Telegram
+    не відповість. updates — типи update, які бот обробляє: без callback_query кнопки мовчали б.
 
     Неправильний токен (401) повтор не виправить — лише запис у журнал. True — зареєстровано.
     """
@@ -54,8 +129,8 @@ async def register_bot(bot: Bot, settings: BotSettings) -> bool:
         try:
             if settings.webhook_url:
                 await bot.set_webhook(settings.webhook_url, secret_token=settings.webhook_secret,
-                                      allowed_updates=["message"])
-            await set_commands(bot)
+                                      allowed_updates=updates)
+            await setup_bot_profile(bot, settings.webapp_url)
             logger.info("Telegram: бот зареєстрований (спроба %s)", attempt + 1)
             return True
         except TelegramUnauthorizedError:
@@ -72,17 +147,25 @@ async def register_bot(bot: Bot, settings: BotSettings) -> bool:
 
 ```python title="news_hub/api.py (фрагмент lifespan)"
     yield
+    ...
     if app.state.bot_setup is not None:
         app.state.bot_setup.cancel()          # ще повторює реєстрацію — зупинити разом із застосунком
 ```
 
-| Рішення | Чому |
-|---|---|
-| `asyncio.create_task(...)` | `lifespan` не чекає Telegram: `yield` настає одразу, uvicorn починає приймати запити |
-| задача зберігається в `app.state.bot_setup` | на неї є посилання (інакше задачу може прибрати збирач сміття), її можна скасувати при зупинці й дочекатися в тесті |
-| паузи `1, 2, 5, 10, 30`, далі — 30 с | швидко, якщо збій короткий; рідко, якщо довгий — не засипаємо журнал і Telegram |
-| `TelegramUnauthorizedError` → `return False` | неправильний токен повтор не виправить: один запис `ERROR`, далі тиша |
-| `except (TelegramAPIError, OSError)`, а не `except Exception` | повторюємо лише мережеві й серверні збої; помилка в нашому коді не сховається в нескінченному циклі |
+Пройдімо рішення по одному.
+
+**`asyncio.create_task(...)`.** `lifespan` не чекає Telegram: задача стартує, а `yield` настає одразу, і uvicorn починає приймати запити.
+
+**Задача зберігається в `app.state.bot_setup`.** На неї є посилання: asyncio тримає лише слабке посилання на задачі, і задачу без жодного іншого посилання може прибрати збирач сміття посеред роботи. Крім того, її можна скасувати при зупинці й дочекатися в тесті.
+
+??? question "Подумай: бот, диспетчер, клієнт API і задача реєстрації лежать в `app.state`. У кроці 2 сховище ми віддавали ендпоінтам через `Depends(get_store, scope='lifespan')`. Чому тут — `app.state`?"
+    Ці об'єкти потрібні не лише ендпоінтам. Бота й Redis використовують фонові задачі (збирач за розкладом, ранковий дайджест, слухач Redis для WebSocket), webhook-ендпоінт і сповіщення. Їх створює сам `lifespan` у певному порядку (спершу Redis, потім диспетчер, який його використовує) і закриває у зворотному. Lifespan-залежність добре підходить для ресурсу, який потрібен **лише** ендпоінтам. Для спільних ресурсів, якими користуються фонові задачі й middleware, News Hub свідомо тримає одне місце — `lifespan` і `app.state`.
+
+**Паузи `1, 2, 5, 10, 30`, далі — 30 с.** Швидко, якщо збій короткий; рідко, якщо довгий — не засипаємо журнал і Telegram. `min(attempt, len(...) - 1)` — після п'ятої спроби індекс більше не росте, і пауза лишається 30 с.
+
+**`TelegramUnauthorizedError` → `return False`.** Неправильний токен повтор не виправить: один запис `ERROR`, далі тиша. Як «ми з вами не працюємо» від постачальника.
+
+**`except (TelegramAPIError, OSError)`, а не `except Exception`.** Повторюємо лише мережеві й серверні збої. Помилка в нашому коді (`TypeError`, `KeyError`) не сховається в нескінченному циклі: задача завершиться з винятком, і його буде видно.
 
 Покроково — що відбувається при старті з недоступним Telegram:
 
@@ -100,7 +183,7 @@ flowchart TD
     end
     subgraph S2 ["2. спроба attempt"]
         direction LR
-        A2["set_webhook<br>set_commands"] --> B2{"відповідь<br>Telegram?"}
+        A2["set_webhook<br>setup_bot_profile"] --> B2{"відповідь<br>Telegram?"}
     end
     subgraph S3 ["3. результат"]
         direction LR
@@ -123,16 +206,17 @@ flowchart TD
 
 ## Результат { #result }
 
-Той самий `lifespan`, але кроку 11, з тією самою мертвою адресою:
+Той самий скрипт, але з кодом кроку 11, з тією самою мертвою адресою:
 
 ```text
-21:31:16 WARNING news_hub: Telegram недоступний (HTTP Client says - ClientConnectorError: Cannot connect to host 127.0.0.1:59999 ssl:default [Connect call failed ('127.0.0.1', 59999)]): повтор через 1 с
-21:31:17 WARNING news_hub: Telegram недоступний (…): повтор через 2 с
-21:31:19 WARNING news_hub: Telegram недоступний (…): повтор через 5 с
-started; bot_setup done: False
+$ python examples/compose_deploy/telegram_lifespan.py steps/11_compose_deploy
+11:18:22 WARNING news_hub: Telegram недоступний (HTTP Client says - ClientConnectorError: Cannot connect to host 127.0.0.1:59999 ssl:default [Connect call failed ('127.0.0.1', 59999)]): повтор через 1 с
+11:18:23 WARNING news_hub: Telegram недоступний (…): повтор через 2 с
+11:18:25 WARNING news_hub: Telegram недоступний (…): повтор через 5 с
+застосунок стартував; реєстрація завершилась: False
 ```
 
-Застосунок стартував, реєстрація ще триває.
+Застосунок стартував і пропрацював 3,5 с, а реєстрація весь цей час тривала у фоні: паузи 1 і 2 с між спробами — точно за `TELEGRAM_RETRY_DELAYS`.
 
 Тести — ті самі два випадки:
 
@@ -161,7 +245,15 @@ async def test_wrong_token_does_not_stop_api(twin: TelegramTwin, monkeypatch: py
     assert twin.webhook_url == ""
 ```
 
-Паузи в тесті — `0.05` с замість `1, 2, 5…`: `monkeypatch` підмінює `TELEGRAM_RETRY_DELAYS`, тому тест іде частки секунди.
+```text
+$ pytest -q -k "truncated_hash or telegram_is_down or wrong_token_does_not_stop"
+3 passed, 605 deselected in 4.77s
+```
+
+(Запуск на Python 3.12. На Python 3.11.17 з найновішими пакетами `test_wrong_token_does_not_stop_api` при перевірці цієї сторінки зависав — див. [крок 12, matrix](../12_ci_cd/what_to_check.md#matrix).)
+
+??? question "Подумай: справжні паузи — 1, 2, 5 секунд. Як перший тест перевіряє «кілька невдалих спроб, потім успіх» за частки секунди?"
+    `monkeypatch.setattr` підмінює `TELEGRAM_RETRY_DELAYS` на `(0.05,)` — паузи по 50 мс. Тому паузи — це константа модуля, а не числа, вписані в цикл: тест може їх замінити. «Telegram» — двійник з кроку 9, який стартує посеред тесту на тому самому порту, куди стукає бот.
 
 ## У Compose: двійник Telegram з'являється пізніше { #twin }
 
@@ -195,27 +287,26 @@ TELEGRAM_WEBHOOK_SECRET=<python -c 'import secrets; print(secrets.token_urlsafe(
 Перевірка: стек з цим `.env`, але **без** `--profile twin` — «Telegram» не існує:
 
 ```text
-$ docker compose up -d --wait
- Container newshub-step11-bookcheck-api-1  Healthy
- Container newshub-step11-bookcheck-nginx-1  Healthy
-real    0m29.519s
+$ time docker compose up -d --wait
+ Container nh11book-api-1  Healthy
+ Container nh11book-nginx-1  Healthy
+real    0m14.400s
 $ curl localhost:8091/health/ready
 {"status":"ok","checks":{"database":"ok","redis":"ok"}}
 
-$ docker compose logs api | grep Telegram
-api-1  | … WARNING news_hub: Telegram недоступний (HTTP Client says - ClientConnectorDNSError: Cannot connect to host twin:8081 ssl:default [Name or service not known]): повтор через 1 с
-api-1  | … повтор через 2 с
-api-1  | … повтор через 5 с
-api-1  | … повтор через 10 с
+$ docker compose logs --no-log-prefix api | grep Telegram
+11:19:01 WARNING news_hub: Telegram недоступний (HTTP Client says - ClientConnectorDNSError: Cannot connect to host twin:8081 ssl:default [Name or service not known]): повтор через 1 с
+11:19:05 WARNING news_hub: Telegram недоступний (…): повтор через 2 с
+11:19:11 WARNING news_hub: Telegram недоступний (…): повтор через 5 с
 ```
 
-`Name or service not known`: у мережі Compose імені `twin` ще немає. Тепер «Telegram» з'являється:
+(Стек перед цим уже працював, тому `up` зайняв 14 с: перестворено лише `api` з новими змінними.) `Name or service not known`: у мережі Compose імені `twin` ще немає. Між спробами більше часу, ніж пауза: сам пошук імені в DNS Docker теж займає кілька секунд, перш ніж повернути «не знайдено». Тепер «Telegram» з'являється:
 
 ```text
 $ docker compose --profile twin up -d twin
- Container newshub-step11-bookcheck-twin-1  Started
-$ docker compose logs api | grep Telegram | tail -1
-api-1  | 21:18:40 INFO news_hub: Telegram: бот зареєстрований (спроба 6)
+ Container nh11book-twin-1  Started
+$ docker compose logs --no-log-prefix api | grep Telegram | tail -1
+11:19:32 INFO news_hub: Telegram: бот зареєстрований (спроба 5)
 ```
 
 Повний шлях webhook — через nginx, як від справжнього Telegram: «користувач» пише боту, двійник надсилає update на `http://nginx/api/telegram/webhook`:
@@ -225,8 +316,8 @@ $ curl -X POST localhost:8081/_twin/say -d '{"text": "/subscribe бюджет", 
 {"mode": "webhook", "status": 200}
 $ curl 'localhost:8081/_twin/sent?chat_id=2002'
 ["✅ Підписка на «бюджет»"]
-$ docker compose logs nginx | grep telegram
-nginx-1  | 10.28.0.3 - - [11/Nov/2026:21:18:42 +0000] "POST /api/telegram/webhook HTTP/1.1" 200 11 "-" "Python/3.12 aiohttp/3.14.5" "-"
+$ docker compose logs --no-log-prefix nginx | grep telegram
+10.28.0.3 - - [16/Dec/2026:11:19:55 +0000] "POST /api/telegram/webhook HTTP/1.1" 200 11 "-" "Python/3.12 aiohttp/3.14.5" "-"
 ```
 
 (Відповідь `_twin/sent` двійник повертає з `\u`-екрануванням; тут — розкодовано.)
@@ -237,5 +328,26 @@ nginx-1  | 10.28.0.3 - - [11/Nov/2026:21:18:42 +0000] "POST /api/telegram/webhoo
 
 !!! tip "Правило"
     При старті застосунок чекає лише те, без чого він **не може працювати** (база, Redis — і саме їх перевіряє `/health/ready`). Сторонні сервіси (Telegram, LLM, платіжки) підключаються у фоні з повторами й паузами, що зростають, а їхня недоступність — це запис у журналі й `503` на відповідних ендпоінтах, а не «Application startup failed».
+
+## Підсумок { #summary }
+
+- Виняток у `lifespan` зупиняє весь застосунок; у Compose це перезапуск по колу і недоступний сайт.
+- Обов'язкові залежності (база, Redis) перевіряє `/health/ready`; сторонні (Telegram, LLM) не мають права зупинити старт.
+- `asyncio.create_task` + посилання в `app.state.bot_setup` + `cancel()` при зупинці — фонова реєстрація, яку видно, можна скасувати й дочекатися в тесті.
+- Повторюються лише мережеві й серверні збої, з паузами `1, 2, 5, 10, 30`; `401` — один `ERROR` і тиша.
+- Паузи — константа модуля, тож тест підмінює їх і проходить за частки секунди.
+
+## Перевір себе { #self-check }
+
+1. Telegram недоступний при старті. Що буде з API у кроці 10 і в кроці 11?
+2. Чому задачу реєстрації зберігають в `app.state.bot_setup`, а не просто викликають `asyncio.create_task(...)`?
+3. Чому `register_bot` ловить `(TelegramAPIError, OSError)`, а не `Exception`?
+4. Чому в Compose між спробами реєстрації інколи більше часу, ніж пауза з `TELEGRAM_RETRY_DELAYS`?
+
+??? success "Відповіді"
+    1. Крок 10: `TelegramNetworkError` у `lifespan` → «Application startup failed» → перезапуск по колу, новини недоступні. Крок 11: `api` healthy, реєстрація — фонова задача з паузами 1, 2, 5, 10, 30 с; з'явився Telegram — `бот зареєстрований (спроба N)`. Неправильний токен — один `ERROR`, API працює.
+    2. Щоб на задачу було сильне посилання (інакше її може прибрати збирач сміття), щоб скасувати її при зупинці застосунку і щоб тест міг її дочекатися (`asyncio.wait_for(app.state.bot_setup, 5)`).
+    3. Повторювати має сенс лише збої мережі й Telegram. Помилку в нашому коді повтор не виправить, а `except Exception` сховав би її в нескінченному циклі.
+    4. Пауза рахується після невдалої спроби, а сама спроба теж триває: пошук імені `twin` у DNS Docker займає кілька секунд, перш ніж повернути «Name or service not known».
 
 **Далі:** [Деплой на сервер](deploy.md) — як цей стек переноситься на справжню машину.

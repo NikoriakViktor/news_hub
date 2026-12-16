@@ -3,6 +3,8 @@
     python redis_demo.py                                    # fakeredis: Redis у пам'яті процесу
     REDIS_URL=redis://localhost:6390/0 python redis_demo.py  # справжній Redis (див. README)
 
+Розділ 7 на fakeredis потребує пакета fakeredis[lua] (скрипти EVAL).
+
 Демо працює в базі 0 і на початку видаляє лише свої ключі з префіксом `demo:`.
 """
 import asyncio
@@ -223,6 +225,42 @@ async def server_config(r: Redis) -> None:
           "| save:", (await r.config_get("save")).get("save"))
 
 
+def lifespan_client() -> None:
+    """Один клієнт Redis на процес: створити в lifespan, віддавати ендпоінтам через типізовану залежність."""
+    from collections.abc import AsyncIterator
+    from contextlib import asynccontextmanager
+    from typing import Annotated
+
+    from fastapi import Depends, FastAPI, Request
+    from fastapi.testclient import TestClient
+
+    section("12. клієнт у lifespan + залежність RedisDep")
+    created: list[int] = []
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        app.state.redis = make_redis()          # один раз при старті: пул з'єднань усередині
+        created.append(id(app.state.redis))
+        await app.state.redis.delete("demo:visits")
+        yield
+        await app.state.redis.delete("demo:visits")
+        await app.state.redis.aclose()          # один раз при зупинці
+        print("lifespan: клієнт закрито")
+
+    def get_redis(request: Request) -> Redis:
+        return request.app.state.redis
+
+    RedisDep = Annotated[Redis, Depends(get_redis)]
+    app = FastAPI(lifespan=lifespan)
+
+    @app.post("/visits")
+    async def visit(redis: RedisDep) -> dict[str, int]:
+        return {"visits": await redis.incr("demo:visits")}
+
+    with TestClient(app) as client:
+        print([client.post("/visits").json()["visits"] for _ in range(3)], "| клієнтів створено:", len(created))
+
+
 async def main() -> None:
     r = make_redis()
     await cleanup(r)
@@ -241,3 +279,4 @@ async def main() -> None:
 
 if __name__ == "__main__":
     asyncio.run(main())
+    lifespan_client()

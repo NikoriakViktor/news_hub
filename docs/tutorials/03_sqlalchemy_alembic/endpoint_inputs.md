@@ -1,7 +1,7 @@
 # Що отримує ендпоінт: шлях, `Query`, тіло і `Depends`
 
 > Крок 3 · розділ 4 з 6. Код: [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/news_hub/api.py), [`news_hub/db.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/news_hub/db.py), [`tests/conftest.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/tests/conftest.py).
-> Теорія: [Маршрути, параметри і валідація](../../03_fastapi_core/routes_and_validation.md), [Залежності і `lifespan`](../../03_fastapi_core/dependencies.md).
+> Теорія: [Параметри шляху і запиту](../../03_fastapi_core/path_and_query.md), [Тіло запиту](../../03_fastapi_core/request_body.md), [Залежності і `lifespan`](../../03_fastapi_core/dependencies.md).
 
 > **Що ти винесеш з цього розділу.** Ендпоінти кроку 3 виглядають коротко: `async def update_news(body: NewsPatch, row: RowDep)`. Але за цим рядком FastAPI робить багато роботи: читає адресу й тіло, перевіряє їх Pydantic, відкриває сесію бази, шукає рядок, а в кінці перетворює об'єкт бази на JSON. У цьому розділі ти пройдеш цей шлях крок за кроком на одному запиті. Ти зрозумієш, що таке `Depends`, як читати `Annotated[NewsRow, Depends(get_news_or_404)]` і що означає `Query(min_length=2, max_length=60)`.
 
@@ -12,8 +12,8 @@
 ```python title="news_hub/api.py (фрагменти)"
 async def search_news(
     repo: RepoDep,
-    q: str = Query(min_length=2, max_length=60, description="слово або частина слова"),
-    limit: int = Query(20, ge=1, le=100, description="скільки новин віддати"),
+    q: Annotated[str, Query(min_length=2, max_length=60, description="слово або частина слова")],
+    limit: Annotated[int, Query(ge=1, le=100, description="скільки новин віддати")] = 20,
 ) -> list[NewsRow]:
 
 async def scrape(
@@ -86,6 +86,8 @@ hello(get_message())             # хтось ЗЗОВНІ дає їй message
 ### Найпростіший приклад { #hello }
 
 ```python
+from typing import Annotated
+
 from fastapi import FastAPI, Depends
 
 app = FastAPI()
@@ -94,7 +96,7 @@ def get_message():
     return "Hello World"
 
 @app.get("/")
-def hello(message: str = Depends(get_message)):
+def hello(message: Annotated[str, Depends(get_message)]):
     return message
 ```
 
@@ -172,15 +174,15 @@ def delete_news(id: int):
 
 ```python
 @app.get("/news")
-def get_news(db = Depends(get_db)):
+def get_news(db: Annotated[Database, Depends(get_db)]):
     return db.get_all()
 
 @app.get("/news/{id}")
-def get_one_news(id: int, db = Depends(get_db)):
+def get_one_news(id: int, db: Annotated[Database, Depends(get_db)]):
     return db.get(id)
 
 @app.delete("/news/{id}")
-def delete_news(id: int, db = Depends(get_db)):
+def delete_news(id: int, db: Annotated[Database, Depends(get_db)]):
     db.delete(id)
 ```
 
@@ -198,11 +200,11 @@ app.dependency_overrides[get_db] = lambda: TestDatabase()
 def get_db():
     return Database()
 
-def get_repo(db = Depends(get_db)):        # ← get_db
+def get_repo(db: Annotated[Database, Depends(get_db)]):          # ← get_db
     return NewsRepository(db)
 
 @app.get("/news")
-def get_news(repo = Depends(get_repo)):    # ← get_repo
+def get_news(repo: Annotated[NewsRepository, Depends(get_repo)]):  # ← get_repo
     return repo.get_all()
 ```
 
@@ -327,7 +329,7 @@ RowDep = Annotated[NewsRow, Depends(get_news_or_404)]
 ```python
 row: RowDep                                        # як у кроці
 row: Annotated[NewsRow, Depends(get_news_or_404)]  # те саме, розгорнуто
-row: NewsRow = Depends(get_news_or_404)            # старий запис
+row: NewsRow = Depends(get_news_or_404)            # старий запис — не пиши так
 ```
 
 Старий запис теж працює, але `Depends` там стоїть на місці «значення за замовчуванням», і його не винесеш в одне ім'я. `Annotated` — запис, який радить документація FastAPI.
@@ -451,8 +453,8 @@ COMMIT
 У пошуку два параметри рядка запиту:
 
 ```python
-q: str = Query(min_length=2, max_length=60, description="слово або частина слова"),
-limit: int = Query(20, ge=1, le=100, description="скільки новин віддати"),
+q: Annotated[str, Query(min_length=2, max_length=60, description="слово або частина слова")],
+limit: Annotated[int, Query(ge=1, le=100, description="скільки новин віддати")] = 20,
 ```
 
 Як FastAPI вирішує, що вони з рядка запиту: їх **немає в шляху**, і тип у них простий (`str`, `int`). `Query(...)` лише додає правила й опис.
@@ -460,8 +462,9 @@ limit: int = Query(20, ge=1, le=100, description="скільки новин ві
 | Частина | Що означає |
 |---|---|
 | `q: str` | у що перетворити текст з адреси |
-| `Query(20, …)` | перший аргумент — значення за замовчуванням → параметр **необов'язковий** |
-| `Query(min_length=2, …)` без значення | за замовчуванням нічого → параметр **обов'язковий** |
+| `Annotated[..., Query(...)]` | тип плюс правила; FastAPI читає правила з `Query`, mypy бачить просто `int` |
+| `= 20` після `]` | значення за замовчуванням → параметр **необов'язковий** |
+| немає `= ...` (як у `q`) | значення за замовчуванням немає → параметр **обов'язковий** |
 | `min_length`, `max_length` | довжина рядка |
 | `ge`, `le` | число ≥ (greater or equal) і ≤ (less or equal) |
 | `description` | лише текст у `/docs`, нічого не перевіряє |
@@ -514,7 +517,7 @@ async def handler(http_request: Request, body: ScrapeRequest): ...
 
 ## Перевір себе { #questions }
 
-1. Звідки FastAPI бере значення параметра `limit: int = Query(20, ge=1, le=100)`, а звідки — `request: ScrapeRequest`?
+1. Звідки FastAPI бере значення параметра `limit: Annotated[int, Query(ge=1, le=100)] = 20`, а звідки — `request: ScrapeRequest`?
 2. У `delete_news(row: RowDep, repo: RepoDep)` репозиторій потрібен двічі: напряму і всередині `RowDep`. Скільки разів викличеться `get_db`?
 3. Що отримає клієнт на `GET /api/news/abc` і чи викличеться `get_news_or_404`?
 4. Навіщо `get_scrapers` — залежність, якщо вона просто повертає словник?

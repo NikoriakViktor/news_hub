@@ -44,7 +44,7 @@ LLM — `FakeLLM`, Telegram — двійник API. Скільки тестів 
 ## 4. Запуск API { #run }
 
 ```bash
-uvicorn news_hub.api:app --reload      # → http://127.0.0.1:8000/docs
+fastapi dev                             # → http://127.0.0.1:8000/docs
 ```
 
 | Кроки | Що потрібно для запуску |
@@ -64,7 +64,7 @@ docker compose up -d db redis          # крок 3 — лише db
 export DATABASE_URL=postgresql+asyncpg://news:news@localhost:5432/news_hub   # Windows: set DATABASE_URL=...
 export REDIS_URL=redis://localhost:6379/0
 alembic upgrade head
-uvicorn news_hub.api:app --reload
+fastapi dev
 ```
 
 Точні команди кожного кроку — у розділі «Запуск» на його сторінці.

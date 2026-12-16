@@ -128,7 +128,7 @@ def with_headers(response: Response) -> dict[str, bool]:
 CALLS: list[str] = []
 
 
-def pagination(skip: int = 0, limit: int = Query(20, le=100)) -> dict[str, int]:
+def pagination(skip: int = 0, limit: Annotated[int, Query(le=100)] = 20) -> dict[str, int]:
     CALLS.append("pagination")
     return {"skip": skip, "limit": limit}
 

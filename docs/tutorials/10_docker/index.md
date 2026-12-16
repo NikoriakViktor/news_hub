@@ -2,13 +2,18 @@
 
 > **Код кроку:** [`steps/10_docker`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/10_docker).
 >
-> **Передумови:** [Крок 9. Telegram-бот](../09_telegram_bot/index.md) — є API з базою, Redis, аналізом LLM, адміном з JWT і Telegram-ботом.
+> **Передумови:** [Крок 9. Telegram-бот](../09_telegram_bot/index.md) — є API з базою, Redis, аналізом LLM, адміном з JWT, Telegram-ботом і збирачем за розкладом.
 
 ## Де ми зараз { #where }
 
-Після кроку 9 News Hub уміє все, що планували: збирає новини, зберігає їх у базі, кешує в Redis, аналізує моделлю, пускає до запису лише адміна з токеном і відповідає в Telegram.
+Після кроку 9 News Hub уміє все, що планували: збирає новини сам за розкладом, зберігає їх у базі, кешує в Redis, аналізує моделлю, пускає до запису лише адміна з токеном і відповідає в Telegram.
 
-Але запускається він «у мене на комп'ютері». Потрібен правильний Python, `pip install -r requirements.txt`, змінні середовища (`JWT_SECRET`, `ADMIN_PASSWORD_HASH`, `REDIS_URL`, ключ LLM, `BOT_TOKEN`), `alembic upgrade head`. На сервері, у колеги чи в CI все це треба повторити, і десь неодмінно виявиться інша версія Python чи бібліотеки.
+Але запускається він «у мене на комп'ютері». Пригадай, що довелося зробити в [кроці 9](../09_telegram_bot/polling_webhook.md#polling-run), щоб побачити бота наживо: правильний Python, `.venv`, `pip install -r requirements.txt`, `export JWT_SECRET=… ADMIN_PASSWORD_HASH=… REDIS_URL=…`, `alembic upgrade head`, а потім три термінали з трьома процесами. На сервері, у колеги чи в CI все це треба повторити, і десь неодмінно виявиться інша версія Python чи бібліотеки.
+
+??? question "Подумай: колега каже «у мене не працює». Які п'ять речей ти попросиш його перевірити, перш ніж шукати помилку в коді?"
+    Версію Python (`python --version`), чи активовано `.venv`, чи встановлено ті самі версії бібліотек (`pip freeze`), чи задано всі змінні середовища, і чи накочено міграції (`alembic current`). Жодна з цих речей не є кодом News Hub, але кожна може його зламати.
+
+    Docker прибирає перші три питання зовсім: Python і бібліотеки лежать в образі, однакові для всіх. Змінні середовища й міграції лишаються, але стають явними командами запуску.
 
 ## Проблема { #problem }
 
@@ -22,6 +27,22 @@
 - зупинятися коректно: закрити з'єднання, а не бути вбитим через 10 секунд.
 
 Почнемо з `Dockerfile` стартового шаблону бекенду, зберемо його над News Hub без змін і подивимось, що вийде. Потім виправимо крок за кроком.
+
+## Ідея: контейнер для перевезення { #idea }
+
+До 1950-х вантаж возили як завгодно: мішки, бочки, ящики різного розміру. У кожному порту докери перекладали їх вручну, і щоразу щось губилося чи билося. Потім придумали **стандартний сталевий контейнер**: що б не лежало всередині, зовні він однаковий. Кран, корабель і вантажівка не знають, що всередині, — вони вміють працювати з контейнером.
+
+Docker робить те саме з програмами:
+
+| Порт | Docker |
+|---|---|
+| опис, як завантажити контейнер | `Dockerfile` |
+| запакований контейнер на складі | **образ** — Python, бібліотеки, код |
+| контейнер на кораблі в дорозі | **контейнер** — запущений з образу процес |
+| накладна з адресою, яку дають при відправці | змінні середовища (`-e`, `--env-file`): `REDIS_URL`, секрети |
+| склад у порту призначення | **том** — дані живуть окремо від контейнера |
+
+Головне: що всередині, вирішується **один раз** при збиранні. А куди і з якими налаштуваннями — при запуску.
 
 ## Що додаємо { #what }
 
@@ -81,7 +102,7 @@ flowchart TD
 | [`Dockerfile`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/10_docker/Dockerfile) | `python:3.12-slim`, залежності окремим шаром, користувач `app` (UID 10001), `DATABASE_URL` на `/data`, `HEALTHCHECK` без curl, `CMD` в exec-формі | новий |
 | [`.dockerignore`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/10_docker/.dockerignore) | що не потрапляє в контекст збірки: `.env`, `.venv`, кеші, `*.db`, тести, файли розробки | новий |
 | [`requirements.txt`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/10_docker/requirements.txt) | лише залежності роботи — вони йдуть в образ | змінено: без pytest, mypy, fakeredis |
-| [`requirements-dev.txt`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/10_docker/requirements-dev.txt) | `-r requirements.txt` + fakeredis, httpx2, pytest, pytest-asyncio, pytest-cov, mypy | новий |
+| [`requirements-dev.txt`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/10_docker/requirements-dev.txt) | `-r requirements.txt` + `fastapi[standard]` (для `fastapi dev`), fakeredis, httpx2, pytest, pytest-asyncio, pytest-cov, mypy | новий |
 | [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/10_docker/news_hub/api.py) | `GET /health/ready`: `SELECT 1` у базі й `PING` у Redis, інакше `503` | змінено |
 | [`news_hub/security.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/10_docker/news_hub/security.py) | `env_lines(password, quoted)`, `python -m news_hub.security --env-file` — рядки без лапок | змінено |
 | [`tests/docker/test_image.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/10_docker/tests/docker/test_image.py) | 6 тестів образу (лише `pytest -m docker`) | новий |
@@ -99,64 +120,52 @@ flowchart TD
     ├── news_hub/
     │   ├── parser.py     ← стартовий parse_rbc_news + типи: HTML → list[RawNews]
     │   ├── rss.py        ← крок 6: parse_pravda_rss — RSS «Української правди» → list[RawNews] (написав Claude Code)
-    │   ├── models.py     ← NewsItem (Pydantic), validate_news, is_allowed_host (rbc.ua, pravda.com.ua, epravda.com.ua)
+    │   ├── models.py     ← NewsItem (Pydantic), validate_news, is_allowed_host
     │   ├── snapshot.py   ← знімок стрічки: data/rbc_news_snapshot.json → list[RawNews]
     │   ├── scraper.py    ← крок 2: сторінки rbc.ua через aiohttp — разом (gather) або по черзі
     │   ├── db.py         ← крок 3: engine, сесії, get_db (сесія й транзакція на запит)
-    │   ├── tables.py     ← крок 3: NewsRow — таблиця news (SQLAlchemy 2.0)
-    │   ├── repository.py ← крок 3: NewsRepository — увесь SQL; замінив NewsStore з кроку 2
+    │   ├── tables.py     ← крок 3: NewsRow; крок 9: підписки, налаштування чатів, теми, аналітика
+    │   ├── repository.py ← крок 3: NewsRepository — увесь SQL; крок 9: insert_new, SubscriptionRepository …
     │   ├── cache.py      ← крок 4: клієнт Redis, NewsCache (cache-aside з версією)
-    │   ├── middleware.py ← крок 4: X-Request-ID / X-Process-Time, rate limit → 429, інвалідація кешу
+    │   ├── middleware.py ← крок 4: X-Request-ID / X-Process-Time, rate limit → 429; крок 9: X-Bot-User
     │   ├── jobs.py       ← крок 4: фоновий збір, статус задачі в Redis; крок 7: пакетний аналіз LLM
-    │   ├── llm.py        ← крок 7: LLMClient — GeminiClient (пул моделей), AnthropicClient, FakeLLM; CircuitBreaker у Redis
-    │   ├── analysis.py   ← крок 7: NewsAnalysis (Pydantic), промпт, analyze_news (перевірка + 1 повтор), кеш за хешем тексту
-    │   ├── security.py   ← крок 8: пароль адміна (bcrypt), JWT, require_admin (401 / 403 / 503)
-    │   ├── safe_fetch.py ← крок 8: завантаження чужого URL без SSRF — схема, порт, IP після DNS, кожне перенаправлення
+    │   ├── llm.py        ← крок 7: LLMClient — GeminiClient, AnthropicClient, FakeLLM; CircuitBreaker у Redis
+    │   ├── analysis.py   ← крок 7: NewsAnalysis (Pydantic), промпт, analyze_news, кеш за хешем тексту
+    │   ├── security.py   ← крок 8: bcrypt, JWT, require_admin; крок 9: ролі bot/user, TokenSigner; крок 10: --env-file
+    │   ├── safe_fetch.py ← крок 8: завантаження чужого URL без SSRF
     │   ├── webhooks.py   ← крок 8: підпис HMAC (час + тіло), вікно 5 хв, захист від повтору
-    │   ├── bot/          ← крок 9: aiogram — factory.py (Bot, Dispatcher), handlers.py (команди), middlewares.py
-    │   │                   (rate limit, сесія бази на update), formatting.py (HTML, 4096), settings.py; __main__ — polling
-    │   ├── notify.py     ← крок 9: нові новини → підписникам (403 — видалити підписки, 429 — retry_after)
-    │   └── api.py        ← FastAPI: /api/news (+ CRUD, кеш), /stats, POST /api/scrape, /api/scrape/jobs,
-    │                       POST /api/news/{id}/analyze, /api/analyze/jobs; крок 8: /api/admin/token, /api/sources,
-    │                       POST /api/webhooks/scrape; запис — лише з токеном адміна; крок 9: POST /api/telegram/webhook
+    │   ├── bot/          ← крок 9: бот — клієнт API: factory.py, client.py, handlers.py, parsing.py,
+    │   │                   views.py, keyboards.py, middlewares.py, formatting.py, settings.py; __main__ — polling
+    │   ├── notify.py     ← крок 9: нові новини → підписникам (403, 429), ранковий дайджест
+    │   ├── collector.py  ← крок 9: збирач за розкладом (SCRAPE_INTERVAL_MINUTES), run_schedule
+    │   ├── events.py, topics.py, search.py, websearch.py, assist.py, analytics.py, live.py, … ← крок 9
+    │   ├── webapp/       ← крок 9: Mini App
+    │   └── api.py        ← FastAPI; крок 9: POST /api/telegram/webhook, /api/subscriptions …;
+    │                       крок 10: GET /health/ready
     ├── data/rbc_news_snapshot.json   ← 168 новин, зібраних parse_rbc_news
-    ├── migrations/       ← крок 3: Alembic — версії схеми бази (0001: таблиця news; 0002: колонки аналізу LLM; 0003: таблиця sources; 0004: таблиця subscriptions)
+    ├── migrations/       ← Alembic: 0001 news … 0004 subscriptions … 0010 analytics_days
     ├── alembic.ini
-    ├── Dockerfile        ← крок 10: образ застосунку: залежності окремим шаром, користувач app,
-    │                       SQLite на томі /data, HEALTHCHECK без curl, CMD у exec-формі
+    ├── Dockerfile        ← крок 10: залежності окремим шаром, користувач app, SQLite на томі /data,
+    │                       HEALTHCHECK без curl, CMD у exec-формі
     ├── .dockerignore     ← крок 10: що не потрапляє в образ — .env, .venv, tests, *.db, кеші
     ├── requirements.txt  ← крок 10: лише залежності роботи (вони йдуть в образ)
     ├── requirements-dev.txt ← крок 10: + pytest, mypy, fakeredis — для розробки й тестів
     ├── docker-compose.yml ← PostgreSQL 16 (крок 3) і Redis 7 (крок 4) для розробки
-    ├── postman/news_hub.postman_collection.json   ← 18 запитів з перевірками; пароль адміна — змінна adminPassword
-    ├── examples/         ← before_dict.py / after_typed.py — що бачить mypy
-    ├── CLAUDE.md         ← крок 6: інструкції для AI-асистента — команди, структура, правила проєкту
-    ├── .claude/          ← крок 6: settings.json (дозволи), hooks/unit_tests.py (pytest -m unit після правок),
-    │                       skills/add-news-source/ (/add-news-source)
-    ├── pytest.ini        ← крок 5: маркери unit / integration, asyncio; крок 10: docker (лише pytest -m docker)
-    ├── .coveragerc       ← крок 5: покриття гілок, concurrency = thread,greenlet (async SQLAlchemy)
+    ├── pytest.ini        ← крок 5: маркери unit / integration; крок 10: docker (лише pytest -m docker)
     └── tests/
-        ├── conftest.py   ← фікстура html("…"), маркер за папкою
-        ├── factories.py  ← make_raw(**зміни) — тестова новина
-        ├── fixtures/     ← збережені сторінки: справжній фрагмент rbc.ua, демо-розмітка, pravda_rss.xml (навчальний знімок RSS)
-        ├── unit/         ← парсер, модель, конвеєр, скрапер під моком; test_pravda.py — специфікація для AI,
-        │                   test_pravda_review.py — що знайшла рецензія його коду
-        ├── integration/  ← API (TestClient і httpx.AsyncClient), CRUD, Redis, справжній get_db,
-        │                   скрапер проти локального aiohttp-сервера; test_analyze_api.py — аналіз LLM через API;
-        │                   крок 8: test_admin_api.py (хто може писати), test_sources_ssrf.py, test_webhooks_api.py;
-        │                   крок 9: test_bot.py (команди), test_notify.py, test_telegram_webhook.py
+        ├── unit/, integration/   ← кроки 5–9; крок 10: integration/test_health.py
         ├── docker/       ← крок 10: test_image.py — збірка образу, що в ньому немає, користувач, healthcheck, docker stop
-        ├── telegram_twin.py ← крок 9: двійник Telegram Bot API (aiohttp): записує виклики, правила HTML, 403 / 429
-        └── live/         ← крок 7: справжні виклики моделі — лише pytest -m llm (потрібен ключ і мережа)
+        ├── telegram_twin.py ← крок 9: двійник Telegram Bot API; крок 10: --host
+        └── live/         ← крок 7: справжні виклики моделі — лише pytest -m llm
     ```
 
 ## Порядок читання { #reading-order }
 
 1. [Що потрапляє в образ](image_contents.md) — старий Dockerfile над News Hub, `.dockerignore`, два файли залежностей.
-2. [Шари й кеш](layers_cache.md) — чому перезбирання триває секунду, а не дві хвилини.
+2. [Шари й кеш](layers_cache.md) — чому перезбирання триває секунду, а не пів хвилини.
 3. [Користувач, дані й змінні середовища](user_data_env.md) — не root, том, `localhost` у контейнері, `--env-file`.
 4. [Здоров'я і зупинка](health_shutdown.md) — liveness і readiness, `HEALTHCHECK`, `SIGTERM`, один процес.
-5. [Контрольна точка](checkpoint.md) — тести образу, практика, самоперевірка.
+5. [Контрольна точка](checkpoint.md) — тести образу, бот у контейнері, практика, самоперевірка.
 
 Теорія до кроку — [Частина X. Docker, Compose і CI/CD](../../10_docker_and_ci/README.md).
 
@@ -166,8 +175,8 @@ flowchart TD
 
 ```bash
 pip install -r requirements-dev.txt   # застосунок + pytest, mypy, fakeredis
-pytest -q                             # 361 passed, 8 deselected (6 docker + 2 llm)
-mypy --strict news_hub                # Success: no issues found in 26 source files
+pytest -q                             # 597 passed, 8 deselected (6 docker + 2 llm)
+mypy --strict news_hub                # Success: no issues found in 43 source files
 pytest -m docker                      # 6 passed — потрібен Docker, хвилина-дві
 ```
 
@@ -187,10 +196,11 @@ docker stop api                         # SIGTERM → uvicorn завершуєт
 
 - Без `DATABASE_URL` база — SQLite на томі `/data`; PostgreSQL — `-e DATABASE_URL=postgresql+asyncpg://…`.
 - Порт 8000 зайнятий — `-p 8010:8000`: ліворуч порт твого комп'ютера, праворуч — контейнера.
+- Збирач за розкладом — `-e SCRAPE_INTERVAL_MINUTES=15` ([крок 9](../09_telegram_bot/scheduled_collector.md)).
 - Кілька процесів uvicorn — `-e WEB_CONCURRENCY=2`; зазвичай краще більше контейнерів (крок 11).
 - Прибрати за собою: `docker rm -f api redis`, `docker network rm news`, `docker volume rm news_data` (разом з базою).
 
-Усе, що було до кроку 10, працює й без Docker: `uvicorn news_hub.api:app --reload`, бот `python -m news_hub.bot`, двійник Telegram `python -m tests.telegram_twin` — як у [кроці 9](../09_telegram_bot/index.md).
+Усе, що було до кроку 10, працює й без Docker: `fastapi dev`, бот `python -m news_hub.bot`, двійник Telegram `python -m tests.telegram_twin` — як у [кроці 9](../09_telegram_bot/index.md).
 
 ## Порівняння з кроком 9 { #diff }
 
@@ -200,7 +210,7 @@ git diff --no-index steps/09_telegram_bot/news_hub steps/10_docker/news_hub
 git diff --no-index steps/09_telegram_bot/requirements.txt steps/10_docker/requirements.txt
 ```
 
-Нові файли — `Dockerfile`, `.dockerignore`, `requirements-dev.txt`, `tests/docker/`, `tests/integration/test_health.py`. У коді застосунку змінились лише `api.py` (`/health/ready`) і `security.py` (`--env-file`). Тестів стало 360 замість 355: 3 для `/health/ready` і 2 для `env_lines`; ще 6 тестів образу запускаються окремо.
+Без кешів (`__pycache__`, `.mypy_cache`): 17 файлів, `+416 −37`. Нові файли — `Dockerfile`, `.dockerignore`, `requirements-dev.txt`, `tests/docker/test_image.py` (113 рядків), `tests/integration/test_health.py` (52 рядки). У коді застосунку змінились лише `api.py` (`/health/ready`) і `security.py` (`--env-file`). Тестів стало 597 замість 592: 3 для `/health/ready` і 2 для `env_lines`; ще 6 тестів образу запускаються окремо.
 
 ## Що далі { #next }
 

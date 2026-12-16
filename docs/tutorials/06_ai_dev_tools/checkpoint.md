@@ -1,5 +1,7 @@
 # Контрольна точка: крок 6
 
+> **Що ти винесеш з цієї сторінки.** Ти переконаєшся, що крок робочий, пройдеш чекліст і таблицю типових помилок, а потім розв'яжеш задачі: розібраний приклад (HTML-сторінка замість RSS — тест спершу, код потім), зміну прикладу, самостійне третє джерело через skill і два «знайди помилку» — тест, що закріплює помилку, і «спрощені» дозволи.
+
 ## Перевір, що крок робочий { #check }
 
 З папки `steps/06_ai_dev_tools`:
@@ -8,15 +10,18 @@
 $ pytest -q -p no:cacheprovider
 ........................................................................ [ 67%]
 ...................................                                      [100%]
-107 passed in 5.50s
+107 passed in 3.66s
 $ pytest -m unit -q -p no:cacheprovider
 ............................................................             [100%]
-60 passed, 47 deselected in 2.96s
+60 passed, 47 deselected in 0.85s
 $ mypy --strict news_hub
 Success: no issues found in 13 source files
 ```
 
 Порівняно з кроком 5 (86 тестів) додалось 21: 18 тестів специфікації `test_pravda.py` (порядок і дублікати, чисті поля, київський час, конвеєр «RSS → модель», 11 доменів, `POST /api/scrape` лише для rbc.ua, заборона мережі, битий XML) і 3 тести рецензента `test_pravda_review.py` (немає `<category>`, немає чи битий `<pubDate>`, немає системної бази поясів). Усі 21 — `unit`: hook запускає їх після кожної правки `.py`.
+
+??? question "Подумай: чому всі 21 нові тести — `unit`, а жодного `integration`?"
+    Бо `parse_pravda_rss` працює з рядком, а не з мережею, і повертає звичайні словники `RawNews`; `NewsItem` — звичайна модель Pydantic. Ні бази, ні Redis, ні HTTP для їх перевірки не треба. Тому вони потрапили в `tests/unit/`, отримали маркер від папки ([крок 5](../05_api_testing/test_layers.md)) і запускаються hook'ом після кожної правки — саме там, де агент працює найчастіше. Один тест навіть **доводить**, що мережі немає: `test_parser_does_not_touch_network` забороняє `socket.create_connection`.
 
 ## Чекліст { #checklist }
 
@@ -44,6 +49,9 @@ Success: no issues found in 13 source files
 ### Розібраний приклад: HTML-сторінка замість RSS { #worked-example }
 
 Сайт іноді віддає замість стрічки сторінку помилки чи капчі — з кодом `200`. Що зробить `parse_pravda_rss`?
+
+??? question "Подумай: битий XML дає `ValueError` — це перевіряє специфікація. А HTML-сторінка `<html><body><h1>403 Forbidden</h1></body></html>` — це битий XML?"
+    Ні. Це цілком правильний XML: теги відкриті й закриті, вкладеність правильна. `ET.fromstring` розбере його без жодної помилки. Просто в ньому немає жодного `<item>` — і цикл `root.iter("item")` не виконається жодного разу. Справжній запуск — нижче ([`examples/ai_dev_tools/rss_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/ai_dev_tools/rss_demo.py), розділ 5).
 
 ```python
 from news_hub.rss import parse_pravda_rss
@@ -81,7 +89,7 @@ print(parse_pravda_rss("<rss><channel></channel></rss>"))
     ```text
     E       Failed: DID NOT RAISE ValueError
     FAILED tests/unit/test_pravda_not_rss.py::test_html_page_instead_of_rss_raises
-    1 failed, 1 passed in 0.10s
+    1 failed, 1 passed in 0.11s
     ```
 
 2. **Код.** Після `ET.fromstring` перевірити корінь:
@@ -93,7 +101,7 @@ print(parse_pravda_rss("<rss><channel></channel></rss>"))
 
     ```text
     $ pytest -q -p no:cacheprovider
-    109 passed in 4.73s
+    109 passed in 6.65s
     $ mypy --strict news_hub
     Success: no issues found in 13 source files
     ```
@@ -110,7 +118,7 @@ print(parse_pravda_rss("<rss><channel></channel></rss>"))
 
 ### Зміни приклад { #modify }
 
-1. Подай на вхід Atom-стрічку `<feed xmlns="http://www.w3.org/2005/Atom">…</feed>`. Її корінь для `ElementTree` — `{http://www.w3.org/2005/Atom}feed`, тож нова перевірка її відхилить. Чи правильно це для «Української правди»? Запиши рішення тестом.
+1. Подай на вхід Atom-стрічку `<feed xmlns="http://www.w3.org/2005/Atom">…</feed>`. Її корінь для `ElementTree` — `{http://www.w3.org/2005/Atom}feed`, тож нова перевірка її відхилить. Чи правильно це для «Української правди»? Запиши рішення тестом. Для порівняння: код кроку **без** перевірки кореня на Atom-стрічці з одним записом `<entry>` мовчки повертає `[]` — перевірено запуском.
 2. Додай у `CLAUDE.md` правило «парсер стрічки перевіряє формат кореня; не той формат → `ValueError`, не `[]`», щоб наступне джерело агент писав одразу з цією перевіркою. Додай відповідний пункт і в крок 3 skill `/add-news-source`.
 
 ### Спробуй самостійно: третє джерело через skill { #third-source }
@@ -144,6 +152,9 @@ def test_pravda_rss_broken_xml_is_empty_list() -> None:
 
 Тест проходить і покриває гілку `except` — покриття 100%. Що не так і з кодом, і з тестом?
 
+??? question "Підказка: хто вирішив, що на битому XML правильна відповідь — `[]`?"
+    Той самий агент, що написав код. Подумай, звідки взялося очікуване значення в `assert` — з вимог чи з реалізації.
+
 ??? success "Відповідь"
 
     Код ковтає помилку: зламана стрічка, обрізана відповідь, HTML замість XML — усе стає «порожньою стрічкою». Коли RSS під'єднають до збору, такий збір виглядатиме успішним: новин 0, помилки немає. Сигналу, що джерело зламалось, не буде ніколи. Це «Errors should never pass silently» з Zen of Python навпаки — і порушення правила `CLAUDE.md` «відхилене — не мовчки».
@@ -165,11 +176,25 @@ def test_pravda_rss_broken_xml_is_empty_list() -> None:
 
 Що тепер може зробити агент без жодного запиту? Знайди три проблеми.
 
+??? question "Підказка: проганяй дії через модель дозволів"
+    Візьми спрощену модель з [розділу 1](ai_ready_project.md#plain-python) (`examples/ai_dev_tools/rules_plain.py`), підстав ці правила (`Edit` без дужок у моделі запиши як `Edit(*)` — будь-яка правка) і пропусти через `decide` дії `Bash(git push origin main)`, `Bash(pip install feedparser)`, `Edit(./tests/test_api.py)`, `Read(./.env)`. Яка з них дійде до людини?
+
 ??? success "Відповідь"
 
     1. **`Bash(git *)` дозволяє `git push`** — і `git reset --hard`, `git push --force`. У кроці `git push` — у `deny`, і `deny` сильніший за `allow`. Тут `deny` для нього немає.
     2. **`Bash(pip *)` дозволяє `pip install` будь-чого**, зокрема вигаданого пакета з подібною назвою. У кроці — `deny: Bash(pip install *)`: нова залежність — лише через людину.
     3. **`Edit` без обмежень — і без `ask: Edit(./tests/**)`.** Агент змінить тести, щоб вони пройшли, і ніхто цього не помітить до рецензії. Плюс зникли `deny: Read(./.env)` і `WebFetch`: секрети потрапляють у контекст, а чужі сторінки — джерело промпт-ін'єкцій.
+
+    Модель дозволів з розділу 1 на цих правилах (справжній запуск):
+
+    ```text
+    Bash(git push origin main)       → allow
+    Bash(pip install feedparser)     → allow
+    Edit(./tests/test_api.py)        → allow
+    Read(./.env)                     → allow (читання за замовчуванням)
+    ```
+
+    Жодна з чотирьох дій не дійде до людини.
 
     Бонус: `deny: Bash(rm -rf *)` — «чорний список», який обходиться `/bin/rm -rf …` чи `python -c "…"`. Безпечніше дозволяти конкретне (`pytest`, `mypy`, `git diff`), ніж забороняти небезпечне за шаблоном.
 

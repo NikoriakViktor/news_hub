@@ -1,6 +1,54 @@
 # Частина VI. Middleware, кеш і фонові задачі
 
-Код навколо кожного запиту, кеш у Redis (cache-aside з версією), обмеження частоти запитів і фонові задачі зі статусом.
+Код навколо кожного запиту, CORS для браузера, Redis як спільна пам'ять процесів, кеш у Redis (cache-aside з версією), обмеження частоти запитів і фонові задачі зі статусом.
+
+## Один запит крізь усю частину { #request-path }
+
+Оксана пише бекенд News Hub, Андрій — мобільний застосунок і сторінку в браузері. Поки API працює в одному процесі й ним користуються двоє, усе просто. Ця частина — про те, що з'являється, коли користувачів тисячі, процесів чотири, а деякі запити тривають хвилину.
+
+Простежимо один запит Андрія від входу до відповіді. Кожна зупинка — окремий розділ частини:
+
+```mermaid
+flowchart LR
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+
+    B["браузер /<br>застосунок"] --> M["middleware:<br>журнал, CORS"]
+    M --> L{"rate limit:<br>не забагато?"}
+    L -- ні --> E["429<br>Retry-After"]
+    L -- так --> C{"кеш:<br>є готове?"}
+    C -- так --> H["відповідь<br>з Redis"]
+    C -- ні --> DB["база"] --> H2["відповідь<br>+ у кеш"]
+    L -- "довга робота" --> J["202 + job_id<br>фонова задача"]
+    R[("Redis<br>спільна пам'ять")] -.- L
+    R -.- C
+    R -.- J
+
+    class B,M,DB step
+    class L,C decision
+    class E error
+    class H,H2,J success
+    class R warning
+```
+
+| Зупинка | Питання, на яке відповідає | Розділ |
+|---|---|---|
+| middleware | як виконати код для **кожного** запиту, навіть для `404`, і не забути його в новому ендпоінті? | [Middleware](middleware.md) |
+| CORS | чому браузер не показує відповідь, яку сервер віддав з `200`? | [CORS](cors.md) |
+| Redis | де тримати лічильники, кеш і статуси, щоб їх бачили всі процеси? | [Redis для API](redis_basics.md) |
+| кеш | як не рахувати те саме сотні разів — і не віддавати застаріле? | [Стратегії кешу](caching.md) |
+| rate limit | як не дати одному клієнту зайняти весь сервер? | [Rate limit](rate_limiting.md) |
+| фонові задачі | як відповісти одразу, коли робота триває хвилину, і не загубити її? | [Фонові задачі й черги](background_jobs.md) |
+
+??? question "Подумай: чому кеш, ліміт і фонові задачі тримаються на Redis, а не на словнику в пам'яті процесу?"
+    Бо API працює в кількох процесах, і в кожного свій словник. Ліміт «5 за хвилину» в чотирьох процесах пропускає до двадцяти, кеш скидається лише в одному з чотирьох, а статус задачі бачить тільки той процес, що її запустив. Redis — одна пам'ять на всіх. Це перше, що показує [Redis для API](redis_basics.md#plain-python), а кожен наступний розділ починає з того самого простого Python і того самого болю.
+
+Кожен розділ частини іде за однією схемою: **історія** → **спершу простий Python** (стандартна бібліотека, справжній запуск) → **проблема** → **як це вирішує** FastAPI чи Redis → деталі з питаннями «Подумай» і справжнім виводом → як це влаштовано в News Hub. Демо — у [`examples/cache_jobs/`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/cache_jobs/README.md); більшість працює на `fakeredis` без жодного сервера, а гонитву й мережу видно лише на справжньому Redis.
+
+Одна наскрізна деталь: клієнт Redis у News Hub створює `lifespan` і кладе в `app.state`, а не лише в залежність з `scope="lifespan"`, як сховище на кроці 2. Його потребують не тільки ендпоінти, а й middleware, фонові задачі та цикл розкладу, які працюють поза `Depends`. Кожен розділ показує це на своєму прикладі.
 
 ## Розділи
 
@@ -9,9 +57,9 @@
 | [Middleware](middleware.md) | `steps/04/news_hub/middleware.py` | готово |
 | [CORS](cors.md) | `examples/cors/cors_app.py`, `cors_demo.py` | готово |
 | [Redis для API](redis_basics.md) | `examples/cache_jobs/redis_demo.py` | готово |
-| [Стратегії кешу](caching.md) | `steps/04/news_hub/cache.py` | готово |
-| [Rate limit](rate_limiting.md) | — | готово |
-| [Фонові задачі й черги](background_jobs.md) | `steps/04/news_hub/jobs.py` | готово |
+| [Стратегії кешу](caching.md) | `steps/04/news_hub/cache.py`, `examples/cache_jobs/cache_demo.py` | готово |
+| [Rate limit](rate_limiting.md) | `steps/04/news_hub/middleware.py`, `examples/cache_jobs/rate_limit_demo.py` | готово |
+| [Фонові задачі й черги](background_jobs.md) | `steps/04/news_hub/jobs.py`, `examples/cache_jobs/background_jobs_demo.py`, `background_deps_demo.py`, `arq_demo.py` | готово |
 
 ## На практиці — Zero to Hero
 

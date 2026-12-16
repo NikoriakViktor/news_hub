@@ -1,5 +1,95 @@
 # Telegram-бот: Bot API і aiogram
 
+> **Що ти винесеш з цього розділу.** Ти побачиш, як бот отримує повідомлення від Telegram і як на них відповідає. Спершу — бот на чистому Python: словник-подія, `if` на кожну команду, ручне екранування й ручний захист від повторів. Потім ту саму роботу візьме бібліотека aiogram: роутер з фільтрами, middleware, діалог у кілька кроків (FSM), кнопки під повідомленням, винятки замість кодів помилок. Наостанок — webhook у FastAPI: секрет у заголовку, повторна доставка й обробка після відповіді, і тести бота без Telegram. Код: [`telegram_plain_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/integrations/telegram_plain_demo.py) (простий Python), [`telegram_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/integrations/telegram_demo.py) (aiogram і webhook), [`telegram_extra_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/integrations/telegram_extra_demo.py) (розбір команди й порядок перевірок webhook), тести — [`test_telegram.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/integrations/test_telegram.py). Вивід — справжній (aiogram 3.34, FastAPI 0.168.1).
+
+## Історія: новини в Telegram { #story }
+
+Оксана пише бекенд News Hub — агрегатора новин. Стрічку вже читають через API і браузер. Тепер читачі просять інше: «Не хочу заходити на сайт. Хай новини про бюджет самі приходять мені в Telegram».
+
+Для цього потрібен **бот** — обліковий запис Telegram, яким керує програма, а не людина. Користувач пише боту `/subscribe бюджет`, і програма Оксани має це повідомлення отримати й відповісти.
+
+У [попередніх розділах](websockets.md) клієнт сам приходив на адресу сервера: браузер відкривав з'єднання, мобільний застосунок робив `GET`. З ботом інакше.
+
+??? question "Подумай: користувач пише не на сервер Оксани, а в Telegram. Як повідомлення потрапить до її програми?"
+    Через сервери Telegram. Користувач говорить лише з Telegram. Telegram — як **пошта**: приймає лист для бота, тримає його у своєму відділенні й доставляє програмі бота. Є два способи доставки:
+
+    - програма сама приходить на пошту й питає «є листи для мене?» — це **polling** (опитування);
+    - пошта приносить лист на адресу програми — це **webhook**: Telegram робить `POST` на сервер Оксани.
+
+    Відповідь іде тим самим шляхом навпаки: програма не пише користувачу напряму, а просить Telegram — викликає метод його API `sendMessage`. Тож у бота ролі перевернуті: **Telegram доставляє тобі події, а ти викликаєш його API**.
+
+## Спершу — простий Python { #plain-python }
+
+Спробуймо без бібліотек. Подія від Telegram — це JSON. Він називається **`Update`** (оновлення): номер `update_id` і, наприклад, поле `message` з текстом, чатом і автором. У Python це просто словник. Обробник читає текст, вибирає дію через `if` і «надсилає» відповідь — тут замість справжнього виклику Telegram функція лише записує його в список:
+
+```python title="telegram_plain_demo.py (фрагмент)"
+SENT: list[dict[str, object]] = []          # що бот «надіслав» у Telegram
+SEEN: set[int] = set()                      # update_id, які вже обробили
+SUBSCRIPTIONS: dict[int, set[str]] = {}
+
+
+def send_message(chat_id: int, text: str) -> None:
+    """Справжній бот зробив би POST https://api.telegram.org/bot<TOKEN>/sendMessage."""
+    SENT.append({"method": "sendMessage", "chat_id": chat_id, "text": text, "parse_mode": "HTML"})
+
+
+def handle(update: dict) -> str:
+    """Один update → одна дія. Усе вручну: повтори, розбір команди, екранування."""
+    update_id = update["update_id"]
+    if update_id in SEEN:                                   # Telegram міг доставити той самий update двічі
+        return "повтор — пропущено"
+    SEEN.add(update_id)
+    message = update.get("message")
+    if message is None:                                     # натискання кнопки, редагування… — не вміємо
+        return "не message — пропущено"
+    chat_id, text = message["chat"]["id"], message.get("text", "")
+    name = html.escape(message["from"]["first_name"], quote=False)
+    if text == "/start":
+        send_message(chat_id, f"Привіт, <b>{name}</b>!")
+        return "start"
+    if text.startswith("/subscribe"):
+        word = text.removeprefix("/subscribe").strip()
+        if not word:
+            send_message(chat_id, "Яке слово? Напиши /subscribe бюджет")   # наступне повідомлення ми вже не пов'яжемо
+            return "subscribe без слова"
+        SUBSCRIPTIONS.setdefault(chat_id, set()).add(word.casefold())
+        send_message(chat_id, f"Стежу за «{html.escape(word, quote=False)}»")
+        return "subscribe"
+    if text.startswith("/"):
+        send_message(chat_id, "Невідома команда")
+        return "невідома команда"
+    return "текст — ніхто не обробив"
+```
+
+- `html.escape` — заміна `<`, `>` і `&` на `&lt;`, `&gt;`, `&amp;`. Відповідь іде з `parse_mode` `HTML`: Telegram читає теги на кшталт `<b>`, тож ім'я користувача з `<` зламало б розмітку. Детально — [нижче](#formatting).
+- `SEEN` — множина вже оброблених `update_id`. Навіщо — теж [нижче](#polling-webhook): Telegram буває доставляє той самий update двічі.
+
+Сім подій, які отримала програма Оксани (`python telegram_plain_demo.py`):
+
+```text
+   41 '/start'                         → start
+   42 '/subscribe бюджет'              → subscribe
+   42 '/subscribe бюджет'              → повтор — пропущено
+   43 '/subscribe'                     → subscribe без слова
+   44 'ціни'                           → текст — ніхто не обробив
+   45 '/subscribe@NewsHubBot ціни'     → subscribe
+   46 'callback_query'                 → не message — пропущено
+   надіслано:
+     1001 'Привіт, <b>&lt;Олена &amp; Co&gt;</b>!'
+     1001 'Стежу за «бюджет»'
+     1001 'Яке слово? Напиши /subscribe бюджет'
+     1001 'Стежу за «@NewsHubBot ціни»'
+   підписки: {1001: {'бюджет', '@newshubbot ціни'}}
+```
+
+??? question "Подумай: бот працює. Що в цьому виводі вже болить — і що болітиме, коли команд стане двадцять?"
+    - **Діалог не склеюється.** На `/subscribe` без слова бот спитав «Яке слово?», Олена відповіла «ціни» (update 44) — а програма не пам'ятає, що чекала відповіді: «текст — ніхто не обробив».
+    - **Розбір команди вручну помиляється.** У групах команду пишуть з іменем бота: `/subscribe@NewsHubBot ціни`. `removeprefix` залишив `@NewsHubBot` у слові, і в підписках тепер `'@newshubbot ціни'`.
+    - **Кнопка — не текст.** Натискання кнопки приходить окремим видом update (`callback_query`), і наш `if message is None` його просто викидає.
+    - **Кожне правило — свій `if`.** Двадцять команд — двадцять гілок; спільні дії (журнал, ліміт повідомлень, сесія бази) доведеться вставляти в кожну.
+    - **Екранування й повтори — на совісті автора.** Забув `html.escape` в одній гілці — Telegram відхилить повідомлення, і бот мовчки «зламається».
+    - **Помилки Telegram не видно.** Справжній `sendMessage` може відповісти «забагато повідомлень» чи «користувач заблокував бота» — тут їх обробити нема де.
+
 ## Проблема { #problem }
 
 Telegram-бот — ще один клієнт твого застосунку, але з незвичною схемою. Не користувач приходить на твою адресу, а **Telegram** доставляє тобі події (повідомлення, натискання кнопок), і ти відповідаєш викликами **його** API. Звідси питання, яких немає у звичайного REST:
@@ -10,9 +100,13 @@ Telegram-бот — ще один клієнт твого застосунку, 
 - що робити з `429` («забагато повідомлень») і `403` («користувач заблокував бота»);
 - як бути певним, що `POST` на твій webhook надіслав Telegram, а не будь-хто.
 
+А простий Python додав свої: діалог у кілька кроків, команди з іменем бота, кнопки, спільні дії для всіх команд.
+
 [Крок 9](../tutorials/09_telegram_bot/index.md) будує бота News Hub на aiogram 3 з двійником Bot API для тестів. Ця сторінка — Bot API і aiogram загалом: що звідки береться і де межа між Telegram, бібліотекою й твоїм кодом.
 
 ## Ментальна модель { #mental-model }
+
+Повернімося до пошти. Користувач кидає лист у скриньку Telegram. Telegram приносить його на адресу Оксани (webhook). Поштар чекає розписки — відповіді `200`; без неї він прийде з тим самим листом ще раз. Далі лист розбирає **диспетчер**: дивиться на конверт і віддає листа тому, хто відповідає за такі листи (**handler**, обробник). Відповідь handler надсилає знову через пошту — викликом Bot API.
 
 ```mermaid
 sequenceDiagram
@@ -42,7 +136,9 @@ sequenceDiagram
 | **aiogram** | `Bot` — виклики методів; `Dispatcher` і `Router` — доставка `Update` у handler | фільтри, middleware, FSM, винятки |
 | **твій код** | handlers, перевірка webhook, форматування, розсилка | бізнес-правила, безпека |
 
-Приклади сторінки — [`examples/integrations/telegram_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/integrations/telegram_demo.py). Telegram там не викликається: `FakeTelegram` — сесія aiogram, яка замість HTTP-запиту записує виклик методу й повертає JSON у форматі Bot API. Перетворення цього JSON на результат чи виняток робить сам aiogram (`BaseSession.check_response`), тож поведінка бібліотеки справжня, а тексти помилок задає фейк.
+### Як приклади обходяться без Telegram { #fake-telegram }
+
+Приклади сторінки — [`examples/integrations/telegram_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/integrations/telegram_demo.py). Telegram там не викликається. aiogram надсилає кожен виклик через об'єкт-**сесію** (вона робить HTTP-запит). Ми підставили свою сесію `FakeTelegram`: замість HTTP-запиту вона записує виклик методу й повертає JSON у форматі Bot API. Перетворення цього JSON на результат чи виняток робить сам aiogram (`BaseSession.check_response`), тож поведінка бібліотеки справжня, а тексти помилок задає фейк.
 
 ```python title="telegram_demo.py (фрагмент)"
 class FakeTelegram(BaseSession):
@@ -62,18 +158,22 @@ class FakeTelegram(BaseSession):
 
 ## Bot API: виклики й події { #bot-api }
 
-Кожен виклик — `POST https://api.telegram.org/bot<TOKEN>/<метод>`; відповідь — завжди JSON:
+Bot API — звичайний HTTP API. Кожен виклик — `POST https://api.telegram.org/bot<TOKEN>/<метод>`; відповідь — завжди JSON:
 
 ```text
 {"ok": true, "result": …}
 {"ok": false, "error_code": 429, "description": "Too Many Requests: retry after 3", "parameters": {"retry_after": 3}}
 ```
 
-**`Update`** — подія для бота. У кожного є `update_id`, а з необов'язкових полів присутнє **рівно одне**: `message`, `edited_message`, `callback_query` тощо. `update_id` ростуть послідовно; документація прямо радить використовувати їх, щоб ігнорувати повторні доставки.
+`ok` каже, чи вдалось; при успіху відповідь — у `result`, при невдачі — код і опис помилки.
 
-Токен бота — у шляху запиту. Тому адреса з токеном — секрет: вона не повинна потрапити в журнал доступу проксі чи в текст винятку.
+**`Update`** — подія для бота. У кожного є `update_id`, а з необов'язкових полів присутнє **рівно одне**: `message`, `edited_message`, `callback_query` тощо. Саме тому в простому Python ми питали `update.get("message")`: в update 46 його не було — там `callback_query`. `update_id` ростуть послідовно; документація прямо радить використовувати їх, щоб ігнорувати повторні доставки.
+
+**Токен** — пароль бота, який видає @BotFather. Він стоїть у шляху запиту. Тому адреса з токеном — секрет: вона не повинна потрапити в журнал доступу проксі чи в текст винятку.
 
 ## Polling і webhook { #polling-webhook }
+
+Два способи доставки з [історії](#story) — поруч:
 
 | | Long polling (`getUpdates`) | Webhook (`setWebhook`) |
 |---|---|---|
@@ -86,9 +186,12 @@ class FakeTelegram(BaseSession):
 
 Обидва способи зберігають непрочитані update на сервері Telegram **не довше 24 годин**.
 
+??? question "Подумай: «звичайне» опитування питає щосекунди. Чим тоді «long» polling кращий?"
+    Long polling тримає запит відкритим, доки не з'явиться update або не мине `timeout` секунд. Нового немає — Telegram просто не відповідає якийсь час, а не повертає порожнє «нічого» щосекунди. Update приходить одразу, коли з'являється, і запитів у рази менше.
+
 **Як працює `offset`.** `getUpdates` повертає update, починаючи з найстарішого непідтвердженого. Update вважається підтвердженим, щойно `getUpdates` викликано з `offset`, більшим за його `update_id`. `timeout` — скільки секунд Telegram тримає запит, якщо нового немає (long polling); за замовчуванням `0` — звичайне опитування, лише для тестів. aiogram робить усе це сам: `dp.start_polling(bot)` (у 3.31 — `polling_timeout=10` секунд, повтори з backoff при збоях мережі).
 
-**Webhook і повтори.** Telegram вважає доставку невдалою, якщо відповідь не `2xx` або не прийшла вчасно, — і надсилає той самий update ще раз. Звідси два правила: відповідай `200` **одразу**, а обробляй після відповіді; і не обробляй той самий `update_id` двічі.
+**Webhook і повтори.** Telegram вважає доставку невдалою, якщо відповідь не `2xx` або не прийшла вчасно, — і надсилає той самий update ще раз. Це той самий update 42, який у простому Python прийшов двічі. Звідси два правила: відповідай `200` **одразу**, а обробляй після відповіді; і не обробляй той самий `update_id` двічі.
 
 `allowed_updates` (у `setWebhook` і `getUpdates`) — які типи update надсилати. Не вказав `callback_query` — натискання кнопок не дійдуть до бота, хоч handler і написано.
 
@@ -96,13 +199,15 @@ class FakeTelegram(BaseSession):
 
 ## aiogram: `Bot`, `Dispatcher`, `Router` { #aiogram }
 
+aiogram замінює наш `handle` з його `if`. Три об'єкти:
+
 | Об'єкт | Що це | Скільки |
 |---|---|---|
 | `Bot` | клієнт Bot API: токен, HTTP-сесія, типові налаштування (`parse_mode`) | один на токен |
 | `Dispatcher` | приймає `Update`, проганяє через middleware, шукає handler; кореневий `Router` | один на процес (на застосунок) |
 | `Router` | група handlers з фільтрами; підключається до диспетчера чи іншого роутера | скільки завгодно |
 
-Handler — функція з фільтрами. aiogram перевіряє handlers **згори донизу** і викликає перший, чиї фільтри пройшли:
+**Handler** — функція, яка обробляє один вид подій. **Фільтр** — умова, коли її викликати; замість `if text == "/start"` пишемо `CommandStart()` у декораторі. aiogram перевіряє handlers **згори донизу** і викликає перший, чиї фільтри пройшли:
 
 ```python title="telegram_demo.py (фрагмент)"
 def build_router() -> Router:
@@ -131,9 +236,47 @@ def build_router() -> Router:
 - **Параметри handler** — не з позиції, а за назвою: `message`, `command` (аргументи команди), `state` (FSM), `callback_data` (розібраний `CallbackData`) і все, що middleware поклало в `data`. Те саме, що `Depends` у FastAPI, але за іменем.
 - **«Будь-що» — останнім.** Handler `F.text` перед `Command(...)` перехопить і команди.
 
+??? question "Подумай: у простому Python `/subscribe@NewsHubBot ціни` дав підписку на «@newshubbot ціни». Що отримає handler `subscribe` у `command`?"
+    `CommandObject` — команду, розібрану на частини. Ім'я бота (`mention`) — окремо від аргументів (`args`). `python telegram_extra_demo.py`:
+
+    ```text
+    --- 1. команда з іменем бота: aiogram розбирає її на частини
+       '/subscribe бюджет'            command='subscribe' mention=None args='бюджет'
+       '/subscribe@NewsHubBot ціни'   command='subscribe' mention='NewsHubBot' args='ціни'
+       '/subscribe'                   command='subscribe' mention=None args=None
+    ```
+
+    Тож handler бере слово з `command.args`, а `None` означає «слова немає». Сам фільтр `Command` ще й звіряє `mention` з іменем свого бота (`Command.validate_mention` у коді aiogram): команду, адресовану іншому боту в групі, він не пропустить.
+
+## Текст: HTML, екранування, 4096 { #formatting }
+
+`parse_mode=HTML` дозволяє лише теги з документації (`<b>`, `<i>`, `<a href>`, `<code>`, `<pre>`, `<blockquote>`…), а **всі** `<`, `>` і `&` поза тегом мають бути замінені на `&lt;`, `&gt;`, `&amp;`. Інакше Telegram відхиляє повідомлення з `400 can't parse entities` — і бот мовчить.
+
+??? question "Подумай: Олена назвалась `<Олена & Co>`. Що побачить Telegram без `html.escape`?"
+    Тег `<Олена`, якого немає в переліку, і голий `&`. Повідомлення не пройде: `400 can't parse entities`. Тому в простому Python ім'я йшло через `html.escape`.
+
+Два способи — `html.escape` вручну або `aiogram.utils.formatting`, що взагалі не кладе розмітку в текст:
+
+```text
+--- 1. ім'я з < і &: html.escape або aiogram.utils.formatting
+   sendMessage                        'Привіт, <b>&lt;Олена &amp; Co&gt;</b>!' parse_mode=HTML
+   sendMessage                        'Привіт, <Олена & Co>!' entities=[('bold', 8, 12)]
+```
+
+У другому рядку текст чистий, а жирність задано окремо: **entities** — список «з якого символу, скільки символів, який стиль» (`bold`, з 8-го, 12 символів).
+
+| | `html.escape` + `parse_mode=HTML` | `aiogram.utils.formatting` |
+|---|---|---|
+| як | `f"Привіт, <b>{html.escape(name, quote=False)}</b>!"` | `Text("Привіт, ", Bold(name), "!").as_kwargs()` |
+| що йде в Telegram | розмітка в тексті | чистий текст + `entities` (зміщення й довжини) |
+| ризик | забув `escape` в одному місці — `400` | розмітки в тексті немає, нічого екранувати |
+| коли | шаблони, вже готовий HTML | текст, складений з чужих даних |
+
+Обмеження тексту — **1–4096 символів після розбору розмітки**. Довгий список ріжуть на частини між рядками, а не кожні N символів: розріз посеред `<b>…</b>` чи `&amp;` дає дві невалідні частини. Як це зроблено в News Hub (`esc`, `link`, `split_message`) — [крок 9](../tutorials/09_telegram_bot/html_replies.md).
+
 ## Middleware: outer і inner { #middleware }
 
-Middleware в aiogram — функція навколо handler, як у FastAPI. Різниця — **коли** вона спрацьовує:
+У простому Python спільну дію (журнал, ліміт) довелося б вставляти в кожну гілку `if`. **Middleware** — функція навколо handler, яка викликається для багатьох подій, як middleware у FastAPI. В aiogram їх два види, і різниця — **коли** вони спрацьовують. Демо ставить дві middleware `Trace`, що лише записують свою назву, і проганяє чотири повідомлення одного чату:
 
 ```text
 --- 2. порядок: outer middleware → фільтри → inner middleware → handler
@@ -142,6 +285,11 @@ Middleware в aiogram — функція навколо handler, як у FastAPI
    '/subscribe'                       ['outer', 'inner', 'handler subscribe']
    'просто текст'                     ['outer', 'inner', 'handler got_word']
 ```
+
+??? question "Подумай: перше й останнє повідомлення однакові — «просто текст». Чому перше не обробив ніхто, а останнє — `got_word`?"
+    Між ними був `/subscribe` без слова: handler поставив чату стан «чекаю слово». Фільтр `Subscribe.waiting_word` у `got_word` пройшов лише тоді. Стан змінив, які фільтри проходять, — це FSM, [нижче](#fsm). Саме цього бракувало простому Python з update 44.
+
+Покроково, ті самі чотири повідомлення:
 
 ```mermaid
 flowchart TD
@@ -181,11 +329,17 @@ flowchart TD
 | для чого | rate limit, журнал, відкинути все від заблокованих | сесія бази, залежності для handler |
 | ціна | працює й для повідомлень, які ніхто не обробить | — |
 
-Те саме повідомлення «просто текст» спершу не обробив ніхто (лише `outer`), а після `/subscribe` — обробив `got_word`: стан FSM змінив, які фільтри проходять. Як News Hub кладе в `data` свою сесію бази на кожен update і чому rate limit — саме `outer` — [крок 9](../tutorials/09_telegram_bot/bot_structure.md#middlewares).
+Відповіді, які отримав чат за ці чотири повідомлення:
+
+```text
+   відповіді чату 2002                ['Невідома команда. /subscribe &lt;слово&gt;', 'Яке слово відстежувати?', 'Стежу за «просто текст»']
+```
+
+Те саме повідомлення «просто текст» спершу не обробив ніхто (лише `outer`), а після `/subscribe` — обробив `got_word`. Як News Hub кладе в `data` свою сесію бази на кожен update і чому rate limit — саме `outer` — [крок 9](../tutorials/09_telegram_bot/bot_structure.md#middlewares).
 
 ## FSM: діалог у кілька кроків { #fsm }
 
-Команда без аргументу («/subscribe» — а яке слово?) — це діалог: бот питає, наступне повідомлення — відповідь. Між двома update треба пам'ятати, на якому кроці користувач. Це **скінченний автомат** (FSM): стан на кожну пару «чат + користувач».
+Команда без аргументу («/subscribe» — а яке слово?) — це діалог: бот питає, наступне повідомлення — відповідь. Але кожен update приходить окремо, і між двома update треба пам'ятати, на якому кроці користувач. Це **скінченний автомат** (FSM, finite state machine): у кожної пари «чат + користувач» є поточний стан, а handler може його змінити.
 
 ```python title="telegram_demo.py (фрагмент)"
 class Subscribe(StatesGroup):
@@ -209,11 +363,11 @@ await state.clear()                                 # у got_word, після з
 - **Стан — на чат.** Тест `test_fsm_state_is_per_chat`: інший чат зі словом «ціни» не потрапляє в `got_word`.
 - **Вихід з діалогу.** Користувач може передумати й надіслати `/news`. Без `state.clear()` на інших командах (або окремої `/cancel`) він застрягне.
 
-У News Hub FSM немає: `/subscribe` приймає слово лише аргументом команди.
+У News Hub (з кроку 9) FSM є: «➕ Додати» в підписках, пошук, питання до AI, нова тема чи джерело — це діалоги `StatesGroup` з одним станом (`SubscribeForm.keyword`, `SearchForm.query` тощо в [`handlers.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/handlers.py)). Стани лежать у Redis (`RedisStorage` з `state_ttl`), тож переживають перезапуск і однакові для всіх процесів.
 
 ## Inline-кнопки і `callback_query` { #callbacks }
 
-Кнопка під повідомленням не надсилає текст — натискання приходить окремим update `callback_query` з `callback_data`, яку задав бот. aiogram дає фабрику з префіксом і типізованими полями:
+Після підписки бот показує під повідомленням кнопку «Відписатися» — це **inline-кнопка**. Кнопка не надсилає текст — натискання приходить окремим update `callback_query` з `callback_data`, яку задав бот (як update 46, який простий Python викинув). aiogram дає фабрику з префіксом і типізованими полями:
 
 ```python title="telegram_demo.py (фрагмент)"
 class Unsubscribe(CallbackData, prefix="unsub"):
@@ -228,6 +382,8 @@ async def unsubscribe(query: CallbackQuery, callback_data: Unsubscribe) -> None:
     await query.answer(f"Відписано від «{callback_data.word}»")
 ```
 
+`pack()` перетворює об'єкт на рядок `unsub:бюджет`, а фільтр `Unsubscribe.filter()` розбирає його назад в об'єкт `callback_data`.
+
 ```text
 --- 4. натискання inline-кнопки → callback_query
    handler                            ['handler unsubscribe']
@@ -236,33 +392,17 @@ async def unsubscribe(query: CallbackQuery, callback_data: Unsubscribe) -> None:
    callback_data > 64 байтів          Resulted callback data is too long! len(…
 ```
 
-- **`callback_data` — 1–64 байти.** Кирилиця — два байти на літеру в UTF-8: «unsub:» + 40 літер «б» — це 86 байтів, і `pack()` кидає `ValueError` ще до виклику Telegram. Довгі дані — в базу, у кнопку — їхній id.
+??? question "Подумай: чому слово з 40 літер «б» не влазить у кнопку, якщо ліміт — 64?"
+    Ліміт — 64 **байти**, а не символи. Кирилиця в UTF-8 — два байти на літеру: «unsub:» + 40 літер «б» — це 86 байтів, і `pack()` кидає `ValueError` ще до виклику Telegram.
+
+- **`callback_data` — 1–64 байти.** Довгі дані — в базу, у кнопку — їхній id.
 - **`callback_data` приходить від клієнта** — це вхідні дані, як тіло запиту. Перевіряй, що чат, з якого натиснули, має право на цю дію: `query.from_user.id`, а не id з `callback_data`.
 - **`answer()` обов'язковий.** Без `answerCallbackQuery` клієнт Telegram показує на кнопці годинник.
 - `callback_query` має бути в `allowed_updates`.
 
-## Текст: HTML, екранування, 4096 { #formatting }
-
-`parse_mode=HTML` дозволяє лише теги з документації (`<b>`, `<i>`, `<a href>`, `<code>`, `<pre>`, `<blockquote>`…), а **всі** `<`, `>` і `&` поза тегом мають бути замінені на `&lt;`, `&gt;`, `&amp;`. Інакше Telegram відхиляє повідомлення з `400 can't parse entities` — і бот мовчить. Два способи:
-
-```text
---- 1. ім'я з < і &: html.escape або aiogram.utils.formatting
-   sendMessage                        'Привіт, <b>&lt;Олена &amp; Co&gt;</b>!' parse_mode=HTML
-   sendMessage                        'Привіт, <Олена & Co>!' entities=[('bold', 8, 12)]
-```
-
-| | `html.escape` + `parse_mode=HTML` | `aiogram.utils.formatting` |
-|---|---|---|
-| як | `f"Привіт, <b>{html.escape(name, quote=False)}</b>!"` | `Text("Привіт, ", Bold(name), "!").as_kwargs()` |
-| що йде в Telegram | розмітка в тексті | чистий текст + `entities` (зміщення й довжини) |
-| ризик | забув `escape` в одному місці — `400` | розмітки в тексті немає, нічого екранувати |
-| коли | шаблони, вже готовий HTML | текст, складений з чужих даних |
-
-Обмеження тексту — **1–4096 символів після розбору розмітки**. Довгий список ріжуть на частини між рядками, а не кожні N символів: розріз посеред `<b>…</b>` чи `&amp;` дає дві невалідні частини. Як це зроблено в News Hub (`esc`, `link`, `split_message`) — [крок 9](../tutorials/09_telegram_bot/html_replies.md).
-
 ## Помилки Bot API: 429, 403, 400 { #errors }
 
-aiogram перетворює відповідь `{"ok": false, …}` на виняток за кодом:
+У простому Python `send_message` нічого не повертав, і помилок Telegram ми б не побачили. aiogram перетворює відповідь `{"ok": false, …}` на виняток за кодом:
 
 ```text
 --- 5. помилки Bot API → винятки aiogram
@@ -280,17 +420,20 @@ aiogram перетворює відповідь `{"ok": false, …}` на вин
 | `409` | `TelegramConflictError` | `getUpdates` при встановленому webhook | `delete_webhook()` перед polling |
 | `5xx` | `TelegramServerError` | збій Telegram | повтор з backoff |
 
-`TelegramRetryAfter` перевіряється **першим**: aiogram дивиться на `parameters.retry_after` раніше за код. Ліміти, після яких приходить `429`, за [FAQ Telegram](https://core.telegram.org/bots/faq#my-bot-is-hitting-limits-how-do-i-avoid-this):
+Це та сама логіка, що й для LLM-провайдера: тимчасове (`429`, `5xx`) — повторити, слухаючись `retry_after`, як `Retry-After`; помилка нашого запиту (`400`, `401`) — не повторювати ([Надійність LLM: повтори](llm_reliability.md#retry)). `TelegramRetryAfter` перевіряється **першим**: aiogram дивиться на `parameters.retry_after` раніше за код. Ліміти, після яких приходить `429`, за [FAQ Telegram](https://core.telegram.org/bots/faq#my-bot-is-hitting-limits-how-do-i-avoid-this):
 
 - в одному чаті — не частіше за одне повідомлення на секунду (короткі сплески можливі);
 - у групі — не більше 20 повідомлень на хвилину;
 - розсилка — не більше близько 30 повідомлень на секунду (більше — лише з платними розсилками).
 
+??? question "Подумай: розсилка новини тисячі підписників. Що буде, якщо обгорнути `send_message` в `except Exception: pass`?"
+    Чати, які заблокували бота (`403`), отримуватимуть спроби вічно, а повідомлення, на яке прийшов `429`, просто загубиться. Тому винятки ловлять окремо: `TelegramRetryAfter` — почекати й повторити, `TelegramForbiddenError` — прибрати підписки чату.
+
 Розсилка підписникам з паузою, `retry_after` і прибиранням чатів після `403` — [крок 9](../tutorials/09_telegram_bot/subscriptions_notify.md#notify).
 
 ## Webhook у FastAPI: секрет і повтори { #webhook }
 
-Адреса webhook публічна: `POST` на неї може надіслати будь-хто. `setWebhook(secret_token=…)` змушує Telegram додавати заголовок `X-Telegram-Bot-Api-Secret-Token` у кожен запит (1–256 символів `A-Z a-z 0-9 _ -`). Перевірка — перше, що робить endpoint:
+Тепер бот — частина вебзастосунку Оксани: Telegram надсилає update на `POST /telegram/webhook`. Але адреса webhook публічна: `POST` на неї може надіслати будь-хто. `setWebhook(secret_token=…)` змушує Telegram додавати заголовок `X-Telegram-Bot-Api-Secret-Token` у кожен запит (1–256 символів `A-Z a-z 0-9 _ -`). Перевірка — перше, що робить endpoint:
 
 ```python title="telegram_demo.py (фрагмент)"
 @app.post("/telegram/webhook")
@@ -319,11 +462,59 @@ async def webhook(request: Request, background: BackgroundTasks) -> dict[str, bo
    sendMessage у чат 4004             1
 ```
 
+??? question "Подумай: зазвичай у FastAPI тіло оголошують параметром з типом моделі, а секрет перевіряють залежністю. Чому тут `request.json()` вручну?"
+    Бо FastAPI читає й розбирає тіло **до** виклику функції — і навіть до того, як дійде черга до залежності з перевіркою секрету. Перевірмо: endpoint `def webhook(update: UpdateIn)` з `dependencies=[Depends(check_secret)]`, а секрет — параметр `Annotated[str, Header()]` у `check_secret`. `python telegram_extra_demo.py`:
+
+    ```text
+    --- 2. секрет як залежність, update — параметр тіла: що FastAPI робить першим
+       чужий секрет, тіло не JSON   422 [('json_invalid', 'JSON decode error')]; check_secret викликано: False
+       чужий секрет, тіло JSON      401 неправильний секрет; check_secret викликано: True
+    ```
+
+    Чужий запит з поганим тілом отримав `422` з деталями розбору, а перевірку секрету навіть не викликано. Тому endpoint бере `Request`, спершу звіряє заголовок і лише потім розбирає тіло.
+
 - **Порядок: секрет → розбір тіла.** Чужий запит не повинен навіть потрапити в парсер.
 - **`hmac.compare_digest`**, а не `==`: час порівняння не підказує, скільки перших символів збіглося.
-- **Повтор того самого `update_id` — `200`, а не помилка**: Telegram має перестати повторювати. Користувач отримав одну відповідь, а не дві.
+- **Повтор того самого `update_id` — `200`, а не помилка**: Telegram має перестати повторювати. Користувач отримав одну відповідь, а не дві (`sendMessage у чат 4004` — `1`).
 - **`SEEN` у пам'яті — лише для прикладу.** З кількома воркерами чи після перезапуску — `SET NX` у Redis з TTL (update живуть на сервері Telegram до 24 годин).
 - **`BackgroundTasks`** — обробка після відповіді. Якщо handler падає, Telegram про це не дізнається і не повторить — помилку видно лише в журналі.
+
+Покроково, ті самі запити:
+
+```mermaid
+flowchart TD
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+
+    subgraph W1["1. заголовок секрету"]
+        direction LR
+        a1{"compare_digest<br>збігся?"} -- ні --> a2["401<br>тіло не читаємо"]
+    end
+    subgraph W2["2. тіло → Update"]
+        direction LR
+        b1{"Update.model_validate<br>пройшов?"} -- ні --> b2["400 це не update"]
+    end
+    subgraph W3["3. повтор?"]
+        direction LR
+        c1{"update_id<br>у SEEN?"} -- так --> c2["200<br>нічого не робимо"]
+    end
+    subgraph W4["4. відповідь і обробка"]
+        direction LR
+        d1["200 одразу"] --> d2["feed_update у фоні<br>sendMessage 1 раз"]
+    end
+    W1 -- так --> W2
+    W2 -- так --> W3
+    W3 -- ні --> W4
+
+    class a1,b1,c1 decision
+    class a2,b2 error
+    class c2 warning
+    class d1 step
+    class d2 success
+```
 
 Ця сама схема — секрет, `401`, `400`, обробка у фоні — у [кроці 9](../tutorials/09_telegram_bot/polling_webhook.md#webhook), а загальні правила для будь-якого webhook (підпис, захист від повтору, швидка відповідь) — у [Які бувають API: webhook](../01_http_and_rest/api_styles.md#webhook).
 
@@ -366,7 +557,7 @@ async def test_forbidden_is_an_exception_not_a_silent_failure() -> None:
 | секрет: 32–256 символів, `verify_secret_token` | `bot/settings.py`, `api.py` | [крок 9](../tutorials/09_telegram_bot/polling_webhook.md#settings) |
 | двійник Bot API | `tests/telegram_twin.py` | [крок 9](../tutorials/09_telegram_bot/bot_structure.md#twin) |
 
-Чого в News Hub немає і чому: FSM — `/subscribe` бере слово аргументом; inline-кнопки — завдання в [контрольній точці кроку 9](../tutorials/09_telegram_bot/checkpoint.md#unsubscribe-button); журналу `update_id` — повторна доставка `/subscribe` нічого не зламає (`on_conflict_do_nothing` на парі чат + слово), а повторна `/news` лише надішле стрічку ще раз; реєстрація webhook передає `allowed_updates=["message"]`.
+FSM і inline-кнопки в News Hub є з кроку 9: діалоги на `StatesGroup` у `RedisStorage`, меню й гортання стрічки на `CallbackData` (`Nav`, `NewsPage`, `Unsub` та інші в [`keyboards.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/keyboards.py)). Чого немає і чому: журналу `update_id` — повторна доставка `/subscribe` нічого не зламає (`on_conflict_do_nothing` на парі чат + слово), а повторна `/news` лише надішле стрічку ще раз; реєстрація webhook передає `allowed_updates=allowed_updates(dp)` — лише ті види update, на які є handler (`message`, `callback_query`…).
 
 ## Типові помилки { #mistakes }
 
@@ -378,8 +569,10 @@ async def test_forbidden_is_an_exception_not_a_silent_failure() -> None:
 | довга обробка до відповіді webhook | Telegram повторює update | `200` одразу, обробка у фоні |
 | той самий `update_id` обробляється двічі | дві відповіді, подвійна підписка | журнал `update_id` або ідемпотентні handlers |
 | webhook без `secret_token` | будь-хто надсилає «update» | секрет + `hmac.compare_digest` |
+| update як параметр тіла, секрет — залежністю | чужий запит розбирається до перевірки секрету | спершу заголовок, потім `request.json()` |
 | `except Exception` при розсилці | `403`-чати отримують спроби вічно, `429` губить повідомлення | `TelegramForbiddenError`, `TelegramRetryAfter` окремо |
 | `F.text` вище за `Command(...)` | команди перехоплює «будь-який текст» | загальні handlers — останніми |
+| аргумент команди через `removeprefix` | `/cmd@BotName слово` дає «@botname слово» | `CommandObject.args` |
 | `MemoryStorage` FSM на сервері з кількома воркерами | стан діалогу губиться | `RedisStorage` |
 | `callback_data` з довгим текстом | `ValueError` при `pack()` | у кнопку — id, дані — в базу |
 | забули `callback_query` в `allowed_updates` | кнопки «не працюють» | перелічити всі потрібні типи |
@@ -396,7 +589,7 @@ async def test_forbidden_is_an_exception_not_a_silent_failure() -> None:
 ## Безпека { #security }
 
 - **Токен бота — секрет.** Він у шляху кожного запиту: стеж, щоб URL з токеном не потрапив у журнал. Витік — перевипусти токен у @BotFather.
-- **Webhook — вхідні дані з інтернету:** секрет у заголовку, `hmac.compare_digest`, розбір через модель.
+- **Webhook — вхідні дані з інтернету:** секрет у заголовку, `hmac.compare_digest`, розбір через модель — і саме в такому порядку.
 - **Усе від користувача — недовірене:** текст, ім'я, `callback_data`. Екранування на виході, перевірка прав на кожну дію.
 - **Бот — ще один вхід у застосунок.** Правила «хто може змінювати» з API діють і тут — і записані в одному місці. У News Hub `/scrape` дозволено лише id з `BOT_ADMIN_IDS`. Цей список — частина тих самих `AdminSettings`, що й адмін API (`telegram_ids` у `security.py`): без `JWT_SECRET` і `ADMIN_PASSWORD_HASH` адміна немає й у боті. `BOT_ADMIN_IDS`, заданий без них, або нечисловий id зупиняють старт з `RuntimeError` ([крок 9](../tutorials/09_telegram_bot/bot_structure.md#admin), [було → стало](../08_security/authorization.md#news-hub-two-entries)).
 - **Rate limit на користувача** — бот, що на кожне повідомлення викликає LLM, — це рахунок, який хтось інший може збільшити. Дорогі дії обмежують так само, як в API, а не лише загальним лімітом повідомлень. У News Hub загальний outer-ліміт — 20 повідомлень на хвилину, а `/scrape` додатково бере межу збору з `LIMITS["scrape"]` — ту саму, що й `POST /api/scrape*`. Лічильник — `rate:scrape:tg<id>`, понад межу бот відповідає «Забагато зборів: N за W с; спробуй через T с.».
@@ -413,6 +606,7 @@ async def test_forbidden_is_an_exception_not_a_silent_failure() -> None:
 8. У чому різниця між `html.escape` + `parse_mode=HTML` і `aiogram.utils.formatting`?
 9. Що робити з `TelegramRetryAfter`, а що — з `TelegramForbiddenError` під час розсилки?
 10. Навіщо `hmac.compare_digest` для секрету webhook?
+11. Чому webhook-endpoint не оголошує update параметром тіла?
 
 ??? success "Відповіді"
 
@@ -426,9 +620,10 @@ async def test_forbidden_is_an_exception_not_a_silent_failure() -> None:
     8. Перше — розмітка в тексті, і кожне чуже значення треба екранувати. Друге — чистий текст і `entities` зі зміщеннями: екранувати нічого.
     9. `TelegramRetryAfter` — почекати `retry_after` секунд і повторити. `TelegramForbiddenError` — прибрати підписки чату й більше туди не писати.
     10. Звичайне `==` закінчується на першому розбіжному символі; за часом відповіді можна підбирати секрет посимвольно.
+    11. FastAPI розбирає тіло до виклику функції й до залежності з перевіркою секрету: чужий запит з поганим JSON отримав би `422`, а секрет навіть не перевірено. Тому — спершу заголовок, потім `request.json()`.
 
 ## Що далі { #next }
 
-[WebSocket у FastAPI](websockets.md) — коли клієнт не Telegram, а браузер, і з'єднання тримається годинами. На практиці — [крок 9](../tutorials/09_telegram_bot/index.md).
+[AI-агент у проєкті](ai_dev_tools.md) — останній розділ частини, і він про інше: не про те, що робить твій застосунок, а про інструмент розробника. Як AI-агент читає правила проєкту, що йому дозволено і як перевіряти його код тестами. На практиці — [крок 9](../tutorials/09_telegram_bot/index.md): бот News Hub з підписками, розсилкою й webhook.
 
-**Джерела:** Telegram — [Bot API](https://core.telegram.org/bots/api) ([getUpdates](https://core.telegram.org/bots/api#getupdates), [setWebhook](https://core.telegram.org/bots/api#setwebhook), [Update](https://core.telegram.org/bots/api#update), [HTML style](https://core.telegram.org/bots/api#html-style), [Making requests](https://core.telegram.org/bots/api#making-requests)), [Bots FAQ](https://core.telegram.org/bots/faq), [Marvin's Marvellous Guide to All Things Webhook](https://core.telegram.org/bots/webhooks); aiogram 3 — [Dispatcher](https://docs.aiogram.dev/en/latest/dispatcher/dispatcher.html), [Router](https://docs.aiogram.dev/en/latest/dispatcher/router.html), [Middlewares](https://docs.aiogram.dev/en/latest/dispatcher/middlewares.html), [Finite State Machine](https://docs.aiogram.dev/en/latest/dispatcher/finite_state_machine/index.html), [Callback Data Factory](https://docs.aiogram.dev/en/latest/dispatcher/filters/callback_data.html), [Formatting](https://docs.aiogram.dev/en/latest/utils/formatting.html); Python — [`hmac.compare_digest`](https://docs.python.org/3/library/hmac.html#hmac.compare_digest).
+**Джерела:** Telegram — [Bot API](https://core.telegram.org/bots/api) ([getUpdates](https://core.telegram.org/bots/api#getupdates), [setWebhook](https://core.telegram.org/bots/api#setwebhook), [Update](https://core.telegram.org/bots/api#update), [HTML style](https://core.telegram.org/bots/api#html-style), [Making requests](https://core.telegram.org/bots/api#making-requests)), [Bots FAQ](https://core.telegram.org/bots/faq), [Marvin's Marvellous Guide to All Things Webhook](https://core.telegram.org/bots/webhooks); aiogram 3 — [Dispatcher](https://docs.aiogram.dev/en/latest/dispatcher/dispatcher.html), [Router](https://docs.aiogram.dev/en/latest/dispatcher/router.html), [Middlewares](https://docs.aiogram.dev/en/latest/dispatcher/middlewares.html), [Finite State Machine](https://docs.aiogram.dev/en/latest/dispatcher/finite_state_machine/index.html), [Callback Data Factory](https://docs.aiogram.dev/en/latest/dispatcher/filters/callback_data.html), [Formatting](https://docs.aiogram.dev/en/latest/utils/formatting.html); FastAPI — [Using the Request Directly](https://fastapi.tiangolo.com/advanced/using-request-directly/); Python — [`hmac.compare_digest`](https://docs.python.org/3/library/hmac.html#hmac.compare_digest), [`html.escape`](https://docs.python.org/3/library/html.html#html.escape).

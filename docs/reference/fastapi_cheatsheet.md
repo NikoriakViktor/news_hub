@@ -14,8 +14,10 @@ python cheatsheet_check.py
 | Що | Як | Докладно |
 |---|---|---|
 | створити застосунок | `app = FastAPI(title="…", lifespan=lifespan)` | [Що таке FastAPI](../03_fastapi_core/what_is_fastapi.md) |
-| запустити для розробки | `uvicorn news_hub.api:app --reload` (з папки, де видно пакет) | [крок 2](../tutorials/02_fastapi_basics/fastapi_app.md) |
-| те саме через CLI FastAPI | `fastapi dev news_hub/api.py` — потрібен `pip install "fastapi[standard]"` | [Що таке FastAPI](../03_fastapi_core/what_is_fastapi.md#mistakes) |
+| встановити | `pip install "fastapi[standard]"` — FastAPI, команда `fastapi` і сервер uvicorn | [крок 0](../tutorials/00_first_api/first_app.md#run) |
+| запустити для розробки | `fastapi dev` з папки кроку: адресу застосунку бере з `pyproject.toml` (`[tool.fastapi] entrypoint = "news_hub.api:app"`) | [крок 0](../tutorials/00_first_api/first_app.md#run) |
+| без `pyproject.toml` | `fastapi dev news_hub/api.py` — шлях до файлу явно | [крок 0](../tutorials/00_first_api/first_app.md#wrong-folder) |
+| запустити без перезапуску на змінах | `fastapi run` (слухає `0.0.0.0:8000`) | [крок 0](../tutorials/00_first_api/first_app.md#run) |
 | запустити в контейнері | `uvicorn news_hub.api:app --host 0.0.0.0 --port 8000` | [крок 10](../tutorials/10_docker/index.md) |
 | документація | `/docs` (Swagger UI), `/redoc`, `/openapi.json` | [OpenAPI](../03_fastapi_core/openapi.md) |
 
@@ -23,12 +25,12 @@ python cheatsheet_check.py
 
 | Що | Як | Докладно |
 |---|---|---|
-| метод і шлях | `@app.get` / `post` / `put` / `patch` / `delete("/api/news/{news_id}")` | [Маршрути](../03_fastapi_core/routes_and_validation.md) |
+| метод і шлях | `@app.get` / `post` / `put` / `patch` / `delete("/api/news/{news_id}")` | [Параметри шляху і запиту](../03_fastapi_core/path_and_query.md) |
 | код успіху | `status_code=status.HTTP_201_CREATED` | [Коди відповідей](../01_http_and_rest/status_codes.md) |
-| модель відповіді | `response_model=NewsOut` або анотація `-> NewsOut` | [Маршрути](../03_fastapi_core/routes_and_validation.md) |
+| модель відповіді | `response_model=NewsOut` або анотація `-> NewsOut` | [Відповідь і помилки](../03_fastapi_core/responses_and_errors.md#response-model) |
 | опис для `/docs` | `tags=["news"]`, `summary="…"`, `responses={404: {"description": "…"}}` | [OpenAPI](../03_fastapi_core/openapi.md) |
 | залежність без значення | `dependencies=[AdminDep]` | [Залежності](../03_fastapi_core/dependencies.md#levels) |
-| порядок | конкретні шляхи (`/api/news/search`) — **до** `/api/news/{news_id}` | [Порядок маршрутів](../03_fastapi_core/routes_and_validation.md#route-order) |
+| порядок | конкретні шляхи (`/api/news/search`) — **до** `/api/news/{news_id}` | [Порядок маршрутів](../03_fastapi_core/path_and_query.md#route-order) |
 | коса риска | `/api/news/` для маршруту `/api/news` → `307` на адресу без `/` | [HTTP-запит і відповідь](../01_http_and_rest/http_anatomy.md) |
 
 ## Параметри { #params }
@@ -135,17 +137,17 @@ HTTPException 404                  → 404 {'error': 'новини 99 немає
 | Що | Як | Докладно |
 |---|---|---|
 | залежність | функція з параметрами, як у маршруту: `Annotated[dict, Depends(pagination)]` | [Залежності](../03_fastapi_core/dependencies.md) |
-| з прибиранням | `yield` у функції; код після `yield` — після ендпоінта | [`yield`](../03_fastapi_core/dependencies.md#yield-timing) |
+| з прибиранням | `yield` у функції; код після `yield` — після ендпоінта | [`yield`](../03_fastapi_core/dependencies_lifecycle.md#yield-timing) |
 | прибирання до відповіді | `Depends(get_db, scope="function")` (FastAPI ≥ 0.121); за замовчуванням `"request"` — після відповіді | [сесія на запит, крок 3](../tutorials/03_sqlalchemy_alembic/session_per_request.md#scope) |
 | псевдонім | `SessionDep = Annotated[AsyncSession, Depends(get_db, scope="function")]` | `steps/12_ci_cd/news_hub/api.py` |
-| один раз на весь застосунок | `Depends(get_pool, scope="lifespan")` (FastAPI ≥ 0.166): до `yield` — при старті, після — при зупинці | [lifespan-залежності](../03_fastapi_core/dependencies.md#lifespan-deps) |
-| не більше N одночасно | `Depends(get_session, max_concurrency=5)` (FastAPI ≥ 0.163); ліміт — на об'єкт `Depends`, тож один alias на всі маршрути | [ліміт одночасності](../03_fastapi_core/dependencies.md#max-concurrency) |
+| один раз на весь застосунок | `Depends(get_pool, scope="lifespan")` (FastAPI ≥ 0.166): до `yield` — при старті, після — при зупинці | [lifespan-залежності](../03_fastapi_core/dependencies_lifecycle.md#lifespan-deps) |
+| не більше N одночасно | `Depends(get_session, max_concurrency=5)` (FastAPI ≥ 0.163); ліміт — на об'єкт `Depends`, тож один alias на всі маршрути | [ліміт одночасності](../03_fastapi_core/dependencies_lifecycle.md#max-concurrency) |
 | на маршрут, роутер, застосунок | `dependencies=[…]` у декораторі, `APIRouter(…)`, `FastAPI(…)` | [Де підключати](../03_fastapi_core/dependencies.md#levels) |
 | підміна в тестах | `app.dependency_overrides[get_llm_client] = lambda: FakeLLM()`; потім `.clear()` | [крок 7](../tutorials/07_llm_api/endpoints_and_tests.md) |
 | кеш на запит | та сама залежність двічі в одному запиті — один виклик (`use_cache=False` — щоразу заново) | нижче |
 
 ```python
-def pagination(skip: int = 0, limit: int = Query(20, le=100)) -> dict[str, int]:
+def pagination(skip: int = 0, limit: Annotated[int, Query(le=100)] = 20) -> dict[str, int]:
     CALLS.append("pagination")
     return {"skip": skip, "limit": limit}
 
@@ -178,7 +180,7 @@ def deps(page: Page, again: Page, db: Db) -> dict[str, object]:
 
 Ресурси на весь час роботи процесу: пул з'єднань, клієнт Redis, HTTP-клієнт LLM, бот. До `yield` — старт,
 після — зупинка. `@app.on_event("startup")` застарів (`DeprecationWarning: on_event is deprecated, use lifespan dependencies instead.`).
-З FastAPI 0.166 той самий ресурс можна оголосити залежністю `Depends(..., scope="lifespan")` — [lifespan-залежності](../03_fastapi_core/dependencies.md#lifespan-deps).
+З FastAPI 0.166 той самий ресурс можна оголосити залежністю `Depends(..., scope="lifespan")` — [lifespan-залежності](../03_fastapi_core/dependencies_lifecycle.md#lifespan-deps).
 
 ```python
 @asynccontextmanager
@@ -192,8 +194,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(title="cheatsheet", lifespan=lifespan)
 ```
 
-У маршруті ресурс береться з `request.app.state.store`. Докладно — [`lifespan`](../03_fastapi_core/dependencies.md#lifespan),
-у News Hub — [крок 2](../tutorials/02_fastapi_basics/depends_and_lifespan.md).
+У маршруті ресурс береться з `request.app.state.store`. Докладно — [`lifespan`](../03_fastapi_core/dependencies_lifecycle.md#lifespan),
+у News Hub — [крок 4](../tutorials/04_middleware_redis/cache.md) (клієнт Redis, потрібен і middleware). Ресурс лише для ендпоінтів — простіше як
+lifespan-залежність `Depends(get_store, scope="lifespan")`: [крок 2](../tutorials/02_fastapi_basics/depends_and_lifespan.md).
 
 ## Middleware { #middleware }
 

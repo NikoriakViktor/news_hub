@@ -1,10 +1,97 @@
 # Секрети, заголовки, проксі й ліміт входу
 
+> **Що ти винесеш з цього розділу.** Паролі захешовано, токени підписано, webhook перевіряються — але все це тримається на кількох рядках у змінних середовища і на тому, що стоїть **навколо** коду: nginx, заголовки відповіді, журнали, лічильник спроб входу. Ти побачиш, як слабкий секрет ламається на чужому ноутбуці без жодного запиту до сервера, як міняти ключ без масового виходу, які заголовки захищають браузер користувача, чому застосунок за nginx «бачить» усіх клієнтів з однієї адреси і як не дати клієнту самому обрати собі IP, як токени потрапляють у журнали і за яким ключем рахувати спроби входу. Код: [`examples/security/headers_plain_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security/headers_plain_demo.py) (простий Python) і [`examples/security/headers_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security/headers_demo.py) (FastAPI, Starlette, uvicorn, PyJWT), вивід — справжній (FastAPI 0.168.1, PyJWT 2.15, uvicorn 0.57).
+
+## Історія: секрет з прикладу { #story }
+
+Оксана розгортає News Hub на сервері. Код уже перевірений тестами, адмін входить, отримує JWT. Для швидкості вона скопіювала `.env` з прикладу в README:
+
+```text
+JWT_SECRET=change-me
+```
+
+Перед сервером стоїть nginx, тож у журналі застосунку всі запити приходять з адреси `172.28.0.10`. Ліміт входу «5 спроб за 5 хвилин з однієї адреси» спрацьовує вже після п'ятої спроби будь-кого — і Оксана «тимчасово» дозволяє uvicorn вірити заголовку `X-Forwarded-For` від усіх.
+
+Зловмисник реєструватися не мусить. Йому досить **одного** токена — скажімо, з журналу помилок, який хтось виклав у чат підтримки.
+
+??? question "Подумай: у зловмисника є один справжній токен звичайного користувача і жодного доступу до сервера. Що він може зробити, якщо секрет — `change-me`?"
+    Усе. Підпис HS256 перевіряється **без сервера**: досить токена й кандидата в секрети. Зловмисник перебирає слова на своєму ноутбуці, скільки завгодно, і жоден ліміт входу цього не бачить. Знайшов секрет — підписує новий токен з `role: admin` і будь-яким строком дії. Сервер прийме його як справжній: підпис же правильний. Як це виглядає в коді — [нижче](#plain-python).
+
+А «тимчасова» довіра до `X-Forwarded-For` означає, що будь-який клієнт сам пише собі IP у заголовку — і ліміт входу більше не працює. Про це — у [розділі про проксі](#proxy).
+
+## Спершу — простий Python { #plain-python }
+
+Відкладемо JWT і FastAPI. Токен — це просто «дані + підпис». Зробимо його стандартною бібліотекою: дані — JSON у base64, підпис — HMAC-SHA256 від даних з ключем (HMAC — «підпис ключем»: хеш, який може порахувати лише той, хто знає ключ; детально — у [Webhook і підписи](webhooks_and_signatures.md)).
+
+```python title="headers_plain_demo.py (фрагмент)"
+def sign(payload: dict, key: str) -> str:
+    """Токен «дані.підпис»: дані — base64 JSON, підпис — HMAC-SHA256 від даних."""
+    body = b64(json.dumps(payload).encode())
+    signature = b64(hmac.new(key.encode(), body.encode(), hashlib.sha256).digest())
+    return f"{body}.{signature}"
+
+
+def verify(token: str, key: str) -> bool:
+    body, signature = token.split(".")
+    expected = b64(hmac.new(key.encode(), body.encode(), hashlib.sha256).digest())
+    return hmac.compare_digest(signature, expected)
+```
+
+Спершу — звідки взяти ключ. Перше, що спадає на думку, — модуль `random`, а зерно (число, з якого `random` починає послідовність) — час старту сервера:
+
+```python title="headers_plain_demo.py (фрагмент)"
+started = int(time.time())
+random.seed(started)                                          # «випадковий» ключ, зерно — час старту сервера
+key_random = f"{random.getrandbits(128):032x}"
+for guess_seed in range(started - 3600, started + 1):         # зловмисник перебирає останню годину
+    ...
+```
+
+Потім — ключ «як у прикладі» і один перехоплений токен:
+
+```python title="headers_plain_demo.py (фрагмент)"
+weak = "change-me"
+token = sign({"sub": "olena", "role": "user"}, weak)          # один токен, який побачив зловмисник
+wordlist = ["secret", "password", "admin", "jwt-secret", "change-me", "changeme"] + [f"key{n}" for n in range(20_000)]
+for n, guess in enumerate(wordlist, 1):
+    if verify(token, guess):
+        forged = sign({"sub": "olena", "role": "admin"}, guess)
+        ...
+```
+
+```text
+--- 1. random — не для секретів: зерно з часу вгадується
+   ключ з random: 87a8830a9e34…
+   зловмисник відтворив ключ: перебрав 3601 зерен за останню годину
+--- 2. підпис слабким ключем і перебір офлайн
+   токен: eyJzdWIiOiAib2xlbmEiLCAicm9sZS…
+   дані без ключа: {'sub': 'olena', 'role': 'user'}
+   ключ знайдено за 5 спроб (0.0001 с): 'change-me'
+   підроблений токен з role=admin проходить перевірку сервера: True
+--- 3. скільки спроб на секунду і що дає secrets
+   HMAC-SHA256 на одному ядрі Python: ≈ 881,997 спроб/с
+   secrets.token_urlsafe(32): 43 символів, 256 біт
+   перебрати 2**256 ключів з цією швидкістю: ≈ 4.2e+63 років
+```
+
+??? question "Подумай: що тут болить? Назви три речі."
+    1. **`random` передбачуваний.** Це генератор для симуляцій та ігор: знаючи зерно, послідовність відтворює будь-хто. Зерно з часу — це кілька тисяч варіантів за годину, перебір триває мить. Для секретів у Python є модуль `secrets` — він бере випадковість з операційної системи.
+    2. **Перевірка підпису не потребує сервера.** Функція `verify` — це кілька рядків, які зловмисник запускає в себе: майже мільйон спроб на секунду на одному ядрі Python, а відеокарта — у тисячі разів більше. Ліміт входу, журнали, блокування — нічого з цього не бачить офлайн-перебору.
+    3. **Знайдений ключ — це не «прочитали один токен», а «випускаємо будь-які».** Підроблений токен з `role=admin` проходить перевірку сервера, бо підписаний тим самим ключем.
+
+    Довгий випадковий ключ (`secrets.token_urlsafe(32)` — 256 біт) перебрати неможливо: ≈ 4·10⁶³ років навіть на цій швидкості. Секрет захищає не «таємність слова», а **кількість варіантів**.
+
+Те саме відбувається з JWT — це той самий «дані.підпис», тільки зі стандартним заголовком. Нижче — те саме з PyJWT.
+
 ## Проблема { #problem }
 
-Паролі захешовано, токени підписано, webhook перевіряються — і все це тримається на кількох рядках у змінних середовища. Секрет `change-me` з прикладу підбирається офлайн за кілька спроб. Застосунок за nginx бачить усіх клієнтів з однієї адреси, а якщо довіритись заголовку `X-Forwarded-For` — клієнт сам обирає собі IP і обходить ліміт входу. `request.url_for` будує посилання з `Host`, який надіслав атакувальник. Токен з адреси скидання пароля опиняється в журналі доступу. Це не окремі вразливості коду, а **налаштування навколо** нього — те, що OWASP називає Security Misconfiguration.
+Паролі захешовано, токени підписано, webhook перевіряються — і все це тримається на кількох рядках у змінних середовища. Секрет `change-me` з прикладу підбирається офлайн за кілька спроб. Застосунок за nginx бачить усіх клієнтів з однієї адреси, а якщо довіритись заголовку `X-Forwarded-For` — клієнт сам обирає собі IP і обходить ліміт входу. `request.url_for` будує посилання з `Host`, який надіслав атакувальник. Токен з адреси скидання пароля опиняється в журналі доступу. Це не окремі вразливості коду, а **налаштування навколо** нього — те, що OWASP називає Security Misconfiguration (помилки налаштувань, [API8](owasp_api_top10.md#api8)).
 
 ## Ментальна модель { #mental-model }
+
+Уяви застосунок як офіс у бізнес-центрі. Охорона на вході (nginx) перевіряє перепустки й записує, хто прийшов. Рецепція (middleware) довіряє записам **лише своєї** охорони, а не словам відвідувача «мене пропустили». Ключі від сейфа (секрети) не лежать на столі й не діляться «один на всіх». А в журнал відвідувачів не переписують номери перепусток.
+
+Запит проходить такі шари:
 
 ```mermaid
 flowchart LR
@@ -32,11 +119,18 @@ flowchart LR
 
 Порядок важливий: `ProxyHeadersMiddleware` — **зовнішній** (у Starlette — доданий останнім), щоб усі шари всередині вже бачили справжні IP і схему.
 
+??? question "Подумай: чому саме зовнішній? Що буде, якщо ліміт входу стоїть зовні, а `ProxyHeadersMiddleware` — усередині?"
+    Middleware виконуються від зовнішнього до внутрішнього. Якщо ліміт стоїть зовні, він бачить запит **до** того, як `ProxyHeadersMiddleware` підставив справжню адресу клієнта, — тобто адресу nginx. Усі клієнти потрапляють в один лічильник: п'ять спроб будь-кого блокують усіх. Тому шар, що виправляє адресу й схему, — найперший на шляху запиту.
+
+Далі — від простого до складного: спершу секрети (лише код), потім заголовки відповіді, потім `Host` і проксі (код + інфраструктура), журнали і, наостанок, ліміт входу, де треба зважувати атаки одна проти одної.
+
 ## Секрети { #secrets }
+
+**Секрет** — значення, яке знає лише сервер (і, можливо, довірена друга сторона): ключ підпису JWT, ключ підпису webhook, ключ cookie сесій. На відміну від пароля людини, його ніхто не запам'ятовує, тож він може й має бути довгим і повністю випадковим.
 
 ### Слабкий секрет ламається офлайн { #weak-secret }
 
-Підпис HS256 перевіряється без сервера: маючи **один** токен (з журналу, з `localStorage`, із власного входу), атакувальник перебирає секрети на своїй машині скільки завгодно. [`examples/security/headers_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security/headers_demo.py):
+Те, що ми зробили вручну в [простому Python](#plain-python), — тепер з PyJWT. Підпис HS256 (HMAC-SHA256 — той самий, що вище) перевіряється без сервера: маючи **один** токен (з журналу, з `localStorage`, із власного входу), атакувальник перебирає секрети на своїй машині скільки завгодно. [`examples/security/headers_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security/headers_demo.py):
 
 ```python title="headers_demo.py (фрагмент)"
 token = jwt.encode({"sub": "olena", "role": "user"}, weak, algorithm="HS256")          # перехоплений токен
@@ -55,6 +149,9 @@ for n, guess in enumerate(wordlist, 1):
    secrets.token_urlsafe(32): 43 символів, 256 біт випадковості
 ```
 
+??? question "Подумай: PyJWT же попередив про короткий ключ. Чому цього недостатньо?"
+    Попередження (`InsecureKeyLengthWarning`) потрапляє в журнал і не зупиняє застосунок. Журнал при старті ніхто не читає, а сервер чесно працює з ключем `change-me`. Захист — перевірка **при старті**: ключ коротший за 32 символи — застосунок не запускається й пише, що не так. Так зроблено в News Hub ([нижче](#news-hub)).
+
 - **Секрет — лише з `secrets`**: `secrets.token_urlsafe(32)` дає 32 випадкові байти (256 біт). `random`, UUID, «придумане слово» — ні.
 - **Без значення за замовчуванням.** `os.getenv("JWT_SECRET", "change-me")` у публічному коді — це секрет, який знають усі. Немає змінної — застосунок не стартує ([Налаштування](../02_typing_and_pydantic/settings.md#startup)).
 - **Окремий секрет на кожне призначення**: підпис JWT, підпис webhook, cookie сесій. Витік одного не відкриває решту, і кожен можна змінити окремо.
@@ -64,7 +161,9 @@ for n, guess in enumerate(wordlist, 1):
 
 ### Ротація ключа через `kid` { #key-rotation }
 
-Секрет JWT змінюють планово або після витоку. Якщо просто замінити — усі виходять одночасно. Плавніше: кілька ключів з іменами, ім'я ключа — у заголовку токена (`kid`).
+**Ротація** — планова заміна ключа: раз на рік, при звільненні адміна, після підозри на витік. Секрет JWT змінюють планово або після витоку. Якщо просто замінити — усі виходять одночасно: старі токени підписані старим ключем, і новий їх не приймає.
+
+Плавніше — як зі зміною замків у під'їзді: якийсь час працюють і старі, і нові ключі, потім старі перестають. Для JWT це кілька ключів з іменами, а ім'я ключа — у заголовку токена (`kid`, key id).
 
 ```python title="headers_demo.py (фрагмент)"
 keys = {"2026-10": secrets.token_urlsafe(32), "2026-11": secrets.token_urlsafe(32)}
@@ -89,10 +188,15 @@ def verify(token: str) -> dict:
 - **`kid` — дані від атакувальника** (заголовок ще не перевірено). Лише пошук у своєму словнику: не шлях до файлу, не SQL, не URL для завантаження ключа.
 - Після **витоку** плавної ротації немає: старий ключ видаляють одразу, і всі входять знову.
 
+??? question "Подумай: навіщо зловмиснику `kid=../../etc/passwd`?"
+    Якщо сервер будує з `kid` шлях до файлу з ключем (`open(f"keys/{kid}")`), зловмисник обирає, **яким файлом** перевірятиметься підпис. Файл з відомим вмістом (`/dev/null`, системний файл) — і він підписує токен цим вмістом як ключем. Те саме з SQL (`SELECT key WHERE id = '{kid}'`) — ін'єкція. Заголовок токена читається **до** перевірки підпису, тож це звичайний недовірений вхід. У прикладі `kid` лише шукають у своєму словнику — і невідоме значення дає `InvalidTokenError`.
+
 !!! warning "Секрет, що потрапив у git, — скомпрометований"
     Видалити коміт не допоможе: історію вже могли скопіювати (форки, кеш CI, локальні клони). Секрет змінюють, а старий вважають відомим усім. Хто знає секрет підпису, той сам випускає «справжні» токени для будь-кого — з будь-яким `exp` — без жодного пароля.
 
 ## Заголовки безпеки { #security-headers }
+
+Досі мова була про сервер. Тепер — про **браузер** користувача. **Заголовки безпеки** — рядки у відповіді, якими сервер каже браузеру: «з цією відповіддю поводься обережно». Це як наліпка «крихке, не перевертати» на посилці: на поштаря-робота (скрипт, бот) вона не діє, а людину-поштаря (браузер) захищає від типових помилок.
 
 JSON API не рендерить HTML, але відповідь може відкрити браузер: помилка, файл, `/docs`. Кілька заголовків закривають цілі класи атак. Найпростіше — middleware:
 
@@ -117,6 +221,14 @@ async def security_headers(request: Request, call_next):
    docs_url=None: /docs → 404 | /openapi.json → 404
 ```
 
+Що означає кожен заголовок простими словами:
+
+- **`nosniff`** — «не вгадуй». Без нього браузер може вирішити, що JSON чи текст «схожий на HTML», і виконати скрипт усередині.
+- **CSP** (Content-Security-Policy, політика безпеки вмісту) — список «звідки цій сторінці можна завантажувати скрипти, стилі, картинки». `default-src 'none'` — нізвідки; `frame-ancestors 'none'` — нікому не можна вбудувати сторінку в `<iframe>`.
+- **HSTS** (HTTP Strict Transport Security) — «на цей сайт — лише по HTTPS, навіть якщо користувач набрав `http://`». Браузер запам'ятовує це на `max-age` секунд.
+- **`Referrer-Policy`** — що браузер напише в заголовку `Referer`, коли користувач перейде з нашої сторінки на чужу. `no-referrer` — нічого.
+- **`Cache-Control: no-store`** — «не зберігай цю відповідь у кеші» — ні в браузері, ні на проксі.
+
 | Заголовок | Від чого | Для JSON API |
 |---|---|---|
 | `X-Content-Type-Options: nosniff` | браузер «вгадує» тип і виконує JSON/текст як HTML чи скрипт | завжди |
@@ -126,6 +238,11 @@ async def security_headers(request: Request, call_next):
 | `Referrer-Policy: no-referrer` | адреса з токеном іде в `Referer` на чужі сайти | завжди |
 | `X-Frame-Options: DENY` | clickjacking у старих браузерах | `frame-ancestors` у CSP його замінює |
 
+**Clickjacking** — коли чужий сайт показує твою сторінку в невидимому `<iframe>` поверх своєї кнопки «Виграй приз», і користувач натискає насправді кнопку на твоїй сторінці.
+
+??? question "Подумай: у виводі в `/docs` немає CSP. Це помилка в middleware?"
+    Ні, свідомий виняток. Swagger UI, який показує `/docs`, завантажує скрипти й стилі з `https://cdn.jsdelivr.net` — це видно в рядку «зовнішні скрипти». `default-src 'none'` заборонив би їх, і замість документації була б порожня сторінка. Тому або виняток для `/docs` (як тут), або власні копії файлів Swagger UI на своєму сервері. А в продакшні документацію часто вимикають зовсім — останній рядок виводу: з `docs_url=None` і `openapi_url=None` обидві адреси — `404`.
+
 - **`/docs` і CSP.** Swagger UI FastAPI завантажує скрипти й стилі з `cdn.jsdelivr.net`; `default-src 'none'` його зламає. Або виняток для `/docs`, як тут, або власні копії файлів ([FastAPI — Custom Docs UI Static Assets](https://fastapi.tiangolo.com/how-to/custom-docs-ui-assets/)).
 - **`/docs` у продакшні** — повна карта API для будь-кого. Для публічного API це нормально; для внутрішнього — `docs_url=None, openapi_url=None` з налаштувань.
 - **HSTS — незворотний на `max-age`.** Браузер пам'ятає «лише HTTPS» стільки, скільки сказано; помилка в сертифікаті — і сайт недоступний. Починають з хвилин.
@@ -133,6 +250,8 @@ async def security_headers(request: Request, call_next):
 - **`@app.middleware("http")` — не безкоштовний.** Кожен такий шар — `BaseHTTPMiddleware`, який обгортає відповідь і змінює, коли закінчуються фонові задачі відносно неї. Для заголовків тіло не потрібне, тож у застосунку з `BackgroundTasks` їх краще ставити чистим ASGI-middleware — як у News Hub нижче.
 
 ## `Host` і `TrustedHostMiddleware` { #trusted-host }
+
+Кожен HTTP-запит містить заголовок `Host` — ім'я сайту, до якого звертається клієнт (`Host: api.example.com`). Один сервер може обслуговувати кілька сайтів і за `Host` розрізняє, який саме. Але це **рядок від клієнта**: написати туди можна що завгодно.
 
 `request.url_for(...)` і `request.base_url` будують адресу з заголовка `Host` — а його надсилає клієнт:
 
@@ -143,11 +262,16 @@ async def security_headers(request: Request, call_next):
    з TrustedHost,   Host: api.example.com → 200 {'link': 'http://api.example.com/reset/t0k3n'}
 ```
 
+??? question "Подумай: зловмисник не отримає листа жертви. Як посилання `http://evil.example/reset/t0k3n` йому допоможе?"
+    Лист отримає жертва — справжній лист від справжнього сервісу, тож вона довіряє йому й натискає посилання. Але посилання веде на домен зловмисника, і **справжній токен скидання** приходить на його сервер у шляху запиту. Він сам відкриває `https://api.example.com/reset/t0k3n` і встановлює свій пароль.
+
 Атакувальник просить скидання пароля жертви з `Host: evil.example` — і жертва отримує лист зі справжнім токеном на сайт атакувальника. Захист — два шари: `TrustedHostMiddleware(allowed_hosts=["api.example.com"])` (те саме робить `ALLOWED_HOSTS` у Django, [Django-книга](https://nikoriakviktor.github.io/notes_chat_app/07_auth_and_security/django_security_architecture_full/)) і адреси в листах — з налаштувань, а не з запиту. `nginx` з `server_name _` пропускає будь-який `Host` далі.
 
 ## HTTPS і IP клієнта за проксі { #proxy }
 
-TLS зазвичай знімає nginx (чи балансувальник), і до застосунку приходить звичайний HTTP з адреси проксі. Справжні адресу й схему проксі передає заголовками `X-Forwarded-For` і `X-Forwarded-Proto` — а їх може надіслати й сам клієнт. uvicorn має `ProxyHeadersMiddleware`, який читає ці заголовки **лише від довірених адрес** (`--forwarded-allow-ips`, змінна `FORWARDED_ALLOW_IPS`; за замовчуванням `127.0.0.1`):
+**Зворотний проксі** (reverse proxy) — сервер, що стоїть перед застосунком і приймає всі запити замість нього: nginx, балансувальник хмари. Він знімає TLS (розшифровує HTTPS), роздає статичні файли й передає запит далі вже звичайним HTTP. Як секретар, що приймає дзвінки й переводить їх директору: директор чує лише голос секретаря.
+
+TLS зазвичай знімає nginx (чи балансувальник), і до застосунку приходить звичайний HTTP з адреси проксі. Справжні адресу й схему проксі передає заголовками `X-Forwarded-For` (XFF, «для кого пересилаю» — адреса клієнта) і `X-Forwarded-Proto` («яким протоколом прийшов клієнт» — `http` чи `https`) — а їх може надіслати й сам клієнт. uvicorn має `ProxyHeadersMiddleware`, який читає ці заголовки **лише від довірених адрес** (`--forwarded-allow-ips`, змінна `FORWARDED_ALLOW_IPS`; за замовчуванням `127.0.0.1`):
 
 ```text
 --- 5. за проксі: IP клієнта і схема
@@ -160,10 +284,52 @@ TLS зазвичай знімає nginx (чи балансувальник), і 
 
 У кожному рядку клієнт надсилає `X-Forwarded-For: 1.2.3.4` і `X-Forwarded-Proto: https`.
 
+??? question "Подумай: у другому і четвертому рядках клієнт прийшов напряму, з тими самими заголовками. Чому результат різний?"
+    Різниця — у тому, **кому** вірить uvicorn. У другому рядку довіряють лише nginx (`172.28.0.10`), а запит прийшов з `203.0.113.7` — заголовки проігноровано, і застосунок бачить справжню адресу з'єднання. У четвертому — `trusted_hosts="*"`: вірити всім. Клієнт написав у заголовку `1.2.3.4` і `https` — і застосунок у це повірив. Заголовок `X-Forwarded-For` — не факт, а **твердження** того, хто його надіслав; вірити можна лише твердженню свого проксі.
+
 - **Без проксі-заголовків** усі клієнти — `172.28.0.10` (nginx): один лічильник ліміту на всіх.
 - **Довіряємо лише nginx**: клієнт, що прийшов напряму, своєю «адресою» нічого не досяг.
 - **`trusted_hosts="*"`** — підробка працює: будь-хто обирає собі IP і схему. Так обходять ліміт входу (розбір на справжньому Compose — [крок 11](../tutorials/11_compose_deploy/nginx_real_ip.md#trust-all)).
 - **Ланцюжок `1.2.3.4, 198.51.100.9`**: uvicorn іде справа наліво й бере першу адресу, що **не** є довіреним проксі. Тому навіть якщо проксі дописує адресу до клієнтського заголовка, результат правильний — поки довіряють лише своєму проксі.
+
+### Покроково: звідки `ProxyHeadersMiddleware` бере адресу { #proxy-trace }
+
+Останній рядок виводу: клієнт `198.51.100.9` надіслав `X-Forwarded-For: 1.2.3.4`, nginx (`172.28.0.10`) дописав справжню адресу:
+
+```mermaid
+flowchart TD
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+
+    subgraph S1 ["1. хто під'єднався"]
+        direction LR
+        a1["з'єднання від<br>172.28.0.10"] --> a2{"адреса в<br>довірених?"}
+        a2 -- "ні" --> a3["заголовки ігнорувати<br>client = адреса з'єднання"]
+    end
+    subgraph S2 ["2. X-Forwarded-For справа наліво"]
+        direction LR
+        b1["1.2.3.4, 198.51.100.9"] --> b2{"198.51.100.9<br>довірений проксі?"}
+    end
+    subgraph S3 ["3. результат"]
+        direction LR
+        c1["client = 198.51.100.9<br>підробку 1.2.3.4 відкинуто"]
+        c2["scheme = https<br>з X-Forwarded-Proto"]
+    end
+    S1 -- "так, це nginx" --> S2
+    S2 -- "ні — це клієнт" --> S3
+
+    class a1,b1 step
+    class a2,b2 decision
+    class a3 warning
+    class c1,c2 success
+```
+
+Адреса, яку клієнт написав сам (`1.2.3.4`), стоїть **лівіше** за ту, що дописав nginx, тож до неї uvicorn не доходить.
+
+Друга половина — схема. Від `X-Forwarded-Proto` залежить, чи вважає застосунок запит захищеним:
 
 ```text
 --- 6. HTTPSRedirectMiddleware за проксі
@@ -185,6 +351,11 @@ TLS зазвичай знімає nginx (чи балансувальник), і 
    INFO headers={'authorization': 'Bearer ***', 'user-agent': 'curl/8'}
 ```
 
+??? question "Подумай: перші два рядки написав не зловмисник, а звичайний журнал доступу й рядок налагодження. Чому це небезпечно?"
+    Бо журнал — це копія секретів, яка живе довше за самі секрети і доступна більшій кількості людей: адмінам, підтримці, системі збору журналів, тому, хто вклав шматок журналу в тікет. Рядок з `Authorization: Bearer …` — це готовий токен: його можна вставити в запит і діяти від імені Олени до `exp`. І саме з такого рядка в [історії](#story) зловмисник узяв токен для офлайн-перебору секрету.
+
+Фільтр журналу, що маскує відомі формати секретів (нижні два рядки виводу):
+
 ```python title="headers_demo.py (фрагмент)"
 class RedactSecrets(logging.Filter):
     PATTERNS = [(re.compile(r"(Bearer\s+)[A-Za-z0-9._~+/=-]+"), r"\1***"),
@@ -205,13 +376,20 @@ class RedactSecrets(logging.Filter):
 
 ## Ліміт спроб входу { #login-rate-limit }
 
-Повільний хеш робить кожну спробу дорогою, ліміт — обмежує їхню кількість. Питання — **за яким ключем** рахувати:
+Повільний хеш робить кожну спробу дорогою ([Паролі](passwords.md#cost)), ліміт — обмежує їхню кількість. Питання — **за яким ключем** рахувати. Спершу три атаки, які треба розрізняти:
+
+- **Brute force** (перебір) — багато паролів до **одного** акаунта.
+- **Credential stuffing** («набивання облікових даних») — зловмисник бере пари «email + пароль», що витекли з іншого сайту, і пробує їх у нас: люди використовують один пароль усюди.
+- **Password spraying** («розпилення пароля») — **один** поширений пароль (`Qwerty123!`) до тисяч різних акаунтів: на кожен — одна-дві спроби, щоб не спрацювало блокування.
 
 ```text
 --- 8. ліміт входу: ключ — IP, ім'я чи обидва
    20 спроб з 20 IP на olena     → заблоковано {'ip': 0, 'user': 15}
    20 спроб з одного IP на 20 імен → заблоковано {'ip': 15, 'user': 0}
 ```
+
+??? question "Подумай: у кожному рядку один з лічильників не заблокував нічого. Яку атаку пропускає кожен з них?"
+    Лічильник за IP не бачить першого рядка: 20 різних адрес (ботнет — тисячі заражених комп'ютерів) роблять по одній спробі на `olena`, і в жодного IP не набирається п'яти. Лічильник за ім'ям не бачить другого: одна адреса пробує 20 різних імен, і кожне ім'я має лише одну спробу. Тому лічильників два — і кожен ловить те, що пропускає інший.
 
 | Атака | Ліміт за IP | Ліміт за ім'ям |
 |---|---|---|
@@ -220,6 +398,44 @@ class RedactSecrets(logging.Filter):
 | те саме з ботнету | ні | ні — потрібні сигнали ширше: частка невдалих входів, CAPTCHA, другий фактор |
 
 Тому лічильників два: за IP і за ім'ям (краще — за парою й окремо за ім'ям з вищою межею). Ліміт за ім'ям має ціну: атакувальник може **навмисно** блокувати чужий акаунт. Замість повного блокування — зростаюча затримка, CAPTCHA після N спроб, сповіщення власнику; вхід з уже відомого пристрою чи IP можна не рахувати. Відповідь — `429` з `Retry-After`. Як влаштований сам лічильник (Redis `INCR` + `EXPIRE NX`, фіксоване вікно) — [Rate limit у кроці 4](../tutorials/04_middleware_redis/rate_limit.md).
+
+### Покроково: спроба входу з двома лічильниками { #login-trace }
+
+Так влаштовано вхід адміна в News Hub ([нижче](#news-hub-fixes)): спершу лічильник за IP (middleware), потім за ім'ям (`LoginGuard` в `admin_token`), і лише потім bcrypt.
+
+```mermaid
+flowchart TD
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+
+    subgraph S1 ["1. ліміт за IP"]
+        direction LR
+        a1["rate:login:IP<br>INCR"] --> a2{"понад 5 спроб<br>за 300 с?"}
+        a2 -- "так" --> a3["429 Retry-After"]
+    end
+    subgraph S2 ["2. ліміт за ім'ям"]
+        direction LR
+        b1["login:fail:<br>sha256(ім'я)"] --> b2{"20 невдач<br>за 900 с?"}
+        b2 -- "так" --> b3["429, bcrypt<br>не запускається"]
+    end
+    subgraph S3 ["3. пароль"]
+        direction LR
+        c1["bcrypt у<br>пулі потоків"] --> c2{"збігся?"}
+        c2 -- "ні" --> c3["401, невдача +1"]
+        c2 -- "так" --> c4["токен, лічильник<br>імені скинуто"]
+    end
+    S1 -- "ні" --> S2
+    S2 -- "ні" --> S3
+
+    class a1,b1,c1 step
+    class a2,b2,c2 decision
+    class a3,b3 warning
+    class c3 error
+    class c4 success
+```
 
 ## У News Hub { #news-hub }
 
@@ -240,6 +456,9 @@ class RedactSecrets(logging.Filter):
 | ліміт входу | два лічильники: за IP — 5 спроб за 300 с (`rate:login:<ip>`, рахує всі); за ім'ям — `LoginGuard`, 20 **невдалих** за 900 с з усіх адрес разом (`LOGIN_FAIL_LIMIT`, `LOGIN_FAIL_WINDOW`) |
 | відповідь з токеном | `Cache-Control: no-store`; bcrypt — у `run_in_threadpool` |
 
+??? question "Подумай: nginx у News Hub **перезаписує** `X-Forwarded-For`, а не дописує. Що це дає порівняно з ланцюжком з прикладу?"
+    Клієнтське значення просто зникає: до застосунку доходить лише адреса, яку nginx бачив у з'єднанні. Підробка `1.2.3.4` не потрапляє навіть у лівий кінець ланцюжка, і правильність більше не залежить від того, як uvicorn розбирає список. Застосунок вірить лише одній фіксованій адресі (`172.28.0.10`), тож клієнт, що якимось чином дістався до uvicorn напряму, своїм заголовком нічого не змінить.
+
 ### Було → стало { #news-hub-fixes }
 
 **Ліміт входу.** *Було:* лічильник лише за IP. Перебір пароля єдиного адміна з багатьох адрес обмежувала тільки вартість bcrypt — рядок «20 спроб з 20 IP на olena → заблоковано `{'ip': 0, …}`» з [демо вище](#login-rate-limit). *Стало:* `LoginGuard` у `security.py` рахує невдалі входи на ім'я — ключ `login:fail:<sha256(casefold(ім'я))[:32]>`, `INCR` + `EXPIRE NX` в одній транзакції. Ім'я в ключі — хешем: у Redis не потрапляє довільний рядок від клієнта. Після межі `POST /api/admin/token` одразу відповідає `429` з `Retry-After` і «забагато невдалих входів під цим іменем; спробуй через N с», навіть не запускаючи bcrypt; вдалий вхід скидає лічильник. Сам лічильник на новому коді (fakeredis):
@@ -251,6 +470,9 @@ class RedactSecrets(logging.Filter):
 інше ім'я 'editor': retry_after = 0
 після вдалого входу: retry_after = 0
 ```
+
+??? question "Подумай: 20-та невдача прийшла як `'Admin'`, а 19 перших — як `'admin'`. Чому вона потрапила в той самий лічильник?"
+    Бо ключ рахується від `casefold(ім'я)` — рядка, зведеного до одного регістру. Інакше зловмисник обходив би ліміт, чергуючи `admin`, `Admin`, `ADMIN`, `aDmin`… — і кожен варіант мав би свої 20 спроб.
 
 Останній рядок — виклик `succeeded` напряму: через API під час блокування до перевірки пароля не дійти. Ціна — та, що в [таблиці вище](#login-rate-limit): атакувальник може на 15 хвилин закрити вхід і справжньому адміну. Для єдиного адміна це обрано свідомо: краще, ніж необмежений підбір. Доводять тести `test_login_guard_counts_per_name_and_resets_on_success` (`tests/unit/test_security.py`) і `test_login_lockout_counts_failures_per_name_from_any_address` (`tests/integration/test_admin_api.py`). Другий тест знімає ліміт за IP (так імітується тисяча адрес): 20 разів `401`, потім `429` навіть на правильний пароль, а інше ім'я — далі `401`.
 
@@ -264,6 +486,7 @@ class RedactSecrets(logging.Filter):
 |---|---|---|
 | секрет за замовчуванням у коді | секрет знають усі, хто бачив код | без значення за замовчуванням, перевірка при старті |
 | короткий чи «придуманий» секрет HS256 | офлайн-перебір за один перехоплений токен | `secrets.token_urlsafe(32)` і довше |
+| секрет з `random` | зерно вгадується, послідовність відтворюється | лише `secrets` |
 | один секрет на все | витік одного — усе відкрито | окремий на кожне призначення |
 | `kid` як шлях до файлу чи ключ у SQL | ін'єкція через заголовок токена | лише пошук у своєму словнику |
 | `FORWARDED_ALLOW_IPS=*` / `trusted_hosts="*"` | клієнт обирає собі IP і схему | адреса свого проксі |
@@ -291,7 +514,7 @@ class RedactSecrets(logging.Filter):
 - **Секрет у пам'яті процесу** читає будь-хто з доступом до процесу чи змінних середовища контейнера (`docker inspect`). Сховища секретів (Vault, хмарні KMS, Docker secrets) скорочують коло тих, хто його бачить, але не прибирають секрет з пам'яті.
 - **Ліміт — не автентифікація.** Він сповільнює перебір, але не зупиняє розподілену атаку; для людей — другий фактор.
 
-## Питання { #questions }
+## Перевір себе { #questions }
 
 1. Чому для HS256 важлива довжина й випадковість секрету, а не лише «щоб ніхто не знав»?
 2. Як змінити секрет JWT без того, щоб усі вийшли одночасно?
@@ -301,6 +524,7 @@ class RedactSecrets(logging.Filter):
 6. Як заголовок `Host` може зробити скидання пароля небезпечним?
 7. Чому суворий CSP ламає `/docs`?
 8. Чому ліміт входу лише за IP недостатній, а лише за ім'ям — небезпечний?
+9. Чому секрет не можна генерувати модулем `random`?
 
 ??? success "Відповіді"
 
@@ -312,9 +536,10 @@ class RedactSecrets(logging.Filter):
     6. `url_for` будує посилання з `Host` запиту: атакувальник просить скидання з `Host: evil.example`, і жертва отримує справжній токен на чужий домен.
     7. Swagger UI завантажує скрипти й стилі з `cdn.jsdelivr.net`, а `default-src 'none'` забороняє будь-які зовнішні ресурси.
     8. Лише за IP не бачить перебору одного акаунта з багатьох адрес; лише за ім'ям дає будь-кому заблокувати чужий акаунт і не бачить «один пароль — багато імен».
+    9. `random` — передбачуваний генератор: знаючи зерно (наприклад, час старту), послідовність відтворюють; у прикладі ключ знайдено перебором зерен за останню годину. Для секретів — `secrets`, що бере випадковість з ОС.
 
 ## Що далі { #next }
 
 [OWASP API Security Top 10 на FastAPI і News Hub](owasp_api_top10.md) — усі розділи частини, зібрані в одну карту ризиків: що закрито, що ні.
 
-**Джерела:** Python — [`secrets`](https://docs.python.org/3/library/secrets.html), [`logging` — Filter](https://docs.python.org/3/library/logging.html#filter-objects); [PyJWT — Usage](https://pyjwt.readthedocs.io/en/stable/usage.html); Starlette — [Middleware: TrustedHostMiddleware, HTTPSRedirectMiddleware](https://starlette.dev/middleware/); uvicorn — [Settings: proxy headers](https://uvicorn.dev/settings/#http), [Deployment: running behind a proxy](https://uvicorn.dev/deployment/#running-behind-nginx); FastAPI — [Behind a Proxy](https://fastapi.tiangolo.com/advanced/behind-a-proxy/), [Custom Docs UI Static Assets](https://fastapi.tiangolo.com/how-to/custom-docs-ui-assets/); OWASP — [HTTP Headers Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html), [Secrets Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html), [Logging Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html), [Authentication Cheat Sheet — login throttling](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html), [Credential Stuffing Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Credential_Stuffing_Prevention_Cheat_Sheet.html); [MDN — Strict-Transport-Security](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Strict-Transport-Security); Django — [Deployment checklist](https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/).
+**Джерела:** Python — [`secrets`](https://docs.python.org/3/library/secrets.html), [`random`](https://docs.python.org/3/library/random.html), [`hmac`](https://docs.python.org/3/library/hmac.html), [`logging` — Filter](https://docs.python.org/3/library/logging.html#filter-objects); [PyJWT — Usage](https://pyjwt.readthedocs.io/en/stable/usage.html); Starlette — [Middleware: TrustedHostMiddleware, HTTPSRedirectMiddleware](https://starlette.dev/middleware/); uvicorn — [Settings: proxy headers](https://uvicorn.dev/settings/#http), [Deployment: running behind a proxy](https://uvicorn.dev/deployment/#running-behind-nginx); FastAPI — [Behind a Proxy](https://fastapi.tiangolo.com/advanced/behind-a-proxy/), [Custom Docs UI Static Assets](https://fastapi.tiangolo.com/how-to/custom-docs-ui-assets/); OWASP — [HTTP Headers Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html), [Secrets Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html), [Logging Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html), [Authentication Cheat Sheet — login throttling](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html), [Credential Stuffing Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Credential_Stuffing_Prevention_Cheat_Sheet.html); [MDN — Strict-Transport-Security](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Strict-Transport-Security); Django — [Deployment checklist](https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/).

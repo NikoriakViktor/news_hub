@@ -7,6 +7,18 @@
 | Складність | ★★☆ |
 | Орієнтовний час | 2–3 години |
 
+## Історія { #story }
+
+Черговий редактор щоп'ятнадцять хвилин тисне «Зібрати новини», бо так його попросили «про всяк випадок». Майже
+завжди збір закінчується одним рядком: `нових: 0`. А в моніторингу бази видно дивне: щойно хтось натисне кнопку,
+статистика й стрічка для **всіх** читачів знову рахуються в базі, хоча дані не змінилися ні на рядок.
+
+Тим часом найдорожчий запит, пошук `LIKE '%…%'`, не кешується взагалі. Кожен, хто шукає «Зеленськ», змушує базу
+переглядати всі заголовки, навіть якщо хтось шукав те саме секунду тому.
+
+У цій лабі ти навчиш кеш відрізняти «прийшов запит на запис» від «дані справді змінилися» і закешуєш пошук так,
+щоб «Зеленськ» і «ЗЕЛЕНСЬК» потрапляли в один ключ.
+
 ## Мета { #goal }
 
 **Задача.** У кроці 4 кеш скидається **версією**: будь-який успішний запис у новини робить `INCR news:version`,
@@ -21,9 +33,11 @@ stats after GET: HIT
 stats after 3rd scrape (0 saved): MISS     ← нічого не змінилось, а статистику рахуємо заново
 search X-Cache: None 11                    ← пошук не кешується взагалі
 delete on empty: {'deleted': 0} version 4 -> 5
-job: 1 version 6
+job: 168 version 6
 job: 0 version 7                           ← фоновий збір без нових новин — теж скидає
 ```
+
+Цей вивід дає тимчасовий тест у копії кроку 4: він по черзі робить ці запити й друкує `news:version` з Redis.
 
 Збір за розкладом (або кнопка «Зібрати», яку тиснуть щохвилини) здебільшого не знаходить нічого нового. Кожен такий
 збір обнуляє кеш для **всіх** читачів: наступні запити стрічки й статистики йдуть у базу. Кеш, який скидають
@@ -91,7 +105,7 @@ pytest -q
 ```
 
 ```text
-41 passed in 1.81s
+41 passed in 0.85s
 ```
 
 Тести кроку 4 не потребують ні PostgreSQL, ні Redis: SQLite у пам'яті й fakeredis
@@ -239,25 +253,66 @@ FAILED tests/test_cache_lab.py::test_new_news_appears_in_cached_search - KeyE...
 FAILED tests/test_cache_lab.py::test_scrape_without_new_news_keeps_cache - As...
 FAILED tests/test_cache_lab.py::test_delete_all_on_empty_table_keeps_cache - ...
 FAILED tests/test_cache_lab.py::test_background_job_without_new_news_keeps_cache
-7 failed, 3 passed in 0.74s
+7 failed, 3 passed in 0.48s
 ```
 
 **Після** — увесь набір кроку разом з новими тестами, і типи:
 
 ```text
 $ pytest -q
-51 passed in 3.08s
+51 passed in 1.25s
 $ mypy --strict news_hub
 Success: no issues found in 12 source files
 ```
 
-Ті самі тести на справжніх PostgreSQL і Redis:
+Ті самі тести на справжніх PostgreSQL 16 і Redis 7 (контейнери `postgres:16-alpine` і `redis:7-alpine`):
 
 ```text
-$ TEST_DATABASE_URL=postgresql+asyncpg://news:news@localhost:5591/news_hub_test \
-  TEST_REDIS_URL=redis://localhost:6391/15 pytest -q
-51 passed in 7.02s
+$ TEST_DATABASE_URL=postgresql+asyncpg://news:news@localhost:5589/news_hub_test \
+  TEST_REDIS_URL=redis://localhost:6393/15 pytest -q
+51 passed in 4.37s
 ```
+
+**Лаба готова, коли:**
+
+- [ ] `tests/test_cache_lab.py` лежить у проєкті без змін, і всі 51 тест зелені; жоден старий тест не змінено;
+- [ ] `INCR news:version` досі робить лише middleware (після COMMIT) і `run_scrape_job` (після свого COMMIT);
+- [ ] `mypy --strict news_hub` чистий;
+- [ ] ти можеш пояснити, чому прапорець за замовчуванням — «змінив».
+
+## Подумай, перш ніж писати код { #think }
+
+??? question "Подумай: редактор натиснув «Зібрати» вдруге, нових новин 0. Чому кеш однаково скинувся?"
+    Middleware `invalidate_cache` бачить лише **запит**: метод `POST`, шлях `/api/scrape`, статус `200`. Скільки
+    новин зберіг ендпоінт, він не знає. Тому в прогоні з розділу [Мета](#goal) `scrape 2: 0` все одно дає
+    `version 2`. Знання «чи змінились дані» є лише в ендпоінті, а момент «після COMMIT» — лише в middleware. Лаба про
+    те, як з'єднати ці два знання.
+
+??? question "Подумай: чому б просто не зробити `INCR` в ендпоінті, коли `saved > 0`?"
+    Ендпоінт працює **до** COMMIT: сесію закриває й комітить `get_db` уже після нього. Між `INCR` і COMMIT паралельний
+    `GET /api/news/stats` встигне прочитати старі дані й покласти їх у кеш під **новою** версією. Після цього
+    застарілу статистику ніщо не скине аж до закінчення `TTL`. Тому ендпоінт лише **каже**, чи змінив дані
+    (`request.state.news_changed`), а `INCR` лишається в middleware, після COMMIT. Детально — у
+    [кроці 4](../tutorials/04_middleware_redis/cache.md#commit).
+
+??? question "Подумай: ендпоінт забув поставити прапорець. Що безпечніше вважати: «змінив» чи «не змінив»?"
+    Перевір сам: заміни в розв'язку `getattr(request.state, "news_changed", True)` на `False`. У прогоні копії кроку
+    падають два тести:
+
+    ```text
+    FAILED tests/test_cache_lab.py::test_new_news_appears_in_cached_search - Asse...
+    FAILED tests/test_redis.py::test_write_invalidates_cache - AssertionError: as...
+    2 failed, 49 passed in 1.30s
+    ```
+
+    `POST /api/news` прапорця не ставить, тож з `False` за замовчуванням нова новина не з'являється в закешованому
+    пошуку й статистиці. Зайве скидання коштує один запит до бази, а пропущене — застарілі дані для всіх читачів.
+    Тому за замовчуванням — «змінив».
+
+??? question "Подумай: «Зеленськ» і «ЗЕЛЕНСЬК» — це один ключ кешу чи два?"
+    Пошук у базі не розрізняє регістр, тож результат у них однаковий. Якщо ключ будувати з `q` як є, вийде два ключі
+    з тим самим вмістом, і другий запит знову піде в базу. Ключ з `q.lower()` робить їх одним ключем: саме це
+    перевіряє `test_search_key_ignores_case`. А от `limit` у ключі потрібен: `limit=5` і `limit=6` — різні відповіді.
 
 ## Підказки { #hints }
 
@@ -286,12 +341,13 @@ $ TEST_DATABASE_URL=postgresql+asyncpg://news:news@localhost:5591/news_hub_test 
     **Пошук з кешем** (`news_hub/api.py`):
 
     ```python
-    @app.get("/api/news/search", response_model=list[NewsOut], tags=["news"], summary="Пошук у заголовках")
+    @app.get("/api/news/search", response_model=list[NewsOut], tags=["news"], summary="Пошук у заголовках",
+             description=SEARCH_NEWS_DOC)
     async def search_news(
         repo: RepoDep,
         cache: CacheDep,
-        q: str = Query(min_length=2, max_length=60, description="слово або частина слова"),
-        limit: int = Query(20, ge=1, le=100),
+        q: Annotated[str, Query(min_length=2, max_length=60, description="слово або частина слова")],
+        limit: Annotated[int, Query(ge=1, le=100, description="скільки новин віддати")] = 20,
     ) -> Response:
         """Оголошено ДО `/api/news/{news_id}`: інакше «search» потрапив би в news_id і отримав 422.
 
@@ -305,6 +361,9 @@ $ TEST_DATABASE_URL=postgresql+asyncpg://news:news@localhost:5591/news_hub_test 
         await cache.set(key, payload)
         return cached_json(payload, "MISS")
     ```
+
+    В описі для `/docs` (`SEARCH_NEWS_DOC`) останній рядок «Відповідь не кешується» тепер неправда: заміни його,
+    наприклад, на «Відповідь кешується (`X-Cache`), ключ не залежить від регістру `q`».
 
     **Ендпоінти кажуть, чи змінили дані** (`news_hub/api.py`, у `from fastapi import …` додай `Request`):
 
@@ -352,9 +411,9 @@ $ TEST_DATABASE_URL=postgresql+asyncpg://news:news@localhost:5591/news_hub_test 
 
 - [ ] Прибери `and changed` з умови в `invalidate_cache`: мають впасти рівно
       `test_scrape_without_new_news_keeps_cache` і `test_delete_all_on_empty_table_keeps_cache`, а фоновий збір —
-      ні. Чому?
-- [ ] Зміни значення за замовчуванням у `getattr(..., True)` на `False`. Які наявні тести кроку впадуть, і що це
-      каже про ендпоінти, які забудуть поставити прапорець?
+      ні (перевірено: `2 failed, 49 passed`). Чому?
+- [ ] Повтори експеримент з [«Подумай»](#think): `getattr(..., False)`. Знайди в коді кроку всі ендпоінти запису, які
+      прапорця не ставлять. Що з ними сталося б?
 - [ ] Запусти сервер з `REDIS_URL=redis://…`, зроби кілька пошуків і подивись `redis-cli --scan --pattern 'news:*:search:*'`
       і `TTL` одного ключа. Скільки ключів пошуку може бути в Redis одночасно?
 - [ ] `PATCH /api/news/{id}` з тими самими значеннями, що вже є, теж скидає кеш. Варто це виправляти? Що коштує

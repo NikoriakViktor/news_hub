@@ -3,12 +3,19 @@
 ```bash
 pip install -r requirements.txt
 python passwords_demo.py     # sha256 проти bcrypt і Argon2, сіль, вартість, 72 байти, перехешування, сталий час
+python pwdlib_demo.py        # pwdlib (радить документація FastAPI): recommended() = Argon2id, verify_and_update
+python token_plain_demo.py   # токен входу на простому Python (base64 + json + hmac) — і що це і є JWT
+python auth_steps_demo.py    # кроки підручника FastAPI: OAuth2PasswordBearer → поточний користувач → вхід формою → JWT
 python auth_demo.py          # OAuth2PasswordBearer, access + refresh, ротація, відкликання, сесія в cookie, CSRF
+python authz_plain.py        # авторизація на чистому Python: правило власника і де його забувають
 python authz_demo.py         # scopes, BOLA, масове присвоєння, BFLA, надмірні дані, два входи (API і бот)
-python owasp_demo.py         # OWASP API4, API8, API9, API10
+python ssrf_plain.py         # SSRF на простому Python: urllib, внутрішній сервіс, denylist рядків
 python ssrf_demo.py          # які адреси внутрішні, denylist рядків, два парсери, DNS rebinding, сліпий SSRF
+python webhooks_plain.py     # HMAC на чистому Python: хеш ≠ підпис, зміна байта, перезібраний JSON, повтор
 python webhooks_demo.py      # підписи в стилі GitHub і Stripe, повтори, ротація секрету, Telegram
+python headers_plain_demo.py # простий Python: random проти secrets, HMAC-підпис слабким ключем і перебір офлайн
 python headers_demo.py       # слабкий секрет JWT, kid, заголовки, TrustedHost, проксі, журнали, ліміт входу
+python owasp_demo.py         # OWASP API4, API8, API9, API10
 ```
 
 Застосунки (`auth_app.py`, `authz_app.py`) — фабрики `create_app(...)`: секрети й паролі передає скрипт, який

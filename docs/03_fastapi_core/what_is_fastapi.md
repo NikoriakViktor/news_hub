@@ -1,5 +1,11 @@
 # Що таке FastAPI
 
+> **Що ти винесеш з цього розділу.** Ти зрозумієш, що FastAPI робить з твоєю функцією: як декоратор записує її на адресу, як FastAPI читає її підпис, звідки бере кожен параметр і що таке `Annotated` та `Query`. А ще — з яких шарів складається FastAPI і що відбувається з запитом від мережі до твоєї функції. Код: [`examples/fastapi_core/how_fastapi_reads_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/fastapi_core/how_fastapi_reads_demo.py), увесь вивід — справжній (FastAPI 0.168.1).
+
+## Історія: перший ендпоінт без фреймворку { #story }
+
+Оксана робить API, Андрій пише до нього мобільний застосунок. Андрієві потрібна одна річ: «Дай мені користувача за номером і скажи, скільки його записів показати: `GET /users/42?limit=5`». Оксана вирішує спершу обійтися без фреймворків: у Python же є вбудований HTTP-сервер.
+
 ## Спершу — простий Python { #plain-python }
 
 Один ендпоінт `GET /users/42?limit=5` без жодного фреймворку, на стандартній бібліотеці `http.server`:
@@ -67,9 +73,184 @@ HTTP API — це завжди та сама рутина, яку видно в 
 
 ## Як це вирішує FastAPI { #solution }
 
-Той самий ендпоінт:
+Уяви поштове відділення. Ти не пояснюєш працівниці, як читати твій лист: ти заповнюєш **бланк**. На бланку є поля: «Індекс — 5 цифр», «Вага — до 30 кг», «Телефон — необов'язково». Працівниця перевіряє бланк **до** того, як передати посилку далі. Якщо індекс з літерами, вона повертає бланк і показує всі неправильні поля одразу.
+
+FastAPI працює так само. Бланк — це **підпис твоєї функції**: назви параметрів, їхні типи, значення за замовчуванням. Ти пишеш звичайну функцію Python, а FastAPI читає її підпис і сам робить кроки 1–5 з коду вище. Розберімо, як саме, по одному кроку. Усі виводи нижче — справжній запуск [`examples/fastapi_core/how_fastapi_reads_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/fastapi_core/how_fastapi_reads_demo.py).
+
+### Крок 1. Декоратор записує функцію на адресу { #decorator }
+
+```python
+from fastapi import FastAPI
+
+app = FastAPI()
+print("маршрутів до @app.get:", len(app.routes))
+
+
+@app.get("/users/{user_id}")
+async def get_user(user_id: int, limit: int = 10) -> dict:
+    return {**USERS.get(user_id, {}), "limit": limit}
+
+
+print("маршрутів після:", len(app.routes))
+```
+
+??? question "Подумай: коли виконається тіло `get_user` — у момент, коли Python читає рядок з `@app.get`, чи пізніше?"
+    Пізніше. Декоратор `@app.get("/users/{user_id}")` функцію **не викликає**. Він лише записує її в таблицю маршрутів: «на `GET /users/...` відповідає `get_user`». Викличе її FastAPI, коли прийде запит з такою адресою.
+
+```text
+маршрутів до @app.get: 4
+маршрутів після: 5
+останній: /users/{user_id} ['GET'] → get_user
+```
+
+Чотири маршрути були ще до нашого: це `/docs`, `/redoc`, `/openapi.json` і `/docs/oauth2-redirect`, FastAPI додає їх сам. Наш став п'ятим.
+
+### Крок 2. Підпис функції — це бланк { #signature }
+
+Що FastAPI дізнається з рядка `async def get_user(user_id: int, limit: int = 10)`? Рівно те саме, що бачить сам Python. Подивімося стандартним модулем `inspect`:
+
+```python
+import inspect
+
+for name, p in inspect.signature(get_user).parameters.items():
+    ...
+```
+
+```text
+user_id: тип=int, за замовчуванням=немає (обов'язковий)
+limit: тип=int, за замовчуванням=10
+```
+
+Жодної магії: назва, тип і значення за замовчуванням — це звичайні підказки типів Python. FastAPI читає їх **один раз, під час запуску**, і з них будує план: які дані чекати, як їх перетворити, що робити, коли їх немає.
+
+### Крок 3. Звідки береться кожен параметр { #where-from }
+
+??? question "Подумай: `user_id` і `limit` обидва `int`. Як FastAPI здогадується, що перший береться з шляху `/users/42`, а другий — з частини після `?`?"
+    За назвою. `user_id` записаний у шаблоні адреси у фігурних дужках: `"/users/{user_id}"`. Отже, це **параметр шляху** (path). `limit` у шаблоні немає, і тип у нього простий (число, рядок, так/ні). Отже, це **параметр рядка запиту** (query).
+
+Три правила, за якими FastAPI розкладає параметри:
+
+1. Назва є в `{…}` шаблону адреси → параметр **шляху**. Він завжди обов'язковий.
+2. Простий тип (`int`, `str`, `bool`, `float`…) і назви в шаблоні немає → параметр **рядка запиту**.
+3. Модель Pydantic → **тіло** запиту ([розділ про тіло](request_body.md)).
+
+А значення за замовчуванням вирішує, чи параметр обов'язковий: є `= 10` — можна не передавати, немає — обов'язковий.
+
+Що FastAPI записав у свій опис API (`/openapi.json`):
+
+```text
+user_id → in: path | required: True | schema: {'type': 'integer', 'title': 'User Id'}
+limit → in: query | required: False | schema: {'type': 'integer', 'default': 10, 'title': 'Limit'}
+```
+
+`in: path` і `in: query` — це і є відповідь на питання «звідки». Тепер запити:
+
+??? question "Подумай: що відповість сервер на `/users/42?limit=0`? Нуль — це ціле число."
+    `200`, і функція отримає `limit=0`. Тип `int` каже лише «це має бути ціле число». Про те, що `limit` має бути від 1 до 100, FastAPI нічого не знає: ми йому цього не сказали.
+
+```text
+GET /users/42?limit=5    -> 200 {'id': 42, 'name': 'Оля', 'limit': 5}
+GET /users/42            -> 200 {'id': 42, 'name': 'Оля', 'limit': 10}
+GET /users/42?limit=abc  -> 422 {'detail': [{'type': 'int_parsing', 'loc': ['query', 'limit'], 'msg': 'Input should be a valid integer, unable to parse string as an integer', 'input': 'abc'}]}
+GET /users/42?limit=0    -> 200 {'id': 42, 'name': 'Оля', 'limit': 0}
+```
+
+Перетворення рядка `"5"` на число `5` і відмова на `abc` вже працюють: це дав тип `int`. А ось обмеження «від 1 до 100» з простого Python поки що зникло. Його треба кудись записати.
+
+### Крок 4. Куди записати правила: `Annotated` { #annotated }
+
+Проблема: у підписі `limit: int = 10` є місце для **типу** і для **значення за замовчуванням**. Місця для «від 1 до 100» немає. Змінити тип не можна: `limit` і далі ціле число.
+
+У Python для цього є `typing.Annotated`. Запис `Annotated[int, щось]` означає: «тип — `int`, а ось до нього примітка». Як наліпка на коробці: вміст коробки той самий, але кур'єр читає наліпку «Обережно, скло».
+
+??? question "Подумай: якщо викликати таку функцію напряму, як звичайну функцію Python, `f(0)`, чи перевірить Python правило «від 1»?"
+    Ні. Для самого Python `Annotated[int, …]` — це просто `int`. Примітку він зберігає, але не виконує. Читати й виконувати її буде той, хто вміє, — FastAPI.
+
+```python
+from typing import Annotated, get_type_hints
+from fastapi import Query
+
+LimitParam = Annotated[int, Query(ge=1, le=100, description="скільки записів повернути")]
+
+
+def f(limit: LimitParam = 10) -> int:
+    return limit
+```
+
+```text
+тип без приміток: <class 'int'>
+примітка: Query | правила: [Ge(ge=1), Le(le=100)] | опис: скільки записів повернути
+звичайний виклик f(5): 5 | f(0): 0 ← Python нічого не перевіряє
+```
+
+Тип лишився `int`, а поруч лежить примітка з правилами. Тепер подивимося, що це за примітка.
+
+### Крок 5. `Query` — примітка «з рядка запиту, ось правила» { #query }
+
+`Query` — це клас з FastAPI. Об'єкт `Query(...)` у примітці каже FastAPI дві речі:
+
+1. **Звідки** брати значення: з рядка запиту (з частини після `?`).
+2. **Які правила** перевірити й показати в `/docs`.
+
+Найчастіші правила:
+
+| Аргумент `Query` | Що означає | Приклад |
+|---|---|---|
+| `ge`, `le` | число не менше / не більше | `Query(ge=1, le=100)` |
+| `gt`, `lt` | строго більше / строго менше | `Query(gt=0)` |
+| `min_length`, `max_length` | довжина рядка | `Query(min_length=3)` |
+| `pattern` | регулярний вираз для рядка | `Query(pattern="^[a-z]+$")` |
+| `description` | пояснення для `/docs` | `Query(description="скільки записів")` |
+| `alias` | інша назва в адресі | `Query(alias="page-size")` |
+
+У `Query` є брати, які кажуть те саме для інших частин запиту: `Path` (шлях), `Header` (заголовок), `Cookie`, `Body` (тіло). Ідея однакова: **тип + примітка, звідки взяти і що перевірити**. Їх розбирає [наступний розділ](path_and_query.md).
+
+Тепер той самий ендпоінт з правилом:
+
+```python
+@app.get("/users/{user_id}")
+async def get_user(user_id: int, limit: Annotated[int, Query(ge=1, le=100)] = 10) -> dict:
+    return {**USERS.get(user_id, {}), "limit": limit}
+```
+
+??? question "Подумай: на `/users/abc?limit=0` неправильні обидва параметри. Скільки помилок отримає клієнт — одну, як у простому Python, чи дві?"
+    Дві. FastAPI спершу перевіряє **всі** параметри, збирає всі помилки, і лише потім вирішує: викликати функцію чи повернути `422`. Кожна помилка має `loc` — точне місце: `['path', 'user_id']` чи `['query', 'limit']`.
+
+```text
+GET /users/42?limit=5    -> 200 {'id': 42, 'name': 'Оля', 'limit': 5}
+GET /users/42?limit=0    -> 422 [(['query', 'limit'], 'Input should be greater than or equal to 1')]
+GET /users/42?limit=500  -> 422 [(['query', 'limit'], 'Input should be less than or equal to 100')]
+GET /users/abc?limit=0   -> 422 [(['path', 'user_id'], 'Input should be a valid integer, unable to parse string as an integer'), (['query', 'limit'], 'Input should be greater than or equal to 1')]
+опис для /docs: {'type': 'integer', 'maximum': 100, 'minimum': 1, 'default': 10, 'title': 'Limit'}
+```
+
+Одне правило в підписі дало три речі одразу: перевірку, зрозумілу помилку з місцем і опис для `/docs` (`minimum: 1`, `maximum: 100`). У простому Python це були три окремі шматки коду, які легко розходяться.
+
+### Старий запис, який ти ще зустрінеш { #old-style }
+
+У старому коді, у статтях і відповідях в інтернеті часто пишуть так:
+
+```python
+async def get_user(user_id: int, limit: int = Query(10, ge=1, le=100)) -> dict: ...
+```
+
+Тут `Query(...)` стоїть на місці **значення за замовчуванням**, а саме значення `10` заховане всередину. FastAPI розуміє і цей запис. Але подивися, що буде, якщо викликати таку функцію без FastAPI, наприклад у тесті чи з іншої функції:
+
+```text
+old_style(5): 5
+old_style() без FastAPI: Query(10) ← не 10, а об'єкт Query
+f() з Annotated без FastAPI: 10 ← звичайне 10
+```
+
+У старому записі значення за замовчуванням — це об'єкт `Query`, а не число. З `Annotated` функція лишається звичайною функцією Python: `= 10` означає саме `10`. Тому офіційна документація FastAPI радить `Annotated`, і в цій книзі ми пишемо тільки так. А примітку, яку використовуєш у кількох місцях, можна винести в назву, як `LimitParam` вище.
+
+### Разом { #together }
+
+Повний ендпоінт, який замінює тридцять рядків простого Python:
 
 ```python title="fa_users.py"
+from typing import Annotated
+
 from fastapi import FastAPI, HTTPException, Query
 
 app = FastAPI()
@@ -77,7 +258,7 @@ USERS = {42: {"id": 42, "name": "Оля"}}
 
 
 @app.get("/users/{user_id}")
-async def get_user(user_id: int, limit: int = Query(10, ge=1, le=100)) -> dict:
+async def get_user(user_id: int, limit: Annotated[int, Query(ge=1, le=100)] = 10) -> dict:
     if user_id not in USERS:
         raise HTTPException(404, "немає такого користувача")
     return {**USERS[user_id], "limit": limit}
@@ -91,7 +272,7 @@ GET /users/abc?limit=0 -> 422 [{"loc": ["path", "user_id"], …}, {"loc": ["quer
 GET /users/7           -> 404 {"detail": "немає такого користувача"}
 ```
 
-Кроки 1–5 з простого Python зникли з коду: їх тепер робить фреймворк. Ти описуєш **що** приймає і повертає функція (типами), а **як** це перевірити, перетворити й задокументувати, вирішує FastAPI. Помилки він збирає **всі** одразу, і кожна має `loc` — місце, де вона сталася. А опис API (`/docs`) з'являється сам — [розділ про OpenAPI](openapi.md).
+Кроки 1–5 з простого Python зникли з коду: їх тепер робить фреймворк, бо прочитав підпис функції. Ти описуєш **що** приймає і повертає функція (типами), а **як** це перевірити, перетворити й задокументувати, вирішує FastAPI. Помилки він збирає **всі** одразу, і кожна має `loc` — місце, де вона сталася. А опис API (`/docs`) з'являється сам — [розділ про OpenAPI](openapi.md).
 
 ## Ментальна модель { #mental-model }
 
@@ -99,7 +280,7 @@ FastAPI — не один великий фреймворк, а тонкий ш�
 
 | Шар | Що робить | Приклад |
 |---|---|---|
-| **uvicorn** (ASGI-сервер) | слухає порт, розбирає байти HTTP, передає запит застосунку за протоколом ASGI | `uvicorn news_hub.api:app` |
+| **uvicorn** (ASGI-сервер) | слухає порт, розбирає байти HTTP, передає запит застосунку за протоколом ASGI | запускається командою `fastapi dev` (розробка) чи `fastapi run`; напряму — `uvicorn news_hub.api:app` |
 | **Starlette** (ASGI-фреймворк) | маршрутизація, middleware, `Request`/`Response`, WebSocket, `TestClient` | `app.routes`, `app.state` |
 | **Pydantic** | перевірка й перетворення даних за типами, JSON Schema | `NewsItem`, `Query(ge=1)` |
 | **FastAPI** | читає підпис функції: які параметри звідки, які залежності, яка модель відповіді; будує OpenAPI | `@app.get`, `Depends`, `/docs` |
@@ -206,8 +387,8 @@ print(c.get("/sync").json())
 
 | Шар | У агрегаторі |
 |---|---|
-| uvicorn | `uvicorn news_hub.api:app --reload`; з кроку 10 — у Docker-образі |
-| Starlette | `app.state.store`, `Request` у `get_store`; з кроку 4 — власні middleware |
+| uvicorn | `fastapi dev`; з кроку 10 — у Docker-образі |
+| Starlette | з кроку 4 — `app.state.redis`, `Request` у `get_redis`, власні middleware |
 | Pydantic | `NewsItem`, `ScrapeRequest`, `ScrapeReport`, `Query(ge=1, le=1000)` |
 | FastAPI | `@app.get("/api/news")`, `StoreDep`, `response_model`, `/docs` |
 
@@ -217,16 +398,17 @@ print(c.get("/sync").json())
 
 | Помилка | Що відбувається | Як правильно |
 |---|---|---|
-| `python api.py` замість uvicorn | файл виконується, але сервер не стартує: `app` — лише об'єкт | `uvicorn модуль:app` або `fastapi dev` (з пакетом `fastapi[standard]`) |
-| `uvicorn api:app` не з тієї папки | `Could not import module` | запускай з папки, де видно пакет (`news_hub.api:app`) |
-| перевірки `if limit < 1: return {"error": ...}` усередині функції | клієнт отримує `200` з помилкою в тілі, `/docs` нічого не знає про обмеження | `limit: int = Query(ge=1)` |
+| `python api.py` замість сервера | файл виконується, але сервер не стартує: `app` — лише об'єкт | `fastapi dev` (пакет `fastapi[standard]`) |
+| `fastapi dev` не з тієї папки | `Could not find a default file to run` | запускай з папки кроку, де `pyproject.toml` з `[tool.fastapi] entrypoint` |
+| `limit: int = Query(10, ge=1)` (старий запис) | працює в FastAPI, але виклик функції напряму отримує об'єкт `Query` замість `10` | `limit: Annotated[int, Query(ge=1)] = 10` — [чому](#old-style) |
+| перевірки `if limit < 1: return {"error": ...}` усередині функції | клієнт отримує `200` з помилкою в тілі, `/docs` нічого не знає про обмеження | `limit: Annotated[int, Query(ge=1)] = 10` |
 | блокуючий виклик у `async def` | один запит зупиняє весь сервер | async-бібліотека або `def` — [виміри](../tutorials/02_fastapi_basics/async_measurements.md) |
 
 ## Налагодження { #debugging }
 
 - `print(app.routes)` — які маршрути насправді зареєстровано і з якими методами.
 - `/openapi.json` — як FastAPI зрозумів твої параметри: звідки (`in: query`/`path`), який тип, які обмеження.
-- `uvicorn ... --log-level debug` — кожен запит і відповідь у консолі.
+- `fastapi dev` уже друкує кожен запит у консоль; більше подробиць — `fastapi dev --verbose` (що саме знайдено й імпортовано) або `uvicorn ... --log-level debug`.
 - `TestClient(app)` — запит без сервера й мережі, у тому самому процесі: найшвидший спосіб перевірити гіпотезу.
 
 ## Безпека { #security }
@@ -240,6 +422,9 @@ print(c.get("/sync").json())
 2. Що станеться з запитом `/users/abc` до `get_user(user_id: int)` і чи викличеться функція?
 3. Де виконується `def`-ендпоінт, а де `async def`?
 4. Звідки в застосунку маршрути `/docs` і `/redoc`, якщо ти їх не оголошував?
+5. Як FastAPI вирішує, що `user_id` у `get_user(user_id: int, limit: int = 10)` береться з шляху, а `limit` — з рядка запиту?
+6. Що означає `Annotated[int, Query(ge=1, le=100)]` для Python, а що — для FastAPI?
+7. Чим запис `limit: int = Query(10, ge=1)` гірший за `limit: Annotated[int, Query(ge=1)] = 10`?
 
 ??? success "Відповіді"
 
@@ -247,9 +432,12 @@ print(c.get("/sync").json())
     2. `422` з `loc: ["path", "user_id"]`; функція не викликається.
     3. `async def` — у циклі подій; `def` — у пулі потоків (AnyIO worker thread).
     4. FastAPI додає їх сам при створенні застосунку; вимикаються параметрами `docs_url`, `redoc_url`, `openapi_url`.
+    5. За шаблоном адреси: `user_id` є в `"/users/{user_id}"`, тож це параметр шляху; `limit` там немає і тип простий, тож це параметр рядка запиту.
+    6. Для Python це просто `int`: примітку він зберігає, але не виконує. FastAPI читає примітку `Query`: бере значення з рядка запиту, перевіряє `1 ≤ limit ≤ 100` і пише ці межі в `/docs`.
+    7. У старому записі значенням за замовчуванням стає об'єкт `Query`: виклик функції без FastAPI отримає `Query(10)` замість `10`. З `Annotated` функція лишається звичайною функцією Python.
 
 ## Що далі { #next }
 
-[Маршрути, параметри і валідація](routes_and_validation.md) — звідки береться кожен параметр і як працює `422`.
+[Параметри шляху і запиту](path_and_query.md) — як FastAPI читає адресу запиту: що з шляху, що з рядка після `?`, і як працює `422`.
 
 **Джерела:** [FastAPI — First Steps](https://fastapi.tiangolo.com/tutorial/first-steps/); [Starlette](https://starlette.dev/); [Concurrency and async / await](https://fastapi.tiangolo.com/async/).

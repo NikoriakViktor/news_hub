@@ -3,27 +3,40 @@
 | | |
 |---|---|
 | Основа | [крок 12](../tutorials/12_ci_cd/index.md) — `steps/12_ci_cd` |
-| Що тренує | план запиту (`EXPLAIN`), trigram-індекс `pg_trgm`, міграція без блокування таблиці, модель ↔ міграція ↔ `alembic check`, тест, який перевіряє план |
+| Що тренує | план запиту (`EXPLAIN`), trigram-індекс `pg_trgm`, міграція без блокування таблиці, модель ↔ міграція ↔ `alembic check`, тест, який перевіряє план справжнього запиту |
 | Складність | ★★★ |
 | Орієнтовний час | 4–6 год + захист |
 | Готовий патч | [`news_hub_search_index.patch`](news_hub_search_index.patch) |
 
+## Історія { #story }
+
+News Hub працює вже пів року, у базі двісті тисяч новин. Редакторка Ірина пише в чат команди: «Пошук став
+задумуватися. Шукаю „Кременчук“, а сторінка відповідає помітно довше, ніж узимку». Код пошуку за цей час не
+змінювався, змінився лише обсяг даних.
+
+Перша думка — «додамо індекс на заголовок, ендпоінт же шукає за заголовком». Додати індекс легко. Складніше
+перевірити, що база його справді використовує. У цій лабі ти спершу з'ясуєш, **який SQL** надсилає в базу код,
+потім виміряєш, і лише тоді змінюватимеш схему. А тест доведе, що індекс працює саме для того запиту, який
+виконує `NewsRepository.search`.
+
 ## Мета { #goal }
 
-**Задача.** `GET /api/news/search?q=…` шукає підрядок у заголовку через
-[`NewsRepository.search`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/news_hub/repository.py):
-`NewsRow.title.icontains(q)`. На знімку зі 168 новин це миттєво. На 200 000 новин PostgreSQL щоразу
-переглядає всю таблицю, бо `%` на початку шаблону робить звичайний B-tree марним.
+**Задача.** `GET /api/news/search?q=…` шукає підрядок через
+[`NewsRepository.search`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/news_hub/repository.py).
+Шукає він не в `title`, а в стовпці `search_text`: це заголовок, оригінальний заголовок, підсумок і ключові слова,
+зведені до одного регістру ще в Python ([крок 9](../tutorials/09_telegram_bot/index.md), міграція 0008). Умова —
+`NewsRow.search_text.contains(fold(q), autoescape=True)`. На знімку зі 168 новин це миттєво. На 200 000 новин
+PostgreSQL щоразу переглядає всю таблицю, бо `%` на початку шаблону робить звичайний B-tree марним.
 
-**Зміна.** Міграція 0005 додає trigram-індекс (GIN з `gin_trgm_ops` розбиває рядок на трійки символів і шукає за ними)
-і заодно прибирає індекс, який нічого не прискорює (`ix_subscriptions_chat_id`).
+**Зміна.** Міграція 0011 додає trigram-індекс на `search_text`. GIN з `gin_trgm_ops` розбиває рядок на трійки
+символів і шукає за ними. Заодно міграція прибирає індекс, який нічого не прискорює (`ix_subscriptions_chat_id`).
 
-**Результат.** Той самий запит на 200 000 рядків — з 81 мс до 0.04 мс. Тести перевіряють модель, міграцію в обидва боки
+**Результат.** Той самий запит на 200 000 рядків — з 15 мс до 0.09 мс. Тести перевіряють модель, міграцію в обидва боки
 й **план запиту** на PostgreSQL. Фінальна лаба відрізняється від решти саме цим: «працює» тут доводять виміром, а не
 тим, що тести зелені.
 
-**Правило.** Індекс будують під той вираз, який **справді** надсилає в базу код, а не під той, що видно в
-`print(stmt)`.
+**Правило.** Індекс будують під той вираз, який **справді** надсилає в базу код, а не під той, що підказує назва
+ендпоінта чи `print(stmt)`.
 
 ## Звідки починаємо { #start }
 
@@ -33,12 +46,12 @@
 cp -r steps/12_ci_cd lab_final
 cd lab_final
 pip install -r requirements-dev.txt
-pytest -q                     # 364 passed, 8 deselected
-mypy --strict news_hub        # Success: no issues found in 26 source files
+pytest -q                     # 600 passed, 8 deselected
+mypy --strict news_hub        # Success: no issues found in 43 source files
 ```
 
-!!! note "Числа в розв'язку"
-    Виводи `pytest` у розв'язку нижче отримано до того, як у крок 8 додали тест ліміту тіла запиту (`test_body_over_limit_is_413`, FastAPI 0.164+). На поточному коді в кожному виводі на один тест більше: він integration, тож у `-m unit` і `-m docker` він серед `deselected`.
+У кроці 12 уже є міграції 0001–0010 (остання — `0010_analytics_days.py`), тож твоя буде **0011** з
+`down_revision = "0010"`. Перевір сам: `alembic heads` показує `0010 (head)`.
 
 Для плану запиту потрібен PostgreSQL. Найпростіше — сервіс `postgres` з Compose кроку
 ([крок 11](../tutorials/11_compose_deploy/index.md)):
@@ -54,59 +67,79 @@ export TEST_DATABASE_URL=postgresql+asyncpg://news:<POSTGRES_PASSWORD з .env>@l
 
 ## Частина 1. Виміряй, перш ніж лагодити { #measure }
 
-Спершу — який SQL отримує PostgreSQL. Не `print(stmt)`: без діалекту SQLAlchemy друкує варіант «за замовчуванням».
+Спершу з'ясуй, який SQL отримує PostgreSQL. Друк `print(stmt)` для цього не годиться: без діалекту SQLAlchemy друкує
+варіант «за замовчуванням».
 
 ```python
 from sqlalchemy import select
 from sqlalchemy.dialects import postgresql, sqlite
 
+from news_hub.search import fold
 from news_hub.tables import NewsRow
 
-stmt = select(NewsRow.id).where(NewsRow.title.icontains("x", autoescape=True))
+stmt = select(NewsRow.id).where(NewsRow.search_text.contains(fold("Кременчук"), autoescape=True))
 print(stmt)                                        # діалект за замовчуванням
 print(stmt.compile(dialect=sqlite.dialect()))
 print(stmt.compile(dialect=postgresql.dialect()))
 ```
 
 ```text
-WHERE (lower(news.title) LIKE '%' || lower(:title_1) || '%' ESCAPE '/')
-WHERE (lower(news.title) LIKE '%' || lower(?) || '%' ESCAPE '/')
-WHERE (news.title ILIKE '%%' || %(title_1)s::VARCHAR || '%%' ESCAPE '/')
+WHERE (news.search_text LIKE '%' || :search_text_1 || '%' ESCAPE '/')
+WHERE (news.search_text LIKE '%' || ? || '%' ESCAPE '/')
+WHERE (news.search_text LIKE '%%' || %(search_text_1)s::VARCHAR || '%%' ESCAPE '/')
 ```
 
-(показано лише рядок `WHERE`; SQLAlchemy 2.1.8, так само на найнижчій дозволеній 2.0.30). На PostgreSQL це
-**`title ILIKE …`**, а не `lower(title) LIKE …` — докстрінг `search()` описує варіант SQLite.
+Показано лише рядок `WHERE`, SQLAlchemy 2.1.10. На всіх діалектах це **`search_text LIKE …`**: не `title`, не
+`ILIKE` і не `lower(…)`. Регістр прибрав `fold()` ще в Python, і в базі він уже не потрібен.
 
-Тепер план. Таблиця з 200 000 заголовків, запит, як у `search()`, слово, якого немає в жодному заголовку
-(найгірший випадок — база мусить переконатися, що збігів немає), PostgreSQL 16:
+Тепер план. Візьми таблицю з 200 000 рядків, у якій `search_text` — заголовок малими літерами, і той самий запит, що в
+`search()`. Слово візьми таке, якого немає в жодному рядку. Це найгірший випадок: база мусить переконатися, що збігів
+немає. PostgreSQL 16.16:
 
 ```sql
 EXPLAIN (ANALYZE, COSTS OFF)
-SELECT id FROM bench WHERE title ILIKE '%кременчук%' ORDER BY id LIMIT 20;
+SELECT id FROM bench WHERE search_text LIKE '%кременчук%' ORDER BY id LIMIT 20;
 ```
 
 ```text
 -- 1. без індексу
- ->  Parallel Seq Scan on bench (actual time=73.539..73.540 rows=0 loops=3)
-       Filter: ((title)::text ~~* '%кременчук%'::text)
+ ->  Parallel Seq Scan on bench (actual time=11.626..11.627 rows=0 loops=3)
+       Filter: (search_text ~~ '%кременчук%'::text)
        Rows Removed by Filter: 66667
- Execution Time: 81.201 ms
+ Execution Time: 14.978 ms
 
--- 2. CREATE INDEX … USING gin (lower(title) gin_trgm_ops)
- ->  Parallel Seq Scan on bench (actual time=72.423..72.423 rows=0 loops=3)
-       Filter: ((title)::text ~~* '%кременчук%'::text)
+-- 2. CREATE INDEX … USING gin (title gin_trgm_ops)
+ ->  Parallel Seq Scan on bench (actual time=9.742..9.742 rows=0 loops=3)
+       Filter: (search_text ~~ '%кременчук%'::text)
        Rows Removed by Filter: 66667
- Execution Time: 78.278 ms
+ Execution Time: 13.023 ms
 
--- 3. CREATE INDEX … USING gin (title gin_trgm_ops)
- ->  Bitmap Index Scan on bench_title_trgm (actual time=0.016..0.016 rows=0 loops=1)
-       Index Cond: ((title)::text ~~* '%кременчук%'::text)
- Execution Time: 0.038 ms
+-- 3. CREATE INDEX … USING gin (search_text gin_trgm_ops)
+ ->  Bitmap Heap Scan on bench (actual time=0.035..0.035 rows=0 loops=1)
+       Recheck Cond: (search_text ~~ '%кременчук%'::text)
+       ->  Bitmap Index Scan on bench_search_trgm (actual time=0.034..0.034 rows=0 loops=1)
+             Index Cond: (search_text ~~ '%кременчук%'::text)
+ Execution Time: 0.087 ms
 ```
 
-Індекс 2 існує — і **не використовується**: запит питає про `title`, а індекс побудовано на виразі `lower(title)`.
-Індекс 3 відповідає виразу запиту, і `pg_trgm` обслуговує не лише `LIKE`, а й `ILIKE` (`~~*`). Ціна: на цій таблиці
-26 MB даних і ще 40 MB індексу.
+??? note "Як створено таблицю `bench`"
+    ```sql
+    CREATE EXTENSION IF NOT EXISTS pg_trgm;
+    CREATE TABLE bench (id serial PRIMARY KEY, title varchar(300) NOT NULL, search_text text NOT NULL);
+    INSERT INTO bench (title, search_text)
+    SELECT t, lower(t) FROM (
+        SELECT 'Новина ' || i || ': ' || (ARRAY['Бюджет', 'Гривня', 'Київ', 'Львів', 'НБУ', 'Енергетика', 'Погода',
+                                                'Експорт', 'Освіта', 'Медицина'])[1 + i % 10] || ' ' || md5(i::text) AS t
+        FROM generate_series(1, 200000) AS i) AS s;
+    VACUUM ANALYZE bench;
+    ```
+
+    Кожен з трьох замірів — після `CREATE INDEX` і `ANALYZE bench`. Між замірами попередній індекс видалено. Час
+    від прогону до прогону трохи змінюється (без індексу бачили й 26 мс), а от вид плану — ні.
+
+Індекс 2 існує, але **не використовується**: запит питає про `search_text`, а індекс побудовано на `title`. Саме такий
+індекс найлегше додати «на автоматі», бо ендпоінт ніби шукає за заголовком. Індекс 3 відповідає виразу запиту. Ціна:
+на цій таблиці 33 MB даних і ще 48 MB індексу.
 
 ```mermaid
 flowchart TD
@@ -118,11 +151,11 @@ flowchart TD
 
     subgraph S1["1 · код"]
         direction LR
-        C1["NewsRow.title.icontains(q)"] --> C2["діалект postgresql"]
+        C1["search_text.contains(fold(q))"] --> C2["діалект postgresql"]
     end
     subgraph S2["2 · SQL у базі"]
         direction LR
-        Q1["title ILIKE '%кременчук%'"]
+        Q1["search_text LIKE '%кременчук%'"]
     end
     subgraph S3["3 · планувальник"]
         direction LR
@@ -130,8 +163,8 @@ flowchart TD
     end
     subgraph S4["4 · результат"]
         direction LR
-        R1["gin (lower(title) …)<br>ні: Seq Scan, 78 мс"]
-        R2["gin (title …)<br>так: Bitmap Index Scan, 0.04 мс"]
+        R1["gin (title …)<br>ні: Seq Scan, 13 мс"]
+        R2["gin (search_text …)<br>так: Bitmap Index Scan, 0.09 мс"]
     end
     S1 --> S2 --> S3
     D1 -->|ні| R1
@@ -144,35 +177,44 @@ flowchart TD
 ```
 
 !!! warning "Частий випадок — не те саме, що рідкісний"
-    Для слова, яке є в кожному п'ятому заголовку (`'%бюджет%'`), той самий запит з індексом 3 вибирає зовсім інший план:
-    `Index Scan using bench_pkey` з фільтром, 0.229 ms — перші 20 збігів трапляються вже на початку перегляду за `id`, і
-    база зупиняється. Індекс — ще один варіант для планувальника, а не наказ. Міряй і на рідкісних, і на частих
-    значеннях.
+    Для слова, яке є в кожному десятому рядку (`'%бюджет%'`), той самий запит з індексом 3 вибирає зовсім інший план:
+
+    ```text
+    ->  Index Scan using bench_pkey on bench (actual time=0.023..0.056 rows=20 loops=1)
+          Filter: (search_text ~~ '%бюджет%'::text)
+          Rows Removed by Filter: 180
+    Execution Time: 0.071 ms
+    ```
+
+    Перші 20 збігів трапляються вже на початку перегляду за `id`, і база зупиняється. Індекс — ще один варіант для
+    планувальника, а не наказ. Міряй і на рідкісних, і на частих значеннях.
 
 ## Вимоги { #requirements }
 
-1. **Міграція `0005`** (`migrations/versions/0005_search_index.py`, `down_revision = "0004"`):
+1. **Міграція `0011`** (`migrations/versions/0011_search_index.py`, `down_revision = "0010"`):
     - PostgreSQL: `CREATE EXTENSION IF NOT EXISTS pg_trgm`, потім
-      `CREATE INDEX CONCURRENTLY IF NOT EXISTS ix_news_title_trgm ON news USING gin (title gin_trgm_ops)`;
-    - SQLite (тести й локальний запуск): звичайний індекс `ix_news_title_trgm` на `title` — trigram там немає, але схема
-      має збігатися з моделлю;
-    - прибрати `ix_subscriptions_chat_id`: його стовпець — початок `UNIQUE (chat_id, keyword)`, пошук за `chat_id` і так
-      іде по унікальному індексу;
+      `CREATE INDEX CONCURRENTLY IF NOT EXISTS ix_news_search_text_trgm ON news USING gin (search_text gin_trgm_ops)`;
+    - SQLite (тести й локальний запуск): звичайний індекс `ix_news_search_text_trgm` на `search_text`. Trigram там
+      немає, але схема має збігатися з моделлю;
+    - прибрати `ix_subscriptions_chat_id`: його стовпець — початок `UNIQUE (chat_id, keyword)`, тож пошук за `chat_id`
+      і так іде по унікальному індексу;
     - `downgrade()` повертає все як було (на PostgreSQL — `DROP INDEX CONCURRENTLY`).
-2. **Модель** (`news_hub/tables.py`) знає про обидві зміни: `Index("ix_news_title_trgm", …)` у `NewsRow.__table_args__`,
-   `SubscriptionRow.chat_id` без `index=True`.
-3. **Тести на PostgreSQL** створюють схему через `create_all`, а не міграціями — `pg_trgm` має з'явитися і там.
-4. `pytest -q` — зелений на SQLite і на PostgreSQL; `alembic upgrade head` → `alembic check` → `alembic downgrade -1` →
-   `alembic upgrade head` → `alembic check` — без помилок на обох; `mypy --strict news_hub` — чистий.
-5. Запис у [Частині 1](#measure) — твій: заміри на своїй машині й своїх даних, з номером версії PostgreSQL.
+2. **Модель** (`news_hub/tables.py`) знає про обидві зміни: `Index("ix_news_search_text_trgm", …)` у
+   `NewsRow.__table_args__`, `SubscriptionRow.chat_id` без `index=True`.
+3. **Тести на PostgreSQL** створюють схему через `create_all`, а не міграціями, тож `pg_trgm` має з'явитися і там.
+4. `pytest -q` зелений на SQLite і на PostgreSQL. Послідовність `alembic upgrade head` → `alembic check` →
+   `alembic downgrade -1` → `alembic upgrade head` → `alembic check` проходить без помилок на обох базах.
+   `mypy --strict news_hub` чистий.
+5. Заміри в [Частині 1](#measure) — твої: на своїй машині й своїх даних, з номером версії PostgreSQL.
 
 ## Критерії приймання { #acceptance }
 
 Поклади файл у `tests/integration/test_search_index.py`. Останній тест виконується лише з `TEST_DATABASE_URL` на
-PostgreSQL: він перевіряє не наявність індексу, а те, що **умова з `search()`** його використовує.
+PostgreSQL. Він перевіряє не наявність індексу, а те, що **SQL, який надсилає `search()`**, цей індекс використовує.
+Тест не переписує умову пошуку, а перехоплює справжній запит через подію `before_cursor_execute`.
 
 ```python title="tests/integration/test_search_index.py"
-"""Фінальна лаба: індекс для пошуку за заголовком (міграція 0005).
+"""Фінальна лаба: індекс для пошуку (міграція 0011).
 
 Модель, міграція і план запиту — три місця, які мають збігатися. Тест плану запиту — лише на PostgreSQL:
     TEST_DATABASE_URL=postgresql+asyncpg://news:news@localhost:5432/news_hub_test pytest tests/integration/test_search_index.py
@@ -182,17 +224,20 @@ import sqlite3
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
-from sqlalchemy import Index, select, text
+from sqlalchemy import Index, event, text
 from sqlalchemy.dialects import postgresql
+from sqlalchemy.ext.asyncio import async_sessionmaker
 from sqlalchemy.schema import CreateIndex
 
 from news_hub.db import Base, make_engine
+from news_hub.repository import NewsRepository
 from news_hub.tables import NewsRow, SubscriptionRow
 
 PROJECT = Path(__file__).resolve().parents[2]
-INDEX = "ix_news_title_trgm"
+INDEX = "ix_news_search_text_trgm"
 REDUNDANT = "ix_subscriptions_chat_id"
 PG_URL = os.getenv("TEST_DATABASE_URL", "")
 
@@ -201,11 +246,11 @@ def indexes(model: type[Base]) -> dict[str, Index]:
     return {str(index.name): index for index in model.__table__.indexes}   # type: ignore[attr-defined]
 
 
-def test_model_declares_trigram_index_on_title() -> None:
+def test_model_declares_trigram_index_on_search_text() -> None:
     index = indexes(NewsRow).get(INDEX)
     assert index is not None, f"NewsRow не оголошує {INDEX} — alembic check на PostgreSQL впаде"
     ddl = str(CreateIndex(index).compile(dialect=postgresql.dialect()))
-    assert "USING gin (title gin_trgm_ops)" in ddl                     # search() на PostgreSQL — title ILIKE …
+    assert "USING gin (search_text gin_trgm_ops)" in ddl              # search() — search_text LIKE '%…%'
 
 
 def test_subscriptions_have_no_redundant_chat_id_index() -> None:
@@ -223,7 +268,7 @@ def sqlite_indexes(db: Path) -> set[str]:
         return {name for (name,) in conn.execute("SELECT name FROM sqlite_master WHERE type = 'index'")}
 
 
-def test_migration_0005_upgrade_and_downgrade(tmp_path: Path) -> None:
+def test_migration_0011_upgrade_and_downgrade(tmp_path: Path) -> None:
     db = tmp_path / "news_hub.db"
     alembic(db, "upgrade", "head")
     after_upgrade = sqlite_indexes(db)
@@ -235,88 +280,135 @@ def test_migration_0005_upgrade_and_downgrade(tmp_path: Path) -> None:
 
 @pytest.mark.skipif(not PG_URL.startswith("postgresql"), reason="план запиту — лише на PostgreSQL (TEST_DATABASE_URL)")
 @pytest.mark.asyncio
-async def test_search_condition_uses_trigram_index() -> None:
-    # та сама умова, що в NewsRepository.search; SQL — як його згенерує SQLAlchemy для PostgreSQL
-    condition = NewsRow.title.icontains("кременчук", autoescape=True)
+async def test_search_uses_trigram_index() -> None:
+    """Не умова, переписана в тест, а SQL, який справді надсилає NewsRepository.search."""
     engine = make_engine(PG_URL)
-    sql = str(select(NewsRow.id).where(condition).compile(engine, compile_kwargs={"literal_binds": True}))
+    sent: list[tuple[str, Any]] = []
+
+    def capture(conn: Any, cursor: Any, statement: str, parameters: Any, context: Any, executemany: bool) -> None:
+        if statement.lstrip().startswith("SELECT") and "FROM news" in statement:
+            sent.append((statement, parameters))
+
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
         await conn.run_sync(Base.metadata.create_all)                  # before_create → CREATE EXTENSION pg_trgm
+    event.listen(engine.sync_engine, "before_cursor_execute", capture)
+    async with async_sessionmaker(engine)() as session:
+        await NewsRepository(session).search("Кременчук")
+    event.remove(engine.sync_engine, "before_cursor_execute", capture)
+    [(statement, parameters)] = sent
+    async with engine.begin() as conn:
         await conn.execute(text("SET LOCAL enable_seqscan = off"))      # порожня таблиця: інакше Seq Scan дешевший
-        plan = "\n".join((await conn.execute(text(f"EXPLAIN {sql}"))).scalars())
+        plan = "\n".join(row[0] for row in await conn.exec_driver_sql(f"EXPLAIN {statement}", parameters))
     await engine.dispose()
     assert f"Bitmap Index Scan on {INDEX}" in plan, plan
 ```
 
-`SET LOCAL enable_seqscan = off` — не обман: у порожній таблиці перегляд справді дешевший за будь-який індекс, і без цього
-планувальник ніколи не покаже, чи **може** він узяти індекс. Чи **візьме** на живих даних — це заміри з Частини 1.
+`SET LOCAL enable_seqscan = off` — не обман. У порожній таблиці перегляд справді дешевший за будь-який індекс, і без
+цього планувальник ніколи не покаже, чи **може** він узяти індекс. Чи **візьме** він його на живих даних, показують
+заміри з Частини 1.
 
-**До змін** (крок 12 як є, з `TEST_DATABASE_URL` на PostgreSQL 16):
+**До змін** (крок 12 як є, з `TEST_DATABASE_URL` на PostgreSQL 16; довгі рядки скорочено):
 
 ```text
-E       AssertionError: NewsRow не оголошує ix_news_title_trgm — alembic check на PostgreSQL впаде
-E       AssertionError: assert 'ix_subscriptions_chat_id' not in {'ix_subscriptions_chat_id': Index('ix_subscriptions_chat_id', ...)}
-E       AssertionError: assert ('ix_news_title_trgm' in {'ix_news_ai_category', 'ix_news_category', 'ix_news_lang', ...})
-E       AssertionError: Seq Scan on news  (cost=10000000000.00..10000000010.38 rows=1 width=4)
-E           Filter: ((title)::text ~~* '%кременчук%'::text)
-FAILED tests/integration/test_search_index.py::test_model_declares_trigram_index_on_title
+E       AssertionError: NewsRow не оголошує ix_news_search_text_trgm — alembic check на PostgreSQL впаде
+E       AssertionError: assert 'ix_subscriptions_chat_id' not in {'ix_subscriptions_chat_id': Index('ix_subscriptions_chat_id', Column('chat_id', BigInteger(), table=<subscriptions>, nullable=False))}
+E       AssertionError: assert ('ix_news_search_text_trgm' in {'ix_chat_settings_digest_enabled', 'ix_news_ai_category', 'ix_news_category', 'ix_news_event_id', 'ix_news_lang', 'ix_news_sentiment', ...})
+E       AssertionError: Limit  (cost=0.14..44.49 rows=1 width=3658)
+E           ->  Index Scan using news_pkey on news  (cost=0.14..44.49 rows=1 width=3658)
+E                 Filter: (search_text ~~ '%кременчук%'::text)
+FAILED tests/integration/test_search_index.py::test_model_declares_trigram_index_on_search_text
 FAILED tests/integration/test_search_index.py::test_subscriptions_have_no_redundant_chat_id_index
-FAILED tests/integration/test_search_index.py::test_migration_0005_upgrade_and_downgrade
-FAILED tests/integration/test_search_index.py::test_search_condition_uses_trigram_index
-4 failed in 2.00s
+FAILED tests/integration/test_search_index.py::test_migration_0011_upgrade_and_downgrade
+FAILED tests/integration/test_search_index.py::test_search_uses_trigram_index
+4 failed in 4.40s
 ```
+
+На SQLite тест плану пропускається: `3 failed, 1 skipped in 4.24s`.
 
 **Після змін:**
 
 ```text
 $ pytest -q                                   # SQLite
-366 passed, 1 skipped, 8 deselected in 26.36s
+603 passed, 1 skipped, 8 deselected in 44.61s
 $ TEST_DATABASE_URL=postgresql+asyncpg://… pytest -q
-367 passed, 8 deselected in 47.79s
+604 passed, 8 deselected in 100.37s (0:01:40)
 $ mypy --strict news_hub
-Success: no issues found in 26 source files
+Success: no issues found in 43 source files
 ```
 
 Міграції — на обох базах:
 
 ```text
 $ alembic upgrade head && alembic check
-INFO  [alembic.runtime.migration] Running upgrade 0004 -> 0005, Пошук за заголовком — trigram-індекс; прибрати зайвий індекс subscriptions.chat_id
+INFO  [alembic.runtime.migration] Running upgrade 0010 -> 0011, Пошук — trigram-індекс на news.search_text; прибрати зайвий індекс subscriptions.chat_id
 No new upgrade operations detected.
 $ alembic downgrade -1 && alembic upgrade head && alembic check
-INFO  [alembic.runtime.migration] Running downgrade 0005 -> 0004, …
-INFO  [alembic.runtime.migration] Running upgrade 0004 -> 0005, …
+INFO  [alembic.runtime.migration] Running downgrade 0011 -> 0010, …
+INFO  [alembic.runtime.migration] Running upgrade 0010 -> 0011, …
 No new upgrade operations detected.
 ```
 
 ```text
 $ docker compose exec postgres psql -U news -d news_hub -c '\d news' | grep trgm
-    "ix_news_title_trgm" gin (title gin_trgm_ops)
+    "ix_news_search_text_trgm" gin (search_text gin_trgm_ops)
 ```
+
+**Лаба готова, коли:**
+
+- [ ] `tests/integration/test_search_index.py` лежить у проєкті без змін і зелений на SQLite (з одним `skipped`) і
+      на PostgreSQL (без `skipped`);
+- [ ] коло `upgrade` → `check` → `downgrade -1` → `upgrade` → `check` проходить на обох базах;
+- [ ] у тебе є **власні** заміри з Частини 1: версія PostgreSQL, обсяг даних, план до й після;
+- [ ] ти можеш пояснити, чому індекс на `title` тут не допоміг би.
+
+## Подумай, перш ніж писати код { #think }
+
+??? question "Подумай: ендпоінт називається «пошук новин», і користувач шукає назву міста в заголовку. Чому індекс на `title` не допоможе?"
+    Бо база отримує не «шукай у заголовку», а конкретний SQL: `search_text LIKE '%кременчук%'`. Планувальник порівнює
+    вираз з умови з виразами, на яких побудовані індекси. `title` — інший стовпець, тож індекс на ньому для цього
+    запиту не існує. Заміри вище це показують: з `gin (title …)` план той самий `Parallel Seq Scan`. Підступно те, що
+    `alembic check` і всі 600 старих тестів з таким індексом зелені. Помилку бачить лише тест плану.
+
+??? question "Подумай: навіщо тест перехоплює SQL через `before_cursor_execute`, а не будує умову сам?"
+    Якщо тест сам напише `NewsRow.search_text.contains(…)`, він перевірятиме свою копію умови. Після того як хтось
+    змінить `search()` (скажімо, додасть `func.lower(...)` чи перейде на `matches(Query)`), тест лишиться зеленим, а
+    індекс перестане працювати. Перехоплений запит — це саме той SQL, який `search()` надсилає в базу, і тест ламається
+    разом з ним.
+
+??? question "Подумай: чому `CREATE INDEX CONCURRENTLY`, а не звичайний `CREATE INDEX`?"
+    Звичайний `CREATE INDEX` блокує запис у таблицю, поки індекс будується. На двохстах тисячах рядків GIN будується
+    секунди, на мільйонах — хвилини, і весь цей час збір новин чекає. `CONCURRENTLY` будує індекс без такого
+    блокування. Але він не може виконуватися в транзакції, а Alembic загортає кожну міграцію в транзакцію. Звідси
+    `autocommit_block()` у розв'язку.
+
+??? question "Подумай: індекс прискорює пошук. Що він сповільнює?"
+    Кожну вставку і зміну `search_text`: GIN треба оновити разом з таблицею. Ще він займає місце: на `bench` таблиця
+    займає 33 MB, а індекс — 48 MB, тобто більше за самі дані. Для News Hub, де читають набагато частіше, ніж
+    пишуть, обмін вигідний. Але це рішення, а не безкоштовне прискорення, і його варто виміряти (див.
+    [Що перевірити самому](#self-check)).
 
 ## Підказки { #hints }
 
 ??? tip "Чому `CONCURRENTLY` і що таке `autocommit_block`"
-    Звичайний `CREATE INDEX` блокує запис у таблицю, поки індекс будується; на великій таблиці це хвилини, і всі збори
-    новин чекають. `CREATE INDEX CONCURRENTLY` будує індекс без цього блокування, але **не може виконуватися в
-    транзакції**, а Alembic загортає кожну міграцію в транзакцію. `with op.get_context().autocommit_block():` —
-    тимчасово виходить з неї. Якщо `CONCURRENTLY` впав посередині, лишається «невалідний» індекс — звідси
-    `IF NOT EXISTS` і `DROP INDEX CONCURRENTLY IF EXISTS` у `downgrade()`.
+    `CREATE INDEX CONCURRENTLY` не може виконуватися в транзакції. `with op.get_context().autocommit_block():`
+    тимчасово виводить міграцію з неї. Якщо `CONCURRENTLY` впав посередині, лишається «невалідний» індекс. Тому в
+    розв'язку є `IF NOT EXISTS` і `DROP INDEX CONCURRENTLY IF EXISTS` у `downgrade()`.
 
 ??? tip "Індекс з класом операторів у моделі"
-    `Index(name, "title", postgresql_using="gin", postgresql_ops={"title": "gin_trgm_ops"})`. На SQLite
-    `postgresql_*` ігноруються — `create_all` створить звичайний індекс на `title`, як і міграція.
+    `Index(name, "search_text", postgresql_using="gin", postgresql_ops={"search_text": "gin_trgm_ops"})`. На SQLite
+    параметри `postgresql_*` ігноруються, і `create_all` створить звичайний індекс на `search_text`, як і міграція.
 
 ??? tip "`create_all` і розширення"
-    `Base.metadata.create_all` не виконує міграцій, тож `CREATE EXTENSION` із `0005` у тестах не буде. Подія
-    `before_create` на `Base.metadata` спрацьовує перед створенням таблиць — там і місце для
+    `Base.metadata.create_all` не виконує міграцій, тож `CREATE EXTENSION` з `0011` у тестах не буде. Подія
+    `before_create` на `Base.metadata` спрацьовує перед створенням таблиць. Саме там місце для
     `CREATE EXTENSION IF NOT EXISTS pg_trgm` (лише якщо `connection.dialect.name == "postgresql"`).
 
 ??? tip "`git apply` з підпапки нічого не робить"
-    Якщо `lab_final` лежить усередині репозиторію книжки, `cd lab_final && git apply ../docs/labs/…patch` пише
-    `Skipped patch 'news_hub/tables.py'` і нічого не змінює: шляхи в патчі git рахує від кореня репозиторію. Застосовуй
-    з кореня: `git apply --directory=lab_final docs/labs/news_hub_search_index.patch`. Поза репозиторієм
+    Якщо `lab_final` лежить усередині репозиторію книжки, `cd lab_final && git apply ../docs/labs/…patch` нічого не
+    змінює і не повідомляє про помилку. З `-v` видно причину: `Skipped patch 'migrations/versions/0011_search_index.py'`.
+    Шляхи в патчі git рахує від кореня репозиторію. Застосовуй з кореня:
+    `git apply --directory=lab_final docs/labs/news_hub_search_index.patch`. Поза репозиторієм
     `cd lab_final && git apply /шлях/до/news_hub_search_index.patch` працює як звичайний `patch -p1`.
 
 ## Підхід до розв'язку { #solution }
@@ -332,25 +424,29 @@ $ docker compose exec postgres psql -U news -d news_hub -c '\d news' | grep trgm
 
     Міграція:
 
-    ```python title="migrations/versions/0005_search_index.py (фрагмент)"
+    ```python title="migrations/versions/0011_search_index.py (фрагмент)"
+    revision: str = "0011"
+    down_revision: Union[str, Sequence[str], None] = "0010"
+
+
     def upgrade() -> None:
         # (chat_id) — початок UNIQUE (chat_id, keyword): пошук за chat_id іде по унікальному індексу
         op.drop_index("ix_subscriptions_chat_id", table_name="subscriptions")
-        if op.get_bind().dialect.name != "postgresql":                # SQLite (тести): звичайний індекс
-            op.create_index("ix_news_title_trgm", "news", ["title"])
+        if op.get_bind().dialect.name != "postgresql":                    # SQLite (тести): звичайний індекс
+            op.create_index("ix_news_search_text_trgm", "news", ["search_text"])
             return
         op.execute("CREATE EXTENSION IF NOT EXISTS pg_trgm")
         with op.get_context().autocommit_block():
-            op.execute("CREATE INDEX CONCURRENTLY IF NOT EXISTS ix_news_title_trgm "
-                       "ON news USING gin (title gin_trgm_ops)")
+            op.execute("CREATE INDEX CONCURRENTLY IF NOT EXISTS ix_news_search_text_trgm "
+                       "ON news USING gin (search_text gin_trgm_ops)")
 
 
     def downgrade() -> None:
         if op.get_bind().dialect.name == "postgresql":
             with op.get_context().autocommit_block():
-                op.execute("DROP INDEX CONCURRENTLY IF EXISTS ix_news_title_trgm")
+                op.execute("DROP INDEX CONCURRENTLY IF EXISTS ix_news_search_text_trgm")
         else:
-            op.drop_index("ix_news_title_trgm", table_name="news")
+            op.drop_index("ix_news_search_text_trgm", table_name="news")
         op.create_index("ix_subscriptions_chat_id", "subscriptions", ["chat_id"])
     ```
 
@@ -359,9 +455,9 @@ $ docker compose exec postgres psql -U news -d news_hub -c '\d news' | grep trgm
     ```python title="news_hub/tables.py (фрагмент)"
     class NewsRow(Base):
         ...
-        # search() — title.icontains(q): на PostgreSQL це `title ILIKE '%…%'` → trigram-індекс на title (міграція 0005)
-        __table_args__ = (Index("ix_news_title_trgm", "title", postgresql_using="gin",
-                                postgresql_ops={"title": "gin_trgm_ops"}),)
+        # search() — search_text.contains(q): `search_text LIKE '%…%'` → trigram-індекс (міграція 0011)
+        __table_args__ = (Index("ix_news_search_text_trgm", "search_text", postgresql_using="gin",
+                                postgresql_ops={"search_text": "gin_trgm_ops"}),)
 
 
     class SubscriptionRow(Base):
@@ -378,29 +474,32 @@ $ docker compose exec postgres psql -U news -d news_hub -c '\d news' | grep trgm
 
     Три деталі, кожну з яких показав прогін, а не читання коду:
 
-    1. **Індекс — і в моделі.** Лише міграція без змін у `tables.py` → на PostgreSQL:
+    1. **Індекс — і в моделі.** Якщо додати лише міграцію без змін у `tables.py`, на PostgreSQL буде:
        ```text
-       FAILED: New upgrade operations detected: [('remove_index', Index('ix_news_title_trgm', Column('title', VARCHAR(length=300), …))), ('add_index', Index('ix_subscriptions_chat_id', …))]
+       FAILED: New upgrade operations detected: [('remove_index', Index('ix_news_search_text_trgm', Column('search_text', TEXT(), …))), ('add_index', Index('ix_subscriptions_chat_id', …))]
        ```
        Це той самий `alembic check`, що в job `postgres` ([крок 12](../tutorials/12_ci_cd/what_to_check.md#alembic-check)).
     2. **Розширення — і для `create_all`.** Без слухача `before_create` тести на чистій базі PostgreSQL падають:
        ```text
        asyncpg.exceptions.UndefinedObjectError: operator class "gin_trgm_ops" does not exist for access method "gin"
        ```
-    3. **Вираз — як у запиті.** Варіант з `gin (lower(title) gin_trgm_ops)` проходить `alembic check` і всі 363 старі
-       тести — але `test_search_condition_uses_trigram_index` показує `Seq Scan … Filter: ((title)::text ~~* …)`. Зелені
-       тести без перевірки плану цю помилку пропустили б.
+    3. **Вираз — як у запиті.** Варіант з `gin (title gin_trgm_ops)` (і в міграції, і в моделі) проходить
+       `alembic check` і всі 600 старих тестів на PostgreSQL. Але `test_search_uses_trigram_index` показує
+       `Index Scan using news_pkey … Filter: (search_text ~~ '%кременчук%'::text)`. Зелені тести без перевірки плану цю
+       помилку пропустили б.
 
 ## Що перевірити самому { #self-check }
 
 - [ ] `EXPLAIN ANALYZE` на своїх даних: рідкісне слово, часте слово, слово з `%` (`autoescape` — `ESCAPE '/'` у плані).
-- [ ] Що зміниться в плані, якщо переписати `search()` на `func.lower(NewsRow.title).contains(q.lower())`? Який індекс
-      тоді потрібен — і чому саме тому так важливо, щоб тест компілював ту саму умову, що й код?
-- [ ] Скільки займає індекс (`SELECT pg_size_pretty(pg_relation_size('ix_news_title_trgm'))`) і скільки — таблиця?
+- [ ] Пошук з операторами (`бюджет OR гривня`, `-погода`) іде через `matches(Query)`, а не через `contains`. Чи
+      використовує такий запит той самий індекс? Допиши в тест плану другий виклик `search()` з `Query` і перевір.
+- [ ] Скільки займає індекс (`SELECT pg_size_pretty(pg_relation_size('ix_news_search_text_trgm'))`) і скільки — таблиця?
 - [ ] Наскільки повільніше став збір: заміряй `POST /api/scrape` з індексом і без (кожна вставка оновлює GIN).
 - [ ] `alembic downgrade -1` на PostgreSQL — `\d subscriptions` знову показує `ix_subscriptions_chat_id`.
 - [ ] Чому `ix_subscriptions_chat_id` зайвий, а `uq_subscription_chat_keyword` — ні? Покажи `EXPLAIN` запиту
       `for_chat()`.
+- [ ] У `TopicRow` така сама пара: індекс на `chat_id` і `UNIQUE (chat_id, text)`. Чи зайвий і він? Якщо так, як
+      прибрати його в тій самій міграції 0011 — і що тоді має перевірити тест?
 
 ## Після лаби: власне розширення { #own-project }
 
@@ -441,7 +540,7 @@ $ docker compose exec postgres psql -U news -d news_hub -c '\d news' | grep trgm
 2. **Рішення** (30 с): три кроки користувача, а не список технологій.
 3. **Демо** (2–3 хв): **один** сценарій від дії користувача до результату, не екскурсія по ендпоінтах.
 4. **Як це працює** (1 хв): одна діаграма — компоненти і де живе стан — і **одне рішення з доказом**: як ти його
-   виміряв. «У мене 367 тестів» — факт; «пошук на 200 тисячах новин займав 81 мс, після trigram-індексу — 0.04 мс,
+   виміряв. «У мене 604 тести» — факт; «пошук на 200 тисячах новин займав 15 мс, після trigram-індексу — 0.09 мс,
    `EXPLAIN ANALYZE`, PostgreSQL 16» — історія, яку запам'ятають.
 5. **Що є і що далі** (30 с): чесно відділи зроблене від планів; наступні кроки — вимірювані.
 

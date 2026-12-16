@@ -8,7 +8,7 @@
 
 | Повідомлення | Причина | Що зробити | Де |
 |---|---|---|---|
-| `Error loading ASGI app. Could not import module "news_hub.api"` | uvicorn запущено не з папки кроку | `cd steps/NN_<тема>`, потім `uvicorn news_hub.api:app` | [крок 2](../tutorials/02_fastapi_basics/checkpoint.md#mistakes) |
+| `Could not find a default file to run` (`fastapi dev`) або `Could not import module "news_hub.api"` (`uvicorn`) | сервер запущено не з папки кроку | `cd steps/NN_<тема>`, потім `fastapi dev` | [крок 2](../tutorials/02_fastapi_basics/checkpoint.md#mistakes) |
 | `ModuleNotFoundError: No module named 'news_hub'` | скрипт поза папкою кроку: Python шукає пакети поруч зі скриптом | запускай з папки кроку або `PYTHONPATH=. python шлях/до/скрипт.py` | [крок 1](../tutorials/01_typing_pydantic/checkpoint.md#mistakes), [крок 6](../tutorials/06_ai_dev_tools/checkpoint.md#mistakes) |
 | `python api.py` нічого не запускає | `app` — лише об'єкт, сервер — uvicorn | `uvicorn модуль:app` | [Що таке FastAPI](../03_fastapi_core/what_is_fastapi.md#mistakes) |
 | `[Errno 98] address already in use` (Windows: `[WinError 10048]`) | порт 8000 зайнятий | `uvicorn … --port 8010` | [крок 2](../tutorials/02_fastapi_basics/checkpoint.md#mistakes) |
@@ -29,7 +29,7 @@
 |---|---|---|---|
 | `422` на «правильний» запит | параметр не там: модель — у тілі JSON, простий тип — у рядку запиту | дивись `loc`: `["query", …]` чи `["body", …]` | [крок 2](../tutorials/02_fastapi_basics/checkpoint.md#mistakes) |
 | `422 Field required` для <code>x: str &#124; None</code> | без `= None` поле обов'язкове (може бути лише `null`) | <code>x: str &#124; None = None</code> | [Анотації типів](../02_typing_and_pydantic/type_hints.md#mistakes) |
-| `422` на `/items/stats` | `/items/{id}` оголошено раніше, `"stats"` не `int` | конкретні шляхи першими | [Порядок маршрутів](../03_fastapi_core/routes_and_validation.md#route-order) |
+| `422` на `/items/stats` | `/items/{id}` оголошено раніше, `"stats"` не `int` | конкретні шляхи першими | [Порядок маршрутів](../03_fastapi_core/path_and_query.md#route-order) |
 | `422` з `loc: ["header", …]` | обов'язковий `Header()` без значення за замовчуванням | `= None`, якщо заголовок необов'язковий | [HTTP-запит і відповідь](../01_http_and_rest/http_anatomy.md#reference) |
 | `422` з `loc: ["body", 0]`, `json_invalid` | тіло — не JSON (зайва кома, одинарні лапки, `curl -d` без `Content-Type`) | перевір тіло; `-H 'Content-Type: application/json'` | [Архітектура](architecture.md#di) |
 | `extra_forbidden`, `Extra inputs are not permitted` | у тілі поле, якого немає в моделі з `extra="forbid"` | прибрати поле або змінити `extra` | [`ConfigDict`](../02_typing_and_pydantic/config_dict.md#extra) |
@@ -51,7 +51,7 @@
 | `201`, хоча `COMMIT` упав | `Depends(get_db)` без `scope="function"`: `COMMIT` після відповіді | `Depends(get_db, scope="function")` | [Сесія на запит](../tutorials/03_sqlalchemy_alembic/session_per_request.md#scope) |
 | `TypeError: Depends() got an unexpected keyword argument 'scope'` | FastAPI старіший за 0.121 | підняти нижню межу в `requirements.txt` | [крок 12](../tutorials/12_ci_cd/checkpoint.md#mistakes) |
 | `TypeError: FastAPI.__init__() got an unexpected keyword argument 'max_body_size'` | FastAPI старіший за 0.164 | `fastapi>=0.166` у `requirements.txt` | [крок 12](../tutorials/12_ci_cd/what_to_check.md#min-versions-broken) |
-| `DependencyScopeError: Lifespan dependency "…" requires "request" to be a dependency with scope="lifespan"` | залежність зі `scope="lifespan"` бере `Request` чи звичайну залежність | ресурс на запит — звичайною залежністю, яка бере lifespan-ресурс | [Залежності](../03_fastapi_core/dependencies.md#lifespan-deps) |
+| `DependencyScopeError: Lifespan dependency "…" requires "request" to be a dependency with scope="lifespan"` | залежність зі `scope="lifespan"` бере `Request` чи звичайну залежність | ресурс на запит — звичайною залежністю, яка бере lifespan-ресурс | [Залежності](../03_fastapi_core/dependencies_lifecycle.md#lifespan-deps) |
 | `StarletteDeprecationWarning: Using httpx with starlette.testclient is deprecated; install httpx2 instead.` | Starlette 1.x, а `httpx2` не встановлено | додати `httpx2` у `requirements` | [Що нового у версіях](whats_new.md#clients) |
 | `200` з `{"error": "…"}` | помилку повернули словником | `raise HTTPException(404, …)` | [Коди відповідей](../01_http_and_rest/status_codes.md#mistakes) |
 | `500`, а дублікат — вина клієнта | необроблений `IntegrityError` | `except IntegrityError` → `409` | [Коди відповідей](../01_http_and_rest/status_codes.md#mistakes) |
@@ -87,7 +87,8 @@
 
 | Повідомлення | Причина | Що зробити | Де |
 |---|---|---|---|
-| `AttributeError: 'State' object has no attribute 'store'` | `TestClient(app)` без `with` — `lifespan` не запустився | `with TestClient(app) as client:` | [крок 2](../tutorials/02_fastapi_basics/checkpoint.md#mistakes) |
+| `DependencyScopeError: Lifespan dependency ... was not initialized` | `TestClient(app)` без `with` — застосунок не стартував, lifespan-залежність не створена | `with TestClient(app) as client:` | [крок 2](../tutorials/02_fastapi_basics/checkpoint.md#mistakes) |
+| `AttributeError: 'State' object has no attribute ...` | те саме для ресурсу в `app.state`: `lifespan` не запустився | `with TestClient(app) as client:` | [крок 4](../tutorials/04_middleware_redis/cache.md#client) |
 | `'State' object has no attribute 'redis'` в async-тесті | `ASGITransport` не запускає `lifespan` | `async with app.router.lifespan_context(app):` | [крок 5](../tutorials/05_api_testing/checkpoint.md#mistakes) |
 | `async def functions are not natively supported` | немає `@pytest.mark.asyncio` або `pytest-asyncio` | маркер; `pip install -r requirements.txt` | [крок 5](../tutorials/05_api_testing/checkpoint.md#mistakes) |
 | `Expected 'parse_rbc_news' to be called once. Called 0 times.` | патч там, де функцію визначено, а не де її шукають | `mock.patch("news_hub.scraper.parse_rbc_news")` | [крок 5](../tutorials/05_api_testing/mock_network.md) |

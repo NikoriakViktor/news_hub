@@ -134,7 +134,7 @@ flowchart TD
 6. [Міграції Alembic](alembic.md) — схема бази як код.
 7. [Контрольна точка](checkpoint.md) — тести, практика, самоперевірка.
 
-Теорія до кроку — [Частина V. Бази даних: SQLAlchemy async і Alembic](../../05_databases/README.md) і [Залежності: коли виконується код після `yield`](../../03_fastapi_core/dependencies.md#yield-timing).
+Теорія до кроку — [Частина V. Бази даних: SQLAlchemy async і Alembic](../../05_databases/README.md) і [Залежності: коли виконується код після `yield`](../../03_fastapi_core/dependencies_lifecycle.md#yield-timing).
 
 ## Запуск { #run }
 
@@ -150,7 +150,7 @@ docker compose up -d db
 export DATABASE_URL=postgresql+asyncpg://news:news@localhost:5432/news_hub   # Windows: set DATABASE_URL=...
 
 alembic upgrade head                # створити / оновити таблиці
-uvicorn news_hub.api:app --reload   # → http://127.0.0.1:8000/docs
+fastapi dev                          # → http://127.0.0.1:8000/docs
 ```
 
 Ті самі тести на PostgreSQL (базу `news_hub_test` створи заздалегідь):

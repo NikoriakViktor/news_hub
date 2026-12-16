@@ -1,38 +1,94 @@
 # Один інтерфейс `LLMClient`
 
 > Крок 7 · розділ 1 з 7. Код: [`news_hub/llm.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/07_llm_api/news_hub/llm.py).
-> Теорія: [Частина IX. Інтеграції: AI, LLM, Telegram](../../09_integrations/README.md).
+> Приклади: [`examples/llm_api/plain_python_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/llm_api/plain_python_demo.py), [`examples/llm_api/client_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/llm_api/client_demo.py).
+> Теорія: [LLM API](../../09_integrations/llm_api.md) у [Частині IX](../../09_integrations/README.md).
+
+> **Що ти винесеш з цього розділу.** Ти побачиш, чому функція «спитай модель і поверни рядок» тихо псує базу, і заміниш її протоколом `LLMClient` з власною відповіддю `LLMReply` і власними винятками. Ти навчишся обирати провайдера змінною середовища в одному місці (`make_llm`) і отримаєш `FakeLLM` — модель, яка відповідає за сценарієм і дозволяє розробляти й тестувати без ключа й мережі.
 
 ## Задача { #task }
 
-Аналіз новин має працювати з Gemini (безкоштовний ключ), з Anthropic (інший провайдер, та сама роль) і **без жодного провайдера** — у тестах і під час розробки. Ендпоінт, фонова задача й бот не повинні знати, хто саме відповідає.
+Аналіз новин має працювати з Gemini (безкоштовний ключ), з Claude (інший провайдер, та сама роль) і **без жодного провайдера** — у тестах і під час розробки. Ендпоінт, фонова задача й бот (крок 9) не повинні знати, хто саме відповідає.
 
-Стартовий код бота мав одну функцію `ask(messages, system_prompt, redis_client)` лише для Gemini. Вона повертала рядок, і збій **теж** був рядком («AI сервіс недоступний…»). Такий «збій» легко зберегти в базу як відповідь моделі.
+Розробник Тарас отримав у спадок стартовий код Telegram-бота. Там уже є функція `ask(messages, system_prompt, redis_client)` лише для Gemini. Вона повертає рядок. І збій вона **теж** повертає рядком: «AI сервіс тимчасово недоступний…». Тарас хоче просто викликати її з нового ендпоінта аналізу.
+
+## Спершу — простий Python { #plain-python }
+
+Сценарій Тараса в мініатюрі, без FastAPI і без SDK — [`plain_python_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/llm_api/plain_python_demo.py):
+
+```python title="examples/llm_api/plain_python_demo.py (фрагмент)"
+def ask(title: str, provider_up: bool) -> str:
+    """Стара функція: відповідь моделі — рядок; збій — ТЕЖ рядок."""
+    if not provider_up:
+        return "AI сервіс тимчасово недоступний, спробуйте пізніше"
+    return json.dumps({"sentiment": "позитивна"}, ensure_ascii=False)
+
+    ...
+    database: dict[int, str] = {}
+    for news_id, up in ((1, True), (2, False)):
+        answer = ask("заголовок", provider_up=up)
+        database[news_id] = answer                    # ніщо не заважає зберегти
+```
+
+??? question "Подумай: провайдер упав на другій новині. Що опиниться в «базі»?"
+    Обидві «відповіді». Справжній запуск:
+
+    ```text
+    --- ask(): збій виглядає як відповідь ---
+    новина 1: збережено '{"sentiment": "позитивна"}'
+    новина 2: збережено 'AI сервіс тимчасово недоступний, спробуйте пізніше'
+    у «базі»: {1: '{"sentiment": "позитивна"}', 2: 'AI сервіс тимчасово недоступний, спробуйте пізніше'}
+    ```
+
+    Тип у обох — `str`. Ні mypy, ні `if`, ні сам Тарас через місяць не відрізнять збій від відповіді. Новина 2 тепер «проаналізована» текстом про недоступний сервіс, і повторно її ніхто не аналізуватиме.
+
+## Проблема { #problem }
+
+У функції `ask` три болі, і всі виростають з того, що вона говорить «мовою Gemini» і повертає «просто рядок»:
+
+1. **Збій неможливо відрізнити від відповіді.** Рядок про недоступний сервіс — того самого типу, що й JSON від моделі.
+2. **Провайдер зашитий усередину.** Щоб перейти на Claude чи запустити тест без мережі, треба переписувати функцію або патчити SDK.
+3. **Невідомо, скільки це коштувало і хто відповів.** Рядок не несе ні назви моделі, ні кількості токенів.
+
+## Ідея: розетка і вилка { #idea }
+
+У стіні — розетка стандартної форми. Чайник, ноутбук і пилосос дуже різні всередині, але в кожного вилка тієї самої форми. Розетці байдуже, що за прилад; приладу байдуже, звідки струм.
+
+| Розетка | У News Hub |
+|---|---|
+| стандартна форма розетки | протокол `LLMClient`: метод `generate(prompt, *, system, schema) → LLMReply` |
+| різні прилади з тією самою вилкою | `GeminiClient`, `AnthropicClient`, `FakeLLM`, `GuardedLLM` |
+| перемикач «який прилад увімкнено» | `make_llm()` за змінною `LLM_PROVIDER` |
+| запобіжник, що вибиває, а не «тихо гріє» | винятки `LLMUnavailable`, `InvalidLLMOutput`, `CircuitOpen` замість рядка |
 
 ## Як виглядає виклик LLM API { #anatomy }
 
-Запит до моделі — звичайний HTTP POST з JSON; SDK лише загортає його в Python. Частини запиту однакові в усіх провайдерів, різняться лише назви:
+Перш ніж будувати розетку, подивимось, що саме йде по дроту. Запит до моделі — звичайний HTTP POST з JSON; SDK лише загортає його в Python. Ось той самий запит, зібраний стандартною бібліотекою (але не надісланий) — [`examples/integrations/llm_plain_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/integrations/llm_plain_demo.py):
+
+```text
+$ python examples/integrations/llm_plain_demo.py
+--- 1. запит — звичайний HTTP POST з JSON
+   POST https://api.anthropic.com/v1/messages
+   тіло: {'model': 'demo-model', 'max_tokens': 300, 'system': 'Аналізуй новину. Поверни JSON з полями summary і category.', 'messages': [{'role': 'user', 'content': '<news>НБУ знизив облікову ставку до 13%</news>'}]}
+```
+
+Частини запиту однакові в усіх провайдерів, різняться лише назви:
 
 | Частина запиту | Що це | У `news_hub` |
 |---|---|---|
-| модель | назва: `gemini-2.5-flash` тощо; моделі з'являються й зникають | `MODEL_POOL`, `GEMINI_MODELS`, `ANTHROPIC_MODEL` |
+| модель | назва: `gemini-3.5-flash-lite`, `claude-haiku-5-5` тощо; моделі з'являються й зникають | `MODEL_POOL`, `GEMINI_MODELS`, `CLAUDE_MODEL`, `ANTHROPIC_MODEL` |
 | системна інструкція | роль і правила — окремо від даних | `SYSTEM_PROMPT` |
 | вміст (`contents` / `messages`) | те, що аналізуємо | `build_prompt(title)` |
 | формат відповіді | `application/json` + JSON Schema — модель відповідає саме такою структурою | `NewsAnalysis` |
-| `max_output_tokens`, `temperature` | стеля відповіді; випадковість (0 — майже однаково щоразу) | `LLM_MAX_TOKENS=2048`, `0.2` |
+| `max_output_tokens` / `max_tokens`, `temperature` | стеля відповіді; випадковість (0 — майже однаково щоразу) | `LLM_MAX_TOKENS=2048`; `temperature=0.2` у Gemini |
 
 **Токен** — шматок тексту (частина слова). За вхідні й вихідні токени провайдер виставляє рахунок, і ліміти квоти теж рахуються в токенах і запитах за хвилину. Кирилиця ділиться на токени дрібніше за англійську: той самий зміст коштує більше.
 
-Ключ API — секрет: лише змінна середовища, ніколи в коді чи git.
+**Ключ API** — секрет, що підтверджує, хто платить. Лише змінна середовища, ніколи в коді чи git.
 
 ## Зміна 1: протокол замість функції { #protocol }
 
-| Було (`ask()` у стартовому коді) | Стало (`llm.py`) | Навіщо |
-|---|---|---|
-| функція лише для Gemini | протокол `LLMClient`: `generate(prompt, *, system, schema) → LLMReply` | Gemini, Anthropic і фейк взаємозамінні; решта коду про провайдера не знає |
-| відповідь — рядок | `LLMReply`: текст, модель, вхідні й вихідні токени | видно, хто відповів і скільки це коштувало |
-| збій — теж рядок | винятки `LLMUnavailable`, `CircuitOpen` | збій неможливо сплутати з відповіддю й зберегти як відповідь |
-| breaker усередині `ask()` | `GuardedLLM` обгортає будь-який клієнт | breaker однаковий для всіх провайдерів ([розділ 5](circuit_breaker.md)) |
+Почнемо з того, що повертається. Замість рядка — власна відповідь і власні винятки:
 
 ```python title="news_hub/llm.py (фрагмент)"
 class LLMError(Exception):
@@ -43,6 +99,21 @@ class LLMUnavailable(LLMError):
     """Провайдер не відповів (усі моделі пулу або помилка запиту) → API повертає 502."""
 
 
+class InvalidLLMOutput(LLMError):
+    """Відповідь моделі не годиться: двічі не пройшла схему, модель відмовилась чи обрізала відповідь → 502.
+
+    Не рахується як збій провайдера в breaker: модель відповіла, лише не те.
+    """
+
+
+class CircuitOpen(LLMError):
+    """Breaker відкритий: провайдера не викликаємо, поки не мине retry_after секунд → 503."""
+
+    def __init__(self, retry_after: int) -> None:
+        super().__init__(f"LLM тимчасово вимкнено після серії збоїв; спробуй через {retry_after} с")
+        self.retry_after = retry_after
+
+
 @dataclass(frozen=True)
 class LLMReply:
     """Відповідь моделі + те, що потрібно для журналу й рахунку: яка модель, скільки токенів."""
@@ -50,8 +121,13 @@ class LLMReply:
     model: str
     input_tokens: int = 0
     output_tokens: int = 0
+```
 
+Тепер «збій» і «відповідь» — різні **типи**. Збій не можна випадково зберегти: він летить як виняток, і код після `await llm.generate(...)` просто не виконується.
 
+Далі — «форма розетки»:
+
+```python title="news_hub/llm.py (фрагмент)"
 class LLMClient(Protocol):
     """Будь-який провайдер: промпт + системна інструкція + схема відповіді → JSON-текст."""
 
@@ -63,7 +139,19 @@ class LLMClient(Protocol):
         """Закрити HTTP-з'єднання клієнта (lifespan при зупинці застосунку)."""
 ```
 
-`Protocol` — «качина типізація» для mypy: клас **не успадковує** `LLMClient`, достатньо мати `name`, `generate` і `aclose` з такими сигнатурами. `mypy --strict` перевіряє це там, де клієнт передається як `LLMClient`. Чотири реалізації:
+**`Protocol`** (модуль `typing`) — опис «форми» об'єкта для mypy. Клас **не успадковує** `LLMClient`: достатньо мати `name`, `generate` і `aclose` з такими сигнатурами. Це «качина типізація», яку перевіряє mypy: `mypy --strict` звіряє форму там, де клієнт передається як `LLMClient`.
+
+??? question "Подумай: чому `generate` приймає `system` і `schema` окремими параметрами, а не один готовий рядок промпту?"
+    Бо провайдери передають їх **різними полями**: у Gemini системна інструкція — `system_instruction` у конфігурації, у Claude — поле `system`; схема — `response_json_schema` чи `output_config`. Якщо склеїти все в один рядок, кожному клієнтові довелося б розбирати його назад. А ще окремий канал для інструкції — частина захисту від промпт-ін'єкції ([розділ 4](prompt_injection.md)).
+
+| Було (`ask()` у стартовому коді) | Стало (`llm.py`) | Навіщо |
+|---|---|---|
+| функція лише для Gemini | протокол `LLMClient`: `generate(prompt, *, system, schema) → LLMReply` | Gemini, Claude і фейк взаємозамінні; решта коду про провайдера не знає |
+| відповідь — рядок | `LLMReply`: текст, модель, вхідні й вихідні токени | видно, хто відповів і скільки це коштувало |
+| збій — теж рядок | винятки `LLMUnavailable`, `InvalidLLMOutput`, `CircuitOpen` | збій неможливо сплутати з відповіддю й зберегти як відповідь |
+| breaker усередині `ask()` | `GuardedLLM` обгортає будь-який клієнт | breaker однаковий для всіх провайдерів ([розділ 5](circuit_breaker.md)) |
+
+Реалізації протоколу:
 
 ```mermaid
 flowchart LR
@@ -75,7 +163,7 @@ flowchart LR
 
     AN["analyze_news()<br>api.py, jobs.py"] --> P["LLMClient<br>generate(prompt, system, schema)"]
     P -.-> G["GeminiClient<br>пул моделей"]
-    P -.-> A["AnthropicClient<br>одна модель з ANTHROPIC_MODEL"]
+    P -.-> A["AnthropicClient<br>claude або anthropic"]
     P -.-> F["FakeLLM<br>тести, LLM_PROVIDER=fake"]
     P -.-> GU["GuardedLLM<br>breaker + будь-який клієнт"]
     GU --> G
@@ -90,6 +178,8 @@ flowchart LR
 
 ## Зміна 2: `make_llm` — провайдер зі змінних середовища { #make-llm }
 
+Перемикач «який прилад у розетці» — одна функція:
+
 ```python title="news_hub/llm.py (фрагмент)"
 def make_llm(provider: str | None = None) -> LLMClient | None:
     """Клієнт за змінними середовища; None — ключа немає (API відповідатиме 503 «LLM не налаштовано»)."""
@@ -101,38 +191,68 @@ def make_llm(provider: str | None = None) -> LLMClient | None:
             return None
         models = [m.strip() for m in os.getenv("GEMINI_MODELS", "").split(",") if m.strip()] or MODEL_POOL
         return GeminiClient(key, models)
-    if provider == "anthropic":
+    if provider == "claude":                 # Claude: модель за замовчуванням — проста й дешева
+        if not (key := os.getenv("ANTHROPIC_API_KEY")):
+            return None
+        effort = os.getenv("CLAUDE_EFFORT", "").strip() or CLAUDE_EFFORT       # порожньо в .env — як не задано
+        if effort not in EFFORTS:
+            raise ValueError(f"CLAUDE_EFFORT: {effort!r} — одне з {', '.join(EFFORTS)}")
+        return AnthropicClient(key, os.getenv("CLAUDE_MODEL", "").strip() or CLAUDE_MODEL,
+                               effort=EFFORTS[EFFORTS.index(effort)], name="claude")
+    if provider == "anthropic":              # крок 7: модель — лише з ANTHROPIC_MODEL
         key, model = os.getenv("ANTHROPIC_API_KEY"), os.getenv("ANTHROPIC_MODEL")
         return AnthropicClient(key, model) if key and model else None
-    raise ValueError(f"невідомий LLM_PROVIDER: {provider!r} (gemini, anthropic або fake)")
+    raise ValueError(f"невідомий LLM_PROVIDER: {provider!r} (gemini, claude, anthropic або fake)")
 ```
+
+Прочитаймо гілки:
+
+- `fake` — завжди `FakeLLM`, без ключа.
+- `gemini` — без `GEMINI_API_KEY` повертає `None`; пул моделей можна перевизначити змінною `GEMINI_MODELS`.
+- `claude` — без ключа `None`; модель і «зусилля» (`effort`) мають розумні значення за замовчуванням (`claude-haiku-5-5`, `low`), а хибне `CLAUDE_EFFORT` — помилка одразу.
+- `anthropic` — старіший варіант: модель **лише** з `ANTHROPIC_MODEL`, без неї клієнта немає.
+- будь-що інше — `ValueError`.
 
 `make_llm()` викликається **один раз** у `lifespan`, а клієнт живе в `app.state.llm`, як Redis з кроку 4:
 
 ```python title="news_hub/api.py — lifespan (фрагмент)"
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    setup_logging()
     app.state.redis = make_redis()       # таблиці створює міграція: alembic upgrade head
     app.state.llm = make_llm()           # None — немає ключа: аналіз відповідатиме 503
     yield
     if app.state.llm is not None:
         await app.state.llm.aclose()     # HTTP-сесія клієнта LLM
+    await app.state.redis.aclose()       # після зупинки — закрити з'єднання з Redis
+    await engine.dispose()               # і пул з'єднань з базою
 ```
+
+Чому не lifespan-залежність, як сховище в кроці 2? Клієнт LLM передається у **фонову задачу** пакетного аналізу, яка працює вже після відповіді й поза `Depends`. Тому він мусить жити весь час роботи застосунку і лежить в `app.state`; ендпоінти дістають його залежністю `get_llm_client` ([розділ 7](endpoints_and_tests.md#deps)). Правило вибору — у [кроці 2](../02_fastapi_basics/depends_and_lifespan.md#lifespan-function).
 
 ## Результат { #result }
 
-Що повертає `make_llm` за різних змінних (скрипт без мережі; `GeminiClient` при створенні лише зберігає ключ):
+Що повертає `make_llm` за різних змінних — [`client_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/llm_api/client_demo.py) (ключі несправжні: клієнти при створенні лише зберігають ключ і нікуди не ходять):
 
 ```text
-без ключа: None
-fake: FakeLLM
-gemini: GeminiClient ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash', 'gemini-2.0-flash-lite']
-ValueError: невідомий LLM_PROVIDER: 'openai' (gemini, anthropic або fake)
+$ python examples/llm_api/client_demo.py
+--- make_llm ---
+без змінних: None
+LLM_PROVIDER=fake: FakeLLM name='fake' 
+gemini + ключ: GeminiClient name='gemini' ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.5-flash', 'gemini-2.5-flash']
+claude + ключ: AnthropicClient name='claude' claude-haiku-5-5
+anthropic без ANTHROPIC_MODEL: None
+ValueError: невідомий LLM_PROVIDER: 'openai' (gemini, claude, anthropic або fake)
 ```
 
-- **Немає ключа — застосунок стартує.** Стрічка, пошук і збір працюють, а аналіз відповідає `503` з підказкою, яку змінну задати.
-- **Невідомий провайдер — застосунок не стартує.** Помилка в назві (`LLM_PROVIDER=gemeni`) видна одразу при запуску, а не з першим запитом на аналіз.
-- **Модель Anthropic — лише зі змінної `ANTHROPIC_MODEL`.** Назви моделей змінюються частіше за код; без моделі клієнта немає (`None`), як і без ключа.
+??? question "Подумай: «немає ключа» — це `None`, а «невідомий провайдер» — виняток. Чому така різниця?"
+    Бо наслідки різні.
 
-Так виглядає «немає ключа» з боку клієнта (сервер запущено без `GEMINI_API_KEY`):
+    **Немає ключа — застосунок стартує.** Стрічка, пошук і збір працюють, а аналіз відповідає `503` з підказкою, яку змінну задати. Це нормальний стан для розробника фронтенду, якому аналіз не потрібен.
+
+    **Невідомий провайдер — застосунок не стартує.** Помилка в назві (`LLM_PROVIDER=gemeni`) — це одруківка, і краще дізнатися про неї при запуску, а не з першим запитом на аналіз через тиждень.
+
+Так виглядає «немає ключа» з боку клієнта (сервер кроку запущено без `GEMINI_API_KEY` і без `LLM_PROVIDER`):
 
 ```text
 $ curl -i -X POST localhost:8000/api/news/50/analyze
@@ -140,9 +260,17 @@ HTTP/1.1 503 Service Unavailable
 x-ratelimit-limit: 10
 x-ratelimit-remaining: 9
 
-{"detail":"LLM не налаштовано: задай GEMINI_API_KEY (або LLM_PROVIDER=anthropic + ANTHROPIC_API_KEY і ANTHROPIC_MODEL)"}
+{"detail":"LLM не налаштовано: задай GEMINI_API_KEY (або LLM_PROVIDER=claude + ANTHROPIC_API_KEY)"}
 $ curl localhost:8000/health
 {"status":"ok"}
+```
+
+А так — одруківка в назві провайдера (`LLM_PROVIDER=gemeni fastapi dev`, рядки з журналу запуску):
+
+```text
+INFO:     Waiting for application startup.
+ValueError: невідомий LLM_PROVIDER: 'gemeni' (gemini, claude, anthropic або fake)
+ERROR:    Application startup failed. Exiting.
 ```
 
 ## `FakeLLM`: провайдер без мережі { #fake-llm }
@@ -174,24 +302,21 @@ class FakeLLM:
         return LLMReply(text=reply, model="fake", input_tokens=len(prompt) // 4, output_tokens=len(reply) // 4)
 ```
 
-Сценарій «відповідь, збій, далі без сценарію»:
+??? question "Подумай: сценарій `FakeLLM([OK, LLMUnavailable(\"503\")])`, три виклики поспіль. Що поверне кожен?"
+    Перший — `OK`, другий — виняток, третій (черга порожня) — `demo_reply`. Справжній запуск `client_demo.py`:
 
-```python
-fake = FakeLLM([OK, LLMUnavailable("503")])
-await fake.generate(build_prompt(TITLE), system=SYSTEM_PROMPT, schema=NewsAnalysis)   # 1
-await fake.generate(...)                                                               # 2
-await fake.generate(...)                                                               # 3
-```
-
-```text
-LLMReply(text='{"summary": "НБУ знизив облікову ставку.", "category": "Економіка", "sentiment": "позитивна", "keywords": ["НБУ", "облікова ставка"]}', model='fake', input_tokens=18, output_tokens=33)
-LLMUnavailable: 503
-demo_reply: {"summary": "Нацбанк знизив облікову ставку до 13%", "category": "Інше", "sentiment": "нейтральна", "keywords": ["нацбанк", "знизив", "облікову", "ставку"]}
-calls: 3
-```
+    ```text
+    --- FakeLLM: відповідь, збій, далі без сценарію ---
+    1 LLMReply(text='{"summary": "НБУ знизив облікову ставку.", "category": "Економіка", "sentiment": "позитивна", "keywords": ["НБУ", "облікова ставка"]}', model='fake', input_tokens=18, output_tokens=33)
+    2 LLMUnavailable: 503
+    3 LLMReply(text='{"summary": "Нацбанк знизив облікову ставку до 13%", "category": "Інше", "sentiment": "нейтральна", "keywords": ["нацбанк", "знизив", "облікову", "ставку"]}', model='fake', input_tokens=18, output_tokens=39)
+    calls: 3
+    systems однакові: True
+    ```
 
 - Токени фейк рахує як `len(text) // 4` — грубо, але досить, щоб тест перевірив, що токени **обох** спроб додаються ([розділ 3](json_schema.md#retry)).
 - Коли сценарій закінчився, відповідає `demo_reply`: «Інше / нейтральна», ключові слова — довгі слова заголовка. Тест `test_demo_reply_is_valid_for_every_snapshot_title` перевіряє, що така відповідь проходить `NewsAnalysis` для кожного з 168 заголовків знімка. Тому `LLM_PROVIDER=fake` годиться для розробки фронтенду й бота без ключа.
+- `calls` і `systems` — «чорна скринька»: тест бачить, що саме пішло б у модель і скільки разів.
 
 ## Коли LLM, а коли звичайний код { #when-llm }
 
@@ -226,9 +351,42 @@ flowchart TD
     class R4 step
 ```
 
+??? question "Подумай: чи варто доручити моделі визначати мову новини?"
+    Ні. Мова записана в URL (`/rus/`, `/ukr/`) — це правило, яке дає правильну відповідь у 100% випадків, миттєво й безкоштовно. Модель тут могла б лише помилитися й коштувати грошей. LLM — для того, що правилом не обчислюється: тема, тональність, підсумок.
+
+## Типові помилки { #mistakes }
+
+| Помилка | Що станеться | Як правильно |
+|---|---|---|
+| повертати збій рядком | рядок про збій збережеться як аналіз | виняток (`LLMUnavailable`) |
+| створювати клієнта SDK у кожному ендпоінті | нове з'єднання на кожен запит, ніхто його не закриває | один клієнт у `lifespan`, `aclose()` при зупинці |
+| ключ у коді чи в `.env` у git | ключ потрапить у репозиторій і в чужі руки | лише змінна середовища |
+| мовчки замінити невідомий `LLM_PROVIDER` на фейк | «аналіз» у продакшні від `FakeLLM` | `ValueError` при старті |
+
 ## Правило { #rule }
 
 !!! tip "Правило"
     Зовнішню модель ховай за власним інтерфейсом: один метод, власна відповідь (`LLMReply`), власні винятки. Провайдер обирається змінною середовища в одному місці (`make_llm` у `lifespan`). Збій — завжди виняток, ніколи не рядок, схожий на відповідь.
 
-**Далі:** [Асинхронний клієнт і пул моделей](gemini_pool.md).
+## Підсумок { #summary }
+
+1. **Рядок для збою — пастка:** він того самого типу, що й відповідь, і тихо потрапляє в базу.
+2. **`LLMClient` — форма розетки:** `generate(prompt, *, system, schema) → LLMReply` і `aclose()`; Gemini, Claude, фейк і breaker мають ту саму форму.
+3. **`make_llm` — один перемикач:** `None` без ключа (застосунок працює, аналіз — `503`), `ValueError` на одруківку (застосунок не стартує).
+4. **`FakeLLM` відповідає за сценарієм** і записує промпти — основа тестів без мережі.
+
+## Перевір себе { #check }
+
+1. Чим `LLMReply` кращий за рядок, навіть коли провайдер відповів успішно?
+2. Чому клас `GeminiClient` не успадковує `LLMClient`, а mypy однаково приймає його там, де очікується `LLMClient`?
+3. `LLM_PROVIDER=anthropic`, ключ є, а `ANTHROPIC_MODEL` не задано. Що поверне `make_llm()` і що побачить клієнт API?
+4. Чому клієнт LLM лежить в `app.state`, а не в lifespan-залежності?
+
+??? success "Відповіді"
+
+    1. Він несе назву моделі й кількість токенів — видно, хто відповів і скільки це коштувало. А збій тепер узагалі не `LLMReply`, а виняток.
+    2. `LLMClient` — `Protocol`: mypy перевіряє форму (атрибут `name`, методи `generate` і `aclose` з тими самими сигнатурами), а не успадкування.
+    3. `None`. Застосунок стартує, а `POST /api/news/{news_id}/analyze` відповідає `503` «LLM не налаштовано».
+    4. Клієнт потрібен фоновій задачі пакетного аналізу, яка працює поза `Depends` і після відповіді. Тому він живе весь час роботи застосунку — у `lifespan` + `app.state`; ендпоінти отримують його залежністю `get_llm_client`.
+
+**Далі:** [Асинхронний клієнт і пул моделей](gemini_pool.md) — як `GeminiClient` говорить з Google, не блокуючи сервер, і що робити, коли модель зайнята.

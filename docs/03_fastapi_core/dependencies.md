@@ -1,4 +1,6 @@
-# Залежності: `Depends` і `lifespan`
+# Залежності: `Depends`
+
+> **Що ти винесеш з цього розділу.** Ти побачиш, як ендпоінт отримує те, що йому потрібно, — спільні параметри, поточного користувача, з'єднання з базою, — не створюючи цього сам. Почнемо з однієї функції, яку ділять два ендпоінти, і з того, як FastAPI сам показує її параметри в `/docs`. Далі — клас як залежність, залежність від залежності, перевірка доступу без значення, `yield` для прибирання і підміна в тестах. Код: [`examples/fastapi_core/deps_basics_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/fastapi_core/deps_basics_demo.py), вивід — справжній (FastAPI 0.168.1). Журнал викликів (`журнал: [...]`) показує, які функції FastAPI викликав і в якому порядку.
 
 ## Спершу — простий Python { #plain-python }
 
@@ -57,43 +59,231 @@ test_conn.close()
 
 ## Як це вирішує FastAPI { #mental-model }
 
-**Ендпоінт просить — FastAPI дає.** Параметр `x: Annotated[T, Depends(get_x)]` означає: «перед викликом виклич `get_x` і передай результат». Залежність — звичайна функція, і в неї можуть бути власні параметри: з запиту, з заголовків, з інших залежностей. FastAPI будує з цього дерево і обходить його для кожного запиту.
+**Ендпоінт просить — FastAPI дає.** Параметр `x: Annotated[T, Depends(get_x)]` означає: «перед викликом ендпоінта виклич `get_x` і передай результат як `x`». Залежність — звичайна функція (`def` чи `async def`), і в неї можуть бути власні параметри: з рядка запиту, з заголовків, з інших залежностей. Підемо від найпростішого.
 
-```mermaid
-flowchart TD
-    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
-    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
-    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
-    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+## Крок 1. Спільні параметри двох ендпоінтів { #first }
 
-    E["items(r, page)<br>ендпоінт"]
-    E --> R["repo(conn, page)"]
-    E --> PG["pagination(skip, limit)"]
-    R --> C["get_connection()<br>yield"]
-    R --> PG
-    V["verify_key(x_api_key)<br>dependencies=[...]"] --> E
+Два ендпоінти — список книг і список читачів — приймають однакові параметри: пошук `q`, `skip`, `limit`. Писати їх двічі — двічі помилятись. Винесемо їх в одну функцію:
 
-    class E success
-    class R,PG step
-    class C warning
-    class V decision
+```python
+def common_parameters(q: str | None = None, skip: int = 0, limit: int = 100) -> dict:
+    return {"q": q, "skip": skip, "limit": limit}
+
+
+CommonsDep = Annotated[dict, Depends(common_parameters)]
+
+
+@app.get("/items")
+def read_items(commons: CommonsDep) -> dict:
+    return {"items": commons}
+
+
+@app.get("/users")
+def read_users(commons: CommonsDep) -> dict:
+    return {"users": commons}
 ```
 
-## Поняття { #concepts }
+- `common_parameters` — звичайна функція з параметрами, як у ендпоінта. FastAPI читає її підпис так само, як підпис ендпоінта.
+- `Depends(common_parameters)` — «виклич цю функцію сам». Зверни увагу: **без дужок** після імені. Ми передаємо функцію, а не результат її виклику.
+- `CommonsDep = Annotated[dict, Depends(common_parameters)]` — псевдонім, щоб не повторювати запис у кожному ендпоінті. Тип `dict` бачать Python і mypy, а `Depends(...)` — FastAPI.
 
-| Що | Як записати | Навіщо |
+??? question "Подумай: що відповість `GET /users?limit=abc`? Чи встигне виконатися `common_parameters`?"
+    ```text
+       GET /items?q=dune&limit=5      → 200 {'items': {'q': 'dune', 'skip': 0, 'limit': 5}}
+                                        журнал: ['common_parameters']
+       GET /users                     → 200 {'users': {'q': None, 'skip': 0, 'limit': 100}}
+                                        журнал: ['common_parameters']
+       GET /users?limit=abc           → 422 [(['query', 'limit'], 'Input should be a valid integer, unable to parse string as an integer')]
+                                        журнал: []
+    ```
+
+    Ні. Параметри залежності FastAPI перевіряє так само, як параметри ендпоінта, і **до** виклику функції: на `limit=abc` — `422`, а журнал порожній. Залежність отримує лише перевірені дані.
+
+### Інтеграція з OpenAPI { #openapi }
+
+Ендпоінт `read_items` не має жодного параметра `q`, `skip` чи `limit` у своєму підписі. Чи знає про них документація?
+
+```text
+   OpenAPI: параметри /items і /users
+   /items [('q', 'query'), ('skip', 'query'), ('limit', 'query')]
+   /users [('q', 'query'), ('skip', 'query'), ('limit', 'query')]
+```
+
+Знає. FastAPI обходить усі залежності ендпоінта і додає їхні параметри до опису API. Тому в `/docs` клієнт бачить `q`, `skip`, `limit` у обох ендпоінтах, а ти написав їх один раз. Те саме з заголовками, тілом і вкладеними залежностями: усе, що залежність вимагає від запиту, потрапляє в OpenAPI.
+
+!!! tip "Лише згрупувати параметри? Модель."
+    Якщо залежність тільки збирає й перевіряє поля запиту, як `common_parameters`, документація FastAPI радить простіше — модель параметрів: `commons: Annotated[Commons, Query()]` ([Параметри шляху і запиту → модель](path_and_query.md#query-model)). Залежності потрібні там, де є **логіка**: перевірка доступу, ресурс, який треба відкрити й закрити, обчислення.
+
+## Крок 2. Клас як залежність { #class }
+
+`Depends` приймає будь-що, що можна викликати. Клас теж можна викликати — `Pagination(...)` створює об'єкт. Тоді параметри `__init__` стають параметрами запиту, а ендпоінт отримує готовий об'єкт з підказками в редакторі:
+
+```python
+class Pagination:
+    def __init__(self, skip: int = 0, limit: int = 10) -> None:
+        self.skip, self.limit = skip, limit
+
+
+@app.get("/books")
+def read_books(page: Annotated[Pagination, Depends()]) -> dict:     # Depends() = Depends(Pagination)
+    return {"skip": page.skip, "limit": page.limit}
+```
+
+```text
+   GET /books?skip=20             → 200 {'skip': 20, 'limit': 10}
+```
+
+Коли тип і залежність — той самий клас, `Depends()` можна писати без аргументу: FastAPI візьме клас з типу.
+
+## Крок 3. Залежність, яка сама залежить { #sub-dependencies }
+
+Перевірити користувача — це два кроки: дістати токен з заголовка і перевірити його. Кожен крок — своя залежність, і друга просить першу:
+
+```python
+def get_token(x_token: Annotated[str, Header()]) -> str:
+    return x_token
+
+
+def get_current_user(token: Annotated[str, Depends(get_token)]) -> str:
+    if token != "secret":
+        raise HTTPException(401, "невірний токен")
+    return "olia"
+
+
+UserDep = Annotated[str, Depends(get_current_user)]
+
+
+@app.get("/me")
+def me(user: UserDep, token: Annotated[str, Depends(get_token)]) -> dict:
+    return {"user": user, "token_len": len(token)}
+```
+
+Ендпоінт `/me` просить `get_token` **двічі**: напряму і через `get_current_user`.
+
+??? question "Подумай: скільки разів FastAPI викличе `get_token` на один запит?"
+    ```text
+       GET /me (X-Token: secret)      → 200 {'user': 'olia', 'token_len': 6}
+                                        журнал: ['get_token', 'get_current_user', 'ендпоінт /me']
+       GET /me (X-Token: wrong)       → 401 {'detail': 'невірний токен'}
+                                        журнал: ['get_token', 'get_current_user']
+       GET /me (без заголовка)        → 422 [(['header', 'x-token'], 'Field required'), (['header', 'x-token'], 'Field required')]
+                                        журнал: []
+    ```
+
+    Один. У межах одного запиту FastAPI запам'ятовує результат залежності і віддає його всім, хто просить. Тому дорогу операцію (запит до бази за користувачем) можна просити з кількох місць без зайвої роботи.
+
+    З `401`: `get_current_user` кинула `HTTPException`, і до ендпоінта справа не дійшла. Без заголовка — `422` ще до виклику залежностей. Помилка в `detail` двічі, бо заголовок `X-Token` просять два місця підпису.
+
+Залежності утворюють **дерево**: ендпоінт — корінь, його залежності — гілки, їхні залежності — нижчі гілки. FastAPI обходить дерево знизу вгору для кожного запиту.
+
+## Крок 4. Перевірка без значення: `dependencies=[...]` { #decorator }
+
+Видаляти книгу може лише користувач з правильним токеном. Але самому ендпоінту ім'я користувача не потрібне. Тоді залежність ставлять у декоратор:
+
+```python
+@app.delete("/books/{book_id}", dependencies=[Depends(get_current_user)])
+def delete_book(book_id: int) -> dict:
+    return {"deleted": book_id}
+```
+
+```text
+   DELETE /books/3 (secret)       → 200 {'deleted': 3}
+                                    журнал: ['get_token', 'get_current_user', 'ендпоінт delete']
+```
+
+Залежність виконалась до ендпоінта, як і раніше, але її значення ніхто не отримує. Перевірку видно одразу в декораторі, і її неможливо «забути» всередині функції.
+
+### Чотири рівні { #levels }
+
+Та сама функція-залежність працює на чотирьох рівнях:
+
+| Рівень | Запис | Для чого |
 |---|---|---|
-| залежність | `def get_x(...) -> T` | будь-яка функція (`def` або `async def`) |
-| використання | `x: Annotated[T, Depends(get_x)]` | тип для mypy і `/docs` + інструкція для FastAPI |
-| псевдонім | `XDep = Annotated[T, Depends(get_x)]` | не повторювати запис у кожному ендпоінті |
-| залежність без значення | `@app.get(..., dependencies=[Depends(verify_key)])` | перевірка, результат якої ендпоінту не потрібен |
-| залежність з прибиранням | `def get_x(): ...; yield x; ...` | код після `yield` виконується після відповіді |
-| підміна | `app.dependency_overrides[get_x] = fake` | тести, локальна розробка |
-| ресурс на весь час роботи | `lifespan` + `app.state` | пул з'єднань, клієнти, сховище |
+| параметр ендпоінта | `x: Annotated[T, Depends(get_x)]` | ендпоінту потрібне значення |
+| декоратор операції | `@app.get(..., dependencies=[Depends(check)])` | лише перевірка, значення не потрібне |
+| роутер | `APIRouter(prefix="/admin", dependencies=[Depends(router_check)])` | усі маршрути модуля: наприклад, усе під `/admin` — лише адміну |
+| застосунок | `FastAPI(dependencies=[Depends(audit)])` | кожен ендпоінт: аудит, ключ API для всього сервісу |
 
-## Як працює всередині { #inside }
+Приклад, де працюють три рівні одразу — застосунок, роутер і клас-залежність з [кроку 2](#class):
 
-Приклад з чотирма залежностями — перевірка ключа, з'єднання з `yield`, пагінація і «репозиторій», який сам залежить від з'єднання й пагінації:
+```python title="ex_levels.py"
+app = FastAPI(dependencies=[Depends(audit)])                          # кожен запит
+router = APIRouter(prefix="/admin", dependencies=[Depends(router_check)])
+
+
+class Pagination:
+    def __init__(self, skip: int = 0, limit: int = 10):
+        self.skip, self.limit = skip, limit
+
+
+@router.get("/stats")
+def stats(p: Annotated[Pagination, Depends()]) -> dict:              # Depends() = Depends(Pagination)
+    return {"skip": p.skip, "limit": p.limit, "log": LOG}
+
+
+@app.get("/plain")
+def plain() -> dict:
+    return {"log": LOG}
+
+
+app.include_router(router)
+```
+
+```text
+GET /plain                → {'log': ['audit']}
+GET /admin/stats?skip=5   → {'skip': 5, 'limit': 10, 'log': ['audit', 'router_check']}
+GET /admin/stats?limit=x  → 422
+```
+
+Залежність застосунку спрацювала скрізь, залежність роутера — лише під `/admin`, а помилку в параметрі класу FastAPI перевірив так само, як параметр функції.
+
+
+## Крок 5. Відкрити — віддати — прибрати: `yield` { #yield }
+
+Деякі ресурси треба не лише створити, а й закрити: з'єднання з базою, файл. Залежність з `yield` робить це в одному місці:
+
+```python
+def get_db() -> Iterator[str]:
+    LOG.append("відкрили з'єднання")
+    try:
+        yield "db-1"
+    finally:
+        LOG.append("закрили з'єднання")
+
+
+@app.get("/count")
+def count(db: Annotated[str, Depends(get_db)]) -> dict:
+    ...
+```
+
+```text
+   GET /count                     → 200 {'db': 'db-1', 'count': 3}
+                                    журнал: ["відкрили з'єднання", 'ендпоінт працює з db-1', "закрили з'єднання"]
+```
+
+Код до `yield` — підготовка, значення після `yield` отримує ендпоінт, код після `yield` — прибирання, коли ендпоінт закінчив. `try/finally` гарантує прибирання і тоді, коли ендпоінт упав з винятком.
+
+??? question "Подумай: прибирання виконується після ендпоінта. А до того, як клієнт отримав відповідь, чи після?"
+    За замовчуванням — **після** відповіді. Для закриття файлу це добре: клієнт не чекає. А для `COMMIT` бази — небезпечно: клієнт отримає `201`, а `COMMIT` може впасти вже потім. Як це керується параметром `scope` — у наступному розділі: [Залежності: час життя і ліміти](dependencies_lifecycle.md#yield-timing).
+
+## Крок 6. Підміна в тестах { #overrides }
+
+Тестувати `/me` зі справжньою перевіркою токена незручно. Залежність можна підмінити, не чіпаючи жодного ендпоінта:
+
+```python
+app.dependency_overrides[get_current_user] = lambda: "тестовий користувач"
+```
+
+```text
+   GET /me (без перевірки токена) → 200 {'user': 'тестовий користувач', 'token_len': 8}
+                                    журнал: ['get_token', 'ендпоінт /me']
+```
+
+`get_current_user` у журналі немає: FastAPI викликав підміну замість неї. А `get_token` лишився, бо ендпоінт просить його ще й напряму. Після тесту підміну прибирають: `app.dependency_overrides.clear()`. Як це робити у фікстурах — [Тестування FastAPI](../07_testing/testing_fastapi.md).
+
+## Усе разом: журнал одного запиту { #all-together }
+
+Тепер — приклад, де працює все одразу: чотири залежності — перевірка ключа, з'єднання з `yield`, пагінація і «репозиторій», який сам залежить від з'єднання й пагінації:
 
 ```python title="ex_deps.py"
 from collections.abc import Iterator
@@ -207,274 +397,31 @@ flowchart TD
 
 Останні два рядки важливі для практики. Помилка перевірки не скасовує вже виконаних залежностей, тому `yield`-залежність мусить прибирати за собою в `finally` або в `with`. А підміна працює на рівні функції: замінив `get_connection`, і `repo` отримує фейк, навіть не знаючи про це.
 
-## Де підключати залежність { #levels }
+## Ресурс на весь час роботи сервера { #lifespan }
 
-Та сама функція-залежність працює на чотирьох рівнях:
-
-| Рівень | Запис | Для чого |
-|---|---|---|
-| параметр ендпоінта | `x: Annotated[T, Depends(get_x)]` | ендпоінту потрібне значення |
-| декоратор операції | `@app.get(..., dependencies=[Depends(check)])` | лише перевірка, значення не потрібне |
-| роутер | `APIRouter(prefix="/admin", dependencies=[Depends(router_check)])` | усі маршрути модуля: наприклад, усе під `/admin` — лише адміну |
-| застосунок | `FastAPI(dependencies=[Depends(audit)])` | кожен ендпоінт: аудит, ключ API для всього сервісу |
-
-**Клас теж залежність.** `Depends` приймає будь-що, що можна викликати. Параметри `__init__` класу стають параметрами запиту, а ендпоінт отримує готовий об'єкт. Якщо тип і залежність — той самий клас, `Depends()` можна писати без аргументу:
-
-```python title="ex_levels.py"
-app = FastAPI(dependencies=[Depends(audit)])                          # кожен запит
-router = APIRouter(prefix="/admin", dependencies=[Depends(router_check)])
-
-
-class Pagination:
-    def __init__(self, skip: int = 0, limit: int = 10):
-        self.skip, self.limit = skip, limit
-
-
-@router.get("/stats")
-def stats(p: Annotated[Pagination, Depends()]) -> dict:              # Depends() = Depends(Pagination)
-    return {"skip": p.skip, "limit": p.limit, "log": LOG}
-
-
-@app.get("/plain")
-def plain() -> dict:
-    return {"log": LOG}
-
-
-app.include_router(router)
-```
-
-```text
-GET /plain                → {'log': ['audit']}
-GET /admin/stats?skip=5   → {'skip': 5, 'limit': 10, 'log': ['audit', 'router_check']}
-GET /admin/stats?limit=x  → 422
-```
-
-Залежність застосунку спрацювала скрізь, залежність роутера — лише під `/admin`, а помилку в параметрі класу FastAPI перевірив так само, як параметр функції.
-
-## Коли саме виконується код після `yield` { #yield-timing }
-
-Код після `yield` виконується після ендпоінта. Але **до чи після того, як клієнт отримав відповідь?** З FastAPI 0.118 — **після**, якщо не сказати інакше. Перевірка на справжньому сервері (uvicorn), де прибирання триває 1,5 с:
-
-```python
-def slow_cleanup():
-    yield "res"
-    time.sleep(1.5)
-
-
-@app.get("/slow")
-def slow(r: Annotated[str, Depends(slow_cleanup)]) -> dict: ...
-
-
-@app.get("/slow-fn")
-def slow_fn(r: Annotated[str, Depends(slow_cleanup, scope="function")]) -> dict: ...
-```
-
-```text
-$ curl -w "перший байт %{time_starttransfer}s" localhost:8000/slow
-slow:    перший байт 0.009s
-slow-fn: перший байт 1.639s
-```
-
-| `scope` | Прибирання | Для чого |
-|---|---|---|
-| `"request"` (за замовчуванням) | після відправлення відповіді | закрити файл, повернути з'єднання в пул: клієнт не чекає |
-| `"function"` (FastAPI ≥ 0.121) | після ендпоінта, **до** відповіді | `COMMIT`: клієнт має дізнатися, якщо він не вдався |
-| `"lifespan"` (FastAPI ≥ 0.166) | при зупинці застосунку; до `yield` — один раз при старті | пул, HTTP-клієнт, модель ML — [нижче](#lifespan-deps) |
-
-Для бази це принципово. `get_db` у News Hub робить `commit()` після `yield`. Зі `scope="request"` клієнт отримав би `201 Created`, а `COMMIT` міг би впасти вже потім, і новини в базі не було б. Тому з [кроку 3](../tutorials/03_sqlalchemy_alembic/index.md) сесію підключено як `Depends(get_db, scope="function")`, а тест `test_failed_commit_is_500_not_200` перевіряє, що впалий `COMMIT` дає клієнту `500`.
-
-## `lifespan`: ресурси на весь час роботи сервера { #lifespan }
-
-Залежність живе один запит. Те, що має жити довше (пул з'єднань, HTTP-клієнт, сховище), створюють у `lifespan`, а залежність лише віддає це з `app.state`:
-
-```python
-@asynccontextmanager
-async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    app.state.store = NewsStore()        # один раз при старті
-    yield                                # сервер працює
-    app.state.store.clear()              # один раз при зупинці
-
-
-app = FastAPI(lifespan=lifespan)
-
-
-def get_store(request: Request) -> NewsStore:
-    return request.app.state.store
-```
-
-| | `lifespan` | залежність з `yield` |
-|---|---|---|
-| скільки разів | один на весь час роботи сервера | на кожен запит |
-| що там створюють | пул з'єднань, клієнт Redis, HTTP-сесію, модель ML | сесію бази з пулу, транзакцію |
-| прибирання | при зупинці сервера | після ендпоінта: після відповіді (`scope="request"`) або до неї (`scope="function"`) |
-
-`@app.on_event("startup")` / `"shutdown"` — старий спосіб, у FastAPI він застарів. `lifespan` тримає старт і зупинку в одній функції, тож ресурс і його закриття видно поруч.
-
-У тестах `lifespan` запускається лише з `with TestClient(app) as c:`.
-
-### Lifespan-залежності: `Depends(scope="lifespan")` { #lifespan-deps }
-
-З FastAPI 0.166 той самий ресурс можна оголосити як **залежність, що живе весь час роботи застосунку**. Документація FastAPI тепер радить саме її, а функцію `lifespan` — для готових обробників зі сторонніх бібліотек ([Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/)):
-
-- `Depends(f, scope="lifespan")` — FastAPI викликає `f` **один раз при старті**, а значення отримують усі запити;
-- якщо `f` має `yield`, код після нього виконується **при зупинці**;
-- lifespan-залежність може залежати від інших lifespan-залежностей (налаштування → пул), але не від запиту;
-- `FastAPI(dependencies=[Depends(f, scope="lifespan")])` — виконати `f` при старті, навіть якщо значення не потрібне жодному ендпоінту (створити таблиці, прогріти кеш).
-
-**Задача.** Пул з'єднань один на застосунок, а кожен запит бере з нього свою сесію. Код — [`examples/fastapi_limits/lifespan_deps_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/fastapi_limits/lifespan_deps_demo.py):
-
-```python
-def database_url() -> str:
-    return "postgresql://db/news"
-
-
-def get_pool(url: Annotated[str, Depends(database_url, scope="lifespan")]) -> Iterator[Pool]:
-    pool = Pool(url)            # до yield — при старті застосунку
-    yield pool
-    pool.close()                # після yield — при зупинці
-
-
-PoolDep = Annotated[Pool, Depends(get_pool, scope="lifespan")]
-
-
-def get_session(pool: PoolDep) -> Iterator[str]:      # звичайна залежність: на кожен запит
-    yield pool.session()
-
-
-SessionDep = Annotated[str, Depends(get_session)]
-
-
-def create_tables(pool: PoolDep) -> None: ...
-
-
-app = FastAPI(dependencies=[Depends(create_tables, scope="lifespan")])
-
-
-@app.get("/news")
-def list_news(session: SessionDep, pool: PoolDep) -> dict[str, str | int]: ...
-```
-
-```text
-1) Старт застосунку: with TestClient(app) запускає lifespan
-  [lifespan] database_url()
-  [pool] відкрито пул до postgresql://db/news
-  [lifespan] create_tables() через пул postgresql://db/news
-   — старт завершено, далі три запити
-  [request] видано сесія №1
-  [request] видано сесія №2
-  [request] видано сесія №3
-   {'session': 'сесія №1', 'pool_id': 9824}
-   {'session': 'сесія №2', 'pool_id': 9824}
-   {'session': 'сесія №3', 'pool_id': 9824}
-   той самий пул у всіх запитах: True
-  [pool] пул закрито, видано сесій: 3
-   — вийшли з with: зупинка
-```
-
-Порядок старту — від залежності до залежного: спершу `database_url`, потім пул, потім `create_tables`. Порівняно з `app.state`:
-
-| | `lifespan` + `app.state` | `Depends(scope="lifespan")` |
-|---|---|---|
-| де створюється ресурс | у функції `lifespan` | у самій залежності, поруч з тим, хто її використовує |
-| як отримати в ендпоінті | `request.app.state.pool` — без типу для mypy | `pool: PoolDep` — з типом |
-| підміна в тестах | `app.state.pool = fake` або monkeypatch | `app.dependency_overrides[get_pool]` |
-| з якої версії FastAPI | будь-якої | 0.166 |
-
-**Тести.** Lifespan-залежності FastAPI шукає **при старті**, тому підміну ставлять **до** `with TestClient(app)` ([Testing Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/testing-lifespan/)):
-
-```python
-app.dependency_overrides[get_pool] = lambda: FakePool("memory://")
-try:
-    with TestClient(app) as client:
-        print(client.get("/news").json()["session"])
-finally:
-    app.dependency_overrides.clear()
-```
-
-```text
-  [pool] відкрито пул до memory://
-  [lifespan] create_tables() через пул memory://
-  [request] видано фейкова сесія
-   фейкова сесія
-```
-
-**Помилка, яку FastAPI ловить одразу.** Lifespan-залежність створюється до першого запиту, тож запиту в неї немає. Спроба отримати `Request` падає ще при оголошенні маршруту, а не на першому запиті:
-
-```text
-DependencyScopeError: Lifespan dependency "request_path" requires "request" to be a dependency with scope="lifespan".
-```
-
-Ще дві межі з документації:
-
-- маршрути з `include_router()` належать головному застосунку: lifespan-залежність ініціалізується при його старті, навіть якщо її використовує лише один маршрут роутера. **Змонтований** підзастосунок (`app.mount`) має власний lifespan, і старт головного його не запускає;
-- кожен робочий процес (`uvicorn --workers 4`) має свій екземпляр ресурсу.
-
-News Hub створює ресурси у функції `lifespan` і кладе їх в `app.state` (крок 2): так працює будь-яка версія FastAPI, і цей підхід лишається підтримуваним. Lifespan-залежність — новіший спосіб зробити те саме.
-
-## Ліміт одночасності: `max_concurrency` { #max-concurrency }
-
-**Задача.** У пулі бази 5 з'єднань, а одночасних запитів — 50. Без обмеження 50 сесій одночасно чекатимуть з'єднання з пулу, і частина впаде з тайм-аутом пулу. З FastAPI 0.163 залежність можна обмежити: `Depends(get_session, max_concurrency=5)` — не більше п'яти одночасних викликів, решта **чекає**, не займаючи потік ([Limit dependency concurrency](https://fastapi.tiangolo.com/advanced/advanced-dependencies/#limit-dependency-concurrency)).
-
-Код — [`examples/fastapi_limits/concurrency_limit_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/fastapi_limits/concurrency_limit_demo.py). «Сесія» триває 0,2 с, приходить 6 одночасних запитів:
-
-```python
-LimitedSession = Annotated[str, Depends(get_session, max_concurrency=2)]   # ОДИН об'єкт Depends — один ліміт
-
-
-@app.get("/a")
-async def route_a(session: LimitedSession) -> str: ...
-
-
-@app.get("/b")
-async def route_b(session: LimitedSession) -> str: ...
-
-
-@app.get("/c")
-async def route_c(session: Annotated[str, Depends(get_session, max_concurrency=2)]) -> str: ...   # власний ліміт
-```
-
-```text
-Без ліміту:
-  6 запитів ['/no-limit']: коди {200}, одночасно сесій ≤ 6, 0.2 с
-max_concurrency=2, один SessionDep на /a і /b — ліміт спільний:
-  6 запитів ['/a', '/b']: коди {200}, одночасно сесій ≤ 2, 0.6 с
-/a через SessionDep і /c з власним Depends(..., max_concurrency=2) — ліміти окремі:
-  6 запитів ['/a', '/c']: коди {200}, одночасно сесій ≤ 4, 0.4 с
-```
-
-Що видно:
-
-- **Запити не відхиляються**, вони чекають: усі шість — `200`, але з лімітом 2 вони йдуть трьома хвилями (0,6 с замість 0,2). Це не rate limit і не `429`.
-- **Ліміт належить об'єкту `Depends`, а не функції.** `/a` і `/b` через один `LimitedSession` ділять два місця. `/c` пише новий `Depends(get_session, max_concurrency=2)` — і має власні два місця, хоч функція та сама: разом 4.
-- **Залежність з `yield` займає місце, доки не виконано код після `yield`.** А коли це відбувається, визначає `scope`: `"request"` — після відправлення відповіді, `"function"` — до неї. Для `scope="lifespan"` ліміт не має сенсу: значення створюється один раз. Обмежувати треба залежність, що видає сесію на запит, а не пул.
-
-Межі, про які попереджає документація:
-
-- ліміт **окремий для кожного процесу й циклу подій**: `--workers 2` з `max_concurrency=5` — до 10 сесій разом. Розміру пулу бази FastAPI не знає: ліміт підбирай під кількість з'єднань і залиш запас для інших частин застосунку;
-- **взаємне блокування:** `Depends(get_session, max_concurrency=1, use_cache=False)` двічі в одному запиті — другий виклик чекає, поки закриється перший, а перший закриється лише наприкінці запиту. Якщо запиту потрібні кілька обмежених ресурсів, бери їх завжди в одному порядку.
+Залежність живе один запит. Пул з'єднань, HTTP-клієнт, модель машинного навчання мають жити, поки працює сервер: створити один раз при старті, закрити при зупинці. Для цього є `lifespan` і lifespan-залежності `Depends(..., scope="lifespan")` — [Залежності: час життя і ліміти](dependencies_lifecycle.md#lifespan).
 
 ## У News Hub { #news-hub }
 
 | Залежність | Крок | Що дає |
 |---|---|---|
-| `StoreDep` → `get_store` | [2](../tutorials/02_fastapi_basics/depends_and_lifespan.md) | `NewsStore` з `app.state` |
+| `StoreDep` → `get_store` | [2](../tutorials/02_fastapi_basics/depends_and_lifespan.md) | одне `NewsStore` на весь час роботи: `Depends(get_store, scope="lifespan")` |
 | `get_scrapers` | 2 | словник скраперів; у тестах — фейк без мережі |
-| `SessionDep` → `get_db` з `yield`, `scope="function"` | [3](../tutorials/03_sqlalchemy_alembic/index.md) | сесія бази на запит: `commit` після успіху й до відповіді, `rollback` при помилці |
+| `SessionDep` → `get_db` з `yield` | [3](../tutorials/03_sqlalchemy_alembic/index.md) | сесія бази на запит: `commit` після успіху, `rollback` при помилці ([час життя](dependencies_lifecycle.md#yield-timing)) |
+| `RowDep` → `get_news_or_404` | [3](../tutorials/03_sqlalchemy_alembic/endpoint_inputs.md) | новина за `news_id` або `404` — до ендпоінта |
 | `get_llm_client` | [7](../tutorials/07_llm_api/index.md) | клієнт LLM; у тестах — `FakeLLM` |
-| `AdminDep` | [8](../tutorials/08_security/index.md) | перевірка JWT: `401` / `403` до ендпоінта |
+| `AdminDep` у `dependencies=[AdminDep]` | [8](../tutorials/08_security/index.md) | перевірка JWT: `401` / `403` до ендпоінта |
 
 ## Типові помилки { #mistakes }
 
 | Помилка | Наслідок | Як правильно |
 |---|---|---|
 | `Depends(get_store())` — з дужками | функцію викликано один раз при імпорті, а не на кожен запит: `TypeError`, якщо їй потрібні аргументи | `Depends(get_store)` |
-| глобальна змінна замість залежності | тести бачать дані одне одного, підміна — лише `monkeypatch` | `lifespan` + `Depends` |
-| ресурс на весь сервер у залежності на запит | новий пул з'єднань на кожен запит | пул — у `lifespan` або `Depends(..., scope="lifespan")`, з'єднання з пулу — у залежності на запит |
-| `dependency_overrides` для lifespan-залежності після входу в `with TestClient(app)` | підміна не діє: lifespan-залежності вже створено при старті | ставити підміну до `with` |
-| новий `Depends(get_session, max_concurrency=5)` у кожному маршруті | у кожного маршруту свої 5 місць, разом — більше, ніж з'єднань у пулі | один alias `SessionDep = Annotated[..., Depends(..., max_concurrency=5)]` на всі маршрути |
+| `store = Depends(get_store)` без `Annotated` | працює, але залежність стоїть на місці значення за замовчуванням і не виноситься в псевдонім | `store: Annotated[NewsStore, Depends(get_store)]` або `StoreDep` |
+| глобальна змінна замість залежності | тести бачать дані одне одного, підміна — лише `monkeypatch` | залежність + `dependency_overrides` |
 | прибирання після `yield` без `try/finally` | при винятку ресурс не закривається | `try: yield x` / `finally: close()` або `with` |
-| `commit()` після `yield` без `scope="function"` | клієнт отримує `201`, а `COMMIT` падає вже після відповіді | `Depends(get_db, scope="function")` |
 | забули `app.dependency_overrides.clear()` | підміна з одного тесту протікає в інші | очищати у фікстурі після `yield` |
+| залежність лише групує параметри запиту | зайвий шар | модель параметрів з `Query()` |
 
 ## Налагодження { #debugging }
 
@@ -488,28 +435,28 @@ max_concurrency=2, один SessionDep на /a і /b — ліміт спільн
 - Секрети порівнюй `hmac.compare_digest`, а не `==`, щоб час порівняння не підказував, скільки символів збіглось. У прикладі вище `!=` — для простоти; у News Hub так не роблять ([крок 8](../tutorials/08_security/index.md)).
 - `dependency_overrides` — лише для тестів. У робочому коді підміна перевірки доступу — діра.
 
-## Питання { #questions }
+## Перевір себе { #questions }
 
-1. Що означає `x: Annotated[T, Depends(get_x)]`?
-2. Залежність потрібна двом іншим залежностям в одному запиті. Скільки разів вона виконається?
-3. Коли виконується код після `yield` у залежності? А після `yield` у `lifespan`?
-4. Чому в прикладі при `422` з'єднання все одно відкрили?
-5. Що підмінити в тесті, щоб агрегатор не ходив у мережу?
-6. Як застосувати перевірку до всіх маршрутів під `/admin`, не дописуючи її в кожен?
-7. Чому `get_db` у News Hub підключено зі `scope="function"`?
+1. Що означає `x: Annotated[T, Depends(get_x)]`? Чому `get_x` без дужок?
+2. Ендпоінт не має параметра `limit`, а `/docs` його показує. Звідки він?
+3. Залежність потрібна двом іншим залежностям в одному запиті. Скільки разів вона виконається?
+4. Чим `user: UserDep` у параметрах відрізняється від `dependencies=[Depends(get_current_user)]`?
+5. Чому в прикладі «усе разом» при `422` з'єднання все одно відкрили?
+6. Що підмінити в тесті, щоб агрегатор не ходив у мережу?
+7. Як застосувати перевірку до всіх маршрутів під `/admin`, не дописуючи її в кожен?
 
 ??? success "Відповіді"
 
-    1. Перед викликом ендпоінта виклич `get_x` і передай результат як `x`; `T` — тип для mypy і `/docs`.
-    2. Один: у межах запиту результат кешується.
-    3. Після ендпоінта: за замовчуванням — уже після відправлення відповіді, зі `scope="function"` — до неї. У `lifespan` — при зупинці сервера.
-    4. FastAPI спершу обчислює всі залежності й параметри, збирає помилки і лише потім відповідає `422`. Тому `yield`-залежність має прибирати в `finally`.
-    5. `app.dependency_overrides[get_scrapers]` — словник з фейковими скраперами, як у `tests/test_api.py`.
-    6. `APIRouter(prefix="/admin", dependencies=[Depends(check)])`.
-    7. `COMMIT` після `yield` має статися до відповіді: якщо він впаде, клієнт мусить отримати `500`, а не `201`.
+    1. Перед викликом ендпоінта виклич `get_x` і передай результат як `x`; `T` — тип для mypy і `/docs`. Без дужок, бо передаємо саму функцію: викликати її на кожен запит буде FastAPI.
+    2. З залежності: FastAPI додає параметри всіх залежностей ендпоінта до його опису в OpenAPI.
+    3. Один: у межах запиту результат кешується.
+    4. У параметрах ендпоінт отримує значення (ім'я користувача). У `dependencies=[...]` залежність лише виконується — як перевірка, значення нікому не передається.
+    5. FastAPI спершу обчислює всі залежності й параметри, збирає помилки і лише потім відповідає `422`. Тому `yield`-залежність має прибирати в `finally`.
+    6. `app.dependency_overrides[get_scrapers]` — словник з фейковими скраперами, як у `tests/test_api.py`.
+    7. `APIRouter(prefix="/admin", dependencies=[Depends(check)])` — докладно в розділі [Більший застосунок](routers.md).
 
 ## Що далі { #next }
 
-[OpenAPI: опис API з коду](openapi.md).
+[Залежності: час життя і ліміти](dependencies_lifecycle.md) — коли саме виконується прибирання після `yield`, ресурси на весь час роботи сервера і ліміт одночасних викликів.
 
-**Джерела:** FastAPI — [Dependencies](https://fastapi.tiangolo.com/tutorial/dependencies/), [Dependencies with yield](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-with-yield/), [Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/), [Testing Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/testing-lifespan/), [Advanced Dependencies: max_concurrency](https://fastapi.tiangolo.com/advanced/advanced-dependencies/#limit-dependency-concurrency), [Testing Dependencies with Overrides](https://fastapi.tiangolo.com/advanced/testing-dependencies/).
+**Джерела:** FastAPI — [Dependencies](https://fastapi.tiangolo.com/tutorial/dependencies/) (розділ «Integrated with OpenAPI»), [Classes as Dependencies](https://fastapi.tiangolo.com/tutorial/dependencies/classes-as-dependencies/), [Sub-dependencies](https://fastapi.tiangolo.com/tutorial/dependencies/sub-dependencies/), [Dependencies in path operation decorators](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-in-path-operation-decorators/), [Global Dependencies](https://fastapi.tiangolo.com/tutorial/dependencies/global-dependencies/), [Dependencies with yield](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-with-yield/), [Testing Dependencies with Overrides](https://fastapi.tiangolo.com/advanced/testing-dependencies/).

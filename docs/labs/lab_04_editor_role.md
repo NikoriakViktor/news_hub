@@ -7,6 +7,17 @@
 | Складність | ★★☆ |
 | Орієнтовний час | 2–3 години |
 
+## Історія { #story }
+
+У редакцію News Hub прийшла Олена. Її робота — виправляти кострубаті заголовки й запускати аналіз LLM для
+важливих новин. Головний редактор, єдиний власник пароля адміна, двічі на день пересилає їй цей пароль у
+месенджері, «щоб не чекала». Через місяць Олена, наводячи лад, натискає «Видалити всі новини» замість «Видалити
+новину». Ніхто не винен: у системі просто немає іншої ролі, крім «може все».
+
+У цій лабі ти додаси другу роль, `editor`. Олена отримає свій пароль і свої права: правити й аналізувати, але не
+видаляти, не збирати й не додавати джерела. А тест-охоронець стежитиме, щоб жоден новий ендпоінт не дістався
+редактору випадково.
+
 ## Мета { #goal }
 
 **Задача.** У [кроці 8](../tutorials/08_security/admin_jwt.md) є один обліковий запис, адмін. Він робить усе: правує заголовки, запускає аналіз LLM, видаляє новини, додає RSS-джерела. Редакції потрібна людина, яка виправляє заголовки й запускає аналіз. Видаляти новини, чистити базу, запускати збір і додавати чужі URL ця людина не повинна. Пароль адміна давати їй не можна.
@@ -35,11 +46,8 @@ pytest -q
 ```
 
 ```text
-295 passed, 2 deselected in 7.07s
+315 passed, 2 deselected in 8.80s
 ```
-
-!!! note "Числа в розв'язку"
-    Виводи `pytest` у розв'язку нижче отримано до того, як у крок 8 додали тест ліміту тіла запиту (`test_body_over_limit_is_413`, FastAPI 0.164+). На поточному коді в кожному виводі на один тест більше: він integration, тож у `-m unit` і `-m docker` він серед `deselected`.
 
 Перечитайте [`news_hub/security.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/news_hub/security.py) (`require_admin`, `decode_token` з `require: ["exp", "sub", "role"]`, `LoginGuard`), вхід `admin_token` у [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/news_hub/api.py) (лічильник невдач на ім'я, bcrypt у `run_in_threadpool`, `Cache-Control: no-store`) і [`tests/integration/test_admin_api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/tests/integration/test_admin_api.py): там `test_every_other_endpoint_requires_admin` обходить усі маршрути й шукає `require_admin` у залежностях.
 
@@ -247,28 +255,61 @@ E   ImportError: cannot import name 'require_editor' from 'news_hub.security' (�
 =========================== short test summary info ============================
 ERROR tests/integration/test_roles.py
 !!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
-1 error in 0.15s
+2 deselected, 1 error in 1.96s
 ```
 
 **Після зміни коду, але до оновлення охоронця** (вимога 6):
 
 ```text
 E         Extra items in the left set:
-E         ('POST', '/api/news/{news_id}/analyze')
 E         ('POST', '/api/news')
+E         ('POST', '/api/news/{news_id}/analyze')
 E         ('PATCH', '/api/news/{news_id}')
 FAILED tests/integration/test_admin_api.py::test_every_other_endpoint_requires_admin
-1 failed, 313 passed, 2 deselected in 9.60s
+1 failed, 334 passed, 2 deselected in 9.18s
 ```
 
 **Після** еталонного розв'язку:
 
 ```text
 $ pytest -q
-314 passed, 2 deselected in 10.61s
+335 passed, 2 deselected in 9.16s
 $ mypy --strict news_hub
 Success: no issues found in 18 source files
 ```
+
+**Лаба готова, коли:**
+
+- [ ] `tests/integration/test_roles.py` лежить у проєкті без змін і зелений;
+- [ ] у наявних тестах змінено лише `admin_protected` (і імпорт `require_editor`) — і ти можеш пояснити, чому
+      охоронець **мав** упасти;
+- [ ] без змінних `EDITOR_*` застосунок працює, як у кроці 8;
+- [ ] `mypy --strict news_hub` чистий.
+
+## Подумай, перш ніж писати код { #think }
+
+??? question "Подумай: токен з правильним підписом, але з `role=superuser`. Це `401` чи `403`?"
+    Підпис справжній, строк дії не минув, поле `role` є. Отже, сервер **знає**, хто прийшов: це не `401`. Але такої
+    ролі в News Hub немає, і пропускати «невідоме» не можна. Тому `403`. `401` лишається для того, коли сервер не
+    може встановити особу: токена немає, він підроблений, прострочений чи без `role`. Обидва випадки є в
+    `test_patch_without_editor_rights`.
+
+??? question "Подумай: чому не зробити окремий `POST /api/editor/token` поруч з входом адміна?"
+    Бо вхід адміна в кроці 8 — це не лише перевірка пароля. Там ліміт спроб з однієї адреси, `LoginGuard` на ім'я,
+    bcrypt у пулі потоків і `Cache-Control: no-store`. Другий ендпоінт довелося б захищати так само, і кожну майбутню
+    зміну робити двічі. Одна точка входу, яка визначає роль, отримує весь захист автоматично. Це й перевіряє
+    `test_editor_login_is_locked_per_name_like_admin`.
+
+??? question "Подумай: навіщо записувати в тесті, які саме ендпоінти доступні редактору?"
+    Щоб доступ не з'являвся «сам». Коли ти поставиш `EditorDep` на три ендпоінти, старий тест кроку 8
+    `test_every_other_endpoint_requires_admin` впаде і перелічить їх (вивід вище, у [Критеріях](#acceptance)). А
+    `test_editor_endpoints_are_exactly_the_agreed_ones` впаде, якщо хтось колись поставить `EditorDep` на четвертий
+    ендпоінт. Розширити права редактора можна лише свідомо: змінивши множину `EDITOR` у тесті.
+
+??? question "Подумай: що коштує один вхід, якщо ім'я — не адміна?"
+    `authenticate` навмисно перевіряє пароль адміна завжди, навіть для чужого імені: так час відповіді не підказує,
+    чи існує ім'я. З редактором на вхід може припасти два bcrypt. Тому `authenticate_role` викликають через
+    `run_in_threadpool`: інакше кожна спроба входу зупиняла б цикл подій для всіх запитів.
 
 ## Підказки { #hints }
 

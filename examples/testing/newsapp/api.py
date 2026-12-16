@@ -1,6 +1,6 @@
 """FastAPI-застосунок прикладу: lifespan, залежності, middleware, помилки 404/409/422/500.
 
-Запуск: uvicorn newsapp.api:app --reload  (база — SQLite у пам'яті; NEWSAPP_DATABASE_URL — інша)
+Запуск: fastapi dev newsapp/api.py  (база — SQLite у пам'яті; NEWSAPP_DATABASE_URL — інша)
 """
 import os
 import re

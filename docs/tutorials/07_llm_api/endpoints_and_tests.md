@@ -1,11 +1,47 @@
 # Нові ендпоінти й тести
 
 > Крок 7 · розділ 7 з 7. Код: [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/07_llm_api/news_hub/api.py), [`news_hub/jobs.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/07_llm_api/news_hub/jobs.py), тести: [`tests/integration/test_analyze_api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/07_llm_api/tests/integration/test_analyze_api.py), [`tests/live/test_llm_live.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/07_llm_api/tests/live/test_llm_live.py).
-> Теорія: [Залежності: `Depends` і `lifespan`](../../03_fastapi_core/dependencies.md), [Частина VII. Тестування](../../07_testing/README.md).
+> Приклад: [`examples/llm_api/api_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/llm_api/api_demo.py).
+> Теорія: [Залежності](../../03_fastapi_core/dependencies.md), [`lifespan` і lifespan-залежності](../../03_fastapi_core/dependencies_lifecycle.md#lifespan-deps), [Частина VII. Тестування](../../07_testing/README.md).
+
+> **Що ти винесеш з цього розділу.** Ти виведеш усе з попередніх розділів в API: аналіз однієї новини, пакетний аналіз у фоні, фільтри й статистику. Ти перетвориш винятки шару LLM на зрозумілі HTTP-коди одним обробником, без жодного `try` в ендпоінтах. А ще побачиш, як тести підміняють **одну** залежність і лишають справжніми breaker, кеш і базу, і навіщо потрібен один тест, що все-таки ходить до Google — без ключа й без грошей.
 
 ## Задача { #task }
 
 Усе з попередніх розділів треба вивести в API: аналіз однієї новини, пакетний аналіз у фоні, фільтри й статистику за темою й тональністю. Помилки LLM мають ставати зрозумілими HTTP-кодами, а не `500`. І все це — з тестами, які не ходять у мережу й не витрачають квоту.
+
+## Спершу — простий Python { #plain-python }
+
+Як обробити помилку моделі в ендпоінті? Перше, що спадає на думку, — `try` прямо в ньому:
+
+```python
+@app.post("/api/news/{news_id}/analyze")
+async def analyze(...):
+    try:
+        result = await analyze_news(row.title, llm, cache)
+    except CircuitOpen as error:
+        raise HTTPException(503, str(error), headers={"Retry-After": str(error.retry_after)})
+    except InvalidLLMOutput as error:
+        raise HTTPException(502, f"невалідна відповідь моделі: {error}")
+    except LLMUnavailable as error:
+        raise HTTPException(502, f"провайдер LLM недоступний: {error}")
+    ...
+```
+
+??? question "Подумай: у кроці 9 той самий аналіз викликатимуть ще й з пакетного ендпоінта та бота. Що станеться з цим `try`?"
+    Його скопіюють. Тричі. А потім хтось додасть новий виняток (скажімо, `InvalidLLMOutput` від відмови Claude) і оновить лише одну копію — і одне з місць почне віддавати `500`. Обробка помилок «як перетворити виняток на HTTP» — це правило **застосунку**, а не окремого ендпоінта. FastAPI має для цього обробник винятків.
+
+## Ідея: диспетчерська { #idea }
+
+У таксопарку водій не пише кожному клієнтові окремо, чому запізнюється. Він повідомляє диспетчерську коротким кодом: «пробка», «зламався», «не можу знайти адресу». Диспетчерська сама знає, що відповісти клієнтові на кожен код.
+
+| Таксопарк | News Hub |
+|---|---|
+| водій повідомляє код події | `analyze_news` кидає `LLMUnavailable`, `InvalidLLMOutput`, `CircuitOpen` |
+| диспетчерська з таблицею відповідей | `@app.exception_handler(LLMError)` |
+| «машина буде за 10 хвилин» | `503` + `Retry-After` |
+| навчання нового водія на тренажері | тести з `FakeLLM` |
+| один справжній рейс перед зміною | контрактний тест проти справжнього API |
 
 ## Зміна 1: ендпоінти { #endpoints }
 
@@ -35,6 +71,13 @@ class AnalyzeJobRequest(BaseModel):
 
 `NewsAnalysis` тут працює втретє: у запиті до моделі (схема), у перевірці відповіді й у відповіді нашого API (`/docs` показує ту саму схему).
 
+Фільтри — звичайні query-параметри з `Annotated`, а тип — той самий `Literal`, що в схемі для моделі:
+
+```python title="news_hub/api.py — GET /api/news (фрагмент)"
+    ai_category: Annotated[Topic | None, Query(description="тема за аналізом LLM")] = None,
+    sentiment: Annotated[Sentiment | None, Query(description="тональність за аналізом LLM")] = None,
+```
+
 ## Зміна 2: клієнт LLM — дві залежності { #deps }
 
 ```python title="news_hub/api.py (фрагмент)"
@@ -43,8 +86,8 @@ def get_llm_client(request: Request) -> LLMClient:
     llm: LLMClient | None = request.app.state.llm
     if llm is None:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE,
-                            detail="LLM не налаштовано: задай GEMINI_API_KEY (або LLM_PROVIDER=anthropic + "
-                                   "ANTHROPIC_API_KEY і ANTHROPIC_MODEL)")
+                            detail="LLM не налаштовано: задай GEMINI_API_KEY (або LLM_PROVIDER=claude + "
+                                   "ANTHROPIC_API_KEY)")
     return llm
 
 
@@ -56,7 +99,13 @@ def get_llm(client: Annotated[LLMClient, Depends(get_llm_client)], redis: RedisD
 LLMDep = Annotated[LLMClient, Depends(get_llm)]
 ```
 
-Тести підміняють **першу** залежність — і breaker лишається справжнім. Тому тест `test_breaker_opens_503_with_retry_after` перевіряє справжній `CircuitBreaker` на тестовому Redis, а не його імітацію.
+- **`get_llm_client`** дістає клієнта з `app.state.llm`, куди його поклав `lifespan` ([розділ 1](llm_client.md#make-llm)). Немає клієнта — `503` одразу, ще до ендпоінта.
+- **`get_llm`** загортає його в breaker. Ендпоінти просять лише `LLMDep`.
+
+Чому клієнт в `app.state`, а не в lifespan-залежності, як сховище кроку 2? Ендпоінт `start_analyze_job` передає клієнта у **фонову задачу**, яка працює після відповіді й поза `Depends`. Отже, клієнт мусить жити весь час роботи застосунку, а створюватись і закриватись — у функції `lifespan`. `Depends(get_llm_client)` лише дістає його звідти — і цього досить, щоб тести підмінили клієнта одним рядком.
+
+??? question "Подумай: тест може підмінити або `get_llm_client`, або `get_llm`. Яку обрати і чому?"
+    `get_llm_client`. Тоді `FakeLLM` стоїть **на межі** з провайдером, а все між межею й відповіддю — `GuardedLLM`, справжній `CircuitBreaker` на тестовому Redis, кеш, база — лишається справжнім. Тест `test_breaker_opens_503_with_retry_after` перевіряє справжній breaker, а не його імітацію. Підміна `get_llm` вимкнула б breaker, і такий тест перевіряв би лише, що фейк відповідає.
 
 ## Зміна 3: помилки LLM → HTTP одним обробником { #errors }
 
@@ -71,18 +120,27 @@ async def llm_error_handler(request: Request, error: Exception) -> JSONResponse:
     return JSONResponse(status_code=502, content={"detail": f"{reason}: {error}"})
 ```
 
+Обробник зареєстровано на **базовий** клас `LLMError` — тому він ловить усі три підкласи.
+
 | Виняток | Код | Чому |
 |---|---|---|
 | `LLMUnavailable` | `502 Bad Gateway` | сервер, до якого ми звертались, не відповів або відповів помилкою |
-| `InvalidLLMOutput` | `502 Bad Gateway` | відповів, але двічі не за схемою |
+| `InvalidLLMOutput` | `502 Bad Gateway` | відповів, але двічі не за схемою, відмовився чи обрізав відповідь |
 | `CircuitOpen` | `503` + `Retry-After` | зараз не викликаємо; клієнт знає, коли повторити |
 | немає клієнта (`get_llm_client`) | `503` | LLM не налаштовано |
 
-Жоден з них не `500`: помилка не в нашому коді. Ендпоінти про ці винятки не знають — вони просто летять з `analyze_news`.
+??? question "Подумай: чому жоден з них не `500 Internal Server Error`?"
+    `500` означає «зламався **наш** код». А тут наш код відпрацював правильно: зовнішній сервіс не відповів (`502` — «шлюз отримав погану відповідь від сервера за ним») або ми свідомо його не викликаємо (`503` — «тимчасово недоступно»). Різні коди дають клієнтові різні дії: на `503` з `Retry-After` — зачекати; на `500` — писати розробникам.
+
+Справжній запуск — модель двічі відповіла не за схемою (`api_demo.py`):
 
 ```text
-502 {'detail': 'невалідна відповідь моделі: fake: відповідь не пройшла перевірку двічі: 1 помилок'}
+--- двічі невалідна відповідь → 502 ---
+WARNING news_hub: fake: невалідна відповідь (1 помилок) — повтор
+502 {'detail': 'невалідна відповідь моделі: fake: відповідь не пройшла перевірку двічі: 4 помилок'}
 ```
+
+Ендпоінти про ці винятки не знають — вони просто летять з `analyze_news` і `get_llm_client`.
 
 ## Шлях одного запиту { #flow }
 
@@ -171,36 +229,38 @@ async def run_analyze_job(job_id: str, llm: LLMClient, limit: int, redis: Redis,
 - **`CircuitOpen` зупиняє задачу**: решта новин однаково отримала б відмову.
 - `JobStatus.kind` — `"analyze"` або `"scrape"`: `GET /api/analyze/jobs/{job_id}` для задачі збору відповідає `404`.
 
-Задача, коли провайдер лежить (`FakeLLM` з п'ятьма `LLMUnavailable("503")`, `limit=20`; трасу винятку скорочено до останнього рядка):
+??? question "Подумай: провайдер лежить, `limit=20`. Скільки разів задача викличе модель і чим закінчиться?"
+    Задача, коли провайдер лежить (`api_demo.py`: `FakeLLM` з п'ятьма `LLMUnavailable`; трасу винятку скорочено до останнього рядка):
 
-```text
-WARNING news_hub: analyze job ab04bbd823b2: новина 2 — 503
-WARNING news_hub: analyze job ab04bbd823b2: новина 3 — 503
-WARNING news_hub: analyze job ab04bbd823b2: новина 4 — 503
-WARNING news_hub: analyze job ab04bbd823b2: новина 5 — 503
-ERROR news_hub: breaker: відкрито після 5 збоїв на 300 с
-WARNING news_hub: analyze job ab04bbd823b2: новина 6 — 503
-ERROR news_hub: analyze job ab04bbd823b2 failed
-news_hub.llm.CircuitOpen: LLM тимчасово вимкнено після серії збоїв; спробуй через 300 с
-{'job_id': 'ab04bbd823b2', 'kind': 'analyze', 'status': 'failed', 'source': 'db', 'mode': 'fake', 'news_found': 20, 'news_saved': 0, 'news_analyzed': 0, 'news_failed': 5, 'error': 'CircuitOpen: LLM тимчасово вимкнено після серії збоїв; спробуй через 300 с', 'created_at': '2026-11-11T21:12:27+00:00', 'finished_at': '2026-11-11T21:12:27+00:00'}
-provider calls: 5
-```
+    ```text
+    --- фонова задача, коли провайдер лежить ---
+    WARNING news_hub: analyze job ff4739198410: новина 1 — моделі Gemini зараз недоступні
+    WARNING news_hub: analyze job ff4739198410: новина 2 — моделі Gemini зараз недоступні
+    WARNING news_hub: analyze job ff4739198410: новина 3 — моделі Gemini зараз недоступні
+    WARNING news_hub: analyze job ff4739198410: новина 4 — моделі Gemini зараз недоступні
+    ERROR news_hub: breaker: відкрито після 5 збоїв на 300 с
+    WARNING news_hub: analyze job ff4739198410: новина 5 — моделі Gemini зараз недоступні
+    ERROR news_hub: analyze job ff4739198410 failed
+    news_hub.llm.CircuitOpen: LLM тимчасово вимкнено після серії збоїв; спробуй через 300 с
+    {'status': 'failed', 'news_found': 20, 'news_analyzed': 0, 'news_failed': 5, 'error': 'CircuitOpen: LLM тимчасово вимкнено після серії збоїв; спробуй через 300 с'}
+    provider calls: 5
+    ```
 
-П'ять новин не вдались, на шостій breaker уже відкритий — задача `failed`, а 15 новин (шосту й ще 14) модель не бачила.
+    П'ять разів. П'ять новин не вдались, на шостій breaker уже відкритий — задача `failed`, а 15 новин (шосту й ще 14) модель не бачила. Без breaker задача пройшла б увесь пул для кожної з 20 новин.
 
 ## Результат: увесь сценарій через HTTP { #result }
 
-Сервер з `LLM_PROVIDER=fake`, SQLite після `alembic upgrade head`, Redis 7:
+Сервер кроку з `LLM_PROVIDER=fake`, SQLite після `alembic upgrade head`, Redis 7:
 
 ```text
 $ curl -X POST localhost:8000/api/scrape -H 'content-type: application/json' -d '{"source":"snapshot"}'
 {"source":"snapshot","mode":"async","total_time":0.0,"pages":[],"news_found":168,"news_valid":168,"news_saved":168,"news_total":168,"rejected":[]}
 $ curl -X POST localhost:8000/api/news/1/analyze
-{"news_id":1,"source":"llm","model":"fake","input_tokens":11,"output_tokens":24,"analyzed_at":"2026-11-11T21:11:07.183484Z","analysis":{"summary":"Реформа ЗСУ","category":"Інше","sentiment":"нейтральна","keywords":["реформа"]}}
+{"news_id":1,"source":"llm","model":"fake","input_tokens":11,"output_tokens":24,"analyzed_at":"2026-12-16T11:10:29.635618Z","analysis":{"summary":"Реформа ЗСУ","category":"Інше","sentiment":"нейтральна","keywords":["реформа"]}}
 $ curl -X POST localhost:8000/api/analyze/jobs -H 'content-type: application/json' -d '{"limit":5}'
-{"job_id":"17279a056936","kind":"analyze","status":"queued","source":"db","mode":"fake","news_found":0,"news_saved":0,"news_analyzed":0,"news_failed":0,"error":null,"created_at":"2026-11-11T21:11:07+00:00","finished_at":null}
-$ curl localhost:8000/api/analyze/jobs/17279a056936
-{"job_id":"17279a056936","kind":"analyze","status":"done","source":"db","mode":"fake","news_found":5,"news_saved":0,"news_analyzed":5,"news_failed":0,"error":null,"created_at":"2026-11-11T21:11:07+00:00","finished_at":"2026-11-11T21:11:07+00:00"}
+{"job_id":"aa1ffd0e089c","kind":"analyze","status":"queued","source":"db","mode":"fake","news_found":0,"news_saved":0,"news_analyzed":0,"news_failed":0,"error":null,"created_at":"2026-12-16T11:10:29+00:00","finished_at":null}
+$ curl localhost:8000/api/analyze/jobs/aa1ffd0e089c
+{"job_id":"aa1ffd0e089c","kind":"analyze","status":"done","source":"db","mode":"fake","news_found":5,"news_saved":0,"news_analyzed":5,"news_failed":0,"error":null,"created_at":"2026-12-16T11:10:29+00:00","finished_at":"2026-12-16T11:10:29+00:00"}
 $ curl localhost:8000/api/news/stats
 {"total":168,"category":{"Новини":168},"lang":{"ru":138,"uk":30},"source":{"rbc.ua":167,"auto.rbc.ua":1},"ai_category":{"Інше":6},"sentiment":{"нейтральна":6}}
 $ curl -G localhost:8000/api/news --data-urlencode "sentiment=дуже погана"
@@ -216,7 +276,7 @@ $ curl -G localhost:8000/api/news --data-urlencode "sentiment=дуже пога�
 
 | Шар | Файл | Тестів | Що підмінено | Що перевіряє |
 |---|---|---:|---|---|
-| unit | `tests/unit/test_llm.py` | 25 | HTTP-виклик SDK (`client.aio.models`, `messages`) | пул моделей, коди помилок, тайм-аути, що йде в запит; breaker на fakeredis |
+| unit | `tests/unit/test_llm.py` | 44 | HTTP-виклик SDK (`client.aio.models`, `messages`) | пул моделей, коди помилок, повтор перевантаженої моделі, тайм-аути, що йде в запит, Claude (`stop_reason`, короткі причини); breaker на fakeredis |
 | unit | `tests/unit/test_analysis.py` | 20 | `FakeLLM` | перевірка відповіді, повтор, промпт-ін'єкція, кеш, `PROMPT_VERSION` |
 | integration | `tests/integration/test_analyze_api.py` | 16 | `FakeLLM` через `dependency_overrides[get_llm_client]` | API, база, кеш, breaker → `503`, rate limit, фонова задача |
 | live | `tests/live/test_llm_live.py` | 2 | нічого | справжній провайдер; лише `pytest -m llm` |
@@ -258,24 +318,29 @@ addopts = -m "not llm"
 
 ```text
 $ pytest -q -p no:cacheprovider
-........................................................................ [ 42%]
-........................................................................ [ 85%]
-........................                                                 [100%]
-168 passed, 2 deselected in 15.08s
+........................................................................ [ 38%]
+........................................................................ [ 77%]
+...........................................                              [100%]
+187 passed, 2 deselected in 13.43s
 $ mypy --strict news_hub
 Success: no issues found in 15 source files
 ```
 
-`2 deselected` — два тести `tests/live/`. У кроці 6 було 107 тестів, стало 168: +25 `test_llm.py`, +20 `test_analysis.py`, +16 `test_analyze_api.py`.
+`2 deselected` — два тести `tests/live/`. У кроці 6 було 107 тестів, стало 187: +44 `test_llm.py`, +20 `test_analysis.py`, +16 `test_analyze_api.py`.
 
 ## Контракт з провайдером { #contract }
 
-`FakeLLM` перевіряє **наш** код, але не те, чи приймає провайдер **наш запит**. Для цього — тест проти справжнього API, якому навіть не потрібен ключ: Google перевіряє структуру запиту **раніше** за ключ. Невірна схема — `400` про запит; правильна — `400 API key not valid`:
+`FakeLLM` перевіряє **наш** код, але не те, чи приймає провайдер **наш запит**. Фейк прийме будь-яку схему, будь-які параметри.
+
+??? question "Подумай: як перевірити, що Google приймає наш запит, не маючи ключа і не платячи?"
+    Скористатися порядком перевірок на боці Google: він перевіряє **структуру** запиту раніше за ключ. Невірна схема — `400` про запит; правильна — `400 API key not valid`. Тобто невалідний ключ — це безкоштовний спосіб дізнатися, що решта запиту правильна.
 
 ```python title="tests/live/test_llm_live.py (фрагмент)"
 @pytest.mark.asyncio
-async def test_gemini_accepts_request_shape() -> None:
-    """Невалідний ключ → запит дійшов до перевірки ключа, тобто схема й параметри Google прийняв."""
+async def test_gemini_accepts_request_shape(caplog: pytest.LogCaptureFixture) -> None:
+    """Невалідний ключ → запит дійшов до перевірки ключа, тобто схема й параметри Google прийняв.
+
+    Текст відповіді Google — лише в лозі: у винятку (і далі в API та боті) — коротка причина з кодом."""
     client = GeminiClient(api_key="invalid-key-for-contract-test", models=["gemini-2.5-flash"])
     with pytest.raises(LLMUnavailable) as error:
         try:
@@ -283,14 +348,22 @@ async def test_gemini_accepts_request_shape() -> None:
                                   schema=NewsAnalysis)
         finally:
             await client.aclose()                                # інакше aiohttp-сесія переживе цикл подій
-    assert "API key not valid" in str(error.value)
+    assert "API key not valid" in caplog.text and str(error.value) == "gemini відхилив запит (400)"
 ```
+
+Тест перевіряє дві речі: Google дійшов до перевірки ключа (у **журналі** — «API key not valid») і назовні пішла лише коротка причина (у **винятку** — «gemini відхилив запит (400)»).
 
 Без ключа, але з мережею: контрактний тест проходить, а тест справжньої відповіді пропускається:
 
 ```text
 $ pytest -q -p no:cacheprovider -m llm
-1 passed, 1 skipped, 168 deselected, 1 warning in 5.54s
+1 passed, 1 skipped, 187 deselected, 1 warning in 5.05s
+```
+
+Журнал контрактного тесту (`-o log_cli=true`):
+
+```text
+WARNING  news_hub:llm.py:159 gemini gemini-2.5-flash → 400 за 0.2 с: API key not valid. Please pass a valid API key.
 ```
 
 З ключем `test_real_model_answers_valid_analysis` аналізує три заголовки знімка й перевіряє не текст (він щоразу інший), а контракт: відповідь проходить `NewsAnalysis`, токени більші за нуль. Навіщо контрактний тест — у [«Знайди помилку»](checkpoint.md#find-bug).
@@ -301,8 +374,9 @@ $ pytest -q -p no:cacheprovider -m llm
 typing-extensions>=4.16  # Pydantic 2.14 вимагає 4.16 (anthropic 1.x — 4.14)
 aiohttp>=3.10.10       # крок 7: google-genai звертається до aiohttp.ClientConnectorDNSError (з 3.10.10)
 google-genai>=1.39     # крок 7: Gemini (client.aio + aclose, response_json_schema)
-anthropic>=1.0         # крок 7: Claude (structured outputs: output_config)
-httpx>=0.28.1          # … (google-genai потребує ≥ 0.28.1)
+anthropic>=2.19        # крок 7: Claude (LLM_PROVIDER=claude: Haiku 5.5, output_config.effort) — перевірено з 2.19.0
+httpx>=0.28.1          # HTTP-клієнт у прикладах (google-genai потребує ≥ 0.28.1)
+httpx2>=2.0            # TestClient у Starlette 1.x (старіші версії беруть httpx); клієнт anthropic 1.x
 ```
 
 Кожну межу знайшов прогін на мінімальних версіях:
@@ -311,13 +385,46 @@ httpx>=0.28.1          # … (google-genai потребує ≥ 0.28.1)
 |---|---|
 | `google-genai>=1.39` | до 1.22 немає `response_json_schema` у `GenerateContentConfig`; до 1.39 — `client.aio.aclose()` (закриття HTTP-сесії в `lifespan`) |
 | `aiohttp>=3.10.10` | `google-genai` при помилці запиту звертається до `aiohttp.ClientConnectorDNSError` — з aiohttp 3.10.0–3.10.9 замість `LLMUnavailable` вилітав `AttributeError`. Знайшов **контрактний тест** на мінімальних версіях: з `FakeLLM` і моком SDK до цього коду справа не доходить |
-| `httpx>=0.28.1`, `typing-extensions>=4.16` | вимоги самих бібліотек: `httpx` — `google-genai`, `typing-extensions` — Pydantic 2.14 (4.16) і `anthropic` 1.x (4.14). Нижча межа у файлі не помилка встановлення, а неправда: `uv` однаково поставить вимогу бібліотеки |
+| `anthropic>=2.19` | версія, на якій перевірено клієнт Claude (`output_config` з `effort`) |
+| `httpx>=0.28.1`, `typing-extensions>=4.16` | вимоги самих бібліотек: `httpx` — `google-genai`, `typing-extensions` — Pydantic 2.14. Нижча межа у файлі не помилка встановлення, а неправда: `uv` однаково поставить вимогу бібліотеки |
 
 Мінімальні версії в CI — [крок 12](../12_ci_cd/index.md).
+
+## Типові помилки { #mistakes }
+
+| Помилка | Наслідок | Як правильно |
+|---|---|---|
+| `try`/`except` у кожному ендпоінті | копії розходяться, десь — `500` | один `exception_handler(LLMError)` |
+| підміняти `get_llm` у тестах | breaker не перевіряється | підміняти `get_llm_client` |
+| тести з `GEMINI_API_KEY` у середовищі ходять у мережу | платні виклики в CI | `app.state.llm = FakeLLM()` у фікстурі, `addopts = -m "not llm"` |
+| довіряти лише фейку | запит, який Google відхиляє, проходить усі тести | контрактний тест |
+| пакетний аналіз однією транзакцією | збій на 30-й новині скасовує 29 оплачених | `COMMIT` після кожної |
 
 ## Правило { #rule }
 
 !!! tip "Правило"
     Зовнішній сервіс у тестах підміняй на межі (одна залежність, `get_llm_client`), а все між межею й відповіддю — breaker, кеш, база, rate limit — лишай справжнім. Помилки сервісу перетворюй на HTTP в одному обробнику (`502` / `503`, не `500`). І тримай хоча б один контрактний тест проти справжнього API: фейк приймає будь-який запит.
+
+## Підсумок { #summary }
+
+1. **Три нові ендпоінти** + фільтри й статистика; `NewsAnalysis` — і в схемі для моделі, і у відповіді API.
+2. **`get_llm_client` → `get_llm`:** клієнт з `app.state` (бо потрібен і фоновій задачі), загорнутий у breaker.
+3. **Один обробник `LLMError`:** `502` для «не відповів / відповів не те», `503` + `Retry-After` для відкритого breaker.
+4. **Пакетний аналіз:** своя сесія, `COMMIT` на кожну новину, зупинка на `CircuitOpen`.
+5. **Тести:** 80 нових, жодного платного виклику; контрактний тест — без ключа, з мережею.
+
+## Перевір себе { #check }
+
+1. Чому обробник зареєстровано на `LLMError`, а не на кожен підклас окремо?
+2. Що станеться з пакетною задачею, якщо одна новина отримає `InvalidLLMOutput`?
+3. Чому `GET /api/analyze/jobs/{job_id}` для задачі збору відповідає `404`?
+4. Що доводить контрактний тест, якщо він не отримує жодної відповіді моделі?
+
+??? success "Відповіді"
+
+    1. Один обробник ловить усі підкласи; новий підклас не потребує нової реєстрації.
+    2. `news_failed += 1`, задача йде далі; зупиняє її лише `CircuitOpen`.
+    3. Обробник перевіряє `job.kind != "analyze"`: це інший тип задачі.
+    4. Що Google прийняв структуру запиту (схему, параметри) і дійшов до перевірки ключа; інакше `400` був би про запит.
 
 **Далі:** [Контрольна точка](checkpoint.md).

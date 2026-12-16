@@ -689,14 +689,14 @@ LIST_NEWS_DOC = """Новини у базі з фільтрами й пагін�
 async def list_news(
     repo: RepoDep,
     cache: CacheDep,
-    skip: int = Query(0, ge=0, description="скільки новин пропустити: для наступних сторінок"),
-    limit: int = Query(50, ge=1, le=1000, description="скільки новин віддати"),
-    category: str = Query("", description="Новини, Економіка, …"),
-    source: str = Query("", description="rbc.ua, auto.rbc.ua, …"),
-    lang: Lang | None = Query(None, description="мова новини (крок 9: ще й en); не задано — усі"),
-    ai_category: Topic | None = Query(None, description="тема за аналізом LLM"),
-    sentiment: Sentiment | None = Query(None, description="тональність за аналізом LLM"),
-    newest: bool = Query(False, description="крок 9: спершу найновіші (стрічка бота й Mini App)"),
+    skip: Annotated[int, Query(ge=0, description="скільки новин пропустити: для наступних сторінок")] = 0,
+    limit: Annotated[int, Query(ge=1, le=1000, description="скільки новин віддати")] = 50,
+    category: Annotated[str, Query(description="Новини, Економіка, …")] = "",
+    source: Annotated[str, Query(description="rbc.ua, auto.rbc.ua, …")] = "",
+    lang: Annotated[Lang | None, Query(description="мова новини (крок 9: ще й en); не задано — усі")] = None,
+    ai_category: Annotated[Topic | None, Query(description="тема за аналізом LLM")] = None,
+    sentiment: Annotated[Sentiment | None, Query(description="тональність за аналізом LLM")] = None,
+    newest: Annotated[bool, Query(description="крок 9: спершу найновіші (стрічка бота й Mini App)")] = False,
 ) -> Response:
     """Новини з фільтрами й пагінацією: `?lang=uk&limit=5`. Відповідь кешується в Redis на 60 с."""
     key = await cache.key("list", {"skip": skip, "limit": limit, "category": category, "source": source,
@@ -727,9 +727,9 @@ SEARCH_NEWS_DOC = """Новини, у заголовку яких є рядок 
          description=SEARCH_NEWS_DOC)
 async def search_news(
     repo: RepoDep,
-    q: str = Query(min_length=2, max_length=60, description="слово або частина слова"),
-    limit: int = Query(20, ge=1, le=100, description="скільки новин віддати"),
-    newest: bool = Query(False, description="крок 9: спершу найновіші"),
+    q: Annotated[str, Query(min_length=2, max_length=60, description="слово або частина слова")],
+    limit: Annotated[int, Query(ge=1, le=100, description="скільки новин віддати")] = 20,
+    newest: Annotated[bool, Query(description="крок 9: спершу найновіші")] = False,
 ) -> list[NewsRow]:
     """Оголошено ДО `/api/news/{news_id}`: інакше «search» потрапив би в news_id і отримав 422."""
     return await repo.search(q, limit, newest=newest)
@@ -1037,7 +1037,7 @@ ANALYZE_DOC = """Мовна модель (Gemini або Anthropic — залеж
                                     "або circuit breaker відкритий (скільки чекати — у `Retry-After`).",
                                     "LLM не налаштовано: задай GEMINI_API_KEY")})
 async def analyze(row: RowDep, repo: RepoDep, llm: LLMDep, redis: RedisDep,
-                  force: bool = Query(False, description="аналізувати заново, навіть якщо результат уже є")
+                  force: Annotated[bool, Query(description="аналізувати заново, навіть якщо результат уже є")] = False
                   ) -> AnalyzeOut:
     """Підсумок, тема, тональність і ключові слова заголовка. Уже проаналізовану новину модель не бачить удруге."""
     if row.analyzed_at is not None and not force:
@@ -1509,7 +1509,7 @@ DIGEST_DOC = """«Головне зараз»: останні новини ук�
 
 @app.get("/api/digest", response_model=Digest, tags=["assist"], summary="Дайджест за темами", description=DIGEST_DOC)
 async def digest(repo: RepoDep, llm: LLMOptionalDep,
-                 limit: int = Query(10, ge=1, le=30, description="скільки останніх новин розглянути")) -> Digest:
+                 limit: Annotated[int, Query(ge=1, le=30, description="скільки останніх новин розглянути")] = 10) -> Digest:
     return await build_digest(repo, is_real_llm(llm), ANALYSIS_OFF, limit)
 
 
@@ -1644,9 +1644,9 @@ SEARCH_DOC = """Пошук для людей (бот, Mini App): спершу в
          description=SEARCH_DOC, dependencies=[ReaderDep], responses=READER_ONLY)
 async def search(
     request: Request, repo: RepoDep, llm: LLMOptionalDep, redis: RedisDep,
-    q: str = Query(min_length=2, max_length=60, description="слово чи кілька слів"),
-    limit: int = Query(10, ge=1, le=50, description="скільки новин з бази віддати"),
-    web: bool = Query(True, description="шукати в мережі, якщо в базі менше 3"),
+    q: Annotated[str, Query(min_length=2, max_length=60, description="слово чи кілька слів")],
+    limit: Annotated[int, Query(ge=1, le=50, description="скільки новин з бази віддати")] = 10,
+    web: Annotated[bool, Query(description="шукати в мережі, якщо в базі менше 3")] = True,
 ) -> SearchOut:
     query = expand(q)
     rows = await repo.search(query, limit, newest=True) if not query.empty else []
@@ -1860,11 +1860,11 @@ def event_out(lead: NewsRow, members: Sequence[NewsRow]) -> EventOut:
          description=EVENTS_DOC)
 async def list_events(
     repo: RepoDep,
-    skip: int = Query(0, ge=0, description="скільки подій пропустити"),
-    limit: int = Query(10, ge=1, le=50, description="скільки подій віддати"),
-    lang: Lang | None = Query(None, description="мова заголовка; не задано — усі"),
-    ai_category: Topic | None = Query(None, description="тема за аналізом LLM"),
-    group: Group | None = Query(None, description="крок 9: " + ", ".join(f"{k} — {v}" for k, v in GROUPS.items())),
+    skip: Annotated[int, Query(ge=0, description="скільки подій пропустити")] = 0,
+    limit: Annotated[int, Query(ge=1, le=50, description="скільки подій віддати")] = 10,
+    lang: Annotated[Lang | None, Query(description="мова заголовка; не задано — усі")] = None,
+    ai_category: Annotated[Topic | None, Query(description="тема за аналізом LLM")] = None,
+    group: Annotated[Group | None, Query(description="крок 9: " + ", ".join(f"{k} — {v}" for k, v in GROUPS.items()))] = None,
 ) -> list[EventOut]:
     leads = await repo.find_events(skip=skip, limit=limit, lang=lang or "", ai_category=ai_category or "",
                                    group=group)
@@ -1976,9 +1976,9 @@ TOP_DOC = """«Головне зараз»: не заголовки, а **под
 async def top_events(
     repo: RepoDep,
     redis: RedisDep,
-    hours: int = Query(24, ge=1, le=48, description="за скільки останніх годин"),
-    limit: int = Query(15, ge=1, le=30, description="скільки подій з кількох джерел"),
-    more: int = Query(20, ge=0, le=50, description="скільки новин з одного джерела"),
+    hours: Annotated[int, Query(ge=1, le=48, description="за скільки останніх годин")] = 24,
+    limit: Annotated[int, Query(ge=1, le=30, description="скільки подій з кількох джерел")] = 15,
+    more: Annotated[int, Query(ge=0, le=50, description="скільки новин з одного джерела")] = 20,
 ) -> TopEvents:
     keys = await repo.event_keys_since(timedelta(hours=hours))
     ranked = events.rank(await repo.event_members(keys), datetime.now(timezone.utc))
@@ -2126,7 +2126,7 @@ ANALYTICS_DOC = """«📊 Аналітика» — **стан інформаці
 @app.get("/api/analytics", response_model=analytics.Analytics, tags=["events"], summary="Аналітика",
          description=ANALYTICS_DOC)
 async def get_analytics(session: SessionDep, cache: CacheDep,
-                        period: analytics.Period = Query("today", description="today — сьогодні; 7d — 7 днів")
+                        period: Annotated[analytics.Period, Query(description="today — сьогодні; 7d — 7 днів")] = "today"
                         ) -> Response:
     day = datetime.now(timezone.utc).astimezone(analytics.KYIV).date().isoformat()   # нова доба — новий ключ
     key = await cache.key("analytics", {"period": period, "day": day})
@@ -2176,7 +2176,7 @@ SUMMARY_DOC = """«🧭 Аналітичний підсумок»: один ви
           description=SUMMARY_DOC, dependencies=[ReaderDep],
           responses={**READER_ONLY, 429: ANALYZE_TOO_MANY, 502: LLM_FAILED})
 async def analytics_summary(session: SessionDep, repo: RepoDep, llm: LLMOptionalDep, redis: RedisDep,
-                            period: analytics.Period = Query("today", description="today — сьогодні; 7d — 7 днів")
+                            period: Annotated[analytics.Period, Query(description="today — сьогодні; 7d — 7 днів")] = "today"
                             ) -> DaySummaryOut:
     now = datetime.now(timezone.utc)
     day = now.astimezone(analytics.KYIV).date().isoformat()

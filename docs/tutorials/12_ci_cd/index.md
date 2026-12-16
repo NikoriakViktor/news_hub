@@ -6,9 +6,23 @@
 
 ## Де ми зараз { #where }
 
-За одинадцять кроків у `news_hub` з'явилось 364 тести (SQLite у пам'яті, fakeredis, локальні aiohttp-сервери, двійник Telegram, FakeLLM), `mypy --strict`, тести образу `pytest -m docker` (крок 10) і стек у Compose (крок 11). Кожна з цих перевірок ловить свій клас помилок.
+За одинадцять кроків у `news_hub` з'явилось 600 тестів (SQLite у пам'яті, fakeredis, локальні aiohttp-сервери, двійник Telegram, FakeLLM), `mypy --strict`, тести образу `pytest -m docker` (крок 10) і стек у Compose (крок 11). Кожна з цих перевірок ловить свій клас помилок.
 
-Але всі вони працюють, лише коли хтось **не забуває** їх запустити. Забути легко: змінив одну функцію, «це ж дрібниця», push — і зламав те, що ламатися не мало. А деякі перевірки локально майже ніхто не запускає: тести на справжній PostgreSQL, на Python 3.10, з найменшими дозволеними версіями залежностей.
+Але всі вони працюють, лише коли хтось **не забуває** їх запустити. Забути легко: змінив одну функцію, «це ж дрібниця», push — і зламав те, що ламатися не мало. А деякі перевірки локально майже ніхто не запускає: тести на справжній PostgreSQL, на найстарішому обіцяному Python 3.11, з найменшими дозволеними версіями залежностей.
+
+??? question "Подумай: у команді три людини, кожна перед push «зазвичай» запускає тести. Скільки разів на місяць хтось забуде?"
+    Точно не скажеш — і в цьому проблема. «Зазвичай» означає «не завжди», а невідомо, коли саме. Навіть одна забута перевірка на місяць — це місяць, протягом якого `main` може бути зламаним, і ніхто цього не знає. Автомат не забуває: він або запускався і показав результат, або не запускався — і це видно.
+
+## Ідея: конвеєр з контролем якості { #idea }
+
+На фабриці деталь не потрапляє на склад, поки не пройде контроль якості. Контролер не вирішує, коли перевіряти: кожна деталь, що зійшла з лінії, проходить ті самі стенди, у тому самому порядку, а результат записують у паспорт деталі. На склад (у реєстр) — лише деталі з усіма відмітками.
+
+- **Деталь** — коміт у pull request.
+- **Стенди** — jobs: тести на різних Python, найменші версії, PostgreSQL, типи, образ і стек, залежності й секрети.
+- **Паспорт** — галочка чи хрестик у PR з журналом кожного стенду.
+- **Склад** — реєстр образів `ghcr.io`, куди потрапляє лише перевірене з `main`.
+
+Цей крок будує саме такий конвеєр — GitHub Actions — і по черзі відповідає на чотири питання: **коли** він запускається, **що** перевіряє, **у якому порядку** і **з якими правами**.
 
 ## Проблема { #problem }
 
@@ -69,7 +83,7 @@ flowchart TD
 ```
 
 - **Workflow лише вирішує, коли й де.** Кожен job запускає ті самі команди, що й ти локально: `pytest`, `mypy --strict news_hub`, `pytest -m docker`, `./scripts/smoke.sh`. Нової логіки перевірок у YAML немає.
-- **Код застосунку не змінився.** Від кроку 11 до 12 у `news_hub/` змінився лише номер версії в `api.py` (`0.12.0`). Додались два скрипти, `requirements.lock`, workflow і `.gitleaks.toml`; `Dockerfile` ставить залежності з lock.
+- **Код застосунку не змінився.** Від кроку 11 до 12 у `news_hub/` змінились лише два рядки `api.py`: версія `0.12.0` і назва кроку в описі API. Додались два скрипти, `requirements.lock`, workflow і `.gitleaks.toml`; `Dockerfile` ставить залежності з lock.
 - **CD тут — це публікація образу**, а не деплой. Сервер оновлюється, як у кроці 11, свідомою командою; [чому так](permissions_and_publish.md#auto-deploy).
 
 ## Файли кроку { #files }
@@ -78,12 +92,12 @@ flowchart TD
 |---|---|---|
 | [`.github/workflows/news_hub.yml`](https://github.com/NikoriakViktor/news_hub/blob/main/.github/workflows/news_hub.yml) | 7 jobs: `tests` (matrix), `min-versions`, `postgres`, `types`, `supply-chain`, `docker`, `publish` | новий (у корені репозиторію) |
 | [`requirements.lock`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/requirements.lock) | точні версії з sha256: 69 записів, 68 пакетів; `uv pip compile --universal --python-version 3.11 --generate-hashes` | новий |
-| [`.gitleaks.toml`](https://github.com/NikoriakViktor/news_hub/blob/main/.gitleaks.toml) | стандартні правила gitleaks + allowlist чотирьох навчальних значень, кожне точним рядком | новий (у корені репозиторію) |
-| [`scripts/smoke.sh`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/scripts/smoke.sh) | весь стек через nginx: готовність, вхід, `401` без токена, збір, `/docs` → 404, заголовки безпеки, nginx без версії, база без портів; завжди `down -v` | новий |
+| [`.gitleaks.toml`](https://github.com/NikoriakViktor/news_hub/blob/main/.gitleaks.toml) | стандартні правила gitleaks + allowlist п'яти навчальних значень (зокрема зразковий ключ WebSocket з RFC 6455), кожне точним рядком | новий (у корені репозиторію) |
+| [`scripts/smoke.sh`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/scripts/smoke.sh) | 12 перевірок усього стеку через nginx: готовність, вхід, `401` без токена, збір, `/docs` → 404, заголовки безпеки, nginx без версії, WebSocket `/ws/news`, Mini App `/app`, база без портів; завжди `down -v` | новий |
 | [`scripts/make_env.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/scripts/make_env.py) | `.env` з `.env.example` і випадковими секретами; хеш пароля адміна; існуючий `.env` не чіпає | новий |
 | [`CLAUDE.md`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/CLAUDE.md) | команда smoke, де живе CI, правило «нижня межа в `requirements.txt` — справжня», lock після зміни `requirements.txt`, allowlist gitleaks | змінений |
 | [`docker-compose.yml`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/docker-compose.yml), [`Dockerfile`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/Dockerfile) | тег образу `news_hub:12`; `Dockerfile` — `pip install --require-hashes -r requirements.lock` | змінений |
-| [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/news_hub/api.py) | `version="0.12.0"` | змінений |
+| [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/news_hub/api.py) | `version="0.12.0"` і рядок «Крок 12: CI/CD.» в описі API | змінений |
 | `news_hub/` (решта), `tests/`, `migrations/`, `nginx/` | з кроку 11 | без змін |
 
 Поруч живуть ще два workflow репозиторію: [`steps.yml`](https://github.com/NikoriakViktor/news_hub/blob/main/.github/workflows/steps.yml) проганяє `pytest -q` у кожному кроці `steps/01…12` і в `examples/meteo_api` (Python 3.13, без Docker і PostgreSQL), [`docs.yml`](https://github.com/NikoriakViktor/news_hub/blob/main/.github/workflows/docs.yml) збирає цю книгу й публікує на GitHub Pages.
@@ -106,14 +120,16 @@ flowchart TD
 
 ```bash
 pip install -r requirements-dev.txt
-pytest -m unit -q                 # 212 passed, 160 deselected — так починає job tests
-pytest -q                         # 364 passed, 8 deselected
-mypy --strict news_hub            # Success: no issues found in 26 source files
-pytest -m docker -q               # 6 passed (потрібен Docker)
+pytest -m unit -q                 # 321 passed, 287 deselected — так починає job tests
+pytest -q                         # 600 passed, 8 deselected
+mypy --strict news_hub            # Success: no issues found in 43 source files
+pytest -m docker -q               # 6 passed, 602 deselected (потрібен Docker)
 
 ADMIN_PASSWORD=… python scripts/make_env.py   # .env з випадковими секретами (якщо .env ще немає)
 ADMIN_PASSWORD=… ./scripts/smoke.sh            # стек через nginx; наприкінці «smoke: усе гаразд» і down -v
 ```
+
+Перші три команди разом, по черзі й з зупинкою на першій червоній, — це [`examples/ci_cd/ci_by_hand.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/ci_cd/ci_by_hand.py) з [розділу 1](triggers.md#plain-python).
 
 Job `supply-chain` локально (`uv`; gitleaks — з кореня репозиторію, через Docker):
 
@@ -131,7 +147,7 @@ export TEST_DATABASE_URL=postgresql+asyncpg://news:news@localhost:5432/news_hub_
 export TEST_REDIS_URL=redis://localhost:6379/15
 export DATABASE_URL=$TEST_DATABASE_URL
 alembic upgrade head && alembic check     # No new upgrade operations detected.
-pytest -q                                 # 364 passed
+pytest -q                                 # 600 passed, 8 deselected
 ```
 
 Job `min-versions` — через [`uv`](https://docs.astral.sh/uv/):
@@ -139,10 +155,10 @@ Job `min-versions` — через [`uv`](https://docs.astral.sh/uv/):
 ```bash
 uv venv --python 3.11 .venv
 uv pip install --resolution lowest-direct -r requirements-dev.txt
-.venv/bin/pytest -q                       # 364 passed
+.venv/bin/pytest -q                       # 600 passed, 8 deselected, 1 warning
 ```
 
-Усі ці числа — з локального запуску 2026-11-12 (виводи й нюанси — у [контрольній точці](checkpoint.md#check)). Завершених прогонів GitHub Actions для цього workflow на момент написання ще не було: перший прогін стояв у черзі.
+Усі ці числа — з локального запуску 2026-12-16 на Linux-копії кроку (виводи й нюанси — у [контрольній точці](checkpoint.md#check)). Прогонів GitHub Actions для цієї сторінки не запускали: тут лише локальні запуски тих самих команд. Одна знахідка цих запусків — повний `pytest -q` на Python 3.11 з найновішими пакетами зависає на одному тесті ([Дві версії Python](what_to_check.md#matrix)).
 
 ## Порівняння з кроком 11 { #diff }
 
@@ -151,21 +167,20 @@ git diff --no-index --stat steps/11_compose_deploy steps/12_ci_cd
 git diff --no-index steps/11_compose_deploy/scripts steps/12_ci_cd/scripts
 ```
 
-На чистій копії репозиторію (без `__pycache__`):
+Рядки виводу без файлів кешу (`__pycache__`, `.mypy_cache`), 2026-12-16:
 
 ```text
- steps/{11_compose_deploy => 12_ci_cd}/CLAUDE.md    |   13 +-
- steps/{11_compose_deploy => 12_ci_cd}/Dockerfile   |   15 +-
- steps/{11_compose_deploy => 12_ci_cd}/README.md    |   37 +-
- .../docker-compose.yml                             |    4 +-
- .../news_hub/api.py                                |    2 +-
- /dev/null => steps/12_ci_cd/requirements.lock      | 3035 ++++++++++++++++++++
- /dev/null => steps/12_ci_cd/scripts/make_env.py    |   43 +
- /dev/null => steps/12_ci_cd/scripts/smoke.sh       |   54 +
- 8 files changed, 3182 insertions(+), 21 deletions(-)
+ steps/{11_compose_deploy => 12_ci_cd}/CLAUDE.md                             |   13 +-
+ steps/{11_compose_deploy => 12_ci_cd}/Dockerfile                            |   15 +-
+ steps/{11_compose_deploy => 12_ci_cd}/README.md                             |   37 +-
+ steps/{11_compose_deploy => 12_ci_cd}/docker-compose.yml                    |    4 +-
+ steps/{11_compose_deploy => 12_ci_cd}/news_hub/api.py                       |    4 +-
+ /dev/null => steps/12_ci_cd/requirements.lock                               | 2463 +++++++++++++++++++++++++++++++++++
+ /dev/null => steps/12_ci_cd/scripts/make_env.py                             |   43 +
+ /dev/null => steps/12_ci_cd/scripts/smoke.sh                                |   60 +
 ```
 
-3035 рядків lock — це хеші: по кілька sha256 на кожну з 80 версій. Головна зміна кроку — поза папкою: `.github/workflows/news_hub.yml` (і `.gitleaks.toml` поруч). Workflow живе в корені репозиторію, бо GitHub шукає їх лише в `.github/workflows/`; на папку кроку він посилається через `env.PROJECT: steps/12_ci_cd` і `defaults.run.working-directory`.
+2463 рядки lock — це хеші: по кілька sha256 на кожну з 69 версій (68 пакетів, `soupsieve` — двічі). Головна зміна кроку — поза папкою: `.github/workflows/news_hub.yml` (і `.gitleaks.toml` поруч). Workflow живе в корені репозиторію, бо GitHub шукає їх лише в `.github/workflows/`; на папку кроку він посилається через `env.PROJECT: steps/12_ci_cd` і `defaults.run.working-directory`.
 
 ## Що далі { #next }
 

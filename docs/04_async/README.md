@@ -1,18 +1,34 @@
 # Частина IV. Async і конкурентність
 
-ASGI проти WSGI, три типи ендпоінтів і що з ними робить FastAPI, чому один блокуючий виклик гальмує всіх, як паралельно забрати десять сторінок (`asyncio.gather`) і як це виміряти.
+> **Що ти винесеш з цієї частини.** Ти зрозумієш, як один процес FastAPI обслуговує сотні запитів одночасно — і чому один невдалий рядок може зупинити їх усі. Почнемо з чистого Python: два види роботи («чекати» і «рахувати»), потоки, процеси, GIL і `asyncio`. Потім — хто запускає цикл подій у вебзастосунку (ASGI і uvicorn), де FastAPI виконує `async def` і `def`, як блокуючий виклик розкручується в падіння сервера і як його знайти. Наостанок — як робити багато запитів разом і не губити результати: `gather`, `TaskGroup`, `Semaphore`, тайм-аути, скасування. Кожен розділ починається з простого Python, показує, що болить, і лише тоді — інструмент. Приклади — у [`examples/async_concurrency/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/async_concurrency), увесь вивід — справжній.
 
-## Розділи
+## Історія: «чому оновлення триває секунду?» { #story }
 
-| Розділ | Код | Стан |
-|---|---|---|
-| [Чекати чи рахувати](concurrency_basics.md) | `examples/async_concurrency/basics_demo.py` | готово |
-| [ASGI і WSGI](asgi_vs_wsgi.md) | — | готово |
-| [Три типи ендпоінтів](endpoint_types.md) | — | готово |
-| [Блокуючий код: каскадний ефект](blocking_code.md) | — | готово |
-| [Паралельні запити](concurrency_patterns.md) | `steps/02/news_hub/scraper.py` | готово |
+Оксана пише News Hub — агрегатор новин. Андрій, який робить мобільний клієнт, скаржиться: «Сайти-джерела відповідають за 0.2 с, а оновлення стрічки — ціла секунда». Згодом скарги стають гіршими: «поки хтось оновлює сторінки, у мене не відкривається навіть стрічка», «зранку стрічка порожня, хоча на сайті новини є».
 
-## На практиці — Zero to Hero
+??? question "Подумай: усі три скарги — про те, що сервер робить кілька справ разом. Що треба знати, щоб їх розібрати?"
+    Три речі, і саме в такому порядку. **Чим** зайнятий сервер, коли «працює», — чекає чи рахує, і що з цим роблять потоки, процеси й `asyncio`. **Де** FastAPI виконує твій код — у циклі подій чи в пулі потоків, і що буде, якщо цикл подій заблокувати. **Як** організувати багато одночасних запитів, щоб збій, повільність чи кількість одного джерела не зіпсували решту. Розділи частини йдуть так само.
 
-- [Крок 2. Перший API на FastAPI](../tutorials/02_fastapi_basics/index.md) — `steps/02_fastapi_basics`
-- [Крок 4. Middleware, кеш і Redis](../tutorials/04_middleware_redis/index.md) — `steps/04_middleware_redis`
+## Розділи { #chapters }
+
+| # | Розділ | Що всередині | Код |
+|---|---|---|---|
+| 1 | [Чекати чи рахувати: потоки, GIL, процеси, asyncio](concurrency_basics.md) | I/O-bound і CPU-bound, конкурентність і паралелізм, GIL, корутини й цикл подій, стан гонитви, ціна потоку і задачі | `basics_demo.py`, `coroutine_demo.py` |
+| 2 | [ASGI і WSGI: цикл подій і процеси uvicorn](asgi_vs_wsgi.md) | інтерфейси WSGI і ASGI без фреймворку, що робить uvicorn, одночасні запити, `--workers` | `wsgi_app.py`, `asgi_app.py`, `asgi_wsgi_demo.py` |
+| 3 | [Три типи ендпоінтів: `async def`, `def` і блокуючий виклик](endpoint_types.md) | де FastAPI виконує кожну функцію, пул потоків на 40, `run_in_threadpool` і `asyncio.to_thread`, розмір пулу | `endpoint_types_app.py`, `endpoint_types_demo.py` |
+| 4 | [Блокуючий код: каскадний ефект і як його знайти](blocking_code.md) | блокування на чистому asyncio, мережа → `httpx`, процесор → `ProcessPoolExecutor`, `bcrypt` → потік, debug-режим asyncio, датчик лагу циклу | `blocking_plain_demo.py`, `blocking_app.py`, `blocking_demo.py` |
+| 5 | [Паралельні запити: `gather`, `TaskGroup`, `Semaphore`, тайм-аути](concurrency_patterns.md) | саморобна одночасність і її межі, «що вдалось» проти «все або нічого», ліміт одночасності, тайм-аути, скасування, `as_completed`, фонові задачі | `patterns_plain_demo.py`, `patterns_demo.py`; `steps/12/news_hub/scraper.py`, `lead.py` |
+
+```bash
+cd examples/async_concurrency
+pip install -r requirements.txt
+python basics_demo.py           # почни звідси: чекати чи рахувати, на чистому Python
+```
+
+Інтернет не потрібен: демо самі запускають локальні сервери uvicorn і зупиняють їх. Потрібен Python 3.11+ (`patterns_demo.py` використовує `asyncio.TaskGroup` і `asyncio.timeout`).
+
+## На практиці — Zero to Hero { #practice }
+
+- [Крок 2. Перший API на FastAPI](../tutorials/02_fastapi_basics/index.md) — `steps/02_fastapi_basics`: збір сторінок через `asyncio.gather` і [виміри «async чи blocking»](../tutorials/02_fastapi_basics/async_measurements.md) на демо-застосунку.
+- [Крок 4. Middleware, кеш і Redis](../tutorials/04_middleware_redis/index.md) — `steps/04_middleware_redis`: асинхронний Redis, фонові задачі й ресурси, створені в `lifespan`.
+- [Крок 8. Безпека](../tutorials/08_security/index.md) — `steps/08_security`: [`bcrypt` у пулі потоків](../tutorials/08_security/admin_jwt.md#threadpool), щоб вхід адміна не зупиняв цикл подій.

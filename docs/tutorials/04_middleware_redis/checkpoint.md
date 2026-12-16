@@ -56,7 +56,7 @@ Redis у тестах — `fakeredis`. На справжньому Redis 7 (`TES
 
 Кожен пункт — те, що ти маєш уміти зробити або пояснити сам, без підказок. Якщо пункт не виходить, повернись до відповідного розділу кроку.
 
-- [ ] `docker compose up -d redis` і `uvicorn news_hub.api:app --reload` запускаються; у консолі є рядки `INFO news_hub: <id> GET … → 200 … ms`.
+- [ ] `docker compose up -d redis` і `fastapi dev` запускаються; у консолі є рядки `INFO news_hub: <id> GET … → 200 … ms`.
 - [ ] Кожна відповідь має `X-Request-ID` і `X-Process-Time`; свій `X-Request-ID` повертається без змін.
 - [ ] `GET /api/news?lang=uk&limit=3` двічі поспіль: `X-Cache: MISS`, потім `HIT`.
 - [ ] `POST /api/news` (`201`) скидає кеш, повторний з тим самим `url` (`409`) — ні.

@@ -10,20 +10,22 @@ $ pytest -q -p no:cacheprovider
 ........................................................................ [ 19%]
 …
 .                                                                        [100%]
-361 passed, 8 deselected in 14.61s
+597 passed, 8 deselected in 85.84s
 $ mypy --strict news_hub
-Success: no issues found in 26 source files
+Success: no issues found in 43 source files
 ```
 
-Порівняно з кроком 9 (356 тестів) додалось 5: три для `/health/ready` (`tests/integration/test_health.py`) і два для `env_lines` — з лапками й без. `8 deselected` — 2 тести `llm` і 6 тестів `docker`: `pytest.ini` вимикає їх за замовчуванням (`addopts = -m "not llm and not docker"`).
+Порівняно з кроком 9 (592 тести) додалось 5: три для `/health/ready` (`tests/integration/test_health.py`) і два для `env_lines` — з лапками й без. `8 deselected` — 2 тести `llm` і 6 тестів `docker`: `pytest.ini` вимикає їх за замовчуванням (`addopts = -m "not llm and not docker"`).
 
 Образ — теж код, і його перевіряють тестами:
 
 ```text
 $ pytest -m docker -q -p no:cacheprovider
 ......                                                                   [100%]
-6 passed, 363 deselected in 54.22s
+6 passed, 599 deselected in 40.36s
 ```
+
+Цей запуск — з копії проєкту у файловій системі Linux (див. попередження нижче).
 
 `tests/docker/test_image.py` збирає образ з копії проєкту, куди навмисно покладено те, що в образ потрапити не має права: `.env` з «секретом», `.venv`, файл бази, `__pycache__` у `news_hub/`. Далі — справжні `docker run` і `docker stop`. Без Docker тести пропускаються (`skipif`, «немає Docker»).
 
@@ -39,12 +41,12 @@ $ pytest -m docker -q -p no:cacheprovider
 Кожна поломка `Dockerfile` — shell-форма `CMD`, без `USER app`, без `.env` у `.dockerignore`, `HEALTHCHECK` на інший порт — червонить принаймні один тест.
 
 !!! warning "Збірка з диска Windows у WSL"
-    Запущені з `/mnt/c/…` тести образу дали `1 failed, 5 passed`: впав `test_runs_as_non_root_and_cannot_change_code`, бо файли на цьому диску мають права `777`, і `COPY` переносить їх в образ ([докладніше](user_data_env.md#user)). З `git clone` у файлову систему Linux — `6 passed`.
+    Запущені з `/mnt/c/…` тести образу дали `1 failed, 5 passed in 95.50s`: впав `test_runs_as_non_root_and_cannot_change_code`, бо файли на цьому диску мають права `777`, і `COPY` переносить їх в образ ([докладніше](user_data_env.md#user)). З `git clone` у файлову систему Linux — `6 passed`.
 
 ## Чекліст { #checklist }
 
 - [ ] `docker build -t news_hub:10 .` збирається; `docker images news_hub:10` — сотні МБ, а не гігабайти.
-- [ ] `docker run --rm news_hub:10 ls -A /app` — лише `alembic.ini`, `data`, `migrations`, `news_hub`, `requirements.txt`.
+- [ ] `docker run --rm news_hub:10 ls -A /app` — лише `alembic.ini`, `data`, `migrations`, `news_hub`, `pyproject.toml`, `requirements.txt`.
 - [ ] Після зміни одного `.py` перезбирання — секунди, усі кроки до `COPY . .` — `CACHED`.
 - [ ] `docker run --rm news_hub:10 whoami` → `app`; `touch /app/news_hub/api.py` → `Permission denied`.
 - [ ] Новини, зібрані в одному контейнері, видно в новому контейнері з тим самим томом.
@@ -68,64 +70,92 @@ $ pytest -m docker -q -p no:cacheprovider
 | `docker stop` триває 10 с, `exit 137` | shell-форма `CMD`: `SIGTERM` отримує `/bin/sh` | exec-форма: `CMD ["uvicorn", …]` |
 | `exit 137` за 1–2 с, хоча в журналі `Finished server process` | на машині менший час очікування `docker stop` | `docker stop -t 10`; перевір `docker inspect -f '{{.Config.StopTimeout}}'` |
 | `test_runs_as_non_root_and_cannot_change_code` червоний у WSL | файли з `/mnt/c` мають права `777` | збирати з копії в Linux-папці |
+| бот у контейнері відповідає «😕 Щось пішло не так», у журналі `connecting to redis:6379. Name or service not known` | контейнер бота не в мережі `news` | `--network news` |
+| бот у контейнері не дістає API | `API_URL` не задано або вказує на `localhost` | `-e API_URL=http://api:8000` (ім'я контейнера API) |
 
 ## Практика { #practice }
 
 ### Розібраний приклад: бот з того самого образу { #worked-example }
 
-Задача: запустити Telegram-бота в режимі polling ([крок 9](../09_telegram_bot/index.md)) у контейнері. Без справжнього Telegram — проти двійника Telegram Bot API на своєму комп'ютері.
+Задача: запустити Telegram-бота в режимі polling ([крок 9](../09_telegram_bot/polling_webhook.md#polling)) у контейнері. Без справжнього Telegram — проти двійника Telegram Bot API на своєму комп'ютері, з навчальним токеном `123456:TEST-TOKEN`.
+
+Перш ніж писати команду, пригадай, з ким розмовляє бот у кроці 9:
+
+- з **Telegram** (тут — двійник) — по HTTP, щоб отримувати повідомлення й відповідати;
+- з **API News Hub** — бот лише клієнт API ([крок 9](../09_telegram_bot/bot_structure.md#client)): новини він бере через `GET /api/events`, а не з бази;
+- з **Redis** — rate limit і стан діалогів (FSM).
+
+Кожен з трьох має бути досяжний **з контейнера бота**. Звідси й план:
 
 1. **Новий образ не потрібен.** Бот — інший процес того самого застосунку: перевизначаємо команду після імені образу.
-2. **Двійник — на комп'ютері, бот — у контейнері.** Ім'я комп'ютера зсередини контейнера — `host.docker.internal`; двійник має слухати `0.0.0.0`, а не лише `127.0.0.1`.
-3. **Redis і база — ті самі, що в API**: мережа `news`, том `news_data`.
+2. **API і Redis — за іменем у мережі `news`**: `API_URL=http://api:8000`, `REDIS_URL=redis://redis:6379/0`.
+3. **Двійник — на комп'ютері.** Ім'я комп'ютера зсередини контейнера — `host.docker.internal`; двійник має слухати `0.0.0.0`, а не лише `127.0.0.1`.
+4. **Ключ підпису токенів** — той самий `.env`, що в API: бот підписує запити токеном з роллю `bot`, а API перевіряє підпис тим самим `JWT_SECRET`.
+
+??? question "Подумай: чому б не дати боту `DATABASE_URL` і том `news_data`, як API, — хай читає новини просто з бази?"
+    Бо в кроці 9 бот — **клієнт API**, він бази не торкається взагалі. Усі правила (хто що може бачити, rate limit, формат новин) живуть в API, і бот отримує їх разом з відповіддю. Якби бот читав базу напряму, ці правила довелося б дублювати. До того ж два процеси, що пишуть в один файл SQLite, заважають одне одному. Тому боту потрібна лише адреса API.
 
 ```bash
-python -m tests.telegram_twin --host 0.0.0.0 --port 8081     # «Telegram» на твоєму комп'ютері
+python -m tests.telegram_twin --host 0.0.0.0 --port 18081     # «Telegram» на твоєму комп'ютері
 
-docker run -d --name bot --network news -v news_data:/data \
+docker run -d --name bot --network news \
     --add-host host.docker.internal:host-gateway \
-    -e REDIS_URL=redis://redis:6379/0 \
-    -e BOT_TOKEN=123456:TEST-TOKEN -e TELEGRAM_API_URL=http://host.docker.internal:8081 \
-    news_hub:10 python -m news_hub.bot
+    -e REDIS_URL=redis://redis:6379/0 -e API_URL=http://api:8000 \
+    -e BOT_TOKEN=123456:TEST-TOKEN -e TELEGRAM_API_URL=http://host.docker.internal:18081 \
+    --env-file .env news_hub:10 python -m news_hub.bot
 
-curl -X POST localhost:8081/_twin/say -d '{"text": "/news 3", "chat_id": 1001}'
-curl 'localhost:8081/_twin/sent?chat_id=1001'
+curl -X POST localhost:18081/_twin/say -d '{"text": "/news 3", "chat_id": 1001}'
+curl 'localhost:18081/_twin/sent?chat_id=1001'
 ```
+
+(Порт 18081 — лише тому, що 8081 на машині, де робились виміри, був зайнятий. Контейнери `api` і `redis` запущено, як у [розділі 3](user_data_env.md#localhost).)
 
 ```text
+$ curl -X POST localhost:18081/_twin/say -d '{"text": "/news 3", "chat_id": 1001}'
+{"mode": "polling", "queued": 1}
 $ docker logs bot
-2026-11-11 21:28:30,606 INFO aiogram.dispatcher: Run polling for bot @news_hub_bot id=123456 - 'news_hub'
-2026-11-11 21:28:38,701 INFO aiogram.event: Update id=1 is handled. Duration 29 ms by bot id=123456
+2026-12-16 11:22:52,854 INFO aiogram.dispatcher: Start polling
+2026-12-16 11:22:52,856 INFO aiogram.dispatcher: Run polling for bot @news_hub_bot id=123456 - 'news_hub'
+2026-12-16 11:22:56,919 INFO httpx: HTTP Request: GET http://api:8000/api/events?skip=0&limit=4&lang=uk "HTTP/1.1 200 OK"
+2026-12-16 11:22:56,939 INFO httpx: HTTP Request: GET http://api:8000/api/news/stats "HTTP/1.1 200 OK"
+2026-12-16 11:22:56,950 INFO aiogram.event: Update id=1 is handled. Duration 67 ms by bot id=123456
 
-відповідь бота (з /_twin/sent):
-📰 <b>Останні новини</b> (3)
+відповідь бота (з /_twin/sent, початок):
+📰 <b>Свіжі новини</b> · 1–3
 
-• <a href="https://www.rbc.ua/ukr/news/katar-vryatue-peregovori-ssha-ta-iranu-vens-1778281213.html">Катар спасет переговоры США и Ирана? Вэнс встретился с главным посредником</a> <i>Новини</i>
-• …
+<b>1.</b> <b><a href="https://www.rbc.ua/rus/news/skilki-koshtue-gurtozhitok-2025-tsini-universitetah-1753704354.html">Скільки коштує гуртожиток у 2025: ціни в університетах Києва, Львова та Харкова</a></b>
+<i>rbc.ua · 4 хв тому</i>
+…
 ```
+
+Журнал показує весь шлях: двійник віддав update → бот спитав API **за іменем** `api` (`GET http://api:8000/api/events?…`) → відповів у «Telegram». Новини — ті 168, що зібрав API ([розділ 3](user_data_env.md#volume)).
 
 Три деталі, кожна — з цього кроку:
 
 - `host.docker.internal` — ім'я твого комп'ютера зсередини контейнера (`localhost` був би сам контейнер). На Linux його додає `--add-host …:host-gateway`, Docker Desktop — сам;
 - двійник слухає `0.0.0.0`: на `127.0.0.1` його бачить лише сам комп'ютер. Для цього в кроці 10 у двійника з'явилась опція `--host`;
-- новини — ті самі, що зібрав API: обидва контейнери бачать том `news_data`. Для SQLite це прийнятно лише для перевірки на одній машині: два процеси, що пишуть в один файл, заважають одне одному. У [кроці 11](../11_compose_deploy/index.md) обидва ходять у PostgreSQL.
+- `api` і `redis` — імена контейнерів у мережі `news`; поза нею їх не існує.
 
 ### Зміни приклад { #modify }
 
-1. Запусти бота **без** `--network news`. Що покаже `docker logs bot`, коли прийде повідомлення?
+1. Запусти бота **без** `--network news`. Що покаже `docker logs bot`, коли прийде `/start`, і що отримає користувач?
 2. Запусти API з `-e WEB_CONCURRENCY=2`. Скільки процесів покаже `docker top api`?
 
 ??? success "Що покаже запуск"
 
-    1. Бот стартує (`Run polling for bot @news_hub_bot`): до «Telegram» він ходить через `host.docker.internal`, а не через мережу `news`. Але на **кожне** повідомлення, навіть `/start`, у журналі:
+    1. Бот стартує: до «Telegram» він ходить через `host.docker.internal`, а не через мережу `news`. Але на повідомлення в журналі:
 
         ```text
-        ERROR aiogram.event: Cause exception while process update id=4 by bot id=123456
-        ConnectionError: Error -2 connecting to redis:6379. Name or service not known.
+        socket.gaierror: [Errno -2] Name or service not known
+
+        The above exception was the direct cause of the following exception:
+
+        redis.exceptions.ConnectionError: Error -2 connecting to redis:6379. Name or service not known.
+        2026-12-16 11:23:19,647 INFO aiogram.event: Update id=3 is handled. Duration 3523 ms by bot id=123456
         ```
 
-        і двійник не отримує жодної відповіді (`/_twin/sent` → `[]`). Rate limit бота — outer middleware ([крок 9](../09_telegram_bot/index.md)): він звертається до Redis раніше за будь-який handler. Ім'я `redis` відоме лише в мережі `news`.
-    2. Чотири процеси Python: головний uvicorn, `multiprocessing.resource_tracker` і два worker (`spawn_main`). Пам'ять — 535.9 МіБ проти 262.3 МіБ з одним процесом: кожен worker імпортує всі бібліотеки ([виміри](health_shutdown.md#workers)).
+        а двійник отримав одну відповідь: `😕 Щось пішло не так. Спробуй ще раз трохи пізніше.` Ім'я `redis` відоме лише в мережі `news`. Помилку перехопив обробник помилок бота ([крок 9](../09_telegram_bot/bot_structure.md#errors)): користувач отримав людську відповідь, а не тишу, а подробиці — у журналі.
+    2. Чотири процеси Python: головний uvicorn, `multiprocessing.resource_tracker` і два worker (`spawn_main`). Пам'ять — 561.8 МіБ проти 271.8 МіБ з одним процесом: кожен worker імпортує всі бібліотеки ([виміри](health_shutdown.md#workers)).
 
 ### Спробуй самостійно: образ на Python 3.13 { #python-313 }
 
@@ -162,21 +192,21 @@ CMD uvicorn news_hub.api:app --host 0.0.0.0 --port 8000
 Реальний вивід:
 
 ```text
-$ echo "# x" >> news_hub/models.py && time docker build -q -t findbug .
-real    0m37.690s
+$ echo "# fb" >> news_hub/models.py && time docker build -q -t findbug .
+real    0m34.137s
 
 $ docker history findbug --no-trunc --format '{{.CreatedBy}}' | grep GEMINI
 ENV GEMINI_API_KEY=AIzaSyD-book-demo-key-not-real-0000000
 
 $ time docker stop -t 10 fb
-real    0m10.276s
+real    0m10.321s
 $ docker inspect -f '{{.State.ExitCode}}' fb
 137
 ```
 
 ??? success "Відповідь"
 
-    1. **`COPY . .` перед `pip install`.** Зміна будь-якого файлу інвалідує шар залежностей — 37.7 с на кожне перезбирання замість 1–2 с. Спершу `COPY requirements.txt .` і `pip install`, потім `COPY . .` ([Шари й кеш](layers_cache.md)).
+    1. **`COPY . .` перед `pip install`.** Зміна будь-якого файлу інвалідує шар залежностей — 34 с на кожне перезбирання замість 1.3 с. Спершу `COPY requirements.txt .` і `pip install`, потім `COPY . .` ([Шари й кеш](layers_cache.md)).
     2. **Ключ в образі.** `ENV` у Dockerfile записується в метадані образу: `docker history` і `docker inspect` покажуть його кожному, хто має образ. Ключ — при запуску: `--env-file .env` чи `-e`, а в Compose — `env_file` / secrets.
     3. **Shell-форма `CMD`.** PID 1 — `/bin/sh`, він не передає `SIGTERM` uvicorn: `docker stop` чекає 10 с і вбиває (`137`), `lifespan` не виконується. Exec-форма: `CMD ["uvicorn", "news_hub.api:app", "--host", "0.0.0.0", "--port", "8000"]`.
 

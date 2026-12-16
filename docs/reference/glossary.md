@@ -36,7 +36,7 @@
 | **JSON Schema** | опис структури JSON; Pydantic генерує її для OpenAPI і для відповіді LLM | [крок 7](../tutorials/07_llm_api/json_schema.md) |
 | **JWT** | підписаний токен `заголовок.дані.підпис`; News Hub перевіряє `exp`, `sub`, `role` | [крок 8](../tutorials/08_security/admin_jwt.md) |
 | **lax / strict** | режими Pydantic: перетворювати `"5"` на `5` чи ні | [lax і strict](../02_typing_and_pydantic/strict_mode.md) |
-| **`lifespan`** | код запуску й зупинки застосунку: до `yield` і після | [Залежності](../03_fastapi_core/dependencies.md#lifespan) |
+| **`lifespan`** | код запуску й зупинки застосунку: до `yield` і після | [Залежності](../03_fastapi_core/dependencies_lifecycle.md#lifespan) |
 | **liveness / readiness** | «процес живий» (`/health`) і «готовий обслуговувати: база й Redis доступні» (`/health/ready`) | [крок 10](../tutorials/10_docker/health_shutdown.md) |
 | **LLM** | велика мовна модель; у News Hub — Gemini або Anthropic за інтерфейсом `LLMClient` | [крок 7](../tutorials/07_llm_api/index.md) |
 | **mass assignment** | клієнт задає поля, яких не мав би (`is_admin`), бо тіло копіюється в модель цілком | [`ConfigDict`](../02_typing_and_pydantic/config_dict.md#mass-assignment) |
@@ -53,9 +53,9 @@
 | **rate limit** | обмеження кількості запитів за вікно часу; перевищення — `429` + `Retry-After` | [крок 4](../tutorials/04_middleware_redis/rate_limit.md) |
 | **replay** | повторне надсилання перехопленого підписаного запиту; захист — час у підписі й журнал підписів | [крок 8](../tutorials/08_security/webhooks.md) |
 | **Repository** | клас, у якому живуть усі запити до однієї таблиці; ендпоінт кличе його методи | [крок 3](../tutorials/03_sqlalchemy_alembic/repository.md) |
-| **`response_model`** | модель, через яку FastAPI пропускає відповідь: зайві поля відкидаються | [Маршрути](../03_fastapi_core/routes_and_validation.md) |
+| **`response_model`** | модель, через яку FastAPI пропускає відповідь: зайві поля відкидаються | [Відповідь і помилки](../03_fastapi_core/responses_and_errors.md#response-model) |
 | **REST** | стиль API: ресурси за адресами, стандартні методи й коди, без стану між запитами | [Принципи REST](../01_http_and_rest/rest_principles.md) |
-| **`scope="function"`** | код після `yield` залежності виконується до відправлення відповіді | [Залежності](../03_fastapi_core/dependencies.md#yield-timing) |
+| **`scope="function"`** | код після `yield` залежності виконується до відправлення відповіді | [Залежності](../03_fastapi_core/dependencies_lifecycle.md#yield-timing) |
 | **`SecretStr`** | рядок, що друкується як `**********`; значення — `get_secret_value()` | [Налаштування](../02_typing_and_pydantic/settings.md#secret) |
 | **smoke-тест** | короткий прогін головного шляху на справжньому стеку: «чи взагалі працює» | [крок 12](../tutorials/12_ci_cd/what_to_check.md) |
 | **SSE** | Server-Sent Events: потік подій від сервера в одній HTTP-відповіді | [Стилі API](../01_http_and_rest/api_styles.md#sse) |

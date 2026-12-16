@@ -246,7 +246,7 @@ flowchart TD
 ??? success "Відповіді"
 
     1. `Get Sources` — FastAPI робить `summary` з назви функції.
-    2. З `Query(50, ge=1, le=1000)`: `le=1000` став `maximum`.
+    2. З `Annotated[int, Query(ge=1, le=1000)] = 50`: `le=1000` став `maximum`, `50` — `default`.
     3. Перевірок (вкладка **Tests**) і змінних на кшталт `total`: Postman створить лише самі запити.
     4. 168 правильне лише для порожнього сховища. Краще запам'ятати `news_total` зі звіту збору (`pm.collectionVariables.set`) і порівнювати з ним.
 

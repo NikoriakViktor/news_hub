@@ -1,7 +1,7 @@
 # Сесія на запит і COMMIT до відповіді
 
 > Крок 3 · розділ 3 з 6. Код: [`news_hub/db.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/news_hub/db.py), [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/news_hub/api.py), [`tests/test_crud.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/tests/test_crud.py).
-> Теорія: [Залежності: коли виконується код після `yield`](../../03_fastapi_core/dependencies.md#yield-timing).
+> Теорія: [Залежності: коли виконується код після `yield`](../../03_fastapi_core/dependencies_lifecycle.md#yield-timing).
 
 > **Що ти винесеш з цього розділу.** Ти зрозумієш, що таке транзакція і чому один HTTP-запит — це одна сесія й одна транзакція. Ти побачиш, як залежність з `yield` відкриває сесію, робить COMMIT або ROLLBACK і закриває її. Ти розрізниш `add`, `flush` і `commit`. І дізнаєшся про пастку свіжих версій FastAPI: без `scope="function"` клієнт може отримати «201 Created» для даних, яких у базі немає.
 

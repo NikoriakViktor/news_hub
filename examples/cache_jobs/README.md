@@ -7,6 +7,7 @@ python redis_demo.py             # TTL, структури даних, гони�
 python cache_demo.py             # cache-aside, інвалідація (DEL, версія, теги), гонитва з записом, stampede, розкид TTL
 python rate_limit_demo.py        # фіксоване/ковзне вікно, ковзний лічильник, token bucket; 429; X-Forwarded-For
 python background_jobs_demo.py   # BackgroundTasks зсередини, перезапуск uvicorn, надійна черга, повтори, ідемпотентність
+python background_deps_demo.py   # фонова задача й залежність з yield: scope="request" проти "function", власна сесія
 ```
 
 Без параметрів демо працюють на `fakeredis` — Redis у пам'яті процесу. Частина ефектів (гонитва між

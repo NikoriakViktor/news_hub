@@ -1,7 +1,7 @@
 # Збір через API: `POST /api/scrape`
 
 > Крок 2 · розділ 3 з 5. Код: [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/02_fastapi_basics/news_hub/api.py), [`news_hub/scraper.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/02_fastapi_basics/news_hub/scraper.py).
-> Теорія: [Маршрути, параметри і валідація → як перевіряється тіло](../../03_fastapi_core/routes_and_validation.md#inside).
+> Теорія: [Маршрути, параметри і валідація → як перевіряється тіло](../../03_fastapi_core/request_body.md#inside).
 
 > **Що ти винесеш з цього розділу.** Ти побачиш, як дані для дії приходять у **тілі** запиту і як Pydantic-модель перевіряє їх так само, як параметри рядка запиту. Ти напишеш власне правило перевірки (валідатор) і побачиш, чому воно — питання безпеки, а не лише зручності. А ще виміряєш, наскільки швидше завантажувати сторінки одночасно, а не по черзі.
 

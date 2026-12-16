@@ -76,7 +76,7 @@ Success: no issues found in 9 source files
 
     `q` — параметр, а не частина SQL; `%` у ньому екрановано як `/%`. У SQLite `ILIKE` немає, тож SQLAlchemy будує `lower(...) LIKE lower(...)` — і тут потрібна підміна `lower()` з [розділу 1](engine_and_table.md#unicode-lower).
 
-2. **Ендпоінт.** `q: str = Query(min_length=2, max_length=60)` — порожній чи надто довгий пошук відсічено до SQL (`422`).
+2. **Ендпоінт.** `q: Annotated[str, Query(min_length=2, max_length=60)]` — порожній чи надто довгий пошук відсічено до SQL (`422`).
 
 3. **Порядок маршрутів.** `/api/news/search` оголошено **до** `/api/news/{news_id}`: інакше FastAPI спробував би прочитати `"search"` як `news_id: int` і відповів би `422`.
 
@@ -103,7 +103,7 @@ print(api.get("/api/news/search", params={"q": "а"}).status_code)
 
 ### Зміни приклад { #modify }
 
-1. Додай до пошуку фільтр `lang: Literal["uk", "ru"] | None = Query(None)` — у репозиторії це ще одна умова `.where(NewsRow.lang == lang)`, як у `find`.
+1. Додай до пошуку фільтр `lang: Annotated[Literal["uk", "ru"] | None, Query()] = None` — у репозиторії це ще одна умова `.where(NewsRow.lang == lang)`, як у `find`.
 2. Додай у `NewsRepository` метод `latest(limit)` — найновіші за часом збору (`order_by(NewsRow.scraped_at.desc())`), і ендпоінт `GET /api/news/latest`. Не забудь про порядок маршрутів.
 
 ### Спробуй самостійно: міграція 0002 { #migration-0002 }

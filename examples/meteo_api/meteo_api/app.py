@@ -23,7 +23,7 @@ import threading
 import time
 import uuid
 from datetime import datetime
-from typing import Literal, Optional, Union
+from typing import Annotated, Literal, Optional, Union
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import JSONResponse
@@ -184,7 +184,7 @@ def create_app(repo=None, with_api_types=True):
 
     # ---------- станції ----------
     @app.get("/api/v1/stations", response_model=StationPage)
-    def list_stations(request: Request, limit: int = Query(10, ge=1, le=100), offset: int = Query(0, ge=0)):
+    def list_stations(request: Request, limit: Annotated[int, Query(ge=1, le=100)] = 10, offset: Annotated[int, Query(ge=0)] = 0):
         return page(repo.list_stations(), limit, offset, request)
 
     @app.get("/api/v1/stations/{wmo}", response_model=Station, responses=NOT_FOUND)
@@ -196,8 +196,8 @@ def create_app(repo=None, with_api_types=True):
              response_model_exclude_unset=True, responses=NOT_FOUND)
     def list_observations(request: Request, wmo: str,
                           date_from: Optional[datetime] = None, date_to: Optional[datetime] = None,
-                          hour: Optional[int] = Query(None, ge=0, le=23), fields: Optional[str] = None,
-                          limit: int = Query(20, ge=1, le=200), offset: int = Query(0, ge=0)):
+                          hour: Annotated[Optional[int], Query(ge=0, le=23)] = None, fields: Optional[str] = None,
+                          limit: Annotated[int, Query(ge=1, le=200)] = 20, offset: Annotated[int, Query(ge=0)] = 0):
         names = parse_fields(fields)
         items = repo.list_observations(
             wmo,

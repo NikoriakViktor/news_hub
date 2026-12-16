@@ -1,13 +1,35 @@
 # Відповідь у HTML: екранування і 4096
 
-> Крок 9 · розділ 2 з 4. Код: [`news_hub/bot/formatting.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/formatting.py), [`tests/unit/test_bot_formatting.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/tests/unit/test_bot_formatting.py).
+> Крок 9 · розділ 2 з 5. Код: [`news_hub/bot/formatting.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/formatting.py), [`news_hub/bot/views.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/views.py), [`tests/unit/test_bot_formatting.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/tests/unit/test_bot_formatting.py).
+> Приклад: [`examples/telegram_bot/html_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/telegram_bot/html_demo.py).
 > Теорія: [Частина IX. Інтеграції](../../09_integrations/README.md).
+
+> **Що ти винесеш з цього розділу.** Ти побачиш, як одне ім'я з `&` робить бота німим для цілого користувача, і чому про це ніхто не дізнається. Ти навчишся двом маленьким функціям, `esc` і `link`, які закривають цю діру для будь-якого чужого тексту. І ти розріжеш довге повідомлення так, щоб Telegram прийняв кожну частину.
 
 ## Задача { #task }
 
-Бот відповідає з `parse_mode=HTML` (`DefaultBotProperties` у `create_bot`): `<b>`, `<i>`, `<a href>`. Telegram розбирає розмітку сам і **відхиляє все повідомлення**, якщо в ньому `<`, `>` чи `&` стоять поза тегом. А в текст бота потрапляє чуже: ім'я з профілю користувача, заголовок новини з rbc.ua, ключове слово підписки.
+Пам'ятаєш простого бота з [розділу 1](bot_structure.md#plain-python)? Олена отримала привітання, а користувач з іменем `Tom & Jerry` — ні:
+
+```text
+  '/start'     від 'Tom & Jerry'   → ok=False Bad Request: can't parse entities: unsupported entity at byte offset 15
+```
+
+Бот News Hub відповідає з `parse_mode=HTML` (`DefaultBotProperties` у `create_bot`): `<b>`, `<i>`, `<a href>`. Telegram розбирає розмітку сам і **відхиляє все повідомлення**, якщо `<`, `>` чи `&` стоять поза тегом. А в текст бота постійно потрапляє чуже: ім'я з профілю, заголовок новини з rbc.ua, ключове слово підписки, текст помилки API.
 
 Треба, щоб жоден такий текст не робив бота німим, і щоб довга відповідь (дайджест, сповіщення з десятками новин) не впиралась у ліміт Telegram — 4096 символів на повідомлення.
+
+??? question "Подумай: навіщо взагалі HTML? Чому б не надсилати простий текст, де `&` — це просто `&`?"
+    Без розмітки немає жирних заголовків, курсиву з джерелом і часом, а головне — **посилань з текстом**. Новина в боті — це заголовок, на який можна натиснути. Простим текстом довелося б друкувати довгу URL-адресу під кожним заголовком, і список з п'яти новин займав би три екрани.
+
+    Тож HTML нам потрібен. Отже, потрібно й уміти правильно вставляти в нього чужий текст.
+
+## Ідея: друкарня і чужий текст { #idea }
+
+Уяви друкарню, де набирач складає текст з металевих літер, а деякі «літери» — насправді команди машині: `<b>` означає «далі жирним», `&` — «зараз буде спеціальний знак». Клієнт приносить своє ім'я, і набирач ставить його в рамку як є. Якщо в імені трапиться `<` чи `&`, машина сприйме його як команду, не знайде її кінця і зупинить увесь тираж.
+
+Досвідчений набирач робить просто: кожну «небезпечну» літеру з чужого тексту замінює її **безпечним двійником** — `&lt;` замість `<`, `&amp;` замість `&`. На папері вийде те саме `<`, але машина вже не сприйме його як команду.
+
+Це і є **екранування**. Правило одне: чужий текст завжди проходить крізь «двійників», а свої команди (`<b>`, `<a>`) ми ставимо самі навколо нього.
 
 ## Проблема: ім'я без екранування { #problem }
 
@@ -17,27 +39,31 @@
 await message.answer(f"Привіт, <b>{user.first_name}</b>!")
 ```
 
-`first_name` — те, що користувач написав у профілі. Справжній вивід цього рядка проти двійника для трьох імен:
+`first_name` — те, що користувач написав у профілі. [`html_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/telegram_bot/html_demo.py) надсилає цей рядок справжнім `Bot` з aiogram проти двійника для трьох імен (запуск з папки кроку: `python ../../examples/telegram_bot/html_demo.py`):
 
 ```text
-'Олена': надіслано
-'<Олена>': TelegramBadRequest: Telegram server says - Bad Request: can't parse entities: unexpected character at byte offset 11
-'Tom & Jerry': TelegramBadRequest: Telegram server says - Bad Request: can't parse entities: unsupported entity at byte offset 15
+--- f-рядок
+'Олена'       : надіслано
+'<Олена>'     : TelegramBadRequest: Bad Request: can't parse entities: unexpected character at byte offset 11
+'Tom & Jerry' : TelegramBadRequest: Bad Request: can't parse entities: unsupported entity at byte offset 15
 ```
 
-Користувач з `&` в імені **ніколи** не отримає відповіді, і ні він, ні ми про це не дізнаємося: у чаті тиша, у журналі — виняток. Той самий ризик у кожному заголовку новини: «Бюджет & податки», «ціна < 100 грн».
+??? question "Подумай: користувач `Tom & Jerry` пише `/start`. Що він бачить? А що бачимо ми?"
+    Він бачить **тишу**. Повідомлення не надіслано, і в чаті нічого не з'являється. Йому здається, що бот зламаний, і він іде геть.
 
-Правила HTML Telegram, як їх перевіряє двійник (`html_error` у `tests/telegram_twin.py`; `None` — розмітка правильна). Запуск з папки кроку:
+    Ми бачимо виняток `TelegramBadRequest` у журналі — серед сотень інших рядків. Ні він, ні ми не помітимо проблеми, доки хтось не поскаржиться.
 
-```python
-from tests.telegram_twin import html_error
+    Той самий ризик у кожному заголовку новини: «Бюджет & податки», «ціна < 100 грн». Один такий заголовок — і вся сторінка з п'яти новин не відкриється.
 
-for text in ("5 < 7", "Олена & Ко", "<script>x</script>", "<b>без кінця", "<b><i>навхрест</b></i>",
-             "<b>жирний</b> і <i>курсив</i>", "5 &lt; 7 &amp;&amp; 7 &gt; 5"):
-    print(f"{text!r:32} → {html_error(text)}")
-```
+??? question "Подумай: на що вказує «offset 11» у рядку `Привіт, <b><Олена>!`?"
+    На місце, де розбір зупинився. Порахуй символи від нуля: `Привіт, <b>` — це 11 символів (0–10), тож символ 11 — це `<` з імені. Для `Привіт, <b>Tom & Jerry` символ 15 — це `&`. Помилка показує **чужий** символ, а не нашу розмітку: `<b>` перед ним прочитано правильно.
+
+    Двійник рахує символи. Справжній Telegram у тексті помилки пише «byte offset», тож для кирилиці (2 байти на літеру в UTF-8) його число може бути іншим: `len("Привіт, <b>".encode())` — 17. Висновок той самий: шукати треба чужий текст.
+
+Правила HTML Telegram, як їх перевіряє двійник (`html_error` у `tests/telegram_twin.py`; `None` — розмітка правильна):
 
 ```text
+--- правила HTML Telegram (як їх перевіряє двійник; None — розмітка правильна)
 '5 < 7'                          → Bad Request: can't parse entities: unexpected character at byte offset 2
 'Олена & Ко'                     → Bad Request: can't parse entities: unsupported entity at byte offset 6
 '<script>x</script>'             → Bad Request: can't parse entities: unsupported start tag "script" at byte offset 0
@@ -61,52 +87,74 @@ def link(url: str, title: str) -> str:
     return f'<a href="{html.escape(url, quote=True)}">{esc(title)}</a>'
 ```
 
-| Запис | Що робить |
-|---|---|
-| `html.escape(text, quote=False)` | `&` → `&amp;`, `<` → `&lt;`, `>` → `&gt;`; лапки лишаються: поза атрибутом вони не ламають розмітку |
-| `html.escape(url, quote=True)` | в атрибуті `href="…"` лапка `"` закрила б атрибут, тому тут екрануються й лапки |
-| `link(...)` | URL і текст посилання екрануються **окремо**, кожен за своїм правилом |
+Прочитаймо по рядках:
 
-```python
->>> esc("<Олена & Ко>")
+- `html.escape(text, quote=False)` — стандартна бібліотека: `&` → `&amp;`, `<` → `&lt;`, `>` → `&gt;`. Лапки лишаються: поза атрибутом вони не ламають розмітку.
+- `html.escape(url, quote=True)` — в атрибуті `href="…"` лапка `"` закрила б атрибут, тому тут екрануються й лапки.
+- `link(...)` — URL і текст посилання екрануються **окремо**, кожен за своїм правилом.
+
+```text
+--- esc і link
 '&lt;Олена &amp; Ко&gt;'
->>> link('https://example.com/?q="x"&a=1', "<Заголовок>")
 '<a href="https://example.com/?q=&quot;x&quot;&amp;a=1">&lt;Заголовок&gt;</a>'
 ```
 
+??? question "Подумай: а якщо екранувати вже екранований текст ще раз? Що станеться з `&amp;`?"
+    `esc("&amp;")` дає `&amp;amp;`, і людина побачить на екрані `&amp;` замість `&`. Тому екранують **один раз, на межі**: там, де чужий текст уперше потрапляє в HTML. У News Hub це завжди `views.py` чи `notify.py`, де рядок складається з даних API. В API й у базі дані лежать сирими, без екранування: Mini App і Swagger мають отримати справжній заголовок, а не `&amp;`.
+
 Правило для всього проєкту (воно записане і в `CLAUDE.md` кроку): **усе, що прийшло ззовні** — ім'я, заголовок, ключове слово, текст помилки — іде в текст лише через `esc` або `link`. Свою розмітку (`<b>`, `<i>`) пишемо самі навколо вже екранованого тексту:
 
-```python title="news_hub/bot/handlers.py (фрагмент)"
-async def cmd_start(message: Message) -> None:
-    name = message.from_user.first_name if message.from_user else "друже"
-    await message.answer(f"Привіт, <b>{esc(name)}</b>! Я бот новинного агрегатора news_hub.\n\n{HELP}")
+```python title="news_hub/bot/views.py (фрагмент)"
+def greeting(name: str) -> str:
+    return (f"Привіт, <b>{esc(name)}</b>! 👋\n"
+            "Я — бот новинного агрегатора news_hub: збираю свіжі новини з українських сайтів, "
+            "показую головне й пишу сам, коли з'являється те, що тобі цікаво.\n\n"
+            "Кнопки меню — внизу екрана.\n\n" + HELP)
+
+
+def hint(text: str) -> str:
+    shown = text if len(text) <= 40 else text[:39] + "…"
+    return (f"🤔 Не зрозумів «{esc(shown)}».\n"
+            "Скористайся кнопками внизу або напиши, наприклад: «новини 5», «пошук бюджет» "
+            "чи питання зі знаком «?» — «Що з курсом гривні?»")
 ```
 
-У сталих текстах `<` пишемо одразу як `&lt;`: `"/subscribe &lt;слово&gt; — сповіщати про новини з цим словом"`.
+Зверни увагу на `hint`: навіть текст, який людина **щойно** написала боту, повертається екранованим. Інакше «привіт <3» зробив би бота німим у відповідь на її власне повідомлення.
+
+У сталих текстах `<` пишемо одразу як `&lt;`: `/subscribe &lt;слово&gt;` у `HELP`.
+
+Те саме в картці новини: заголовок і URL прийшли з API, тож вони йдуть лише через `link`. Ось перша картка стрічки з [`bot_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/telegram_bot/bot_demo.py):
+
+```text
+<b>1.</b> <b><a href="https://www.rbc.ua/rus/news/skilki-koshtue-gurtozhitok-2025-tsini-universitetah-1753704354.html">Скільки коштує гуртожиток у 2025: ціни в університетах Києва, Львова та Харкова</a></b>
+<i>rbc.ua · щойно</i>
+```
 
 ## Результат: ім'я з `<` і `&` { #result }
 
-Той самий `/start` через webhook FastAPI (uvicorn, двійник, `POST /_twin/say` з `"first_name": "<Олена & Ко>"`) — двійник прийняв повідомлення:
+Той самий `html_demo.py`, але з `esc`:
 
 ```text
-Привіт, <b>&lt;Олена &amp; Ко&gt;</b>! Я бот новинного агрегатора news_hub.
-
-<b>Команди</b>
-/news [N] — останні новини (до 10)
-/digest — дайджест: тема й тональність за аналізом LLM
-/subscribe &lt;слово&gt; — сповіщати про новини з цим словом
-/unsubscribe &lt;слово&gt; — скасувати
-/subscriptions — мої підписки
-/help — ця довідка
+--- esc
+'Олена'       : надіслано
+'<Олена>'     : надіслано
+'Tom & Jerry' : надіслано
 ```
 
-У Telegram користувач побачить «Привіт, **<Олена & Ко>**!» — Telegram сам перетворить `&lt;` назад на `<`.
+Перший рядок справжнього привітання бота для `<Олена & Ко>`, довжина всього привітання і вердикт `html_error`:
 
-Двійник відхиляє невалідний HTML, тому **кожна** відповідь, яку він прийняв у тестах, — ще й перевірка розмітки. Тест на це:
+```text
+Привіт, <b>&lt;Олена &amp; Ко&gt;</b>! 👋
+1125 None
+```
 
-```python title="tests/integration/test_bot.py"
-async def test_start_escapes_user_name(telegram: BotHarness) -> None:
-    """Ім'я в Telegram може містити будь-що — у HTML-повідомлення воно йде екранованим."""
+У Telegram людина побачить «Привіт, **<Олена & Ко>**! 👋» — Telegram сам перетворить `&lt;` назад на `<`.
+
+Двійник відхиляє невалідний HTML, тому **кожна** відповідь, яку він прийняв у тестах, — ще й перевірка розмітки. Окремий тест на ім'я:
+
+```python title="tests/integration/test_bot.py (фрагмент)"
+async def test_start_shows_menu_and_escapes_user_name(telegram: BotHarness) -> None:
+    """Ім'я в Telegram може містити будь-що — у HTML воно йде екранованим; меню — reply-клавіатура."""
     [reply] = await telegram.say("/start", first_name="<Олена & Ко>")
     assert "<b>&lt;Олена &amp; Ко&gt;</b>" in reply
     assert "/subscribe &lt;слово&gt;" in reply
@@ -114,13 +162,14 @@ async def test_start_escapes_user_name(telegram: BotHarness) -> None:
 
 ## Зміна 2: довге повідомлення — різати між рядками { #split }
 
-Telegram приймає до 4096 символів (`MAX_MESSAGE = 4096`). Стартовий шаблон бота різав довгий текст кожні 4000 символів:
+Telegram приймає до 4096 символів (`MAX_MESSAGE = 4096`). Сповіщення з двадцятьма новинами чи дайджест за день легко це перевищують.
 
-```python title="стартовий шаблон бота: split_long_message"
-    return [text[i: i + MAX_MESSAGE_LEN] for i in range(0, len(text), MAX_MESSAGE_LEN)]
-```
+??? question "Подумай: як найпростіше розрізати довгий текст на частини по 4000 символів? Що в такому розрізі може піти не так?"
+    Найпростіше — зрізами: `[text[i:i + 4000] for i in range(0, len(text), 4000)]`. Так робив стартовий шаблон бота (`split_long_message`).
 
-Розріз може припасти всередину `<b>…</b>` чи `&amp;`. Перевірка на 400 рядках `<b>NNN</b> Олена &amp; Ко` (те саме робить тест `test_old_split_cuts_inside_markup`):
+    Але зріз не знає про HTML. Він може припасти всередину `<b>…</b>` чи `&amp;`, і тоді частина стане невалідною.
+
+Перевірка на 400 рядках `<b>NNN</b> Олена &amp; Ко` (те саме робить тест `test_old_split_cuts_inside_markup`):
 
 ```python
 text = "\n".join(f"<b>{number:03}</b> Олена &amp; Ко" for number in range(400))
@@ -131,6 +180,7 @@ print("кінець частини 2:", repr(chunks[1][-12:]))
 ```
 
 ```text
+--- старий розріз кожні 4000 символів
 частин: 3 [4000, 4000, 2399]
 помилки: [None, "Bad Request: can't parse entities: unsupported entity at byte offset 3999", None]
 кінець частини 2: '</b> Олена &'
@@ -195,17 +245,8 @@ flowchart TD
 
 Перевірка (те саме робить тест `test_split_only_between_lines`):
 
-```python
-from news_hub.bot.formatting import split_message
-
-lines = [f"<b>{number:03}</b> " + "я" * 90 for number in range(200)]
-parts = split_message(lines)
-print("частин:", len(parts), [len(part) for part in parts])
-print("усі валідні:", all(html_error(part) is None for part in parts))
-print("нічого не загубилось:", "\n".join(parts).split("\n") == lines)
-```
-
 ```text
+--- split_message: розріз лише між рядками
 частин: 5 [4079, 4079, 4079, 4079, 4079]
 усі валідні: True
 нічого не загубилось: True
@@ -213,13 +254,85 @@ print("нічого не загубилось:", "\n".join(parts).split("\n") ==
 
 Склей частини назад — отримаєш ті самі 200 рядків: жоден не розрізаний.
 
-Один рядок, довший за ліміт, обрізається до 4096 символів з `…` в кінці. Це безпечно лише для рядка без розмітки — тому бот довгих рядків з розміткою не складає: один рядок = одна новина.
+Один рядок, довший за ліміт, обрізається до 4096 символів з `…` в кінці. Це безпечно лише для рядка без розмітки, тому бот довгих рядків з розміткою не складає: один рядок — одна новина.
 
-Відповідає частинами `answer_lines` у `handlers.py`: кожна частина — окреме `message.answer(part, disable_web_page_preview=True)`. `disable_web_page_preview` прибирає прев'ю першого посилання: у списку з десяти новин воно лише займає екран.
+Частинами відповідає `answer_lines` у `handlers.py`:
+
+```python title="news_hub/bot/handlers.py (фрагмент)"
+async def answer_lines(message: Message, lines: list[str],
+                       reply_markup: InlineKeyboardMarkup | ReplyKeyboardMarkup | None = None) -> None:
+    """Довгий текст — кількома повідомленнями (розріз між рядками); кнопки — під останнім."""
+    parts = split_message(lines)
+    for number, part in enumerate(parts, 1):
+        await message.answer(part, disable_web_page_preview=True,
+                             reply_markup=reply_markup if number == len(parts) else None)
+```
+
+- кнопки — лише під **останньою** частиною, щоб «Старіші ➡️» стояли під кінцем списку;
+- `disable_web_page_preview=True` прибирає прев'ю першого посилання: у списку з десяти новин воно лише займає екран.
+
+??? question "Подумай: стрічку «📰 Новини» бот не надсилає частинами, а **змінює** одне повідомлення кнопкою «Старіші ➡️». Що робити, якщо сторінка з п'яти довгих новин не влазить у 4096?"
+    Змінити повідомлення можна лише на **одне** нове: розрізати його неможливо. Тому `news_page` у `views.py` сама стежить за розміром: додає картки по одній, і якщо наступна не влізе (з запасом 50 символів), зупиняється. Решта новин піде на наступну сторінку через «Старіші ➡️»:
+
+    ```python title="news_hub/bot/views.py (фрагмент news_page)"
+    for number, card in enumerate(items[:size], offset + 1):
+        line = card_line(number, card, now)
+        header = f"{title} · {offset + 1}–{offset + len(shown) + 1}"
+        if len(header + "\n\n" + "\n\n".join([*lines, line])) > MAX_MESSAGE - 50:
+            break
+        lines.append(line)
+        shown.append(card)
+    ```
+
+    А якщо екран усе ж довший за 4096, `show` надсилає його новими повідомленнями через `answer_lines` замість того, щоб змінювати старе.
+
+## Що ще в `formatting.py` { #more }
+
+Поруч з HTML живуть інші маленькі чисті функції, якими користуються і бот, і розсилка. Їх тестує `tests/unit/test_bot_formatting.py`:
+
+- `normalize_keyword` — слово підписки: одне слово, 2–40 символів (літери, цифри, апостроф, дефіс), без регістру; інакше `None`. Детально — у [розділі 3](subscriptions_notify.md#subscriptions).
+- `matches(keyword, title)` — чи **починається** якесь слово заголовка з ключового: «бюджет» знаходить «бюджету», але не «наддбюджетні».
+- `relative_time`, `published_at` — «щойно», «15 хв тому» для карток.
+
+```text
+$ pytest -q tests/unit/test_bot_formatting.py tests/unit/test_bot_input.py
+71 passed in 6.57s
+```
 
 ## Правило { #rule }
 
 !!! tip "Правило"
-    Усе, що прийшло ззовні, — у текст лише через `esc` (текст) або `link` (URL і назва). Повідомлення складай з рядків, кожен — цілий HTML, і ділі його `split_message` між рядками, ніколи зрізом рядка `text[i:i+N]`. Перевіряй тестом з `<` і `&` у даних, а не лише зі «звичайним» ім'ям.
+    Усе, що прийшло ззовні, — у текст лише через `esc` (текст) або `link` (URL і назва), один раз, там, де текст стає HTML. Повідомлення складай з рядків, кожен — цілий HTML, і діли його `split_message` між рядками, ніколи зрізом рядка `text[i:i+N]`. Перевіряй тестом з `<` і `&` у даних, а не лише зі «звичайним» ім'ям.
+
+## Підсумок { #summary }
+
+1. **Telegram відхиляє все повідомлення** з `<`, `>` чи `&` поза тегом — і людина бачить тишу.
+2. **`esc`** — для тексту, **`link`** — для посилань: URL і назва екрануються окремо.
+3. **Екранують один раз, на межі**: дані в API сирі, HTML складають `views.py` і `notify.py`.
+4. **Різати — лише між рядками** (`split_message`); кнопки — під останньою частиною.
+5. **Двійник перевіряє HTML** у кожному тесті, тож зламана розмітка падає в CI, а не в користувача.
+
+## Довідка { #reference }
+
+| Запис | Що робить |
+|---|---|
+| `esc(text)` | `html.escape(text, quote=False)`: `&` → `&amp;`, `<` → `&lt;`, `>` → `&gt;` |
+| `link(url, title)` | `<a href="…">…</a>`; URL з `quote=True`, назва через `esc` |
+| `split_message(lines, limit=4096)` | частини ≤ `limit`, розріз між рядками |
+| `answer_lines(message, lines, markup)` | надсилає частини; кнопки — під останньою |
+| `MAX_MESSAGE` | 4096 — ліміт Telegram на текст повідомлення |
+| `html_error(text)` | (двійник) текст помилки Telegram або `None` |
+
+## Перевір себе { #check }
+
+1. Чому `esc` викликає `html.escape(..., quote=False)`, а `link` для URL — `quote=True`?
+2. Заголовок новини — `Ціни < 100 грн & знижки`. У якому місці коду його треба екранувати і скільки разів?
+3. Чому `split_message` приймає список рядків, а не один довгий рядок?
+
+??? success "Відповіді"
+
+    1. Поза атрибутом лапка не ламає розмітку, а в `href="…"` вона закрила б атрибут.
+    2. Один раз — там, де заголовок стає частиною HTML: `link(url, title)` у `views.py` або `notify.py`. В API й базі він лежить сирим.
+    3. Бо межі рядків — безпечні місця для розрізу: кожен рядок — цілий HTML. В одному довгому рядку функція не знала б, де закінчується тег.
 
 **Далі:** [Підписки і сповіщення](subscriptions_notify.md) — повідомлення, які бот надсилає сам, без команди.

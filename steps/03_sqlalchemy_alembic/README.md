@@ -51,7 +51,7 @@ docker compose up -d db
 export DATABASE_URL=postgresql+asyncpg://news:news@localhost:5432/news_hub   # Windows: set DATABASE_URL=...
 
 alembic upgrade head        # створити / оновити таблиці
-uvicorn news_hub.api:app --reload
+fastapi dev
 ```
 
 Ті самі тести на PostgreSQL: `TEST_DATABASE_URL=postgresql+asyncpg://news:news@localhost:5432/news_hub_test pytest` (базу `news_hub_test` створи заздалегідь).

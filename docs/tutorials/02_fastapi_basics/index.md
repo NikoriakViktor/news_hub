@@ -140,7 +140,7 @@ flowchart TD
 pip install -r requirements.txt
 pytest -q                           # 23 passed
 mypy --strict news_hub              # Success: no issues found in 7 source files
-uvicorn news_hub.api:app --reload   # → http://127.0.0.1:8000/docs
+fastapi dev                          # → http://127.0.0.1:8000/docs
 ```
 
 ## Порівняння з кроком 1 { #diff }

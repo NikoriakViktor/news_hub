@@ -23,6 +23,10 @@ scripts/load.py              N одночасних запитів: час і к
 workflows/ci.yml             приклад CI/CD (не запускається: лежить не в .github/workflows/)
 workflows/broken.yml         чотири помилки для actionlint
 bff/bff_demo.py              BFF: послідовно, gather, тайм-аут і запасна відповідь
+microservices/call_vs_network.py   виклик функції проти HTTP-виклику (лише stdlib)
+server/plain_supervisor.py   менеджер процесів руками (лише stdlib)
+server/forwarded_plain.py    кому вірити в X-Forwarded-For (лише stdlib)
+ci/ci_by_hand.py             CI руками: ruff і pytest у чистих контейнерах python:<версія>-slim
 ruff.toml                    src = ["app"]: main — свій модуль для ruff
 ```
 
@@ -76,4 +80,8 @@ cd app && pytest -q                       # з REDIS_URL — і з Redis
 actionlint workflows/ci.yml               # 0 помилок
 actionlint workflows/broken.yml           # 4 помилки
 python bff/bff_demo.py                    # потрібні fastapi і httpx
+python microservices/call_vs_network.py
+python server/plain_supervisor.py
+python server/forwarded_plain.py
+python ci/ci_by_hand.py                   # потрібен Docker; свої версії: ci/ci_by_hand.py 3.10 3.13
 ```

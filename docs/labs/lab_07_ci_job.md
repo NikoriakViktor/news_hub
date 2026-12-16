@@ -7,6 +7,19 @@
 | Складність | ★★☆ |
 | Орієнтовний час | 2 години |
 
+## Історія { #story }
+
+П'ятниця, вечір. Після релізу на сервері News Hub почалися помилки, і чергова Наталя вирішує відкотитися на минулу
+версію: `alembic downgrade -1`, старий образ, перезапуск. Відкат падає посередині з помилкою в `downgrade()`, який за
+весь час існування проєкту не виконувався жодного разу. Тепер база в стані, якого не очікує ні нова, ні стара
+версія застосунку.
+
+CI кроку 12 був зеленим на кожному коміті. Він чесно перевіряв `upgrade()` на чистій базі й те, що моделі збігаються
+з міграціями. А `downgrade()` не перевіряв ніхто.
+
+У цій лабі ти додаси в CI job, який проганяє міграції туди й назад, і зробиш це скриптом, який можна запустити й у
+себе на машині, задовго до п'ятниці.
+
 ## Мета { #goal }
 
 **Задача.** Job `postgres` кроку 12 виконує `alembic upgrade head` і `alembic check` на чистій базі. Так перевіряються
@@ -37,11 +50,8 @@ pytest -q
 ```
 
 ```text
-364 passed, 8 deselected
+600 passed, 8 deselected in 41.94s
 ```
-
-!!! note "Числа в розв'язку"
-    Виводи `pytest` у розв'язку нижче отримано до того, як у крок 8 додали тест ліміту тіла запиту (`test_body_over_limit_is_413`, FastAPI 0.164+). На поточному коді в кожному виводі на один тест більше: він integration, тож у `-m unit` і `-m docker` він серед `deselected`.
 
 ## Вимоги { #requirements }
 
@@ -150,20 +160,20 @@ FAILED tests/unit/test_ci_migrations_job.py::test_script_runs_the_round_trip_in_
 FAILED tests/unit/test_ci_migrations_job.py::test_migrations_job_uses_postgres_and_the_script
 FAILED tests/unit/test_ci_migrations_job.py::test_publish_waits_for_migrations
 FAILED tests/integration/test_migrations_roundtrip.py::test_round_trip_on_sqlite
-4 failed in 0.21s
+4 failed in 0.17s
 ```
 
 **Після змін:**
 
 ```text
 $ pytest -q tests/unit/test_ci_migrations_job.py tests/integration/test_migrations_roundtrip.py
-4 passed in 2.73s
+4 passed in 7.97s
 $ pytest -q
-367 passed, 8 deselected
+604 passed, 8 deselected
 $ pytest -m unit -q
-215 passed, 160 deselected
+324 passed, 288 deselected
 $ mypy --strict news_hub
-Success: no issues found in 26 source files
+Success: no issues found in 43 source files
 ```
 
 Тест workflow лежить у `tests/unit`, тож потрапляє в `pytest -m unit` кожного job `tests`. Якщо крок скопійовано
@@ -179,16 +189,25 @@ DATABASE_URL=postgresql+asyncpg://news:news@localhost:5587/news_hub_migrations b
 docker rm -f lab07-pg
 ```
 
+Вивід (лише рядки `Running …`; перший і другий `upgrade head` скорочено, вони однакові):
+
 ```text
-Running upgrade  -> 0001, news table — таблиця новин агрегатора (крок 3)
-...
-Running upgrade 0003 -> 0004, subscriptions — підписки чатів Telegram на ключові слова (крок 9)
-Running downgrade 0004 -> 0003, subscriptions — підписки чатів Telegram на ключові слова (крок 9)
-Running downgrade 0003 -> 0002, sources — RSS-джерела, які додає адмін (крок 8)
-Running downgrade 0002 -> 0001, llm analysis — колонки аналізу LLM у таблиці news (крок 7)
-Running downgrade 0001 -> , news table — таблиця новин агрегатора (крок 3)
-Running upgrade  -> 0001, news table — таблиця новин агрегатора (крок 3)
-...
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001, news table — таблиця новин агрегатора (крок 3)
+…
+INFO  [alembic.runtime.migration] Running upgrade 0009 -> 0010, analytics_days — підсумки «📊 Аналітики» за минулі дні (крок 9)
+INFO  [alembic.runtime.migration] Running downgrade 0010 -> 0009, analytics_days — підсумки «📊 Аналітики» за минулі дні (крок 9)
+INFO  [alembic.runtime.migration] Running downgrade 0009 -> 0008, news.lead і news.brief — короткий опис новини в стрічці (крок 9)
+INFO  [alembic.runtime.migration] Running downgrade 0008 -> 0007, news.search_text і news.original_title — пошук без регістру кирилиці, світові стрічки (крок 9)
+INFO  [alembic.runtime.migration] Running downgrade 0007 -> 0006, news.event_id — одна подія з різних джерел (крок 9)
+INFO  [alembic.runtime.migration] Running downgrade 0006 -> 0005, topics — підписка на тему своїми словами (крок 9)
+INFO  [alembic.runtime.migration] Running downgrade 0005 -> 0004, chat_settings — ранковий дайджест чатів Telegram (крок 9)
+INFO  [alembic.runtime.migration] Running downgrade 0004 -> 0003, subscriptions — підписки чатів Telegram на ключові слова (крок 9)
+INFO  [alembic.runtime.migration] Running downgrade 0003 -> 0002, sources — RSS-джерела, які додає адмін (крок 8)
+INFO  [alembic.runtime.migration] Running downgrade 0002 -> 0001, llm analysis — колонки аналізу LLM у таблиці news (крок 7)
+INFO  [alembic.runtime.migration] Running downgrade 0001 -> , news table — таблиця новин агрегатора (крок 3)
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001, news table — таблиця новин агрегатора (крок 3)
+…
+INFO  [alembic.runtime.migration] Running upgrade 0009 -> 0010, analytics_days — підсумки «📊 Аналітики» за минулі дні (крок 9)
 No new upgrade operations detected.
 ```
 
@@ -197,7 +216,7 @@ No new upgrade operations detected.
 прибрав:
 
 ```text
-Running upgrade 0003 -> 0004, subscriptions — підписки чатів Telegram на ключові слова (крок 9)
+INFO  [alembic.runtime.migration] Running upgrade 0003 -> 0004, subscriptions — підписки чатів Telegram на ключові слова (крок 9)
 asyncpg.exceptions.DuplicateTableError: relation "subscriptions" already exists
 ```
 
@@ -205,8 +224,44 @@ asyncpg.exceptions.DuplicateTableError: relation "subscriptions" already exists
 `sqlite3.OperationalError: table subscriptions already exists`. Тим часом job `postgres` кроку 12 з тією самою
 помилкою лишається зеленим: `downgrade` він не виконує.
 
+**Лаба готова, коли:**
+
+- [ ] обидва файли тестів лежать у проєкті без змін і зелені, `pytest -q` і `mypy --strict news_hub` — теж;
+- [ ] скрипт пройшов на PostgreSQL 16 у контейнері, і в журналі є `Running downgrade 0001 -> ,`;
+- [ ] ти зламав `downgrade` міграції 0004, побачив червоний скрипт і червоний тест, а потім повернув як було;
+- [ ] у PR з'явився новий job, а `publish` чекає на нього.
+
 Що **не** перевірено локально: сам прогін на GitHub. Правильність YAML перевіряє тест, а синтаксис виразів
 `${{ … }}` і реальний запуск job побачиш лише в PR (вкладка **Actions**).
+
+## Подумай, перш ніж писати код { #think }
+
+??? question "Подумай: job `postgres` уже виконує `alembic upgrade head` на чистій базі. Чому зламаний `downgrade` він не помічає?"
+    Бо `upgrade head` викликає лише функції `upgrade()`. `downgrade()` для Python — просто функція, яку ніхто не
+    викликав, і помилка в ній нічим себе не виявляє, як і помилка в будь-якому іншому коді без тестів. Перевірити
+    відкат можна лише одним способом: відкотитися.
+
+??? question "Подумай: чому після `downgrade base` треба ще раз зробити `upgrade head`, а не зупинитися?"
+    Бо `downgrade()`, який «нічого не зробив», теж успішний. Якщо забути `op.drop_table('subscriptions')`, сам відкат
+    пройде без помилок, а таблиця лишиться. Побачить це лише наступний `upgrade`, коли спробує створити її вдруге.
+    Справжній прогін зі зламаною 0004:
+
+    ```text
+    asyncpg.exceptions.DuplicateTableError: relation "subscriptions" already exists
+    ```
+
+    А `alembic check` у кінці перевіряє, що після такого кола схема знову збігається з моделями.
+
+??? question "Подумай: чому job `migrations` ставить `requirements.lock`, а не `requirements-dev.txt`, як job `postgres`?"
+    Міграції на сервері виконує **образ**, а образ кроку 12 ставить залежності саме з `requirements.lock`, з хешами.
+    Job має перевіряти ті самі версії Alembic, SQLAlchemy й asyncpg, що будуть на сервері. До того ж pytest і mypy
+    тут не потрібні: скрипт викликає лише `alembic`.
+
+??? question "Подумай: тест на SQLite зелений. Чи означає це, що відкат пройде й на PostgreSQL?"
+    Ні. Те саме коло на SQLite ловить ту саму забуту таблицю (`sqlite3.OperationalError: table subscriptions already
+    exists`), але діалекти різні: SQLite виконує зміни таблиць через `batch_alter_table`, а типи й обмеження в
+    PostgreSQL суворіші. Тест на SQLite — швидкий сигнал на твоїй машині й у кожному job `tests`. Остаточна
+    перевірка — job на PostgreSQL 16, тій самій базі, що на сервері.
 
 ## Підказки { #hints }
 
@@ -292,7 +347,7 @@ asyncpg.exceptions.DuplicateTableError: relation "subscriptions" already exists
 
 ## Що перевірити самому { #self-check }
 
-- [ ] Обидва тести зелені, `pytest -q` — `367 passed`, `mypy --strict news_hub` чистий.
+- [ ] Обидва тести зелені, `pytest -q` — `604 passed`, `mypy --strict news_hub` чистий.
 - [ ] Скрипт пройшов на PostgreSQL у контейнері, і в журналі є `Running downgrade 0001 -> ,`.
 - [ ] Зламав `downgrade` міграції 0004 і побачив червоний скрипт і червоний `test_round_trip_on_sqlite`, а потім
       повернув як було.

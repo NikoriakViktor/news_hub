@@ -5,17 +5,16 @@
 `/api/news/count`, `/api/news/stats`, `POST /api/scrape`, `DELETE /api/news` — і змінює:
 - `NewsItem` у відповіді — модель з кроку 1, а не друга копія полів;
 - MongoDB у кожному ендпоінті → `NewsStore` через `Depends` (крок 3 підставить базу);
-- `@app.on_event("startup")` (застарів) → `lifespan`;
+- `@app.on_event("startup")` (застарів) → lifespan-залежність `Depends(get_store, scope="lifespan")`;
 - рядки з regex (`pattern="^(async|sequential)$"`) → `Literal`;
 - `POST /api/scrape` приймав будь-які URL → лише сторінки rbc.ua; `source="snapshot"` — знімок.
 
-Запуск: uvicorn news_hub.api:app --reload  →  http://127.0.0.1:8000/docs
+Запуск: fastapi dev  →  http://127.0.0.1:8000/docs  (адреса застосунку — у pyproject.toml)
 """
-from collections.abc import AsyncIterator, Awaitable, Callable
-from contextlib import asynccontextmanager
+from collections.abc import Awaitable, Callable, Iterator
 from typing import Annotated, Literal
 
-from fastapi import Depends, FastAPI, Query, Request
+from fastapi import Depends, FastAPI, Query
 from pydantic import BaseModel, Field, HttpUrl, field_validator
 
 from .models import NewsItem, validate_news
@@ -24,13 +23,6 @@ from .snapshot import load_snapshot
 from .store import NewsStore
 
 Scraper = Callable[[list[str] | None], Awaitable[ScrapeOutcome]]
-
-
-@asynccontextmanager
-async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    app.state.store = NewsStore()        # до першого запиту
-    yield                                # тут сервер працює
-    app.state.store.clear()              # після зупинки
 
 
 API_DESCRIPTION = """Новинний агрегатор: збирає новини з rbc.ua, перевіряє кожну моделлю `NewsItem` і віддає їх через
@@ -54,7 +46,6 @@ app = FastAPI(
     title="news_hub API",
     description=API_DESCRIPTION,
     version="0.2.0",
-    lifespan=lifespan,
     openapi_tags=[
         {"name": "news", "description": "Новини: читання й видалення"},
         {"name": "scrape", "description": "Зібрати новини з сайту rbc.ua або зі збереженого знімка"},
@@ -67,16 +58,22 @@ app = FastAPI(
 # Залежності: звідки ендпоінт бере сховище і скрапер
 # ---------------------------------------------------------------------------
 
-def get_store(request: Request) -> NewsStore:
-    store: NewsStore = request.app.state.store
-    return store
+def get_store() -> Iterator[NewsStore]:
+    """Одне сховище на весь час роботи застосунку: lifespan-залежність (FastAPI 0.166+).
+
+    Код до `yield` FastAPI виконує один раз при старті, після `yield` — при зупинці.
+    Ендпоінти отримують той самий об'єкт через `StoreDep`.
+    """
+    store = NewsStore()                  # при старті застосунку, до першого запиту
+    yield store                          # тут сервер працює
+    store.clear()                        # при зупинці
 
 
 def get_scrapers() -> dict[str, Scraper]:
     return {"async": scrape_all_async, "sequential": scrape_sequential}
 
 
-StoreDep = Annotated[NewsStore, Depends(get_store)]
+StoreDep = Annotated[NewsStore, Depends(get_store, scope="lifespan")]
 
 
 # ---------------------------------------------------------------------------
@@ -152,11 +149,11 @@ LIST_NEWS_DOC = """Новини у сховищі з фільтрами й па�
 @app.get("/api/news", response_model=list[NewsItem], tags=["news"], summary="Список новин", description=LIST_NEWS_DOC)
 async def list_news(
     store: StoreDep,
-    skip: int = Query(0, ge=0, description="скільки новин пропустити: для наступних сторінок"),
-    limit: int = Query(50, ge=1, le=1000, description="скільки новин віддати"),
-    category: str = Query("", description="Новини, Економіка, …"),
-    source: str = Query("", description="rbc.ua, auto.rbc.ua, …"),
-    lang: Literal["uk", "ru"] | None = Query(None, description="мова новини; не задано — усі"),
+    skip: Annotated[int, Query(ge=0, description="скільки новин пропустити: для наступних сторінок")] = 0,
+    limit: Annotated[int, Query(ge=1, le=1000, description="скільки новин віддати")] = 50,
+    category: Annotated[str, Query(description="Новини, Економіка, …")] = "",
+    source: Annotated[str, Query(description="rbc.ua, auto.rbc.ua, …")] = "",
+    lang: Annotated[Literal["uk", "ru"] | None, Query(description="мова новини; не задано — усі")] = None,
 ) -> list[NewsItem]:
     """Новини з фільтрами й пагінацією: `?lang=uk&limit=5`."""
     return store.find(skip=skip, limit=limit, category=category, source=source, lang=lang or "")

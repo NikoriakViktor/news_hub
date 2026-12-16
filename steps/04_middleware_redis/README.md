@@ -55,7 +55,7 @@ export DATABASE_URL=postgresql+asyncpg://news:news@localhost:5432/news_hub   # W
 export REDIS_URL=redis://localhost:6379/0                                     # без Redis: REDIS_URL=fakeredis://
 
 alembic upgrade head        # створити / оновити таблиці
-uvicorn news_hub.api:app --reload
+fastapi dev
 ```
 
 Ті самі тести на справжніх серверах: `TEST_DATABASE_URL=postgresql+asyncpg://news:news@localhost:5432/news_hub_test TEST_REDIS_URL=redis://localhost:6379/15 pytest` (базу `news_hub_test` створи заздалегідь; Redis-база 15 очищується перед кожним тестом).

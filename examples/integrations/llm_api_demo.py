@@ -16,6 +16,7 @@ import httpx2
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 SENT: list[dict[str, Any]] = []                 # тіла запитів, які SDK надіслав «у мережу»
+REQUESTS: list[httpx2.Request] = []             # самі HTTP-запити: метод, адреса, заголовки
 REPLIES: list[tuple[str, str]] = []             # (текст, stop_reason) — що відповість фейк, по черзі
 
 
@@ -23,6 +24,7 @@ def fake_api(request: httpx2.Request) -> httpx2.Response:
     """Відповідає у форматі Messages API: content — список блоків, usage — токени, stop_reason."""
     body = json.loads(request.content)
     SENT.append(body)
+    REQUESTS.append(request)
     text, stop = REPLIES.pop(0) if REPLIES else ("Гаразд.", "end_turn")
     prompt_chars = len(json.dumps(body, ensure_ascii=False))
     return httpx2.Response(200, json={
@@ -65,6 +67,9 @@ async def conversation() -> None:
         show(f"запит {len(SENT)}: повідомлень у messages", f"{len(SENT[-1]['messages'])}, input_tokens={reply.usage.input_tokens}")
     show("ролі в останньому запиті", [m["role"] for m in SENT[-1]["messages"]])
     show("system — окреме поле, не повідомлення", repr(SENT[-1]["system"]))
+    last = REQUESTS[-1]
+    show("SDK надіслав", f"{last.method} {last.url}")
+    show("ключ — у заголовку authorization", last.headers["authorization"].replace("demo-key", "<ключ>"))
     await llm.close()
 
 

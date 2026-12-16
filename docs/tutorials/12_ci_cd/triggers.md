@@ -1,13 +1,90 @@
 # Коли CI запускається
 
 > Крок 12 · розділ 1 з 4. Код: [`.github/workflows/news_hub.yml`](https://github.com/NikoriakViktor/news_hub/blob/main/.github/workflows/news_hub.yml) — блоки `on`, `concurrency`, `env`, `defaults`.
-> Теорія: [Частина X. Docker, Compose і CI/CD](../../10_docker_and_ci/README.md).
+> Теорія: [Частина X. Docker, Compose і CI/CD](../../10_docker_and_ci/README.md). Приклади для запуску: [`examples/ci_cd/ci_by_hand.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/ci_cd/ci_by_hand.py), [`examples/ci_cd/triggers.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/ci_cd/triggers.py).
+
+> **Що ти винесеш з цього розділу.** Ти спершу запустиш перевірки «руками» простим Python і побачиш, що саме автоматизує CI. Потім розбереш, з чого складається workflow GitHub Actions, і налаштуєш, **коли** він запускається: на кожен PR, що стосується проєкту, у будь-яку гілку, без зайвих повторів і без застарілих прогонів. І ти перевіриш тригери не на слово, а скриптом, що читає самі YAML-файли.
 
 ## Задача { #task }
 
-Workflow має запускатися на **кожен** PR, що змінює `steps/12_ci_cd`, — у яку б гілку цей PR не націлювали. І не запускатися, коли змінились лише книга чи інший крок. Кожен коміт має перевірятися **один** раз, а застарілий прогін — не займати раннер, коли в PR уже новий коміт.
+У проєкті 600 тестів, `mypy --strict`, тести образу й smoke стеку. Ти змінюєш одну функцію в парсері, «це ж дрібниця», робиш push — і не запускаєш нічого. Колега зливає твій PR, бо «там одна строчка». Наступного ранку стрічка News Hub показує посилання, що ведуть у нікуди.
 
-Перш ніж міняти тригери, — з чого складається workflow.
+Потрібен автомат, який запускає перевірки сам. І першим питанням для нього буде не «що перевіряти», а **«коли»**:
+
+- на **кожен** PR, що змінює `steps/12_ci_cd`, — у яку б гілку цей PR не націлювали;
+- не запускатися, коли змінились лише книга чи інший крок;
+- кожен коміт перевіряти **один** раз, а застарілий прогін не тримати на раннері, коли в PR уже новий коміт.
+
+??? question "Подумай: що гірше — PR з червоним хрестиком CI чи PR, де перевірки CI немає зовсім?"
+    Другий. Червоний хрестик видно — його виправлять, і злити такий PR важко. Відсутню перевірку не видно: у PR немає ні галочки, ні хрестика, а сторінка виглядає як «усе гаразд». Такий PR зливають, і ніхто не помічає, що CI не запускався. Далі в цьому розділі ти побачиш, як легко отримати таку тишу одним рядком у тригерах.
+
+## Ідея: контроль на кожному виході на посадку { #idea }
+
+Уяви аеропорт. Контроль безпеки має бути на **кожному** шляху до літака. Якщо його поставили лише біля виходу А, пасажири виходу Б сідають у літак без перевірки. І ніхто цього не помітить: проблем не видно, бо їх ніхто не шукає.
+
+У GitHub Actions:
+
+- **подія** (`on`) — «пасажир іде на посадку»: PR, push, ручний запуск;
+- **фільтри** (`branches`, `paths`) — «на яких виходах стоїть контроль»;
+- **workflow** — сам контроль: набір перевірок, однаковий для всіх;
+- **`concurrency`** — «пасажир передумав і став у чергу знову — стару перевірку скасувати».
+
+## Спершу — CI руками { #plain-python }
+
+Що робить CI, коли запускається? Те саме, що ти можеш зробити сам: по черзі запустити перевірки з папки проєкту і зупинитися на першій, що впала. Скрипт [`ci_by_hand.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/ci_cd/ci_by_hand.py) — це «один job» на стандартній бібліотеці:
+
+```python title="examples/ci_cd/ci_by_hand.py (головне)"
+CHECKS = [
+    ("швидкі тести", [sys.executable, "-m", "pytest", "-m", "unit", "-q", "-p", "no:cacheprovider"]),
+    ("усі тести", [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider"]),
+    ("типи", [sys.executable, "-m", "mypy", "--strict", "--no-incremental", "news_hub"]),
+]
+...
+for name, cmd in CHECKS:
+    done = subprocess.run(cmd, cwd=step, capture_output=True, text=True, check=False)
+    ...
+    if done.returncode != 0:
+        print("зупинка: наступні перевірки не запускались")
+        sys.exit(done.returncode)
+print("усе зелене")
+```
+
+```text
+$ python examples/ci_cd/ci_by_hand.py steps/12_ci_cd
+✓ швидкі тести  код 0   13.0 с  321 passed, 287 deselected in 8.67s
+✓ усі тести     код 0   67.6 с  600 passed, 8 deselected in 62.52s (0:01:02)
+✓ типи          код 0  187.9 с  Success: no issues found in 43 source files
+усе зелене
+```
+
+А тепер — «дрібниця». З `--break` скрипт копіює крок у тимчасову папку і змінює там один рядок парсера: відносні посилання більше не стають повними.
+
+```text
+$ python examples/ci_cd/ci_by_hand.py steps/12_ci_cd --break
+зміна в копії: news_hub/parser.py — `return href if href.startswith("http") else BASE_URL + href` → `return href`
+✗ швидкі тести  код 1    9.2 с  3 failed, 318 passed, 287 deselected in 6.07s
+зупинка: наступні перевірки не запускались
+$ echo $?
+1
+```
+
+??? question "Подумай: скрипт працює. Що в ньому болить як у «системі перевірок» команди з кількох людей?"
+    Його треба **не забути запустити**. Він працює на твоєму Python і твоїх версіях пакетів, а не на тих, що обіцяє проєкт. Результат бачиш лише ти — у PR його немає, і той, хто зливає, мусить вірити на слово. Він іде п'ять хвилин послідовно, хоча частина перевірок незалежна. І він не перевіряє PostgreSQL, образ, стек за nginx.
+
+    GitHub Actions бере саме ці команди і запускає їх сам, на чистих машинах, на кожну зміну, паралельно, і показує результат у PR. Нової логіки перевірок у YAML немає — лише «коли» і «де».
+
+Скрипт спирається на одне правило, на якому стоїть увесь CI: **крок зелений, коли команда завершилась з кодом виходу `0`**. Це той самий контракт, що в `set -e` у `scripts/smoke.sh` і `backup.sh` (крок 11):
+
+```bash
+bash -c 'set -euo pipefail; echo "крок 1"; false; echo "крок 2"'; echo "код виходу: $?"
+```
+
+```text
+крок 1
+код виходу: 1
+```
+
+`крок 2` не надрукувався: перша команда з ненульовим кодом зупинила скрипт. Так само в job: крок з кодом не `0` — червоний, наступні кроки не йдуть.
 
 ## Анатомія workflow { #anatomy }
 
@@ -43,28 +120,21 @@ flowchart TD
     class N warning
 ```
 
-| Поняття | Що це | У `news_hub.yml` |
-|---|---|---|
-| **workflow** | файл `.github/workflows/*.yml` у корені репозиторію | `name: news_hub — CI/CD` |
-| **подія** (`on`) | що запускає workflow | `push`, `pull_request`, `workflow_dispatch` |
-| **job** | набір кроків на окремій чистій віртуальній машині (runner); jobs ідуть паралельно, якщо немає `needs` | `tests`, `min-versions`, `postgres`, `types`, `docker`, `publish` |
-| **step** | `uses: дія@версія` (готова дія з Marketplace) або `run: команда` | `actions/checkout@v5`, `run: pytest -q` |
-| **services** | контейнери поруч з job, доступні на `localhost:порт` | PostgreSQL 16 і Redis 7 у job `postgres` |
-| **matrix** | один job у кількох варіантах | `python: ["3.11", "3.13"]` |
-| **secrets / `GITHUB_TOKEN`** | секрети репозиторію й тимчасовий токен прогону | `secrets.GITHUB_TOKEN` у `publish` |
+Прочитаймо схему зверху вниз.
 
-Крок зелений, коли команда завершилась з кодом виходу `0`. Це той самий контракт, що в `set -e` у `scripts/smoke.sh` і `backup.sh` (крок 11):
+**Workflow** — файл `.github/workflows/*.yml` у корені репозиторію. У нас — `news_hub.yml` з назвою `news_hub — CI/CD`. GitHub шукає workflow лише в цій папці, тому файл не лежить у `steps/12_ci_cd`.
 
-```bash
-bash -c 'set -euo pipefail; echo "крок 1"; false; echo "крок 2"'; echo "код виходу: $?"
-```
+**Подія** (`on`) — що запускає workflow: `push`, `pull_request`, `workflow_dispatch` (кнопка). Фільтри `branches` і `paths` вирішують, чи стартувати на цю подію.
 
-```text
-крок 1
-код виходу: 1
-```
+**Job** — набір кроків на окремій **чистій віртуальній машині** (runner). Jobs ідуть паралельно, якщо немає `needs`. У нас: `tests`, `min-versions`, `postgres`, `types`, `supply-chain`, `docker`, `publish`.
 
-`крок 2` не надрукувався: перша команда з ненульовим кодом зупинила скрипт. Так само в job: крок з кодом не `0` — червоний, наступні кроки не йдуть.
+**Step** — або `uses: дія@версія` (готова дія з Marketplace, наприклад `actions/checkout@v5`), або `run: команда` (`run: pytest -q`). Кроки одного job ідуть по черзі.
+
+**Services** — контейнери поруч з job, доступні на `localhost:порт`. У нас — PostgreSQL 16 і Redis 7 у job `postgres`.
+
+**Matrix** — один job у кількох варіантах: `python: ["3.11", "3.13"]` дає два запуски `tests`.
+
+**Secrets і `GITHUB_TOKEN`** — секрети репозиторію й тимчасовий токен прогону; `secrets.GITHUB_TOKEN` використовує `publish` ([розділ 4](permissions_and_publish.md#permissions)).
 
 ## Старт: workflow Django-книги { #start }
 
@@ -129,7 +199,10 @@ jobs:
     branches: [ main, master ]
 ```
 
-`branches` у `pull_request` — це гілка, **у яку** PR хочуть злити (base), а не гілка, з якої він прийшов. Коли одна робота продовжує іншу, ще не злиту, PR відкривають не в `main`, а в гілку попереднього PR. На такому PR цей workflow **не запуститься зовсім** — і червоного хрестика не буде, бо не буде й перевірки.
+??? question "Подумай: `branches: [main, master]` у `pull_request`. Про яку гілку тут ідеться — ту, з якої PR, чи ту, в яку?"
+    Про ту, **в яку** PR хочуть злити (base). Гілка, з якої PR прийшов (head), цим фільтром не перевіряється. Отже, PR у будь-яку іншу гілку, крім `main` і `master`, цей workflow не запускає зовсім.
+
+Коли одна робота продовжує іншу, ще не злиту, PR відкривають не в `main`, а в гілку попереднього PR. На такому PR цей workflow **не запуститься зовсім** — і червоного хрестика не буде, бо не буде й перевірки.
 
 !!! warning "Відсутність перевірки виглядає як успіх"
     Червоний статус видно — його виправлять. Відсутній статус у PR без обов'язкових перевірок виглядає як «усе гаразд»: PR зливають, і ніхто не помічає, що CI не запускався.
@@ -162,15 +235,18 @@ on:
 
 ## Зміна 3. `paths` — і сам workflow теж { #paths }
 
-`paths` у `news_hub.yml` — три маски: усе в папці кроку, **сам файл workflow** і `.gitleaks.toml` у корені. Змінив перевірки — перевір, що вони працюють: інакше зламаний YAML доїде до `main` без жодного прогону. `.gitleaks.toml` — теж частина перевірок: розширений allowlist сканера секретів має пройти через job `supply-chain` ([розділ 2](what_to_check.md#supply-chain)), як і будь-яка інша зміна правил.
+`paths` у `news_hub.yml` — три маски: усе в папці кроку, **сам файл workflow** і `.gitleaks.toml` у корені.
+
+??? question "Подумай: навіщо в `paths` сам `.github/workflows/news_hub.yml`? Він же не код застосунку."
+    Бо це код **перевірок**. Змінив workflow — треба перевірити, що він працює. Без цієї маски PR, який змінює лише YAML (наприклад, ламає відступ чи прибирає крок з тестами), не запустив би жодного прогону — і зламаний workflow доїхав би до `main` непоміченим. Те саме з `.gitleaks.toml`: розширений allowlist сканера секретів має пройти через job `supply-chain` ([розділ 2](what_to_check.md#supply-chain)), як і будь-яка інша зміна правил.
 
 Інші кроки й книга до цього workflow не стосуються: їх перевіряють [`steps.yml`](https://github.com/NikoriakViktor/news_hub/blob/main/.github/workflows/steps.yml) (маска `steps/**`) і [`docs.yml`](https://github.com/NikoriakViktor/news_hub/blob/main/.github/workflows/docs.yml) (`docs/**`, `mkdocs.yml`, лише на `push`).
 
 ## Результат: які workflows запустяться { #result }
 
-Щоб не гадати, тригери можна прочитати як дані. Скрипт нижче бере три файли з `.github/workflows/`, для кожного випадку (подія, гілка, змінений файл) перевіряє `on` → `branches` → `paths` і друкує, чи стартує workflow. Маски спрощені (`**` — будь-що, `*` — у межах однієї папки), для цих файлів цього досить.
+Щоб не гадати, тригери можна прочитати як дані. Скрипт [`triggers.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/ci_cd/triggers.py) бере три файли з `.github/workflows/`, для кожного випадку (подія, гілка, змінений файл) перевіряє `on` → `branches` → `paths` і друкує, чи стартує workflow. Маски спрощені (`**` — будь-що, `*` — у межах однієї папки), для цих файлів цього досить.
 
-```python title="triggers.py"
+```python title="examples/ci_cd/triggers.py"
 import re
 import sys
 from pathlib import Path
@@ -213,7 +289,7 @@ for event, branch, files in cases:
 ```
 
 ```text
-$ python triggers.py .github/workflows
+$ python examples/ci_cd/triggers.py .github/workflows
 подія         гілка      змінено                            docs      news_hub  steps
 pull_request  main       steps/12_ci_cd/news_hub/api.py     ні        так       так
 pull_request  feature-a  steps/12_ci_cd/news_hub/api.py     ні        так       так
@@ -234,12 +310,13 @@ push          main       docs/tutorials/12_ci_cd/index.md   так       ні   
 Те саме з тригером Django-книги — повертаємо `branches: [main]` у `pull_request` копії `news_hub.yml`:
 
 ```text
+$ python examples/ci_cd/triggers.py <папка з копією>
 подія         гілка      змінено                            news_hub
 pull_request  main       steps/12_ci_cd/news_hub/api.py     так
 pull_request  feature-a  steps/12_ci_cd/news_hub/api.py     ні
 ```
 
-PR у `feature-a` лишився б без перевірки.
+PR у `feature-a` лишився б без перевірки — тієї самої тиші, з якої почалась сторінка.
 
 !!! note "`paths` і обов'язкові перевірки"
     Якщо в налаштуваннях гілки перевірка `news_hub — CI/CD` позначена обов'язковою (branch protection, required checks), а PR змінює лише `docs/`, workflow через `paths` не стартує — і обов'язкова перевірка лишається в стані «очікує», PR не зливається. Обов'язковими роблять перевірки, які запускаються на кожен PR, або прибирають `paths` у таких workflow.
@@ -253,6 +330,9 @@ concurrency:                         # новий push у той самий PR �
 ```
 
 Група — назва workflow плюс `ref`: для PR це `refs/pull/<номер>/merge`, для push у `main` — `refs/heads/main`. Поки в групі йде прогін, а приходить новий, старий скасовується: результат для коміту, якого вже немає на вершині PR, нікому не потрібен.
+
+??? question "Подумай: ти зробив три push у PR за дві хвилини. Скільки прогонів дійдуть до кінця?"
+    Один — для останнього коміту. Перший скасується, коли прийде другий, другий — коли прийде третій. Раннери не витрачають по 10 хвилин на коміти, які вже ніхто не зливатиме.
 
 !!! warning "Та сама група — і для `main`"
     Ключ однаковий і для push у `main`. Два злиття поспіль — і прогін першого скасовується разом з його `publish`; образ опублікує другий прогін, з новішого коміту. Для `latest` це те, що треба. Якщо ж кожен коміт `main` мусить отримати свій образ `sha-…`, скасування роблять лише для PR: `cancel-in-progress: ${{ github.event_name == 'pull_request' }}`.
@@ -277,5 +357,27 @@ defaults:
 
 !!! tip "Правило"
     `pull_request` — без `branches`, з `paths`, і в `paths` — сам файл workflow. `push` — лише `main`, звідки йде публікація. `concurrency` скасовує застарілі прогони. Відсутній прогін небезпечніший за червоний: він виглядає як успіх.
+
+## Підсумок { #summary }
+
+- CI запускає ті самі команди, що й ти руками; контракт один — код виходу `0` означає «зелено».
+- Workflow — файл у `.github/workflows/`; job — окрема чиста VM; step — `uses` або `run`.
+- `branches` у `pull_request` — це base PR. Без `branches` перевіряються PR у будь-яку гілку, зокрема PR поверх PR.
+- `push` лише в `main` — один прогін на коміт PR і публікація лише зі злитого коду.
+- `paths` — з самим workflow і `.gitleaks.toml`; `concurrency` скасовує застарілі прогони.
+- Тригери можна перевірити скриптом, що читає YAML, а не вгадувати.
+
+## Перевір себе { #self-check }
+
+1. PR відкрито в гілку `feature-a`. Чи запуститься `news_hub.yml`? А workflow з `pull_request: branches: [main]`?
+2. Чому `push` обмежено гілкою `main`?
+3. PR змінює лише `.github/workflows/news_hub.yml`. Які workflows запустяться?
+4. Що робить `concurrency` з `cancel-in-progress: true`?
+
+??? success "Відповіді"
+    1. `news_hub.yml` — так (рядок 2 таблиці). З `branches: [main]` — ні: base PR — `feature-a`, і перевірки в PR не буде зовсім.
+    2. Без цього кожен коміт гілки PR перевірявся б двічі (push і pull_request). А з `main` іде публікація образу.
+    3. Лише `news_hub.yml` (рядок 5): сам workflow є в його `paths`. `steps.yml` і `docs.yml` — ні.
+    4. Новий прогін у тій самій групі (workflow + ref) скасовує попередній, ще не завершений.
 
 **Далі:** [Що саме перевіряти](what_to_check.md).

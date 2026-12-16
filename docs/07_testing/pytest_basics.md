@@ -1,16 +1,241 @@
 # Основи pytest: тест, `assert`, `parametrize`, маркери
 
+> **Що ти винесеш з цього розділу.** Спершу ти перевіриш функцію найпростішим способом: звичайним `assert` у звичайному скрипті, без жодних бібліотек. Побачиш, де такий спосіб болить: перше падіння зупиняє все, а які значення не зійшлися, не видно. Потім ті самі перевірки стануть тестами pytest. Ти навчишся читати звіт про падіння, перевіряти межі, винятки й дробові числа, описувати таблицю випадків через `parametrize`, позначати тести маркерами і вибирати, які з них запускати.
+>
+> Код: [`examples/testing`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/testing) — застосунок `newsapp` і його тести. Тут — [`newsapp/text.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/testing/newsapp/text.py), [`tests/test_text.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/testing/tests/test_text.py) і [`demos/plain_checks.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/testing/demos/plain_checks.py). Вивід — справжній; час у звітах залежить від машини.
+>
+> **Як читати.** У розділі є питання «Подумай». Спершу дай відповідь сам, хоч навмання, і лише потім розгорни підказку.
+
+## Історія: «0 хв читання» { #story }
+
+Оксана пише бекенд News Hub — агрегатора новин. Андрій робить до нього мобільний застосунок. На картці кожної новини Андрій показує «час читання»: скільки хвилин займе текст. Рахує його функція Оксани `reading_time`: кількість слів ділимо на 200 слів за хвилину й **округлюємо вгору**. Одне слово — уже 1 хвилина, 201 слово — 2 хвилини.
+
+Колега «трохи спростив» функцію: замість округлення вгору поставив звичайний `round`. Застосунок запустився. Стаття на 400 слів показала ті самі «2 хв». Зміну прийняли.
+
+За тиждень Андрій пише: «У коротких новин на картці "0 хв читання". Це баг у тебе чи в мене?»
+
+??? question "Подумай: колега запускав застосунок і бачив правильні «2 хв». Чому він не помітив помилки?"
+    Бо перевірив той випадок, у якому й так був упевнений: 400 слів. `round(400 / 200)` і округлення вгору дають те саме `2`. Помилка ховається біля **межі** округлення: одне слово дає `round(0.005) == 0`.
+
+    І друге: ручну перевірку ніхто не повторює після кожної зміни. Сьогодні її зробили, а завтра хтось знову «спростить» код — і ніхто не перевірить.
+
+## Спершу — простий Python { #plain-python }
+
+Як перевірити функцію без жодних бібліотек? Записати перевірки кодом і запускати їх після кожної зміни. Для цього в Python є інструкція `assert`: `assert умова` нічого не робить, якщо умова істинна, і кидає виняток `AssertionError`, якщо хибна.
+
+```python title="demos/plain_checks.py (фрагмент)"
+def reading_time(text: str, wpm: int = 200) -> int:
+    """Хвилини читання, округлені вгору."""
+    if wpm <= 0:
+        raise ValueError(f"wpm має бути додатним, а маємо {wpm}")
+    return math.ceil(len(text.split()) / wpm)
+
+
+def reading_time_round(text: str, wpm: int = 200) -> int:
+    """«Спрощення»: round замість округлення вгору."""
+    return round(len(text.split()) / wpm)
+
+
+def words(n: int) -> str:
+    return "слово " * n
+
+
+def check(fn) -> None:
+    assert fn(words(200)) == 1
+    print("  200 слів  → 1 хв: ok")
+    assert fn(words(400)) == 2
+    print("  400 слів  → 2 хв: ok")
+    assert fn(words(1)) == 1
+    print("  1 слово   → 1 хв: ok")
+    assert fn(words(201)) == 2
+    print("  201 слово → 2 хв: ok")
+
+
+fn = reading_time_round if "broken" in sys.argv else reading_time
+print(f"перевіряю {fn.__name__}")
+check(fn)
+print("усі перевірки пройшли")
+```
+
+Правильна функція:
+
+```text
+$ python demos/plain_checks.py
+перевіряю reading_time
+  200 слів  → 1 хв: ok
+  400 слів  → 2 хв: ok
+  1 слово   → 1 хв: ok
+  201 слово → 2 хв: ok
+усі перевірки пройшли
+```
+
+??? question "Подумай: що надрукує той самий скрипт для «спрощеної» функції з `round`? Скільки рядків `ok` ти побачиш?"
+    Два, а потім трасування:
+
+    ```text
+    $ python demos/plain_checks.py broken
+    перевіряю reading_time_round
+      200 слів  → 1 хв: ok
+      400 слів  → 2 хв: ok
+    Traceback (most recent call last):
+      File ".../examples/testing/demos/plain_checks.py", line 39, in <module>
+        check(fn)
+      File ".../examples/testing/demos/plain_checks.py", line 31, in check
+        assert fn(words(1)) == 1
+               ^^^^^^^^^^^^^^^^^
+    AssertionError
+    ```
+
+    Помилку зловлено: перевірка на одне слово впала. Це вже краще, ніж скарга від Андрія через тиждень.
+
+??? question "Подумай: що в цьому виводі незручно? Знайди щонайменше три речі."
+    1. **Не видно значень.** `AssertionError` каже, що `fn(words(1)) == 1` хибне, але не каже, що функція повернула. `0`? `-1`? `None`? Треба дописувати `print` або запускати налагоджувач.
+    2. **Перше падіння зупиняє все.** Перевірка на 201 слово так і не виконалась. Вона теж впала б, але ми про це не знаємо. Виправиш одне — дізнаєшся про друге лише з наступного запуску.
+    3. **Усе вручну.** Кожну перевірку треба викликати самому (`check(fn)`), друкувати «ok» самому, а щоб запустити лише одну — коментувати решту.
+
+    А ще: десять файлів з перевірками — десять команд `python ...`, і жодного загального підсумку «скільки пройшло, скільки впало».
+
 ## Проблема { #problem }
 
-Хтось «трохи спростив» функцію часу читання: замість округлення вгору поставив `round`. Застосунок запустився, стаття на 400 слів показала ті самі «2 хв», і зміну злили. За тиждень помітили, що новини з одного абзацу мають «0 хв читання». Ручна перевірка не повторюється після кожної зміни, і перевіряє вона той випадок, у якому ми й так були впевнені.
+Ручна перевірка не повторюється після кожної зміни, і перевіряє вона той випадок, у якому ми й так були впевнені. Перевірки на `assert` у скрипті вже повторюються, але болять у трьох місцях: не видно значень, перше падіння зупиняє решту, а збирати, запускати й підсумовувати перевірки доводиться вручну.
 
 **Тест** — перевірка, записана кодом: її запускають після кожної зміни, за секунду, тисячу разів. Тести не доводять, що помилок немає (випадків нескінченно багато), але дають інше: **впевненість змінювати код**. Без них кожна правка лякає, код перестають чистити, і він гниє. Тест — це ще й жива документація: він показує, як викликати функцію і що вона обіцяє, а застарілий тест, на відміну від коментаря, падає. Помилку, що повернулася після виправлення, називають **регресією**; найцінніший тест — той, що з'явився разом із виправленням бага.
 
-Ця сторінка — про сам інструмент: як pytest знаходить і запускає тести, читає `assert`, перевіряє винятки, описує таблиці випадків і вибирає, що запускати.
+## Як це вирішує pytest { #solution }
 
-## Ментальна модель { #mental-model }
+**pytest** — бібліотека, яка бере на себе всю ручну роботу зі скрипта:
 
-Шлях одного тесту, `test_reading_time_table[one-word]`, від команди `pytest` до рядка у звіті:
+| Біль простого скрипта | Що робить pytest |
+|---|---|
+| треба викликати кожну перевірку самому | сам знаходить файли `test_*.py` і функції `test_*` у них |
+| перше падіння зупиняє все | кожен тест — окремо: упав один — решта виконуються |
+| `AssertionError` без значень | показує обидва значення і звідки вони взялися |
+| немає підсумку | друкує `.` чи `F` для кожного тесту і підсумок: скільки пройшло, скільки впало |
+| щоб запустити одну перевірку, коментуємо решту | вибір тестів з командного рядка: `-k`, `-m`, `--lf` |
+
+Встановлення — `pip install pytest`, запуск — команда `pytest` у папці проєкту. Ані реєстрації тестів, ані `main()`: досить назвати файл і функцію за правилом. Перевірка — той самий звичайний `assert`, що й у скрипті.
+
+## Перший тест: Arrange — Act — Assert { #first-test }
+
+Функція, яку тестуємо, — та сама, що в скрипті, лише тепер вона живе в коді застосунку:
+
+```python title="newsapp/text.py (фрагмент)"
+def reading_time(text: str, wpm: int = WORDS_PER_MINUTE) -> int:
+    """Хвилини читання, округлені вгору: 1 слово — 1 хв, 201 слово при 200 сл/хв — 2 хв, порожньо — 0."""
+    if wpm <= 0:
+        raise ValueError(f"wpm має бути додатним, а маємо {wpm}")
+    return math.ceil(len(text.split()) / wpm)
+```
+
+Перша перевірка скрипта стає першим тестом. Різниця — лише в тому, що це окрема функція з іменем на `test_`:
+
+```python title="tests/test_text.py (фрагмент)"
+def words(n: int) -> str:
+    return "слово " * n
+
+
+def test_two_hundred_words_take_one_minute() -> None:
+    # Arrange — підготувати дані
+    text = words(200)
+    # Act — виконати одну дію
+    minutes = reading_time(text)
+    # Assert — перевірити результат
+    assert minutes == 1
+```
+
+Три частини тесту — **Arrange, Act, Assert** (AAA: «підготуй, виконай, перевір») — варто тримати навіть без коментарів: одна дія і перевірка її результату. Тест, що робить п'ять дій і перевіряє все одразу, при падінні не скаже, що саме зламалось.
+
+```text
+$ pytest -v tests/test_text.py
+collecting ... collected 20 items / 1 deselected / 19 selected
+
+tests/test_text.py::test_two_hundred_words_take_one_minute PASSED        [  5%]
+tests/test_text.py::test_reading_time_table[empty] PASSED                [ 10%]
+tests/test_text.py::test_reading_time_table[one-word] PASSED             [ 15%]
+...
+======================= 19 passed, 1 deselected in 0.08s =======================
+```
+
+`-v` (verbose, «докладно») друкує ім'я кожного тесту. `1 deselected` — тест з маркером `slow`, його вимикає `addopts` у `pytest.ini` ([нижче](#markers)). Тут і далі час у звітах залежить від машини.
+
+??? question "Подумай: у файлі `tests/test_text.py` немає жодного виклику тестових функцій. Хто викликав `test_two_hundred_words_take_one_minute`?"
+    pytest. Він імпортував файл `test_text.py`, знайшов у ньому функції з іменем на `test_` і викликав кожну. Якщо функція завершилась без винятку — тест пройшов (`PASSED`). Якщо кинула `AssertionError` чи інший виняток — упав (`FAILED`). Саме тому ім'я важливе: функцію `check_minutes` pytest не викличе.
+
+## Читаємо падіння { #reading-failures }
+
+Повернемо «спрощення» з історії: `round(len(text.split()) / wpm)` замість `math.ceil(...)` — і запустимо ті самі тести.
+
+??? question "Подумай: у файлі є тести на 0, 1, 200, 201 і 400 слів. Які з них упадуть на `round`?"
+    Порахуй `round(n / 200)` для кожного: `round(0) = 0` (правильно), `round(0.005) = 0` (а треба `1`), `round(1.0) = 1` (правильно), `round(1.005) = 1` (а треба `2`), `round(2.0) = 2` (правильно). Упадуть два: одне слово і 201 слово. Перевір себе за звітом нижче.
+
+```text
+$ pytest tests/test_text.py
+tests/test_text.py ..F.F..............                                   [100%]
+
+=================================== FAILURES ===================================
+______________________ test_reading_time_table[one-word] _______________________
+
+n = 1, minutes = 1
+
+    @pytest.mark.parametrize(("n", "minutes"), [
+    ...
+    def test_reading_time_table(n: int, minutes: int) -> None:
+>       assert reading_time(words(n)) == minutes
+E       AssertionError: assert 0 == 1
+E        +  where 0 = reading_time('слово ')
+E        +    where 'слово ' = words(1)
+
+tests/test_text.py:28: AssertionError
+_____________________ test_reading_time_table[just-above] ______________________
+
+n = 201, minutes = 2
+...
+E       AssertionError: assert 1 == 2
+E        +  where 1 = reading_time('слово слово слово … слово ')
+...
+=========================== short test summary info ============================
+FAILED tests/test_text.py::test_reading_time_table[one-word] - AssertionError...
+FAILED tests/test_text.py::test_reading_time_table[just-above] - AssertionErr...
+================== 2 failed, 17 passed, 1 deselected in 0.09s ==================
+```
+
+Прочитаймо звіт зверху вниз:
+
+- `..F.F....` — рядок прогресу: `.` — тест пройшов, `F` — упав. Після першого `F` pytest **не зупинився**: усі 19 тестів виконано.
+- `n = 1, minutes = 1` — значення параметрів саме цього випадку.
+- `>` позначає рядок, де впало.
+- `assert 0 == 1` і рядки `where` — pytest **розібрав** звичайний `assert`: показав обидва значення й звідки взялося `0` (`reading_time('слово ')`, а `'слово '` — це `words(1)`). Саме цього не вистачало в простому скрипті.
+- Останній блок — короткий список: який тест і чому.
+
+Головне: `test_two_hundred_words_take_one_minute` і випадок на 400 слів **пройшли** на зламаному коді — `round(1.0)` і `round(2.0)` дають ті самі числа. Баг зловили тести **на межах**: одне слово і 201 слово.
+
+### Як pytest показує різницю { #assert-rewriting }
+
+Звідки pytest знає проміжні значення, якщо `assert` — звичайна інструкція Python? Він **переписує** байт-код `assert` у тестових модулях і `conftest.py` під час імпорту: перед перевіркою запам'ятовує кожне проміжне значення. Для колекцій він показує саме відмінність. З [`demos/test_failures.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/testing/demos/test_failures.py) — навмисно червоних прикладів:
+
+```text
+$ pytest demos/test_failures.py
+>       assert article == {"slug": "уряд-ухвалив-бюджет", "source": "rbc.ua", "minutes": 2}
+E       AssertionError: assert {'slug': 'уря... 'minutes': 1} == {'slug': 'уря... 'minutes': 2}
+E         Omitting 2 identical items, use -vv to show
+E         Differing items:
+E         {'minutes': 1} != {'minutes': 2}
+
+>       assert [slugify(t) for t in ("Перша новина", "Друга новина")] == ["перша-новина", "друга"]
+E       AssertionError: assert ['перша-новин...друга-новина'] == ['перша-новина', 'друга']
+E         At index 1 diff: 'друга-новина' != 'друга'
+```
+
+У словнику з трьох ключів pytest сховав два однакові (`Omitting 2 identical items`) і показав лише відмінний. У списку — номер елемента, де почалася різниця.
+
+Розбір працює лише для `assert` у файлах, які збирає pytest. `assert` у допоміжному модулі (`tests/helpers.py`), який тест імпортує, лишиться звичайним: `AssertionError` без значень — як у нашому простому скрипті. Такий модуль реєструють через `pytest.register_assert_rewrite("tests.helpers")` у `conftest.py`, або перевірки тримають у тестах і фікстурах.
+
+!!! warning "`python -O` вимикає `assert`"
+    З прапорцем `-O` Python викидає всі `assert`. Для тестів це не проблема (pytest так не запускають), а от у коді застосунку `assert` замість перевірки вхідних даних — помилка: у продакшені його може не бути.
+
+### Як працює всередині { #mental-model }
+
+Тепер, коли ти бачив і зелений, і червоний звіт, — шлях одного тесту, `test_reading_time_table[one-word]`, від команди `pytest` до рядка у звіті:
 
 ```mermaid
 flowchart TD
@@ -52,6 +277,8 @@ flowchart TD
     class D3 success
 ```
 
+Правила, за якими pytest шукає й рахує тести:
+
 | Що | Правило pytest |
 |---|---|
 | де шукати | `testpaths` у `pytest.ini`, інакше — від поточної папки |
@@ -60,129 +287,27 @@ flowchart TD
 | перевірка | звичайний `assert`; pytest переписує його, щоб показати значення |
 | результат | `.` пройшов, `F` упав, `E` помилка у фікстурі, `s` пропущено, `x` очікувано впав |
 
-Ані реєстрації тестів, ані `main()`: досить назвати файл і функцію за правилом.
-
-Приклади сторінки — [`examples/testing`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/testing): застосунок `newsapp` і його тести. Тут — [`newsapp/text.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/testing/newsapp/text.py) і [`tests/test_text.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/testing/tests/test_text.py).
-
-## Перший тест: Arrange — Act — Assert { #first-test }
-
-```python title="newsapp/text.py (фрагмент)"
-def reading_time(text: str, wpm: int = WORDS_PER_MINUTE) -> int:
-    """Хвилини читання, округлені вгору: 1 слово — 1 хв, 201 слово при 200 сл/хв — 2 хв, порожньо — 0."""
-    if wpm <= 0:
-        raise ValueError(f"wpm має бути додатним, а маємо {wpm}")
-    return math.ceil(len(text.split()) / wpm)
-```
-
-```python title="tests/test_text.py (фрагмент)"
-def words(n: int) -> str:
-    return "слово " * n
-
-
-def test_two_hundred_words_take_one_minute() -> None:
-    # Arrange — підготувати дані
-    text = words(200)
-    # Act — виконати одну дію
-    minutes = reading_time(text)
-    # Assert — перевірити результат
-    assert minutes == 1
-```
-
-Три частини тесту — **Arrange, Act, Assert** (AAA) — варто тримати навіть без коментарів: одна дія і перевірка її результату. Тест, що робить п'ять дій і перевіряє все одразу, при падінні не скаже, що саме зламалось.
-
-```text
-$ pytest -v tests/test_text.py
-collecting ... collected 20 items / 1 deselected / 19 selected
-
-tests/test_text.py::test_two_hundred_words_take_one_minute PASSED        [  5%]
-tests/test_text.py::test_reading_time_table[empty] PASSED                [ 10%]
-tests/test_text.py::test_reading_time_table[one-word] PASSED             [ 15%]
-...
-======================= 19 passed, 1 deselected in 0.08s =======================
-```
-
-`-v` друкує ім'я кожного тесту. `1 deselected` — тест з маркером `slow`, його вимикає `addopts` у `pytest.ini` ([нижче](#markers)). Тут і далі час у звітах залежить від машини.
-
-## Читаємо падіння { #reading-failures }
-
-Повернемо «спрощення» з початку сторінки: `round(len(text.split()) / wpm)` замість `math.ceil(...)`, і запустимо ті самі тести:
-
-```text
-$ pytest tests/test_text.py
-tests/test_text.py ..F.F..............                                   [100%]
-
-=================================== FAILURES ===================================
-______________________ test_reading_time_table[one-word] _______________________
-
-n = 1, minutes = 1
-
-    @pytest.mark.parametrize(("n", "minutes"), [
-    ...
-    def test_reading_time_table(n: int, minutes: int) -> None:
->       assert reading_time(words(n)) == minutes
-E       AssertionError: assert 0 == 1
-E        +  where 0 = reading_time('слово ')
-E        +    where 'слово ' = words(1)
-
-tests/test_text.py:28: AssertionError
-_____________________ test_reading_time_table[just-above] ______________________
-
-n = 201, minutes = 2
-...
-E       AssertionError: assert 1 == 2
-E        +  where 1 = reading_time('слово слово слово … слово ')
-...
-=========================== short test summary info ============================
-FAILED tests/test_text.py::test_reading_time_table[one-word] - AssertionError...
-FAILED tests/test_text.py::test_reading_time_table[just-above] - AssertionErr...
-================== 2 failed, 17 passed, 1 deselected in 0.09s ==================
-```
-
-- `F` у рядку прогресу — провалений тест, `.` — пройдений; `>` позначає рядок, де впало.
-- `n = 1, minutes = 1` — значення параметрів саме цього випадку.
-- `assert 0 == 1` і рядки `where` — pytest **розібрав** звичайний `assert`: показав обидва значення й звідки взялося `0` (`reading_time('слово ')`, а `'слово '` — це `words(1)`).
-- Останній блок — короткий список: який тест і чому.
-
-Головне: `test_two_hundred_words_take_one_minute` і випадок на 400 слів **пройшли** на зламаному коді — `round(1.0)` і `round(2.0)` дають ті самі числа. Баг зловили тести **на межах**: одне слово і 201 слово.
-
-### Як pytest показує різницю { #assert-rewriting }
-
-pytest переписує байт-код `assert` у тестових модулях і `conftest.py` під час імпорту: перед перевіркою він запам'ятовує проміжні значення. Для колекцій він показує саме відмінність. З [`demos/test_failures.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/testing/demos/test_failures.py) — навмисно червоних прикладів:
-
-```text
-$ pytest demos/test_failures.py
->       assert article == {"slug": "уряд-ухвалив-бюджет", "source": "rbc.ua", "minutes": 2}
-E       AssertionError: assert {'slug': 'уря... 'minutes': 1} == {'slug': 'уря... 'minutes': 2}
-E         Omitting 2 identical items, use -vv to show
-E         Differing items:
-E         {'minutes': 1} != {'minutes': 2}
-
->       assert [slugify(t) for t in ("Перша новина", "Друга новина")] == ["перша-новина", "друга"]
-E       AssertionError: assert ['перша-новин...друга-новина'] == ['перша-новина', 'друга']
-E         At index 1 diff: 'друга-новина' != 'друга'
-```
-
-Розбір працює лише для `assert` у файлах, які збирає pytest. `assert` у допоміжному модулі (`tests/helpers.py`), який тест імпортує, лишиться звичайним: `AssertionError` без значень. Такий модуль реєструють через `pytest.register_assert_rewrite("tests.helpers")` у `conftest.py`, або перевірки тримають у тестах і фікстурах.
-
-!!! warning "`python -O` вимикає `assert`"
-    З прапорцем `-O` Python викидає всі `assert`. Для тестів це не проблема (pytest так не запускають), а от у коді застосунку `assert` замість перевірки вхідних даних — помилка: у продакшені його може не бути.
-
 ## Межі, винятки, дробові числа { #boundaries }
 
-Помилки живуть на **межах**: нуль, порожньо, рівно на межі, на одиницю більше. Для `reading_time` межа — 200 слів:
+Історія з `round` вчить головного: помилки живуть на **межах**. Межа — це значення, біля якого поведінка функції змінюється: нуль, порожньо, рівно на межі, на одиницю більше.
 
-| Випадок | Чому важливий |
-|---|---|
-| 0 слів → 0 | найменше значення |
-| 1 слово → 1 | найменший непорожній текст: округлення вгору видно саме тут |
-| 200 → 1 | рівно на межі |
-| 201 → 2 | на одне слово більше |
-| `wpm=0` → `ValueError` | неможливе значення — виняток |
-| `wpm=1` → працює | найменше **дозволене** значення: межа з іншого боку |
+??? question "Подумай: які випадки варто перевірити для `reading_time`, якщо межа — 200 слів на хвилину?"
+    Ось список, який ми перевіряємо:
+
+    | Випадок | Чому важливий |
+    |---|---|
+    | 0 слів → 0 | найменше значення |
+    | 1 слово → 1 | найменший непорожній текст: округлення вгору видно саме тут |
+    | 200 → 1 | рівно на межі |
+    | 201 → 2 | на одне слово більше |
+    | `wpm=0` → `ValueError` | неможливе значення — виняток |
+    | `wpm=1` → працює | найменше **дозволене** значення: межа з іншого боку |
 
 Останній рядок легко пропустити. Його знайшло [мутаційне тестування](quality.md#mutation): тест перевіряв лише, що `wpm=0` падає, і не помічав, що `wpm=1` теж почало б падати.
 
 ### `pytest.raises` { #raises }
+
+Як перевірити, що функція **кидає** виняток? Простий `assert` тут не допоможе: виняток обірве тест раніше, ніж до перевірки дійде черга. Для цього є контекстний менеджер `pytest.raises`: тест проходить, лише якщо всередині `with` виникне виняток потрібного типу.
 
 ```python title="tests/test_text.py (фрагмент)"
 def test_wpm_must_be_positive() -> None:
@@ -198,12 +323,14 @@ def test_slugify_rejects_title_without_words() -> None:
 
 - `match` — регулярний вираз, який **шукається** (`re.search`) у тексті винятку; спецсимволи (`.`, `(`, `?`) екранують `re.escape(...)`.
 - `as error` — `ExceptionInfo`: `error.value` — сам виняток, `error.type` — клас.
-- Якщо винятку немає — тест падає:
 
-```text
->       with pytest.raises(ValueError):
-E       Failed: DID NOT RAISE ValueError
-```
+??? question "Подумай: а що, як винятку не буде зовсім? Наприклад, `pytest.raises(ValueError)` навколо `reading_time(\"текст\", wpm=1)`?"
+    Тест упаде — бо обіцянка «тут буде виняток» не справдилась:
+
+    ```text
+    >       with pytest.raises(ValueError):
+    E       Failed: DID NOT RAISE ValueError
+    ```
 
 У `with pytest.raises` має бути **один** рядок — той, що мусить кинути виняток. Інакше тест пройде, навіть якщо виняток кинув інший рядок:
 
@@ -214,24 +341,31 @@ def test_raises_around_two_lines_hides_the_bug() -> None:
         reading_time(slug, wpm=0)                     # цей рядок не виконується
 ```
 
+`slugify("?!")` кинув `ValueError` першим, і `with` на цьому закінчився. Рядок з `reading_time` не виконався — а тест зелений.
+
 ### Дробові числа: `pytest.approx` { #approx }
 
-```text
-E       assert (0.1 + 0.2) == 0.3
-```
+??? question "Подумай: чи пройде тест `assert 0.1 + 0.2 == 0.3`?"
+    Ні:
 
-Двійкове представлення не має точних `0.1` і `0.2`, тож `0.1 + 0.2` — це `0.30000000000000004`. Порівнюють з допуском:
+    ```text
+    E       assert (0.1 + 0.2) == 0.3
+    ```
+
+    Двійкове представлення не має точних `0.1` і `0.2`, тож `0.1 + 0.2` — це `0.30000000000000004`.
+
+Дробові числа порівнюють з допуском:
 
 ```python
 def test_words_per_second_is_approximate() -> None:
     assert WORDS_PER_MINUTE / 60 == pytest.approx(3.333, abs=0.001)
 ```
 
-За замовчуванням `approx` бере відносний допуск `1e-6`; `abs=` задає абсолютний. Працює і для списків та словників чисел: `[0.1 + 0.2] == pytest.approx([0.3])`.
+За замовчуванням `approx` бере відносний допуск `1e-6` (мільйонна частка значення); `abs=` задає абсолютний. Працює і для списків та словників чисел: `[0.1 + 0.2] == pytest.approx([0.3])`.
 
 ## `parametrize`: таблиця випадків { #parametrize }
 
-П'ять майже однакових тестів для п'яти розмірів тексту — копіпаста. `@pytest.mark.parametrize` описує випадки таблицею, і кожен рядок стає окремим тестом:
+Тепер у нас п'ять випадків для `reading_time`. П'ять майже однакових тестів, що відрізняються лише числами, — копіпаста. `@pytest.mark.parametrize` описує випадки **таблицею**, і кожен рядок стає окремим тестом:
 
 ```python title="tests/test_text.py (фрагмент)"
 @pytest.mark.parametrize(("n", "minutes"), [
@@ -245,7 +379,8 @@ def test_reading_time_table(n: int, minutes: int) -> None:
     assert reading_time(words(n)) == minutes
 ```
 
-- Падіння одного рядка не зупиняє решту: у звіті вище впали лише `[one-word]` і `[just-above]`.
+- Перший аргумент — імена параметрів, другий — рядки таблиці. pytest викличе тест п'ять разів, щоразу підставляючи `n` і `minutes` з одного рядка.
+- Падіння одного рядка не зупиняє решту: у звіті вище впали лише `[one-word]` і `[just-above]`. Це той самий біль «перше падіння зупиняє все», який ми бачили в простому скрипті, — тут його немає.
 - Новий випадок — новий рядок таблиці, а не новий тест.
 - `ids` — імена випадків. Без них pytest складає ім'я зі значень і **екранує** не-ASCII символи. Так виглядав той самий файл до того, як ми додали `ids` до таблиці `slugify`:
 
@@ -255,11 +390,14 @@ tests/test_text.py::test_slugify[Уряд ухвалив …] PASSED
 
 Такий тест незручно і прочитати, і вибрати через `-k`. Тож для кириличних даних `ids` — обов'язкові.
 
-Кілька декораторів `parametrize` над одним тестом дають декартів добуток: 3 × 4 = 12 тестів. Окремий випадок можна позначити: `pytest.param(0, 0, marks=pytest.mark.xfail(reason="…"), id="…")`.
+??? question "Подумай: над тестом два декоратори `parametrize` — один з трьома значеннями, другий з чотирма. Скільки тестів запустить pytest?"
+    Дванадцять. Кілька декораторів `parametrize` над одним тестом дають декартів добуток — кожне значення першого з кожним значенням другого: 3 × 4 = 12 тестів.
+
+Окремий випадок таблиці можна позначити маркером: `pytest.param(0, 0, marks=pytest.mark.xfail(reason="…"), id="…")`.
 
 ## Маркери { #markers }
 
-Маркер — мітка на тесті, за якою його відбирають або змінюють його поведінку:
+`parametrize` — один з **маркерів**. Маркер — мітка на тесті, за якою його відбирають або змінюють його поведінку:
 
 | Маркер | Що робить |
 |---|---|
@@ -269,6 +407,16 @@ tests/test_text.py::test_slugify[Уряд ухвалив …] PASSED
 | `@pytest.mark.parametrize` | таблиця випадків |
 | `@pytest.mark.asyncio` | async-тест (плагін `pytest-asyncio`) |
 | власні: `slow`, `postgres` | лише мітка; що вона означає — вирішує `pytest.ini` і `conftest.py` |
+
+У прикладі є довгий тест — час читання тексту з двох мільйонів слів. Запускати його щоразу не хочеться, тож він має власну мітку:
+
+```python title="tests/test_text.py (фрагмент)"
+@pytest.mark.slow
+def test_reading_time_of_a_huge_text() -> None:
+    assert reading_time(words(2_000_000)) == 10_000
+```
+
+Що означає `slow`, вирішує файл налаштувань:
 
 ```ini title="pytest.ini"
 [pytest]
@@ -283,17 +431,22 @@ asyncio_default_fixture_loop_scope = function
 
 - `markers` реєструє власні маркери; `pytest --markers` покаже їх з описом.
 - `addopts` додається до кожного запуску: `-m "not slow"` вимикає довгі тести, а явний `pytest -m slow` його перекриває (останній `-m` перемагає).
-- `--strict-markers` робить одруківку помилкою. Без нього `@pytest.mark.slwo` — лише попередження, і тест тихо не потрапить у `-m slow`:
+- `--strict-markers` робить одруківку помилкою.
 
-```text
-$ pytest -q -o addopts="" demos/test_typo_marker.py
-  demos/test_typo_marker.py:8: PytestUnknownMarkWarning: Unknown pytest.mark.slwo - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
-1 passed, 1 warning in 0.13s
+??? question "Подумай: хтось написав `@pytest.mark.slwo` замість `slow`. Що буде без `--strict-markers`?"
+    Лише попередження, і тест тихо не потрапить у `-m slow` — а з `-m "not slow"` за замовчуванням виконуватиметься щоразу. З `--strict-markers` одруківка зупиняє збирання:
 
-$ pytest -q demos/test_typo_marker.py
-ERROR demos/test_typo_marker.py - Failed: 'slwo' not found in `markers` confi...
-!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
-```
+    ```text
+    $ pytest -q -o addopts="" demos/test_typo_marker.py
+      demos/test_typo_marker.py:8: PytestUnknownMarkWarning: Unknown pytest.mark.slwo - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
+    1 passed, 1 warning in 0.13s
+
+    $ pytest -q demos/test_typo_marker.py
+    ERROR demos/test_typo_marker.py - Failed: 'slwo' not found in `markers` confi...
+    !!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+    ```
+
+    `-o addopts=""` у першій команді прибирає `addopts` з `pytest.ini`, а з ним і `--strict-markers`.
 
 Маркер може не лише фільтрувати, а й керувати пропуском. `postgres` у [`tests/conftest.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/testing/tests/conftest.py) перетворюється на `skip` з причиною, якщо бази PostgreSQL немає:
 
@@ -307,6 +460,8 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
                 item.add_marker(skip)
 ```
 
+`pytest_collection_modifyitems` — **хук**: функція з особливим іменем, яку pytest сам викликає після збирання тестів. Тут вона дописує маркер `skip` кожному тесту з міткою `postgres`.
+
 ```text
 $ pytest -q -rs tests/test_db.py
 ......s                                                                  [100%]
@@ -318,6 +473,8 @@ SKIPPED [1] tests/test_db.py:53: потрібен PostgreSQL: задай TEST_DA
 `-rs` друкує причини пропусків. Пропущений тест — не зелений: у CI має бути хоча б один прогін, де він виконується.
 
 ## Вибір тестів і повторний запуск { #selection }
+
+У простому скрипті, щоб запустити одну перевірку, ми коментували решту. У pytest це робить командний рядок:
 
 | Команда | Що запускає |
 |---|---|
@@ -345,7 +502,10 @@ FAILED tests/test_text.py::test_reading_time_table[just-above] - AssertionErr...
 2 failed in 0.09s
 ```
 
-`-x` зупинився на першому падінні, а `--lf` запустив обидва тести, що впали в попередніх прогонах: pytest пам'ятає всі падіння, доки тест не пройде. Після виправлення `pytest -q --lf` запускає лише ці два: `2 passed in 0.06s`. Список падінь pytest зберігає в `.pytest_cache/` (вона в `.gitignore`). `-p no:cacheprovider` вимикає кеш зовсім — тоді `--lf` нічого не пам'ятає.
+??? question "Подумай: `-x` зупинився на першому падінні — `[one-word]`. Чому ж `--lf` запустив два тести, а не один?"
+    Бо pytest пам'ятає всі падіння з попередніх прогонів, доки тест не пройде. `[just-above]` упав ще в повному прогоні раніше, а прогін з `-x` до нього просто не дійшов. Тож `--lf` запустив обидва тести, що впали в попередніх прогонах.
+
+Після виправлення `pytest -q --lf` запускає лише ці два: `2 passed in 0.06s`. Список падінь pytest зберігає в `.pytest_cache/` (вона в `.gitignore`). `-p no:cacheprovider` вимикає кеш зовсім — тоді `--lf` нічого не пам'ятає.
 
 ```text
 $ pytest -q -k "slugify and not rejects"
@@ -356,7 +516,7 @@ $ pytest -q -k "slugify and not rejects"
 
 ## Тести в стилі `unittest` { #unittest }
 
-У стандартній бібліотеці є `unittest`: тести як методи класу-нащадка `TestCase`, перевірки — методами `assert…`:
+pytest — не єдиний спосіб. У стандартній бібліотеці є `unittest`: тести як методи класу-нащадка `TestCase`, перевірки — методами `assert…`:
 
 ```python title="tests/test_unittest_style.py"
 class ReadingTimeTest(unittest.TestCase):
@@ -379,6 +539,9 @@ class ReadingTimeTest(unittest.TestCase):
 | `pytest.raises(E, match=…)` | `self.assertRaises(E)`, `self.assertRaisesRegex(E, …)` |
 | `pytest.approx` | `self.assertAlmostEqual(a, b, places=…)` |
 | фікстура | `setUp` / `tearDown`, `setUpClass` |
+
+??? question "Подумай: навіщо в `unittest` окремий метод для кожної перевірки — `assertEqual`, `assertIn`, — якщо в Python є `assert`?"
+    Щоб показати значення при падінні. Звичайний `assert` без pytest дає голий `AssertionError` — це ми бачили в простому скрипті. `assertEqual(a, b)` знає обидва значення і друкує їх. pytest розв'язав ту саму задачу інакше: переписує сам `assert`, тож окремі методи не потрібні.
 
 pytest запускає й такі тести, тож обирати не доводиться: цей стиль зустрінеш у старих проєктах і в Django (`django.test.TestCase` — нащадок `unittest.TestCase`). Фікстури pytest у методи `TestCase` не передаються. Для нового коду pytest зручніший: звичайний `assert`, фікстури за іменем, `parametrize`.
 
@@ -435,27 +598,29 @@ examples/testing/
 - **`print` не видно.** pytest перехоплює вивід і показує його лише для тестів, що впали; `-s` вимикає перехоплення.
 - **Тест «то падає, то ні».** Запусти його окремо (`-k`), потім увесь файл, потім усе: якщо окремо зелений, а разом червоний — тести ділять стан ([фікстури, scope](fixtures.md#scope)).
 
-## Питання { #questions }
+## Перевір себе { #questions }
 
-1. Чому тест на 400 слів пройшов на зламаному `reading_time`, а тест на одне слово — ні?
-2. Що показують рядки `where` у звіті про падіння?
-3. Чому в `with pytest.raises(...)` має бути один рядок?
-4. Навіщо `ids` у `parametrize`, якщо pytest і так дає імена випадкам?
-5. Що станеться з `@pytest.mark.slwo` без `--strict-markers` і з ним?
-6. Як запустити лише тести, що впали минулого разу? Де pytest це пам'ятає?
-7. Чим випадок `wpm=1` важливий, якщо вже є тест на `wpm=0`?
-8. Чи можна змішувати тести `unittest.TestCase` і pytest в одному проєкті?
+1. Що незручно в перевірках на `assert` у звичайному скрипті? Назви три речі.
+2. Чому тест на 400 слів пройшов на зламаному `reading_time`, а тест на одне слово — ні?
+3. Що показують рядки `where` у звіті про падіння?
+4. Чому в `with pytest.raises(...)` має бути один рядок?
+5. Навіщо `ids` у `parametrize`, якщо pytest і так дає імена випадкам?
+6. Що станеться з `@pytest.mark.slwo` без `--strict-markers` і з ним?
+7. Як запустити лише тести, що впали минулого разу? Де pytest це пам'ятає?
+8. Чим випадок `wpm=1` важливий, якщо вже є тест на `wpm=0`?
+9. Чи можна змішувати тести `unittest.TestCase` і pytest в одному проєкті?
 
 ??? success "Відповіді"
 
-    1. `round(2.0)` і `math.ceil(2.0)` однакові, а для одного слова `round(0.005)` дає `0`, `ceil` — `1`. Баг проявляється лише біля межі округлення.
-    2. Звідки взялося значення: виклик функції з аргументами, що його повернув (`0 = reading_time('слово ')`).
-    3. Інакше тест пройде, навіть якщо виняток кинув інший рядок — а перевіряємий не виконався зовсім.
-    4. Без `ids` pytest екранує кирилицю (`У…`), імена стають нечитабельними і незручними для `-k`.
-    5. Без — попередження `PytestUnknownMarkWarning`, тест виконується, але не потрапляє в `-m slow`. З — помилка збирання.
-    6. `pytest --lf`; список падінь — у `.pytest_cache/`.
-    7. Це межа з іншого боку: найменше дозволене значення. Без цього тесту зміна `<= 0` на `<= 1` лишилася б непоміченою.
-    8. Так: pytest запускає і `TestCase`. Але фікстури pytest у методи `TestCase` не передаються.
+    1. Не видно значень (`AssertionError` без подробиць); перше падіння зупиняє решту перевірок; збирати, запускати й підсумовувати перевірки треба вручну.
+    2. `round(2.0)` і `math.ceil(2.0)` однакові, а для одного слова `round(0.005)` дає `0`, `ceil` — `1`. Баг проявляється лише біля межі округлення.
+    3. Звідки взялося значення: виклик функції з аргументами, що його повернув (`0 = reading_time('слово ')`).
+    4. Інакше тест пройде, навіть якщо виняток кинув інший рядок — а перевіряємий не виконався зовсім.
+    5. Без `ids` pytest екранує кирилицю (`У…`), імена стають нечитабельними і незручними для `-k`.
+    6. Без — попередження `PytestUnknownMarkWarning`, тест виконується, але не потрапляє в `-m slow`. З — помилка збирання.
+    7. `pytest --lf`; список падінь — у `.pytest_cache/`.
+    8. Це межа з іншого боку: найменше дозволене значення. Без цього тесту зміна `<= 0` на `<= 1` лишилася б непоміченою.
+    9. Так: pytest запускає і `TestCase`. Але фікстури pytest у методи `TestCase` не передаються.
 
 ## Що далі { #next }
 

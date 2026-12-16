@@ -33,7 +33,7 @@ Success: no issues found in 7 source files
 
 ## Чекліст { #checklist }
 
-- [ ] `uvicorn news_hub.api:app --reload` запускається, `/health` відповідає `{"status": "ok"}`.
+- [ ] `fastapi dev` запускається, `/health` відповідає `{"status": "ok"}`.
 - [ ] `POST /api/scrape` з `{"source": "snapshot"}` → `news_saved: 168`; удруге → `news_saved: 0`.
 - [ ] `GET /api/news?lang=uk&limit=2` повертає дві новини; `?limit=0` → `422` з `loc: ["query", "limit"]`.
 - [ ] У `/docs` три групи: `news`, `scrape`, `system`.
@@ -44,12 +44,16 @@ Success: no issues found in 7 source files
 
 Кожна помилка нижче — маленька детективна справа: симптом, причина, що зробити. Спершу спробуй здогадатися про причину сам.
 
-??? question "Подумай: ти запускаєш `uvicorn news_hub.api:app` і бачиш `No module named 'news_hub'`. Код на місці. У чому справа?"
-    uvicorn шукає модуль `news_hub` відносно **поточної папки**. Якщо ти стоїш не в `steps/02_fastapi_basics`, а, скажімо, у корені репозиторію, папки `news_hub` поруч немає. Справжній вивід uvicorn 0.56 закінчується так:
+??? question "Подумай: ти запускаєш `fastapi dev` у корені репозиторію і бачиш `Could not find a default file to run`. Код на місці. У чому справа?"
+    `fastapi dev` шукає застосунок відносно **поточної папки**. У папці кроку лежить `pyproject.toml` з рядком `entrypoint = "news_hub.api:app"`, і команда бере адресу звідти. У корені репозиторію такого файлу немає, як і `main.py`, тож шукати нічого. Справжній вивід (FastAPI 0.168):
 
     ```text
-    ModuleNotFoundError: No module named 'news_hub'
+     ⚡️ Starting FastAPI in development mode
+
+        Could not find a default file to run, please provide an explicit path
     ```
+
+    Те саме зі старим способом запуску: `uvicorn news_hub.api:app` не з папки кроку закінчується `ModuleNotFoundError: No module named 'news_hub'`.
 
     Старіші версії uvicorn писали те саме інакше: `Error loading ASGI app. Could not import module "news_hub.api"`. Рішення одне: `cd steps/02_fastapi_basics`.
 
@@ -66,8 +70,8 @@ Success: no issues found in 7 source files
 
 | Симптом | Причина | Що зробити |
 |---|---|---|
-| `ModuleNotFoundError: No module named 'news_hub'` (у старіших uvicorn — `Error loading ASGI app. Could not import module "news_hub.api"`) | uvicorn запущено не з папки кроку | `cd steps/02_fastapi_basics`, потім `uvicorn news_hub.api:app` |
-| `AttributeError: 'State' object has no attribute 'store'` у тесті | `TestClient(app)` без `with` — `lifespan` не запустився | `with TestClient(app) as client:` |
+| `Could not find a default file to run` (з `uvicorn` — `ModuleNotFoundError: No module named 'news_hub'`) | `fastapi dev` запущено не з папки кроку: немає `pyproject.toml` з `entrypoint` | `cd steps/02_fastapi_basics`, потім `fastapi dev` |
+| `DependencyScopeError: Lifespan dependency ... was not initialized` у тесті | `TestClient(app)` без `with` — застосунок не стартував, lifespan-залежність не створена | `with TestClient(app) as client:` |
 | `422` на запит, який «точно правильний» | параметр передано не туди: модель — у тілі JSON, простий тип — у рядку запиту | дивись `loc`: `["query", …]` чи `["body", …]` |
 | `422` з `loc: ["body"]` і `Field required` на `POST /api/scrape` | тіло не надіслано зовсім | надішли хоча б `{}` |
 | `POST /api/scrape` повертає сторінки з `error: ClientResponseError: 403` | сайт не пускає запити з твоєї мережі | працюй зі знімком: `{"source": "snapshot"}` |
@@ -113,18 +117,18 @@ with TestClient(app) as client:
 
     Новий маршрут одразу з'явився в описі OpenAPI, а отже, і в `/docs`. Документацію не писали — FastAPI склав її з коду.
 
-Порядок маршрутів має значення. Якби в застосунку був маршрут `/api/news/{news_id}`, оголошений **раніше**, запит `/api/news/sources` потрапив би в нього з `news_id="sources"`. Конкретні шляхи оголошуй перед шляхами з параметрами — [докладніше](../../03_fastapi_core/routes_and_validation.md#route-order).
+Порядок маршрутів має значення. Якби в застосунку був маршрут `/api/news/{news_id}`, оголошений **раніше**, запит `/api/news/sources` потрапив би в нього з `news_id="sources"`. Конкретні шляхи оголошуй перед шляхами з параметрами — [докладніше](../../03_fastapi_core/path_and_query.md#route-order).
 
 ### Зміни приклад { #modify }
 
-1. Додай до `/api/news/sources` параметр `min_count: int = Query(1, ge=1)` — повертати лише джерела, де новин не менше `min_count`. Перевір `422` для `min_count=0`.
+1. Додай до `/api/news/sources` параметр `min_count: Annotated[int, Query(ge=1)] = 1` — повертати лише джерела, де новин не менше `min_count`. Перевір `422` для `min_count=0`.
 2. Додай у колекцію Postman запит «8. джерела» з перевіркою, що сума значень дорівнює `total` зі збору.
 
 ### Спробуй самостійно: пошук за словом { #search }
 
 Ендпоінт `GET /api/news/search?q=…`:
 
-- `q` — обов'язковий, 2–60 символів (`Query(min_length=2, max_length=60)`);
+- `q` — обов'язковий, 2–60 символів (`q: Annotated[str, Query(min_length=2, max_length=60)]`, без `=`);
 - шукає `q` у заголовку без урахування регістру (`q.lower() in item.title.lower()`), повертає `list[NewsItem]`;
 - пошук — метод `NewsStore.search(q, limit)`, а не код в ендпоінті.
 
@@ -164,11 +168,11 @@ async def scrape_page(url: str, store: StoreDep) -> dict[str, int]:
 |---|---|
 | `FastAPI()` + `@app.get/post/delete` | маршрут = метод + шлях → функція |
 | Параметри | простий тип — з рядка запиту; Pydantic-модель — з тіла; `Depends` — із залежності |
-| `Query(..., ge=, le=)`, `Literal` | правила перевірки параметрів; порушення → `422` |
+| `Annotated[int, Query(ge=, le=)] = 50`, `Literal` | правила перевірки параметрів; порушення → `422` |
 | `422` | `detail[i].loc` — де помилка, `msg` — що не так |
 | `response_model` | форма відповіді й JSON з моделі |
 | `Depends`, `Annotated` | ендпоінт просить ресурс, FastAPI дає; у тестах — `dependency_overrides` |
-| `lifespan` | код при старті й зупинці сервера (замість `on_event`) |
+| `Depends(get_store, scope="lifespan")` | залежність на весь час роботи: код до `yield` — при старті, після — при зупинці (замість `on_event`) |
 | `/docs`, `/redoc`, `/openapi.json` | опис API, який FastAPI будує сам |
 | Postman / newman | збережені запити з перевірками; newman — те саме з консолі й CI |
 | `async def` vs `def` | `async def` — у циклі подій, лише з `await`; блокуючий код — у `def` (пул потоків) або через async-бібліотеку |
@@ -176,10 +180,10 @@ async def scrape_page(url: str, store: StoreDep) -> dict[str, int]:
 
 ## Самоперевірка { #self-check }
 
-1. Звідки FastAPI бере значення параметра `limit: int = Query(50)`, а звідки — `request: ScrapeRequest`?
+1. Звідки FastAPI бере значення параметра `limit: Annotated[int, Query(ge=1)] = 50`, а звідки — `request: ScrapeRequest`?
 2. Що поверне `GET /api/news?limit=0` і де у відповіді шукати причину?
 3. Навіщо сховище в `Depends`, якщо можна створити глобальну змінну `store = NewsStore()`?
-4. Що робить код до і після `yield` у `lifespan`?
+4. Що робить код до і після `yield` у `get_store` і навіщо `scope="lifespan"`?
 5. Чим відрізняються `/docs` і колекція Postman? Коли що використовувати?
 6. `async def` + `time.sleep(2)`, 20 одночасних запитів — скільки чекатиме останній і чому? А з `def`?
 7. Чому `POST /api/scrape` приймає сторінки лише з rbc.ua? Що в цій перевірці ще не так?

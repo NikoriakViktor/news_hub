@@ -350,7 +350,7 @@ async def lifespan(app: FastAPI):
         yield                                 # при зупинці застосунку клієнт закриється
 ```
 
-`lifespan` і `app.state` докладно — у [кроці 2](../tutorials/02_fastapi_basics/depends_and_lifespan.md). Незакритий `aiohttp.ClientSession` виводить попередження `Unclosed client session`, а незакриті з'єднання тримають сокети, доки їх не прибере збирач сміття.
+Lifespan-залежності докладно — у [кроці 2](../tutorials/02_fastapi_basics/depends_and_lifespan.md) і [розділі про час життя залежностей](../03_fastapi_core/dependencies_lifecycle.md#lifespan-deps). Незакритий `aiohttp.ClientSession` виводить попередження `Unclosed client session`, а незакриті з'єднання тримають сокети, доки їх не прибере збирач сміття.
 
 ## Крок 4. Багато сторінок одночасно { #concurrency }
 

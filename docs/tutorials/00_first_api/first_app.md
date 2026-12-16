@@ -78,26 +78,54 @@ def get_news(news_id: int, lang: str = "uk") -> dict[str, int | str]:
 ```bash
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install -r requirements.txt    # fastapi і uvicorn
-uvicorn main:app --reload
+pip install -r requirements.txt    # fastapi[standard]
+fastapi dev
 ```
 
 Що тут відбувається:
 
 - `python -m venv .venv` створює **віртуальне середовище** — окрему папку з власним Python і власними бібліотеками. Так бібліотеки одного проєкту не заважають іншому.
 - `source .venv/bin/activate` вмикає це середовище в поточному терміналі.
-- `pip install -r requirements.txt` встановлює бібліотеки зі списку: FastAPI і **uvicorn**. Uvicorn — це програма-сервер. Вона слухає мережу, приймає запити й передає їх застосунку FastAPI.
+- `pip install -r requirements.txt` встановлює бібліотеки зі списку. Там один рядок — `fastapi[standard]`: сам FastAPI плюс «стандартний набір» до нього. У наборі є команда `fastapi` і **uvicorn** — програма-сервер, яка слухає мережу, приймає запити й передає їх застосунку FastAPI.
+- `fastapi dev` запускає сервер **для розробки**. Так радить запускати застосунок офіційний туторіал FastAPI.
 
-`main:app` — «з файлу `main.py` візьми змінну `app`». `--reload` — перезапускати сервер, коли змінюєш файл. Сервер пише:
+??? question "Подумай: у команді `fastapi dev` немає жодного слова про `main.py` чи `app`. Як вона знає, що запускати?"
+    Шукає сама. Команда дивиться в поточну папку, знаходить `main.py`, а в ньому — змінну `app`, яка є застосунком FastAPI. Що саме вона знайшла, вона чесно пише у виводі нижче: `main:app`.
+
+Сервер пише (запуск 2026-12-16, FastAPI 0.168.1):
 
 ```text
-INFO:     Started server process [73905]
+ ⚡️ Starting FastAPI in development mode
+
+ 🐍 Using import string: main:app (auto-discovered, use --verbose to learn more)
+
+ 💡 You can configure an entrypoint in pyproject.toml for this app with:
+
+    [tool.fastapi]
+    entrypoint = "main:app"
+
+ 🌐 Server started at http://127.0.0.1:8000
+    Documentation at http://127.0.0.1:8000/docs
+
+  Logs:
+
+INFO:     Will watch for changes in these directories: ['/…/examples/first_api']
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:     Started reloader process [1207003] using WatchFiles
+INFO:     Started server process [1207035]
 INFO:     Waiting for application startup.
 INFO:     Application startup complete.
-INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
 ```
 
-Номер процесу (`[73905]`) у тебе буде інший. Термінал «завис» — це нормально: сервер працює й чекає запитів. Зупинити — `Ctrl+C`.
+Прочитаймо зверху вниз:
+
+- **`Using import string: main:app`** — «з файлу `main.py` візьми змінну `app`». Цей запис ти ще не раз побачиш: він означає «модуль:змінна».
+- **`💡 ... [tool.fastapi]`** — підказка: щоб команді не доводилось шукати, адресу застосунку можна записати у файл `pyproject.toml`. У кроці 0 файл один, і пошук працює. У проєкті News Hub з кроку 2 так і зроблено, бо там застосунок лежить у `news_hub/api.py`.
+- **`Documentation at .../docs`** — адреса документації, яку FastAPI будує сам. Відкриємо її [нижче](#docs).
+- **`Will watch for changes`** і **`reloader process`** — режим розробки: змінив і зберіг файл, сервер сам перезапустився. Для справжнього сервера (production) є `fastapi run`, без цього стеження. До нього дійдемо в кроці 10.
+- **`Uvicorn running`** — під капотом працює той самий uvicorn. `fastapi dev` лише запускає його з правильними налаштуваннями.
+
+Номери процесів у тебе будуть інші. Термінал «завис» — це нормально: сервер працює й чекає запитів. Зупинити — `Ctrl+C`.
 
 Адреса `http://127.0.0.1:8000` складається з двох частин. `127.0.0.1` — це **твій власний комп'ютер**; до такого сервера можуть звертатися лише програми на ньому ж. `8000` — **порт**: номер «дверей», за якими слухає саме цей сервер. На одному комп'ютері можуть працювати кілька серверів, кожен на своєму порту.
 
@@ -203,35 +231,56 @@ INFO:     127.0.0.1:55768 - "GET /news/abc HTTP/1.1" 422 Unprocessable Entity
 
 ## Пастки { #mistakes }
 
-Перший запуск рідко проходить ідеально. Ось чотири справи, які трапляються найчастіше. Усі повідомлення — справжні.
+Перший запуск рідко проходить ідеально. Ось п'ять справ, які трапляються найчастіше. Усі повідомлення — справжні.
 
 ### Справа 1: `command not found` { #no-venv }
 
-Ти відкрив новий термінал і одразу набрав `uvicorn main:app --reload`. Оболонка `bash` відповідає (інші оболонки пишуть те саме трохи іншими словами):
+Ти відкрив новий термінал і одразу набрав `fastapi dev`. Оболонка `bash` відповідає (інші оболонки пишуть те саме трохи іншими словами):
 
 ```text
-bash: line 1: uvicorn: command not found
+bash: line 1: fastapi: command not found
 ```
 
-??? question "Подумай: uvicorn же встановлено. Чому термінал його не знаходить?"
-    Uvicorn встановлено у віртуальне середовище `.venv`, а в новому терміналі воно **не ввімкнене**. Те саме з бібліотеками: Python поза середовищем скаже `ModuleNotFoundError: No module named 'fastapi'`.
+??? question "Подумай: FastAPI же встановлено. Чому термінал не знаходить команду?"
+    Команду `fastapi` встановлено у віртуальне середовище `.venv`, а в новому терміналі воно **не ввімкнене**. Те саме з бібліотеками: Python поза середовищем скаже `ModuleNotFoundError: No module named 'fastapi'`.
 
     **Правило:** у кожному новому терміналі спершу `source .venv/bin/activate` (Windows: `.venv\Scripts\activate`).
 
-### Справа 2: `Could not import module "main"` { #wrong-folder }
+### Справа 2: «please install fastapi[standard]» { #no-standard }
+
+Ти встановив бібліотеку коротко — `pip install fastapi`, без `[standard]`. Команда є, але відмовляється працювати:
+
+```text
+To use the fastapi command, please install "fastapi[standard]":
+
+	pip install "fastapi[standard]"
+
+Traceback (most recent call last):
+  ...
+RuntimeError: To use the fastapi command, please install "fastapi[standard]":
+```
+
+??? question "Подумай: FastAPI встановлено. Чого саме бракує?"
+    Самого FastAPI достатньо, щоб **написати** застосунок, але не щоб його **запустити**. Сервер uvicorn і справжня команда запуску лежать у «стандартному наборі». `pip install fastapi` ставить лише бібліотеку, а `[standard]` у квадратних дужках — ще й набір.
+
+    **Правило:** `pip install "fastapi[standard]"` (лапки потрібні: без них деякі оболонки, наприклад `zsh`, сприймають `[...]` як шаблон імен файлів).
+
+### Справа 3: `Could not find a default file to run` { #wrong-folder }
 
 Середовище ввімкнене, але сервер не стартує:
 
 ```text
-ERROR:    Error loading ASGI app. Could not import module "main".
+ ⚡️ Starting FastAPI in development mode
+
+    Could not find a default file to run, please provide an explicit path
 ```
 
-??? question "Подумай: файл `main.py` точно існує. Чого бракує uvicorn?"
-    Uvicorn шукає `main.py` у **поточній папці** терміналу. Якщо ти запустив його з іншої папки, файлу там немає.
+??? question "Подумай: файл `main.py` точно існує. Чого бракує команді?"
+    `fastapi dev` шукає `main.py` у **поточній папці** терміналу. Якщо ти запустив її з іншої папки, файлу там немає.
 
-    **Правило:** спершу `cd examples/first_api`, потім `uvicorn main:app --reload`.
+    **Правило:** спершу `cd examples/first_api`, потім `fastapi dev`. Або вкажи файл явно: `fastapi dev examples/first_api/main.py`.
 
-### Справа 3: порт уже зайнятий { #port-busy }
+### Справа 4: порт уже зайнятий { #port-busy }
 
 Ти запустив сервер у другому терміналі, забувши про перший. Ось що пише другий сервер (обидва запускали з `--port 8474`; з портом за замовчуванням у дужках буде `8000`):
 
@@ -247,9 +296,9 @@ INFO:     Application shutdown complete.
 ??? question "Подумай: що означає «address already in use»?"
     На цьому порту вже слухає інший процес, найчастіше — твій перший сервер. Двоє не можуть слухати ті самі «двері». Тому другий сервер одразу завершується.
 
-    **Правило:** зупини перший сервер (`Ctrl+C` у його терміналі) або запусти другий на іншому порту: `uvicorn main:app --port 8001`.
+    **Правило:** зупини перший сервер (`Ctrl+C` у його терміналі) або запусти другий на іншому порту: `fastapi dev --port 8001`.
 
-### Справа 4: прибрали тип — прибрали перевірку { #no-type }
+### Справа 5: прибрали тип — прибрали перевірку { #no-type }
 
 Хтось вирішив, що `news_id: int` — зайва строгість, і написав `news_id: str`.
 
@@ -287,7 +336,7 @@ INFO:     Application shutdown complete.
 
 ## Підсумок { #summary }
 
-1. Сервер — це застосунок FastAPI (`app`), який запускає uvicorn: `uvicorn main:app --reload`.
+1. Сервер — це застосунок FastAPI (`app`). Для розробки його запускає `fastapi dev`: сама знаходить `main:app`, стежить за змінами і показує адресу `/docs`.
 2. Декоратор `@app.get("/шлях")` з'єднує адресу з функцією. Словник, який повертає функція, стає JSON.
 3. `{news_id}` у шляху — параметр шляху; аргумент, якого немає в шляху, — параметр запиту після `?`.
 4. Анотація `news_id: int` — це перевірка: `abc` отримує `422`, і функцію навіть не викликають.
@@ -295,14 +344,14 @@ INFO:     Application shutdown complete.
 
 ## Перевір себе { #questions }
 
-1. Що означає `main:app` у команді `uvicorn main:app --reload`?
+1. Що означає `main:app` у виводі `fastapi dev`?
 2. Чим параметр шляху відрізняється від параметра запиту? Наведи приклад кожного з `main.py`.
 3. Чому на `/news/abc` сервер відповідає `422`, а не `500`?
-4. Що станеться, якщо відкрити `/news/7` до запуску uvicorn?
+4. Що станеться, якщо відкрити `/news/7` до запуску `fastapi dev`?
 
 ??? success "Відповіді"
 
-    1. «З файлу `main.py` візьми змінну `app`» — це застосунок FastAPI, який запускатиме сервер.
+    1. «З файлу `main.py` візьми змінну `app`» — це застосунок FastAPI, який запускатиме сервер. `fastapi dev` знайшла його сама і показала, що знайшла.
     2. Параметр шляху — частина самої адреси: `news_id` у `/news/7`. Параметр запиту — після `?`: `lang` у `/news/7?lang=en`.
     3. FastAPI перевіряє `news_id: int` ще до виклику функції. `abc` не перетворюється на число, тож клієнт отримує `422` — «помилка в запиті». До коду, який міг би впасти з `500`, справа не доходить.
     4. Браузер не зможе під'єднатися: на порту `8000` ніхто не слухає. Це навіть не відповідь сервера з кодом — відповідати просто нікому.

@@ -1,10 +1,111 @@
 # Три типи ендпоінтів: `async def`, `def` і блокуючий виклик
 
+> **Що ти винесеш з цього розділу.** У FastAPI ендпоінт можна оголосити і як `async def`, і як звичайний `def` — і обидва «працюють». Ти побачиш, **де** саме FastAPI виконує кожну функцію: у циклі подій чи в пулі потоків. Потім виміряєш, скільки одночасних запитів витримує кожен варіант, чому миттєвий ендпоінт іноді чекає секунди і як переносити блокуючий виклик з циклу подій двома різними способами. Код: [`examples/async_concurrency/endpoint_types_app.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/endpoint_types_app.py) і [`endpoint_types_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/endpoint_types_demo.py); вивід — справжній (FastAPI 0.168.1, Starlette 1.10, AnyIO 4.16, uvicorn 0.57; запуск 2026-12-16).
+
+## Історія: `def` чи `async def`? { #story }
+
+Оксана читає офіційний туторіал FastAPI. В одних прикладах ендпоінти — `async def`, в інших — звичайний `def`. Вона пробує обидва:
+
+```python
+@app.get("/a")
+async def a() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+@app.get("/b")
+def b() -> dict[str, str]:
+    return {"status": "ok"}
+```
+
+Обидва відповідають `200`. Андрій перевіряє з телефона — різниці не бачить.
+
+??? question "Подумай: з [попереднього розділу](asgi_vs_wsgi.md#interface) ми знаємо, що ASGI-застосунок — корутина, яку uvicorn виконує в циклі подій. Корутину FastAPI може просто `await`-нути. А що він робить зі звичайною функцією `def`?"
+    Якби FastAPI просто викликав `def`-функцію в циклі подій, будь-який повільний `def`-ендпоінт зупиняв би весь сервер — як `time.sleep` у [ASGI-демо](asgi_vs_wsgi.md#concurrency).
+
+    Тому FastAPI робить інакше: `def`-функцію він виконує в **окремому потоці з пулу**, а цикл подій тим часом чекає її результату через `await` і обслуговує інших. Різниця між `def` і `async def` — у тому, **де** виконується код. Помітна вона лише під навантаженням.
+
 ## Проблема { #problem }
 
 FastAPI приймає ендпоінт і як `async def`, і як звичайний `def`, і обидва «працюють». Різниця видна лише під навантаженням: один варіант обслуговує сотні запитів разом, другий — сорок, третій — по одному, і разом з ним стоїть увесь сервер. Щоб обирати свідомо, треба знати, **де** FastAPI виконує кожну функцію, які там межі і як перенести блокуючий виклик з циклу подій.
 
 На [кроці 2](../tutorials/02_fastapi_basics/async_measurements.md) це виміряно на демо-застосунку з `time.sleep`. Тут — механізм: потоки, пул, його розмір, залежності й два різні способи «виконати в потоці».
+
+Аналогія з ресторану. У залі один офіціант — це **цикл подій**: він швидко бігає між столиками, але якщо сам почне смажити котлету, зал залишиться без нього. На кухні — **пул потоків**: 40 кухарів. Замовлення `def` офіціант передає на кухню й іде далі. Але кухарів рівно 40: сорок перше замовлення чекатиме, поки хтось звільниться.
+
+## Де виконується кожен ендпоінт { #where }
+
+[`endpoint_types_app.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/endpoint_types_app.py) — той самий «повільний виклик» у шести варіантах. Кожен ендпоінт чекає `d` секунд і повертає назву та номер потоку, у якому виконувався:
+
+```python title="endpoint_types_app.py (фрагмент)"
+def here() -> str:
+    """Назва потоку і його номер: усі потоки пулу anyio звуться однаково."""
+    return f"{threading.current_thread().name} #{threading.get_ident() % 10_000}"
+
+
+@app.get("/async-await")
+async def async_await(d: float = 1.0) -> dict[str, str]:
+    await asyncio.sleep(d)                      # 1. async def + await: цикл подій вільний
+    return {"thread": here()}
+
+
+@app.get("/async-blocking")
+async def async_blocking(d: float = 1.0) -> dict[str, str]:
+    time.sleep(d)                               # 2. async def + блокуючий виклик: цикл подій стоїть
+    return {"thread": here()}
+
+
+@app.get("/sync-def")
+def sync_def(d: float = 1.0) -> dict[str, str]:
+    time.sleep(d)                               # 3. def: FastAPI виконує в пулі потоків
+    return {"thread": here()}
+
+
+@app.get("/async-threadpool")
+async def async_threadpool(d: float = 1.0) -> dict[str, str]:
+    thread = await run_in_threadpool(lambda: (time.sleep(d), here())[1])   # той самий пул, що й для def
+    return {"thread": thread}
+
+
+@app.get("/async-to-thread")
+async def async_to_thread(d: float = 1.0) -> dict[str, str]:
+    thread = await asyncio.to_thread(lambda: (time.sleep(d), here())[1])   # ІНШИЙ пул: executor циклу подій
+    return {"thread": thread}
+
+
+def sync_dependency() -> str:
+    return here()
+
+
+@app.get("/dependency")
+async def dependency(dep_thread: Annotated[str, Depends(sync_dependency)]) -> dict[str, str]:
+    return {"thread": here(), "dependency_thread": dep_thread}
+```
+
+Два нові інструменти в цьому коді:
+
+- **`run_in_threadpool(f)`** (з `fastapi.concurrency`) — «виконай синхронну функцію `f` у пулі потоків і дай мені `await`-нути результат». Так усередині `async def` можна викликати блокуючий шматок, не зупиняючи цикл.
+- **`asyncio.to_thread(f)`** — те саме зі стандартної бібліотеки Python.
+
+[`endpoint_types_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/endpoint_types_demo.py) запускає застосунок справжнім uvicorn і викликає кожен ендпоінт з `d=0`.
+
+??? question "Подумай: у якому потоці виконається кожен з шести ендпоінтів? Зокрема — `def`-залежність `async def`-ендпоінта `/dependency`."
+    ```text
+    --- 1. де виконується кожен ендпоінт (d=0)
+       ліміти: {'anyio_thread_limit': 40, 'to_thread_workers': 20}
+       /async-await       {'thread': 'MainThread #3632'}
+       /async-blocking    {'thread': 'MainThread #3632'}
+       /sync-def          {'thread': 'AnyIO worker thread #2992'}
+       /async-threadpool  {'thread': 'AnyIO worker thread #2992'}
+       /async-to-thread   {'thread': 'uvloop_0 #288'}
+       /dependency        {'thread': 'MainThread #3632', 'dependency_thread': 'AnyIO worker thread #2992'}
+    ```
+
+    Номери потоків від запуску до запуску різні; однакові номери в одному запуску — це той самий потік.
+
+- `async def` — у `MainThread`: це потік циклу подій uvicorn. Блокуючий виклик там зупиняє все.
+- `def` і `run_in_threadpool` — в одному пулі: `AnyIO worker thread` (AnyIO — бібліотека, на якій Starlette і FastAPI будують роботу з потоками). `run_in_threadpool` зі Starlette — це `anyio.to_thread.run_sync`, яким FastAPI сам викликає `def`-функції.
+- `asyncio.to_thread` — у потоці executor-а циклу подій (`uvloop_0`; зі стандартним циклом — `asyncio_0`). Executor — це пул потоків, який має сам цикл подій. Це окремий пул зі своїм розміром.
+- **Залежність `def` — теж у пулі потоків**, навіть якщо ендпоінт `async def`. Правило «корутина — у цикл, функція — у потік» FastAPI застосовує до **кожної** функції окремо: ендпоінта, кожної залежності, `BackgroundTasks` (`def`-задача теж іде в пул).
 
 ## Ментальна модель { #mental-model }
 
@@ -45,6 +146,8 @@ flowchart TD
     class D4 warning
 ```
 
+«Токен лімітера» — це «місце на кухні». Лімітер AnyIO видає 40 токенів; кожен виклик у пулі бере один і повертає по завершенні. Нема вільного токена — виклик чекає в черзі.
+
 | Ендпоінт | Де виконується | Скільки одночасно (на процес) | Що можна всередині |
 |---|---|---|---|
 | `async def` + `await` | цикл подій | тисячі | лише `await` асинхронних бібліотек |
@@ -53,95 +156,49 @@ flowchart TD
 | `async def` + `await run_in_threadpool(f)` | той самий пул потоків | 40 разом з усіма `def` | блокуючий шматок всередині async-ендпоінта |
 | `async def` + `await asyncio.to_thread(f)` | **інший** пул: executor циклу подій | `min(32, ядра + 4)` | те саме, але поза лімітером FastAPI |
 
-## Де виконується кожен ендпоінт { #where }
-
-[`examples/async_concurrency/endpoint_types_app.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/endpoint_types_app.py) — той самий «повільний виклик» у шести варіантах; кожен повертає назву і номер потоку:
-
-```python title="endpoint_types_app.py (фрагмент)"
-@app.get("/async-blocking")
-async def async_blocking(d: float = 1.0) -> dict[str, str]:
-    time.sleep(d)                               # 2. async def + блокуючий виклик: цикл подій стоїть
-    return {"thread": here()}
-
-
-@app.get("/sync-def")
-def sync_def(d: float = 1.0) -> dict[str, str]:
-    time.sleep(d)                               # 3. def: FastAPI виконує в пулі потоків
-    return {"thread": here()}
-
-
-@app.get("/async-threadpool")
-async def async_threadpool(d: float = 1.0) -> dict[str, str]:
-    thread = await run_in_threadpool(lambda: (time.sleep(d), here())[1])   # той самий пул, що й для def
-    return {"thread": thread}
-
-
-@app.get("/async-to-thread")
-async def async_to_thread(d: float = 1.0) -> dict[str, str]:
-    thread = await asyncio.to_thread(lambda: (time.sleep(d), here())[1])   # ІНШИЙ пул: executor циклу подій
-    return {"thread": thread}
-
-
-def sync_dependency() -> str:
-    return here()
-
-
-@app.get("/dependency")
-async def dependency(dep_thread: Annotated[str, Depends(sync_dependency)]) -> dict[str, str]:
-    return {"thread": here(), "dependency_thread": dep_thread}
-```
-
-[`endpoint_types_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/endpoint_types_demo.py) запускає застосунок справжнім uvicorn (FastAPI 0.162, Starlette 1.10, AnyIO 4.16; запуск 2026-11-12):
-
-```text
---- 1. де виконується кожен ендпоінт (d=0)
-   ліміти: {'anyio_thread_limit': 40, 'to_thread_workers': 20}
-   /async-await       {'thread': 'MainThread #5664'}
-   /async-blocking    {'thread': 'MainThread #5664'}
-   /sync-def          {'thread': 'AnyIO worker thread #3872'}
-   /async-threadpool  {'thread': 'AnyIO worker thread #3872'}
-   /async-to-thread   {'thread': 'uvloop_0 #5920'}
-   /dependency        {'thread': 'MainThread #5664', 'dependency_thread': 'AnyIO worker thread #3872'}
-```
-
-- `async def` — у `MainThread`: це потік циклу подій uvicorn. Блокуючий виклик там зупиняє все.
-- `def` і `run_in_threadpool` — в одному пулі: `AnyIO worker thread`. `run_in_threadpool` зі Starlette — це `anyio.to_thread.run_sync`, яким FastAPI сам викликає `def`-функції.
-- `asyncio.to_thread` — у потоці executor-а циклу подій (`uvloop_0`; зі стандартним циклом — `asyncio_0`). Це окремий пул зі своїм розміром.
-- **Залежність `def` — теж у пулі потоків**, навіть якщо ендпоінт `async def`. Правило «корутина — у цикл, функція — у потік» FastAPI застосовує до **кожної** функції окремо: ендпоінта, кожної залежності, `BackgroundTasks` (`def`-задача теж іде в пул).
-
 ## Скільки одночасно { #throughput }
 
-```text
---- 2. одночасні запити, кожен чекає 1 с
-   /async-await       × 100:  1.12 с, різних потоків: 1
-   /async-blocking    ×   5:  5.01 с, різних потоків: 1
-   /sync-def          ×  60:  2.03 с, різних потоків: 40
-   /async-threadpool  ×  60:  2.10 с, різних потоків: 40
-   /async-to-thread   ×  60:  3.10 с, різних потоків: 20
-```
+Тепер кожен ендпоінт чекає 1 с, а демо надсилає багато одночасних запитів: 100 до `/async-await`, 5 до `/async-blocking` (більше немає сенсу — побачиш чому), по 60 до решти.
+
+??? question "Подумай: пул — 40 потоків, а запитів до `/sync-def` — 60, кожен по 1 с. Скільки триватиме все? А 60 запитів до `/async-to-thread`, де пул — 20 потоків?"
+    ```text
+    --- 2. одночасні запити, кожен чекає 1 с
+       /async-await       × 100:  1.10 с, різних потоків: 1
+       /async-blocking    ×   5:  5.01 с, різних потоків: 1
+       /sync-def          ×  60:  2.03 с, різних потоків: 40
+       /async-threadpool  ×  60:  2.12 с, різних потоків: 40
+       /async-to-thread   ×  60:  3.12 с, різних потоків: 20
+    ```
+
+    Попередній запуск (2026-11-12, FastAPI 0.162) дав 1.12 / 5.01 / 2.03 / 2.10 / 3.10 с — та сама картина.
 
 Час — це «скільки хвиль» × тривалість одного виклику:
 
 - `async-await`: 100 очікувань в одному потоці — одна хвиля, ≈ 1 с.
 - `async-blocking`: по одному — 5 хвиль, 5 с. Сотня таких запитів чекала б 100 с.
 - `sync-def` і `run_in_threadpool`: 40 потоків → 60 запитів = 2 хвилі (40 + 20), ≈ 2 с.
-- `asyncio.to_thread`: 20 потоків (`min(32, 16 ядер + 4)`) → 3 хвилі, ≈ 3 с.
+- `asyncio.to_thread`: 20 потоків (`min(32, 16 ядер + 4)`) → 3 хвилі (20 + 20 + 20), ≈ 3 с.
 
 ## Пул спільний: хто ще чекає { #starvation }
 
-Пул потоків один на процес, і його ділять **усі** `def`-ендпоінти, `def`-залежності, `run_in_threadpool`, `def`-фонові задачі й читання `UploadFile`. Поки 40 повільних `def` зайняли всі токени:
+Пул потоків один на процес, і його ділять **усі** `def`-ендпоінти, `def`-залежності, `run_in_threadpool`, `def`-фонові задачі й читання `UploadFile`.
 
-```text
---- 3. пул зайнятий: хто чекає
-   /health      (async def) під час 40 × /sync-def:  0.00 с
-   /health-sync (def)       під час 40 × /sync-def:  1.71 с
-```
+Демо займає всі 40 потоків сорока повільними запитами до `/sync-def` і в цей момент питає два миттєві ендпоінти: `/health` (`async def`) і `/health-sync` (`def`).
 
-Миттєвий `def`-ендпоінт чекав 1.7 с вільного потоку, а `async def` відповів одразу. Так один повільний `def`-ендпоінт під навантаженням гальмує інші `def`-ендпоінти й усі ендпоінти з `def`-залежностями, хоча цикл подій вільний.
+??? question "Подумай: обидва `/health` нічого не роблять, лише повертають `{\"status\": \"ok\"}`. Чи однаково швидко вони відповідять?"
+    ```text
+    --- 3. пул зайнятий: хто чекає
+       /health      (async def) під час 40 × /sync-def:  0.00 с
+       /health-sync (def)       під час 40 × /sync-def:  1.71 с
+    ```
+
+    Ні. Миттєвий `def`-ендпоінт чекав 1.7 с вільного потоку, а `async def` відповів одразу: йому потік з пулу не потрібен.
+
+Так один повільний `def`-ендпоінт під навантаженням гальмує інші `def`-ендпоінти й усі ендпоінти з `def`-залежностями, хоча цикл подій вільний. На кухні всі 40 кухарів смажать довгу страву — і навіть склянку води ніхто не наллє.
 
 ## Розмір пулу { #thread-limit }
 
-Розмір задає лімітер AnyIO (`total_tokens`, за замовчуванням 40). Змінюють його при старті процесу:
+Розмір задає лімітер AnyIO (`total_tokens`, за замовчуванням 40). Змінюють його при старті процесу — у `lifespan`:
 
 ```python title="endpoint_types_app.py (фрагмент)"
 @asynccontextmanager
@@ -153,14 +210,19 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     yield
 ```
 
-```text
---- 4. THREAD_LIMIT=100 (total_tokens лімітера anyio)
-   /sync-def          ×  60:  1.12 с, різних потоків: 59
-   /async-threadpool  ×  60:  1.23 с, різних потоків: 59
-   /async-to-thread   ×  60:  3.15 с, різних потоків: 20
-```
+Демо перезапускає застосунок з `THREAD_LIMIT=100` і повторює 60 запитів.
 
-- `def` і `run_in_threadpool` — одна хвиля, ≈ 1 с: потоків вистачило на всіх (59 різних, бо один потік встиг узяти два запити).
+??? question "Подумай: пул тепер 100. Що станеться з `/sync-def`, `/async-threadpool` і `/async-to-thread`?"
+    ```text
+    --- 4. THREAD_LIMIT=100 (total_tokens лімітера anyio)
+       /sync-def          ×  60:  1.07 с, різних потоків: 60
+       /async-threadpool  ×  60:  1.17 с, різних потоків: 60
+       /async-to-thread   ×  60:  3.09 с, різних потоків: 20
+    ```
+
+    У попередньому запуску (2026-11-12) було 1.12 / 1.23 / 3.15 с і **59** різних потоків: один потік встиг узяти два запити.
+
+- `def` і `run_in_threadpool` — одна хвиля, ≈ 1 с: потоків вистачило на всіх.
 - `asyncio.to_thread` — не змінився: лімітер AnyIO на нього не діє. Два пули — дві ручки налаштування й два різні місця, де шукати чергу.
 - **Більший пул — не безкоштовний.** Кожен потік — пам'ять ([ціна виконавця](concurrency_basics.md#cost)). Для обчислень на чистому Python більше потоків не дасть нічого (GIL). Для синхронного драйвера бази більше потоків, ніж з'єднань у пулі бази, лише переносить чергу туди.
 
@@ -181,8 +243,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 - **Усі ендпоінти — `async def`**, і всередині — `await` асинхронних бібліотек: SQLAlchemy з `asyncpg`/`aiosqlite`, `redis.asyncio`, `aiohttp`, async-клієнти LLM.
 - **Залежності-«фабрики» — `def`**: `get_repo`, `get_cache`, `get_llm`, `get_sources` у [`api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/news_hub/api.py). Вони миттєві й нічого не блокують, але за правилом вище кожна з них виконується в потоці пулу — як `sync_dependency` у демо. Під звичайним навантаженням це непомітно; якби пул зайняли повільні `def`, вони б теж чекали.
-- **`asyncio.to_thread` був і зник.** Стартовий код LLM викликав синхронний SDK Gemini через `asyncio.to_thread` і новий клієнт на кожен виклик; на кроці 7 це замінено на асинхронний `client.aio` ([крок 7: було — синхронний SDK у потоці](../tutorials/07_llm_api/gemini_pool.md#before)). Async-бібліотека краща за потік: ні пулу, ні його ліміту.
-- Один блокуючий виклик у `async def` таки лишився — `bcrypt` у вході адміна; вимір і виправлення — [Блокуючий код: у News Hub](blocking_code.md#news-hub).
+- **`asyncio.to_thread` був і зник.** Стартовий код LLM викликав синхронний SDK Gemini через `asyncio.to_thread` і новий клієнт на кожен виклик; на кроці 7 це замінено на асинхронний `client.aio` ([крок 7: було — синхронний SDK у потоці](../tutorials/07_llm_api/gemini_pool.md#aio)). Async-бібліотека краща за потік: ні пулу, ні його ліміту.
+- **`run_in_threadpool` — для `bcrypt`.** Вхід адміна `POST /api/admin/token` — `async def`, а перевірка пароля `bcrypt.checkpw` — синхронна й повільна. З [кроку 8](../tutorials/08_security/admin_jwt.md#threadpool) вона йде в пул: `await run_in_threadpool(authenticate, ...)` — рядок «переважно async, але є один блокуючий виклик» з таблиці вище. Вимір «до і після» — [Блокуючий код: у News Hub](blocking_code.md#news-hub).
 
 ## Типові помилки { #mistakes }
 
@@ -194,7 +256,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 | повільний `def` поруч із `def`-залежностями | залежності інших ендпоінтів чекають у тій самій черзі | повільне — в окремий пул або async |
 | `asyncio.to_thread` і `run_in_threadpool` упереміш | два пули з різними розмірами; збільшення одного не допомагає другому | в FastAPI — `run_in_threadpool` |
 | змінити `total_tokens` на рівні модуля | `current_default_thread_limiter()` потребує запущеного циклу: поза ним — помилка | у `lifespan` |
-| спільні змінні в `def`-ендпоінтах без замка | гонитва між потоками пулу | без спільного стану або `threading.Lock` |
+| спільні змінні в `def`-ендпоінтах без замка | гонитва між потоками пулу ([стан гонитви](concurrency_basics.md#race)) | без спільного стану або `threading.Lock` |
 
 ## Налагодження { #debugging }
 
@@ -202,7 +264,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 - **Черга до пулу**: `anyio.to_thread.current_default_thread_limiter().statistics()` повертає зайняті токени (`borrowed_tokens`) і кількість тих, хто чекає (`tasks_waiting`). Постійні `tasks_waiting > 0` — пул замалий або в ньому повільні виклики.
 - **Тест на 10 одночасних запитів** (як у [кроці 2](../tutorials/02_fastapi_basics/async_measurements.md#demo)) одразу показує, чи ендпоінт іде хвилями.
 
-## Питання { #questions }
+## Перевір себе { #questions }
 
 1. Де виконується `def`-ендпоінт і де — `def`-залежність `async def`-ендпоінта?
 2. Скільки часу займуть 100 одночасних запитів до `def`-ендпоінта, що чекає 1 с, з налаштуваннями за замовчуванням?
@@ -222,6 +284,6 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 ## Що далі { #next }
 
-[Блокуючий код: каскадний ефект](blocking_code.md) — як один блокуючий виклик гальмує всіх, чим його замінити і як знайти.
+[Блокуючий код: каскадний ефект](blocking_code.md) — рядок «`async def` + блокуючий виклик» з таблиці вище зблизька: як один такий виклик гальмує всіх, чим його замінити і як знайти той, що лишився.
 
 **Джерела:** FastAPI — [Concurrency and async / await](https://fastapi.tiangolo.com/async/) (розділи «Path operation functions», «Dependencies», «Very Technical Details»); Starlette — [Thread Pool](https://starlette.dev/threadpool/); AnyIO — [Working with threads](https://anyio.readthedocs.io/en/stable/threads.html) (розділ «Adjusting the default maximum worker thread count»); Python — [`asyncio.to_thread`](https://docs.python.org/3/library/asyncio-task.html#asyncio.to_thread), [`ThreadPoolExecutor`](https://docs.python.org/3/library/concurrent.futures.html#threadpoolexecutor) (розмір за замовчуванням).

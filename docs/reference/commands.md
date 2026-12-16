@@ -21,8 +21,8 @@
 
 | Команда | Що робить | Крок |
 |---|---|---|
-| `uvicorn news_hub.api:app --reload` | API на `http://127.0.0.1:8000`, `/docs`; перезапуск при зміні коду | 2 |
-| `uvicorn news_hub.api:app --port 8010` | інший порт, якщо 8000 зайнятий | 2 |
+| `fastapi dev` | API на `http://127.0.0.1:8000`, `/docs`; перезапуск при зміні коду | 2 |
+| `fastapi dev --port 8010` | інший порт, якщо 8000 зайнятий | 2 |
 | `docker compose up -d db` | PostgreSQL для розробки (сервіс `db`) | 3–10 |
 | `docker compose up -d db redis` | PostgreSQL і Redis | 4–10 |
 | `export DATABASE_URL=postgresql+asyncpg://news:news@localhost:5432/news_hub` | API і Alembic — у PostgreSQL (Windows: `set …`) | 3 |

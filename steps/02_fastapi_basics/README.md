@@ -40,7 +40,7 @@ news_hub/
 pip install -r requirements.txt
 pytest                      # 23 тести
 mypy --strict news_hub      # перевірка типів
-uvicorn news_hub.api:app --reload
+fastapi dev
 ```
 
 - http://127.0.0.1:8000/docs — Swagger UI: спершу `POST /api/scrape` з `{"source": "snapshot"}`, потім `GET /api/news`;

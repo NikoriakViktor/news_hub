@@ -1,11 +1,58 @@
 # База, кеш і вартість
 
 > Крок 7 · розділ 6 з 7. Код: [`news_hub/tables.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/07_llm_api/news_hub/tables.py), [`migrations/versions/0002_llm_analysis.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/07_llm_api/migrations/versions/0002_llm_analysis.py), [`news_hub/analysis.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/07_llm_api/news_hub/analysis.py) (`AnalysisCache`), [`news_hub/middleware.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/07_llm_api/news_hub/middleware.py).
-> Теорія: [Частина V. Бази даних](../../05_databases/README.md), [Частина VI. Middleware, кеш, фонові задачі](../../06_middleware_cache_jobs/README.md).
+> Приклад: [`examples/llm_api/cache_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/llm_api/cache_demo.py).
+> Теорія: [Частина V. Бази даних](../../05_databases/README.md), [Частина VI. Middleware, кеш, фонові задачі](../../06_middleware_cache_jobs/README.md), [LLM API: токени](../../09_integrations/llm_api.md#tokens).
+
+> **Що ти винесеш з цього розділу.** Ти навчишся зберігати платну відповідь там, де її шукатимеш: результат — у рядку новини (нові колонки й міграція), а за хешем тексту — у кеші Redis з версією промпту в ключі. Ти пройдеш три шари від найдешевшого — база → кеш → модель — і побачиш, що той самий заголовок після видалення й нового збору не коштує ані токена. А ще дорогий ендпоінт отримає власний rate limit.
 
 ## Задача { #task }
 
 Аналіз коштує токенів, а безкоштовний ключ Gemini обмежений запитами за хвилину й за добу. Тож модель має бачити кожен текст **один раз**: ні повторний запит на ту саму новину, ні той самий заголовок після `DELETE /api/news` і нового збору не повинні йти до провайдера.
+
+Олена тричі на день натискає «оновити аналіз», а адмін раз на тиждень чистить базу і збирає новини заново. Половина заголовків при цьому — ті самі.
+
+## Спершу — простий Python { #plain-python }
+
+Найпростіший кеш — словник за `id` новини. Перевіримо на трьох запитах: новина 1, знову новина 1, і новина 169 — той самий заголовок після видалення й нового збору — [`cache_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/llm_api/cache_demo.py):
+
+```python title="examples/llm_api/cache_demo.py (фрагмент)"
+    by_id: dict[int, str] = {}
+    calls = 0
+    for news_id in (1, 1, 169):            # 169 — той самий заголовок після DELETE і нового збору
+        if news_id not in by_id:
+            calls += 1
+            by_id[news_id] = f"аналіз «{TITLE}»"
+```
+
+??? question "Подумай: скільки разів модель побачить цей заголовок?"
+    ```text
+    $ python examples/llm_api/cache_demo.py
+    --- простий Python: словник за id новини ---
+    викликів моделі: 2 | ключі: [1, 169]
+    ```
+
+    Двічі. Словник за `id` захищає від повтору **тієї самої новини**, але не від **того самого тексту** з новим `id`. А ще словник живе в пам'яті одного процесу й зникає з перезапуском.
+
+## Проблема { #problem }
+
+Нам потрібні два різні «архіви»:
+
+1. **Аналіз конкретної новини** — щоб стрічка, фільтри й статистика бачили його. Це дані новини, їм місце в її рядку в базі.
+2. **Аналіз конкретного тексту** — щоб не платити вдруге за той самий заголовок, хоч би який `id` він мав. Це кеш, і ключ у нього — сам текст (його хеш).
+
+І третє: коли змінюється промпт чи схема, старі відповіді з кешу вже не годяться.
+
+## Ідея: бюро перекладів з картотекою { #idea }
+
+У бюро перекладів дві картотеки:
+
+| Бюро перекладів | News Hub |
+|---|---|
+| папка клієнта: переклад, вкладений у його справу | колонки аналізу в рядку `news` |
+| загальна картотека «вже перекладені тексти» за першими словами | Redis `llm:analysis:<хеш заголовка>` |
+| штамп «редакція словника 2025» на картці; нова редакція — старі картки не беремо | `PROMPT_VERSION` у хеші |
+| спершу папка клієнта, потім картотека, і лише потім — перекладач | база → кеш → модель |
 
 ## Зміна 1: результат — у рядку новини { #db }
 
@@ -37,6 +84,9 @@ erDiagram
     }
 ```
 
+??? question "Подумай: чому всі нові колонки `nullable`, а не, скажімо, `sentiment` з типовим значенням «нейтральна»?"
+    Бо «нейтральна» — це **відповідь**, а «ще не аналізували» — це **відсутність відповіді**. Якби всі наявні 168 рядків отримали «нейтральна», статистика збрехала б, а пакетний аналіз не знайшов би, що аналізувати. `NULL` в `analyzed_at` чесно каже «ще ні» — і саме за ним шукає `find_unanalyzed`.
+
 Міграцію згенеровано `alembic revision --autogenerate` і перечитано очима:
 
 ```python title="migrations/versions/0002_llm_analysis.py (фрагмент)"
@@ -56,7 +106,7 @@ def upgrade() -> None:
 - **`batch_alter_table`** — бо `env.py` вмикає `render_as_batch` для SQLite (там немає `ALTER COLUMN`); у PostgreSQL це звичайні `ALTER TABLE`.
 - **Індекси** на `ai_category` і `sentiment` — під нові фільтри `GET /api/news?ai_category=…&sentiment=…`.
 
-Перевірка на SQLite: вгору, вниз і знову вгору.
+Перевірка на SQLite: вгору, вниз і знову вгору (справжній запуск у тимчасовій базі):
 
 ```text
 $ alembic upgrade head
@@ -70,7 +120,7 @@ INFO  [alembic.runtime.migration] Running upgrade 0001 -> 0002, llm analysis —
 
 ```text
 колонки: ['id', 'url', 'title', 'source', 'lang', 'category', 'published_time', 'scraped_at', 'summary', 'ai_category', 'sentiment', 'keywords', 'analyzed_at']
-індекси: ['ix_news_sentiment', 'ix_news_ai_category', 'ix_news_lang', 'ix_news_category', 'ix_news_source', 'sqlite_autoindex_news_1']
+індекси: ['ix_news_sentiment', 'ix_news_ai_category', 'ix_news_source', 'ix_news_category', 'ix_news_lang', 'sqlite_autoindex_news_1']
 ```
 
 Запис — один метод репозиторію; пакетна задача бере новини, де `analyzed_at IS NULL`:
@@ -126,10 +176,12 @@ class AnalysisCache:
             logger.warning("кеш аналізу недоступний")
 ```
 
+- **Ключ — хеш, а не сам заголовок.** SHA-256, перші 16 шістнадцяткових символів: коротко, однакової довжини, без пробілів і лапок у ключі.
 - **`PROMPT_VERSION` у ключі.** Змінив промпт чи схему — збільш версію, і старі відповіді більше не читаються (тест `test_cache_key_depends_on_prompt_version`).
 - **`title.strip()`** — `"  заголовок "` і `"заголовок"` дають один ключ.
 - **Запис з кешу теж проходить `NewsAnalysis`.** Запис старого формату — просто промах, а не `500` (тест `test_broken_cache_entry_is_a_miss`).
 - **Redis упав — кеш мовчки вимкнено.** Аналіз працює, лише без економії (тест `test_works_without_redis`).
+- **TTL 7 днів** — заголовки старіють, і нескінченний кеш лише займав би пам'ять Redis.
 
 Сам `analyze_news` спершу питає кеш, а після успішного аналізу записує в нього; `refresh=True` кеш не читає, але оновлює:
 
@@ -142,6 +194,26 @@ class AnalysisCache:
     return AnalysisResult(analysis, model=reply.model, cached=False, input_tokens=tokens_in, output_tokens=tokens_out)
 ```
 
+??? question "Подумай: `analyze_news` двічі з тим самим кешем, удруге — з пробілами навколо заголовка. Скільки викликів моделі і скільки токенів удруге?"
+    ```text
+    --- AnalysisCache: ключ — хеш тексту ---
+    first: fake False 18 39
+    second: cache True 0 0
+    calls: 1 | keys: ['llm:analysis:c78716db3a20303d']
+    ```
+
+    Один виклик. Удруге — `cached=True`, `0` токенів: `strip()` звів обидва варіанти до одного ключа.
+
+А якщо змінити версію промпту:
+
+```text
+--- PROMPT_VERSION у ключі ---
+v1: c78716db3a20303d
+v2: d6f503e618cc2853 | у кеші: None
+```
+
+Той самий заголовок — інший ключ, і старий запис не читається. Це не «очищення» кешу: старі записи просто доживуть свій TTL, ніким не прочитані.
+
 ## Три шари, від найдешевшого { #layers }
 
 ```python title="news_hub/api.py — analyze (фрагмент)"
@@ -153,7 +225,7 @@ class AnalysisCache:
     analyzed_at = await repo.save_analysis(row, result.analysis)
 ```
 
-Покроково — три запити на ту саму новину:
+Покроково — три запити на той самий заголовок:
 
 ```mermaid
 flowchart TD
@@ -188,29 +260,22 @@ flowchart TD
 
 ## Результат { #result }
 
-`analyze_news` двічі з тим самим кешем (вдруге — з пробілами навколо заголовка):
-
-```text
-first: fake False 18 33
-second: cache True 0 0
-calls: 1 | key: llm:analysis:c78716db3a20303d
-```
-
-Через API, сервер з `LLM_PROVIDER=fake`, SQLite і Redis 7:
+Через API — сервер кроку з `LLM_PROVIDER=fake`, SQLite після `alembic upgrade head`, Redis 7, знімок уже зібрано:
 
 ```text
 $ curl -X POST localhost:8000/api/news/1/analyze
-{"news_id":1,"source":"llm","model":"fake","input_tokens":11,"output_tokens":24,"analyzed_at":"2026-11-11T21:11:07.183484Z","analysis":{"summary":"Реформа ЗСУ","category":"Інше","sentiment":"нейтральна","keywords":["реформа"]}}
+{"news_id":1,"source":"llm","model":"fake","input_tokens":11,"output_tokens":24,"analyzed_at":"2026-12-16T11:10:29.635618Z","analysis":{"summary":"Реформа ЗСУ","category":"Інше","sentiment":"нейтральна","keywords":["реформа"]}}
 $ curl -X POST localhost:8000/api/news/1/analyze
-{"news_id":1,"source":"db","model":null,"input_tokens":0,"output_tokens":0,"analyzed_at":"2026-11-11T21:11:07.183484","analysis":{"summary":"Реформа ЗСУ","category":"Інше","sentiment":"нейтральна","keywords":["реформа"]}}
+{"news_id":1,"source":"db","model":null,"input_tokens":0,"output_tokens":0,"analyzed_at":"2026-12-16T11:10:29.635618","analysis":{"summary":"Реформа ЗСУ","category":"Інше","sentiment":"нейтральна","keywords":["реформа"]}}
 $ redis-cli --scan --pattern 'llm:*'
-llm:analysis:e65ff22328aabb46
+llm:analysis:47de2101ec74c5e4
 llm:analysis:437439a64783da76
-llm:analysis:11ef698f09bb3a68
+llm:analysis:da984fa73d6af2aa
+llm:analysis:e65ff22328aabb46
 …
 ```
 
-!!! note "Чому в `source: db` немає `Z`"
+??? question "Подумай: чому в першій відповіді час закінчується на `Z`, а в другій — ні?"
     Перша відповідь віддає час, який щойно створив Python (`datetime.now(timezone.utc)`), друга — прочитаний з бази. SQLite не зберігає часовий пояс, і `DateTime(timezone=True)` повертає naive `datetime`, тож у JSON немає `Z`. На PostgreSQL обидві відповіді однакові. Та сама причина, чому `NewsOut` пише `datetime`, а не `AwareDatetime`, — [`AwareDatetime` і SQLite](../../02_typing_and_pydantic/special_types.md#aware-response).
 
 Тест `test_same_title_after_rescrape_comes_from_cache` перевіряє третій шар: після `DELETE /api/news` і нової новини з тим самим заголовком відповідь має `source == "cache"`, а модель викликано лише раз.
@@ -255,19 +320,55 @@ def limited_action(request: Request) -> str | None:
     return None
 ```
 
-11 запитів на аналіз поспіль, потім ще один і збір:
+??? question "Подумай: за останню хвилину з адреси вже було три запити на аналіз (два `analyze` і один `analyze/jobs`). Скільки з наступних 11 пройдуть? І чи пройде після цього збір?"
+    Сім. Ліміт — 10 на вікно для **всіх** запитів аналізу з адреси, і три вже витрачено. Справжній запуск на тому самому сервері:
 
-```text
-[200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 429]
-429 60 {'detail': 'забагато запитів: 10 за 60 с; спробуй через 60 с'}
-scrape: 200
-```
+    ```text
+    200 200 200 200 200 200 200 429 429 429 429
+    HTTP/1.1 429 Too Many Requests
+    retry-after: 54
+    {"detail":"забагато запитів: 10 за 60 с; спробуй через 54 с"}
+    scrape: 200
+    ```
 
-Ключі в Redis — окремі: `rate:analyze:127.0.0.1` і `rate:scrape:127.0.0.1`. Вичерпаний ліміт аналізу не заважає збору. Ліміт рахує й запити, що закінчились `503` «LLM не налаштовано»: middleware спрацьовує раніше за ендпоінт.
+    Збір проходить: ключі в Redis окремі — `rate:analyze:127.0.0.1` і `rate:scrape:127.0.0.1`. Вичерпаний ліміт аналізу не заважає збору.
+
+Ліміт рахує й запити, що закінчились `503` «LLM не налаштовано»: middleware спрацьовує раніше за ендпоінт (у відповіді з [розділу 1](llm_client.md#result) видно `x-ratelimit-remaining: 9`).
+
+## Типові помилки { #mistakes }
+
+| Помилка | Наслідок | Як правильно |
+|---|---|---|
+| кеш за `id` новини | той самий заголовок після нового збору — новий платний виклик | ключ — хеш тексту |
+| змінити промпт без `PROMPT_VERSION` | кеш віддає відповіді на старий промпт | версія в ключі |
+| нові колонки `NOT NULL` з типовим значенням | «вигадані» аналізи в старих рядках | `nullable`, `NULL` = ще не аналізували |
+| кеш як умова роботи | Redis упав → аналіз упав | `RedisError` → промах |
+| спільний rate limit для збору й аналізу | аналіз «з'їдає» ліміт збору | окремий ключ `rate:analyze:…` |
 
 ## Правило { #rule }
 
 !!! tip "Правило"
     Платну відповідь зберігай там, де її шукатимеш: результат — у рядку даних, а за хешем вхідного тексту — у кеші з версією промпту в ключі. Перш ніж викликати модель, пройди шари від найдешевшого: база → кеш → модель. Кожен виклик звітує токени, а дорогий ендпоінт має власний rate limit.
 
-**Далі:** [Нові ендпоінти й тести](endpoints_and_tests.md).
+## Підсумок { #summary }
+
+1. **Результат — у рядку новини:** п'ять `nullable`-колонок, `NULL` = ще не аналізували, індекси під фільтри.
+2. **Кеш — за хешем тексту** з `PROMPT_VERSION`; TTL 7 днів; Redis упав — просто промах.
+3. **Три шари:** `db` (0 токенів) → `cache` (0 токенів) → `llm`.
+4. **Свій rate limit:** 10 запитів аналізу за 60 с з адреси, окремо від збору.
+
+## Перевір себе { #check }
+
+1. Чому кеш аналізу — за хешем тексту, а не за `id`?
+2. Ти змінив `SYSTEM_PROMPT`, а `PROMPT_VERSION` лишив `1`. Що станеться?
+3. Що поверне `analyze` для новини, яку вже аналізували, без `force`? Скільки токенів?
+4. Redis недоступний. Що буде з аналізом?
+
+??? success "Відповіді"
+
+    1. Після `DELETE /api/news` і нового збору ті самі тексти отримують нові `id`; кеш за текстом їх упізнає.
+    2. Для заголовків, які вже є в кеші, повертатимуться відповіді на старий промпт, аж до кінця TTL.
+    3. `source: "db"`, `model: null`, `0` токенів — дані з рядка, модель не викликається.
+    4. Кеш мовчки вимикається (`RedisError` → промах), breaker пропускає виклики; аналіз працює, але без економії й захисту.
+
+**Далі:** [Нові ендпоінти й тести](endpoints_and_tests.md) — як усе це виходить в API і як тестується без жодного платного виклику.

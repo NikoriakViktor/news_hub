@@ -79,7 +79,7 @@ export DATABASE_URL=postgresql+asyncpg://news:news@localhost:5432/news_hub   # W
 export REDIS_URL=redis://localhost:6379/0                                     # без Redis: REDIS_URL=fakeredis://
 
 alembic upgrade head        # створити / оновити таблиці
-uvicorn news_hub.api:app --reload
+fastapi dev
 ```
 
 ### Адмін, RSS-джерела і webhook (крок 8)
@@ -92,7 +92,7 @@ uvicorn news_hub.api:app --reload
 python -m news_hub.security          # спитає пароль → рядки ADMIN_PASSWORD_HASH='$2b$12$…' і JWT_SECRET='…'
 export ADMIN_PASSWORD_HASH='$2b$12$…' JWT_SECRET='…'      # одинарні лапки: у хеші є $
 export WEBHOOK_SECRET="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"   # якщо потрібен webhook
-uvicorn news_hub.api:app --reload
+fastapi dev
 
 TOKEN=$(curl -s -X POST localhost:8000/api/admin/token -H 'Content-Type: application/json' \
         -d '{"username": "admin", "password": "…"}' | python -c 'import json,sys; print(json.load(sys.stdin)["access_token"])')
@@ -131,8 +131,8 @@ Webhook підписує відправник: `X-Webhook-Timestamp: <unix-ча�
 
 ```bash
 export GEMINI_API_KEY=…          # безкоштовний ключ: aistudio.google.com → Get API key
-uvicorn news_hub.api:app --reload
-# або без ключа й мережі — фейкова модель: LLM_PROVIDER=fake uvicorn news_hub.api:app --reload
+fastapi dev
+# або без ключа й мережі — фейкова модель: LLM_PROVIDER=fake fastapi dev
 # Anthropic замість Gemini: LLM_PROVIDER=anthropic ANTHROPIC_API_KEY=… ANTHROPIC_MODEL=<назва моделі>
 
 pytest -m llm                    # справжні виклики (витрачають квоту); без ключа — пропускаються

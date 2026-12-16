@@ -385,6 +385,6 @@ count: {'count': 168}
 
 ## Що далі { #next }
 
-У прикладах цього розділу сервер відповідав `201`, `204`, `404`, `405`, `422`. Саме за цим числом клієнт вирішує, що робити далі. Тож наступне питання — **що означає кожен код і який з них обрати**: [Коди відповідей](status_codes.md). Як FastAPI перевіряє тіло й параметри — [Маршрути, параметри і валідація](../03_fastapi_core/routes_and_validation.md).
+У прикладах цього розділу сервер відповідав `201`, `204`, `404`, `405`, `422`. Саме за цим числом клієнт вирішує, що робити далі. Тож наступне питання — **що означає кожен код і який з них обрати**: [Коди відповідей](status_codes.md). Як FastAPI перевіряє параметри й тіло — [Параметри шляху і запиту](../03_fastapi_core/path_and_query.md) і [Тіло запиту і валідація](../03_fastapi_core/request_body.md).
 
 **Джерела:** [RFC 9110 — HTTP Semantics, §9 Methods](https://www.rfc-editor.org/rfc/rfc9110#name-methods); [RFC 5789 — PATCH](https://www.rfc-editor.org/rfc/rfc5789); FastAPI — [Body: Updates](https://fastapi.tiangolo.com/tutorial/body-updates/), [Response Status Code](https://fastapi.tiangolo.com/tutorial/response-status-code/); [Pydantic — Extra data](https://docs.pydantic.dev/latest/concepts/models/#extra-data); [SQLAlchemy — Using a Memory Database in Multiple Threads](https://docs.sqlalchemy.org/en/20/dialects/sqlite.html#using-a-memory-database-in-multiple-threads); [MDN — HTTP request methods](https://developer.mozilla.org/en-US/docs/Web/HTTP/Methods).

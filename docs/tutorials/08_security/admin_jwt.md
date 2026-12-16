@@ -1,15 +1,20 @@
 # Адмін і JWT
 
 > Крок 8 · розділ 1 з 4. Код: [`news_hub/security.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/news_hub/security.py), [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/news_hub/api.py), [`news_hub/middleware.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/news_hub/middleware.py).
-> Теорія: [Частина VIII. Безпека API](../../08_security/README.md); секрети в середовищі — [Налаштування з середовища](../../02_typing_and_pydantic/settings.md).
+> Приклади: [`examples/security_step/plain_auth_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security_step/plain_auth_demo.py), [`examples/security_step/admin_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security_step/admin_demo.py).
+> Теорія: [Частина VIII. Безпека API](../../08_security/README.md) — [паролі](../../08_security/passwords.md), [автентифікація](../../08_security/authentication.md); секрети в середовищі — [Налаштування з середовища](../../02_typing_and_pydantic/settings.md).
+
+> **Що ти винесеш з цього розділу.** Ти перенесеш вхід адміна зі стартового шаблону в `news_hub` і виправиш у ньому все, що ламається чи пропускає атаку: хеш пароля, секрет за замовчуванням, перевірку токена, однакову відповідь на чуже ім'я і чужий пароль, два ліміти на перебір, bcrypt поза циклом подій, заголовки безпеки. Кожна зміна — з виводом «до» і «після».
 
 ## Задача { #task }
 
-Читати новини може будь-хто. Змінювати, збирати, аналізувати й додавати джерела — лише адмін. Адмін входить за паролем і отримує токен, а кожен ендпоінт запису перевіряє токен і відповідає:
+Олена — єдиний адмін `news_hub`. Читати новини може будь-хто. Змінювати, збирати, аналізувати й додавати джерела — лише вона. Олена входить за паролем і отримує токен, а кожен ендпоінт запису перевіряє токен і відповідає:
 
 - `401` — ми не знаємо, хто це: токена немає, він підроблений чи прострочений;
 - `403` — знаємо, хто це, але прав немає;
 - `503` — адмін-доступ не налаштовано (немає секретів у середовищі).
+
+Нагадаємо ідею з [початку кроку](index.md#idea): **рецепція** перевіряє паспорт (пароль) і видає **перепустку з печаткою** (JWT), а **вахтер** на кожних дверях (`require_admin`) перевіряє печатку і строк дії, нікуди не дзвонячи. Рецепція працює повільно навмисно (bcrypt), а вахтеру досить секунди (HMAC).
 
 Основа — стартовий шаблон бекенду: хеш пароля, `create_access_token`, `decode_token`, залежність `get_current_admin` і `POST /admin/auth/token`. Переносимо його в `news_hub/security.py` і виправляємо те, що ламається або пропускає атаку.
 
@@ -18,6 +23,37 @@
 | `backend/core/security.py` | хеш пароля, `create_access_token`, `decode_token` | `news_hub/security.py` |
 | `backend/api/deps.py`, `api/admin/auth.py` | `get_current_admin` (401 / 403), `POST /admin/auth/token` | `require_admin`, `POST /api/admin/token` |
 | `backend/core/config.py` | `JWT_SECRET`, `ADMIN_PASSWORD` зі змінних середовища | `load_admin_settings` |
+
+## Спершу на простому Python { #plain }
+
+Що таке «токен», легше зрозуміти без бібліотек. У [прикладі](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security_step/plain_auth_demo.py) токен складається з двох частин: дані в base64 і підпис HMAC-SHA256 секретом сервера:
+
+```python title="examples/security_step/plain_auth_demo.py (фрагмент)"
+SECRET = secrets.token_bytes(32)
+
+def make_token(payload: dict[str, str]) -> str:
+    body = b64(json.dumps(payload).encode())
+    return body + "." + b64(hmac.new(SECRET, body.encode(), hashlib.sha256).digest())
+
+def check_token(token: str) -> dict[str, str] | None:
+    body, _, signature = token.partition(".")
+    expected = b64(hmac.new(SECRET, body.encode(), hashlib.sha256).digest())
+    if not hmac.compare_digest(signature, expected):
+        return None
+    return json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)))
+```
+
+??? question "Подумай: атакувальник узяв справжній токен, змінив у даних `sub` на `hacker` і лишив старий підпис. Що поверне `check_token`?"
+    ```text
+    --- 3. Токен з підписом: дані + HMAC секретом сервера
+    справжній токен: eyJzdWIiOiAiYWRtaW4iLCAi… → {'sub': 'admin', 'role': 'admin'}
+    змінене тіло, старий підпис → None
+    payload читає будь-хто: {"sub": "admin", "role": "admin"}
+    ```
+
+    `None`: підпис рахується від байтів даних, тож інші дані — інший підпис, а порахувати новий без секрету неможливо. Але останній рядок важливий не менше: дані **не зашифровані**. Будь-хто, хто бачить токен, читає `sub` і `role`. У токен не кладуть нічого, що не можна показати власнику токена.
+
+У цьому саморобному токені бракує всього, що знадобиться в житті: строку дії, назви алгоритму, обов'язкових полів. Готовий стандарт з усім цим — **JWT** (JSON Web Token, RFC 7519): `header.payload.signature`. Бібліотека PyJWT робить саме те, що наш `make_token`, плюс перевірки, які легко забути.
 
 ## Зміна 1: хеш пароля — bcrypt без passlib { #bcrypt }
 
@@ -36,7 +72,20 @@ AttributeError: module 'bcrypt' has no attribute '__about__'
 ValueError: password cannot be longer than 72 bytes, truncate manually if necessary (e.g. my_password[:72])
 ```
 
-Пароль короткий, а помилка — про 72 байти: `passlib` при першому виклику сам перевіряє bcrypt довгим тестовим паролем, і `bcrypt` 5 цей пароль відкидає. Помилка трапляється при імпорті, тож застосунок не стартує взагалі. Тепер `bcrypt` напряму:
+Пароль короткий, а помилка — про 72 байти: `passlib` при першому виклику сам перевіряє bcrypt довгим тестовим паролем, і `bcrypt` 5 цей пароль відкидає. Помилка трапляється при імпорті, тож застосунок не стартує взагалі.
+
+??? question "Подумай: чому б не зберігати пароль як `sha256(пароль)`? Хеш же не обернути назад."
+    Обернути не можна, а **перебрати** — легко. Вивід прикладу:
+
+    ```text
+    --- 4. Як зберігати пароль: sha256 проти bcrypt
+    sha256: 100 000 спроб за 0.03 с
+    bcrypt (12 раундів): 1 спроба за 0.17 с
+    ```
+
+    sha256 створено швидким: на звичайному ноутбуці — мільйони спроб на секунду, на відеокарті — мільярди. Хто вкрав хеш, перебере словник популярних паролів за хвилини. bcrypt навмисно **повільний** (і з сіллю): одна спроба — десяті частки секунди. Для входу Олени різниці не видно, для перебору мільйона паролів — це дні замість секунд.
+
+Тепер `bcrypt` напряму:
 
 ```python title="news_hub/security.py"
 BCRYPT_MAX_BYTES = 72
@@ -59,7 +108,7 @@ def verify_password(password: str, password_hash: str) -> bool:
 
 Як це поводиться:
 
-```python
+```python title="examples/security_step/admin_demo.py (фрагмент)"
 h = hash_password("пароль", rounds=12)
 print(h[:7], len(h))                                   # префікс: алгоритм і кількість раундів
 t = time.perf_counter(); verify_password("пароль", h); print(f"verify rounds=12: {time.perf_counter() - t:.3f} s")
@@ -71,17 +120,21 @@ hash_password("я" * 37)                                # 74 байти
 ```
 
 ```text
+--- bcrypt
 $2b$12$ 60
-verify rounds=12: 0.231 s
-verify rounds=4: 0.0012 s
+verify rounds=12: 0.172 s
+verify rounds=4: 0.0007 s
 same password, different hashes: True
 100 × 'я': False
 ValueError: пароль довший за 72 байти: bcrypt його не прийме
 ```
 
 - **Сіль у самому хеші.** Той самий пароль двічі дає різні хеші, тож готові таблиці «пароль → хеш» не допоможуть.
-- **Навмисно повільно.** 12 раундів — 0,23 с на одну перевірку. Для входу непомітно, для перебору мільйонів паролів — дорого. Тести беруть 4 раунди (0,001 с), щоб не чекати.
+- **Навмисно повільно.** 12 раундів — 0,17–0,23 с на одну перевірку (залежить від машини). Для входу непомітно, для перебору мільйонів паролів — дорого. Тести беруть 4 раунди (менше мілісекунди), щоб не чекати.
 - **72 байти** — межа самого алгоритму bcrypt. Старі версії мовчки обрізали довший пароль, `bcrypt` 5 кидає `ValueError` і в `checkpw`. Без перевірки довжини вхід з довгим паролем закінчувався б `500`. Кирилиця — 2 байти на літеру, тож 37 літер «я» — уже 74 байти.
+
+??? question "Подумай: `verify_password` для пароля довшого за 72 байти повертає `False`, а `hash_password` кидає `ValueError`. Чому не однаково?"
+    Бо викликають їх різні люди в різний час. `hash_password` викликає **адмін**, коли створює свій пароль (`python -m news_hub.security`): йому треба чесно сказати «такий пароль bcrypt не прийме, обери коротший». `verify_password` викликає **будь-хто з інтернету** на `POST /api/admin/token`: для нього довгий пароль — просто неправильний пароль, `401`, як і будь-який інший. Якби тут летів `ValueError`, кожен анонім міг би отримувати `500` і засмічувати журнал трасуваннями.
 
 У середовищі лежить **хеш**, а не пароль. `python -m news_hub.security` питає пароль (через `getpass`, не видно на екрані) і друкує два рядки для `.env`:
 
@@ -99,22 +152,22 @@ JWT_SECRET: str = os.getenv("JWT_SECRET", "change-me-in-production")
 ADMIN_PASSWORD: str = os.getenv("ADMIN_PASSWORD", "change-me")
 ```
 
-`validate()` шаблону перевіряє лише «не порожній», тож значення за замовчуванням проходить. Хто прочитав код (а він публічний), той підпише токен сам:
+`validate()` шаблону перевіряє лише «не порожній», тож значення за замовчуванням проходить.
 
-```python
-JWT_SECRET = "change-me-in-production"
-print("validate() пропускає:", bool(JWT_SECRET))
-forged = jwt.encode({"sub": "admin", "role": "admin", "exp": ...}, JWT_SECRET, algorithm="HS256")
-print("підроблений токен приймається:", jwt.decode(forged, JWT_SECRET, algorithms=["HS256"]))
-```
+??? question "Подумай: код публічний, і в ньому написано `change-me-in-production`. Що може зробити той, хто його прочитав, якщо адмін забув задати `JWT_SECRET`?"
+    Підписати токен адміна **сам**, без жодного пароля:
 
-```text
-validate() пропускає: True
-підроблений токен приймається: {'sub': 'admin', 'role': 'admin'}
-InsecureKeyLengthWarning: The HMAC key is 23 bytes long, which is below the minimum recommended length of 32 bytes for SHA256. See RFC 7518 Section 3.2.
-```
+    ```text
+    --- секрет за замовчуванням зі шаблону
+    validate() пропускає: True
+    підроблений токен приймається: {'sub': 'admin', 'role': 'admin'}
+    InsecureKeyLengthWarning: The HMAC key is 23 bytes long, which is below the minimum recommended length of 32 bytes for SHA256. See RFC 7518 Section 3.2.
+    InsecureKeyLengthWarning: The HMAC key is 23 bytes long, which is below the minimum recommended length of 32 bytes for SHA256. See RFC 7518 Section 3.2.
+    ```
 
-PyJWT сам попереджає про короткий ключ, але попередження ніхто не читає. Тепер налаштування — `AdminSettings` з середовища і **без** значень за замовчуванням для секретів:
+    Секрет JWT — це і є «печатка рецепції». Хто знає секрет, той друкує перепустки. PyJWT двічі (при підписі й при перевірці) попереджає про короткий ключ, але попередження ніхто не читає: сервер працює, і все «нормально».
+
+Тепер налаштування — `AdminSettings` з середовища і **без** значень за замовчуванням для секретів:
 
 ```python title="news_hub/security.py"
 JWT_ALGORITHM = "HS256"          # у коді, а не з env: алгоритм — не налаштування
@@ -145,7 +198,17 @@ def load_admin_settings(env: Mapping[str, str] = os.environ) -> AdminSettings | 
                          expire_minutes=int(env.get("JWT_EXPIRE_MINUTES", "30")))
 ```
 
-`lifespan` викликає її при старті й кладе результат в `app.state.admin`. Три стани, і жоден не «працює з дефолтним секретом»:
+`env` — параметр зі значенням `os.environ` за замовчуванням: у тесті чи прикладі можна передати звичайний словник і не чіпати справжнє середовище. Чотири випадки з прикладу:
+
+```text
+--- load_admin_settings: три стани
+нічого не задано       → None
+секрет зі шаблону      → RuntimeError: JWT_SECRET має бути не коротшим за 32 символи; згенеруй: python -m news_hub.security
+пароль замість хешу    → RuntimeError: ADMIN_PASSWORD_HASH — bcrypt-хеш ($2b$…), а не пароль; згенеруй: python -m news_hub.security
+усе добре              → AdminSettings
+```
+
+`lifespan` викликає її при старті й кладе результат в `app.state.admin` (чому в `app.state` — [на початку кроку](index.md#app-state)). Три стани, і жоден не «працює з дефолтним секретом»:
 
 | Стан | Що відбувається |
 |---|---|
@@ -164,17 +227,20 @@ RuntimeError: JWT_SECRET має бути не коротшим за 32 симв�
 ERROR:    Application startup failed. Exiting.
 ```
 
-А пароль замість хешу:
-
-```text
-RuntimeError: ADMIN_PASSWORD_HASH — bcrypt-хеш ($2b$…), а не пароль; згенеруй: python -m news_hub.security
-```
-
 Помилка при старті краща за помилку о третій ночі: сервер з поганим секретом не запуститься взагалі, а не працюватиме «майже безпечно».
+
+??? question "Подумай: чому «нічого не задано» — це `None` і `503`, а не теж `RuntimeError`?"
+    Бо є законні ситуації, де адмінка не потрібна: студент клонує репозиторій і хоче подивитися новини, тести кроків 2–7, демо без запису. Застосунок без секретів **безпечний**: читати можна, а писати не може ніхто, навіть з «правильним» токеном. А от «задано, але погано» — це майже завжди помилка людини (вставила пароль замість хешу, взяла секрет із шаблону). Мовчки працювати з таким налаштуванням — небезпечно, тож краще не стартувати й одразу сказати, що виправити.
 
 ## Зміна 3: токен і перевірка { #token }
 
 ```python title="news_hub/security.py"
+# Годинники машин розходяться: токен, підписаний щойно (бот в іншому контейнері, процес на іншому ядрі, WSL,
+# що підводить час назад на частку секунди), може мати iat «з майбутнього» — і PyJWT відхилив би його як
+# ImmatureSignatureError → 401. 10 секунд допуску на iat/nbf/exp — не дірка: токен і так живе хвилини.
+CLOCK_SKEW_SECONDS = 10
+
+
 def create_access_token(settings: AdminSettings, subject: str, now: datetime | None = None) -> str:
     now = now or datetime.now(timezone.utc)
     payload = {"sub": subject, "role": "admin", "iat": now,
@@ -185,19 +251,29 @@ def create_access_token(settings: AdminSettings, subject: str, now: datetime | N
 def decode_token(settings: AdminSettings, token: str) -> dict[str, Any]:
     """Підпис, строк дії і обов'язкові поля. Помилки — jwt.ExpiredSignatureError / jwt.InvalidTokenError."""
     payload: dict[str, Any] = jwt.decode(token, settings.jwt_secret, algorithms=[JWT_ALGORITHM],
-                                         options={"require": ["exp", "sub", "role"]})
+                                         options={"require": ["exp", "sub", "role"]}, leeway=CLOCK_SKEW_SECONDS)
     return payload
 ```
 
-JWT — це `header.payload.signature`, кожна частина в base64url. Розберемо токен, який повернув `POST /api/admin/token`:
+JWT — це `header.payload.signature`, кожна частина в base64url. Розберемо токен, який повертає `create_access_token`:
 
 ```text
+--- анатомія токена
 header : {'alg': 'HS256', 'typ': 'JWT'}
 payload keys: ['sub', 'role', 'iat', 'exp'] exp-iat = 1800
 signature length: 43
 ```
 
-Підпис — HMAC-SHA256 від `header.payload` ключем `JWT_SECRET`. Payload **не зашифрований**: прочитати його може будь-хто, змінити без секрету — ні. Сервер нічого не зберігає, тож будь-хто, хто знає секрет, може випустити токен. Тому секрет довгий, випадковий і лише в середовищі.
+Підпис — HMAC-SHA256 від `header.payload` ключем `JWT_SECRET`, як у нашому саморобному токені. Payload **не зашифрований**: прочитати його може будь-хто, змінити без секрету — ні. Сервер нічого не зберігає, тож будь-хто, хто знає секрет, може випустити токен. Тому секрет довгий, випадковий і лише в середовищі.
+
+??? question "Подумай: бот у сусідньому контейнері підписав токен щойно, але його годинник на 3 секунди попереду. Чи прийме сервер такий токен? А якщо годинник попереду на 5 хвилин?"
+    ```text
+    --- годинники розходяться: leeway 10 с
+    токен «з майбутнього» +0:00:03: прийнято, sub = admin
+    токен «з майбутнього» +0:05:00: ImmatureSignatureError: The token is not yet valid (iat)
+    ```
+
+    PyJWT (з 2.6) відхиляє токен, у якого `iat` «з майбутнього». На практиці годинники різних машин і контейнерів розходяться на частки секунди чи кілька секунд, і без допуску справжній токен іноді отримував би `401`. `leeway=CLOCK_SKEW_SECONDS` (10 с) прощає таку дрібницю на `iat`, `nbf` і `exp`. Токен на 5 хвилин «з майбутнього» — це вже не розбіжність годинників, а щось дивне, і його відхилено. Тест — `test_clock_skew_is_tolerated_but_limited`.
 
 Що змінено проти шаблону:
 
@@ -205,6 +281,7 @@ signature length: 43
 |---|---|---|
 | `JWT_ALGORITHM` зі змінної середовища | `JWT_ALGORITHM = "HS256"` у коді | алгоритм — не налаштування; `decode` приймає лише його |
 | `jwt.decode(token, secret, algorithms=[...])` | + `options={"require": ["exp", "sub", "role"]}` | токен без `exp` жив би вічно |
+| без допуску на годинники | `leeway=CLOCK_SKEW_SECONDS` (10 с) | токен «щойно з іншої машини» не отримує випадковий `401` |
 | `if body.username != settings.ADMIN_USERNAME: raise 401` — пароль уже не перевіряється | `hmac.compare_digest` для імені, bcrypt — **завжди** | інакше чуже ім'я відповідає за мілісекунду, а своє — за 0,2 с: за часом видно, що ім'я вгадали |
 | `HTTPBearer()` — кидає помилку сам | `HTTPBearer(auto_error=False)` + свої `401` з `WWW-Authenticate: Bearer` | зрозумілі причини: «потрібен токен», «прострочений», «недійсний» |
 | без обмеження спроб | 5 спроб входу за 300 с з однієї адреси → `429`; 20 невдач на одне ім'я з усіх адрес за 900 с → `429` | bcrypt сповільнює кожну спробу, ліміти — їхню кількість ([нижче](#login-lockout)) |
@@ -219,10 +296,24 @@ def authenticate(settings: AdminSettings, username: str, password: str) -> bool:
     return name_ok and password_ok
 ```
 
+??? question "Подумай: навіщо рахувати bcrypt, якщо ім'я вже неправильне? Це ж 0,2 с даремної роботи."
+    Саме для того, щоб робота **не** була видно ззовні. Якби для чужого імені сервер відповідав одразу, а для свого — після 0,2 с bcrypt, атакувальник за часом відповіді дізнався б, що ім'я `admin` справжнє, і далі перебирав би лише паролі. Однаковий час — однакова відповідь, і ім'я лишається невідомим. Те саме з `hmac.compare_digest` замість `==`: `==` зупиняється на першій різниці, і за часом можна вгадувати по символу.
+
 І залежність, яку отримує кожен ендпоінт запису:
 
 ```python title="news_hub/security.py"
 bearer_scheme = HTTPBearer(auto_error=False, description="POST /api/admin/token → access_token")
+
+
+def get_admin_settings(request: Request) -> AdminSettings:
+    settings: AdminSettings | None = request.app.state.admin
+    if settings is None:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE,
+                            detail="адмін-доступ не налаштовано: задай JWT_SECRET і ADMIN_PASSWORD_HASH")
+    return settings
+
+
+AdminSettingsDep = Annotated[AdminSettings, Depends(get_admin_settings)]
 
 
 def require_admin(settings: AdminSettingsDep,
@@ -245,7 +336,7 @@ def require_admin(settings: AdminSettingsDep,
 AdminDep = Depends(require_admin)
 ```
 
-`AdminSettingsDep` сам по собі — залежність `get_admin_settings`: якщо `app.state.admin is None`, вона відповідає `503` ще до перевірки токена.
+`AdminSettingsDep` — звичний псевдонім `Annotated[..., Depends(...)]`: якщо `app.state.admin is None`, залежність відповідає `503` ще до перевірки токена. `AdminDep` — сам об'єкт `Depends(require_admin)`: його ставлять у `dependencies=[AdminDep]` декоратора, а коли ім'я адміна потрібне як значення — у `Annotated[str, AdminDep]` (так зроблено в [розібраному прикладі](checkpoint.md#worked-example)).
 
 Шлях запиту `DELETE /api/news` через `require_admin` — покроково, на трьох запитах:
 
@@ -278,7 +369,7 @@ flowchart TD
 
 ## Зміна 4: хто може писати { #admin-dep }
 
-Захист — `dependencies=[AdminDep]` у декораторі. Функції ендпоінта не треба знати, хто адмін, — вона просто не виконається без токена:
+Захист — `dependencies=[AdminDep]` у декораторі. Функції ендпоінта не треба знати, хто адмін, — вона просто не виконається без токена. Як вахтер: верстальник за дверима не перевіряє перепусток, це вже зробили на вході.
 
 ```python title="news_hub/api.py (фрагмент)"
 @app.delete("/api/news", tags=["news"], summary="Видалити всі новини", description=DELETE_ALL_NEWS_DOC,
@@ -290,6 +381,7 @@ async def delete_all_news(repo: RepoDep) -> dict[str, int]:
 `AdminDep` стоїть на 10 наявних ендпоінтах (запис, збір, аналіз, статуси задач) і на 4 нових `/api/sources` — разом 14 операцій. Їх видно в `/openapi.json`, бо `HTTPBearer` описує схему безпеки:
 
 ```text
+--- закриті операції в /openapi.json
 {'HTTPBearer': {'type': 'http', 'description': 'POST /api/admin/token → access_token', 'scheme': 'bearer'}}
 закритих операцій: 14
    DELETE /api/news
@@ -309,6 +401,9 @@ async def delete_all_news(repo: RepoDep) -> dict[str, int]:
 ```
 
 У Swagger (`/docs`) з'явилась кнопка **Authorize**, а закриті ендпоінти позначено замком: вставив `access_token` — і запити з `/docs` ідуть із заголовком. Публічними лишились `GET /health`, читання новин (`/api/news`, `/search`, `/count`, `/stats`, `/{news_id}`), сам вхід і webhook (у нього свій захист — [підпис](webhooks.md)).
+
+??? question "Подумай: чому `GET /api/scrape/jobs/{job_id}` закритий, хоча це лише читання?"
+    Бо це читання **службової** інформації: статус задачі збору чи аналізу, яку запустив адмін, — скільки новин збережено, скільки не вдалося, текст помилки. Публічне правило «читати можна» стосується новин, а не внутрішньої кухні. До того ж `job_id` видає лише закритий ендпоінт, тож чесному читачеві він ніколи не потрібен. Межа «відкрито / закрито» проходить не між `GET` і `POST`, а між «дані для всіх» і «дані адміна».
 
 Вхід — звичайний ендпоінт з однією відповіддю на «немає такого імені» і «не той пароль»:
 
@@ -348,20 +443,22 @@ async def admin_token(body: TokenRequest, settings: AdminSettingsDep, redis: Red
                          expires_in=settings.expire_minutes * 60)
 ```
 
-`LoginGuard` і `run_in_threadpool` розібрано [нижче](#login-lockout). `Cache-Control: no-store` — бо відповідь з токеном не має осідати ні в кеші браузера, ні в кеші проксі між клієнтом і сервером: там її прочитав би наступний, хто отримає ту саму сторінку з кешу. Тест — рядок `assert response.headers["Cache-Control"] == "no-store"` у `test_login_and_use_token`. Без заголовка цей тест падає з `KeyError` (перевірено поломкою в копії кроку).
+`LoginGuard` і `run_in_threadpool` розібрано [нижче](#login-lockout). `Cache-Control: no-store` — бо відповідь з токеном не має осідати ні в кеші браузера, ні в кеші проксі між клієнтом і сервером: там її прочитав би наступний, хто отримає ту саму сторінку з кешу. Тест — рядок `assert response.headers["Cache-Control"] == "no-store"` у `test_login_and_use_token`. Без заголовка цей тест падає з `KeyError`: у копії кроку без цього рядка `1 failed, 314 passed`.
+
+`Field(max_length=...)` на імені й паролі — не про безпеку пароля, а про ресурси: пароль на мегабайт не дійде до bcrypt (а все тіло запиту обмежене ще раніше — [`max_body_size`](security_tests.md#body-limit)).
 
 ## Результат: від анонімного запиту до адміна { #result }
 
-Через `TestClient`, одноразові секрети згенеровано в скрипті:
+Через `TestClient`, одноразові пароль і `JWT_SECRET` згенеровано в скрипті:
 
-```python
+```python title="examples/security_step/admin_demo.py (фрагмент)"
 r = api.delete("/api/news")                                                             # 1
 print(r.status_code, r.headers.get("www-authenticate"), r.json())
-for u, p in (("admin", "guess"), ("root", ADMIN_PASSWORD)):                             # 2
+for u, p in (("admin", "guess"), ("root", PASSWORD)):                                   # 2
     r = api.post("/api/admin/token", json={"username": u, "password": p})
     print(r.status_code, r.json())
-body = api.post("/api/admin/token", json={"username": "admin", "password": ADMIN_PASSWORD}).json()   # 3
-H = {"Authorization": f"Bearer {body['access_token']}"}
+r = api.post("/api/admin/token", json={"username": "admin", "password": PASSWORD})     # 3
+H = {"Authorization": f"Bearer {r.json()['access_token']}"}
 r = api.post("/api/scrape", json={"source": "snapshot"}, headers=H)                     # 4
 print(r.status_code, {k: r.json()[k] for k in ("news_saved", "news_total")})
 r = api.delete("/api/news", headers=H)
@@ -375,7 +472,7 @@ print(r.status_code, r.json())
 401 {'detail': "неправильне ім'я або пароль"}
 401 {'detail': "неправильне ім'я або пароль"}
 --- 3. вхід
-200 {'access_token': 'eyJhbGciOiJIUzI1…', 'token_type': 'bearer', 'expires_in': 1800}
+200 {'access_token': 'eyJhbGciOiJIUzI1…', 'token_type': 'bearer', 'expires_in': 1800} Cache-Control: no-store
 --- 4. з токеном
 200 {'news_saved': 168, 'news_total': 168}
 200 {'deleted': 168}
@@ -384,11 +481,12 @@ print(r.status_code, r.json())
 Підробки й чужі ролі на тому самому `DELETE /api/news`:
 
 ```text
-alg none: {'detail': 'недійсний токен'}
-expired: {'detail': 'токен прострочений'}
-changed payload: {'detail': 'недійсний токен'}
+--- підробки й чужі ролі на DELETE /api/news
+alg none: 401 {'detail': 'недійсний токен'}
+expired: 401 {'detail': 'токен прострочений'}
+changed payload: 401 {'detail': 'недійсний токен'}
 role user: 403 {'detail': 'потрібні права адміністратора'}
-no exp: {'detail': 'недійсний токен'}
+no exp: 401 {'detail': 'недійсний токен'}
 ```
 
 - **`alg: none`** — токен «без підпису». `algorithms=["HS256"]` у `decode` його не приймає.
@@ -396,9 +494,13 @@ no exp: {'detail': 'недійсний токен'}
 - **Без `exp`** — справжній підпис, але `require` вимагає поле: такий токен жив би вічно.
 - **`role: user`** — підпис справжній, токен живий, але прав немає: `403`, а не `401`.
 
+??? question "Подумай: токен з `alg: none` — це взагалі що? Хто б таке прийняв?"
+    Стандарт JWT справді описує «незахищений» токен з `"alg": "none"` і порожнім підписом — для випадків, коли цілісність гарантує щось інше. Старі бібліотеки читали алгоритм **з самого токена** і, побачивши `none`, чесно «перевіряли» порожній підпис — і пропускали. Атакувальнику досить було написати потрібний payload і `alg: none`. Тому алгоритм — константа в коді, а `jwt.decode(..., algorithms=["HS256"])` приймає лише його: токен не обирає, як його перевіряти.
+
 Без налаштувань:
 
 ```text
+--- без налаштувань адміна
 503 {'detail': 'адмін-доступ не налаштовано: задай JWT_SECRET і ADMIN_PASSWORD_HASH'}
 GET /api/news: 200
 ```
@@ -425,19 +527,25 @@ LIMITS = {"scrape": (RATE_LIMIT_REQUESTS, RATE_LIMIT_WINDOW), "analyze": (ANALYZ
           "login": (LOGIN_RATE_LIMIT, LOGIN_RATE_WINDOW)}
 ```
 
-`LIMITS` — одна таблиця на рівні модуля, а не словник усередині `rate_limit`: з кроку 9 ліміт збору звідси бере й Telegram-бот.
+`LIMITS` — одна таблиця на рівні модуля, а не словник усередині `rate_limit`: з кроку 9 ліміт збору звідси бере й Telegram-бот, а тести можуть підмінити одне значення.
 
-Тест `test_login_brute_force_is_rate_limited`: сім неправильних паролів дають `[401] * 5 + [429, 429]`, а потім навіть **правильний** пароль — `429`. Лічильник рахує всі спроби, і вдалі теж. Шоста спроба:
+??? question "Подумай: сім неправильних паролів поспіль з однієї адреси. Які коди відповідей? І що отримає восьма спроба — уже з правильним паролем?"
+    ```text
+    --- ліміт входу: одна адреса
+    [401, 401, 401, 401, 401, 429, 429]
+    429 {'detail': 'забагато запитів: 5 за 300 с; спробуй через 300 с'} Retry-After: 300 X-RateLimit-Limit: 5
+    ```
 
-```text
-429 {'detail': 'забагато запитів: 5 за 300 с; спробуй через 300 с'} Retry-After: 300 X-RateLimit-Limit: 5
-```
+    П'ять `401`, далі `429`. Восьма спроба з правильним паролем теж отримає `429`: лічильник middleware рахує **всі** спроби входу, і вдалі теж, а перевірка йде до того, як ендпоінт узагалі подивиться на пароль. Тест `test_login_brute_force_is_rate_limited` перевіряє саме це: `[401] * 5 + [429, 429]`, а потім правильний пароль — `429`.
 
 Ключ ліміту — адреса клієнта (`request.client.host`). За проксі всі запити приходять з адреси проксі, а заголовок `X-Forwarded-For` клієнт може підробити. Як nginx передає справжню адресу — [крок 11](../11_compose_deploy/index.md).
 
 ## Невдалі входи на одне ім'я { #login-lockout }
 
 **Задача.** Ліміт вище рахує спроби з **однієї адреси**. Адмін у `news_hub` один, його ім'я за замовчуванням — `admin`. Атакувальник з тисячею адрес (ботнет, пул проксі) має по 5 спроб на кожну за 5 хвилин — 1000 паролів за 5 хвилин, і ліміт на адресу цього не бачить. Перша версія кроку мала лише його; знайшла це рецензія безпеки, а не тест: тести перевіряли одну адресу.
+
+??? question "Подумай: як порахувати спроби тисячі різних адрес, якщо в кожної — свій лічильник?"
+    Рахувати не за адресою, а за тим, **що** атакують: за ім'ям користувача. Тисяча адрес б'є в одне ім'я `admin` — значить, лічильник на ім'я бачить усі спроби разом. Аналогія з банкоматом: картку блокують після трьох неправильних PIN, хоч би з яких банкоматів їх вводили.
 
 **Зміна.** Другий лічильник — на **ім'я**, з усіх адрес разом. Рахуються лише невдалі входи; вдалий скидає лічильник:
 
@@ -475,25 +583,20 @@ class LoginGuard:
 - **Перевірка — до bcrypt.** Закрите ім'я відповідає `429` одразу: перебір не витрачає навіть процесорного часу сервера.
 - **Ім'я в ключі — хешем, після `casefold()`.** У Redis не потрапляє довільний рядок від клієнта, а `ADMIN` і `admin` — той самий лічильник: регістром ліміт не обійти.
 - **Чуже ім'я рахується так само.** Відповідь для `editor` і для `admin` однакова, тож за лімітом не вгадаєш, яке ім'я справжнє.
+- **`INCR` + `EXPIRE NX` в одній транзакції** — той самий прийом, що в rate limit [кроку 4](../04_middleware_redis/rate_limit.md#two-commands): лічильник атомарний, а вікно відраховується від першої невдачі.
 
-**Результат.** `TestClient`, у другій частині ліміт на адресу піднято до 1000 — так одна адреса тесту імітує тисячу:
+**Результат.** `TestClient`; у другій частині ліміт на адресу піднято до 1000 (`middleware.LIMITS["login"] = (1000, 300)`) — так одна адреса прикладу імітує тисячу:
 
 ```text
---- 1. одна адреса: ліміт middleware
-[401, 401, 401, 401, 401, 429, 429]
---- 2. «тисяча адрес»: ліміт на адресу знято, лишається лічильник на ім'я
+--- «тисяча адрес»: ліміт на адресу знято, лишається лічильник на ім'я
 20 невдалих: [401] × 20
 429 {'detail': 'забагато невдалих входів під цим іменем; спробуй через 900 с'} Retry-After: 900
 ADMIN: 429
 editor: 401 {'detail': "неправильне ім'я або пароль"}
-ключ у Redis: ['login:fail:8c6976e5b5410415bde908bd4dee15df', 'login:fail:1553cc62ff246044c683a61e203e6554']
---- 3. вікно минуло: вдалий вхід скидає лічильник
-після 1 невдачі: 1
-200 Cache-Control: no-store
-після успіху: None
+ключі в Redis: ['login:fail:1553cc62ff246044c683a61e203e6554', 'login:fail:8c6976e5b5410415bde908bd4dee15df']
 ```
 
-Двадцять перша спроба — з **правильним** паролем, і все одно `429`: інакше підбір просто чекав би на вгаданий пароль. Тести — `test_login_lockout_counts_failures_per_name_from_any_address` (API: 20 × `401`, потім `429` з `Retry-After`, інше ім'я не закрите) і `test_login_guard_counts_per_name_and_resets_on_success` (unit: регістр, скидання, хеш у ключі). Якщо в копії кроку прибрати `await guard.failed(...)`, падає перший: `1 failed, 293 passed`.
+Двадцять перша спроба — з **правильним** паролем, і все одно `429`: інакше підбір просто чекав би на вгаданий пароль. `ADMIN` — той самий лічильник, `editor` — свій, ще відкритий. Тести — `test_login_lockout_counts_failures_per_name_from_any_address` (API: 20 × `401`, потім `429` з `Retry-After`, інше ім'я не закрите) і `test_login_guard_counts_per_name_and_resets_on_success` (unit: регістр, скидання, хеш у ключі). Якщо в копії кроку прибрати `await guard.failed(...)`, падає перший: `1 failed, 314 passed`.
 
 **Ціна.** Атакувальник може навмисно закрити вхід і справжньому адміну — на 15 хвилин, поки живе ключ. Для єдиного адміна це краще, ніж необмежений підбір; `LOGIN_FAIL_LIMIT` і `LOGIN_FAIL_WINDOW` — змінні середовища.
 
@@ -506,9 +609,12 @@ editor: 401 {'detail': "неправильне ім'я або пароль"}
 
 **Задача.** `admin_token` — `async def`, а `bcrypt.checkpw` — звичайна функція, що 0,2 с рахує на процесорі. Викликана прямо, вона зупиняє **цикл подій**: поки йде перевірка пароля, uvicorn не обслуговує жодного іншого запиту. П'ять одночасних спроб входу — секунда, коли застосунок не відповідає навіть на `GET /health`.
 
+??? question "Подумай: чому `await` тут не допоможе? Ендпоінт же асинхронний."
+    `await` віддає керування циклу подій лише там, де щось **чекає**: мережа, диск, `asyncio.sleep`. bcrypt нічого не чекає — він рахує, і весь цей час займає єдиний потік, у якому крутиться цикл подій. `async def` без жодного `await` усередині блокує так само, як звичайна функція. Тому повільну обчислювальну роботу виносять в окремий потік: `run_in_threadpool` запускає функцію в пулі потоків, а цикл подій тим часом обслуговує інші запити.
+
 **Зміна.** `await run_in_threadpool(authenticate, settings, body.username, body.password)`: bcrypt іде в пул потоків, а цикл подій вільний (дослід з bcrypt у циклі подій — [Блокуючий код](../../04_async/blocking_code.md#bcrypt)).
 
-**Результат.** uvicorn, хеш з 12 раундами, 5 входів одночасно і `GET /health` через 50 мс після них; по 5 запусків:
+**Результат.** uvicorn, хеш з 12 раундами, 5 входів одночасно і `GET /health` через 50 мс після них; по 5 запусків (вимірювання на копії кроку):
 
 ```text
 до (bcrypt у циклі подій):
@@ -527,11 +633,14 @@ editor: 401 {'detail': "неправильне ім'я або пароль"}
 
 До — від 0,16 до 1,09 с очікування (залежно від того, скільки перевірок пароля встигло стати в чергу перед `/health`), після — 2–4 мс. Останній рядок — двадцять перша невдача на ім'я `admin`: спрацював `LoginGuard`.
 
-Тестом цього не видно: якщо в копії кроку повернути прямий виклик `authenticate`, `pytest` дає `295 passed`. Як і `compare_digest`, це питання часу, а не результату, — тому правило записане в `CLAUDE.md` кроку.
+Тестом цього не видно: якщо в копії кроку повернути прямий виклик `authenticate`, `pytest` дає `315 passed, 2 deselected`. Як і `compare_digest`, це питання часу, а не результату, — тому правило записане в `CLAUDE.md` кроку.
 
 ## Заголовки безпеки й /docs { #security-headers }
 
 **Задача.** API віддає JSON, але відповідь читає браузер (теорія — [Заголовки безпеки](../../08_security/secrets_and_headers.md#security-headers)). Без підказок він може «вгадати», що JSON — це HTML (і виконати скрипт з поля новини), вбудувати сторінку API в чужий фрейм або передати адресу в `Referer` стороннім сайтам. А `/docs` і `/openapi.json` на публічному сервері — карта всіх ендпоінтів для будь-кого.
+
+??? question "Подумай: заголовки безпеки треба додати до кожної відповіді, включно з `401` і `429`. Де це зробити — в ендпоінтах чи деінде?"
+    В ендпоінтах — ні: їх десятки, і `429` від rate limit узагалі не доходить до ендпоінта. Потрібне місце, через яке проходить **кожна** відповідь, — middleware. І воно має стояти **зовні** від `rate_limit`, щоб обгорнути і його відповіді. Порядок middleware у FastAPI — «останній зареєстрований — зовнішній».
 
 **Зміна 1: заголовки на кожній відповіді.** Окремий middleware між `request_context` (зовнішній) і `rate_limit`, тож заголовки отримує і `429`, і `401`:
 
@@ -584,6 +693,7 @@ app.middleware("http")(request_context)
 **Результат.** `TestClient`, чотири відповіді:
 
 ```text
+--- заголовки безпеки
 GET /api/news → 200
     x-content-type-options: nosniff
     x-frame-options: DENY
@@ -610,7 +720,7 @@ GET /docs → 200
     content-security-policy: —
 ```
 
-Тест — `test_security_headers_on_every_answer`: ті самі три відповіді API і `/docs` без CSP. Без `app.add_middleware(SecurityHeadersMiddleware)` він падає: `1 failed, 293 passed`.
+Тест — `test_security_headers_on_every_answer`: ті самі три відповіді API і `/docs` без CSP. Без `app.add_middleware(SecurityHeadersMiddleware)` він падає: `1 failed, 314 passed`.
 
 HSTS (`Strict-Transport-Security`) застосунок не ставить: його ставить той, хто знімає TLS (nginx, крок 11), і лише на `https`.
 
@@ -651,7 +761,7 @@ DOCS_ENABLED=false:
 
 ## Межі цього рішення { #limits }
 
-- **Токен не відкликати.** Сервер нічого не зберігає, тож украдений токен діє до `exp` (30 хв). Захист — короткий строк дії і заміна `JWT_SECRET`, яка анулює **всі** токени одразу.
+- **Токен не відкликати.** Сервер нічого не зберігає, тож украдений токен діє до `exp` (30 хв). Захист — короткий строк дії і заміна `JWT_SECRET`, яка анулює **всі** токени одразу. Відкликання окремих токенів, refresh-токени й сесії розібрано в теорії — [Автентифікація](../../08_security/authentication.md).
 - **Блокування входу — і для справжнього адміна.** 20 невдач під ім'ям `admin` з будь-яких адрес закривають вхід на 15 хв. Це свідомий обмін: краще 15 хвилин без входу, ніж необмежений підбір.
 - **Один адмін.** Ім'я і хеш — у середовищі, ролей більше нема. Для кількох користувачів потрібна таблиця користувачів; `role` у токені вже готова до цього.
 - **Секрет у пам'яті процесу.** Хто прочитав змінні середовища сервера, той підпише токен. Секрети — лише в середовищі й сховищах секретів CI, не в образі й не в git (кроки 10–12).
@@ -659,6 +769,6 @@ DOCS_ENABLED=false:
 ## Правило { #rule }
 
 !!! tip "Правило"
-    Пароль — лише bcrypt-хеш у середовищі; секрет JWT — довгий, випадковий, без значення за замовчуванням; погані налаштування зупиняють старт. Алгоритм — у коді, `decode` вимагає `exp`. Перевірка — залежністю `dependencies=[AdminDep]`: `401` — не знаємо, хто це, `403` — знаємо, але не можна. Одна відповідь на чуже ім'я і чужий пароль; два ліміти — на адресу і на ім'я; bcrypt — у пулі потоків, відповідь з токеном — `no-store`. Заголовки безпеки — чистим ASGI-middleware на кожній відповіді, `/docs` на сервері вимкнено.
+    Пароль — лише bcrypt-хеш у середовищі; секрет JWT — довгий, випадковий, без значення за замовчуванням; погані налаштування зупиняють старт. Алгоритм — у коді, `decode` вимагає `exp` і прощає лише кілька секунд розбіжності годинників. Перевірка — залежністю `dependencies=[AdminDep]`: `401` — не знаємо, хто це, `403` — знаємо, але не можна. Одна відповідь на чуже ім'я і чужий пароль; два ліміти — на адресу і на ім'я; bcrypt — у пулі потоків, відповідь з токеном — `no-store`. Заголовки безпеки — чистим ASGI-middleware на кожній відповіді, `/docs` на сервері вимкнено.
 
 **Далі:** [SSRF: куди ходить сервер](ssrf.md).

@@ -4,6 +4,8 @@ Python 3.11+ (`patterns_demo.py` використовує `asyncio.TaskGroup` і
 кожне демо саме запускає локальні сервери (uvicorn окремими процесами на портах 8771–8795) і зупиняє їх.
 
 ```bash
+python blocking_plain_demo.py    # чистий asyncio: time.sleep / asyncio.sleep / to_thread, «пульс» циклу, debug=True
+python patterns_plain_demo.py    # чистий asyncio без мережі: create_task, збій однієї сторінки, 1000 джерел, зависла сторінка
 pip install -r requirements.txt
 python basics_demo.py           # чекати чи рахувати: послідовно, потоки, процеси, asyncio; гонитва; ціна потоку і задачі
 python asgi_wsgi_demo.py        # інтерфейси WSGI і ASGI; wsgiref проти uvicorn; --workers 2; --limit-concurrency

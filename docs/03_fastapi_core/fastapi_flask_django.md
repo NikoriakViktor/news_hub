@@ -33,7 +33,7 @@
 
 
     @app.get("/api/notes")
-    def list_notes(limit: int = Query(10, ge=1, le=100)) -> list[dict]:
+    def list_notes(limit: Annotated[int, Query(ge=1, le=100)] = 10) -> list[dict]:
         return NOTES[:limit]
 
 
@@ -171,7 +171,7 @@ News Hub — третій рядок: окремий сервіс, який по
 ## Питання { #questions }
 
 1. Чому Flask на `?limit=abc` повернув `200`, а не помилку?
-2. Що FastAPI бере з анотації `limit: int = Query(10, ge=1, le=100)`?
+2. Що FastAPI бере з анотації `limit: Annotated[int, Query(ge=1, le=100)] = 10`?
 3. Чи робить `async def` у Flask сервер здатним обслуговувати більше одночасних запитів?
 4. Що обрати для API, який віддає прогнози ML-моделі й нічого більше, і чому?
 

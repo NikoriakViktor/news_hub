@@ -74,7 +74,7 @@ export DATABASE_URL=postgresql+asyncpg://news:news@localhost:5432/news_hub   # W
 export REDIS_URL=redis://localhost:6379/0                                     # без Redis: REDIS_URL=fakeredis://
 
 alembic upgrade head        # створити / оновити таблиці
-uvicorn news_hub.api:app --reload
+fastapi dev
 ```
 
 ### Аналіз LLM (крок 7)
@@ -84,8 +84,8 @@ uvicorn news_hub.api:app --reload
 
 ```bash
 export GEMINI_API_KEY=…          # безкоштовний ключ: aistudio.google.com → Get API key
-uvicorn news_hub.api:app --reload
-# або без ключа й мережі — фейкова модель: LLM_PROVIDER=fake uvicorn news_hub.api:app --reload
+fastapi dev
+# або без ключа й мережі — фейкова модель: LLM_PROVIDER=fake fastapi dev
 # Anthropic замість Gemini: LLM_PROVIDER=anthropic ANTHROPIC_API_KEY=… ANTHROPIC_MODEL=<назва моделі>
 
 pytest -m llm                    # справжні виклики (витрачають квоту); без ключа — пропускаються

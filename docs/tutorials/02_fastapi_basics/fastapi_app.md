@@ -1,7 +1,7 @@
 # FastAPI над `NewsItem`
 
 > Крок 2 · розділ 1 з 5. Код: [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/02_fastapi_basics/news_hub/api.py).
-> Теорія: [Маршрути, параметри і валідація](../../03_fastapi_core/routes_and_validation.md).
+> Теорія: [Параметри шляху і запиту](../../03_fastapi_core/path_and_query.md), [Відповідь і помилки](../../03_fastapi_core/responses_and_errors.md).
 
 > **Що ти винесеш з цього розділу.** Ти запустиш перший FastAPI-застосунок News Hub і надішлеш йому запити. Ти зрозумієш, як параметр звичайної Python-функції стає параметром HTTP-запиту, а його тип — правилом перевірки. І ти навчишся читати відповідь `422`: вона точно каже, що і де не так.
 
@@ -35,7 +35,7 @@
 Головна думка розділу: FastAPI будує API з **анотацій типів**. Розкладемо її на три частини:
 
 1. **Параметр функції стає параметром запиту.** Параметр `limit` функції означає `?limit=...` в адресі.
-2. **Тип параметра і `Query(...)` стають правилами перевірки.** `int` — «має бути цілим числом»; `Query(50, ge=1, le=1000)` — «за замовчуванням 50, не менше 1, не більше 1000».
+2. **Тип параметра і `Query(...)` стають правилами перевірки.** `int` — «має бути цілим числом»; `Query(ge=1, le=1000)` — «не менше 1, не більше 1000»; `= 50` після них — «якщо не передали, візьми 50».
 3. **`response_model` стає формою відповіді.** FastAPI перетворить результат на JSON саме за цією моделлю.
 
 Це той самий Pydantic, що в кроці 1. Тільки тепер він стоїть на вході й виході HTTP.
@@ -44,7 +44,6 @@
 app = FastAPI(
     title="news_hub API",
     version="0.2.0",
-    lifespan=lifespan,                      # розділ 2
     openapi_tags=[...],                     # групи ендпоінтів у /docs
 )
 
@@ -52,11 +51,11 @@ app = FastAPI(
 @app.get("/api/news", response_model=list[NewsItem], tags=["news"], summary="Список новин", description=LIST_NEWS_DOC)
 async def list_news(
     store: StoreDep,                        # розділ 2: сховище через Depends
-    skip: int = Query(0, ge=0, description="скільки новин пропустити: для наступних сторінок"),
-    limit: int = Query(50, ge=1, le=1000, description="скільки новин віддати"),
-    category: str = Query("", description="Новини, Економіка, …"),
-    source: str = Query("", description="rbc.ua, auto.rbc.ua, …"),
-    lang: Literal["uk", "ru"] | None = Query(None, description="мова новини; не задано — усі"),
+    skip: Annotated[int, Query(ge=0, description="скільки новин пропустити: для наступних сторінок")] = 0,
+    limit: Annotated[int, Query(ge=1, le=1000, description="скільки новин віддати")] = 50,
+    category: Annotated[str, Query(description="Новини, Економіка, …")] = "",
+    source: Annotated[str, Query(description="rbc.ua, auto.rbc.ua, …")] = "",
+    lang: Annotated[Literal["uk", "ru"] | None, Query(description="мова новини; не задано — усі")] = None,
 ) -> list[NewsItem]:
     """Новини з фільтрами й пагінацією: `?lang=uk&limit=5`."""
     return store.find(skip=skip, limit=limit, category=category, source=source, lang=lang or "")
@@ -64,11 +63,12 @@ async def list_news(
 
 Прочитаймо рядок за рядком:
 
-- `app = FastAPI(...)` — сам застосунок. `title` і `version` потраплять в опис API. `lifespan` і `openapi_tags` розберемо пізніше.
+- `app = FastAPI(...)` — сам застосунок. `title` і `version` потраплять в опис API. `openapi_tags` розберемо пізніше.
 - `@app.get("/api/news", ...)` — **маршрут**: «на запит `GET /api/news` виклич функцію нижче». Метод (`get`) плюс шлях (`/api/news`) однозначно вибирають функцію.
 - `summary` і `description=LIST_NEWS_DOC` — заголовок і повний опис ендпоінта для `/docs`. `LIST_NEWS_DOC` — рядок Markdown, оголошений у файлі просто над декоратором. Докладніше — у [розділі 4](openapi_and_postman.md#openapi).
 - `store: StoreDep` — сховище новин. Звідки воно береться, пояснює [розділ 2](depends_and_lifespan.md). Поки що прийми: функція його отримує готовим.
 - `skip`, `limit`, `category`, `source`, `lang` — параметри **рядка запиту** (`?skip=...&limit=...`).
+- `limit: Annotated[int, Query(ge=1, le=1000)] = 50` читається зліва направо в три частини: **тип** `int`, **правила** в `Query(...)`, **значення за замовчуванням** після `=`. `Annotated[тип, ...]` — звичайна конструкція Python з модуля `typing`: «ось тип, а ось до нього примітка». Python і mypy бачать просто `int`, а FastAPI читає примітку `Query(...)` і робить з неї перевірку.
 - `lang: Literal["uk", "ru"] | None` — «або `uk`, або `ru`, або взагалі не передано».
 - Тіло функції — один рядок: попросити сховище знайти новини. Жодної перевірки параметрів тут немає. Вона вже відбулась.
 
@@ -79,7 +79,7 @@ async def list_news(
 
 | Запис | Що відбувається з запитом `GET /api/news?limit=abc&lang=en` |
 |---|---|
-| `limit: int = Query(50, ge=1, le=1000)` | `"abc"` → не число → `422`; `0` → менше `ge=1` → `422`; немає → `50` |
+| `limit: Annotated[int, Query(ge=1, le=1000)] = 50` | `"abc"` → не число → `422`; `0` → менше `ge=1` → `422`; немає → `50` |
 | <code>lang: Literal["uk", "ru"] &#124; None</code> | `"en"` → не зі списку → `422` |
 | `response_model=list[NewsItem]` | відповідь перетворюється на JSON за моделлю: `url` → рядок, `published_time` → `"14:19:00"` |
 | `tags`, `summary`, docstring | потрапляють в OpenAPI → `/docs` |
@@ -108,7 +108,7 @@ async def news_count(store: StoreDep) -> dict[str, int]:
 
 ```bash
 pip install -r requirements.txt
-uvicorn news_hub.api:app --reload      # INFO: Uvicorn running on http://127.0.0.1:8000
+fastapi dev                             # INFO: Uvicorn running on http://127.0.0.1:8000
 ```
 
 - `news_hub.api:app` означає «модуль `news_hub/api.py`, змінна `app`».
@@ -241,7 +241,7 @@ API не писали з нуля. Основа — перший FastAPI-про�
 | Було в прототипі | Стало | Навіщо |
 |---|---|---|
 | друга модель новини — 13 полів окремо від парсера | `response_model=list[NewsItem]` з кроку 1 | одна модель на весь проєкт |
-| <code>lang: str = Query(default="", description="uk &#124; ru &#124; unknown")</code> | <code>lang: Literal["uk", "ru"] &#124; None</code> | `?lang=en` — `422`, а не порожній список |
+| <code>lang: str = Query(default="", description="uk &#124; ru &#124; unknown")</code> (старий запис: правило на місці значення за замовчуванням) | <code>lang: Literal["uk", "ru"] &#124; None</code> | `?lang=en` — `422`, а не порожній список |
 | <code>mode: str = Field(pattern="^(async&#124;sequential)$")</code> | `mode: Literal["async", "sequential"]` | те саме без regex; mypy знає значення |
 | `from fastapi import HTTPException` усередині функцій | імпорти вгорі модуля | читабельність |
 | 16 ендпоінтів | 6 + `openapi_tags` | ядро, згруповане в `/docs` |
@@ -275,7 +275,7 @@ API не писали з нуля. Основа — перший FastAPI-про�
 
     1. `422`, `loc: ["query", "limit"]`, `msg: Input should be less than or equal to 1000`.
     2. Невідомі параметри FastAPI ігнорує, а `category` не передано, тож діє значення за замовчуванням `""` — «без фільтра». Треба виправити одруківку.
-    3. `Query(50, ge=1, le=100)`. Разом з перевіркою зміниться опис параметра в `/docs` (`maximum: 100`) і текст помилки `422`.
+    3. `limit: Annotated[int, Query(ge=1, le=100)] = 50`. Разом з перевіркою зміниться опис параметра в `/docs` (`maximum: 100`) і текст помилки `422`.
     4. У JSON немає типу «час». `response_model` перетворює `time` на рядок `"HH:MM:SS"`.
 
 **Далі:** [Сховище через `Depends` і `lifespan`](depends_and_lifespan.md) — звідки береться `store: StoreDep`. Ендпоінти вже користуються сховищем, але ще не видно, хто його створює і чому функція не робить цього сама.

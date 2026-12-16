@@ -323,7 +323,7 @@ volumes:
 ```bash
 docker compose up -d db
 export DATABASE_URL=postgresql+asyncpg://news:news@localhost:5432/news_hub
-alembic upgrade head && uvicorn news_hub.api:app --reload
+alembic upgrade head && fastapi dev
 ```
 
 Порівняй `environment` з `DATABASE_URL`: база `news_hub`, користувач `news`, пароль `news`, порт `5432` — ті самі значення.

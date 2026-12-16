@@ -103,11 +103,20 @@ questions → what's next.
 «Спершу — простий Python» (`{ #plain-python }`): the same task with the standard library only, run for real, with
 its real output; a «Подумай» question about what hurts. «Проблема» then names that pain, and «Як це вирішує FastAPI»
 shows the same task with the tool and its real output. Simple first: no database or framework details until the
-plain version is understood. Between plain Python and FastAPI, show what Pydantic alone solves (`{ #pydantic-solution }`) and what FastAPI adds on top. Done: Part III (what_is_fastapi, routes_and_validation, dependencies, openapi), Part II pydantic_models, step 3 endpoint_inputs, Part V (README «Сходи абстракцій» + sqlalchemy_async, transactions_and_uow, repository_pattern, migrations; plain side uses stdlib `sqlite3`).
+plain version is understood. Between plain Python and FastAPI, show what Pydantic alone solves (`{ #pydantic-solution }`) and what FastAPI adds on top. Done: Part III (what_is_fastapi, path_and_query, request_body, responses_and_errors, openapi, dependencies, dependencies_lifecycle, routers — in the order of the official FastAPI tutorial, simple → complex), Part II pydantic_models, step 3 endpoint_inputs, Part V (README «Сходи абстракцій» + sqlalchemy_async, transactions_and_uow, repository_pattern, migrations; plain side uses stdlib `sqlite3`).
 
 **Zero to Hero step:** «Де ми зараз» → problem → what we add → architecture before/after (mermaid) →
 files of the step → implementation → walkthrough → check → tests of the step → «Порівняння з попереднім кроком»
 (`git diff --no-index`) → what's next.
+
+### FastAPI conventions (official docs, FastAPI 0.166+)
+
+- Parameters: `limit: Annotated[int, Query(ge=1, le=100)] = 10` — rules in `Annotated`, default after `=`. Never `limit: int = Query(10, ...)`
+  in new code or docs (only when a page explains the old style on purpose).
+- Dependencies: `XDep = Annotated[T, Depends(get_x)]`; never `x = Depends(get_x)` as a default.
+- Run for development: `fastapi dev` from the step folder; each step 2–12 has `pyproject.toml` with
+  `[tool.fastapi] entrypoint = "news_hub.api:app"`. Steps 2–9 install `fastapi[standard]` from `requirements.txt`;
+  steps 10–12 keep the image lean: `fastapi[standard]` only in `requirements-dev.txt`, the Dockerfile runs `uvicorn` directly.
 
 ## English version (i18n)
 

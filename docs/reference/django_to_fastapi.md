@@ -14,10 +14,10 @@ pytest.
 | Django / DRF | FastAPI / News Hub | Докладно |
 |---|---|---|
 | `django-admin startproject`, `startapp` | пакет Python: `news_hub/api.py` (застосунок), `db.py`, `tables.py`, `repository.py`, … | [структура кроку 3](../tutorials/03_sqlalchemy_alembic/index.md) |
-| `manage.py runserver` | `uvicorn news_hub.api:app --reload` | [Команди](commands.md#run) |
+| `manage.py runserver` | `fastapi dev` | [Команди](commands.md#run) |
 | WSGI (`wsgi.py`), Gunicorn | ASGI, uvicorn | [Архітектура](architecture.md#asgi-wsgi) |
 | `INSTALLED_APPS` | імпорти й `app.include_router(...)` | [Шпаргалка FastAPI](fastapi_cheatsheet.md#router) |
-| `AppConfig.ready()`, сигнал старту | `lifespan` | [`lifespan`](../03_fastapi_core/dependencies.md#lifespan) |
+| `AppConfig.ready()`, сигнал старту | `lifespan` | [`lifespan`](../03_fastapi_core/dependencies_lifecycle.md#lifespan) |
 | `manage.py <команда>` | модуль з `if __name__ == "__main__"`: `python -m news_hub.security`, `python -m news_hub.bot` | [Команди](commands.md#scripts) |
 | `manage.py shell` | `python`, потім `from news_hub... import ...` | — |
 
@@ -28,13 +28,13 @@ Django-книга: [структура проєкту](https://nikoriakviktor.gi
 
 | Django / DRF | FastAPI | Докладно |
 |---|---|---|
-| `urls.py`: `path("api/news/<int:pk>/", view)` | `@app.get("/api/news/{news_id}")` над функцією; тип — з анотації `news_id: int` | [Маршрути](../03_fastapi_core/routes_and_validation.md) |
+| `urls.py`: `path("api/news/<int:pk>/", view)` | `@app.get("/api/news/{news_id}")` над функцією; тип — з анотації `news_id: int` | [Параметри](../03_fastapi_core/path_and_query.md) |
 | `include("app.urls")` з префіксом | `APIRouter(prefix="/api/news")` + `app.include_router(router)` | [Шпаргалка FastAPI](fastapi_cheatsheet.md#router) |
 | function view / `APIView` | функція-ендпоінт (`def` або `async def`) | [Що таке FastAPI](../03_fastapi_core/what_is_fastapi.md) |
 | `ViewSet` + `DefaultRouter` | окрема функція на кожен метод і шлях | [FastAPI і DRF](../03_fastapi_core/fastapi_vs_drf.md#mapping) |
 | `@action(detail=True)` | ще один маршрут: `POST /api/news/{news_id}/analyze` | — |
-| `request.GET["q"]`, `request.query_params` | параметр функції `q: str = Query(...)` | [Параметри](fastapi_cheatsheet.md#params) |
-| `request.data` | модель Pydantic у сигнатурі: `body: NewsCreate` | [Маршрути](../03_fastapi_core/routes_and_validation.md) |
+| `request.GET["q"]`, `request.query_params` | параметр функції `q: Annotated[str, Query(max_length=50)]` | [Параметри](fastapi_cheatsheet.md#params) |
+| `request.data` | модель Pydantic у сигнатурі: `body: NewsCreate` | [Тіло запиту](../03_fastapi_core/request_body.md) |
 | `get_object_or_404(News, pk=pk)` | залежність `get_news_or_404` → `RowDep` | `news_hub/api.py` |
 | `Response(data, status=201)` | `return obj` + `status_code=201` у декораторі | [Відповіді](fastapi_cheatsheet.md#responses) |
 | `raise NotFound(...)` / `Http404` | `raise HTTPException(404, detail=...)` | [Коди News Hub](http_status_codes.md) |
@@ -50,7 +50,7 @@ Django-книга: [маршрутизація](https://nikoriakviktor.github.io
 |---|---|---|
 | `Serializer` для входу | модель запиту: `NewsCreate`, `NewsPatch`, `ScrapeRequest` | [Моделі Pydantic](../02_typing_and_pydantic/pydantic_models.md) |
 | `ModelSerializer` для виходу, `fields = [...]` | модель відповіді `NewsOut` + `response_model`; `from_attributes=True` для рядка SQLAlchemy | [`from_attributes`](../02_typing_and_pydantic/config_dict.md#from-attributes) |
-| `serializer.is_valid(raise_exception=True)` | автоматично до виклику функції | [Маршрути](../03_fastapi_core/routes_and_validation.md) |
+| `serializer.is_valid(raise_exception=True)` | автоматично до виклику функції | [Тіло запиту](../03_fastapi_core/request_body.md) |
 | помилки валідації: `400`, `{"поле": ["…"]}` | `422`, `{"detail": [{"loc", "msg", "type"}]}` | [`400` чи `422`](../01_http_and_rest/status_codes.md#400-vs-422) |
 | `validate_<поле>()` | `@field_validator("поле")` | [Валідатори](../02_typing_and_pydantic/validators.md) |
 | `validate()` (кілька полів) | `@model_validator(mode="after")` | [Валідатори](../02_typing_and_pydantic/validators.md) |

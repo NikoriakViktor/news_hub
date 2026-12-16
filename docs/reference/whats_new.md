@@ -122,12 +122,12 @@ SQLAlchemy 2.1.10
 `DeprecationWarning: on_event is deprecated, use lifespan dependencies instead.`
 
 News Hub лишається на `lifespan` + `app.state` (крок 2): так працює і далі. Розібрано —
-[Залежності: lifespan-залежності](../03_fastapi_core/dependencies.md#lifespan-deps).
+[Залежності: lifespan-залежності](../03_fastapi_core/dependencies_lifecycle.md#lifespan-deps).
 
 ## 6. Ліміт одночасності: `Depends(max_concurrency=N)` (FastAPI 0.163) { #max-concurrency }
 
 Не більше N одночасних викликів залежності; решта чекає, не займаючи потік. Ліміт належить об'єкту `Depends`, а не
-функції. Розібрано — [Залежності: ліміт одночасності](../03_fastapi_core/dependencies.md#max-concurrency).
+функції. Розібрано — [Залежності: ліміт одночасності](../03_fastapi_core/dependencies_lifecycle.md#max-concurrency).
 
 ## 7. Клієнти HTTP і LLM { #clients }
 

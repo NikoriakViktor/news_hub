@@ -3,6 +3,8 @@
 > Крок 10 · розділ 3 з 4. Код: [`Dockerfile`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/10_docker/Dockerfile), [`news_hub/security.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/10_docker/news_hub/security.py).
 > Теорія: [Частина X. Docker, Compose і CI/CD](../../10_docker_and_ci/README.md).
 
+> **Що ти винесеш з цього розділу.** Від чийого імені працює застосунок у контейнері, де він тримає базу, щоб вона пережила нову версію, як отримує секрети і чому `localhost` раптом перестає означати «мій комп'ютер».
+
 ## Задача { #task }
 
 Образ зібрано. Тепер — від чийого імені він працює, де пише базу і як отримує налаштування:
@@ -11,6 +13,29 @@
 - база не повинна зникати разом з контейнером;
 - `REDIS_URL`, `JWT_SECRET`, ключі — при запуску, а не в образі;
 - інші контейнери й твій комп'ютер мають достукатися до API.
+
+## Спершу — без Docker { #plain-python }
+
+Як це було до кроку 10, коли ти запускав `fastapi dev` у себе:
+
+| Питання | Відповідь без Docker | Чим це погано на сервері |
+|---|---|---|
+| від чийого імені? | від тебе: твій користувач може писати будь-куди у твоїй домашній папці | зламаний процес може переписати код і прочитати все, що читаєш ти |
+| де база? | `news_hub.db` у папці проєкту | папка проєкту = код; оновив код (`git pull`, нова версія) — ризикуєш і даними |
+| звідки секрети? | `export JWT_SECRET=…` у терміналі або `.env` поруч з кодом | секрет живе поруч з кодом, легко потрапляє туди, куди не треба |
+| як знайти Redis? | `localhost:6379` — твій комп'ютер | у контейнера свій `localhost` |
+
+Docker не скасовує жодного з цих питань — він змушує відповісти на них **явно**.
+
+## Ідея: номер у готелі { #idea }
+
+Гість у готелі живе в номері, але номер не його:
+
+- **меблі й стіни належать готелю** — гість ними користується, але не перебудовує (код належить root, `app` його лише читає);
+- **для своїх речей є сейф** — його можна відчинити й наповнити (том `/data` належить `app`);
+- **гість виїжджає — номер прибирають**, а речі з камери схову лишаються, і наступного разу він їх забере (контейнер видалено — том лишився);
+- **ключ від номера видають на рецепції при заселенні**, а не вшивають у двері (секрети — при запуску, `--env-file`);
+- **«набери 0» з номера — це рецепція цього готелю**, а не твоя квартира (`localhost` у контейнері — сам контейнер).
 
 ## Зміна: `Dockerfile` кроку 10 { #dockerfile }
 
@@ -64,6 +89,11 @@ CMD ["uvicorn", "news_hub.api:app", "--host", "0.0.0.0", "--port", "8000"]
 | — | `EXPOSE 8000` | документація: який порт слухає застосунок; порт відкриває лише `-p` при запуску |
 | `--workers 4` | один процес; `WEB_CONCURRENCY` за потреби | [розділ 4](health_shutdown.md#workers) |
 
+??? question "Подумай: навіщо `USER app` стоїть **після** `COPY . .`, а не одразу після `useradd`?"
+    `USER` змінює користувача для всіх **наступних** `RUN` і для запуску контейнера. Якби він стояв раніше, `RUN pip install` чи `mkdir /data && chown app /data` виконувались би вже від `app` і впали б з `Permission denied`. (`COPY`, до речі, і після `USER` створює файли з власником root, якщо не вказати `--chown`.)
+
+    Тож `USER app` наприкінці означає: **збирання** — від root (встановити пакети, створити `/data`), а **робота** — від `app`. Збирати можна з правами, працювати — без них.
+
 Чотири слеші в `sqlite+aiosqlite:////data/news_hub.db`: три — частина схеми URL (`sqlite:///`), четвертий — початок абсолютного шляху `/data/…`. З трьома слешами шлях був би відносним (`data/news_hub.db` у `/app`).
 
 ## Результат: хто працює в контейнері { #user }
@@ -74,9 +104,9 @@ app
 $ docker run --rm news_hub:10 id
 uid=10001(app) gid=10001(app) groups=10001(app)
 $ docker run --rm news_hub:10 ls -ld /app /app/news_hub/api.py /data
-drwxr-xr-x 1 root root  4096 Nov 11 21:14 /app
--rw-r--r-- 1 root root 40719 Nov 11 21:11 /app/news_hub/api.py
-drwxr-xr-x 2 app  root  4096 Nov 11 21:14 /data
+drwxr-xr-x 1 root root   4096 Dec 16 11:15 /app
+-rw-r--r-- 1 root root 154862 Dec 16 08:20 /app/news_hub/api.py
+drwxr-xr-x 2 app  root   4096 Dec 16 11:16 /data
 $ docker run --rm news_hub:10 touch /app/news_hub/api.py
 touch: cannot touch '/app/news_hub/api.py': Permission denied
 $ docker run --rm news_hub:10 touch /app/news_hub.db
@@ -86,16 +116,19 @@ $ docker run --rm news_hub:10 touch /data/probe          # exit 0
 
 Код належить root і доступний `app` лише для читання; писати можна тільки в `/data`. Тому `DATABASE_URL` за замовчуванням і вказує туди: з базою в `/app` застосунок просто не зміг би створити файл.
 
+??? question "Подумай: навіщо цей захист, якщо зловмисник, який зламав процес, і так «всередині»?"
+    «Всередині процесу» — не те саме, що «власник усього». Якщо через вразливість у бібліотеці хтось змусить процес виконати свій код, то від root він міг би непомітно переписати `api.py` (наприклад, додати пересилання токенів собі) — і ця зміна жила б до перезапуску. Від `app` він цього не зробить: код лише для читання. Захист не робить злам неможливим, але робить його **меншим**.
+
 !!! warning "Права файлів беруться з контексту збірки"
     `COPY` переносить права файлів такими, як вони лежать у папці. Якщо зібрати образ з диска Windows у WSL (`/mnt/c/…`), усі файли там мають права `777`, і в образі вийде:
 
     ```text
     $ docker run --rm news_hub:10 ls -l /app/news_hub/api.py
-    -rwxrwxrwx 1 root root 40719 Nov 11 15:21 /app/news_hub/api.py
+    -rwxrwxrwx 1 root root … /app/news_hub/api.py
     $ docker run --rm news_hub:10 touch /app/news_hub/api.py   # exit 0 — app може переписати код
     ```
 
-    Власник — root, але писати може будь-хто. Тест `test_runs_as_non_root_and_cannot_change_code` це ловить (при збірці з `/mnt/c` він червоний, з `git clone` у файлову систему Linux — зелений). У WSL збирай з копії в Linux-папці (`git clone` у `~/…`); у CI образ збирається з чистого `git checkout`, де права звичайні (`644`).
+    Власник — root, але писати може будь-хто. Тест `test_runs_as_non_root_and_cannot_change_code` це ловить: запущений з `/mnt/c/…`, `pytest -m docker` дав `1 failed, 5 passed`, а з копії проєкту у файловій системі Linux — `6 passed`. У WSL збирай з копії в Linux-папці (`git clone` у `~/…`); у CI образ збирається з чистого `git checkout`, де права звичайні (`644`).
 
 ## Том: дані переживають контейнер { #volume }
 
@@ -109,7 +142,16 @@ INFO  [alembic.runtime.migration] Running upgrade  -> 0001, news table — та�
 INFO  [alembic.runtime.migration] Running upgrade 0001 -> 0002, llm analysis — колонки аналізу LLM у таблиці news (крок 7)
 INFO  [alembic.runtime.migration] Running upgrade 0002 -> 0003, sources — RSS-джерела, які додає адмін (крок 8)
 INFO  [alembic.runtime.migration] Running upgrade 0003 -> 0004, subscriptions — підписки чатів Telegram на ключові слова (крок 9)
+INFO  [alembic.runtime.migration] Running upgrade 0004 -> 0005, chat_settings — ранковий дайджест чатів Telegram (крок 9)
+INFO  [alembic.runtime.migration] Running upgrade 0005 -> 0006, topics — підписка на тему своїми словами (крок 9)
+INFO  [alembic.runtime.migration] Running upgrade 0006 -> 0007, news.event_id — одна подія з різних джерел (крок 9)
+INFO  [alembic.runtime.migration] Running upgrade 0007 -> 0008, news.search_text і news.original_title — пошук без регістру кирилиці, світові стрічки (крок 9)
+INFO  [alembic.runtime.migration] Running upgrade 0008 -> 0009, news.lead і news.brief — короткий опис новини в стрічці (крок 9)
+INFO  [alembic.runtime.migration] Running upgrade 0009 -> 0010, analytics_days — підсумки «📊 Аналітики» за минулі дні (крок 9)
 ```
+
+??? question "Подумай: чому міграції — окремим контейнером, а не першим рядком у `lifespan` застосунку?"
+    Бо це окрема дія з окремим життєвим циклом. Якщо запустити два контейнери API (крок 11), обидва одночасно почнуть міграцію тієї самої бази. Якщо міграція впаде, застосунок не стартує, і невідомо, в якому стані лишилась схема. Окремий контейнер — одна людина чи один крок у Compose, який виконується **один раз**, завершується з кодом 0 або 1, і лише потім стартує API. Образ той самий — команда інша.
 
 Контейнер з міграцією завершився й видалився (`--rm`), а таблиці лишились у томі. `-v news_data:/data` — іменований том: Docker створює його сам при першому використанні.
 
@@ -124,11 +166,9 @@ $ docker rm -f api
 $ docker run -d --name api … -v news_data:/data … news_hub:10
 $ curl localhost:8000/api/news/count
 {"count":168}
-$ docker run --rm -v news_data:/data news_hub:10 ls -l /data
--rw-r--r-- 1 app app 131072 Nov 11 21:20 news_hub.db
 ```
 
-Файл бази належить `app` (UID 10001). Саме тому UID фіксований: нова версія образу з тим самим UID відкриє той самий файл.
+У томі тепер `news_hub.db` (192 512 байтів) і журнал SQLite `news_hub.db-journal`; власник обох — `app`. Файл бази належить `app` (UID 10001). Саме тому UID фіксований: нова версія образу з тим самим UID відкриє той самий файл.
 
 ## `localhost` у контейнері — це сам контейнер { #localhost }
 
@@ -141,9 +181,12 @@ $ curl localhost:8000/health
 $ curl localhost:8000/health/ready
 {"status":"unavailable","checks":{"database":"ok","redis":"ConnectionError"}} 503
 $ docker logs api
-21:19:34 WARNING news_hub: readiness: Redis недоступний: Error 111 connecting to localhost:6379. Connection refused.
-21:19:34 INFO news_hub: 6a1072d3 GET /health/ready → 503 12.3 ms
+… WARNING news_hub: readiness: Redis недоступний: Error 111 connecting to localhost:6379. Connection refused.
+… INFO news_hub: … GET /health/ready → 503 8.1 ms
 ```
+
+??? question "Подумай: API стартував і `/health` відповів `200`, хоча Redis недоступний. Чому застосунок не впав одразу, як із неправильним `ADMIN_PASSWORD_HASH`?"
+    Бо клієнт Redis з'єднується **ліниво**: у `lifespan` ([крок 4](../04_middleware_redis/index.md)) лише створюється об'єкт клієнта в `app.state`, а TCP-з'єднання відкривається при першій команді. Тому старт проходить, і про відсутній Redis дізнається лише запит, якому він потрібен. Для `ADMIN_PASSWORD_HASH` навпаки — його перевіряє код старту (fail fast, крок 8). Саме для таких «тихих» поломок і є `/health/ready` ([розділ 4](health_shutdown.md#ready)).
 
 У контейнера своя мережа: `localhost` — це він сам, а Redis там немає. Контейнери бачать одне одного за **іменем** у спільній мережі:
 
@@ -221,6 +264,9 @@ RuntimeError: ADMIN_PASSWORD_HASH — bcrypt-хеш ($2b$…), а не паро�
 ERROR:    Application startup failed. Exiting.
 ```
 
+??? question "Подумай: чому ті самі рядки з лапками працюють з `export` у терміналі?"
+    Бо лапки знімає **shell**: `export X='$2b$…'` записує в змінну `$2b$…` без лапок, а одинарні лапки ще й не дають shell підставити `$2b` як змінну. `docker run --env-file` — не shell: він читає рядок `X=…` і бере все після `=` буквально.
+
 Значення змінної — `'$2b$12$…'` разом з лапками, а це вже не bcrypt-хеш. Добре, що застосунок **впав одразу** (fail fast, крок 8), а не мовчки працював без адмінки.
 
 Тому в кроці 10 у `security.py` з'явилась опція `--env-file` — рядки без лапок:
@@ -293,11 +339,43 @@ flowchart TD
     class X error
 ```
 
-Приклади з News Hub: `GEMINI_API_KEY`, `BOT_TOKEN`, `JWT_SECRET` → при запуску (секрет); `data/rbc_news_snapshot.json`, `migrations/` → в образ; `news_hub.db` → том; `REDIS_URL`, `WEB_CONCURRENCY` → `-e` (на ноутбуці й на сервері різні). `DATABASE_URL` в образі — лише значення за замовчуванням; `-e DATABASE_URL=postgresql+asyncpg://…` його перекриває.
+Приклади з News Hub: `GEMINI_API_KEY`, `BOT_TOKEN`, `JWT_SECRET` → при запуску (секрет); `data/rbc_news_snapshot.json`, `migrations/` → в образ; `news_hub.db` → том; `REDIS_URL`, `WEB_CONCURRENCY`, `SCRAPE_INTERVAL_MINUTES` → `-e` (на ноутбуці й на сервері різні). `DATABASE_URL` в образі — лише значення за замовчуванням; `-e DATABASE_URL=postgresql+asyncpg://…` його перекриває.
 
 ## Правило { #rule }
 
 !!! tip "Правило"
     Контейнер працює від користувача без root з фіксованим UID; код належить root, писати можна лише в том з даними. Налаштування й секрети — змінними середовища при запуску, ніколи в образі. Інші контейнери — за іменем у спільній мережі, бо `localhost` у контейнері — це він сам; сервер слухає `0.0.0.0`.
+
+## Підсумок { #summary }
+
+1. **Не root, фіксований UID.** `useradd --uid 10001`, `USER app`; код належить root — `app` його лише читає.
+2. **Дані — на томі.** `/data` належить `app`; `DATABASE_URL` за замовчуванням туди; контейнер можна видаляти, том — лишається.
+3. **Міграції — окремим контейнером** з того самого образу, до старту API.
+4. **`localhost` у контейнері — сам контейнер.** Сусідів — за іменем у спільній мережі; сервер слухає `0.0.0.0`; `-p` — для твого комп'ютера.
+5. **Секрети — при запуску.** `--env-file` бере значення буквально: без лапок (`python -m news_hub.security --env-file`).
+6. **Права файлів ідуть з контексту.** Збирай з файлової системи Linux, а не з `/mnt/c`.
+
+## Довідка { #reference }
+
+| Команда | Що робить |
+|---|---|
+| `docker run --rm <образ> id` | від якого користувача працює образ |
+| `-v news_data:/data` | іменований том `news_data` у папці `/data` контейнера |
+| `docker network create news`, `--network news` | спільна мережа: контейнери бачать одне одного за іменем |
+| `-p 8000:8000` | порт комп'ютера → порт контейнера |
+| `-e KEY=value`, `--env-file .env` | змінні середовища при запуску |
+| `docker volume rm news_data` | видалити том разом з даними |
+
+## Перевір себе { #check }
+
+1. Ти перезібрав образ і випадково змінив UID користувача на 10002. Що станеться з наявною базою в томі?
+2. Чому `DATABASE_URL` в образі — не секрет, а `JWT_SECRET` — секрет?
+3. API в контейнері, PostgreSQL — на твоєму комп'ютері (не в Docker). Яку адресу бази передаси в `DATABASE_URL`?
+
+??? success "Відповіді"
+
+    1. Файл `news_hub.db` належить UID 10001, а процес — 10002: права `rw-r--r--` дають йому лише читання, і перший запис упаде з помилкою SQLite. Тому UID фіксований.
+    2. `sqlite+aiosqlite:////data/news_hub.db` — шлях усередині контейнера, однаковий для всіх і без пароля. `JWT_SECRET` дає право підписувати токени адміна: хто його бачив, той адмін.
+    3. Не `localhost` (це сам контейнер), а `host.docker.internal` — ім'я твого комп'ютера зсередини контейнера (на Linux — з `--add-host host.docker.internal:host-gateway`), як у [розібраному прикладі](checkpoint.md#worked-example).
 
 **Далі:** [Здоров'я і зупинка](health_shutdown.md) — як Docker дізнається, що застосунок живий, і як зупинити його без втрат.

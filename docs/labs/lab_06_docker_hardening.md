@@ -7,6 +7,17 @@
 | Складність | ★★☆ |
 | Орієнтовний час | 2–3 години (збірка образу — хвилина-дві на кожен прогін) |
 
+## Історія { #story }
+
+На код-рев'ю безпековик Максим відкриває образ News Hub і ставить одне питання: «Уяви, що завтра в застосунку
+знайдуть дірку, і хтось виконуватиме команди в контейнері від імені `app`. Що він там знайде?» Ти впевнено
+відповідаєш: «Нічого страшного, у кроці 10 ми прибрали root і `.env`». Максим запускає кілька команд у контейнері, і
+список виходить довгим: інсталятор пакетів, програми, що запускаються з правами root, і код, який за певних умов
+можна переписати.
+
+У цій лабі ти пройдеш цей список і прибереш з образу все, що потрібне лише для **збирання**, а не для **роботи**.
+А тести образу доведуть, що прибране не повернеться наступним комітом.
+
 ## Мета { #goal }
 
 **Задача.** Образ кроку 10 уже не містить `.env` і тестів, працює не від root, і користувач `app` не може змінити код.
@@ -37,11 +48,8 @@ pytest -q
 ```
 
 ```text
-361 passed, 8 deselected
+597 passed, 8 deselected in 39.66s
 ```
-
-!!! note "Числа в розв'язку"
-    Виводи `pytest` у розв'язку нижче отримано до того, як у крок 8 додали тест ліміту тіла запиту (`test_body_over_limit_is_413`, FastAPI 0.164+). На поточному коді в кожному виводі на один тест більше: він integration, тож у `-m unit` і `-m docker` він серед `deselected`.
 
 Потрібен Docker: тести цієї лаби — `pytest -m docker`, вони збирають і запускають справжній образ.
 
@@ -181,7 +189,7 @@ FAILED tests/docker/test_hardening.py::test_no_package_installer_in_the_image
 FAILED tests/docker/test_hardening.py::test_no_setuid_or_setgid_binaries - As...
 FAILED tests/docker/test_hardening.py::test_code_is_read_only_whatever_the_host_permissions
 FAILED tests/docker/test_hardening.py::test_oci_labels - AssertionError: {}
-4 failed, 1 passed in 19.82s
+4 failed, 1 passed in 16.28s
 ```
 
 `test_app_still_works_on_a_read_only_root` зелений з самого початку: `PYTHONDONTWRITEBYTECODE=1` і база на томі
@@ -193,10 +201,57 @@ FAILED tests/docker/test_hardening.py::test_oci_labels - AssertionError: {}
 ```text
 $ pytest -m docker -q
 ...........                                                              [100%]
-11 passed, 362 deselected in 70.42s
+11 passed, 599 deselected in 106.79s (0:01:46)
 $ pytest -q
-360 passed, 13 deselected
+597 passed, 13 deselected
 ```
+
+**Лаба готова, коли:**
+
+- [ ] `tests/docker/test_hardening.py` лежить у проєкті без змін, і `pytest -m docker -q` зелений: нові 5 тестів і 6
+      тестів `test_image.py` кроку 10;
+- [ ] `pytest -q` (без Docker) теж зелений;
+- [ ] у фінальному образі немає `pip`, файлів з setuid/setgid і коду, який може змінити хтось, крім root;
+- [ ] ти можеш пояснити кожен рядок нового `Dockerfile` словами «навіщо він для **роботи** застосунку».
+
+## Подумай, перш ніж писати код { #think }
+
+??? question "Подумай: застосунок працює від `app`, не від root. Навіщо тоді прибирати `pip`?"
+    `pip` — це інструмент, який уміє завантажити з інтернету й виконати чужий код. Зламаному процесу він дає
+    готовий спосіб доставити собі сканер мережі, клієнт бази чи майнер, навіть без root (`pip install --target /tmp …`).
+    Застосунку для **роботи** `pip` не потрібен ніколи: залежності встановлено під час збирання. Що не потрібне для
+    роботи, те в продакшн-образі лише розширює можливості атакувальника.
+
+??? question "Подумай: що таке setuid і чому `passwd` в образі — ризик?"
+    Біт setuid каже ядру: запускай цю програму з правами її **власника**, а не того, хто запускає. Власник `passwd`,
+    `su`, `mount` — root. Тож будь-яка помилка в одній з цих програм — це шлях від `app` до root. У контейнері нікому не
+    треба змінювати пароль чи монтувати диски, а `find` до змін знаходить 11 таких файлів (вивід вище, у
+    [Критеріях](#acceptance)). Біт знімає `chmod a-s`.
+
+??? question "Подумай: на твоїй машині код у `/app` належить root. Чому `app` однаково може його переписати?"
+    `COPY` переносить права файлів з контексту збірки як є. На NTFS через WSL Linux бачить у всіх файлів `777`, тобто
+    «писати може будь-хто». Власник root, але право запису для «всіх інших» теж є. Саме це показує червоний
+    `test_code_is_read_only_whatever_the_host_permissions` до змін:
+
+    ```text
+    E       AssertionError: група чи всі можуть писати:
+    E         /app/data
+    E         /app/data/rbc_news_snapshot.json
+    E         /app/migrations
+    ```
+
+    `COPY --chmod=u=rwX,go=rX` задає права під час копіювання, хоч би які вони були на машині збірки.
+
+??? question "Подумай: після `COPY --chmod=u=rwX,go=rX` файл `api.py` в образі має права `rwxr-xr-x`. Чому не `rw-r--r--`?"
+    Велика `X` означає «виконання — лише каталогам і тим файлам, у яких виконання вже є». У контексті з NTFS
+    виконання є в усіх файлів (`777`), тож `X` його лишає. Перевірка руками на образі, зібраному з такого контексту:
+
+    ```text
+    -rwxr-xr-x 1 root root 154862 Dec 16 12:41 /app/news_hub/api.py
+    ```
+
+    Для безпеки це не важливо: писати в файл може лише root. Важливо, що зник запис для групи й усіх (`go-w`). На
+    Linux-машині, де `api.py` має `644`, той самий рядок дасть `rw-r--r--`.
 
 ## Підказки { #hints }
 
@@ -274,7 +329,7 @@ $ pytest -q
     - `PATH=/opt/venv/bin:$PATH`: `python`, `uvicorn` і `alembic` беруться з venv. `HEALTHCHECK` і `CMD` не змінились;
     - venv збирається на тому самому `python:3.12-slim`, що й фінальна стадія. Посилання `/opt/venv/bin/python` веде
       на `/usr/local/bin/python`, і в обох стадіях там той самий інтерпретатор;
-    - розмір образу майже не змінився (440 → 441 МБ у `docker image ls`): мета цієї лаби — менше можливостей
+    - розмір образу майже не змінився (460 → 461 МБ у `docker image ls`): мета цієї лаби — менше можливостей
       для атакувальника, а не менший образ.
 
     Перевірка руками:
@@ -283,6 +338,13 @@ $ pytest -q
     docker build --build-arg APP_VERSION=1.0.0 -t news_hub:hard .
     docker run --rm news_hub:hard sh -c 'ls -la /app/news_hub/api.py; which python uvicorn'
     docker image inspect news_hub:hard -f '{{json .Config.Labels}}'
+    ```
+
+    ```text
+    -rwxr-xr-x 1 root root 154862 Dec 16 12:41 /app/news_hub/api.py
+    /opt/venv/bin/python
+    /opt/venv/bin/uvicorn
+    {"org.opencontainers.image.source":"https://github.com/NikoriakViktor/news_hub","org.opencontainers.image.title":"news_hub","org.opencontainers.image.version":"1.0.0"}
     ```
 
 ## Що перевірити самому { #self-check }

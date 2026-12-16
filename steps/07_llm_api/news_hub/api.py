@@ -363,13 +363,13 @@ LIST_NEWS_DOC = """Новини у базі з фільтрами й пагін�
 async def list_news(
     repo: RepoDep,
     cache: CacheDep,
-    skip: int = Query(0, ge=0, description="скільки новин пропустити: для наступних сторінок"),
-    limit: int = Query(50, ge=1, le=1000, description="скільки новин віддати"),
-    category: str = Query("", description="Новини, Економіка, …"),
-    source: str = Query("", description="rbc.ua, auto.rbc.ua, …"),
-    lang: Literal["uk", "ru"] | None = Query(None, description="мова новини; не задано — усі"),
-    ai_category: Topic | None = Query(None, description="тема за аналізом LLM"),
-    sentiment: Sentiment | None = Query(None, description="тональність за аналізом LLM"),
+    skip: Annotated[int, Query(ge=0, description="скільки новин пропустити: для наступних сторінок")] = 0,
+    limit: Annotated[int, Query(ge=1, le=1000, description="скільки новин віддати")] = 50,
+    category: Annotated[str, Query(description="Новини, Економіка, …")] = "",
+    source: Annotated[str, Query(description="rbc.ua, auto.rbc.ua, …")] = "",
+    lang: Annotated[Literal["uk", "ru"] | None, Query(description="мова новини; не задано — усі")] = None,
+    ai_category: Annotated[Topic | None, Query(description="тема за аналізом LLM")] = None,
+    sentiment: Annotated[Sentiment | None, Query(description="тональність за аналізом LLM")] = None,
 ) -> Response:
     """Новини з фільтрами й пагінацією: `?lang=uk&limit=5`. Відповідь кешується в Redis на 60 с."""
     key = await cache.key("list", {"skip": skip, "limit": limit, "category": category, "source": source,
@@ -398,8 +398,8 @@ SEARCH_NEWS_DOC = """Новини, у заголовку яких є рядок 
          description=SEARCH_NEWS_DOC)
 async def search_news(
     repo: RepoDep,
-    q: str = Query(min_length=2, max_length=60, description="слово або частина слова"),
-    limit: int = Query(20, ge=1, le=100, description="скільки новин віддати"),
+    q: Annotated[str, Query(min_length=2, max_length=60, description="слово або частина слова")],
+    limit: Annotated[int, Query(ge=1, le=100, description="скільки новин віддати")] = 20,
 ) -> list[NewsRow]:
     """Оголошено ДО `/api/news/{news_id}`: інакше «search» потрапив би в news_id і отримав 422."""
     return await repo.search(q, limit)
@@ -666,7 +666,7 @@ ANALYZE_DOC = """Мовна модель (Gemini або Anthropic — залеж
           description=ANALYZE_DOC,
           responses={404: NEWS_NOT_FOUND, 429: ANALYZE_TOO_MANY, 502: LLM_FAILED, 503: LLM_UNAVAILABLE})
 async def analyze(row: RowDep, repo: RepoDep, llm: LLMDep, redis: RedisDep,
-                  force: bool = Query(False, description="аналізувати заново, навіть якщо результат уже є")
+                  force: Annotated[bool, Query(description="аналізувати заново, навіть якщо результат уже є")] = False
                   ) -> AnalyzeOut:
     """Підсумок, тема, тональність і ключові слова заголовка. Уже проаналізовану новину модель не бачить удруге."""
     if row.analyzed_at is not None and not force:

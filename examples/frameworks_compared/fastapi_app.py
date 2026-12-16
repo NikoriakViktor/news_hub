@@ -1,4 +1,5 @@
 """Нотатки на FastAPI: перевірку робить Pydantic за анотаціями типів."""
+from typing import Annotated
 from fastapi import FastAPI, Query
 from pydantic import BaseModel, Field
 
@@ -12,7 +13,7 @@ class NoteIn(BaseModel):
 
 
 @app.get("/api/notes")
-def list_notes(limit: int = Query(10, ge=1, le=100)) -> list[dict]:
+def list_notes(limit: Annotated[int, Query(ge=1, le=100)] = 10) -> list[dict]:
     return NOTES[:limit]
 
 

@@ -17,7 +17,7 @@ import hashlib
 import hmac
 import json
 import xml.etree.ElementTree as ET
-from typing import List, Optional
+from typing import Annotated, List, Optional
 
 import httpx
 import strawberry
@@ -65,7 +65,7 @@ def install_rpc(app, repo):
     }
 
     @app.post("/rpc")
-    def rpc(call: dict = Body(...)):
+    def rpc(call: Annotated[dict, Body()]):
         call_id = call.get("id")
         method = methods.get(call.get("method"))
         if method is None:
@@ -173,7 +173,7 @@ def install_streams(app, repo):
             pass
 
     @app.get("/events/observations")
-    def sse_observations(station: str = Query(...)):
+    def sse_observations(station: Annotated[str, Query()]):
         """Server-Sent Events: text/event-stream, подія на кожне спостереження."""
         items = repo.list_observations(station)
 
@@ -192,13 +192,13 @@ def install_webhooks(app, repo):
     subscribers = []
 
     @app.post("/webhooks", status_code=201)
-    def subscribe(url: str = Body(..., embed=True)):
+    def subscribe(url: Annotated[str, Body(embed=True)]):
         """Клієнт реєструє свою адресу: «коли буде нове спостереження — надішли POST сюди»."""
         subscribers.append(url)
         return {"url": url, "events": ["observation.created"]}
 
     @app.post("/webhooks/test-event", status_code=202)
-    async def fire_test_event(station: str = Body(..., embed=True)):
+    async def fire_test_event(station: Annotated[str, Body(embed=True)]):
         """Імітує нове спостереження: сервер САМ робить POST кожному підписнику."""
         obs = repo.list_observations(station)[-1]
         body = json.dumps({"event": "observation.created", "station": station,

@@ -180,7 +180,7 @@ mypy --strict news_hub              # Success: no issues found in 12 source file
 docker compose up -d redis          # Redis 7 на localhost:6379 (db — PostgreSQL з кроку 3, якщо потрібен)
 export REDIS_URL=redis://localhost:6379/0     # Windows: set REDIS_URL=...; без сервера: REDIS_URL=fakeredis://
 alembic upgrade head
-uvicorn news_hub.api:app --reload   # → http://127.0.0.1:8000/docs
+fastapi dev                          # → http://127.0.0.1:8000/docs
 ```
 
 Без `REDIS_URL` застосунок підключається до `redis://localhost:6379/0`. `fakeredis://` тримає дані в пам'яті процесу: кеш і ліміти працюють, але зникають з перезапуском і не спільні між процесами — це для тестів і пробних запусків, не для сервера.

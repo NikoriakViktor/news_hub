@@ -9,7 +9,7 @@ pytest -q                     # 68 passed, 1 skipped, 1 deselected
 pytest -q -m slow             # довгий тест, який addopts за замовчуванням пропускає
 pytest -q -n 2                # паралельно (pytest-xdist)
 pytest -q --cov=newsapp --cov-branch --cov-report=term-missing
-uvicorn newsapp.api:app --reload          # сам застосунок: http://127.0.0.1:8000/docs
+fastapi dev newsapp/api.py                # сам застосунок: http://127.0.0.1:8000/docs
 ```
 
 Ті самі тести на PostgreSQL (skip зникає — `test_too_long_source_is_rejected_by_database` виконується):
@@ -38,6 +38,23 @@ docker rm -f testing-pg
 | `tests/test_db.py` | відкат, обмеження бази, `@pytest.mark.postgres` | Тести з базою даних |
 | `tests/test_properties.py` | Hypothesis: властивості `shorten` і `slugify` | Якість тестів |
 
+## `demos/plain_*.py` — те саме без pytest
+
+Кожна сторінка книги починається з розділу «Спершу — простий Python»: та сама задача лише стандартною
+бібліотекою. Ці скрипти запускаються звичайним `python` з папки `examples/testing`:
+
+| Файл | Що показує | Сторінка книги |
+|---|---|---|
+| `plain_checks.py` (`broken`) | перевірки на `assert` і `print`: перше падіння зупиняє все, значень не видно | Основи pytest |
+| `plain_setup.py` | підготовка й прибирання вручну, спільний стан між перевірками | Фікстури |
+| `plain_doubles.py` | справжня пошта в тесті, саморобний фейк і записувач викликів | Підміни |
+| `plain_call_endpoint.py` | ендпоінт як звичайна функція: валідація, `404` і middleware не працюють | Тестування FastAPI |
+| `first_test_client.py` | перший `TestClient`: `422`, `201` з `X-Request-ID`, `409`, `404` | Тестування FastAPI |
+| `mock_basics.py` | `Mock`, `side_effect`, одруківки, `autospec`, помилка в назві assert-методу | Підміни |
+| `lifespan_deps_override.py` | підміна `Depends(..., scope="lifespan")` до і після старту | Тестування FastAPI |
+| `plain_db_isolation.py` | `sqlite3`: спільна база, `ROLLBACK`, `COMMIT` у коді, `SAVEPOINT` | Тести з базою даних |
+| `plain_quality.py` | покриття рядків через `sys.settrace` і мутант вручну | Якість тестів |
+
 ## `demos/` — навмисно червоне
 
 `pytest` збирає лише `tests/` (`testpaths` у `pytest.ini`). У `demos/` — приклади помилок, кожен запускається
@@ -45,6 +62,8 @@ docker rm -f testing-pg
 
 | Файл | Що падає і чому |
 |---|---|
+| `test_first_fixture.py` | перша фікстура і `yield`: прибирання виконується й після падіння (`pytest -q -s`) |
+| `test_fixture_errors.py` | `ScopeMismatch`, ERROR на setup і на teardown (1 passed, 3 errors) |
 | `test_failures.py` | як pytest показує різницю словників і списків, `DID NOT RAISE`, `0.1 + 0.2` |
 | `test_scope_leak.py` | змінюваний об'єкт у фікстурі `scope="module"` |
 | `test_wrong_patch.py` | патч там, де функцію визначено, — справжній SMTP |

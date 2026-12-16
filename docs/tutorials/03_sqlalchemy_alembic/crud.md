@@ -222,8 +222,8 @@ async def delete_news(row: RowDep, repo: RepoDep) -> Response:
          description=SEARCH_NEWS_DOC)
 async def search_news(
     repo: RepoDep,
-    q: str = Query(min_length=2, max_length=60, description="слово або частина слова"),
-    limit: int = Query(20, ge=1, le=100, description="скільки новин віддати"),
+    q: Annotated[str, Query(min_length=2, max_length=60, description="слово або частина слова")],
+    limit: Annotated[int, Query(ge=1, le=100, description="скільки новин віддати")] = 20,
 ) -> list[NewsRow]:
     """Оголошено ДО `/api/news/{news_id}`: інакше «search» потрапив би в news_id і отримав 422."""
     return await repo.search(q, limit)
