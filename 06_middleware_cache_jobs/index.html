@@ -1451,6 +1451,14 @@
       
         
       
+        
+      
+        
+      
+        
+      
+        
+      
     
     
     
@@ -1545,14 +1553,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../03_fastapi_core/routes_and_validation/" class="md-nav__link">
+      <a href="../03_fastapi_core/path_and_query/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Маршрути і валідація
+    Параметри шляху і запиту
   
 
     
@@ -1573,14 +1581,42 @@
   
   
     <li class="md-nav__item">
-      <a href="../03_fastapi_core/dependencies/" class="md-nav__link">
+      <a href="../03_fastapi_core/request_body/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Залежності і lifespan
+    Тіло запиту і валідація
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03_fastapi_core/responses_and_errors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Відповідь і помилки
   
 
     
@@ -1609,6 +1645,90 @@
     
   
     OpenAPI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03_fastapi_core/dependencies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Залежності: Depends
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03_fastapi_core/dependencies_lifecycle/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Залежності: час життя і ліміти
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03_fastapi_core/routers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Більший застосунок: APIRouter
   
 
     
@@ -3081,14 +3201,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../09_integrations/ai_dev_tools/" class="md-nav__link">
+      <a href="../09_integrations/websockets/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    AI-агент у проєкті
+    WebSocket у FastAPI
   
 
     
@@ -3193,14 +3313,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../09_integrations/websockets/" class="md-nav__link">
+      <a href="../09_integrations/ai_dev_tools/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    WebSocket у FastAPI
+    AI-агент у проєкті
   
 
     
@@ -3742,6 +3862,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#request-path" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Один запит крізь усю частину
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#розділи" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3858,7 +3989,80 @@
 
 
 <h1 id="частина-vi-middleware-кеш-і-фонові-задачі">Частина VI. Middleware, кеш і фонові задачі<a class="headerlink" href="#частина-vi-middleware-кеш-і-фонові-задачі" title="Permanent link">&para;</a></h1>
-<p>Код навколо кожного запиту, кеш у Redis (cache-aside з версією), обмеження частоти запитів і фонові задачі зі статусом.</p>
+<p>Код навколо кожного запиту, CORS для браузера, Redis як спільна пам'ять процесів, кеш у Redis (cache-aside з версією), обмеження частоти запитів і фонові задачі зі статусом.</p>
+<h2 id="request-path">Один запит крізь усю частину<a class="headerlink" href="#request-path" title="Permanent link">&para;</a></h2>
+<p>Оксана пише бекенд News Hub, Андрій — мобільний застосунок і сторінку в браузері. Поки API працює в одному процесі й ним користуються двоє, усе просто. Ця частина — про те, що з'являється, коли користувачів тисячі, процесів чотири, а деякі запити тривають хвилину.</p>
+<p>Простежимо один запит Андрія від входу до відповіді. Кожна зупинка — окремий розділ частини:</p>
+<pre class="mermaid"><code>flowchart LR
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+
+    B["браузер /&lt;br&gt;застосунок"] --&gt; M["middleware:&lt;br&gt;журнал, CORS"]
+    M --&gt; L{"rate limit:&lt;br&gt;не забагато?"}
+    L -- ні --&gt; E["429&lt;br&gt;Retry-After"]
+    L -- так --&gt; C{"кеш:&lt;br&gt;є готове?"}
+    C -- так --&gt; H["відповідь&lt;br&gt;з Redis"]
+    C -- ні --&gt; DB["база"] --&gt; H2["відповідь&lt;br&gt;+ у кеш"]
+    L -- "довга робота" --&gt; J["202 + job_id&lt;br&gt;фонова задача"]
+    R[("Redis&lt;br&gt;спільна пам'ять")] -.- L
+    R -.- C
+    R -.- J
+
+    class B,M,DB step
+    class L,C decision
+    class E error
+    class H,H2,J success
+    class R warning</code></pre>
+<table>
+<thead>
+<tr>
+<th>Зупинка</th>
+<th>Питання, на яке відповідає</th>
+<th>Розділ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>middleware</td>
+<td>як виконати код для <strong>кожного</strong> запиту, навіть для <code>404</code>, і не забути його в новому ендпоінті?</td>
+<td><a href="middleware/">Middleware</a></td>
+</tr>
+<tr>
+<td>CORS</td>
+<td>чому браузер не показує відповідь, яку сервер віддав з <code>200</code>?</td>
+<td><a href="cors/">CORS</a></td>
+</tr>
+<tr>
+<td>Redis</td>
+<td>де тримати лічильники, кеш і статуси, щоб їх бачили всі процеси?</td>
+<td><a href="redis_basics/">Redis для API</a></td>
+</tr>
+<tr>
+<td>кеш</td>
+<td>як не рахувати те саме сотні разів — і не віддавати застаріле?</td>
+<td><a href="caching/">Стратегії кешу</a></td>
+</tr>
+<tr>
+<td>rate limit</td>
+<td>як не дати одному клієнту зайняти весь сервер?</td>
+<td><a href="rate_limiting/">Rate limit</a></td>
+</tr>
+<tr>
+<td>фонові задачі</td>
+<td>як відповісти одразу, коли робота триває хвилину, і не загубити її?</td>
+<td><a href="background_jobs/">Фонові задачі й черги</a></td>
+</tr>
+</tbody>
+</table>
+<details class="question">
+<summary>Подумай: чому кеш, ліміт і фонові задачі тримаються на Redis, а не на словнику в пам'яті процесу?</summary>
+<p>Бо API працює в кількох процесах, і в кожного свій словник. Ліміт «5 за хвилину» в чотирьох процесах пропускає до двадцяти, кеш скидається лише в одному з чотирьох, а статус задачі бачить тільки той процес, що її запустив. Redis — одна пам'ять на всіх. Це перше, що показує <a href="redis_basics/#plain-python">Redis для API</a>, а кожен наступний розділ починає з того самого простого Python і того самого болю.</p>
+</details>
+<p>Кожен розділ частини іде за однією схемою: <strong>історія</strong> → <strong>спершу простий Python</strong> (стандартна бібліотека, справжній запуск) → <strong>проблема</strong> → <strong>як це вирішує</strong> FastAPI чи Redis → деталі з питаннями «Подумай» і справжнім виводом → як це влаштовано в News Hub. Демо — у <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/cache_jobs/README.md"><code>examples/cache_jobs/</code></a>; більшість працює на <code>fakeredis</code> без жодного сервера, а гонитву й мережу видно лише на справжньому Redis.</p>
+<p>Одна наскрізна деталь: клієнт Redis у News Hub створює <code>lifespan</code> і кладе в <code>app.state</code>, а не лише в залежність з <code>scope="lifespan"</code>, як сховище на кроці 2. Його потребують не тільки ендпоінти, а й middleware, фонові задачі та цикл розкладу, які працюють поза <code>Depends</code>. Кожен розділ показує це на своєму прикладі.</p>
 <h2 id="розділи">Розділи<a class="headerlink" href="#розділи" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -3886,17 +4090,17 @@
 </tr>
 <tr>
 <td><a href="caching/">Стратегії кешу</a></td>
-<td><code>steps/04/news_hub/cache.py</code></td>
+<td><code>steps/04/news_hub/cache.py</code>, <code>examples/cache_jobs/cache_demo.py</code></td>
 <td>готово</td>
 </tr>
 <tr>
 <td><a href="rate_limiting/">Rate limit</a></td>
-<td>—</td>
+<td><code>steps/04/news_hub/middleware.py</code>, <code>examples/cache_jobs/rate_limit_demo.py</code></td>
 <td>готово</td>
 </tr>
 <tr>
 <td><a href="background_jobs/">Фонові задачі й черги</a></td>
-<td><code>steps/04/news_hub/jobs.py</code></td>
+<td><code>steps/04/news_hub/jobs.py</code>, <code>examples/cache_jobs/background_jobs_demo.py</code>, <code>background_deps_demo.py</code>, <code>arq_demo.py</code></td>
 <td>готово</td>
 </tr>
 </tbody>

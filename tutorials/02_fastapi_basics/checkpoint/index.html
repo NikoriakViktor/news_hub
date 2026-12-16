@@ -3026,6 +3026,8 @@
       
         
       
+        
+      
     
     
     
@@ -3156,6 +3158,34 @@
     
   
     Підписки і сповіщення
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../09_telegram_bot/scheduled_collector/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Збір новин за розкладом
   
 
     
@@ -4625,7 +4655,7 @@
 <p>Тепер в Андрія є адреса <code>GET /api/news</code>, кнопка «оновити» <code>POST /api/scrape</code> і меню <code>/docs</code>, яке не застаріє.</p>
 <h2 id="checklist">Чекліст<a class="headerlink" href="#checklist" title="Permanent link">&para;</a></h2>
 <ul class="task-list">
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> <code>uvicorn news_hub.api:app --reload</code> запускається, <code>/health</code> відповідає <code>{"status": "ok"}</code>.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> <code>fastapi dev</code> запускається, <code>/health</code> відповідає <code>{"status": "ok"}</code>.</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> <code>POST /api/scrape</code> з <code>{"source": "snapshot"}</code> → <code>news_saved: 168</code>; удруге → <code>news_saved: 0</code>.</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> <code>GET /api/news?lang=uk&amp;limit=2</code> повертає дві новини; <code>?limit=0</code> → <code>422</code> з <code>loc: ["query", "limit"]</code>.</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> У <code>/docs</code> три групи: <code>news</code>, <code>scrape</code>, <code>system</code>.</li>
@@ -4635,10 +4665,13 @@
 <h2 id="mistakes">Типові помилки<a class="headerlink" href="#mistakes" title="Permanent link">&para;</a></h2>
 <p>Кожна помилка нижче — маленька детективна справа: симптом, причина, що зробити. Спершу спробуй здогадатися про причину сам.</p>
 <details class="question">
-<summary>Подумай: ти запускаєш <code>uvicorn news_hub.api:app</code> і бачиш <code>No module named 'news_hub'</code>. Код на місці. У чому справа?</summary>
-<p>uvicorn шукає модуль <code>news_hub</code> відносно <strong>поточної папки</strong>. Якщо ти стоїш не в <code>steps/02_fastapi_basics</code>, а, скажімо, у корені репозиторію, папки <code>news_hub</code> поруч немає. Справжній вивід uvicorn 0.56 закінчується так:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>ModuleNotFoundError: No module named 'news_hub'
+<summary>Подумай: ти запускаєш <code>fastapi dev</code> у корені репозиторію і бачиш <code>Could not find a default file to run</code>. Код на місці. У чому справа?</summary>
+<p><code>fastapi dev</code> шукає застосунок відносно <strong>поточної папки</strong>. У папці кроку лежить <code>pyproject.toml</code> з рядком <code>entrypoint = "news_hub.api:app"</code>, і команда бере адресу звідти. У корені репозиторію такого файлу немає, як і <code>main.py</code>, тож шукати нічого. Справжній вивід (FastAPI 0.168):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a> ⚡️ Starting FastAPI in development mode
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>    Could not find a default file to run, please provide an explicit path
 </code></pre></div>
+<p>Те саме зі старим способом запуску: <code>uvicorn news_hub.api:app</code> не з папки кроку закінчується <code>ModuleNotFoundError: No module named 'news_hub'</code>.</p>
 <p>Старіші версії uvicorn писали те саме інакше: <code>Error loading ASGI app. Could not import module "news_hub.api"</code>. Рішення одне: <code>cd steps/02_fastapi_basics</code>.</p>
 </details>
 <details class="question">
@@ -4659,13 +4692,13 @@
 </thead>
 <tbody>
 <tr>
-<td><code>ModuleNotFoundError: No module named 'news_hub'</code> (у старіших uvicorn — <code>Error loading ASGI app. Could not import module "news_hub.api"</code>)</td>
-<td>uvicorn запущено не з папки кроку</td>
-<td><code>cd steps/02_fastapi_basics</code>, потім <code>uvicorn news_hub.api:app</code></td>
+<td><code>Could not find a default file to run</code> (з <code>uvicorn</code> — <code>ModuleNotFoundError: No module named 'news_hub'</code>)</td>
+<td><code>fastapi dev</code> запущено не з папки кроку: немає <code>pyproject.toml</code> з <code>entrypoint</code></td>
+<td><code>cd steps/02_fastapi_basics</code>, потім <code>fastapi dev</code></td>
 </tr>
 <tr>
-<td><code>AttributeError: 'State' object has no attribute 'store'</code> у тесті</td>
-<td><code>TestClient(app)</code> без <code>with</code> — <code>lifespan</code> не запустився</td>
+<td><code>DependencyScopeError: Lifespan dependency ... was not initialized</code> у тесті</td>
+<td><code>TestClient(app)</code> без <code>with</code> — застосунок не стартував, lifespan-залежність не створена</td>
 <td><code>with TestClient(app) as client:</code></td>
 </tr>
 <tr>
@@ -4725,16 +4758,16 @@
 </code></pre></div>
 <p>Новий маршрут одразу з'явився в описі OpenAPI, а отже, і в <code>/docs</code>. Документацію не писали — FastAPI склав її з коду.</p>
 </details>
-<p>Порядок маршрутів має значення. Якби в застосунку був маршрут <code>/api/news/{news_id}</code>, оголошений <strong>раніше</strong>, запит <code>/api/news/sources</code> потрапив би в нього з <code>news_id="sources"</code>. Конкретні шляхи оголошуй перед шляхами з параметрами — <a href="../../../03_fastapi_core/routes_and_validation/#route-order">докладніше</a>.</p>
+<p>Порядок маршрутів має значення. Якби в застосунку був маршрут <code>/api/news/{news_id}</code>, оголошений <strong>раніше</strong>, запит <code>/api/news/sources</code> потрапив би в нього з <code>news_id="sources"</code>. Конкретні шляхи оголошуй перед шляхами з параметрами — <a href="../../../03_fastapi_core/path_and_query/#route-order">докладніше</a>.</p>
 <h3 id="modify">Зміни приклад<a class="headerlink" href="#modify" title="Permanent link">&para;</a></h3>
 <ol>
-<li>Додай до <code>/api/news/sources</code> параметр <code>min_count: int = Query(1, ge=1)</code> — повертати лише джерела, де новин не менше <code>min_count</code>. Перевір <code>422</code> для <code>min_count=0</code>.</li>
+<li>Додай до <code>/api/news/sources</code> параметр <code>min_count: Annotated[int, Query(ge=1)] = 1</code> — повертати лише джерела, де новин не менше <code>min_count</code>. Перевір <code>422</code> для <code>min_count=0</code>.</li>
 <li>Додай у колекцію Postman запит «8. джерела» з перевіркою, що сума значень дорівнює <code>total</code> зі збору.</li>
 </ol>
 <h3 id="search">Спробуй самостійно: пошук за словом<a class="headerlink" href="#search" title="Permanent link">&para;</a></h3>
 <p>Ендпоінт <code>GET /api/news/search?q=…</code>:</p>
 <ul>
-<li><code>q</code> — обов'язковий, 2–60 символів (<code>Query(min_length=2, max_length=60)</code>);</li>
+<li><code>q</code> — обов'язковий, 2–60 символів (<code>q: Annotated[str, Query(min_length=2, max_length=60)]</code>, без <code>=</code>);</li>
 <li>шукає <code>q</code> у заголовку без урахування регістру (<code>q.lower() in item.title.lower()</code>), повертає <code>list[NewsItem]</code>;</li>
 <li>пошук — метод <code>NewsStore.search(q, limit)</code>, а не код в ендпоінті.</li>
 </ul>
@@ -4781,7 +4814,7 @@
 <td>простий тип — з рядка запиту; Pydantic-модель — з тіла; <code>Depends</code> — із залежності</td>
 </tr>
 <tr>
-<td><code>Query(..., ge=, le=)</code>, <code>Literal</code></td>
+<td><code>Annotated[int, Query(ge=, le=)] = 50</code>, <code>Literal</code></td>
 <td>правила перевірки параметрів; порушення → <code>422</code></td>
 </tr>
 <tr>
@@ -4797,8 +4830,8 @@
 <td>ендпоінт просить ресурс, FastAPI дає; у тестах — <code>dependency_overrides</code></td>
 </tr>
 <tr>
-<td><code>lifespan</code></td>
-<td>код при старті й зупинці сервера (замість <code>on_event</code>)</td>
+<td><code>Depends(get_store, scope="lifespan")</code></td>
+<td>залежність на весь час роботи: код до <code>yield</code> — при старті, після — при зупинці (замість <code>on_event</code>)</td>
 </tr>
 <tr>
 <td><code>/docs</code>, <code>/redoc</code>, <code>/openapi.json</code></td>
@@ -4820,10 +4853,10 @@
 </table>
 <h2 id="self-check">Самоперевірка<a class="headerlink" href="#self-check" title="Permanent link">&para;</a></h2>
 <ol>
-<li>Звідки FastAPI бере значення параметра <code>limit: int = Query(50)</code>, а звідки — <code>request: ScrapeRequest</code>?</li>
+<li>Звідки FastAPI бере значення параметра <code>limit: Annotated[int, Query(ge=1)] = 50</code>, а звідки — <code>request: ScrapeRequest</code>?</li>
 <li>Що поверне <code>GET /api/news?limit=0</code> і де у відповіді шукати причину?</li>
 <li>Навіщо сховище в <code>Depends</code>, якщо можна створити глобальну змінну <code>store = NewsStore()</code>?</li>
-<li>Що робить код до і після <code>yield</code> у <code>lifespan</code>?</li>
+<li>Що робить код до і після <code>yield</code> у <code>get_store</code> і навіщо <code>scope="lifespan"</code>?</li>
 <li>Чим відрізняються <code>/docs</code> і колекція Postman? Коли що використовувати?</li>
 <li><code>async def</code> + <code>time.sleep(2)</code>, 20 одночасних запитів — скільки чекатиме останній і чому? А з <code>def</code>?</li>
 <li>Чому <code>POST /api/scrape</code> приймає сторінки лише з rbc.ua? Що в цій перевірці ще не так?</li>

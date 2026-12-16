@@ -2839,6 +2839,8 @@
       
         
       
+        
+      
     
     
     
@@ -2969,6 +2971,34 @@
     
   
     Підписки і сповіщення
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../09_telegram_bot/scheduled_collector/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Збір новин за розкладом
   
 
     
@@ -4191,6 +4221,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#idea" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ідея: контейнер для перевезення
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4356,11 +4397,16 @@
 <h1 id="крок-10-docker-образ">Крок 10. Docker-образ<a class="headerlink" href="#крок-10-docker-образ" title="Permanent link">&para;</a></h1>
 <blockquote>
 <p><strong>Код кроку:</strong> <a href="https://github.com/NikoriakViktor/news_hub/tree/main/steps/10_docker"><code>steps/10_docker</code></a>.</p>
-<p><strong>Передумови:</strong> <a href="../09_telegram_bot/">Крок 9. Telegram-бот</a> — є API з базою, Redis, аналізом LLM, адміном з JWT і Telegram-ботом.</p>
+<p><strong>Передумови:</strong> <a href="../09_telegram_bot/">Крок 9. Telegram-бот</a> — є API з базою, Redis, аналізом LLM, адміном з JWT, Telegram-ботом і збирачем за розкладом.</p>
 </blockquote>
 <h2 id="where">Де ми зараз<a class="headerlink" href="#where" title="Permanent link">&para;</a></h2>
-<p>Після кроку 9 News Hub уміє все, що планували: збирає новини, зберігає їх у базі, кешує в Redis, аналізує моделлю, пускає до запису лише адміна з токеном і відповідає в Telegram.</p>
-<p>Але запускається він «у мене на комп'ютері». Потрібен правильний Python, <code>pip install -r requirements.txt</code>, змінні середовища (<code>JWT_SECRET</code>, <code>ADMIN_PASSWORD_HASH</code>, <code>REDIS_URL</code>, ключ LLM, <code>BOT_TOKEN</code>), <code>alembic upgrade head</code>. На сервері, у колеги чи в CI все це треба повторити, і десь неодмінно виявиться інша версія Python чи бібліотеки.</p>
+<p>Після кроку 9 News Hub уміє все, що планували: збирає новини сам за розкладом, зберігає їх у базі, кешує в Redis, аналізує моделлю, пускає до запису лише адміна з токеном і відповідає в Telegram.</p>
+<p>Але запускається він «у мене на комп'ютері». Пригадай, що довелося зробити в <a href="../09_telegram_bot/polling_webhook/#polling-run">кроці 9</a>, щоб побачити бота наживо: правильний Python, <code>.venv</code>, <code>pip install -r requirements.txt</code>, <code>export JWT_SECRET=… ADMIN_PASSWORD_HASH=… REDIS_URL=…</code>, <code>alembic upgrade head</code>, а потім три термінали з трьома процесами. На сервері, у колеги чи в CI все це треба повторити, і десь неодмінно виявиться інша версія Python чи бібліотеки.</p>
+<details class="question">
+<summary>Подумай: колега каже «у мене не працює». Які п'ять речей ти попросиш його перевірити, перш ніж шукати помилку в коді?</summary>
+<p>Версію Python (<code>python --version</code>), чи активовано <code>.venv</code>, чи встановлено ті самі версії бібліотек (<code>pip freeze</code>), чи задано всі змінні середовища, і чи накочено міграції (<code>alembic current</code>). Жодна з цих речей не є кодом News Hub, але кожна може його зламати.</p>
+<p>Docker прибирає перші три питання зовсім: Python і бібліотеки лежать в образі, однакові для всіх. Змінні середовища й міграції лишаються, але стають явними командами запуску.</p>
+</details>
 <h2 id="problem">Проблема<a class="headerlink" href="#problem" title="Permanent link">&para;</a></h2>
 <p>Потрібен <strong>один рецепт</strong>, з якого на будь-якій машині з Docker виходить той самий застосунок з тими самими бібліотеками. Цей рецепт — <code>Dockerfile</code>, а результат — <strong>образ</strong>. І образ має:</p>
 <ul>
@@ -4372,6 +4418,40 @@
 <li>зупинятися коректно: закрити з'єднання, а не бути вбитим через 10 секунд.</li>
 </ul>
 <p>Почнемо з <code>Dockerfile</code> стартового шаблону бекенду, зберемо його над News Hub без змін і подивимось, що вийде. Потім виправимо крок за кроком.</p>
+<h2 id="idea">Ідея: контейнер для перевезення<a class="headerlink" href="#idea" title="Permanent link">&para;</a></h2>
+<p>До 1950-х вантаж возили як завгодно: мішки, бочки, ящики різного розміру. У кожному порту докери перекладали їх вручну, і щоразу щось губилося чи билося. Потім придумали <strong>стандартний сталевий контейнер</strong>: що б не лежало всередині, зовні він однаковий. Кран, корабель і вантажівка не знають, що всередині, — вони вміють працювати з контейнером.</p>
+<p>Docker робить те саме з програмами:</p>
+<table>
+<thead>
+<tr>
+<th>Порт</th>
+<th>Docker</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>опис, як завантажити контейнер</td>
+<td><code>Dockerfile</code></td>
+</tr>
+<tr>
+<td>запакований контейнер на складі</td>
+<td><strong>образ</strong> — Python, бібліотеки, код</td>
+</tr>
+<tr>
+<td>контейнер на кораблі в дорозі</td>
+<td><strong>контейнер</strong> — запущений з образу процес</td>
+</tr>
+<tr>
+<td>накладна з адресою, яку дають при відправці</td>
+<td>змінні середовища (<code>-e</code>, <code>--env-file</code>): <code>REDIS_URL</code>, секрети</td>
+</tr>
+<tr>
+<td>склад у порту призначення</td>
+<td><strong>том</strong> — дані живуть окремо від контейнера</td>
+</tr>
+</tbody>
+</table>
+<p>Головне: що всередині, вирішується <strong>один раз</strong> при збиранні. А куди і з якими налаштуваннями — при запуску.</p>
 <h2 id="what">Що додаємо<a class="headerlink" href="#what" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -4473,7 +4553,7 @@
 </tr>
 <tr>
 <td><a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/10_docker/requirements-dev.txt"><code>requirements-dev.txt</code></a></td>
-<td><code>-r requirements.txt</code> + fakeredis, httpx2, pytest, pytest-asyncio, pytest-cov, mypy</td>
+<td><code>-r requirements.txt</code> + <code>fastapi[standard]</code> (для <code>fastapi dev</code>), fakeredis, httpx2, pytest, pytest-asyncio, pytest-cov, mypy</td>
 <td>новий</td>
 </tr>
 <tr>
@@ -4529,71 +4609,59 @@
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>├── news_hub/
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>│   ├── parser.py     ← стартовий parse_rbc_news + типи: HTML → list[RawNews]
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>│   ├── rss.py        ← крок 6: parse_pravda_rss — RSS «Української правди» → list[RawNews] (написав Claude Code)
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>│   ├── models.py     ← NewsItem (Pydantic), validate_news, is_allowed_host (rbc.ua, pravda.com.ua, epravda.com.ua)
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>│   ├── models.py     ← NewsItem (Pydantic), validate_news, is_allowed_host
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>│   ├── snapshot.py   ← знімок стрічки: data/rbc_news_snapshot.json → list[RawNews]
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>│   ├── scraper.py    ← крок 2: сторінки rbc.ua через aiohttp — разом (gather) або по черзі
 <a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>│   ├── db.py         ← крок 3: engine, сесії, get_db (сесія й транзакція на запит)
-<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>│   ├── tables.py     ← крок 3: NewsRow — таблиця news (SQLAlchemy 2.0)
-<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>│   ├── repository.py ← крок 3: NewsRepository — увесь SQL; замінив NewsStore з кроку 2
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>│   ├── tables.py     ← крок 3: NewsRow; крок 9: підписки, налаштування чатів, теми, аналітика
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>│   ├── repository.py ← крок 3: NewsRepository — увесь SQL; крок 9: insert_new, SubscriptionRepository …
 <a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>│   ├── cache.py      ← крок 4: клієнт Redis, NewsCache (cache-aside з версією)
-<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>│   ├── middleware.py ← крок 4: X-Request-ID / X-Process-Time, rate limit → 429, інвалідація кешу
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>│   ├── middleware.py ← крок 4: X-Request-ID / X-Process-Time, rate limit → 429; крок 9: X-Bot-User
 <a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>│   ├── jobs.py       ← крок 4: фоновий збір, статус задачі в Redis; крок 7: пакетний аналіз LLM
-<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>│   ├── llm.py        ← крок 7: LLMClient — GeminiClient (пул моделей), AnthropicClient, FakeLLM; CircuitBreaker у Redis
-<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>│   ├── analysis.py   ← крок 7: NewsAnalysis (Pydantic), промпт, analyze_news (перевірка + 1 повтор), кеш за хешем тексту
-<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>│   ├── security.py   ← крок 8: пароль адміна (bcrypt), JWT, require_admin (401 / 403 / 503)
-<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>│   ├── safe_fetch.py ← крок 8: завантаження чужого URL без SSRF — схема, порт, IP після DNS, кожне перенаправлення
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>│   ├── llm.py        ← крок 7: LLMClient — GeminiClient, AnthropicClient, FakeLLM; CircuitBreaker у Redis
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>│   ├── analysis.py   ← крок 7: NewsAnalysis (Pydantic), промпт, analyze_news, кеш за хешем тексту
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>│   ├── security.py   ← крок 8: bcrypt, JWT, require_admin; крок 9: ролі bot/user, TokenSigner; крок 10: --env-file
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>│   ├── safe_fetch.py ← крок 8: завантаження чужого URL без SSRF
 <a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>│   ├── webhooks.py   ← крок 8: підпис HMAC (час + тіло), вікно 5 хв, захист від повтору
-<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>│   ├── bot/          ← крок 9: aiogram — factory.py (Bot, Dispatcher), handlers.py (команди), middlewares.py
-<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>│   │                   (rate limit, сесія бази на update), formatting.py (HTML, 4096), settings.py; __main__ — polling
-<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>│   ├── notify.py     ← крок 9: нові новини → підписникам (403 — видалити підписки, 429 — retry_after)
-<a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>│   └── api.py        ← FastAPI: /api/news (+ CRUD, кеш), /stats, POST /api/scrape, /api/scrape/jobs,
-<a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>│                       POST /api/news/{id}/analyze, /api/analyze/jobs; крок 8: /api/admin/token, /api/sources,
-<a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>│                       POST /api/webhooks/scrape; запис — лише з токеном адміна; крок 9: POST /api/telegram/webhook
-<a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a>├── data/rbc_news_snapshot.json   ← 168 новин, зібраних parse_rbc_news
-<a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a>├── migrations/       ← крок 3: Alembic — версії схеми бази (0001: таблиця news; 0002: колонки аналізу LLM; 0003: таблиця sources; 0004: таблиця subscriptions)
-<a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a>├── alembic.ini
-<a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a>├── Dockerfile        ← крок 10: образ застосунку: залежності окремим шаром, користувач app,
-<a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a>│                       SQLite на томі /data, HEALTHCHECK без curl, CMD у exec-формі
-<a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a>├── .dockerignore     ← крок 10: що не потрапляє в образ — .env, .venv, tests, *.db, кеші
-<a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a>├── requirements.txt  ← крок 10: лише залежності роботи (вони йдуть в образ)
-<a id="__codelineno-0-32" name="__codelineno-0-32" href="#__codelineno-0-32"></a>├── requirements-dev.txt ← крок 10: + pytest, mypy, fakeredis — для розробки й тестів
-<a id="__codelineno-0-33" name="__codelineno-0-33" href="#__codelineno-0-33"></a>├── docker-compose.yml ← PostgreSQL 16 (крок 3) і Redis 7 (крок 4) для розробки
-<a id="__codelineno-0-34" name="__codelineno-0-34" href="#__codelineno-0-34"></a>├── postman/news_hub.postman_collection.json   ← 18 запитів з перевірками; пароль адміна — змінна adminPassword
-<a id="__codelineno-0-35" name="__codelineno-0-35" href="#__codelineno-0-35"></a>├── examples/         ← before_dict.py / after_typed.py — що бачить mypy
-<a id="__codelineno-0-36" name="__codelineno-0-36" href="#__codelineno-0-36"></a>├── CLAUDE.md         ← крок 6: інструкції для AI-асистента — команди, структура, правила проєкту
-<a id="__codelineno-0-37" name="__codelineno-0-37" href="#__codelineno-0-37"></a>├── .claude/          ← крок 6: settings.json (дозволи), hooks/unit_tests.py (pytest -m unit після правок),
-<a id="__codelineno-0-38" name="__codelineno-0-38" href="#__codelineno-0-38"></a>│                       skills/add-news-source/ (/add-news-source)
-<a id="__codelineno-0-39" name="__codelineno-0-39" href="#__codelineno-0-39"></a>├── pytest.ini        ← крок 5: маркери unit / integration, asyncio; крок 10: docker (лише pytest -m docker)
-<a id="__codelineno-0-40" name="__codelineno-0-40" href="#__codelineno-0-40"></a>├── .coveragerc       ← крок 5: покриття гілок, concurrency = thread,greenlet (async SQLAlchemy)
-<a id="__codelineno-0-41" name="__codelineno-0-41" href="#__codelineno-0-41"></a>└── tests/
-<a id="__codelineno-0-42" name="__codelineno-0-42" href="#__codelineno-0-42"></a>    ├── conftest.py   ← фікстура html("…"), маркер за папкою
-<a id="__codelineno-0-43" name="__codelineno-0-43" href="#__codelineno-0-43"></a>    ├── factories.py  ← make_raw(**зміни) — тестова новина
-<a id="__codelineno-0-44" name="__codelineno-0-44" href="#__codelineno-0-44"></a>    ├── fixtures/     ← збережені сторінки: справжній фрагмент rbc.ua, демо-розмітка, pravda_rss.xml (навчальний знімок RSS)
-<a id="__codelineno-0-45" name="__codelineno-0-45" href="#__codelineno-0-45"></a>    ├── unit/         ← парсер, модель, конвеєр, скрапер під моком; test_pravda.py — специфікація для AI,
-<a id="__codelineno-0-46" name="__codelineno-0-46" href="#__codelineno-0-46"></a>    │                   test_pravda_review.py — що знайшла рецензія його коду
-<a id="__codelineno-0-47" name="__codelineno-0-47" href="#__codelineno-0-47"></a>    ├── integration/  ← API (TestClient і httpx.AsyncClient), CRUD, Redis, справжній get_db,
-<a id="__codelineno-0-48" name="__codelineno-0-48" href="#__codelineno-0-48"></a>    │                   скрапер проти локального aiohttp-сервера; test_analyze_api.py — аналіз LLM через API;
-<a id="__codelineno-0-49" name="__codelineno-0-49" href="#__codelineno-0-49"></a>    │                   крок 8: test_admin_api.py (хто може писати), test_sources_ssrf.py, test_webhooks_api.py;
-<a id="__codelineno-0-50" name="__codelineno-0-50" href="#__codelineno-0-50"></a>    │                   крок 9: test_bot.py (команди), test_notify.py, test_telegram_webhook.py
-<a id="__codelineno-0-51" name="__codelineno-0-51" href="#__codelineno-0-51"></a>    ├── docker/       ← крок 10: test_image.py — збірка образу, що в ньому немає, користувач, healthcheck, docker stop
-<a id="__codelineno-0-52" name="__codelineno-0-52" href="#__codelineno-0-52"></a>    ├── telegram_twin.py ← крок 9: двійник Telegram Bot API (aiohttp): записує виклики, правила HTML, 403 / 429
-<a id="__codelineno-0-53" name="__codelineno-0-53" href="#__codelineno-0-53"></a>    └── live/         ← крок 7: справжні виклики моделі — лише pytest -m llm (потрібен ключ і мережа)
+<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>│   ├── bot/          ← крок 9: бот — клієнт API: factory.py, client.py, handlers.py, parsing.py,
+<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>│   │                   views.py, keyboards.py, middlewares.py, formatting.py, settings.py; __main__ — polling
+<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>│   ├── notify.py     ← крок 9: нові новини → підписникам (403, 429), ранковий дайджест
+<a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>│   ├── collector.py  ← крок 9: збирач за розкладом (SCRAPE_INTERVAL_MINUTES), run_schedule
+<a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>│   ├── events.py, topics.py, search.py, websearch.py, assist.py, analytics.py, live.py, … ← крок 9
+<a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>│   ├── webapp/       ← крок 9: Mini App
+<a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a>│   └── api.py        ← FastAPI; крок 9: POST /api/telegram/webhook, /api/subscriptions …;
+<a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a>│                       крок 10: GET /health/ready
+<a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a>├── data/rbc_news_snapshot.json   ← 168 новин, зібраних parse_rbc_news
+<a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a>├── migrations/       ← Alembic: 0001 news … 0004 subscriptions … 0010 analytics_days
+<a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a>├── alembic.ini
+<a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a>├── Dockerfile        ← крок 10: залежності окремим шаром, користувач app, SQLite на томі /data,
+<a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a>│                       HEALTHCHECK без curl, CMD у exec-формі
+<a id="__codelineno-0-32" name="__codelineno-0-32" href="#__codelineno-0-32"></a>├── .dockerignore     ← крок 10: що не потрапляє в образ — .env, .venv, tests, *.db, кеші
+<a id="__codelineno-0-33" name="__codelineno-0-33" href="#__codelineno-0-33"></a>├── requirements.txt  ← крок 10: лише залежності роботи (вони йдуть в образ)
+<a id="__codelineno-0-34" name="__codelineno-0-34" href="#__codelineno-0-34"></a>├── requirements-dev.txt ← крок 10: + pytest, mypy, fakeredis — для розробки й тестів
+<a id="__codelineno-0-35" name="__codelineno-0-35" href="#__codelineno-0-35"></a>├── docker-compose.yml ← PostgreSQL 16 (крок 3) і Redis 7 (крок 4) для розробки
+<a id="__codelineno-0-36" name="__codelineno-0-36" href="#__codelineno-0-36"></a>├── pytest.ini        ← крок 5: маркери unit / integration; крок 10: docker (лише pytest -m docker)
+<a id="__codelineno-0-37" name="__codelineno-0-37" href="#__codelineno-0-37"></a>└── tests/
+<a id="__codelineno-0-38" name="__codelineno-0-38" href="#__codelineno-0-38"></a>    ├── unit/, integration/   ← кроки 5–9; крок 10: integration/test_health.py
+<a id="__codelineno-0-39" name="__codelineno-0-39" href="#__codelineno-0-39"></a>    ├── docker/       ← крок 10: test_image.py — збірка образу, що в ньому немає, користувач, healthcheck, docker stop
+<a id="__codelineno-0-40" name="__codelineno-0-40" href="#__codelineno-0-40"></a>    ├── telegram_twin.py ← крок 9: двійник Telegram Bot API; крок 10: --host
+<a id="__codelineno-0-41" name="__codelineno-0-41" href="#__codelineno-0-41"></a>    └── live/         ← крок 7: справжні виклики моделі — лише pytest -m llm
 </code></pre></div>
 </details>
 <h2 id="reading-order">Порядок читання<a class="headerlink" href="#reading-order" title="Permanent link">&para;</a></h2>
 <ol>
 <li><a href="image_contents/">Що потрапляє в образ</a> — старий Dockerfile над News Hub, <code>.dockerignore</code>, два файли залежностей.</li>
-<li><a href="layers_cache/">Шари й кеш</a> — чому перезбирання триває секунду, а не дві хвилини.</li>
+<li><a href="layers_cache/">Шари й кеш</a> — чому перезбирання триває секунду, а не пів хвилини.</li>
 <li><a href="user_data_env/">Користувач, дані й змінні середовища</a> — не root, том, <code>localhost</code> у контейнері, <code>--env-file</code>.</li>
 <li><a href="health_shutdown/">Здоров'я і зупинка</a> — liveness і readiness, <code>HEALTHCHECK</code>, <code>SIGTERM</code>, один процес.</li>
-<li><a href="checkpoint/">Контрольна точка</a> — тести образу, практика, самоперевірка.</li>
+<li><a href="checkpoint/">Контрольна точка</a> — тести образу, бот у контейнері, практика, самоперевірка.</li>
 </ol>
 <p>Теорія до кроку — <a href="../../10_docker_and_ci/">Частина X. Docker, Compose і CI/CD</a>.</p>
 <h2 id="run">Запуск<a class="headerlink" href="#run" title="Permanent link">&para;</a></h2>
 <p>З папки кроку <code>steps/10_docker</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements-dev.txt<span class="w">   </span><span class="c1"># застосунок + pytest, mypy, fakeredis</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>pytest<span class="w"> </span>-q<span class="w">                             </span><span class="c1"># 361 passed, 8 deselected (6 docker + 2 llm)</span>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>mypy<span class="w"> </span>--strict<span class="w"> </span>news_hub<span class="w">                </span><span class="c1"># Success: no issues found in 26 source files</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>pytest<span class="w"> </span>-q<span class="w">                             </span><span class="c1"># 597 passed, 8 deselected (6 docker + 2 llm)</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>mypy<span class="w"> </span>--strict<span class="w"> </span>news_hub<span class="w">                </span><span class="c1"># Success: no issues found in 43 source files</span>
 <a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>pytest<span class="w"> </span>-m<span class="w"> </span>docker<span class="w">                      </span><span class="c1"># 6 passed — потрібен Docker, хвилина-дві</span>
 </code></pre></div>
 <p>Образ і контейнери:</p>
@@ -4610,16 +4678,17 @@
 <ul>
 <li>Без <code>DATABASE_URL</code> база — SQLite на томі <code>/data</code>; PostgreSQL — <code>-e DATABASE_URL=postgresql+asyncpg://…</code>.</li>
 <li>Порт 8000 зайнятий — <code>-p 8010:8000</code>: ліворуч порт твого комп'ютера, праворуч — контейнера.</li>
+<li>Збирач за розкладом — <code>-e SCRAPE_INTERVAL_MINUTES=15</code> (<a href="../09_telegram_bot/scheduled_collector/">крок 9</a>).</li>
 <li>Кілька процесів uvicorn — <code>-e WEB_CONCURRENCY=2</code>; зазвичай краще більше контейнерів (крок 11).</li>
 <li>Прибрати за собою: <code>docker rm -f api redis</code>, <code>docker network rm news</code>, <code>docker volume rm news_data</code> (разом з базою).</li>
 </ul>
-<p>Усе, що було до кроку 10, працює й без Docker: <code>uvicorn news_hub.api:app --reload</code>, бот <code>python -m news_hub.bot</code>, двійник Telegram <code>python -m tests.telegram_twin</code> — як у <a href="../09_telegram_bot/">кроці 9</a>.</p>
+<p>Усе, що було до кроку 10, працює й без Docker: <code>fastapi dev</code>, бот <code>python -m news_hub.bot</code>, двійник Telegram <code>python -m tests.telegram_twin</code> — як у <a href="../09_telegram_bot/">кроці 9</a>.</p>
 <h2 id="diff">Порівняння з кроком 9<a class="headerlink" href="#diff" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>git<span class="w"> </span>diff<span class="w"> </span>--no-index<span class="w"> </span>--stat<span class="w"> </span>steps/09_telegram_bot<span class="w"> </span>steps/10_docker
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>git<span class="w"> </span>diff<span class="w"> </span>--no-index<span class="w"> </span>steps/09_telegram_bot/news_hub<span class="w"> </span>steps/10_docker/news_hub
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>git<span class="w"> </span>diff<span class="w"> </span>--no-index<span class="w"> </span>steps/09_telegram_bot/requirements.txt<span class="w"> </span>steps/10_docker/requirements.txt
 </code></pre></div>
-<p>Нові файли — <code>Dockerfile</code>, <code>.dockerignore</code>, <code>requirements-dev.txt</code>, <code>tests/docker/</code>, <code>tests/integration/test_health.py</code>. У коді застосунку змінились лише <code>api.py</code> (<code>/health/ready</code>) і <code>security.py</code> (<code>--env-file</code>). Тестів стало 360 замість 355: 3 для <code>/health/ready</code> і 2 для <code>env_lines</code>; ще 6 тестів образу запускаються окремо.</p>
+<p>Без кешів (<code>__pycache__</code>, <code>.mypy_cache</code>): 17 файлів, <code>+416 −37</code>. Нові файли — <code>Dockerfile</code>, <code>.dockerignore</code>, <code>requirements-dev.txt</code>, <code>tests/docker/test_image.py</code> (113 рядків), <code>tests/integration/test_health.py</code> (52 рядки). У коді застосунку змінились лише <code>api.py</code> (<code>/health/ready</code>) і <code>security.py</code> (<code>--env-file</code>). Тестів стало 597 замість 592: 3 для <code>/health/ready</code> і 2 для <code>env_lines</code>; ще 6 тестів образу запускаються окремо.</p>
 <h2 id="next">Що далі<a class="headerlink" href="#next" title="Permanent link">&para;</a></h2>
 <p><a href="../11_compose_deploy/">Крок 11. Docker Compose і деплой</a>: чотири команди <code>docker run</code> у правильному порядку, мережа й том — це вже система. Крок 11 опише її одним <code>docker-compose.yml</code>: PostgreSQL замість SQLite, міграції перед API, nginx попереду, бот поруч — і перенесе на сервер.</p>
 

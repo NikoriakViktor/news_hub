@@ -938,7 +938,7 @@
   <a href="#news-forms" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Одна новина — чотири форми
+        Одна новина — шість форм
       
     </span>
   </a>
@@ -1030,6 +1030,17 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Довідка
+      
+    </span>
+  </a>
   
 </li>
       
@@ -1393,7 +1404,7 @@
   <a href="#news-forms" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Одна новина — чотири форми
+        Одна новина — шість форм
       
     </span>
   </a>
@@ -1489,6 +1500,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Довідка
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#next" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1573,12 +1595,32 @@
 <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/news_hub/repository.py"><code>news_hub/repository.py</code></a>,
 <a href="https://github.com/NikoriakViktor/news_hub/tree/main/steps/12_ci_cd/migrations/versions"><code>migrations/versions/</code></a>,
 <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/news_hub/cache.py"><code>news_hub/cache.py</code></a>.
-Теорія: <a href="../../05_databases/">Частина V. Бази даних</a>, <a href="../../tutorials/03_sqlalchemy_alembic/">крок 3</a>.</p>
+Теорія: <a href="../../05_databases/">Частина V. Бази даних</a>, <a href="../../tutorials/03_sqlalchemy_alembic/">крок 3</a>,
+<a href="../../06_middleware_cache_jobs/redis_basics/">Redis</a>.</p>
+<p><strong>Що ти винесеш з цієї сторінки.</strong> Ти знатимеш усе, що News Hub зберігає: шість таблиць у базі й понад двадцять
+видів ключів у Redis. Для кожного — хто пише, хто читає, скільки живе і з якого кроку з'явилось. А ще — як
+розвивалась схема (десять міграцій), де SQLite і PostgreSQL поводяться по-різному і що станеться, коли Redis
+зникне.</p>
 </blockquote>
 <h2 id="task">Задача<a class="headerlink" href="#task" title="Permanent link">&para;</a></h2>
-<p>Зібрати в одному місці <strong>усе, що News Hub зберігає</strong>: три таблиці в базі й близько десятка видів ключів у Redis.
-Для кожного — хто пише, хто читає, скільки живе і з якого кроку з'явилось.</p>
+<p>Пізній вечір. Черговій інженерці Ірині приходить сповіщення: «диск бази заповнено на 85 %». Їй треба швидко
+відповісти на три питання: що росте (новини? підписки? підсумки аналітики?), що можна почистити без втрат і що
+зламається, якщо тимчасово перезапустити Redis, щоб звільнити пам'ять.</p>
+<details class="question">
+<summary>Подумай: Redis і PostgreSQL обидва «зберігають дані». Чим вони різні для Ірини, коли вона вирішує, що можна видалити?</summary>
+<p>PostgreSQL — <strong>пам'ять, яку не можна загубити</strong>: новина, підписка людини, підсумок аналітики за минулий
+тиждень. Звідти без резервної копії нічого не видаляють.</p>
+<p>Redis у News Hub — <strong>пам'ять, яку можна відновити</strong> (майже вся): кеш стрічки перебудується з бази за один
+запит, кеш аналізу — новим викликом моделі (дорожче, але можливо), лічильник ліміту просто почнеться з нуля.
+Майже кожен ключ має TTL — він сам себе видалить.</p>
+<p>Тож порядок думок Ірини: спершу знайти, що росте в базі, і лише потім — що в Redis можна втратити. Ця
+сторінка — саме такий опис: таблиця за таблицею, ключ за ключем.</p>
+</details>
 <h2 id="tables">Таблиці<a class="headerlink" href="#tables" title="Permanent link">&para;</a></h2>
+<p>Уяви бібліотеку. Є головний каталог книжок (<code>news</code>), список постачальників (<code>sources</code>), картки читачів з
+улюбленими темами (<code>subscriptions</code>, <code>topics</code>), розклад розсилки (<code>chat_settings</code>) і щоденник — «що читали
+цього дня» (<code>analytics_days</code>). Каталоги між собою не зшиті нитками: картка читача не вказує на конкретну
+книжку, вона лише каже «мене цікавить бюджет».</p>
 <pre class="mermaid"><code>erDiagram
     news {
         int id PK
@@ -1594,6 +1636,11 @@
         string sentiment "10, NULL, індекс"
         json keywords "NULL"
         datetime analyzed_at "NULL"
+        int event_id "NULL, індекс"
+        string original_title "300, NULL"
+        text search_text "порожній рядок"
+        string lead "300, NULL"
+        string brief "200, NULL"
     }
     sources {
         int id PK
@@ -1607,16 +1654,43 @@
         string keyword "40"
         datetime created_at "now()"
     }
+    topics {
+        int id PK
+        bigint chat_id "індекс"
+        string text "200"
+        json keywords
+        datetime created_at "now()"
+    }
+    chat_settings {
+        bigint chat_id PK
+        bool digest_enabled "індекс"
+        smallint digest_hour "0–23, Київ"
+        date last_digest_on "NULL"
+        datetime updated_at "now()"
+    }
+    analytics_days {
+        date day PK
+        json stats "analytics.DayStats"
+        datetime created_at "now()"
+    }
     alembic_version {
-        string version_num PK "0004"
+        string version_num PK "0010"
     }</code></pre>
-<p>Зовнішніх ключів між таблицями <strong>немає</strong>, і це не недогляд:</p>
+<p>Зовнішніх ключів між таблицями <strong>немає</strong>, і це не недогляд.</p>
+<details class="question">
+<summary>Подумай: підписка на слово «бюджет» — це ж зв'язок «чат ↔ новини». Чому в <code>subscriptions</code> немає стовпця <code>news_id</code>?</summary>
+<p>Бо підписка — це <strong>правило</strong>, а не зв'язок з конкретною новиною. Новини, що збігаються зі словом, з'являться
+завтра, післязавтра, через місяць — і жодної з них ще немає в базі, коли людина підписується. Збіг «слово ↔
+заголовок» рахується в Python (<code>bot/formatting.py:60</code> <code>matches</code>) щоразу після збору, для нових новин, і не
+зберігається.</p>
+<p>Так само з іншими таблицями:</p>
 <ul>
-<li><code>sources</code> — лише адреси RSS, які додав адмін; новина з RSS не пам'ятає, з якого джерела прийшла (<code>news.source</code> —
-  домен з URL, <code>rbc.ua</code>, <code>pravda.com.ua</code>);</li>
-<li><code>subscriptions</code> прив'язані до чату Telegram, а не до новини: збіг «слово ↔ заголовок» рахується в Python
-  (<code>bot/formatting.py:54</code> <code>matches</code>) щоразу після збору, а не зберігається.</li>
+<li><code>sources</code> — лише адреси RSS, які додав адмін. Новина з RSS не пам'ятає, з якого джерела прийшла:
+  <code>news.source</code> — домен з URL (<code>rbc.ua</code>, <code>pravda.com.ua</code>);</li>
+<li><code>news.event_id</code> — id іншої новини тієї самої таблиці (першої новини події), а не зовнішній ключ: новину-«голову»
+  можуть видалити, і тоді подія просто розпадеться, без каскадів.</li>
 </ul>
+</details>
 <table>
 <thead>
 <tr>
@@ -1631,30 +1705,57 @@
 <tbody>
 <tr>
 <td><code>news</code></td>
-<td><code>NewsRow</code> (<code>tables.py:20</code>)</td>
-<td><code>0001</code>, <code>0002</code></td>
-<td>3, 7</td>
-<td><code>NewsRepository.insert_new</code> (збір: API, фонова задача, RSS, <code>/scrape</code>), <code>create</code>, <code>PATCH</code>, <code>save_analysis</code>, <code>delete</code>, <code>clear</code></td>
-<td><code>find</code>, <code>search</code>, <code>stats</code>, <code>count</code>, <code>latest</code> (бот), <code>find_unanalyzed</code> (задача аналізу)</td>
+<td><code>NewsRow</code> (<code>tables.py:26</code>)</td>
+<td><code>0001</code>, <code>0002</code>, <code>0007</code>–<code>0009</code></td>
+<td>3, 7, 9</td>
+<td><code>NewsRepository.insert_new</code> (збір: API, фонова задача, RSS, збирач), <code>create</code>, <code>PATCH</code>, <code>save_analysis</code>, <code>set_event</code>, <code>fill_leads</code>, <code>delete</code>, <code>clear</code></td>
+<td><code>find</code>, <code>search</code>, <code>stats</code>, <code>count</code>, <code>latest</code>, <code>find_events</code>, <code>event_members</code>, <code>find_unanalyzed</code></td>
 </tr>
 <tr>
 <td><code>sources</code></td>
-<td><code>SourceRow</code> (<code>tables.py:43</code>)</td>
+<td><code>SourceRow</code> (<code>tables.py:63</code>)</td>
 <td><code>0003</code></td>
 <td>8</td>
 <td><code>SourceRepository.create</code>, <code>delete</code></td>
-<td><code>all</code>, <code>get</code> → <code>POST /api/sources/{id}/fetch</code></td>
+<td><code>all</code>, <code>get</code> → <code>POST /api/sources/{id}/fetch</code>, збирач</td>
 </tr>
 <tr>
 <td><code>subscriptions</code></td>
-<td><code>SubscriptionRow</code> (<code>tables.py:56</code>)</td>
+<td><code>SubscriptionRow</code> (<code>tables.py:76</code>)</td>
 <td><code>0004</code></td>
 <td>9</td>
 <td><code>SubscriptionRepository.subscribe</code>, <code>unsubscribe</code>, <code>remove_chat</code> (чат заблокував бота)</td>
-<td><code>for_chat</code>, <code>by_chat</code> (розсилка)</td>
+<td><code>list_for_chat</code>, <code>by_chat</code> (розсилка)</td>
+</tr>
+<tr>
+<td><code>chat_settings</code></td>
+<td><code>ChatSettingsRow</code> (<code>tables.py:94</code>)</td>
+<td><code>0005</code></td>
+<td>9</td>
+<td><code>ChatSettingsRepository.save</code>, <code>disable</code>; <code>claim_due</code> позначає «сьогодні надіслано»</td>
+<td><code>claim_due</code> (ранковий дайджест)</td>
+</tr>
+<tr>
+<td><code>topics</code></td>
+<td><code>TopicRow</code> (<code>tables.py:108</code>)</td>
+<td><code>0006</code></td>
+<td>9</td>
+<td><code>TopicRepository.create</code>, <code>remove</code>, <code>remove_chat</code></td>
+<td><code>list_for_chat</code>, <code>all</code> (розсилка за темами)</td>
+</tr>
+<tr>
+<td><code>analytics_days</code></td>
+<td><code>AnalyticsDayRow</code> (<code>tables.py:127</code>)</td>
+<td><code>0010</code></td>
+<td>9</td>
+<td><code>analytics.save_snapshots</code> (збирач, раз на день)</td>
+<td><code>GET /api/analytics</code> — лінії трендів за 7–14 днів</td>
 </tr>
 </tbody>
 </table>
+<p>Що росте в Ірини? Майже напевно <code>news</code>: збирач за розкладом додає новини кожні <code>SCRAPE_INTERVAL_MINUTES</code>.
+<code>analytics_days</code> — рядок на день, <code>chat_settings</code> — рядок на чат. Саме тому з'явилась <code>analytics_days</code>
+(міграція <code>0010</code>, крок 9): підсумки дня мають жити, навіть коли старі новини почистять.</p>
 <h3 id="news-columns">Стовпці <code>news</code><a class="headerlink" href="#news-columns" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -1670,7 +1771,7 @@
 <td><code>id</code></td>
 <td><code>INTEGER</code> PK</td>
 <td>ні</td>
-<td>база; росте разом із часом збору — тому <code>latest</code> сортує за <code>id DESC</code> (<code>repository.py:85</code>)</td>
+<td>база; росте разом із часом збору — тому <code>latest</code> сортує за <code>id DESC</code></td>
 </tr>
 <tr>
 <td><code>url</code></td>
@@ -1682,25 +1783,25 @@
 <td><code>title</code></td>
 <td><code>VARCHAR(300)</code></td>
 <td>ні</td>
-<td><code>NewsItem.title</code>, 10–300 символів</td>
+<td><code>NewsItem.title</code>, 10–300 символів; для світових стрічок — переклад</td>
 </tr>
 <tr>
 <td><code>source</code></td>
 <td><code>VARCHAR(100)</code>, індекс</td>
 <td>ні</td>
-<td>домен з URL без <code>www.</code> (<code>models.py:66</code>)</td>
+<td>домен з URL без <code>www.</code></td>
 </tr>
 <tr>
 <td><code>lang</code></td>
 <td><code>VARCHAR(2)</code>, індекс</td>
 <td>ні</td>
-<td><code>/ukr/</code> → <code>uk</code>, <code>/rus/</code> → <code>ru</code>; pravda.com.ua — завжди <code>uk</code></td>
+<td>мова з реєстру сайтів (<code>sites.py</code>); для rbc.ua — <code>/ukr/</code> → <code>uk</code>, <code>/rus/</code> → <code>ru</code></td>
 </tr>
 <tr>
 <td><code>category</code></td>
 <td><code>VARCHAR(100)</code>, індекс</td>
 <td>ні</td>
-<td>розділ у шляху URL (<code>CATEGORIES</code>, <code>models.py:22</code>) або з RSS <code>&lt;category&gt;</code>; змінює <code>PATCH</code></td>
+<td>розділ у шляху URL (<code>CATEGORIES</code>, <code>models.py:28</code>) або з RSS <code>&lt;category&gt;</code>; змінює <code>PATCH</code></td>
 </tr>
 <tr>
 <td><code>published_time</code></td>
@@ -1718,14 +1819,56 @@
 <td><code>summary</code>, <code>ai_category</code>, <code>sentiment</code>, <code>keywords</code>, <code>analyzed_at</code></td>
 <td><code>VARCHAR(300)</code>, <code>VARCHAR(30)</code> індекс, <code>VARCHAR(10)</code> індекс, <code>JSON</code>, <code>DATETIME(tz)</code></td>
 <td>так</td>
-<td><code>save_analysis</code> (<code>repository.py:132</code>); <code>NULL</code> — ще не аналізували</td>
+<td><code>save_analysis</code> (<code>repository.py:231</code>); <code>NULL</code> — ще не аналізували</td>
+</tr>
+<tr>
+<td><code>event_id</code></td>
+<td><code>INTEGER</code>, індекс</td>
+<td>так</td>
+<td><code>EventGrouper</code> після збору (<code>set_event</code>); <code>NULL</code> — новина сама собі подія</td>
+</tr>
+<tr>
+<td><code>original_title</code></td>
+<td><code>VARCHAR(300)</code></td>
+<td>так</td>
+<td>заголовок мовою оригіналу для світових стрічок (<code>describe.py</code>)</td>
+</tr>
+<tr>
+<td><code>search_text</code></td>
+<td><code>TEXT</code>, <code>server_default ''</code></td>
+<td>ні</td>
+<td><code>search_text_of</code> (<code>search.py:64</code>): заголовок, оригінал, підсумок, ключові слова, лід, опис — знижені <code>casefold()</code></td>
+</tr>
+<tr>
+<td><code>lead</code></td>
+<td><code>VARCHAR(300)</code></td>
+<td>так</td>
+<td>опис зі стрічки сайту чи сторінки статті, без моделі (<code>lead.py</code>)</td>
+</tr>
+<tr>
+<td><code>brief</code></td>
+<td><code>VARCHAR(200)</code></td>
+<td>так</td>
+<td>одне речення від моделі (<code>describe.py</code>)</td>
 </tr>
 </tbody>
 </table>
 <p>Аналіз LLM лежить у тому самому рядку, а не в окремій таблиці: одна новина — один аналіз, повторний аналіз
 (<code>?force=true</code>) перезаписує попередній. Окрема таблиця знадобилась би для історії аналізів чи кількох моделей
 на одну новину — зараз цього немає.</p>
-<h3 id="news-forms">Одна новина — чотири форми<a class="headerlink" href="#news-forms" title="Permanent link">&para;</a></h3>
+<details class="question">
+<summary>Подумай: <code>search_text</code> — це копія того, що вже є в <code>title</code>, <code>summary</code>, <code>keywords</code>. Дублювати дані погано. Навіщо цей стовпець?</summary>
+<p>Бо SQLite не вміє знижувати регістр кирилиці: вбудований <code>lower('НБУ')</code> повертає <code>'НБУ'</code>. Пошук «нбу» не
+знаходив «НБУ». Перша спроба (крок 3) — підмінити <code>lower()</code> у SQLite Python-функцією (<code>db.py:32</code>
+<code>_unicode_lower</code>). Це працювало, але <code>lower(title) LIKE '%нбу%'</code> по кількох стовпцях щоразу переписувало б
+рядок у пам'яті для кожної новини.</p>
+<p>Рішення кроку 9 — порахувати «текст для пошуку» <strong>один раз під час запису</strong>, у Python, де <code>casefold()</code> знає
+будь-яку абетку, і шукати <code>search_text LIKE '%нбу%'</code> без жодного <code>lower()</code> — однаково в SQLite і PostgreSQL.
+Ціна дублювання — обов'язок оновлювати стовпець після кожної зміни: тому <code>refresh_search_text(row)</code>
+викликають <code>PATCH</code> (<code>api.py:982</code>), <code>save_analysis</code> і <code>fill_leads</code>. <code>_unicode_lower</code> у <code>db.py</code> лишився, але
+запити репозиторію на нього вже не спираються.</p>
+</details>
+<h3 id="news-forms">Одна новина — шість форм<a class="headerlink" href="#news-forms" title="Permanent link">&para;</a></h3>
 <pre class="mermaid"><code>flowchart LR
     classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
     classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
@@ -1738,7 +1881,7 @@
     V --&gt;|"так"| VAL["news_values()&lt;br&gt;dict стовпців"]
     VAL --&gt; ROW["NewsRow&lt;br&gt;рядок таблиці"]
     ROW --&gt; OUT["NewsOut&lt;br&gt;відповідь API"]
-    ROW --&gt; NEW["NewNews&lt;br&gt;id, title, url"]
+    ROW --&gt; NEW["NewNews&lt;br&gt;для розсилки"]
 
     class RAW,VAL,NEW step
     class V decision
@@ -1760,40 +1903,54 @@
 </tr>
 <tr>
 <td><code>NewsItem</code></td>
-<td><code>models.py:48</code></td>
-<td>перевірена новина: або вона правильна, або її немає (<code>ValidationError</code> → <code>Rejected</code>)</td>
+<td><code>models.py:83</code></td>
+<td>перевірена новина: або вона правильна, або її немає (<code>ValidationError</code> → <code>Rejected</code>, <code>models.py:157</code>)</td>
+</tr>
+<tr>
+<td><code>news_values()</code></td>
+<td><code>repository.py:72</code></td>
+<td>словник стовпців для <code>INSERT</code> — і <code>search_text</code> уже порахований</td>
 </tr>
 <tr>
 <td><code>NewsRow</code></td>
-<td><code>tables.py:20</code></td>
-<td>рядок таблиці: <code>id</code>, час збору, аналіз — того, чого в HTML немає</td>
+<td><code>tables.py:26</code></td>
+<td>рядок таблиці: <code>id</code>, час збору, аналіз, подія — того, чого в HTML немає</td>
 </tr>
 <tr>
 <td><code>NewsOut</code></td>
-<td><code>api.py:280</code></td>
+<td><code>api.py:451</code></td>
 <td><code>NewsItem</code> + поля бази; <code>from_attributes=True</code> — будується прямо з <code>NewsRow</code></td>
 </tr>
 <tr>
 <td><code>NewNews</code></td>
-<td><code>repository.py:54</code></td>
-<td>лише те, що потрібно для сповіщення: результат <code>RETURNING id, title, url</code></td>
+<td><code>repository.py:60</code></td>
+<td>лише те, що потрібно розсилці й WebSocket: результат <code>RETURNING id, title, url, lang, source, lead, brief</code></td>
 </tr>
 </tbody>
 </table>
 <p>Чому моделей кілька, а не одна на все, — <a href="../../tutorials/03_sqlalchemy_alembic/engine_and_table/">крок 3</a>.</p>
 <h2 id="migrations">Міграції<a class="headerlink" href="#migrations" title="Permanent link">&para;</a></h2>
+<p>Схема бази — не фото, а історія. Кожен крок, якому знадобився новий стовпець чи таблиця, дописав у цю
+історію сторінку — міграцію. База на сервері пам'ятає, яку сторінку прочитала останньою (<code>alembic_version</code>), і
+<code>alembic upgrade head</code> дочитує решту.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>$ alembic history
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>0003 -&gt; 0004 (head), subscriptions — підписки чатів Telegram на ключові слова (крок 9)
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>0002 -&gt; 0003, sources — RSS-джерела, які додає адмін (крок 8)
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>0001 -&gt; 0002, llm analysis — колонки аналізу LLM у таблиці news (крок 7)
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>&lt;base&gt; -&gt; 0001, news table — таблиця новин агрегатора (крок 3)
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>0009 -&gt; 0010 (head), analytics_days — підсумки «📊 Аналітики» за минулі дні (крок 9)
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>0008 -&gt; 0009, news.lead і news.brief — короткий опис новини в стрічці (крок 9)
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>0007 -&gt; 0008, news.search_text і news.original_title — пошук без регістру кирилиці, світові стрічки (крок 9)
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>0006 -&gt; 0007, news.event_id — одна подія з різних джерел (крок 9)
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>0005 -&gt; 0006, topics — підписка на тему своїми словами (крок 9)
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>0004 -&gt; 0005, chat_settings — ранковий дайджест чатів Telegram (крок 9)
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>0003 -&gt; 0004, subscriptions — підписки чатів Telegram на ключові слова (крок 9)
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>0002 -&gt; 0003, sources — RSS-джерела, які додає адмін (крок 8)
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>0001 -&gt; 0002, llm analysis — колонки аналізу LLM у таблиці news (крок 7)
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>&lt;base&gt; -&gt; 0001, news table — таблиця новин агрегатора (крок 3)
 </code></pre></div>
 <table>
 <thead>
 <tr>
 <th>Міграція</th>
 <th>Що робить</th>
-<th>Ручні правки після <code>--autogenerate</code></th>
+<th>Ручні правки й рішення</th>
 </tr>
 </thead>
 <tbody>
@@ -1817,12 +1974,54 @@
 <td>таблиця <code>subscriptions</code>, <code>UNIQUE (chat_id, keyword)</code> з іменем <code>uq_subscription_chat_keyword</code>, індекс <code>ix_subscriptions_chat_id</code></td>
 <td><code>chat_id</code> — <code>BigInteger</code>: id груп Telegram (<code>-100…</code>) не вміщаються в 32 біти</td>
 </tr>
+<tr>
+<td><code>0005_chat_settings_table.py</code></td>
+<td>таблиця <code>chat_settings</code>, <code>chat_id</code> — первинний ключ (один рядок на чат), індекс <code>ix_chat_settings_digest_enabled</code></td>
+<td><code>autoincrement=False</code>: id дає Telegram, а не база</td>
+</tr>
+<tr>
+<td><code>0006_topics_table.py</code></td>
+<td>таблиця <code>topics</code>, <code>UNIQUE (chat_id, text)</code> (<code>uq_topic_chat_text</code>), індекс <code>ix_topics_chat_id</code></td>
+<td><code>keywords</code> — JSON: слова-фільтр, які модель вибрала з теми</td>
+</tr>
+<tr>
+<td><code>0007_news_event_id.py</code></td>
+<td><code>news.event_id</code> + індекс <code>ix_news_event_id</code></td>
+<td>наявні новини — <code>NULL</code>: кожна сама собі подія; нові розбирає <code>events.py</code> після збору</td>
+</tr>
+<tr>
+<td><code>0008_news_search_text.py</code></td>
+<td><code>news.original_title</code>, <code>news.search_text</code> (<code>server_default ''</code>)</td>
+<td><strong>міграція даних</strong>: наявні новини заповнюються тим самим <code>search_text_of</code>, що й застосунок, частинами по 500 рядків</td>
+</tr>
+<tr>
+<td><code>0009_news_lead_brief.py</code></td>
+<td><code>news.lead</code>, <code>news.brief</code></td>
+<td>заповнити нема з чого (модель у міграції не викликаємо) — <code>NULL</code>, дозаповнює збирач</td>
+</tr>
+<tr>
+<td><code>0010_analytics_days.py</code></td>
+<td>таблиця <code>analytics_days</code>, первинний ключ — дата</td>
+<td>минулі дні заповнити нема з чого — їх дописує збирач, поки новини ще в базі</td>
+</tr>
 </tbody>
 </table>
+<details class="question">
+<summary>Подумай: <code>0008</code> у самій міграції викликає <code>search_text_of</code> з коду застосунку. А <code>0009</code> для <code>brief</code> модель <strong>не</strong> викликає, хоча могла б. Чому різне рішення?</summary>
+<p><code>search_text_of</code> — чиста функція: той самий вхід — той самий результат, без мережі, за мілісекунди. Її
+безпечно виконати в міграції для всіх рядків: міграція лишається передбачуваною і швидкою.</p>
+<p>Виклик моделі — мережа, гроші, ліміти, можливі збої. Міграція, що залежить від зовнішнього API, може впасти на
+середині, стати платною і триватиме годинами на великій базі — а <code>migrate</code> у Compose блокує старт <code>api</code>. Тому
+<code>0009</code> лише додає порожні стовпці, а заповнює їх збирач потроху, «кілька новин за кожен збір». Правило:
+міграція даних — лише з чистими функціями.</p>
+<p>Одна тонкість <code>0008</code>: імпорт <code>from news_hub.search import search_text_of</code> прив'язує міграцію до коду. Якщо
+колись <code>search_text_of</code> зміниться, стара міграція на новій базі порахує вже <strong>новий</strong> текст — для пошуку це
+навіть краще, але це варто знати.</p>
+</details>
 <p><code>migrations/env.py</code> бере адресу бази з <code>news_hub.db.DATABASE_URL</code>, а не з <code>alembic.ini</code>: застосунок і міграції
-завжди дивляться в ту саму базу. Для SQLite вмикається <code>render_as_batch</code> — там немає <code>ALTER COLUMN</code>, і Alembic
-перебудовує таблицю копіюванням.</p>
-<p>Застосування на чистій SQLite-базі — справжній вивід:</p>
+завжди дивляться в ту саму базу. Для SQLite вмикається <code>render_as_batch</code> (<code>migrations/env.py:34</code>) — там немає
+<code>ALTER COLUMN</code>, і Alembic перебудовує таблицю копіюванням.</p>
+<p>Застосування на чистій SQLite-базі — справжній вивід (з запуску <code>trace_run.py</code>):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>$ alembic upgrade head
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
@@ -1830,13 +2029,20 @@
 <a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>INFO  [alembic.runtime.migration] Running upgrade 0001 -&gt; 0002, llm analysis — колонки аналізу LLM у таблиці news (крок 7)
 <a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>INFO  [alembic.runtime.migration] Running upgrade 0002 -&gt; 0003, sources — RSS-джерела, які додає адмін (крок 8)
 <a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>INFO  [alembic.runtime.migration] Running upgrade 0003 -&gt; 0004, subscriptions — підписки чатів Telegram на ключові слова (крок 9)
-<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>
-<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>$ alembic check
-<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>No new upgrade operations detected.
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>INFO  [alembic.runtime.migration] Running upgrade 0004 -&gt; 0005, chat_settings — ранковий дайджест чатів Telegram (крок 9)
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>INFO  [alembic.runtime.migration] Running upgrade 0005 -&gt; 0006, topics — підписка на тему своїми словами (крок 9)
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>INFO  [alembic.runtime.migration] Running upgrade 0006 -&gt; 0007, news.event_id — одна подія з різних джерел (крок 9)
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>INFO  [alembic.runtime.migration] Running upgrade 0007 -&gt; 0008, news.search_text і news.original_title — пошук без регістру кирилиці, світові стрічки (крок 9)
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>INFO  [alembic.runtime.migration] Running upgrade 0008 -&gt; 0009, news.lead і news.brief — короткий опис новини в стрічці (крок 9)
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>INFO  [alembic.runtime.migration] Running upgrade 0009 -&gt; 0010, analytics_days — підсумки «📊 Аналітики» за минулі дні (крок 9)
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>$ alembic check
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>No new upgrade operations detected.
 </code></pre></div>
 <p><code>alembic check</code> порівнює <code>tables.py</code> з базою після міграцій: «No new upgrade operations» — моделі й міграції
-збігаються. Той самий результат — на PostgreSQL 16 (так це робить job <code>postgres</code> у CI).</p>
-<p>Що в базі після міграцій (SQLite, <code>sqlite_master</code>):</p>
+збігаються. У CI це робить job <code>postgres</code> на PostgreSQL 16 (<a href="../test_map/#ci">Карта тестів → CI</a>); у цьому
+запуску перевірено на SQLite.</p>
+<p>Що в базі після міграцій (SQLite, <code>sqlite_master</code>; таблиці <code>news</code> і нові таблиці кроку 9):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">news</span><span class="w"> </span><span class="p">(</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">    </span><span class="n">id</span><span class="w"> </span><span class="nb">INTEGER</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="n">url</span><span class="w"> </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">500</span><span class="p">)</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
@@ -1845,21 +2051,36 @@
 <a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">    </span><span class="n">lang</span><span class="w"> </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
 <a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">    </span><span class="n">category</span><span class="w"> </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">100</span><span class="p">)</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
 <a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">    </span><span class="n">published_time</span><span class="w"> </span><span class="k">TIME</span><span class="p">,</span>
-<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">    </span><span class="n">scraped_at</span><span class="w"> </span><span class="n">DATETIME</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="k">CURRENT_TIMESTAMP</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span><span class="w"> </span><span class="n">summary</span><span class="w"> </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">300</span><span class="p">),</span><span class="w"> </span><span class="n">ai_category</span><span class="w"> </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">30</span><span class="p">),</span><span class="w"> </span><span class="n">sentiment</span><span class="w"> </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">10</span><span class="p">),</span><span class="w"> </span><span class="n">keywords</span><span class="w"> </span><span class="n">JSON</span><span class="p">,</span><span class="w"> </span><span class="n">analyzed_at</span><span class="w"> </span><span class="n">DATETIME</span><span class="p">,</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">    </span><span class="n">scraped_at</span><span class="w"> </span><span class="n">DATETIME</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="k">CURRENT_TIMESTAMP</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span><span class="w"> </span><span class="n">summary</span><span class="w"> </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">300</span><span class="p">),</span><span class="w"> </span><span class="n">ai_category</span><span class="w"> </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">30</span><span class="p">),</span><span class="w"> </span><span class="n">sentiment</span><span class="w"> </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">10</span><span class="p">),</span><span class="w"> </span><span class="n">keywords</span><span class="w"> </span><span class="n">JSON</span><span class="p">,</span><span class="w"> </span><span class="n">analyzed_at</span><span class="w"> </span><span class="n">DATETIME</span><span class="p">,</span><span class="w"> </span><span class="n">event_id</span><span class="w"> </span><span class="nb">INTEGER</span><span class="p">,</span><span class="w"> </span><span class="n">original_title</span><span class="w"> </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">300</span><span class="p">),</span><span class="w"> </span><span class="n">search_text</span><span class="w"> </span><span class="nb">TEXT</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="s1">''</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span><span class="w"> </span><span class="n">lead</span><span class="w"> </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">300</span><span class="p">),</span><span class="w"> </span><span class="n">brief</span><span class="w"> </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">200</span><span class="p">),</span>
 <a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">    </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="w"> </span><span class="p">(</span><span class="n">id</span><span class="p">),</span>
 <a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w">    </span><span class="k">UNIQUE</span><span class="w"> </span><span class="p">(</span><span class="n">url</span><span class="p">)</span>
 <a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="p">)</span>
-<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">subscriptions</span><span class="w"> </span><span class="p">(</span>
-<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="w">    </span><span class="n">id</span><span class="w"> </span><span class="nb">INTEGER</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
-<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a><span class="w">    </span><span class="n">chat_id</span><span class="w"> </span><span class="nb">BIGINT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
-<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a><span class="w">    </span><span class="n">keyword</span><span class="w"> </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">40</span><span class="p">)</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
-<a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a><span class="w">    </span><span class="n">created_at</span><span class="w"> </span><span class="n">DATETIME</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="k">CURRENT_TIMESTAMP</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
-<a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a><span class="w">    </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="w"> </span><span class="p">(</span><span class="n">id</span><span class="p">),</span>
-<a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a><span class="w">    </span><span class="k">CONSTRAINT</span><span class="w"> </span><span class="n">uq_subscription_chat_keyword</span><span class="w"> </span><span class="k">UNIQUE</span><span class="w"> </span><span class="p">(</span><span class="n">chat_id</span><span class="p">,</span><span class="w"> </span><span class="n">keyword</span><span class="p">)</span>
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">chat_settings</span><span class="w"> </span><span class="p">(</span>
+<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="w">    </span><span class="n">chat_id</span><span class="w"> </span><span class="nb">BIGINT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a><span class="w">    </span><span class="n">digest_enabled</span><span class="w"> </span><span class="nb">BOOLEAN</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a><span class="w">    </span><span class="n">digest_hour</span><span class="w"> </span><span class="nb">SMALLINT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a><span class="w">    </span><span class="n">last_digest_on</span><span class="w"> </span><span class="nb">DATE</span><span class="p">,</span>
+<a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a><span class="w">    </span><span class="n">updated_at</span><span class="w"> </span><span class="n">DATETIME</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="k">CURRENT_TIMESTAMP</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a><span class="w">    </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="w"> </span><span class="p">(</span><span class="n">chat_id</span><span class="p">)</span>
 <a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a><span class="p">)</span>
+<a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">topics</span><span class="w"> </span><span class="p">(</span>
+<a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a><span class="w">    </span><span class="n">id</span><span class="w"> </span><span class="nb">INTEGER</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a><span class="w">    </span><span class="n">chat_id</span><span class="w"> </span><span class="nb">BIGINT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a><span class="w">    </span><span class="nb">text</span><span class="w"> </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">200</span><span class="p">)</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<a id="__codelineno-2-25" name="__codelineno-2-25" href="#__codelineno-2-25"></a><span class="w">    </span><span class="n">keywords</span><span class="w"> </span><span class="n">JSON</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<a id="__codelineno-2-26" name="__codelineno-2-26" href="#__codelineno-2-26"></a><span class="w">    </span><span class="n">created_at</span><span class="w"> </span><span class="n">DATETIME</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="k">CURRENT_TIMESTAMP</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<a id="__codelineno-2-27" name="__codelineno-2-27" href="#__codelineno-2-27"></a><span class="w">    </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="w"> </span><span class="p">(</span><span class="n">id</span><span class="p">),</span>
+<a id="__codelineno-2-28" name="__codelineno-2-28" href="#__codelineno-2-28"></a><span class="w">    </span><span class="k">CONSTRAINT</span><span class="w"> </span><span class="n">uq_topic_chat_text</span><span class="w"> </span><span class="k">UNIQUE</span><span class="w"> </span><span class="p">(</span><span class="n">chat_id</span><span class="p">,</span><span class="w"> </span><span class="nb">text</span><span class="p">)</span>
+<a id="__codelineno-2-29" name="__codelineno-2-29" href="#__codelineno-2-29"></a><span class="p">)</span>
+<a id="__codelineno-2-30" name="__codelineno-2-30" href="#__codelineno-2-30"></a><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">analytics_days</span><span class="w"> </span><span class="p">(</span>
+<a id="__codelineno-2-31" name="__codelineno-2-31" href="#__codelineno-2-31"></a><span class="w">    </span><span class="k">day</span><span class="w"> </span><span class="nb">DATE</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<a id="__codelineno-2-32" name="__codelineno-2-32" href="#__codelineno-2-32"></a><span class="w">    </span><span class="n">stats</span><span class="w"> </span><span class="n">JSON</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<a id="__codelineno-2-33" name="__codelineno-2-33" href="#__codelineno-2-33"></a><span class="w">    </span><span class="n">created_at</span><span class="w"> </span><span class="n">DATETIME</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="k">CURRENT_TIMESTAMP</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<a id="__codelineno-2-34" name="__codelineno-2-34" href="#__codelineno-2-34"></a><span class="w">    </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="w"> </span><span class="p">(</span><span class="k">day</span><span class="p">)</span>
+<a id="__codelineno-2-35" name="__codelineno-2-35" href="#__codelineno-2-35"></a><span class="p">)</span>
 </code></pre></div>
-<p>Стовпці <code>0002</code> дописано в кінець рядка <code>scraped_at</code> — так виглядає <code>ALTER TABLE … ADD COLUMN</code> у SQLite.
-<code>sa.func.now()</code> став <code>CURRENT_TIMESTAMP</code> — це і є «кожна база отримує свій SQL».</p>
+<p>Стовпці <code>0002</code>, <code>0007</code>, <code>0008</code>, <code>0009</code> дописано в кінець рядка <code>scraped_at</code> — так виглядає <code>ALTER TABLE … ADD
+COLUMN</code> у SQLite. <code>sa.func.now()</code> став <code>CURRENT_TIMESTAMP</code> — це і є «кожна база отримує свій SQL».</p>
 <div class="admonition warning">
 <p class="admonition-title">Тести не застосовують міграцій</p>
 <p>Тестова база створюється з <code>Base.metadata.create_all</code> (<code>tests/integration/conftest.py</code>, <code>TestDatabase.create_tables</code>),
@@ -1869,6 +2090,8 @@
 Як додати міграцію і нічого з цього не пропустити — <a href="../extending/#migration">Як розширювати</a>.</p>
 </div>
 <h2 id="indexes">Індекси і запити, яким вони потрібні<a class="headerlink" href="#indexes" title="Permanent link">&para;</a></h2>
+<p>Індекс — як алфавітний покажчик наприкінці книжки: без нього, щоб знайти «бюджет», гортаєш усі сторінки. Але
+кожен покажчик треба оновлювати, коли дописуєш сторінку. Тому індекси є лише там, де за ними справді шукають.</p>
 <table>
 <thead>
 <tr>
@@ -1881,17 +2104,22 @@
 <tr>
 <td><code>UNIQUE (url)</code> у <code>news</code></td>
 <td><code>url</code></td>
-<td><code>INSERT … ON CONFLICT (url) DO NOTHING</code> (<code>repository.py:81</code>), <code>409</code> у <code>POST /api/news</code></td>
+<td><code>INSERT … ON CONFLICT (url) DO NOTHING</code> (<code>repository.py:114</code>), <code>409</code> у <code>POST /api/news</code></td>
 </tr>
 <tr>
 <td><code>ix_news_source</code>, <code>ix_news_lang</code>, <code>ix_news_category</code></td>
 <td>по одному</td>
-<td>фільтри <code>GET /api/news?source=&amp;lang=&amp;category=</code> (<code>repository.py:94</code>) і <code>GROUP BY</code> у <code>/api/news/stats</code></td>
+<td>фільтри <code>GET /api/news?source=&amp;lang=&amp;category=</code> (<code>find</code>, <code>repository.py:181</code>) і <code>GROUP BY</code> у <code>/api/news/stats</code></td>
 </tr>
 <tr>
 <td><code>ix_news_ai_category</code>, <code>ix_news_sentiment</code></td>
 <td>по одному</td>
 <td>фільтри <code>?ai_category=&amp;sentiment=</code> і статистика за аналізом</td>
+</tr>
+<tr>
+<td><code>ix_news_event_id</code></td>
+<td><code>event_id</code></td>
+<td>групування <code>coalesce(event_id, id)</code> у <code>find_events</code> і <code>event_members</code> (<code>/api/events</code>, <code>/api/events/top</code>)</td>
 </tr>
 <tr>
 <td><code>UNIQUE (url)</code> у <code>sources</code></td>
@@ -1901,21 +2129,42 @@
 <tr>
 <td><code>uq_subscription_chat_keyword</code></td>
 <td><code>chat_id, keyword</code></td>
-<td><code>ON CONFLICT (chat_id, keyword) DO NOTHING</code> — повторна підписка нічого не додає (<code>repository.py:165</code>)</td>
+<td><code>ON CONFLICT (chat_id, keyword) DO NOTHING</code> — повторна підписка нічого не додає (<code>repository.py:301</code>)</td>
 </tr>
 <tr>
 <td><code>ix_subscriptions_chat_id</code></td>
 <td><code>chat_id</code></td>
-<td><code>for_chat</code>, <code>unsubscribe</code>, <code>remove_chat</code></td>
+<td><code>list_for_chat</code>, <code>unsubscribe</code>, <code>remove_chat</code></td>
+</tr>
+<tr>
+<td><code>uq_topic_chat_text</code>, <code>ix_topics_chat_id</code></td>
+<td><code>chat_id, text</code>; <code>chat_id</code></td>
+<td>та сама тема двічі — <code>409</code> замість дубля; список тем чату</td>
+</tr>
+<tr>
+<td><code>ix_chat_settings_digest_enabled</code></td>
+<td><code>digest_enabled</code></td>
+<td><code>claim_due</code> — щогодини лише чати з увімкненим дайджестом</td>
+</tr>
+<tr>
+<td>PK <code>analytics_days.day</code></td>
+<td><code>day</code></td>
+<td>один підсумок на день; діапазон днів для трендів</td>
 </tr>
 </tbody>
 </table>
-<p>Індексу на <code>title</code> немає: пошук <code>GET /api/news/search</code> — <code>lower(title) LIKE lower('%' || :q || '%')</code>
-(<code>repository.py:114</code>), а <code>LIKE</code> з <code>%</code> спереду звичайний B-tree однаково не використовує. Для кількох тисяч
-новин повний перегляд — мілісекунди; для мільйонів знадобився б повнотекстовий пошук PostgreSQL.</p>
+<details class="question">
+<summary>Подумай: пошук іде по <code>search_text</code>, а індексу на ньому немає. Це помилка?</summary>
+<p>Ні. Пошук — <code>search_text LIKE '%бюджет%'</code>, з <code>%</code> <strong>спереду</strong> (слово може стояти посередині тексту). Звичайний
+B-tree-індекс шукає за початком рядка, тож для такого <code>LIKE</code> він однаково не допоміг би — база все одно
+переглянула б усі рядки.</p>
+<p>Для кількох тисяч новин повний перегляд — мілісекунди. Для мільйонів знадобився б повнотекстовий пошук
+PostgreSQL (<code>tsvector</code> + GIN) або триграмний індекс <code>pg_trgm</code> — але це вже прив'язка до однієї бази, і SQLite
+у тестах так не вміє (<a href="../../05_databases/">Частина V</a>).</p>
+</details>
 <h2 id="dialects">SQLite і PostgreSQL — що відрізняється<a class="headerlink" href="#dialects" title="Permanent link">&para;</a></h2>
 <p>Код один, бази дві: SQLite — локально, у тестах і в образі без <code>DATABASE_URL</code>; PostgreSQL — у Compose і в
-job <code>postgres</code> CI. Різниця сховалась у чотирьох місцях:</p>
+job <code>postgres</code> CI. Різниця сховалась у кількох місцях:</p>
 <table>
 <thead>
 <tr>
@@ -1927,13 +2176,18 @@ job <code>postgres</code> CI. Різниця сховалась у чотирь�
 <tbody>
 <tr>
 <td><code>insert(...).on_conflict_do_nothing()</code></td>
-<td><code>repository.py:79–80</code>, <code>:162–163</code></td>
+<td><code>repository.py:119–121</code>, <code>:303–306</code></td>
 <td><code>ON CONFLICT</code> — діалектний синтаксис: <code>postgresql.insert</code> чи <code>sqlite.insert</code> за <code>dialect.name</code></td>
+</tr>
+<tr>
+<td>регістр кирилиці в пошуку</td>
+<td><code>search_text</code> (<code>search.py:64</code>), <code>repository.py:95</code></td>
+<td><code>casefold()</code> у Python під час запису; запит — <code>LIKE</code> без <code>lower()</code>, однаково в обох базах</td>
 </tr>
 <tr>
 <td><code>lower()</code> з Unicode</td>
 <td><code>db.py:32</code> <code>_unicode_lower</code></td>
-<td>вбудований <code>lower()</code> SQLite знає лише латиницю: <code>lower('ЗЕЛЕНСЬК') == 'ЗЕЛЕНСЬК'</code></td>
+<td>лишився з кроку 3: вбудований <code>lower()</code> SQLite знає лише латиницю</td>
 </tr>
 <tr>
 <td>пул з'єднань</td>
@@ -1942,33 +2196,34 @@ job <code>postgres</code> CI. Різниця сховалась у чотирь�
 </tr>
 <tr>
 <td>міграції</td>
-<td><code>migrations/env.py</code></td>
+<td><code>migrations/env.py:34</code></td>
 <td><code>render_as_batch</code> лише для SQLite</td>
 </tr>
 </tbody>
 </table>
-<p>Ще одна різниця видна у відповіді API. <code>DateTime(timezone=True)</code> у PostgreSQL — <code>timestamp with time zone</code>, а SQLite
-пояса не зберігає. У запуску на SQLite свіжий аналіз повернув <code>"analyzed_at":"2026-11-12T05:01:56.513569Z"</code>
-(значення з Python), а той самий аналіз, прочитаний з бази наступним запитом, — <code>"2026-11-12T05:01:56.513569"</code>,
-без <code>Z</code>; <code>scraped_at</code> з SQLite теж без пояса. Клієнт, який порівнює час, має це враховувати — або працювати з
-PostgreSQL, як у Compose.</p>
+<p>Ще одна різниця видна у відповіді API. <code>DateTime(timezone=True)</code> у PostgreSQL — <code>timestamp with time zone</code>, а
+SQLite пояса не зберігає: значення, прочитане з SQLite, повертається без пояса. Свіжий аналіз у запуску (<code>t11</code>)
+віддав <code>"analyzed_at":"2026-12-16T12:35:39.080684Z"</code> — значення з Python, ще не з бази. Клієнт, який порівнює
+час, має це враховувати — або працювати з PostgreSQL, як у Compose.</p>
 <h2 id="redis">Redis: що там лежить<a class="headerlink" href="#redis" title="Permanent link">&para;</a></h2>
-<p>Redis у News Hub — не одна функція, а шість: кеш стрічки, кеш аналізу, лічильники лімітів, статус задач, стан
-breaker і пам'ять про доставки webhook. Ось що лежало в ньому після <a href="../request_lifecycle/#run">запуску <code>t00</code>–<code>t22</code></a> (<code>redis-cli --scan</code>, TTL — у секундах
-на момент перегляду):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>job:81a551dffb11 type=hash ttl=86395
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>job:a8f5ae3c308f type=hash ttl=86396
+<p>Redis у News Hub — не одна функція, а цілий набір шухляд з різними правилами: кеш стрічки, кеш відповідей
+моделі, лічильники лімітів, статус задач, стан breaker, пам'ять про доставки webhook, «замок» збирача, стани форм
+бота і канал живого оновлення. Ось що лежало в ньому після <a href="../request_lifecycle/#run">запуску <code>t00</code>–<code>t27</code></a>
+(<code>redis-cli --scan</code>, TTL — у секундах на момент перегляду):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>job:151934bb9b7e type=hash ttl=86394
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>job:af7208626bb0 type=hash ttl=86396
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>llm:analysis:b5bf0e76fdebde35 type=string ttl=604794
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>login:fail:8c6976e5b5410415bde908bd4dee15df type=string ttl=897
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>news:v0:list:51d1e21f0187 type=string ttl=53
-<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>news:v1:list:51d1e21f0187 type=string ttl=53
-<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>news:v2:list:51d1e21f0187 type=string ttl=53
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>login:fail:8c6976e5b5410415bde908bd4dee15df type=string ttl=899
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>news:v0:list:025d3dc46bc9 type=string ttl=53
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>news:v1:list:025d3dc46bc9 type=string ttl=54
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>news:v2:list:025d3dc46bc9 type=string ttl=54
 <a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>news:version type=string ttl=-1
-<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>rate:analyze:127.0.0.1 type=string ttl=52
-<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>rate:login:127.0.0.1 type=string ttl=291
-<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>rate:scrape:127.0.0.1 type=string ttl=51
-<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>webhook:delivery:dd0123456789abcd type=string ttl=593
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>rate:analyze:127.0.0.1 type=string ttl=54
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>rate:login:127.0.0.1 type=string ttl=293
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>rate:scrape:127.0.0.1 type=string ttl=54
+<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>webhook:delivery:dd0123456789abcd type=string ttl=596
 </code></pre></div>
+<p><code>ttl=-1</code> — ключ без строку життя: лише <code>news:version</code> живе вічно. Решта прибере себе сама.</p>
 <table>
 <thead>
 <tr>
@@ -1985,71 +2240,63 @@ breaker і пам'ять про доставки webhook. Ось що лежал
 <td><code>news:version</code></td>
 <td>рядок-число</td>
 <td>немає</td>
-<td><code>NewsCache.invalidate</code> — <code>INCR</code> (<code>cache.py:61</code>)</td>
-<td><code>NewsCache.key</code> (<code>cache.py:50</code>)</td>
+<td><code>NewsCache.invalidate</code> — <code>INCR</code> (<code>cache.py:63</code>)</td>
+<td><code>NewsCache.key</code> (<code>cache.py:53</code>)</td>
 <td>4</td>
 </tr>
 <tr>
-<td><code>news:v&lt;версія&gt;:list:&lt;sha1[:12]&gt;</code></td>
+<td><code>news:v&lt;версія&gt;:list:&lt;sha1[:12]&gt;</code>, <code>…:stats:…</code></td>
 <td>рядок JSON</td>
 <td>60 (<code>NewsCache.TTL</code>)</td>
-<td><code>list_news</code> на промаху</td>
-<td><code>list_news</code></td>
+<td><code>list_news</code>, <code>news_stats</code> на промаху</td>
+<td>ті самі</td>
 <td>4</td>
 </tr>
 <tr>
-<td><code>news:v&lt;версія&gt;:stats:&lt;sha1[:12]&gt;</code></td>
-<td>рядок JSON</td>
-<td>60</td>
-<td><code>news_stats</code> на промаху</td>
-<td><code>news_stats</code></td>
-<td>4</td>
+<td><code>rate:&lt;дія&gt;:&lt;клієнт&gt;</code> — <code>scrape</code>, <code>analyze</code>, <code>login</code>, <code>web</code></td>
+<td>лічильник</td>
+<td>вікно з <code>LIMITS</code> (60 чи 300)</td>
+<td><code>RateLimiter.hit</code> — <code>INCR</code> + <code>EXPIRE NX</code> в одній транзакції (<code>middleware.py:124</code>)</td>
+<td>те саме</td>
+<td>4, 7, 8, 9</td>
 </tr>
 <tr>
-<td><code>rate:scrape:&lt;адреса&gt;</code>, <code>rate:analyze:&lt;адреса&gt;</code></td>
-<td>лічильник</td>
-<td>60 (<code>RATE_LIMIT_WINDOW</code>)</td>
-<td><code>RateLimiter.hit</code> — <code>INCR</code> + <code>EXPIRE NX</code> в одній транзакції (<code>middleware.py:114</code>); ліміти — таблиця <code>LIMITS</code> (<code>middleware.py:50</code>)</td>
-<td>те саме</td>
-<td>4, 7</td>
-</tr>
-<tr>
-<td><code>rate:scrape:tg&lt;user_id&gt;</code></td>
-<td>лічильник</td>
-<td>60</td>
-<td><code>/scrape</code> у боті — той самий <code>RateLimiter</code> і <code>LIMITS["scrape"]</code> (<code>bot/handlers.py:144</code>)</td>
-<td>те саме</td>
+<td>— клієнт <code>tg&lt;id&gt;</code> чи <code>sub</code></td>
+<td></td>
+<td></td>
+<td>бот (роль <code>bot</code> + <code>X-Bot-User</code>) і Mini App — ліміт на людину (<code>rate_client</code>)</td>
+<td></td>
 <td>9</td>
 </tr>
 <tr>
-<td><code>rate:login:&lt;адреса&gt;</code></td>
+<td>— клієнт <code>collector</code></td>
+<td></td>
+<td></td>
+<td>збирач за розкладом — той самий <code>LIMITS["scrape"]</code> (<code>collector.py:134</code>)</td>
+<td></td>
+<td>9</td>
+</tr>
+<tr>
+<td><code>rate:bot:tg&lt;user_id&gt;</code></td>
 <td>лічильник</td>
-<td>300 (<code>LOGIN_RATE_WINDOW</code>)</td>
-<td>те саме — <strong>усі</strong> спроби входу з адреси</td>
+<td>60</td>
+<td><code>RateLimitMiddleware</code> бота (<code>bot/middlewares.py:33</code>) — повідомлення від людини</td>
 <td>те саме</td>
-<td>8</td>
+<td>9</td>
 </tr>
 <tr>
 <td><code>login:fail:&lt;sha256(ім'я)[:32]&gt;</code></td>
 <td>лічильник</td>
 <td>900 (<code>LOGIN_FAIL_WINDOW</code>), від першої невдачі</td>
-<td><code>LoginGuard.failed</code> — <code>INCR</code> + <code>EXPIRE NX</code> (<code>security.py:147</code>); успішний вхід — <code>DEL</code></td>
-<td><code>LoginGuard.retry_after</code>: ≥ 20 (<code>LOGIN_FAIL_LIMIT</code>) → <code>429</code></td>
+<td><code>LoginGuard.failed</code> — <code>INCR</code> + <code>EXPIRE NX</code> (<code>security.py:159</code>); успішний вхід — <code>DEL</code></td>
+<td><code>LoginGuard.retry_after</code>: ≥ 20 → <code>429</code></td>
 <td>8</td>
-</tr>
-<tr>
-<td><code>rate:bot:tg&lt;user_id&gt;</code></td>
-<td>лічильник</td>
-<td>60 (<code>BOT_RATE_WINDOW</code>)</td>
-<td><code>RateLimitMiddleware</code> бота (<code>bot/middlewares.py:26</code>)</td>
-<td>те саме</td>
-<td>9</td>
 </tr>
 <tr>
 <td><code>job:&lt;12 hex&gt;</code></td>
 <td>hash</td>
 <td>86400 (<code>JOB_TTL</code>)</td>
-<td><code>JobStore</code> — <code>HSET</code> + <code>EXPIRE</code> у транзакції (<code>jobs.py:76</code>)</td>
+<td><code>JobStore</code> — <code>HSET</code> + <code>EXPIRE</code> у транзакції (<code>jobs.py:78</code>)</td>
 <td><code>GET /api/scrape/jobs/{id}</code>, <code>GET /api/analyze/jobs/{id}</code></td>
 <td>4, 7</td>
 </tr>
@@ -2057,15 +2304,15 @@ breaker і пам'ять про доставки webhook. Ось що лежал
 <td><code>llm:analysis:&lt;sha256[:16]&gt;</code></td>
 <td>рядок JSON</td>
 <td>604800 (7 днів)</td>
-<td><code>AnalysisCache.set</code> (<code>analysis.py:93</code>)</td>
+<td><code>AnalysisCache.set</code> (<code>analysis.py:97</code>)</td>
 <td><code>AnalysisCache.get</code></td>
 <td>7</td>
 </tr>
 <tr>
 <td><code>cb:llm:failures</code></td>
 <td>лічильник</td>
-<td>300 (<code>window</code>), лише новому ключу</td>
-<td><code>CircuitBreaker.record_failure</code> (<code>llm.py:249</code>)</td>
+<td>300 (<code>window</code>), від першого збою</td>
+<td><code>CircuitBreaker.record_failure</code> (<code>llm.py:355</code>)</td>
 <td>те саме</td>
 <td>7</td>
 </tr>
@@ -2073,7 +2320,7 @@ breaker і пам'ять про доставки webhook. Ось що лежал
 <td><code>cb:llm:open</code></td>
 <td><code>1</code></td>
 <td>300 (<code>cooldown</code>)</td>
-<td><code>record_failure</code> після 5 збоїв</td>
+<td><code>record_failure</code> після 5 збоїв (<code>llm.py:358</code>)</td>
 <td><code>retry_after</code> — <code>TTL</code> ключа = скільки ще чекати</td>
 <td>7</td>
 </tr>
@@ -2081,27 +2328,126 @@ breaker і пам'ять про доставки webhook. Ось що лежал
 <td><code>webhook:delivery:&lt;id доставки&gt;</code></td>
 <td><code>job_id</code></td>
 <td>600 (2 × 5 хв)</td>
-<td><code>claim_delivery</code> — <code>SET … NX EX</code> (<code>webhooks.py:79</code>)</td>
+<td><code>claim_delivery</code> — <code>SET … NX EX</code> (<code>webhooks.py:86</code>)</td>
 <td>те саме: ключ уже є → повтор, відповідь <code>200</code> з цим завданням</td>
 <td>8</td>
 </tr>
+<tr>
+<td><code>llm:explain:&lt;hash&gt;</code></td>
+<td>рядок JSON</td>
+<td>7 днів</td>
+<td><code>assist.explain</code> (<code>assist.py:103</code>)</td>
+<td>те саме</td>
+<td>9</td>
+</tr>
+<tr>
+<td><code>llm:ask:&lt;hash&gt;</code></td>
+<td>рядок JSON</td>
+<td>600 (<code>ASK_CACHE_TTL</code>)</td>
+<td><code>assist.ask</code> (<code>assist.py:141</code>) — новини змінюються, відповідь живе недовго</td>
+<td>те саме</td>
+<td>9</td>
+</tr>
+<tr>
+<td><code>llm:event:&lt;hash&gt;</code></td>
+<td>рядок JSON</td>
+<td>3 дні (<code>EVENT_TTL</code>)</td>
+<td><code>assist.analyze_event</code> (<code>assist.py:223</code>): новий сайт у події — новий ключ</td>
+<td>те саме</td>
+<td>9</td>
+</tr>
+<tr>
+<td><code>llm:day:v&lt;PV&gt;:&lt;період&gt;:&lt;день&gt;</code></td>
+<td>рядок JSON</td>
+<td>26 год (<code>DAY_TTL</code>)</td>
+<td>підсумок дня (<code>assist.py:333</code>)</td>
+<td><code>POST /api/analytics/summary</code></td>
+<td>9</td>
+</tr>
+<tr>
+<td><code>llm:describe:&lt;sha256[:24]&gt;</code></td>
+<td>рядок JSON</td>
+<td>7 днів</td>
+<td><code>describe_news</code> (<code>describe.py:97</code>)</td>
+<td>те саме</td>
+<td>9</td>
+</tr>
+<tr>
+<td><code>search:variants:&lt;sha256[:32]&gt;</code></td>
+<td>рядок JSON</td>
+<td>7 днів</td>
+<td><code>search.llm_variants</code> (<code>search.py:136</code>) — варіанти написання слова від моделі</td>
+<td>те саме</td>
+<td>9</td>
+</tr>
+<tr>
+<td><code>web:gnews:&lt;sha256[:32]&gt;</code></td>
+<td>рядок JSON</td>
+<td>600</td>
+<td><code>websearch.web_search</code> (<code>websearch.py:106</code>)</td>
+<td>те саме</td>
+<td>9</td>
+</tr>
+<tr>
+<td><code>collector:slot</code></td>
+<td><code>1</code></td>
+<td>інтервал збору</td>
+<td><code>Collector.__call__</code> — <code>SET NX EX</code> (<code>collector.py:131</code>): збір не частіше за інтервал, навіть з кількома процесами</td>
+<td>те саме</td>
+<td>9</td>
+</tr>
+<tr>
+<td><code>analytics:snapshot:&lt;день&gt;</code></td>
+<td><code>1</code></td>
+<td>26 год</td>
+<td><code>SET NX EX</code> (<code>collector.py:264</code>) — підсумок дня пишемо раз</td>
+<td>те саме</td>
+<td>9</td>
+</tr>
+<tr>
+<td>ключі FSM aiogram (<code>fsm:…</code>)</td>
+<td>рядки</td>
+<td>3600 (<code>FSM_TTL</code>, <code>bot/factory.py</code>)</td>
+<td><code>RedisStorage</code> — стан незакінченої форми бота</td>
+<td>те саме</td>
+<td>9</td>
+</tr>
+<tr>
+<td><code>news:live</code></td>
+<td><strong>канал</strong> pub/sub, не ключ</td>
+<td>—</td>
+<td><code>live.publish_news</code> (<code>live.py:64</code>) після збору</td>
+<td><code>live.listen</code> (<code>live.py:99</code>) у кожному процесі <code>api</code> → клієнти WebSocket</td>
+<td>9</td>
+</tr>
 </tbody>
 </table>
-<p><code>cb:llm:*</code>, <code>rate:bot:*</code> і <code>rate:scrape:tg*</code> у запуску не з'явились: збоїв провайдера не було, бот не працював.
-Два значення з запуску: <code>webhook:delivery:dd0123456789abcd</code> = <code>a8f5ae3c308f</code> — <code>job_id</code> з <code>t19</code>, яке отримали
+<p>Ключі кроку 9 і <code>cb:llm:*</code> у запуску не з'явились: <code>FakeLLM</code> — не справжня модель, тож «для людей» модель не
+викликалась, збирач і бот не працювали, збоїв провайдера не було.</p>
+<p>Два значення з запуску: <code>webhook:delivery:dd0123456789abcd</code> = <code>af7208626bb0</code> — <code>job_id</code> з <code>t19</code>, яке отримали
 й повтори <code>t20</code>, <code>t21</code>; <code>login:fail:8c6976e5…</code> = <code>2</code> — дві невдалі спроби <code>t22</code>. Ім'я в ключі — хешем
 (<code>sha256("admin")[:32]</code> = <code>8c6976e5b5410415bde908bd4dee15df</code>): у Redis не потрапляє довільний рядок від клієнта.</p>
-<p>Раніше ключем повтору webhook був сам підпис (<code>webhook:seen:sha256=…</code>, значення <code>1</code>, повтор → <code>409</code>). Новий
-підпис на той самий запит — і повтор проходив; новий ключ тримає id доставки і <code>job_id</code>, тому повтор
-отримує відповідь першої доставки (<a href="../request_lifecycle/#webhook-replay">Життєвий цикл → повтор webhook</a>).</p>
+<details class="question">
+<summary>Подумай: <code>collector:slot</code> — це просто <code>SET NX EX</code>. Навіщо він, якщо збирач і так запускається раз на <code>SCRAPE_INTERVAL_MINUTES</code>?</summary>
+<p>Бо «раз на інтервал» рахує <strong>кожен процес окремо</strong>. Запусти <code>api</code> у двох копіях (два воркери uvicorn, два
+контейнери) — і кожен цикл розкладу вирішить, що пора збирати. Два збори одночасно — подвійне навантаження на
+сайти-джерела і подвійні виклики моделі.</p>
+<p><code>SET collector:slot 1 NX EX &lt;інтервал&gt;</code> атомарний: з двох процесів ключ поставить лише один, другий побачить
+«зайнято» і пропустить. А TTL звільнить слот сам, навіть якщо процес-переможець упаде посеред збору. Той
+самий прийом — <code>analytics:snapshot:&lt;день&gt;</code>, <code>webhook:delivery:&lt;id&gt;</code> і <code>UPDATE … RETURNING</code> у
+<code>claim_due</code> для дайджесту (<a href="../../tutorials/09_telegram_bot/scheduled_collector/">крок 9, збирач</a>).</p>
+</details>
 <h3 id="cache-version">Версія кешу: від 0 до 7<a class="headerlink" href="#cache-version" title="Permanent link">&para;</a></h3>
 <p>Кеш стрічки не видаляється за шаблоном (<code>KEYS news:*</code> блокує Redis) — кожен запис просто збільшує
-<code>news:version</code>, і старі ключі перестають читатися. У запуску версія дійшла до <code>7</code>, і кожне збільшення має автора:</p>
+<code>news:version</code>, і старі ключі перестають читатися. Це як нова редакція довідника: старі примірники ніхто не
+вилучає з полиць, просто всі беруть останню редакцію, а старі з часом викидає прибиральниця (TTL).</p>
+<p>У запуску версія дійшла до <code>7</code>, і кожне збільшення має автора:</p>
 <table>
 <thead>
 <tr>
 <th>Запит</th>
 <th>Хто збільшив</th>
+<th>Версія</th>
 <th>Чому</th>
 </tr>
 </thead>
@@ -2109,62 +2455,88 @@ breaker і пам'ять про доставки webhook. Ось що лежал
 <tr>
 <td><code>t03</code> <code>POST /api/scrape</code></td>
 <td>middleware <code>invalidate_cache</code></td>
+<td>1</td>
 <td><code>path == "/api/scrape"</code>, статус 200</td>
 </tr>
 <tr>
 <td><code>t06</code> <code>PATCH /api/news/1</code></td>
 <td>middleware</td>
+<td>2</td>
 <td><code>path.startswith("/api/news")</code></td>
 </tr>
 <tr>
 <td><code>t11</code> <code>POST /api/news/2/analyze</code></td>
 <td>middleware</td>
+<td>3</td>
 <td>те саме</td>
 </tr>
 <tr>
 <td><code>t12</code> те саме, <code>"source":"db"</code></td>
 <td>middleware</td>
+<td>4</td>
 <td>шлях і статус ті самі — хоча дані не змінились</td>
 </tr>
 <tr>
 <td><code>t13</code> <code>POST /api/scrape/jobs</code></td>
-<td><code>run_scrape_job</code> (<code>jobs.py:96</code>)</td>
+<td><code>run_scrape_job</code> (<code>jobs.py:97</code>)</td>
+<td>5</td>
 <td>middleware цей шлях не чіпає — фонова задача збільшує сама, після свого COMMIT</td>
 </tr>
 <tr>
 <td><code>t17</code> <code>POST /api/scrape</code></td>
 <td>middleware</td>
+<td>6</td>
 <td>—</td>
 </tr>
 <tr>
 <td><code>t19</code> <code>POST /api/webhooks/scrape</code></td>
 <td><code>run_scrape_job</code></td>
+<td>7</td>
 <td>те саме, що <code>t13</code></td>
 </tr>
 </tbody>
 </table>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>--- Redis ---
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>GET news:version: 7
+</code></pre></div>
 <p><code>401</code> (<code>t15</code>, <code>t16</code>, <code>t22</code>), <code>409</code> (<code>t10</code>) і <code>429</code> (<code>t18</code>) версію не змінили: <code>invalidate_cache</code> дивиться на
 <code>status_code &lt; 400</code>. Повтори webhook <code>t20</code> і <code>t21</code> (<code>200</code>) — теж: шлях <code>/api/webhooks/scrape</code> middleware не
-чіпає, а другого збору, який збільшив би версію сам, не було. Рядок <code>t12</code> — дрібна неефективність: повторний <code>analyze</code>, який віддав збережений результат,
-теж скидає кеш, бо middleware не знає, чи щось змінилось.</p>
+чіпає, а другого збору, який збільшив би версію сам, не було. Підписка бота <code>t26</code> (<code>201</code>) — теж ні: шлях
+<code>/api/subscriptions/…</code> стрічки не стосується.</p>
+<details class="question">
+<summary>Подумай: <code>t13</code> і <code>t19</code> зберегли 0 нових новин (<code>news_saved: 0</code>), а версію однаково збільшили. І <code>t12</code> нічого не змінив. Це баг?</summary>
+<p>Це дрібна неефективність, а не баг: кеш скидається частіше, ніж треба, але ніколи не рідше. Middleware і
+<code>run_scrape_job</code> не знають, чи щось справді змінилось, тож обирають безпечне: скинути. Ціна — один зайвий
+<code>SELECT</code> на наступному запиті стрічки.</p>
+<p>Протилежна помилка — забути скинути кеш, коли дані змінились, — набагато гірша: користувач хвилину бачив би
+стару категорію, хоча <code>PATCH</code> відповів <code>200</code>. Між «зайва робота» і «неправда на екрані» кеш має обирати
+першу (<a href="../../tutorials/04_middleware_redis/cache/#invalidation">крок 4, інвалідація</a>).</p>
+</details>
 <h3 id="job-hash">Статус задачі — hash<a class="headerlink" href="#job-hash" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>$ redis-cli hgetall job:81a551dffb11
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>job_id        81a551dffb11
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>kind          scrape
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>status        done
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>source        snapshot
-<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>mode          async
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>news_found    168
-<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>news_saved    0
-<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>news_analyzed 0
-<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>news_failed   0
-<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>created_at    2026-11-12T05:01:56+00:00
-<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>finished_at   2026-11-12T05:01:56+00:00
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>HGETALL job:151934bb9b7e: {'job_id': '151934bb9b7e', 'kind': 'scrape', 'status': 'done', 'source': 'snapshot', 'mode': 'async', 'news_found': '168', 'news_saved': '0', 'news_analyzed': '0', 'news_failed': '0', 'created_at': '2026-12-16T12:35:39+00:00', 'finished_at': '2026-12-16T12:35:39+00:00'}
 </code></pre></div>
-<p>Усі значення в Redis — рядки (<code>str(value)</code> у <code>jobs.py:79</code>); <code>JobStatus.model_validate</code> перетворює їх назад на
-числа й <code>Literal</code>. <code>news_saved: 0</code> — бо ті самі 168 новин уже зберіг <code>t03</code>.</p>
+<p>Усі значення в Redis — рядки (<code>'168'</code>, не <code>168</code>): hash зберігає лише рядки. <code>JobStatus.model_validate</code>
+(<code>jobs.py:75</code>) перетворює їх назад на числа й <code>Literal</code> — Pydantic тут знову межа довіри, цього разу між Redis і
+API. <code>news_saved: 0</code> — бо ті самі 168 новин уже зберіг <code>t03</code>.</p>
 <h3 id="redis-down">Якщо Redis недоступний<a class="headerlink" href="#redis-down" title="Permanent link">&para;</a></h3>
-<p>Не всі частини реагують однаково — і це видно з коду:</p>
+<p>Що буде, коли Redis зникне? Відповідь не «усе впаде» і не «нічого не станеться»: кожна частина вирішує сама. Ось
+справжній запуск: <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/deep_dive/redis_down.py"><code>examples/deep_dive/redis_down.py</code></a>
+піднімає застосунок з <code>REDIS_URL</code> на порт, де нічого не слухає:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>$ cd steps/12_ci_cd &amp;&amp; python ../../examples/deep_dive/redis_down.py
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>GET /health              → 200 {"status":"ok"}
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>GET /health/ready        → 503 {"status":"unavailable","checks":{"database":"ok","redis":"ConnectionError"}}
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>GET /api/news?limit=1    → 500 Internal Server Error
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>GET /api/news/count      → 200 {"count":0}
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>GET /api/events/top      → 200 {"hours":24,"events":[],"more":[]}
+</code></pre></div>
+<details class="question">
+<summary>Подумай: чому застосунок узагалі стартував без Redis? У <code>lifespan</code> же <code>make_redis()</code>.</summary>
+<p>Бо <code>make_redis()</code> лише створює клієнт — з'єднання відкривається при першій команді. Тому <code>/health</code> (процес
+живий) відповідає <code>200</code>, а <code>/health/ready</code> (чи можна приймати трафік) — чесні <code>503</code> з назвою винятку. Так і
+задумано в <a href="../../tutorials/10_docker/health_shutdown/">кроці 10</a>: «живий» і «готовий» — різні питання.</p>
+<p>Стрічка (<code>/api/news</code>) падає з <code>500</code>: кеш-aside без Redis не перехоплює винятку. А лічильник і «головне
+зараз» працюють — їм Redis не потрібен.</p>
+</details>
 <table>
 <thead>
 <tr>
@@ -2177,29 +2549,75 @@ breaker і пам'ять про доставки webhook. Ось що лежал
 <tr>
 <td><code>/health/ready</code></td>
 <td><code>503</code>, <code>"redis": "&lt;назва винятку&gt;"</code></td>
-<td><code>api.py:385</code></td>
+<td><code>api.py:630</code></td>
 </tr>
 <tr>
-<td><code>AnalysisCache</code></td>
-<td>промах кешу; аналіз працює, лише дорожче</td>
-<td><code>analysis.py:86</code>, <code>:96</code> — <code>except RedisError</code></td>
+<td><code>AnalysisCache</code>, кеші <code>assist</code>, <code>describe</code>, <code>search</code>, <code>websearch</code></td>
+<td>промах кешу; робота йде далі, лише дорожче</td>
+<td><code>except RedisError</code> у <code>analysis.py:88</code>, <code>:98</code>, <code>assist.py:90</code>, <code>:97</code>, <code>describe.py:133</code>, <code>search.py:149</code>, <code>websearch.py:115</code></td>
 </tr>
 <tr>
 <td><code>CircuitBreaker</code></td>
 <td>вважає себе закритим, LLM викликається</td>
-<td><code>llm.py:244</code></td>
+<td><code>llm.py:346</code>, <code>:361</code>, <code>:367</code></td>
 </tr>
 <tr>
-<td><code>NewsCache</code>, <code>RateLimiter</code>, <code>JobStore</code>, <code>LoginGuard</code>, <code>claim_delivery</code></td>
-<td>виняток не перехоплюється → <code>500</code></td>
-<td><code>cache.py</code>, <code>middleware.py</code>, <code>jobs.py</code>, <code>security.py</code>, <code>webhooks.py</code></td>
+<td>ендпоінти, яким Redis не потрібен</td>
+<td>працюють</td>
+<td><code>GET /api/news/count</code>, <code>/api/events/top</code> у запуску вище</td>
+</tr>
+<tr>
+<td><code>NewsCache</code>, <code>RateLimiter</code>, <code>JobStore</code>, <code>LoginGuard</code>, <code>claim_delivery</code>, <code>collector:slot</code></td>
+<td>виняток не перехоплюється → <code>500</code> (чи збій збору в журналі)</td>
+<td><code>cache.py</code>, <code>middleware.py</code>, <code>jobs.py</code>, <code>security.py</code>, <code>webhooks.py</code>, <code>collector.py</code></td>
+</tr>
+<tr>
+<td>бот</td>
+<td>ліміт повідомлень і FSM у Redis — бот не відповідає</td>
+<td><code>bot/middlewares.py</code>, <code>RedisStorage</code></td>
 </tr>
 </tbody>
 </table>
-<p>Тобто кеш аналізу й breaker — «прискорення, а не умова роботи», а кеш стрічки й ліміти без Redis не
-працюють. У Compose <code>api</code> стартує лише після <code>redis: service_healthy</code>; якщо Redis зникне вже під час роботи,
-healthcheck <code>api</code> (той самий <code>/health/ready</code>) за кілька перевірок покаже <code>unhealthy</code> у <code>docker compose ps</code>. Сам
-Compose трафік від такого контейнера не відводить — nginx і далі проксіює на <code>api:8000</code>.</p>
+<p>Тобто кеші відповідей моделі й breaker — «прискорення, а не умова роботи», а кеш стрічки, ліміти й бот без
+Redis не працюють. Чому ліміти навмисно не «пропускають усе», коли Redis упав, — <a href="../patterns/#cache-aside">Каталог патернів</a>.
+У Compose <code>api</code> стартує лише після <code>redis: service_healthy</code>; якщо Redis зникне вже під час роботи, healthcheck
+<code>api</code> (той самий <code>/health/ready</code>) за кілька перевірок покаже <code>unhealthy</code> у <code>docker compose ps</code>. Сам Compose трафік
+від такого контейнера не відводить — nginx і далі проксіює на <code>api:8000</code>.</p>
+<h2 id="reference">Довідка<a class="headerlink" href="#reference" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Що</th>
+<th>Де</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>таблиці</td>
+<td>6: <code>news</code>, <code>sources</code>, <code>subscriptions</code>, <code>chat_settings</code>, <code>topics</code>, <code>analytics_days</code> (<code>tables.py</code>)</td>
+</tr>
+<tr>
+<td>міграції</td>
+<td><code>0001</code>–<code>0010</code>, <code>alembic upgrade head</code>, <code>alembic check</code></td>
+</tr>
+<tr>
+<td>пошук</td>
+<td><code>news.search_text</code> (<code>casefold</code> у Python) + <code>LIKE</code></td>
+</tr>
+<tr>
+<td>кеш стрічки</td>
+<td><code>news:version</code> + <code>news:v&lt;n&gt;:&lt;name&gt;:&lt;hash&gt;</code>, 60 с</td>
+</tr>
+<tr>
+<td>ключі з <code>SET NX</code></td>
+<td><code>collector:slot</code>, <code>analytics:snapshot:&lt;день&gt;</code>, <code>webhook:delivery:&lt;id&gt;</code></td>
+</tr>
+<tr>
+<td>Redis упав</td>
+<td><code>/health/ready</code> 503; кеші LLM і breaker — далі без кешу; стрічка, ліміти, бот — ні</td>
+</tr>
+</tbody>
+</table>
 <h2 id="next">Що далі<a class="headerlink" href="#next" title="Permanent link">&para;</a></h2>
 <p><a href="../patterns/">Каталог патернів</a> — назви для рішень, які ти щойно бачив: Repository, Unit of Work, Cache-aside…
 і де кожне з них у коді.</p>

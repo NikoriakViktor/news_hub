@@ -1039,6 +1039,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Довідка
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#next" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1555,6 +1566,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Довідка
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#next" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1639,16 +1661,38 @@
 <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/news_hub/middleware.py"><code>news_hub/middleware.py</code></a>,
 <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/news_hub/db.py"><code>news_hub/db.py</code></a>,
 <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/nginx/nginx.conf"><code>nginx/nginx.conf</code></a>.
-Теорія: <a href="../../03_fastapi_core/dependencies/">Залежності і lifespan</a>, <a href="../../06_middleware_cache_jobs/">Частина VI</a>.</p>
+Запуск: <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/deep_dive/trace_run.py"><code>examples/deep_dive/trace_run.py</code></a>.
+Теорія: <a href="../../03_fastapi_core/dependencies_lifecycle/">Залежності і lifespan</a>, <a href="../../06_middleware_cache_jobs/">Частина VI</a>.</p>
+<p><strong>Що ти винесеш з цієї сторінки.</strong> Ти пройдеш разом з одним запитом увесь шлях — від nginx до COMMIT і назад —
+і на кожному кроці побачиш справжні дані: заголовки, рядки журналу, SQL, ключі Redis. Ти зрозумієш, у якому
+порядку виконуються middleware і залежності і чому саме так, звідки береться кожен код відповіді, що
+відбувається вже <strong>після</strong> відповіді, і як знайти один запит у журналі серед тисяч.</p>
 </blockquote>
 <h2 id="task">Задача<a class="headerlink" href="#task" title="Permanent link">&para;</a></h2>
-<p>Кожна частина шляху запиту з'являлась в окремому кроці: middleware — у кроці 4, сесія на запит — у кроці 3,
-<code>AdminDep</code> — у кроці 8, nginx — у кроці 11. Тут — увесь шлях разом, для одного запиту, у тому порядку, у якому
-його виконує фінальна версія. Кожен рядок журналу на цій сторінці — з одного справжнього запуску (як
+<p>Адмінка News Hub. Редакторка Оксана помітила, що новина «Реформа ЗСУ» стоїть у категорії «Новини», хоча це
+політика. Вона натискає «Зберегти» — і фронтенд надсилає <code>PATCH /api/news/1</code> з тілом
+<code>{"category": "Політика"}</code>. Через 15 мілісекунд вона бачить оновлену новину.</p>
+<p>Що сталося за ці 15 мілісекунд? Кожна частина шляху з'являлась в окремому кроці: middleware — у кроці 4, сесія на
+запит — у кроці 3, <code>AdminDep</code> — у кроці 8, nginx — у кроці 11. Тут — увесь шлях разом, для одного запиту, у тому
+порядку, у якому його виконує фінальна версія.</p>
+<details class="question">
+<summary>Подумай: перш ніж читати далі, спробуй назвати, що з цього списку відбувається <strong>до</strong> виклику функції <code>update_news</code>, а що — <strong>після</strong>: перевірка токена, запис у журнал, <code>UPDATE news</code>, <code>COMMIT</code>, скидання кешу, заголовки безпеки.</summary>
+<p><strong>До</strong>: старт таймера журналу, перевірка ліміту (для <code>PATCH</code> — ні), перевірка токена, відкриття сесії й
+<code>SELECT</code> новини (щоб передати її в ендпоінт уже готовою), розбір тіла.</p>
+<p><strong>Після</strong>: <code>UPDATE</code> і <code>COMMIT</code> (так, після! ендпоінт лише змінює об'єкт у пам'яті), скидання кешу, заголовки
+безпеки, рядок журналу.</p>
+<p>Якщо ти поставив <code>UPDATE</code> «всередину» ендпоінта — це найчастіша помилка в уявленні про SQLAlchemy. Чому
+<code>UPDATE</code> іде пізніше і чому це добре — побачиш у кроці 7 трасування нижче.</p>
+</details>
+<p>Кожен рядок журналу на цій сторінці — з одного справжнього запуску
+<a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/deep_dive/trace_run.py"><code>trace_run.py</code></a> (як
 запустити так само — <a href="#reproduce">наприкінці</a>).</p>
 <h2 id="path">Шлях одного запиту<a class="headerlink" href="#path" title="Permanent link">&para;</a></h2>
-<p>Запит <code>PATCH /api/news/1</code> від адміна: змінити категорію новини. Він проходить <strong>усе</strong>: nginx, middleware,
-перевірку токена, сесію бази, SQL, перевірку відповіді, COMMIT, інвалідацію кешу.</p>
+<p>Уяви посилку, що їде з сортувального центру до адресата. На кожному пункті її сканують, зважують, ставлять
+штамп — і лише в кінці відкривають. Дорогою назад — так само, у зворотному порядку: кожен пункт ставить свою
+позначку на квитанції.</p>
+<p>Запит <code>PATCH /api/news/1</code> проходить <strong>усе</strong>: nginx, middleware, перевірку токена, сесію бази, SQL, перевірку
+відповіді, COMMIT, інвалідацію кешу.</p>
 <pre class="mermaid"><code>sequenceDiagram
     participant C as клієнт
     participant N as nginx
@@ -1679,17 +1723,18 @@
     RC--&gt;&gt;N: X-Request-ID, X-Process-Time, рядок журналу
     N--&gt;&gt;C: 200 JSON</code></pre>
 <p>Справжній журнал цього запиту (у локальному запуску без nginx; SQL видно, бо в журналі увімкнено
-<code>sqlalchemy.engine.Engine</code>):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>05:01:56 INFO sqlalchemy.engine.Engine: BEGIN (implicit)
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>05:01:56 INFO sqlalchemy.engine.Engine: SELECT news.id, news.url, news.title, news.source, news.lang, news.category, news.published_time, news.scraped_at, news.summary, news.ai_category, news.sentiment, news.keywords, news.analyzed_at
+<code>sqlalchemy.engine.Engine</code>; довгий перелік стовпців скорочено до <code>…</code>):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>12:35:39 INFO sqlalchemy.engine.Engine: BEGIN (implicit)
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>12:35:39 INFO sqlalchemy.engine.Engine: SELECT news.id, news.url, news.title, … news.lead, news.brief
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>FROM news
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>WHERE news.id = ?
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>05:01:56 INFO sqlalchemy.engine.Engine: [generated in 0.00040s] (1,)
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>05:01:56 INFO sqlalchemy.engine.Engine: UPDATE news SET category=? WHERE news.id = ?
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>05:01:56 INFO sqlalchemy.engine.Engine: [generated in 0.00041s] ('Політика', 1)
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>05:01:56 INFO sqlalchemy.engine.Engine: COMMIT
-<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>05:01:56 INFO news_hub: t06 PATCH /api/news/1 → 200 21.5 ms
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>12:35:39 INFO sqlalchemy.engine.Engine: [generated in 0.00018s] (1,)
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>12:35:39 INFO sqlalchemy.engine.Engine: UPDATE news SET category=? WHERE news.id = ?
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>12:35:39 INFO sqlalchemy.engine.Engine: [generated in 0.00016s] ('Політика', 1)
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>12:35:39 INFO sqlalchemy.engine.Engine: COMMIT
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>12:35:39 INFO news_hub: t06 PATCH /api/news/1 → 200 15.2 ms
 </code></pre></div>
+<p>Заголовки відповіді (усі, які додав застосунок; <code>date</code>, <code>server</code>, <code>content-length</code>, <code>content-type</code> — від uvicorn):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>HTTP/1.1 200 OK
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>x-content-type-options: nosniff
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>x-frame-options: DENY
@@ -1697,11 +1742,18 @@
 <a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>cross-origin-opener-policy: same-origin
 <a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>content-security-policy: default-src 'none'; frame-ancestors 'none'
 <a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>x-request-id: t06
-<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>x-process-time: 21.5ms
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>x-process-time: 15.2ms
 </code></pre></div>
 <p><code>X-Request-ID: t06</code> передав клієнт — і саме його видно в журналі й у відповіді. Без заголовка
-<code>request_context</code> генерує 8 символів з <code>uuid4</code> (у цьому запуску — <code>724031e6</code>). П'ять заголовків безпеки
+<code>request_context</code> генерує 8 символів з <code>uuid4</code> (у цьому запуску — <code>13925460</code>). П'ять заголовків безпеки
 дописав <code>SecurityHeadersMiddleware</code> — вони є на <strong>кожній</strong> відповіді запуску, зокрема на <code>404</code>, <code>422</code> і <code>429</code>.</p>
+<details class="question">
+<summary>Подумай: навіщо клієнту передавати власний <code>X-Request-ID</code>, якщо сервер і так його згенерує?</summary>
+<p>Щоб один id пройшов крізь <strong>кілька</strong> систем. Фронтенд Оксани генерує id, записує його у свій журнал і
+надсилає в заголовку. Коли Оксана поскаржиться «збереження не спрацювало о 12:35», підтримка знайде id у
+журналі фронтенду, а потім — той самий id у журналі API (<code>docker compose logs api | grep t06</code>). Без спільного
+id довелося б зіставляти записи за часом, а за одну секунду їх можуть бути сотні.</p>
+</details>
 <h2 id="trace">Крок за кроком<a class="headerlink" href="#trace" title="Permanent link">&para;</a></h2>
 <p>Той самий запит — з даними на кожному кроці:</p>
 <pre class="mermaid"><code>flowchart TD
@@ -1749,7 +1801,7 @@
     end
     subgraph S10["10 · request_context"]
         direction LR
-        I1["X-Process-Time&lt;br&gt;21.5ms"] --&gt; I2["t06 PATCH /api/news/1&lt;br&gt;→ 200 21.5 ms"]
+        I1["X-Process-Time&lt;br&gt;15.2ms"] --&gt; I2["t06 PATCH /api/news/1&lt;br&gt;→ 200 15.2 ms"]
     end
     S1 --&gt; S2 --&gt; S3 --&gt; S4 --&gt; S5 --&gt; S6 --&gt; S7 --&gt; S8 --&gt; S9 --&gt; S10
 
@@ -1780,91 +1832,113 @@
 </tr>
 <tr>
 <td>3 · <code>request_context</code></td>
-<td><code>middleware.py:63</code></td>
+<td><code>middleware.py:74</code></td>
 <td>найзовнішній middleware: бачить увесь час, зокрема інших middleware</td>
 <td>—</td>
 </tr>
 <tr>
 <td>— · <code>SecurityHeadersMiddleware</code></td>
-<td><code>middleware.py:76</code></td>
+<td><code>middleware.py:87</code></td>
 <td>до ендпоінта нічого не робить: лише загортає <code>send</code></td>
 <td>—</td>
 </tr>
 <tr>
 <td>4 · <code>rate_limit</code></td>
-<td><code>middleware.py:136</code>, <code>limited_action</code> — <code>middleware.py:122</code></td>
-<td>лише <code>POST /api/admin/token</code>, <code>POST /api/scrape*</code>, <code>POST …/analyze</code>, <code>POST /api/analyze*</code>; решта — без лічильника</td>
+<td><code>middleware.py:175</code>, <code>limited_action</code> — <code>middleware.py:138</code></td>
+<td>лише <code>POST</code>: вхід, збір, дії з моделлю; решта — без лічильника</td>
 <td>понад ліміт → <code>429</code> <strong>без</strong> виклику ендпоінта (<a href="#rate-limit">нижче</a>)</td>
 </tr>
 <tr>
 <td>— · <code>invalidate_cache</code></td>
-<td><code>middleware.py:159</code></td>
+<td><code>middleware.py:198</code></td>
 <td>до ендпоінта нічого не робить, лише <code>call_next</code></td>
 <td>—</td>
 </tr>
 <tr>
 <td>5 · <code>Depends</code></td>
-<td><code>api.py:534</code> — <code>dependencies=[AdminDep]</code>, <code>RowDep</code></td>
+<td><code>api.py:974</code> — <code>dependencies=[AdminDep]</code>, <code>RowDep</code></td>
 <td>залежності маршруту (<code>AdminDep</code>) — <strong>першими</strong>, потім параметри ендпоінта; <code>get_news_or_404</code> → <code>get_repo</code> → <code>get_db</code> відкриває сесію</td>
 <td>немає токена → <code>401</code> ще до сесії бази; немає новини → <code>404</code> і <code>ROLLBACK</code></td>
 </tr>
 <tr>
 <td>6 · ендпоінт</td>
-<td><code>api.py:536</code> <code>update_news</code></td>
-<td><code>model_dump(exclude_unset=True)</code> — лише передані поля; FastAPI одразу будує <code>NewsOut</code> з об'єкта</td>
-<td><code>{"category": null}</code> → <code>422</code> від валідатора <code>not_null</code> (<code>api.py:306</code>)</td>
+<td><code>api.py:977</code> <code>update_news</code></td>
+<td><code>model_dump(exclude_unset=True)</code> — лише передані поля; <code>refresh_search_text(row)</code> — новий рядок пошуку; FastAPI одразу будує <code>NewsOut</code> з об'єкта</td>
+<td><code>{"category": null}</code> → <code>422</code> від валідатора <code>not_null</code> (<code>api.py:490</code>)</td>
 </tr>
 <tr>
 <td>7 · COMMIT</td>
-<td><code>db.py:49</code> <code>get_db</code>, <code>api.py:201</code> <code>scope="function"</code></td>
+<td><code>db.py:49</code> <code>get_db</code>, <code>api.py:327</code> <code>scope="function"</code></td>
 <td>вихід з <code>get_db</code> — <strong>до</strong> відправлення відповіді; <code>autoflush=False</code>, тож <code>UPDATE</code> іде саме тут, разом з COMMIT</td>
 <td>COMMIT не вдався → <code>500</code>, а не <code>200</code> (<code>test_crud.py::test_failed_commit_is_500_not_200</code>)</td>
 </tr>
 <tr>
 <td>8 · <code>invalidate_cache</code></td>
-<td><code>middleware.py:168</code></td>
-<td>метод запису, статус &lt; 400, шлях <code>/api/news…</code> → нова версія кешу</td>
+<td><code>middleware.py:198</code></td>
+<td>метод запису, статус &lt; 400, шлях <code>/api/news…</code>, <code>/api/scrape</code> чи <code>/api/sources/…/fetch</code> → нова версія кешу</td>
 <td><code>409</code>, <code>422</code>, <code>401</code> версію не чіпають — кеш лишається чинним</td>
 </tr>
 <tr>
 <td>9 · заголовки безпеки</td>
-<td><code>middleware.py:93</code></td>
-<td>у повідомленні <code>http.response.start</code> дописує <code>SECURITY_HEADERS</code> (<code>middleware.py:53</code>) і, крім <code>/docs</code> і <code>/redoc</code>, <code>Content-Security-Policy</code></td>
+<td><code>middleware.py:105</code> <code>send_with_headers</code></td>
+<td>у повідомленні <code>http.response.start</code> дописує <code>SECURITY_HEADERS</code> (<code>middleware.py:63</code>) і, крім <code>/docs</code> і <code>/redoc</code>, <code>Content-Security-Policy</code>; на <code>/app</code> (Mini App у фреймі Telegram) — без <code>X-Frame-Options</code></td>
 <td><code>setdefault</code>: заголовок, який поставив ендпоінт, не перезаписується</td>
 </tr>
 <tr>
 <td>10 · журнал</td>
-<td><code>middleware.py:71</code></td>
+<td><code>middleware.py:74</code></td>
 <td>один рядок на запит: id, метод, шлях, статус, мс</td>
 <td>—</td>
 </tr>
 </tbody>
 </table>
+<details class="question">
+<summary>Подумай: ендпоінт уже повернув <code>row</code>, FastAPI вже збудував з нього JSON. Що, як <code>COMMIT</code> на кроці 7 впаде — наприклад, база саме перезапускається?</summary>
+<p>Клієнт отримає <code>500</code>, а не <code>200</code>. Ось чому <code>SessionDep</code> оголошено з <code>scope="function"</code> (<code>api.py:327</code>): з ним
+FastAPI виходить з <code>get_db</code> — і виконує <code>COMMIT</code> — <strong>до</strong> того, як надіслати відповідь. Без нього (типовий
+<code>scope="request"</code> з FastAPI 0.118) код після <code>yield</code> ішов би вже після відповіді: клієнт побачив би <code>200</code>,
+Оксана — «збережено», а в базі — стара категорія. Тест <code>test_crud.py::test_failed_commit_is_500_not_200</code>
+стоїть саме на цій межі (<a href="../../tutorials/03_sqlalchemy_alembic/session_per_request/#scope">крок 3, <code>scope</code></a>).</p>
+</details>
 <h3 id="middleware-order">Порядок middleware<a class="headerlink" href="#middleware-order" title="Permanent link">&para;</a></h3>
-<p><code>api.py:189–192</code> реєструє middleware знизу вгору: <strong>останній зареєстрований — зовнішній</strong>.</p>
+<p><code>api.py:315–318</code> реєструє middleware знизу вгору: <strong>останній зареєстрований — зовнішній</strong>.</p>
 <div class="highlight"><span class="filename">news_hub/api.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">app</span><span class="o">.</span><span class="n">middleware</span><span class="p">(</span><span class="s2">"http"</span><span class="p">)(</span><span class="n">invalidate_cache</span><span class="p">)</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">app</span><span class="o">.</span><span class="n">middleware</span><span class="p">(</span><span class="s2">"http"</span><span class="p">)(</span><span class="n">rate_limit</span><span class="p">)</span>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">app</span><span class="o">.</span><span class="n">add_middleware</span><span class="p">(</span><span class="n">SecurityHeadersMiddleware</span><span class="p">)</span>
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="n">app</span><span class="o">.</span><span class="n">middleware</span><span class="p">(</span><span class="s2">"http"</span><span class="p">)(</span><span class="n">request_context</span><span class="p">)</span>
 </code></pre></div>
-<p><code>app.middleware("http")</code> і <code>app.add_middleware</code> додають шари в один стек, тож правило «останній — зовнішній»
-діє для обох. Запит іде <code>request_context → SecurityHeadersMiddleware → rate_limit → invalidate_cache → ендпоінт</code>,
-відповідь — навпаки. Чому саме так:</p>
+<p>Уяви матрьошку: першою ти ставиш на стіл найменшу, а потім надягаєш на неї щоразу більшу. Остання — зовнішня,
+і саме її торкається рука першою. <code>app.middleware("http")</code> і <code>app.add_middleware</code> додають шари в одну матрьошку,
+тож правило «останній — зовнішній» діє для обох. Запит іде
+<code>request_context → SecurityHeadersMiddleware → rate_limit → invalidate_cache → ендпоінт</code>, відповідь — навпаки.</p>
+<details class="question">
+<summary>Подумай: що зламається, якщо поміняти місцями <code>rate_limit</code> і <code>invalidate_cache</code>?</summary>
+<p>Тоді <code>invalidate_cache</code> стане <strong>зовнішнім</strong> щодо <code>rate_limit</code>. Відповідь <code>429</code> від ліміту пройде через нього —
+але <code>429 ≥ 400</code>, тож кеш не скинеться. Тут нічого не зламається.</p>
+<p>Зламається інше: правило «middleware, що відповідає сам, має стояти раніше за тих, хто реагує на відповідь
+ендпоінта» перестане бути видимим з коду. Справжні поломки — в інших перестановках:</p>
 <ul>
-<li><code>request_context</code> зовні — у журнал потрапляє і <code>429</code> від <code>rate_limit</code> (у журналі нижче — <code>t18 … → 429 0.9 ms</code>);</li>
-<li><code>SecurityHeadersMiddleware</code> зовні від <code>rate_limit</code> — заголовки безпеки отримує і <code>429</code>, якого ендпоінт не бачив
-  (у запуску <code>t18</code> — з <code>x-content-type-options: nosniff</code>);</li>
+<li><code>request_context</code> всередині — <code>429</code> не потрапить у журнал (його поверне зовнішній <code>rate_limit</code>, а
+  <code>request_context</code> до цього запиту не дійде);</li>
+<li><code>SecurityHeadersMiddleware</code> всередині <code>rate_limit</code> — <code>429</code> прийде <strong>без</strong> заголовків безпеки.</li>
+</ul>
+<p>У запуску <code>t18</code> — <code>429</code> з рядком журналу <code>t18 POST /api/scrape → 429 0.7 ms</code> і з <code>nosniff</code>: обидва шари
+стоять зовні, де треба. Що буде, якщо переплутати, — <a href="../../tutorials/04_middleware_redis/middleware/#wrong-order">крок 4</a>.</p>
+</details>
+<p>Чому порядок саме такий:</p>
+<ul>
+<li><code>request_context</code> зовні — у журнал потрапляє і <code>429</code> від <code>rate_limit</code>;</li>
+<li><code>SecurityHeadersMiddleware</code> зовні від <code>rate_limit</code> — заголовки безпеки отримує і <code>429</code>, якого ендпоінт не бачив;</li>
 <li><code>rate_limit</code> перед <code>invalidate_cache</code> — відхилений запит не дійде до ендпоінта і не скине кеш;</li>
 <li><code>invalidate_cache</code> найближче до ендпоінта — він отримує відповідь, коли COMMIT уже відбувся.</li>
 </ul>
-<p>Що буде, якщо переплутати, — <a href="../../tutorials/04_middleware_redis/middleware/#wrong-order">крок 4</a>.</p>
 <h3 id="pure-asgi">Чому заголовки безпеки — чистий ASGI<a class="headerlink" href="#pure-asgi" title="Permanent link">&para;</a></h3>
 <p>Три інших шари — функції з <code>call_next</code>: Starlette загортає кожну в <code>BaseHTTPMiddleware</code>. Такий шар запускає
 внутрішній застосунок в окремій задачі й передає відповідь назовні потоком, тож кожен ще один такий шар
 змінює, <strong>коли</strong> закінчуються фонові задачі відносно моменту, коли клієнт отримав відповідь.</p>
-<p>Заголовки безпеки спершу були четвертою такою функцією — і тести фонового аналізу (<code>POST /api/analyze/jobs</code>,
-потім <code>GET</code> статусу) почали іноді падати з <code>KeyError: 'job_id'</code>. Виміряно під час виправлення — інтеграційні
-тести кроку 8 (<code>pytest -m integration</code>), два заходи по 5–15 прогонів:</p>
+<p>Заголовки безпеки спершу були четвертою такою функцією — і в кроці 8 тести фонового аналізу
+(<code>POST /api/analyze/jobs</code>, потім <code>GET</code> статусу) почали іноді падати з <code>KeyError: 'job_id'</code>. Виміри під час
+виправлення — інтеграційні тести кроку 8 (<code>pytest -m integration</code>), два заходи по 5–15 прогонів:</p>
 <table>
 <thead>
 <tr>
@@ -1887,13 +1961,13 @@
 </tr>
 </tbody>
 </table>
-<p>Це гонка, і вона залежить від швидкості машини: повторний вимір для цієї сторінки — той самий варіант з
-<code>@app.middleware("http")</code> у копії фінальної версії — дав 0 падінь з 6 повних запусків і 0 з 25 запусків
-<code>test_analyze_api.py</code>, <code>test_redis.py</code>, <code>test_async_api.py</code>. Тобто «зелено в мене» не доводить, що гонки
-немає, — і саме тому виправлення не в тестах, а в шарі.</p>
-<p><code>SecurityHeadersMiddleware</code> (<code>middleware.py:76</code>) не потребує ні тіла запиту, ні тіла відповіді: він підміняє
+<p>Це гонка, і вона залежить від швидкості машини: повторний вимір того самого варіанта з
+<code>@app.middleware("http")</code> на іншій машині дав 0 падінь з 6 повних запусків. Тобто «зелено в мене» не доводить,
+що гонки немає, — і саме тому виправлення не в тестах, а в шарі.</p>
+<p><code>SecurityHeadersMiddleware</code> (<code>middleware.py:87</code>) не потребує ні тіла запиту, ні тіла відповіді: він підміняє
 <code>send</code> і в першому повідомленні <code>http.response.start</code> дописує заголовки. Окремої задачі, потоку й копії
-відповіді немає — порядок «відповідь → фонові задачі» лишається таким, яким його дають три інші шари.</p>
+відповіді немає — порядок «відповідь → фонові задачі» лишається таким, яким його дають три інші шари. І
+WebSocket він пропускає без змін (<code>scope["type"] != "http"</code>).</p>
 <p>Правило: middleware, якому досить заголовків, — чистий ASGI; <code>@app.middleware("http")</code> — коли потрібні
 <code>Request</code> і <code>Response</code> цілком (як <code>rate_limit</code>, що повертає власний <code>429</code>).</p>
 <h3 id="dependency-order">Порядок залежностей<a class="headerlink" href="#dependency-order" title="Permanent link">&para;</a></h3>
@@ -1928,8 +2002,8 @@
 йде в одній транзакції. Тестам цього досить, щоб підмінити весь ланцюжок одним рядком:
 <code>app.dependency_overrides[get_db] = …</code> (<a href="../test_map/#fixtures">Карта тестів</a>).</p>
 <h2 id="run">Інші запити того самого запуску<a class="headerlink" href="#run" title="Permanent link">&para;</a></h2>
-<p>Двадцять чотири запити підряд (<code>t00</code>–<code>t22</code>, у <code>t22</code> — два) — по одному на кожну гілку, яку варто побачити. Колонка «SQL» — що з'явилось у
-журналі SQLAlchemy:</p>
+<p><code>PATCH</code> — лише один з двадцяти восьми запитів запуску. Кожен з них іде своєю гілкою, і разом вони показують
+майже всі шляхи, які варто знати. Колонка «SQL» — що з'явилось у журналі SQLAlchemy:</p>
 <table>
 <thead>
 <tr>
@@ -1960,28 +2034,28 @@
 <td><code>POST /api/admin/token</code></td>
 <td>200</td>
 <td>—</td>
-<td>220.6 ms — це bcrypt, 12 раундів; він іде в пулі потоків (<code>run_in_threadpool</code>, <code>api.py:624</code>), тож цикл подій тим часом обслуговує інші запити; <code>Cache-Control: no-store</code></td>
+<td>174.3 ms — це bcrypt, 12 раундів; він іде в пулі потоків (<code>run_in_threadpool</code>, <code>api.py:1157</code>), тож цикл подій тим часом обслуговує інші запити; <code>Cache-Control: no-store</code></td>
 </tr>
 <tr>
 <td><code>t03</code></td>
 <td><code>POST /api/scrape</code> (<code>snapshot</code>)</td>
 <td>200</td>
-<td>один <code>INSERT … VALUES (…) × 168 … ON CONFLICT (url) DO NOTHING RETURNING id, title, url</code>, <code>SELECT count(*)</code></td>
-<td><code>news_saved: 168</code>; <code>X-RateLimit-Remaining: 4</code></td>
+<td>один <code>INSERT … VALUES (…) × 168 … ON CONFLICT (url) DO NOTHING RETURNING id, title, url, lang, source, lead, brief</code>, <code>SELECT count(*)</code></td>
+<td><code>news_saved: 168</code>; <code>X-RateLimit-Remaining: 4</code>; <strong>після</strong> відповіді — розбір по подіях і WebSocket (<a href="#background">нижче</a>)</td>
 </tr>
 <tr>
 <td><code>t04</code></td>
 <td><code>GET /api/news?limit=2</code></td>
 <td>200</td>
 <td><code>SELECT …</code></td>
-<td><code>X-Cache: MISS</code>, 5.2 ms</td>
+<td><code>X-Cache: MISS</code>, 3.0 ms</td>
 </tr>
 <tr>
 <td><code>t05</code></td>
 <td>те саме</td>
 <td>200</td>
 <td><strong>немає</strong></td>
-<td><code>X-Cache: HIT</code>, 2.8 ms — база не потрібна</td>
+<td><code>X-Cache: HIT</code>, 1.2 ms — база не потрібна</td>
 </tr>
 <tr>
 <td><code>t06</code></td>
@@ -2015,14 +2089,14 @@
 <td><code>t10</code></td>
 <td><code>POST /api/news</code> (той самий url)</td>
 <td>409</td>
-<td><code>INSERT … RETURNING id, scraped_at</code>, <strong><code>ROLLBACK</code></strong></td>
+<td><code>INSERT …</code>, <strong><code>ROLLBACK</code></strong></td>
 <td>унікальність <code>url</code> гарантує база, <code>IntegrityError</code> → 409</td>
 </tr>
 <tr>
 <td><code>t11</code></td>
 <td><code>POST /api/news/2/analyze</code></td>
 <td>200</td>
-<td><code>SELECT</code>, <code>UPDATE news SET summary=?, ai_category=?, …</code>, <code>COMMIT</code></td>
+<td><code>SELECT</code>, <code>UPDATE news SET summary=?, ai_category=?, sentiment=?, keywords=?, analyzed_at=?, search_text=?</code>, <code>COMMIT</code></td>
 <td><code>"source":"llm","model":"fake"</code>; <code>X-RateLimit-Remaining: 9</code></td>
 </tr>
 <tr>
@@ -2041,7 +2115,7 @@
 </tr>
 <tr>
 <td><code>t14</code></td>
-<td><code>GET /api/scrape/jobs/81a551dffb11</code></td>
+<td><code>GET /api/scrape/jobs/151934bb9b7e</code></td>
 <td>200</td>
 <td>—</td>
 <td><code>"status":"done","news_found":168,"news_saved":0</code></td>
@@ -2079,49 +2153,87 @@
 <td><code>POST /api/webhooks/scrape</code>, підпис HMAC, <code>X-Webhook-Delivery: dd0123456789abcd</code></td>
 <td>202</td>
 <td><code>INSERT …</code> у фоні</td>
-<td>без JWT: свій захист — підпис; <code>"job_id":"a8f5ae3c308f"</code></td>
+<td>без JWT: свій захист — підпис; <code>"job_id":"af7208626bb0"</code></td>
 </tr>
 <tr>
 <td><code>t20</code></td>
 <td>той самий запит удруге, байт у байт</td>
 <td>200</td>
 <td>—</td>
-<td><code>"job_id":"a8f5ae3c308f"</code>, <code>"status":"running"</code> — те саме завдання, другого збору немає</td>
+<td><code>"job_id":"af7208626bb0"</code>, <code>"status":"running"</code> — те саме завдання, другого збору немає</td>
 </tr>
 <tr>
 <td><code>t21</code></td>
 <td>та сама доставка через 3 с: новий час, <strong>новий</strong> підпис</td>
 <td>200</td>
 <td>—</td>
-<td><code>"job_id":"a8f5ae3c308f"</code>, <code>"status":"done"</code> — повтор впізнано за id доставки, а не за підписом</td>
+<td><code>"job_id":"af7208626bb0"</code>, <code>"status":"done"</code> — повтор впізнано за id доставки, а не за підписом</td>
 </tr>
 <tr>
 <td><code>t22</code></td>
 <td><code>POST /api/admin/token</code>, неправильний пароль, двічі</td>
 <td>401, 401</td>
 <td>—</td>
-<td>220.8 і 211.2 ms — bcrypt іде й на невдалий вхід; лічильник <code>login:fail:…</code> = 2</td>
+<td>172.1 і 172.4 ms — bcrypt іде й на невдалий вхід; лічильник <code>login:fail:…</code> = 2</td>
+</tr>
+<tr>
+<td><code>t23</code></td>
+<td><code>GET /api/features</code></td>
+<td>200</td>
+<td>—</td>
+<td><code>"analysis":false</code> — <code>FakeLLM</code> не модель, людям чесно кажуть, що аналізу немає</td>
+</tr>
+<tr>
+<td><code>t24</code></td>
+<td><code>GET /api/events/top?limit=2</code></td>
+<td>200</td>
+<td><code>SELECT coalesce(news.event_id, news.id) …</code>, <code>SELECT … WHERE coalesce(…) IN (…)</code></td>
+<td>подій з 2+ джерел немає (усі 168 новин — з одного сайту), тож <code>"events":[]</code>, а поодинокі — у <code>"more"</code></td>
+</tr>
+<tr>
+<td><code>t25</code></td>
+<td><code>GET /api/subscriptions/1001</code> з токеном <strong>адміна</strong></td>
+<td>403</td>
+<td>—</td>
+<td><code>"лише для Telegram-бота"</code> — службовий ендпоінт бота</td>
+</tr>
+<tr>
+<td><code>t26</code>–<code>t27</code></td>
+<td><code>POST</code>, <code>GET /api/subscriptions/1001</code> через <code>NewsHubClient</code></td>
+<td>201, 200</td>
+<td><code>INSERT … ON CONFLICT (chat_id, keyword) DO NOTHING RETURNING id</code></td>
+<td>бот — клієнт API (<a href="../architecture/#bot-client">Архітектура</a>)</td>
 </tr>
 </tbody>
 </table>
-<p>Журнал <code>t11</code>–<code>t22</code> без SQL-рядків:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>05:01:56 INFO news_hub: t11 POST /api/news/2/analyze → 200 29.3 ms
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>05:01:56 INFO news_hub: t12 POST /api/news/2/analyze → 200 4.9 ms
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>05:01:56 INFO news_hub: t13 POST /api/scrape/jobs → 202 4.0 ms
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>05:01:57 INFO news_hub: t14 GET /api/scrape/jobs/81a551dffb11 → 200 1.8 ms
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>05:01:57 INFO news_hub: t15 POST /api/scrape → 401 1.8 ms
-<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>05:01:57 INFO news_hub: t16 POST /api/scrape → 401 1.8 ms
-<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>05:01:57 INFO news_hub: t17 POST /api/scrape → 200 17.2 ms
-<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>05:01:57 WARNING news_hub: rate limit scrape: 127.0.0.1 count=6
-<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>05:01:57 INFO news_hub: t18 POST /api/scrape → 429 0.9 ms
-<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>05:01:57 INFO news_hub: t19 POST /api/webhooks/scrape → 202 3.3 ms
-<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>05:01:57 INFO news_hub: t20 POST /api/webhooks/scrape → 200 7.2 ms
-<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>05:02:00 INFO news_hub: t21 POST /api/webhooks/scrape → 200 3.5 ms
-<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>05:02:00 INFO news_hub: t22-1 POST /api/admin/token → 401 220.8 ms
-<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>05:02:00 INFO news_hub: t22-2 POST /api/admin/token → 401 211.2 ms
+<p>Журнал <code>t11</code>–<code>t25</code> без SQL-рядків:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>12:35:39 INFO news_hub: t11 POST /api/news/2/analyze → 200 24.7 ms
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>12:35:39 INFO news_hub: t12 POST /api/news/2/analyze → 200 3.4 ms
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>12:35:39 INFO news_hub: t13 POST /api/scrape/jobs → 202 4.8 ms
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>12:35:40 INFO news_hub: t14 GET /api/scrape/jobs/151934bb9b7e → 200 3.8 ms
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>12:35:40 INFO news_hub: t15 POST /api/scrape → 401 1.1 ms
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>12:35:40 INFO news_hub: t16 POST /api/scrape → 401 1.0 ms
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>12:35:40 INFO news_hub: t17 POST /api/scrape → 200 26.8 ms
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>12:35:40 WARNING news_hub: rate limit scrape: 127.0.0.1 count=6
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>12:35:40 INFO news_hub: t18 POST /api/scrape → 429 0.7 ms
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>12:35:40 INFO news_hub: t19 POST /api/webhooks/scrape → 202 4.5 ms
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>12:35:40 INFO news_hub: t20 POST /api/webhooks/scrape → 200 3.8 ms
+<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>12:35:43 INFO news_hub: t21 POST /api/webhooks/scrape → 200 2.1 ms
+<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>12:35:43 INFO news_hub: t22-1 POST /api/admin/token → 401 172.1 ms
+<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>12:35:44 INFO news_hub: t22-2 POST /api/admin/token → 401 172.4 ms
+<a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a>12:35:44 INFO news_hub: t23 GET /api/features → 200 2.5 ms
+<a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a>12:35:44 INFO news_hub: t24 GET /api/events/top → 200 9.1 ms
+<a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a>12:35:44 INFO news_hub: t25 GET /api/subscriptions/1001 → 403 3.1 ms
 </code></pre></div>
+<details class="question">
+<summary>Подумай: <code>t09</code> (<code>limit=0</code>) відповів за 0.8 ms, <code>t15</code> (без токена) — за 1.1 ms, а <code>t02</code> (вхід) — за 174 ms. Що це каже про те, <strong>де</strong> на шляху запиту народжується кожна відповідь?</summary>
+<p>Чим раніше на шляху відповідь — тим вона дешевша. <code>422</code> народжується ще під час розбору параметрів: ні
+сесії, ні SQL. <code>401</code> — у залежності <code>require_admin</code>, до сесії бази. А вхід виконує bcrypt — навмисно повільну
+функцію, щоб перебір паролів коштував дорого. Тому статус-коди — це ще й карта витрат: <a href="#status-codes">нижче</a>
+видно, на якому етапі народжується кожен.</p>
+</details>
 <h3 id="webhook-replay">Повтор webhook: те саме завдання<a class="headerlink" href="#webhook-replay" title="Permanent link">&para;</a></h3>
-<p><code>t19</code>–<code>t21</code> — захист від повтору, як він працює у фінальній версії (<code>api.py:761</code>):</p>
+<p><code>t19</code>–<code>t21</code> — захист від повтору, як він працює у фінальній версії (<code>api.py:1391</code> <code>scrape_webhook</code>):</p>
 <pre class="mermaid"><code>flowchart TD
     classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
     classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
@@ -2143,7 +2255,7 @@
     end
     subgraph W4["4 · повтор t20, t21"]
         direction LR
-        D1["GET ключа&lt;br&gt;→ a8f5ae3c308f"] --&gt; D2{"завдання&lt;br&gt;уже є?"}
+        D1["GET ключа&lt;br&gt;→ af7208626bb0"] --&gt; D2{"завдання&lt;br&gt;уже є?"}
     end
     A2 --&gt;|"ні"| R401["401"]
     A2 --&gt;|"так"| W2
@@ -2156,15 +2268,20 @@
     class A2,B2,D2 decision
     class C2,R200 success
     class R401,R409 error</code></pre>
-<p>Ключ повтору — id доставки (<code>X-Webhook-Delivery</code>), а не підпис. Раніше ключем був підпис, і відправник, що
-повторював доставку з новим часом (<code>t21</code>), отримував новий підпис — і запускав збір удруге. Тепер id входить у
-підпис (<code>webhooks.py:57</code>), тож підробити його без секрету не можна, а повтор із будь-яким часом впізнається.
-<code>200</code> замість <code>409</code>: відправник, що не дочекався першої відповіді, бачить успіх і не повторює по колу. <code>409</code>
-лишився для рідкої гонки — друга доставка прийшла, поки перша ще не створила завдання
-(<code>test_webhooks_api.py::test_resent_delivery_with_new_signature_does_not_scrape_twice</code>,
+<details class="question">
+<summary>Подумай: чому ключ повтору — id доставки, а не сам підпис? Підпис же теж унікальний для кожного запиту.</summary>
+<p>Саме тому, що він <strong>занадто</strong> унікальний. Відправник, що не дочекався відповіді, повторює доставку з новим
+часом (<code>t21</code>) — отже, з новим підписом. Якби ключем був підпис, повтор виглядав би як нова подія, і збір
+запустився б удруге. Так і було раніше.</p>
+<p>id доставки (<code>X-Webhook-Delivery</code>, як <code>X-GitHub-Delivery</code>) відправник не змінює між повторами, а сам id входить
+у підпис (<code>webhooks.py:57</code> <code>sign</code>: <code>"&lt;час&gt;.&lt;id&gt;." + тіло</code>) — тож підробити його без секрету не можна.</p>
+</details>
+<p>Ще одне рішення — <code>200</code> замість <code>409</code> для повтору: відправник, що не дочекався першої відповіді, бачить успіх і
+не повторює по колу. <code>409</code> лишився для рідкої гонки — друга доставка прийшла, поки перша ще не створила
+завдання (<code>test_webhooks_api.py::test_resent_delivery_with_new_signature_does_not_scrape_twice</code>,
 <code>test_webhooks.py::test_same_delivery_is_claimed_once</code>).</p>
 <h3 id="cache">Кеш: MISS, HIT, нова версія<a class="headerlink" href="#cache" title="Permanent link">&para;</a></h3>
-<p><code>list_news</code> (<code>api.py:403</code>) — cache-aside: спершу ключ, потім Redis, і лише на промаху — база.</p>
+<p><code>list_news</code> (<code>api.py:689</code>) — cache-aside: спершу ключ, потім Redis, і лише на промаху — база.</p>
 <pre class="mermaid"><code>flowchart TD
     classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
     classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
@@ -2174,11 +2291,11 @@
 
     subgraph K1["1 · ключ"]
         direction LR
-        A1["GET news:version&lt;br&gt;→ 1"] --&gt; A2["sha1(параметри)[:12]&lt;br&gt;51d1e21f0187"]
+        A1["GET news:version&lt;br&gt;→ 1"] --&gt; A2["sha1(параметри)[:12]&lt;br&gt;025d3dc46bc9"]
     end
     subgraph K2["2 · Redis"]
         direction LR
-        B1["GET news:v1:list:51d1e21f0187"] --&gt; B2{"є?"}
+        B1["GET news:v1:list:025d3dc46bc9"] --&gt; B2{"є?"}
     end
     subgraph K3["3 · промах t04"]
         direction LR
@@ -2186,7 +2303,7 @@
     end
     subgraph K4["4 · влучання t05"]
         direction LR
-        D1["готовий JSON&lt;br&gt;без SQL"] --&gt; D2["X-Cache: HIT&lt;br&gt;2.8 ms"]
+        D1["готовий JSON&lt;br&gt;без SQL"] --&gt; D2["X-Cache: HIT&lt;br&gt;1.2 ms"]
     end
     K1 --&gt; K2
     B2 --&gt;|"ні"| K3
@@ -2195,37 +2312,92 @@
     class A1,A2,B1,C1 step
     class B2 decision
     class C2,D1,D2 success</code></pre>
-<p>Після <code>t06</code> версія стала <code>2</code>, і <code>t07</code> шукав уже <code>news:v2:list:51d1e21f0187</code> — тому <code>MISS</code>. Старі ключі ніхто не
+<p>Після <code>t06</code> версія стала <code>2</code>, і <code>t07</code> шукав уже <code>news:v2:list:025d3dc46bc9</code> — тому <code>MISS</code>. Старі ключі ніхто не
 видаляє: їх прибере TTL. Після всіх запитів у Redis лежали <code>news:v0:…</code>, <code>news:v1:…</code>, <code>news:v2:…</code> з тим самим
 хешем параметрів, а <code>news:version</code> дорівнював <code>7</code> — що саме його збільшило, розібрано в
-<a href="../data_model/#redis">Модель даних → Redis</a>.</p>
+<a href="../data_model/#cache-version">Модель даних → Redis</a>.</p>
 <h3 id="rate-limit">Rate limit рахує й невдалі спроби<a class="headerlink" href="#rate-limit" title="Permanent link">&para;</a></h3>
-<p><code>rate_limit</code> стоїть <strong>перед</strong> перевіркою токена: лічильник <code>rate:scrape:&lt;адреса&gt;</code> росте на кожен
-<code>POST /api/scrape*</code> з адреси — і з токеном, і без. У запуску: <code>t03</code> (200) → 4, <code>t13</code> (202) → 3, <code>t15</code> (401) → 2,
+<p><code>rate_limit</code> стоїть <strong>перед</strong> перевіркою токена: лічильник <code>rate:scrape:&lt;клієнт&gt;</code> росте на кожен
+<code>POST /api/scrape*</code> — і з токеном, і без. У запуску: <code>t03</code> (200) → 4, <code>t13</code> (202) → 3, <code>t15</code> (401) → 2,
 <code>t16</code> (401) → 1, <code>t17</code> (200) → 0, <code>t18</code> → <code>429</code>.</p>
-<p>Так задумано: ліміт захищає дорогу дію (завантаження сайту) і перебір, а не «чесних» користувачів. Ціна — анонім з
-тієї самої адреси може витратити ліміт адміна. За nginx адреса — справжня адреса клієнта, тож «та сама адреса» —
-це справді той самий клієнт. Чому вікно фіксоване і де його межа — <a href="../../tutorials/04_middleware_redis/rate_limit/#fixed-window">крок 4</a>.</p>
-<p>Вхід адміна має <strong>два</strong> лічильники. <code>rate_limit</code> рахує спроби з однієї адреси (<code>rate:login:&lt;адреса&gt;</code>, 5 за
-300 с) — атаку з тисячі адрес він не помічає. Тому в ендпоінті є ще <code>LoginGuard</code> (<code>security.py:122</code>): він
+<details class="question">
+<summary>Подумай: <code>t15</code> і <code>t16</code> — анонім без чинного токена. Чому їхні спроби взагалі рахуються? Хіба не чесніше рахувати лише справжні збори?</summary>
+<p>Ліміт захищає дві речі: дорогу дію (завантаження чужого сайту) і <strong>перебір</strong>. Якби невдалі спроби не
+рахувалися, перебір токенів був би безкоштовним: хоч мільйон спроб за хвилину. А так кожна спроба
+витрачає ліміт, і після п'ятої — <code>429</code> без жодної перевірки підпису.</p>
+<p>Ціна — анонім з тієї самої адреси може витратити ліміт адміна. За nginx адреса — справжня адреса клієнта, тож
+«та сама адреса» — це справді той самий клієнт. Чому вікно фіксоване і де його межа —
+<a href="../../tutorials/04_middleware_redis/rate_limit/#fixed-window">крок 4</a>.</p>
+</details>
+<p>Що таке «клієнт» у ключі, вирішує <code>rate_client</code> (<code>middleware.py:156</code>). Зазвичай — адреса. Але бот — клієнт API, і
+всі його користувачі приходять з однієї адреси; ділити один ліміт на всіх було б несправедливо. Тому з
+перевіреним токеном ролі <code>bot</code> ключ — <code>tg&lt;X-Bot-User&gt;</code>, а з токеном людини з Mini App — її <code>sub</code>. Без чинного
+токена заголовок <code>X-Bot-User</code> ігнорується: інакше будь-хто обходив би ліміт, вигадуючи id.</p>
+<table>
+<thead>
+<tr>
+<th>Дія (<code>limited_action</code>)</th>
+<th>Які запити</th>
+<th>Ліміт (<code>LIMITS</code>, <code>middleware.py:60</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>login</code></td>
+<td><code>POST /api/admin/token</code></td>
+<td>5 за 300 с</td>
+</tr>
+<tr>
+<td><code>scrape</code></td>
+<td><code>POST /api/scrape*</code>; збирач за розкладом — той самий ліміт, ключ <code>collector</code></td>
+<td>5 за 60 с</td>
+</tr>
+<tr>
+<td><code>analyze</code></td>
+<td><code>POST …/analyze</code>, <code>…/explain</code>, <code>…/analysis</code>, <code>/api/analyze*</code>, <code>/api/ask</code>, <code>/api/analytics/summary</code></td>
+<td>10 за 60 с</td>
+</tr>
+<tr>
+<td><code>web</code></td>
+<td>пошук у мережі з <code>GET /api/search</code> — рахує сам ендпоінт і лише коли справді йде в мережу</td>
+<td>10 за 60 с</td>
+</tr>
+</tbody>
+</table>
+<p>Вхід адміна має <strong>два</strong> лічильники. <code>rate_limit</code> рахує спроби з однієї адреси (<code>rate:login:&lt;адреса&gt;</code>) — атаку з
+тисячі адрес він не помічає. Тому в ендпоінті є ще <code>LoginGuard</code> (<code>security.py:133</code>, виклик — <code>api.py:1152</code>): він
 рахує лише <strong>невдалі</strong> входи на одне ім'я з усіх адрес разом (<code>login:fail:&lt;sha256 імені&gt;</code>, 20 за 900 с). Понад
-ліміт — <code>429</code> з <code>Retry-After</code>, і bcrypt навіть не запускається; успішний вхід лічильник видаляє. Ціна —
-атакувальник може на ці 15 хвилин закрити вхід і справжньому адміну; для єдиного адміна це краще, ніж
-необмежений підбір (<code>test_admin_api.py::test_login_lockout_counts_failures_per_name_from_any_address</code>).
-Ліміти дій — одна таблиця <code>LIMITS</code> (<code>middleware.py:50</code>); <code>/scrape</code> у боті бере звідти той самий ліміт збору,
-з ключем <code>rate:scrape:tg&lt;id&gt;</code> (<a href="../patterns/#middleware">Каталог патернів</a>).</p>
+ліміт — <code>429</code> з <code>Retry-After</code>, і bcrypt навіть не запускається; успішний вхід лічильник видаляє
+(<a href="../patterns/#login-guard">Каталог патернів</a>).</p>
 <h3 id="background">Фонові задачі — після відповіді<a class="headerlink" href="#background" title="Permanent link">&para;</a></h3>
-<p>У <code>t13</code> рядок журналу запиту (<code>→ 202 4.0 ms</code>) стоїть <strong>перед</strong> <code>INSERT</code> фонової задачі:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>05:01:56 INFO news_hub: t13 POST /api/scrape/jobs → 202 4.0 ms
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>INFO:     127.0.0.1:59212 - "POST /api/scrape/jobs HTTP/1.1" 202 Accepted
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>05:01:56 INFO sqlalchemy.engine.Engine: BEGIN (implicit)
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>05:01:56 INFO sqlalchemy.engine.Engine: INSERT INTO news (url, title, source, lang, category, published_time) VALUES (?, ?, ?, ?, ?, ?), …
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>05:01:56 INFO sqlalchemy.engine.Engine: COMMIT
+<p>У <code>t13</code> рядок журналу запиту (<code>→ 202 4.8 ms</code>) стоїть <strong>перед</strong> <code>INSERT</code> фонової задачі:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>12:35:39 INFO news_hub: t13 POST /api/scrape/jobs → 202 4.8 ms
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>INFO:     127.0.0.1:55536 - "POST /api/scrape/jobs HTTP/1.1" 202 Accepted
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>12:35:39 INFO sqlalchemy.engine.Engine: BEGIN (implicit)
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>12:35:39 INFO sqlalchemy.engine.Engine: INSERT INTO news (url, title, source, lang, category, published_time, original_title, search_text, lead, brief) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?), …
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>12:35:39 INFO sqlalchemy.engine.Engine: COMMIT
 </code></pre></div>
 <p><code>BackgroundTasks</code> виконуються, коли відповідь уже відправлена. Тому <code>run_scrape_job</code> відкриває <strong>власну</strong> сесію
-(<code>jobs.py:93</code>): сесія запиту на цей момент закрита. З тієї самої причини розсилка <code>Notifier</code> після
-<code>POST /api/scrape</code> (<code>api.py:474</code>) гарантовано бачить закомічені новини. Коли саме фонові задачі закінчуються
-відносно відповіді, залежить і від шарів middleware — <a href="#pure-asgi">вище</a>.</p>
+(<code>jobs.py:85</code>): сесія запиту на цей момент закрита.</p>
+<p><code>t03</code> — синхронний збір, але й у нього є «хвіст» після відповіді. Ендпоінт додає фоновою задачею <code>NewsFanout</code>
+(<code>api.py:818</code>) — і вже після рядка <code>t03 … → 200</code> у журналі йдуть 168 рядків
+<code>UPDATE news SET event_id=? WHERE news.id = ?</code> (розбір по подіях), а потім клієнт WebSocket, підключений заздалегідь,
+отримує повідомлення:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>ws     /ws/news — type=news items=168 first={"id": 1, "title": "Реформа ЗСУ", "url": "https://www.rbc.ua/rus/news/reforma-zsu-kih-zmin-armiyi-chekati-vzhe-177764421
+</code></pre></div>
+<details class="question">
+<summary>Подумай: чому розсилка й публікація в WebSocket ідуть фоновою задачею <strong>після</strong> відповіді, а не просто в кінці ендпоінта, перед <code>return</code>?</summary>
+<p>Дві причини.</p>
+<ol>
+<li><strong>COMMIT.</strong> У кінці ендпоінта транзакція ще не закомічена (<code>get_db</code> комітить після ендпоінта). Розсилка,
+   що прочитала б нові новини іншою сесією, могла б їх не побачити, — а WebSocket повідомив би клієнтів про
+   новини, яких ще немає в базі. Фонова задача запускається після відповіді, тобто гарантовано після COMMIT.</li>
+<li><strong>Час.</strong> Розбір 168 новин по подіях — 168 <code>UPDATE</code>. Адмін, що натиснув «зібрати», не має на це чекати.</li>
+</ol>
+<p>Ціна — збій у фоні ніхто не побачить у відповіді. Тому кожен крок <code>NewsFanout</code> загорнуто в <code>try/except</code> з
+<code>logger.exception</code>: збій Redis не зупиняє розсилку підписникам, а збій моделі в темах — публікацію в WebSocket.</p>
+</details>
+<p>Коли саме фонові задачі закінчуються відносно відповіді, залежить і від шарів middleware — <a href="#pure-asgi">вище</a>.</p>
 <h2 id="status-codes">Звідки береться кожен код відповіді<a class="headerlink" href="#status-codes" title="Permanent link">&para;</a></h2>
 <p>Статус народжується на певному етапі шляху — і що раніше етап, то менше роботи виконано:</p>
 <pre class="mermaid"><code>flowchart TD
@@ -2235,7 +2407,9 @@
     classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
     classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
 
-    M{"rate_limit:&lt;br&gt;ліміт вичерпано?"} --&gt;|"так"| R429["429&lt;br&gt;Retry-After"]
+    B{"тіло&lt;br&gt;&gt; 1 МіБ?"} --&gt;|"так"| R413["413"]
+    B --&gt;|"ні"| M{"rate_limit:&lt;br&gt;ліміт вичерпано?"}
+    M --&gt;|"так"| R429["429&lt;br&gt;Retry-After"]
     M --&gt;|"ні"| RT{"маршрут&lt;br&gt;є?"}
     RT --&gt;|"ні"| R404a["404 / 405"]
     RT --&gt;|"так"| DP{"залежності&lt;br&gt;і валідація"}
@@ -2254,8 +2428,8 @@
     CM --&gt;|"помилка"| R500["500"]
     CM --&gt;|"ок"| R200["200 / 201 / 202 / 204"]
 
-    class M,RT,DP,EN,H,CM decision
-    class R429,R429b,R404a,R503a,R401,R404,R422,R409,R400,R503b,R502,R500 error
+    class B,M,RT,DP,EN,H,CM decision
+    class R413,R429,R429b,R404a,R503a,R401,R404,R422,R409,R400,R503b,R502,R500 error
     class R200 success</code></pre>
 <table>
 <thead>
@@ -2268,52 +2442,57 @@
 <tbody>
 <tr>
 <td><code>400</code></td>
-<td><code>api.py:676</code> <code>unsafe()</code> — <code>UnsafeURL</code> з <code>safe_fetch</code>; <code>api.py:814</code> — тіло не update Telegram</td>
+<td><code>api.py:1210</code> <code>unsafe()</code> — <code>UnsafeURL</code> з <code>safe_fetch</code>; <code>api.py:1461</code> — тіло не update Telegram</td>
 <td><code>POST /api/sources</code> з <code>http://169.254.169.254/</code></td>
 </tr>
 <tr>
 <td><code>401</code></td>
-<td><code>security.py:200–207</code> — немає токена, прострочений, недійсний; <code>api.py:626</code> — неправильний пароль; <code>WebhookRejected</code> (<code>webhooks.py:39</code>); <code>api.py:810</code> — секрет Telegram</td>
-<td><code>t15</code>, <code>t16</code></td>
+<td><code>security.py:235</code> <code>_payload</code> — немає токена, прострочений, недійсний; <code>api.py:1159</code> — неправильний пароль; <code>WebhookRejected</code> (<code>webhooks.py:39</code>); <code>api.py:1457</code> — секрет Telegram; <code>api.py:2280</code> — підроблений <code>initData</code> Mini App</td>
+<td><code>t15</code>, <code>t16</code>, <code>t22</code></td>
 </tr>
 <tr>
 <td><code>403</code></td>
-<td><code>security.py:209</code> — підпис правильний, але <code>role</code> не <code>admin</code></td>
-<td><code>test_admin_api.py::test_valid_token_without_admin_role_is_403</code></td>
+<td><code>security.py:247</code> / <code>:256</code> / <code>:265</code> — підпис правильний, але роль не та</td>
+<td><code>t25</code>; <code>test_admin_api.py::test_valid_token_without_admin_role_is_403</code></td>
 </tr>
 <tr>
 <td><code>404</code></td>
-<td><code>api.py:269</code> новина, <code>:499</code> задача збору, <code>:590</code> задача аналізу, <code>:683</code> джерело</td>
+<td><code>api.py:440</code> новина, <code>:873</code> задача збору, <code>:1100</code> задача аналізу, <code>:1217</code> джерело, <code>:1736</code> підписка, <code>:1816</code> тема, <code>:1996</code> подія</td>
 <td><code>t08</code></td>
 </tr>
 <tr>
 <td><code>409</code></td>
-<td><code>api.py:525</code> — url новини вже є; <code>:703</code> — джерело вже є; <code>:781</code> — та сама доставка webhook ще обробляється</td>
+<td><code>api.py:940</code> — url новини вже є; <code>:1259</code> — джерело вже є; <code>:1411</code> — та сама доставка webhook ще обробляється; <code>:1722</code>, <code>:1801</code> — забагато підписок чи тем</td>
 <td><code>t10</code></td>
 </tr>
 <tr>
+<td><code>413</code></td>
+<td>FastAPI: <code>max_body_size=MAX_BODY_SIZE</code> (1 МіБ, <code>api.py:237</code>) — ще до розбору JSON і перевірки токена</td>
+<td><code>test_api.py</code></td>
+</tr>
+<tr>
 <td><code>422</code></td>
-<td>FastAPI — query, path, body; <code>api.py:520</code> — <code>NewsItem</code> не прийняв новину з <code>POST /api/news</code>; <code>api.py:306</code> — <code>null</code> у <code>PATCH</code>; <code>api.py:775</code> — тіло webhook</td>
+<td>FastAPI — query, path, body; <code>api.py:935</code> — <code>NewsItem</code> не прийняв новину з <code>POST /api/news</code>; <code>api.py:490</code> — <code>null</code> у <code>PATCH</code>; <code>:1404</code> — тіло webhook; <code>:1715</code>, <code>:1804</code> — слово чи тема</td>
 <td><code>t09</code></td>
 </tr>
 <tr>
 <td><code>429</code></td>
-<td><code>middleware.py:148</code> — до ендпоінта; <code>api.py:622</code> — <code>LoginGuard</code>: забагато невдалих входів під іменем</td>
-<td><code>t18</code>; <code>test_login_lockout_counts_failures_per_name_from_any_address</code></td>
+<td><code>middleware.py:175</code> — до ендпоінта; <code>api.py:1155</code> — <code>LoginGuard</code>: забагато невдалих входів під іменем</td>
+<td><code>t18</code></td>
 </tr>
 <tr>
 <td><code>500</code></td>
-<td>невдалий COMMIT (виняток з <code>get_db</code>) і будь-який неперехоплений виняток</td>
-<td><code>test_crud.py::test_failed_commit_is_500_not_200</code></td>
+<td>невдалий COMMIT (виняток з <code>get_db</code>) і будь-який неперехоплений виняток — наприклад, кеш стрічки без Redis</td>
+<td><code>test_crud.py::test_failed_commit_is_500_not_200</code>; <a href="../data_model/#redis-down">Redis упав</a></td>
 </tr>
 <tr>
 <td><code>502</code></td>
-<td><code>api.py:263</code> — провайдер LLM не відповів (<code>LLMUnavailable</code>) або двічі невалідна відповідь (<code>InvalidLLMOutput</code>); <code>api.py:730</code>, <code>:734</code> — RSS-джерело недоступне чи не RSS</td>
+<td><code>api.py:433</code> — провайдер LLM не відповів (<code>LLMUnavailable</code>) або двічі невалідна відповідь (<code>InvalidLLMOutput</code>); <code>api.py:1331</code>, <code>:1335</code> — RSS-джерело недоступне чи не RSS</td>
 <td><code>test_analyze_api.py::test_provider_down_502</code></td>
 </tr>
 <tr>
 <td><code>503</code></td>
-<td><code>security.py:185</code> — адмінку не налаштовано; <code>api.py:242</code> — немає ключа LLM; <code>api.py:260</code> — breaker відкритий (з <code>Retry-After</code>); <code>api.py:751</code> — немає <code>WEBHOOK_SECRET</code>; <code>api.py:808</code> — бот вимкнений; <code>api.py:392</code> — <code>/health/ready</code></td>
+<td><code>security.py:217</code> — адмінку не налаштовано; <code>api.py:412</code> — немає ключа LLM; <code>api.py:430</code> — breaker відкритий (з <code>Retry-After</code>); <code>api.py:1352</code> — немає <code>WEBHOOK_SECRET</code>; <code>api.py:1455</code> — бот вимкнений; <code>api.py:2275</code> — Mini App без бота; <code>api.py:647</code> — <code>/health/ready</code></td>
 <td><a href="../#run">запуск без адмінки</a></td>
 </tr>
 </tbody>
@@ -2322,13 +2501,16 @@
 <ul>
 <li><strong>«LLM не налаштовано» — <code>503</code>, а збій провайдера — <code>502</code>.</strong> <code>503</code> — «ми не можемо зараз» (і <code>Retry-After</code>,
   коли breaker відкритий), <code>502</code> — «нам погано відповів той, до кого ми ходили». Різні статуси — різні дії
-  клієнта: чекати чи повідомляти (<a href="../../tutorials/07_llm_api/circuit_breaker/">крок 7</a>).</li>
+  клієнта: чекати чи повідомляти (<a href="../../tutorials/07_llm_api/circuit_breaker/">крок 7</a>). Дії «для людей»
+  («поясни простіше», «запитай», дайджест) без моделі відповідають не <code>503</code>, а <code>200</code> з <code>"analysis": false</code> і
+  поясненням — боту є що показати людині.</li>
 <li><strong>Неправильне ім'я і неправильний пароль — одна відповідь <code>401</code></strong> з тим самим текстом
   (<code>test_admin_api.py::test_bad_login_is_one_answer</code>): відповідь не підказує, що саме вгадано.</li>
 </ul>
 <p>Як статуси обирати взагалі — <a href="../../01_http_and_rest/status_codes/">Коди стану</a>.</p>
 <h2 id="analyze">Аналіз LLM: що відбувається всередині <code>t11</code><a class="headerlink" href="#analyze" title="Permanent link">&para;</a></h2>
-<p><code>POST /api/news/2/analyze</code> — найдовший шлях у застосунку:</p>
+<p><code>POST /api/news/2/analyze</code> — найдовший шлях у застосунку: ендпоінт → обгортка з breaker → кеш → модель →
+перевірка відповіді → база.</p>
 <pre class="mermaid"><code>sequenceDiagram
     participant E as analyze
     participant G as GuardedLLM
@@ -2353,41 +2535,82 @@
     E-&gt;&gt;DB: save_analysis — UPDATE (flush)
     E--&gt;&gt;E: AnalyzeOut source=llm</code></pre>
 <p>Відповідь (скорочено):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="p">{</span><span class="nt">"news_id"</span><span class="p">:</span><span class="mi">2</span><span class="p">,</span><span class="nt">"source"</span><span class="p">:</span><span class="s2">"llm"</span><span class="p">,</span><span class="nt">"model"</span><span class="p">:</span><span class="s2">"fake"</span><span class="p">,</span><span class="nt">"input_tokens"</span><span class="p">:</span><span class="mi">26</span><span class="p">,</span><span class="nt">"output_tokens"</span><span class="p">:</span><span class="mi">49</span><span class="p">,</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w"> </span><span class="nt">"analyzed_at"</span><span class="p">:</span><span class="s2">"2026-11-12T05:01:56.513569Z"</span><span class="p">,</span>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w"> </span><span class="nt">"analysis"</span><span class="p">:{</span><span class="nt">"summary"</span><span class="p">:</span><span class="s2">"У Путіна заявили, що вихід на мирну угоду з Україною \"займе багато часу\""</span><span class="p">,</span>
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">             </span><span class="nt">"category"</span><span class="p">:</span><span class="s2">"Інше"</span><span class="p">,</span><span class="nt">"sentiment"</span><span class="p">:</span><span class="s2">"нейтральна"</span><span class="p">,</span><span class="w"> </span><span class="err">…</span><span class="p">}}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="p">{</span><span class="nt">"news_id"</span><span class="p">:</span><span class="mi">2</span><span class="p">,</span><span class="nt">"source"</span><span class="p">:</span><span class="s2">"llm"</span><span class="p">,</span><span class="nt">"model"</span><span class="p">:</span><span class="s2">"fake"</span><span class="p">,</span><span class="nt">"input_tokens"</span><span class="p">:</span><span class="mi">26</span><span class="p">,</span><span class="nt">"output_tokens"</span><span class="p">:</span><span class="mi">49</span><span class="p">,</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w"> </span><span class="nt">"analyzed_at"</span><span class="p">:</span><span class="s2">"2026-12-16T12:35:39.080684Z"</span><span class="p">,</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w"> </span><span class="nt">"analysis"</span><span class="p">:{</span><span class="nt">"summary"</span><span class="p">:</span><span class="s2">"У Путіна заявили, що вихід на мирну угоду з Україною \"займе багато часу\""</span><span class="p">,</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">             </span><span class="nt">"category"</span><span class="p">:</span><span class="s2">"Інше"</span><span class="p">,</span><span class="nt">"sentiment"</span><span class="p">:</span><span class="s2">"нейтральна"</span><span class="p">,</span><span class="nt">"keywords"</span><span class="p">:[</span><span class="s2">"путіна"</span><span class="p">,</span><span class="s2">"заявили"</span><span class="p">,</span><span class="s2">"вихід"</span><span class="p">,</span><span class="s2">"мирну"</span><span class="p">,</span><span class="s2">"угоду"</span><span class="p">]}}</span>
 </code></pre></div>
-<p>Другий виклик (<code>t12</code>) до моделі не дійшов: <code>row.analyzed_at</code> уже є → <code>"source":"db"</code>. Третій шлях —
-<code>"source":"cache"</code>: новину видалили й зібрали знову, рядок новий, а заголовок той самий — аналіз з Redis за
+<p>Другий виклик (<code>t12</code>) до моделі не дійшов: <code>row.analyzed_at</code> уже є → <code>"source":"db"</code> (<code>api.py:1043</code>). Третій
+шлях — <code>"source":"cache"</code>: новину видалили й зібрали знову, рядок новий, а заголовок той самий — аналіз з Redis за
 хешем тексту, без платного виклику (<code>test_analyze_api.py::test_same_title_after_rescrape_comes_from_cache</code>).</p>
+<details class="question">
+<summary>Подумай: <code>FakeLLM</code> повернув <code>\"category\":\"Інше\"</code> і переказав заголовок як підсумок. Чому ж <code>t23</code> (<code>/api/features</code>) каже <code>\"analysis\": false</code>, хоча аналіз щойно «спрацював»?</summary>
+<p>Бо <code>FakeLLM</code> — <strong>двійник для тестів</strong>, а не модель. Він повторює заголовок і завжди каже «Інше». Для
+перевірки коду цього досить: схема, кеш, breaker, <code>UPDATE</code> — усе справжнє. А людям показувати це як «аналіз»
+нечесно: бот з <code>FakeLLM</code> колись писав «Інше: &lt;заголовок&gt;» на кожному рядку дайджесту, і це виглядало як
+аналіз, хоча ним не було.</p>
+<p>Тому для людей є окреме питання — <code>is_real_llm(llm)</code> (<code>llm.py:399</code>): клієнт є <strong>і</strong> це не <code>fake</code>. Адмінський
+<code>POST …/analyze</code> працює з будь-яким клієнтом (його й тестують з <code>FakeLLM</code>), а <code>/api/features</code>, дайджест і
+«поясни простіше» дивляться на <code>is_real_llm</code> і чесно кажуть <code>analysis: false</code>.</p>
+</details>
 <h2 id="reproduce">Як відтворити<a class="headerlink" href="#reproduce" title="Permanent link">&para;</a></h2>
 <p>Журнал SQL у застосунку вимкнено (<code>make_engine(..., echo=False)</code>). Щоб його побачити, не змінюючи код,
-достатньо запустити uvicorn з Python і ввімкнути логер SQLAlchemy:</p>
-<div class="highlight"><span class="filename">runner.py — uvicorn + журнал SQL (лише для трасування)</span><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">logging</span><span class="o">,</span><span class="w"> </span><span class="nn">os</span><span class="o">,</span><span class="w"> </span><span class="nn">sys</span>
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="n">sys</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">getcwd</span><span class="p">())</span>          <span class="c1"># запускати з steps/12_ci_cd</span>
-<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="kn">import</span><span class="w"> </span><span class="nn">uvicorn</span>
-<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>
-<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="n">handler</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">StreamHandler</span><span class="p">(</span><span class="n">sys</span><span class="o">.</span><span class="n">stdout</span><span class="p">)</span>
-<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="n">handler</span><span class="o">.</span><span class="n">setFormatter</span><span class="p">(</span><span class="n">logging</span><span class="o">.</span><span class="n">Formatter</span><span class="p">(</span><span class="s2">"</span><span class="si">%(asctime)s</span><span class="s2"> </span><span class="si">%(levelname)s</span><span class="s2"> </span><span class="si">%(name)s</span><span class="s2">: </span><span class="si">%(message)s</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"%H:%M:%S"</span><span class="p">))</span>
-<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="n">sql</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="s2">"sqlalchemy.engine.Engine"</span><span class="p">)</span>
-<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="n">sql</span><span class="o">.</span><span class="n">addHandler</span><span class="p">(</span><span class="n">handler</span><span class="p">)</span>
-<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="n">sql</span><span class="o">.</span><span class="n">setLevel</span><span class="p">(</span><span class="n">logging</span><span class="o">.</span><span class="n">INFO</span><span class="p">)</span>
-<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="n">sql</span><span class="o">.</span><span class="n">propagate</span> <span class="o">=</span> <span class="kc">False</span>
-<a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="n">uvicorn</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"news_hub.api:app"</span><span class="p">,</span> <span class="n">host</span><span class="o">=</span><span class="s2">"127.0.0.1"</span><span class="p">,</span> <span class="n">port</span><span class="o">=</span><span class="mi">8763</span><span class="p">)</span>
+<a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/deep_dive/trace_run.py"><code>trace_run.py</code></a> запускає
+uvicorn з Python і вмикає логер SQLAlchemy:</p>
+<div class="highlight"><span class="filename">examples/deep_dive/trace_run.py (запуск сервера)</span><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">RUNNER</span> <span class="o">=</span> <span class="s2">"""</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="s2">import logging, sys</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="s2">import uvicorn</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="s2">handler = logging.StreamHandler(sys.stdout)</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="s2">handler.setFormatter(logging.Formatter("</span><span class="si">%(asctime)s</span><span class="s2"> </span><span class="si">%(levelname)s</span><span class="s2"> </span><span class="si">%(name)s</span><span class="s2">: </span><span class="si">%(message)s</span><span class="s2">", "%H:%M:%S"))</span>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="s2">sql = logging.getLogger("sqlalchemy.engine.Engine")</span>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="s2">sql.addHandler(handler); sql.setLevel(logging.INFO); sql.propagate = False</span>
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="s2">uvicorn.run("news_hub.api:app", host="127.0.0.1", port=PORT)</span>
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="s2">"""</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nb">cd</span><span class="w"> </span>steps/12_ci_cd
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">DATABASE_URL</span><span class="o">=</span>sqlite+aiosqlite:///trace.db<span class="w"> </span><span class="nv">LLM_PROVIDER</span><span class="o">=</span>fake<span class="w"> </span><span class="nv">REDIS_URL</span><span class="o">=</span>fakeredis://
-<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="nb">export</span><span class="w"> </span><span class="nv">ADMIN_PASSWORD_HASH</span><span class="o">=</span><span class="s1">'…'</span><span class="w"> </span><span class="nv">JWT_SECRET</span><span class="o">=</span><span class="s1">'…'</span><span class="w"> </span><span class="nv">WEBHOOK_SECRET</span><span class="o">=</span><span class="s1">'…'</span><span class="w">      </span><span class="c1"># python -m news_hub.security</span>
-<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>alembic<span class="w"> </span>upgrade<span class="w"> </span>head
-<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>python<span class="w"> </span>runner.py
-<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>
-<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="c1"># в іншому терміналі</span>
-<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>curl<span class="w"> </span>-i<span class="w"> </span><span class="s2">"localhost:8763/api/news?limit=2"</span><span class="w"> </span>-H<span class="w"> </span><span class="s1">'X-Request-ID: t04'</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>--rm<span class="w"> </span>--name<span class="w"> </span>trace-redis<span class="w"> </span>-p<span class="w"> </span><span class="m">127</span>.0.0.1:6391:6379<span class="w"> </span>redis:7-alpine
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="nb">cd</span><span class="w"> </span>steps/12_ci_cd
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>python<span class="w"> </span>../../examples/deep_dive/trace_run.py<span class="w">        </span><span class="c1"># міграції, сервер, t00…t27, ключі Redis, журнал</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>docker<span class="w"> </span>stop<span class="w"> </span>trace-redis
 </code></pre></div>
+<p>Скрипт сам створює тимчасову SQLite-базу, застосовує <code>alembic upgrade head</code>, генерує хеш пароля й секрети,
+вмикає <code>LLM_PROVIDER=fake</code> і <code>WEB_SEARCH=off</code> — мережа не потрібна.</p>
 <p>Шукати один запит у журналі — за <code>X-Request-ID</code>: усі рядки <code>news_hub</code> з ним — один запит. На сервері —
 <code>docker compose logs api | grep t06</code>.</p>
+<h2 id="reference">Довідка<a class="headerlink" href="#reference" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Що</th>
+<th>Де</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>порядок middleware</td>
+<td><code>api.py:315–318</code>: <code>request_context</code> → <code>SecurityHeadersMiddleware</code> → <code>rate_limit</code> → <code>invalidate_cache</code></td>
+</tr>
+<tr>
+<td>сесія й COMMIT</td>
+<td><code>db.py:49</code> <code>get_db</code>; <code>SessionDep</code> з <code>scope="function"</code> — COMMIT до відповіді</td>
+</tr>
+<tr>
+<td>ліміти</td>
+<td><code>LIMITS</code> (<code>middleware.py:60</code>); ключ — <code>rate:&lt;дія&gt;:&lt;клієнт&gt;</code>, клієнт — адреса, <code>tg&lt;id&gt;</code> (бот) чи <code>sub</code> (Mini App)</td>
+</tr>
+<tr>
+<td>кеш стрічки</td>
+<td><code>news:v&lt;версія&gt;:list:&lt;sha1[:12]&gt;</code>, 60 с; запис → <code>INCR news:version</code></td>
+</tr>
+<tr>
+<td>після відповіді</td>
+<td><code>BackgroundTasks</code>: фоновий збір і аналіз, <code>NewsFanout</code> (події → WebSocket → підписники), update Telegram</td>
+</tr>
+<tr>
+<td>статуси</td>
+<td><code>413</code> і <code>429</code> — до маршрутизації; <code>401/403/404/422/503</code> — у залежностях; <code>409/400/502</code> — в ендпоінті; <code>500</code> — COMMIT</td>
+</tr>
+</tbody>
+</table>
 <h2 id="next">Що далі<a class="headerlink" href="#next" title="Permanent link">&para;</a></h2>
 <p><a href="../data_model/">Модель даних і Redis</a> — що саме лежить у таблицях і ключах, які цей запит читав і писав.</p>
 

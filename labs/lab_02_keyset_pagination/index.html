@@ -950,6 +950,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#story" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Історія
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#goal" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -987,6 +998,17 @@
     <span class="md-ellipsis">
       
         Критерії приймання
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#think" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Подумай, перш ніж писати код
       
     </span>
   </a>
@@ -1373,6 +1395,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#story" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Історія
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#goal" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1410,6 +1443,17 @@
     <span class="md-ellipsis">
       
         Критерії приймання
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#think" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Подумай, перш ніж писати код
       
     </span>
   </a>
@@ -1544,6 +1588,15 @@
 </tr>
 </tbody>
 </table>
+<h2 id="story">Історія<a class="headerlink" href="#story" title="Permanent link">&para;</a></h2>
+<p>Мобільний розробник Тарас робить для News Hub нескінченну стрічку: людина гортає вниз, застосунок дозавантажує
+наступні 20 новин. Він бере те, що вже є: <code>GET /api/news?skip=0&amp;limit=20</code>, потім <code>skip=20</code>, <code>skip=40</code>… На тестовій
+базі все гаразд.</p>
+<p>Через тиждень приходять скарги. Одні користувачі бачать ту саму новину двічі поспіль. Інші клянуться, що новина
+про облікову ставку була вранці на сайті, а в стрічці її не було. А ще стрічка «гальмує», коли гортаєш далеко вниз.
+Тарас не змінював нічого: змінювалися лише дані між запитами.</p>
+<p>У цій лабі ти знайдеш, чому <code>skip</code> губить і повторює новини, виміряєш, скільки коштує далека сторінка, і зробиш
+стрічку з курсором, якій байдуже, що відбувається з таблицею між запитами.</p>
 <h2 id="goal">Мета<a class="headerlink" href="#goal" title="Permanent link">&para;</a></h2>
 <p><strong>Задача.</strong> <code>GET /api/news?skip=…&amp;limit=…</code> з кроку 3 — пагінація зміщенням: <code>ORDER BY id OFFSET skip LIMIT limit</code>.
 У неї дві проблеми, і обидві з'являються не в тестах, а з живими даними.</p>
@@ -1552,17 +1605,19 @@
 <p><strong>Ціна.</strong> Щоб віддати сторінку з кінця, база читає й викидає всі рядки до неї. Вимір на PostgreSQL 16, таблиця
    з 300 000 рядків і первинним ключем <code>id</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>EXPLAIN (ANALYZE, COSTS OFF) SELECT id, title FROM demo_news ORDER BY id OFFSET 299950 LIMIT 50;
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a> Limit (actual time=25.479..25.486 rows=50 loops=1)
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>   -&gt;  Index Scan using demo_news_pkey on demo_news (actual time=0.011..19.573 rows=300000 loops=1)
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a> Execution Time: 25.503 ms
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a> Limit (actual time=21.773..21.778 rows=50 loops=1)
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>   -&gt;  Index Scan using demo_news_pkey on demo_news (actual time=0.021..16.708 rows=300000 loops=1)
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a> Execution Time: 21.800 ms
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>EXPLAIN (ANALYZE, COSTS OFF) SELECT id, title FROM demo_news WHERE id &gt; 299950 ORDER BY id LIMIT 50;
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a> Limit (actual time=0.008..0.014 rows=50 loops=1)
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>   -&gt;  Index Scan using demo_news_pkey on demo_news (actual time=0.007..0.011 rows=50 loops=1)
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a> Limit (actual time=0.008..0.013 rows=50 loops=1)
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>   -&gt;  Index Scan using demo_news_pkey on demo_news (actual time=0.007..0.010 rows=50 loops=1)
 <a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>         Index Cond: (id &gt; 299950)
-<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a> Execution Time: 0.028 ms
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a> Execution Time: 0.031 ms
 </code></pre></div>
-<p>Перший план прочитав <code>rows=300000</code>, щоб показати 50. Другий одразу пішов індексом до <code>id &gt; 299950</code>.
+<p>Таблицю для виміру створено так: <code>CREATE TABLE demo_news (id serial PRIMARY KEY, title text NOT NULL)</code>,
+<code>INSERT … SELECT 'Новина ' || i FROM generate_series(1, 300000) i</code>, <code>VACUUM ANALYZE demo_news</code>.
+Перший план прочитав <code>rows=300000</code>, щоб показати 50. Другий одразу пішов індексом до <code>id &gt; 299950</code>.
 Ціна <code>OFFSET</code> росте з номером сторінки, ціна <code>WHERE id &gt; …</code> — ні.</p>
 </li>
 <li>
@@ -1608,7 +1663,7 @@
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements.txt
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>pytest<span class="w"> </span>-q
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>32 passed in 0.51s
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>32 passed in 0.44s
 </code></pre></div>
 <p>Код, який змінюватимеш:
 <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/news_hub/repository.py"><code>news_hub/repository.py</code></a>
@@ -1745,19 +1800,60 @@
 <a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>FAILED tests/test_feed.py::test_bad_params_are_422[params1] - AssertionError:...
 <a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>FAILED tests/test_feed.py::test_bad_params_are_422[params2] - AssertionError:...
 <a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>FAILED tests/test_feed.py::test_bad_params_are_422[params3] - AssertionError:...
-<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>FAILED tests/test_feed.py::test_feed_is_in_openapi - AssertionError: assert '...
-<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>13 failed in 0.39s
+<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>FAILED tests/test_feed.py::test_feed_is_in_openapi - assert '/api/news/feed' ...
+<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>13 failed in 0.46s
 </code></pre></div>
 <p><strong>Після</strong> — увесь набір кроку разом з новими тестами, і типи:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>$ pytest -q
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>45 passed in 3.69s
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>45 passed in 1.81s
 <a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>$ mypy --strict news_hub
 <a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>Success: no issues found in 9 source files
 </code></pre></div>
-<p>Ті самі тести на PostgreSQL (<code>docker compose up -d db</code> з кроку 3 або власний контейнер):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>$ TEST_DATABASE_URL=postgresql+asyncpg://news:news@localhost:5591/news_hub_test pytest -q
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>45 passed in 5.79s
+<p>Ті самі тести на PostgreSQL 16 (<code>docker compose up -d db</code> з кроку 3 або власний контейнер; тут — контейнер
+<code>postgres:16-alpine</code> на порту 5589):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>$ TEST_DATABASE_URL=postgresql+asyncpg://news:news@localhost:5589/news_hub_test pytest -q
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>45 passed in 4.48s
 </code></pre></div>
+<p><strong>Лаба готова, коли:</strong></p>
+<ul class="task-list">
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> <code>tests/test_feed.py</code> лежить у проєкті без змін і зелений; змінено лише один рядок у <code>test_openapi_lists_endpoints</code>;</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> усі 45 тестів зелені на SQLite, а якщо є Docker — і на PostgreSQL;</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> <code>mypy --strict news_hub</code> чистий;</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> ти можеш пояснити без тесту, чому <code>OFFSET</code> губить новини після видалення, а курсор — ні.</li>
+</ul>
+<h2 id="think">Подумай, перш ніж писати код<a class="headerlink" href="#think" title="Permanent link">&para;</a></h2>
+<details class="question">
+<summary>Подумай: клієнт показав новини 1–5 (<code>skip=0&amp;limit=5</code>). Поки він читав, дві з них видалили. Що поверне <code>skip=5</code>?</summary>
+<p><code>OFFSET 5</code> рахує п'ять рядків від <strong>теперішнього</strong> початку таблиці. Новин 1 і 2 уже немає, тож перші п'ять
+рядків тепер 3, 4, 5, 6, 7, і сторінка 2 починається з восьмої. Новини 6 і 7 клієнт не побачить ніколи. Саме це
+фіксує останній <code>assert</code> у <code>test_deleting_between_pages_does_not_shift_feed</code>: стара пагінація повертає
+<code>all_ids[7:12]</code>, і цей <code>assert</code> зелений і до змін, і після.</p>
+<p>Курсор питає інакше: «дай новини з <code>id &gt; 5</code>». Видалення 1 і 2 цю умову не змінює, і друга сторінка — рівно
+<code>all_ids[5:10]</code>.</p>
+</details>
+<details class="question">
+<summary>Подумай: чому <code>OFFSET 299950</code> повільний, якщо на <code>id</code> є індекс?</summary>
+<p>Індекс уміє швидко знайти рядок за <strong>значенням</strong> (<code>id &gt; 299950</code>), але не за <strong>номером</strong> у відсортованому списку.
+Щоб пропустити 299 950 рядків, база мусить пройти їх один за одним. Це видно в плані з розділу <a href="#goal">Мета</a>:
+<code>Index Scan … rows=300000</code> проти <code>rows=50</code> для <code>WHERE id &gt; 299950</code>, 21.8 мс проти 0.03 мс.</p>
+</details>
+<details class="question">
+<summary>Подумай: що станеться, якщо оголосити <code>/api/news/feed</code> після <code>/api/news/{news_id}</code>?</summary>
+<p>FastAPI перевіряє маршрути в порядку оголошення. Шаблон <code>/api/news/{news_id}</code> підходить і для
+<code>/api/news/feed</code>, тож запит потрапить у <code>get_news</code>, а <code>"feed"</code> спробує стати <code>news_id: int</code>. Так відповідає крок 3
+без твого ендпоінта (справжній запит у копії кроку):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>422 {'detail': [{'type': 'int_parsing', 'loc': ['path', 'news_id'], 'msg': 'Input should be a valid integer, unable to parse string as an integer', 'input': 'feed'}]}
+</code></pre></div>
+<p>Помилка про <code>news_id</code>, хоча клієнт про нього не питав. Тому <code>test_bad_params_are_422</code> перевіряє не лише код <code>422</code>,
+а й те, що помилка саме в <code>limit</code>, <code>after_id</code> чи <code>lang</code>.</p>
+</details>
+<details class="question">
+<summary>Подумай: чому курсор — <code>id</code>, а не час збору <code>scraped_at</code>?</summary>
+<p>Курсор мусить однозначно вказувати місце в стрічці. <code>id</code> унікальний і зростає. Кілька новин одного збору можуть
+мати однаковий <code>scraped_at</code>, і тоді <code>WHERE scraped_at &gt; :t</code> пропустить ті з них, що лишилися за межею сторінки.
+Якщо стрічку треба впорядкувати за часом, курсором стає пара <code>(scraped_at, id)</code>: про це остання вправа в
+<a href="#self-check">«Що перевірити самому»</a>.</p>
+</details>
 <h2 id="hints">Підказки<a class="headerlink" href="#hints" title="Permanent link">&para;</a></h2>
 <details class="tip">
 <summary>Як дізнатися, що сторінка остання, без зайвого запиту</summary>
@@ -1781,47 +1877,47 @@
 <details class="success">
 <summary>Підхід до розв'язку</summary>
 <p>Репозиторій — той самий <code>select</code>, що й у <code>find</code>, але з умовою на ключ замість <code>offset</code>:</p>
-<div class="highlight"><span class="filename">news_hub/repository.py</span><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">feed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">after_id</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="n">limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">50</span><span class="p">,</span> <span class="n">lang</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">NewsRow</span><span class="p">]:</span>
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">    </span><span class="sd">"""Keyset-пагінація: WHERE id &gt; :after_id ORDER BY id LIMIT :limit — без OFFSET.</span>
-<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>
-<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="sd">    База одразу йде індексом первинного ключа до after_id, а не читає й викидає skip рядків.</span>
-<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="sd">    """</span>
-<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>    <span class="n">stmt</span> <span class="o">=</span> <span class="n">select</span><span class="p">(</span><span class="n">NewsRow</span><span class="p">)</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">NewsRow</span><span class="o">.</span><span class="n">id</span> <span class="o">&gt;</span> <span class="n">after_id</span><span class="p">)</span><span class="o">.</span><span class="n">order_by</span><span class="p">(</span><span class="n">NewsRow</span><span class="o">.</span><span class="n">id</span><span class="p">)</span><span class="o">.</span><span class="n">limit</span><span class="p">(</span><span class="n">limit</span><span class="p">)</span>
-<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>    <span class="k">if</span> <span class="n">lang</span><span class="p">:</span>
-<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>        <span class="n">stmt</span> <span class="o">=</span> <span class="n">stmt</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">NewsRow</span><span class="o">.</span><span class="n">lang</span> <span class="o">==</span> <span class="n">lang</span><span class="p">)</span>
-<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>    <span class="k">return</span> <span class="nb">list</span><span class="p">((</span><span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">_session</span><span class="o">.</span><span class="n">scalars</span><span class="p">(</span><span class="n">stmt</span><span class="p">))</span><span class="o">.</span><span class="n">all</span><span class="p">())</span>
+<div class="highlight"><span class="filename">news_hub/repository.py</span><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">feed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">after_id</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="n">limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">50</span><span class="p">,</span> <span class="n">lang</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">NewsRow</span><span class="p">]:</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">    </span><span class="sd">"""Keyset-пагінація: WHERE id &gt; :after_id ORDER BY id LIMIT :limit — без OFFSET.</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="sd">    База одразу йде індексом первинного ключа до after_id, а не читає й викидає skip рядків.</span>
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="sd">    """</span>
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>    <span class="n">stmt</span> <span class="o">=</span> <span class="n">select</span><span class="p">(</span><span class="n">NewsRow</span><span class="p">)</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">NewsRow</span><span class="o">.</span><span class="n">id</span> <span class="o">&gt;</span> <span class="n">after_id</span><span class="p">)</span><span class="o">.</span><span class="n">order_by</span><span class="p">(</span><span class="n">NewsRow</span><span class="o">.</span><span class="n">id</span><span class="p">)</span><span class="o">.</span><span class="n">limit</span><span class="p">(</span><span class="n">limit</span><span class="p">)</span>
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>    <span class="k">if</span> <span class="n">lang</span><span class="p">:</span>
+<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>        <span class="n">stmt</span> <span class="o">=</span> <span class="n">stmt</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">NewsRow</span><span class="o">.</span><span class="n">lang</span> <span class="o">==</span> <span class="n">lang</span><span class="p">)</span>
+<a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>    <span class="k">return</span> <span class="nb">list</span><span class="p">((</span><span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">_session</span><span class="o">.</span><span class="n">scalars</span><span class="p">(</span><span class="n">stmt</span><span class="p">))</span><span class="o">.</span><span class="n">all</span><span class="p">())</span>
 </code></pre></div>
 <p>Модель і ендпоінт — у <code>api.py</code>; ендпоінт стоїть поруч із <code>/api/news/search</code>, тобто до <code>/api/news/{news_id}</code>:</p>
-<div class="highlight"><span class="filename">news_hub/api.py</span><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">FeedPage</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">    </span><span class="sd">"""Сторінка стрічки: новини й курсор наступної сторінки (null — це остання)."""</span>
-<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>    <span class="n">items</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">NewsOut</span><span class="p">]</span>
-<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>    <span class="n">next_after</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span>
-<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>
-<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>
-<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/api/news/feed"</span><span class="p">,</span> <span class="n">response_model</span><span class="o">=</span><span class="n">FeedPage</span><span class="p">,</span> <span class="n">tags</span><span class="o">=</span><span class="p">[</span><span class="s2">"news"</span><span class="p">],</span> <span class="n">summary</span><span class="o">=</span><span class="s2">"Стрічка з курсором"</span><span class="p">)</span>
-<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">news_feed</span><span class="p">(</span>
-<a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>    <span class="n">repo</span><span class="p">:</span> <span class="n">RepoDep</span><span class="p">,</span>
-<a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>    <span class="n">after_id</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">Query</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">ge</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="s2">"id останньої новини попередньої сторінки"</span><span class="p">),</span>
-<a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>    <span class="n">limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">Query</span><span class="p">(</span><span class="mi">20</span><span class="p">,</span> <span class="n">ge</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">le</span><span class="o">=</span><span class="mi">100</span><span class="p">),</span>
-<a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>    <span class="n">lang</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"uk"</span><span class="p">,</span> <span class="s2">"ru"</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">Query</span><span class="p">(</span><span class="kc">None</span><span class="p">),</span>
-<a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FeedPage</span><span class="p">:</span>
-<a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a><span class="w">    </span><span class="sd">"""Оголошено ДО `/api/news/{news_id}`. Беремо limit + 1 рядок: зайвий означає «є ще сторінка»."""</span>
-<a id="__codelineno-8-15" name="__codelineno-8-15" href="#__codelineno-8-15"></a>    <span class="n">rows</span> <span class="o">=</span> <span class="k">await</span> <span class="n">repo</span><span class="o">.</span><span class="n">feed</span><span class="p">(</span><span class="n">after_id</span><span class="o">=</span><span class="n">after_id</span><span class="p">,</span> <span class="n">limit</span><span class="o">=</span><span class="n">limit</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">lang</span><span class="o">=</span><span class="n">lang</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span>
-<a id="__codelineno-8-16" name="__codelineno-8-16" href="#__codelineno-8-16"></a>    <span class="n">page</span> <span class="o">=</span> <span class="n">rows</span><span class="p">[:</span><span class="n">limit</span><span class="p">]</span>
-<a id="__codelineno-8-17" name="__codelineno-8-17" href="#__codelineno-8-17"></a>    <span class="n">next_after</span> <span class="o">=</span> <span class="n">page</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">id</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">limit</span> <span class="k">else</span> <span class="kc">None</span>
-<a id="__codelineno-8-18" name="__codelineno-8-18" href="#__codelineno-8-18"></a>    <span class="k">return</span> <span class="n">FeedPage</span><span class="p">(</span><span class="n">items</span><span class="o">=</span><span class="p">[</span><span class="n">NewsOut</span><span class="o">.</span><span class="n">model_validate</span><span class="p">(</span><span class="n">row</span><span class="p">)</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">page</span><span class="p">],</span> <span class="n">next_after</span><span class="o">=</span><span class="n">next_after</span><span class="p">)</span>
+<div class="highlight"><span class="filename">news_hub/api.py</span><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">FeedPage</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">    </span><span class="sd">"""Сторінка стрічки: новини й курсор наступної сторінки (null — це остання)."""</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>    <span class="n">items</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">NewsOut</span><span class="p">]</span>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>    <span class="n">next_after</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>
+<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/api/news/feed"</span><span class="p">,</span> <span class="n">response_model</span><span class="o">=</span><span class="n">FeedPage</span><span class="p">,</span> <span class="n">tags</span><span class="o">=</span><span class="p">[</span><span class="s2">"news"</span><span class="p">],</span> <span class="n">summary</span><span class="o">=</span><span class="s2">"Стрічка з курсором"</span><span class="p">)</span>
+<a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">news_feed</span><span class="p">(</span>
+<a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a>    <span class="n">repo</span><span class="p">:</span> <span class="n">RepoDep</span><span class="p">,</span>
+<a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a>    <span class="n">after_id</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Query</span><span class="p">(</span><span class="n">ge</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="s2">"id останньої новини попередньої сторінки"</span><span class="p">)]</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
+<a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a>    <span class="n">limit</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Query</span><span class="p">(</span><span class="n">ge</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">le</span><span class="o">=</span><span class="mi">100</span><span class="p">)]</span> <span class="o">=</span> <span class="mi">20</span><span class="p">,</span>
+<a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a>    <span class="n">lang</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">Literal</span><span class="p">[</span><span class="s2">"uk"</span><span class="p">,</span> <span class="s2">"ru"</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">Query</span><span class="p">()]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FeedPage</span><span class="p">:</span>
+<a id="__codelineno-9-14" name="__codelineno-9-14" href="#__codelineno-9-14"></a><span class="w">    </span><span class="sd">"""Оголошено ДО `/api/news/{news_id}`. Беремо limit + 1 рядок: зайвий означає «є ще сторінка»."""</span>
+<a id="__codelineno-9-15" name="__codelineno-9-15" href="#__codelineno-9-15"></a>    <span class="n">rows</span> <span class="o">=</span> <span class="k">await</span> <span class="n">repo</span><span class="o">.</span><span class="n">feed</span><span class="p">(</span><span class="n">after_id</span><span class="o">=</span><span class="n">after_id</span><span class="p">,</span> <span class="n">limit</span><span class="o">=</span><span class="n">limit</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">lang</span><span class="o">=</span><span class="n">lang</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span>
+<a id="__codelineno-9-16" name="__codelineno-9-16" href="#__codelineno-9-16"></a>    <span class="n">page</span> <span class="o">=</span> <span class="n">rows</span><span class="p">[:</span><span class="n">limit</span><span class="p">]</span>
+<a id="__codelineno-9-17" name="__codelineno-9-17" href="#__codelineno-9-17"></a>    <span class="n">next_after</span> <span class="o">=</span> <span class="n">page</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">id</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">limit</span> <span class="k">else</span> <span class="kc">None</span>
+<a id="__codelineno-9-18" name="__codelineno-9-18" href="#__codelineno-9-18"></a>    <span class="k">return</span> <span class="n">FeedPage</span><span class="p">(</span><span class="n">items</span><span class="o">=</span><span class="p">[</span><span class="n">NewsOut</span><span class="o">.</span><span class="n">model_validate</span><span class="p">(</span><span class="n">row</span><span class="p">)</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">page</span><span class="p">],</span> <span class="n">next_after</span><span class="o">=</span><span class="n">next_after</span><span class="p">)</span>
 </code></pre></div>
 <p>І одна зміна в наявному тесті:</p>
-<div class="highlight"><span class="filename">tests/test_api.py</span><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="w"> </span>    assert set(paths) == {"/health", "/api/news", "/api/news/count", "/api/news/stats", "/api/scrape",
-<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="gd">-                          "/api/news/{news_id}", "/api/news/search"}</span>
-<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="gi">+                          "/api/news/{news_id}", "/api/news/search", "/api/news/feed"}</span>
+<div class="highlight"><span class="filename">tests/test_api.py</span><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="w"> </span>    assert set(paths) == {"/health", "/api/news", "/api/news/count", "/api/news/stats", "/api/scrape",
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="gd">-                          "/api/news/{news_id}", "/api/news/search"}</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="gi">+                          "/api/news/{news_id}", "/api/news/search", "/api/news/feed"}</span>
 </code></pre></div>
 <p>Міграція не потрібна: <code>id</code> — первинний ключ, індекс на нього вже є.</p>
 </details>
 <h2 id="self-check">Що перевірити самому<a class="headerlink" href="#self-check" title="Permanent link">&para;</a></h2>
 <ul class="task-list">
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Заміни <code>&gt;</code> на <code>&gt;=</code> у <code>feed</code> і запусти <code>pytest -q tests/test_feed.py</code>: має впасти 6 тестів, серед них
-      <code>test_walk_returns_every_news_once[1]</code> з «курсор не рухається». Поверни <code>&gt;</code>.</li>
+      <code>test_walk_returns_every_news_once[1]</code> з «курсор не рухається» (перевірено: <code>6 failed, 7 passed</code>). Поверни <code>&gt;</code>.</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Подивись SQL <code>GET /api/news/feed?after_id=100&amp;limit=5</code> на PostgreSQL (<code>echo=True</code> у <code>make_engine</code>):
       <code>WHERE news.id &gt; … ORDER BY news.id LIMIT …</code>, без <code>OFFSET</code>. На SQLite у тексті буде <code>LIMIT ? OFFSET ?</code> —
       це діалект SQLite завжди дописує <code>OFFSET</code> до <code>LIMIT</code> (зі значенням <code>0</code>), а не твій код. Потім виконай

@@ -2841,6 +2841,8 @@
       
         
       
+        
+      
     
     
     
@@ -2971,6 +2973,34 @@
     
   
     Підписки і сповіщення
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../09_telegram_bot/scheduled_collector/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Збір новин за розкладом
   
 
     
@@ -4191,6 +4221,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#idea" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ідея: технічний огляд замість «заводиться — їде»
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4355,16 +4396,23 @@
 
 <h1 id="крок-5-тестування-api">Крок 5. Тестування API<a class="headerlink" href="#крок-5-тестування-api" title="Permanent link">&para;</a></h1>
 <blockquote>
-<p><strong>Код кроку:</strong> <a href="https://github.com/NikoriakViktor/news_hub/tree/main/steps/05_api_testing"><code>steps/05_api_testing</code></a>.</p>
+<p><strong>Код кроку:</strong> <a href="https://github.com/NikoriakViktor/news_hub/tree/main/steps/05_api_testing"><code>steps/05_api_testing</code></a>. Приклади до розділів: <a href="https://github.com/NikoriakViktor/news_hub/tree/main/examples/testing/step05"><code>examples/testing/step05/</code></a>.</p>
 <p><strong>Передумови:</strong> <a href="../04_middleware_redis/">Крок 4. Middleware, кеш і Redis</a>: кеш і rate limit на Redis, фоновий збір, 41 тест (<code>TestClient</code>, SQLite у пам'яті, fakeredis).</p>
+<p><strong>Що ти винесеш з цього кроку.</strong> Ти навчишся питати не «чи всі тести зелені?», а «<strong>чого</strong> мої тести не бачать?». Ти розкладеш тести на швидкі й повільні, перевіриш мережевий код без інтернету — спершу моком, потім справжнім локальним сервером, — надішлеш десять запитів одночасно, прочитаєш звіт покриття як список питань і проженеш тести на найстаріших дозволених версіях бібліотек. Кожен з цих прийомів знайде в <code>news_hub</code> по одній справжній помилці, яку 41 зелений тест кроку 4 пропустив.</p>
 </blockquote>
 <h2 id="where">Де ми зараз<a class="headerlink" href="#where" title="Permanent link">&para;</a></h2>
-<p>Після кроку 4 в агрегатора 41 зелений тест у п'яти файлах: <code>test_models.py</code>, <code>test_parser.py</code>, <code>test_api.py</code>, <code>test_crud.py</code>, <code>test_redis.py</code>. Здається, перевірено все. Але подивимось, чого ці тести <strong>не</strong> роблять:</p>
+<p>Після кроку 4 в агрегатора 41 зелений тест у п'яти файлах: <code>test_models.py</code>, <code>test_parser.py</code>, <code>test_api.py</code>, <code>test_crud.py</code>, <code>test_redis.py</code>. Здається, перевірено все: модель, парсер, кожен ендпоінт, кеш, rate limit.</p>
+<details class="question">
+<summary>Подумай: 41 тест зелений. Що саме ця фраза гарантує про код, а що — ні?</summary>
+<p>Вона гарантує лише одне: <strong>те, що тести перевіряють</strong>, працює <strong>на тих даних</strong>, які тести йому дали. Вона нічого не каже про код, якого тести не виконують, про дані, яких автор тесту не придумав, і про умови, яких у тесті не було (інша версія бібліотеки, одночасні запити, «брудна» сторінка з мережі). Зелений набір — це відповідь на питання, яке поставив автор тестів. Якщо питання було неповне, відповідь теж.</p>
+</details>
+<p>Подивимось, чого тести кроку 4 <strong>не</strong> роблять:</p>
 <ul>
 <li>код, який ходить у мережу (<code>scraper.fetch_one</code>), не виконується жодного разу: API-тести підміняють скрапер заглушкою;</li>
 <li>справжній <code>get_db</code> теж не виконується: його підміняє тестова версія з <code>conftest.py</code>;</li>
 <li>парсер і модель перевірено окремо, кожен на своїх даних, а разом їх не запускав ніхто;</li>
-<li>звіт покриття показує 88%, і навіть ця цифра неточна.</li>
+<li>запити до API йдуть строго по одному — одночасного навантаження тести не бачили;</li>
+<li>звіт покриття показує 89%, і навіть ця цифра неточна.</li>
 </ul>
 <h2 id="problem">Проблема<a class="headerlink" href="#problem" title="Permanent link">&para;</a></h2>
 <p>Зелені тести ще не означають робочого коду. Тести кроку 4 мовчать про чотири помилки, які вже є в коді:</p>
@@ -4405,9 +4453,42 @@
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>FAILED tests/integration/test_scraper_server.py::test_undecodable_page_does_not_kill_scrape
 <a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>FAILED tests/unit/test_pipeline.py::test_every_parsed_item_passes_the_model[demo_newsline-expected1]
 <a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>ERROR tests/unit/test_models.py
-<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>3 failed, 61 passed, 1 error in 4.79s
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>3 failed, 61 passed, 1 error in 5.56s
 </code></pre></div>
 <p>Четверту помилку (beautifulsoup4 4.12) на свіжих версіях не видно взагалі. Її показує лише <a href="min_versions/">прогін на мінімальних версіях</a>.</p>
+<h2 id="idea">Ідея: технічний огляд замість «заводиться — їде»<a class="headerlink" href="#idea" title="Permanent link">&para;</a></h2>
+<p>Машина заводиться, їде, гальмує — водій задоволений. Це тести кроку 4: основне працює. Але на технічному огляді майстер не питає «їде?». Він піднімає машину на підйомник і дивиться туди, куди водій не заглядає: під днище, у гальмівні шланги, на зношення шин. І в кожного огляду свій інструмент: щуп для мастила, манометр для шин, стенд для гальм.</p>
+<table>
+<thead>
+<tr>
+<th>Технічний огляд</th>
+<th>Крок 5</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>«заводиться — їде»</td>
+<td>41 зелений тест кроку 4</td>
+</tr>
+<tr>
+<td>підйомник: подивитися знизу</td>
+<td>звіт покриття: куди тести не ходили</td>
+</tr>
+<tr>
+<td>стенд для гальм під навантаженням</td>
+<td>одночасні запити до rate limit</td>
+</tr>
+<tr>
+<td>перевірка в різних умовах (мороз, спека)</td>
+<td>прогін на мінімальних версіях і на справжніх PostgreSQL і Redis</td>
+</tr>
+<tr>
+<td>окремі інструменти для окремих вузлів</td>
+<td>мок, фейк, фікстури, <code>AsyncClient</code> — кожен для свого</td>
+</tr>
+</tbody>
+</table>
+<p>Кожен розділ кроку — один інструмент огляду. І кожен знаходить свою несправність.</p>
 <h2 id="what">Що додаємо<a class="headerlink" href="#what" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -4489,6 +4570,10 @@
 <li><strong>Справжнє, підмінене, фейк.</strong> Зелене — код застосунку, який тест справді виконує. Жовте — мок: тест сам вирішує, що він відповість. Синє — фейк: поводиться як справжній ресурс (SQL, команди Redis, HTTP), але працює локально.</li>
 <li><strong>Нічого не видалено.</strong> 41 тест кроку 4 переїхав у <code>unit/</code> та <code>integration/</code>; <code>test_crud.py</code> і <code>test_redis.py</code> не змінились ні на рядок.</li>
 </ul>
+<details class="question">
+<summary>Подумай: на схемі кроку 4 два вузли червоні — «fetch_one не виконується» і «оригінал не виконується». Чому заглушки, які ми самі поставили в кроці 4, стали проблемою?</summary>
+<p>Заглушки були правильним рішенням для <strong>тестів API</strong>: ендпоінт не повинен ходити на rbc.ua під час тесту. Проблема не в заглушці, а в тому, що <strong>крім</strong> неї нічого не було. Код, який завжди підмінено, не виконується ніколи — і може бути зламаним, а тести цього не помітять. Крок 5 лишає заглушки в API-тестах, але додає окремі тести для того, що вони ховають: <code>fetch_one</code> під моком і проти фейкового сервера, справжній <code>get_db</code> — проти тестової бази.</p>
+</details>
 <h2 id="files">Файли кроку<a class="headerlink" href="#files" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -4619,7 +4704,7 @@
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>pytest<span class="w"> </span>-q<span class="w">                           </span><span class="c1"># 86 passed</span>
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>pytest<span class="w"> </span>-q<span class="w"> </span>-m<span class="w"> </span>unit<span class="w">                   </span><span class="c1"># 39 passed, 47 deselected</span>
 <a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>pytest<span class="w"> </span>-q<span class="w"> </span>-m<span class="w"> </span>integration<span class="w">            </span><span class="c1"># 47 passed, 39 deselected</span>
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>pytest<span class="w"> </span>-q<span class="w"> </span>--cov<span class="o">=</span>news_hub<span class="w">            </span><span class="c1"># TOTAL 607 3 82 2 99% (налаштування — .coveragerc)</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>pytest<span class="w"> </span>-q<span class="w"> </span>--cov<span class="o">=</span>news_hub<span class="w">            </span><span class="c1"># TOTAL 633 3 84 2 99% (налаштування — .coveragerc)</span>
 <a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>mypy<span class="w"> </span>--strict<span class="w"> </span>news_hub<span class="w">              </span><span class="c1"># Success: no issues found in 12 source files</span>
 </code></pre></div>
 <p>Ті самі тести на справжніх PostgreSQL 16 і Redis 7 (базу <code>news_hub_test</code> створи заздалегідь; Redis-база 15 очищується перед кожним тестом):</p>
@@ -4628,13 +4713,17 @@
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="nv">TEST_REDIS_URL</span><span class="o">=</span>redis://localhost:6379/15<span class="w"> </span>pytest<span class="w"> </span>-q<span class="w">          </span><span class="c1"># 86 passed</span>
 </code></pre></div>
 <p>Лише так ловиться гонка в rate limit: на fakeredis одночасних запитів не буває (<a href="fake_server/#fakeredis-limit">чому</a>).</p>
-<p>Сервер запускається так само, як у кроці 4: <code>alembic upgrade head</code>, потім <code>uvicorn news_hub.api:app --reload</code> → http://127.0.0.1:8000/docs.</p>
+<details class="question">
+<summary>Подумай: навіщо Redis-база 15, а не звичайна 0?</summary>
+<p>Тестова фікстура перед кожним тестом робить <code>flushdb()</code> — стирає <strong>всю</strong> поточну базу Redis. Якщо тести випадково запустити проти Redis, яким користується локально запущений <code>news_hub</code> (база 0 за замовчуванням), вони зітруть його кеш і лічильники. Окрема база 15 відділяє тестові дані від робочих навіть на тому самому сервері.</p>
+</details>
+<p>Сервер запускається так само, як у кроці 4: <code>alembic upgrade head</code>, потім <code>fastapi dev</code> → http://127.0.0.1:8000/docs.</p>
 <h2 id="diff">Порівняння з кроком 4<a class="headerlink" href="#diff" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>git<span class="w"> </span>diff<span class="w"> </span>--no-index<span class="w"> </span>--stat<span class="w"> </span>steps/04_middleware_redis<span class="w"> </span>steps/05_api_testing
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>git<span class="w"> </span>diff<span class="w"> </span>--no-index<span class="w"> </span>steps/04_middleware_redis/news_hub<span class="w"> </span>steps/05_api_testing/news_hub
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>git<span class="w"> </span>diff<span class="w"> </span>--no-index<span class="w"> </span>steps/04_middleware_redis/tests<span class="w"> </span>steps/05_api_testing/tests
 </code></pre></div>
-<p>У закомічених файлах — 28 файлів, <code>726 insertions(+), 170 deletions(-)</code>. Якщо в папках кроків лишились <code>__pycache__/</code> після локального прогону, <code>--no-index</code> покаже й їх: він порівнює файли на диску, а не в git.</p>
+<p>У закомічених файлах — 28 файлів, <code>727 insertions(+), 171 deletions(-)</code>. Якщо в папках кроків лишились <code>__pycache__/</code> після локального прогону, <code>--no-index</code> покаже й їх: він порівнює файли на диску, а не в git.</p>
 <h2 id="next">Що далі<a class="headerlink" href="#next" title="Permanent link">&para;</a></h2>
 <p><a href="../06_ai_dev_tools/">Крок 6. AI-інструменти розробника</a>: AI-агент додає друге джерело новин, і його код треба перевіряти так само, як свій, — навіть коли всі його тести зелені. Тести цього кроку — перший інструмент такої перевірки. А в кроці 7 з'явиться ще одна зовнішня межа — виклик LLM API, — і її мокатимемо за правилами цього кроку.</p>
 

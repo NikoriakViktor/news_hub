@@ -864,14 +864,25 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Процеси і сервіси">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
+</li>
+      
+        <li class="md-nav__item">
   <a href="#inside-api" class="md-nav__link">
     <span class="md-ellipsis">
       
         Що живе всередині процесу api
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Що живе всередині процесу api">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#bot-client" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Бот — клієнт API
       
     </span>
   </a>
@@ -932,6 +943,17 @@
     <span class="md-ellipsis">
       
         Правила архітектури і хто їх стереже
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Довідка
       
     </span>
   </a>
@@ -1336,14 +1358,25 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Процеси і сервіси">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
+</li>
+      
+        <li class="md-nav__item">
   <a href="#inside-api" class="md-nav__link">
     <span class="md-ellipsis">
       
         Що живе всередині процесу api
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Що живе всередині процесу api">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#bot-client" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Бот — клієнт API
       
     </span>
   </a>
@@ -1404,6 +1437,17 @@
     <span class="md-ellipsis">
       
         Правила архітектури і хто їх стереже
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Довідка
       
     </span>
   </a>
@@ -1494,16 +1538,67 @@
 <p>News Hub Deep Dive · сторінка 1 з 6. Код: <a href="https://github.com/NikoriakViktor/news_hub/tree/main/steps/12_ci_cd"><code>steps/12_ci_cd</code></a> —
 <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/docker-compose.yml"><code>docker-compose.yml</code></a>,
 <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/news_hub/api.py"><code>news_hub/api.py</code></a>,
-<a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/CLAUDE.md"><code>CLAUDE.md</code></a> кроку 12.</p>
+<a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/news_hub/bot/client.py"><code>news_hub/bot/client.py</code></a>,
+<a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/CLAUDE.md"><code>CLAUDE.md</code></a> кроку 12.
+Теорія: <a href="../../10_docker_and_ci/compose/">Compose</a>, <a href="../../03_fastapi_core/dependencies_lifecycle/">Залежності і lifespan</a>,
+<a href="../../09_integrations/telegram_bots/">Telegram-боти</a>.</p>
+<p><strong>Що ти винесеш з цієї сторінки.</strong> Ти знатимеш, які процеси працюють у фінальній версії і як вони з'єднані; що
+саме виконується всередині процесу <code>api</code>, окрім ендпоінтів; чому бот не має власної бази; як код поділено на
+шари і як це перевірити графом імпортів; за що відповідає кожен з 43 модулів; і що зробить застосунок, коли
+змінної середовища немає або вона задана погано.</p>
 </blockquote>
 <h2 id="task">Задача<a class="headerlink" href="#task" title="Permanent link">&para;</a></h2>
-<p>Відповісти на три питання про фінальну версію — і кожну відповідь перевірити кодом, а не пам'яттю:</p>
+<p>Новий розробник у команді, назвімо його Тарас, отримав перше завдання: «З'ясуй, чому після деплою бот
+відповідає, а сповіщення підписникам не приходять». Тарас відкриває <code>steps/12_ci_cd</code> і бачить 43 файли
+Python, <code>docker-compose.yml</code> на сім сервісів і <code>api.py</code> на дві тисячі рядків. З чого почати?</p>
+<details class="question">
+<summary>Подумай: з якого файлу ти почав би на місці Тараса — з <code>notify.py</code> (там же «сповіщення») чи з чогось іншого?</summary>
+<p>З <code>notify.py</code> почати можна, але ти швидко застрягнеш: там написано, <strong>як</strong> надіслати повідомлення, але не
+написано, <strong>хто</strong> і <strong>коли</strong> цю функцію викликає, у якому процесі і з якою конфігурацією. Помилка «після
+деплою» майже завжди сидить саме там: у процесі, що не запустився, у змінній, якої немає, у порядку старту.</p>
+<p>Тому почати варто згори: які процеси є → що живе в кожному → як поділено код → що вмикає конфігурація. Саме
+в такому порядку йде ця сторінка. (Відповідь для Тараса — наприкінці розділу <a href="#inside-api">Що живе всередині <code>api</code></a>.)</p>
+</details>
+<p>Отже, три питання, і кожну відповідь перевіряємо кодом, а не пам'яттю:</p>
 <ol>
 <li><strong>Які процеси працюють</strong> і як вони з'єднані (Compose, мережі, порти, порядок старту).</li>
 <li><strong>Як поділено код</strong>: шари, модулі, хто кого імпортує.</li>
 <li><strong>Що вмикає конфігурація</strong>: які змінні середовища є, що буде без них і з поганим значенням.</li>
 </ol>
 <h2 id="services">Процеси і сервіси<a class="headerlink" href="#services" title="Permanent link">&para;</a></h2>
+<p>Уяви ресторан. Гість не заходить на кухню: він говорить з офіціантом біля входу. Офіціант передає замовлення
+кухарям, кухарі беруть продукти з холодильника й комори. Комірник рано-вранці один раз приймає товар і йде
+додому. Кожен має свою роль і свої двері.</p>
+<table>
+<thead>
+<tr>
+<th>Ресторан</th>
+<th>News Hub</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>офіціант біля входу — єдині двері для гостей</td>
+<td><code>nginx</code>: єдиний сервіс з портом назовні</td>
+</tr>
+<tr>
+<td>кухня — тут готують усе</td>
+<td><code>api</code>: увесь HTTP API, фонові задачі, бот (webhook), розклад</td>
+</tr>
+<tr>
+<td>холодильник і комора</td>
+<td><code>postgres</code> (довго) і <code>redis</code> (швидко, з терміном придатності — TTL)</td>
+</tr>
+<tr>
+<td>комірник, що приходить один раз зранку</td>
+<td><code>migrate</code>: застосовує міграції й завершується</td>
+</tr>
+<tr>
+<td>кур'єр, що працює окремо, але бере страви з кухні</td>
+<td><code>bot</code> (профіль <code>polling</code>): ходить в <code>api</code> по HTTP</td>
+</tr>
+</tbody>
+</table>
 <p><code>docker compose up -d --build --wait</code> (<a href="../../tutorials/11_compose_deploy/">крок 11</a>) піднімає п'ять сервісів;
 ще два — лише з профілем:</p>
 <table>
@@ -1527,7 +1622,7 @@
 <tr>
 <td><code>redis</code></td>
 <td><code>redis:7-alpine</code></td>
-<td>кеш, лічильники rate limit, статус задач, breaker</td>
+<td>кеш, лічильники лімітів, статус задач, breaker, стани FSM бота, канал живого оновлення</td>
 <td><code>backend</code></td>
 <td>немає</td>
 </tr>
@@ -1540,22 +1635,22 @@
 </tr>
 <tr>
 <td><code>api</code></td>
-<td><code>news_hub:12</code>, <code>uvicorn news_hub.api:app</code> (CMD образу)</td>
-<td>увесь HTTP API, фонові задачі, бот у режимі webhook</td>
+<td><code>news_hub:12</code>, CMD образу (<code>uvicorn news_hub.api:app</code>)</td>
+<td>HTTP API, фонові задачі, бот у режимі webhook, розклад, WebSocket</td>
 <td><code>backend</code>, <code>edge</code></td>
 <td>немає</td>
 </tr>
 <tr>
 <td><code>nginx</code></td>
 <td><code>nginx:1.27-alpine</code> + <code>nginx/nginx.conf</code></td>
-<td>єдиний вхід ззовні; перезаписує <code>X-Forwarded-For</code>; <code>server_tokens off</code> — без версії в <code>Server</code></td>
+<td>єдиний вхід ззовні; перезаписує <code>X-Forwarded-For</code>; <code>server_tokens off</code></td>
 <td><code>edge</code> (адреса <code>${NGINX_IP:-172.28.0.10}</code>)</td>
 <td><code>${HTTP_PORT:-80}:80</code></td>
 </tr>
 <tr>
 <td><code>bot</code> (профіль <code>polling</code>)</td>
 <td><code>news_hub:12</code>, <code>python -m news_hub.bot</code></td>
-<td>бот у режимі polling — окремим процесом</td>
+<td>бот у режимі polling — окремим процесом, <strong>клієнт</strong> <code>api</code> (<code>API_URL: http://api:8000</code>)</td>
 <td><code>backend</code></td>
 <td>немає</td>
 </tr>
@@ -1590,16 +1685,28 @@
     API --&gt; PG
     API --&gt; RD
     MIG --&gt; PG
-    BOT --&gt; PG
-    BOT --&gt; RD
+    BOT --&gt;|"HTTP API_URL"| API
+    BOT --&gt;|"ліміт · FSM"| RD
 
     class OUT,BOT step
     class NG,API decision
     class PG,RD success
     class MIG warning</code></pre>
-<p><code>api</code> — єдиний сервіс у двох мережах: nginx бачить лише його, а база й Redis не бачать nginx. Портів бази й Redis
-назовні немає зовсім — це перевіряє останній рядок <code>scripts/smoke.sh</code>
+<p>Дві речі на цій схемі варто помітити.</p>
+<p>Перша: <code>api</code> — єдиний сервіс у двох мережах. nginx бачить лише його, а база й Redis не бачать nginx. Портів бази й
+Redis назовні немає зовсім — це перевіряє останній рядок <code>scripts/smoke.sh</code>
 (<code>check "база й Redis без портів назовні"</code>). Для розробки їх відкриває <code>docker-compose.dev.yml</code> — лише на <code>127.0.0.1</code>.</p>
+<p>Друга: стрілки від <code>bot</code> до <code>postgres</code> <strong>немає</strong>.</p>
+<details class="question">
+<summary>Подумай: бот показує новини, підписки, налаштування чату — усе це лежить у базі. Як він обходиться без з'єднання з PostgreSQL?</summary>
+<p>Він просить дані в <code>api</code>. У сервісі <code>bot</code> задано <code>API_URL: http://api:8000</code>, і кожна кнопка — HTTP-запит:
+<code>GET /api/news</code>, <code>POST /api/subscriptions/{chat_id}</code> тощо. Redis боту потрібен лише для двох речей, які
+стосуються самого бота: ліміт повідомлень від людини (<code>rate:bot:tg&lt;id&gt;</code>) і стан незакінченої форми FSM
+(«напиши слово для підписки» → чекаємо наступне повідомлення).</p>
+<p>Це рішення кроку 9 (<a href="../../tutorials/09_telegram_bot/bot_structure/#bot-api">структура бота</a>): одне джерело
+правил. Якби бот писав у базу сам, кожне правило (ліміт підписок, перевірка слова, хто адмін) довелося б
+тримати у двох місцях — і рано чи пізно вони розійшлися б. Як саме бот ходить в API — <a href="#bot-client">нижче</a>.</p>
+</details>
 <p>Порядок старту задають <code>depends_on</code> з умовами — і це не «спершу запусти», а «спершу дочекайся стану»:</p>
 <pre class="mermaid"><code>flowchart LR
     classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
@@ -1612,10 +1719,19 @@
     MIG --&gt;|"service_completed_successfully"| API["api&lt;br&gt;GET /health/ready"]
     RD["redis&lt;br&gt;redis-cli ping"] --&gt;|"service_healthy"| API
     API --&gt;|"service_healthy"| NG["nginx&lt;br&gt;GET /nginx-health"]
+    API --&gt;|"service_healthy"| BOT["bot&lt;br&gt;профіль polling"]
+    RD --&gt;|"service_healthy"| BOT
 
     class PG,RD,MIG step
     class API decision
-    class NG success</code></pre>
+    class NG,BOT success</code></pre>
+<details class="question">
+<summary>Подумай: чому <code>bot</code> чекає саме <code>api: service_healthy</code>, а не <code>migrate</code> чи <code>postgres</code>?</summary>
+<p>Бо бот нічого не знає про базу — йому потрібен лише працюючий API. А <code>api</code> стає «healthy» тоді, коли
+<code>/health/ready</code> бачить і базу, і Redis — тобто міграції вже застосовано, бо <code>api</code> сам чекав
+<code>migrate: service_completed_successfully</code>. Ланцюжок дає ту саму гарантію, і боту не треба знати про
+сервіси, з якими він не розмовляє.</p>
+</details>
 <table>
 <thead>
 <tr>
@@ -1636,7 +1752,7 @@
 <td><code>healthcheck</code> сервісу <code>api</code></td>
 <td><code>docker-compose.yml</code></td>
 <td><code>GET /health/ready</code> — база й Redis відповідають</td>
-<td>nginx стартує, коли API справді може відповідати (<a href="../../tutorials/11_compose_deploy/startup_order/">крок 11</a>)</td>
+<td>nginx і бот стартують, коли API справді може відповідати (<a href="../../tutorials/11_compose_deploy/startup_order/">крок 11</a>)</td>
 </tr>
 <tr>
 <td><code>migrate</code>, <code>bot</code>, <code>twin</code></td>
@@ -1646,8 +1762,9 @@
 </tr>
 </tbody>
 </table>
-<h3 id="inside-api">Що живе всередині процесу <code>api</code><a class="headerlink" href="#inside-api" title="Permanent link">&para;</a></h3>
-<p>Окремого worker-процесу немає. Усе, що «у фоні», виконується в тому самому процесі uvicorn:</p>
+<h2 id="inside-api">Що живе всередині процесу <code>api</code><a class="headerlink" href="#inside-api" title="Permanent link">&para;</a></h2>
+<p>Окремого worker-процесу немає. Усе, що «у фоні», виконується в тому самому процесі uvicorn — у тому самому циклі
+подій, що й ендпоінти. Це п'ять різних видів роботи, і в кожного свій «будильник»:</p>
 <table>
 <thead>
 <tr>
@@ -1658,37 +1775,48 @@
 </thead>
 <tbody>
 <tr>
-<td>ендпоінти HTTP</td>
+<td>ендпоінти HTTP і WebSocket</td>
 <td><code>news_hub/api.py</code></td>
 <td>на кожен запит</td>
 </tr>
 <tr>
 <td>фоновий збір і аналіз</td>
 <td><code>jobs.py</code> — <code>run_scrape_job</code>, <code>run_analyze_job</code> через <code>BackgroundTasks</code></td>
-<td><strong>після</strong> відповіді клієнту, у тому самому циклі подій</td>
+<td><strong>після</strong> відповіді клієнту</td>
 </tr>
 <tr>
-<td>розсилка підписникам</td>
-<td><code>notify.py</code> — <code>Notifier</code> через <code>BackgroundTasks</code></td>
-<td>після відповіді (тобто після COMMIT)</td>
+<td>що робити з новими новинами</td>
+<td><code>NewsFanout</code> (<code>api.py:362</code>): події → канал Redis → підписники на слова → підписники на теми</td>
+<td>після COMMIT збору — фоновою задачею запиту, з фонового збору або зі збирача</td>
 </tr>
 <tr>
 <td>бот (режим webhook)</td>
-<td><code>bot/factory.py</code> — <code>Dispatcher</code> у <code>app.state.dispatcher</code>, <code>dispatcher.feed_update</code> у фоні</td>
-<td>після відповіді <code>{"ok": true}</code> Telegram</td>
+<td><code>POST /api/telegram/webhook</code> → <code>dispatcher.feed_update</code> через <code>BackgroundTasks</code> (<code>api.py:1462</code>)</td>
+<td>після відповіді Telegram <code>{"ok": true}</code></td>
 </tr>
 <tr>
 <td>реєстрація бота в Telegram</td>
-<td><code>api.py:135</code> <code>register_bot</code> — <code>asyncio.create_task</code></td>
+<td><code>register_bot</code> (<code>api.py:184</code>) — <code>asyncio.create_task</code></td>
 <td>у фоні від старту, з повторами 1, 2, 5, 10, 30 с</td>
+</tr>
+<tr>
+<td>слухач каналу живого оновлення</td>
+<td><code>live.listen</code> (<code>live.py:96</code>) — <code>asyncio.create_task</code> у <code>lifespan</code></td>
+<td>увесь час роботи процесу</td>
+</tr>
+<tr>
+<td>цикл розкладу</td>
+<td><code>run_schedule</code> (<code>collector.py:294</code>): <code>Collector</code> (якщо <code>SCRAPE_INTERVAL_MINUTES</code>) і <code>MorningDigest</code> (якщо є бот)</td>
+<td>щохвилини (<code>TICK = 60</code>); задача сама вирішує, чи пора</td>
 </tr>
 </tbody>
 </table>
 <p>Наслідок, який варто знати: задача з <code>BackgroundTasks</code> живе лише в пам'яті процесу. Якщо контейнер <code>api</code>
 перезапуститься посеред збору, статус <code>job:&lt;id&gt;</code> у Redis так і лишиться <code>running</code> — коду, що підбирає незавершені
 задачі, немає; ключ зникне сам через добу (<code>JOB_TTL</code>, <code>jobs.py:32</code>). Для навчального агрегатора це свідомо простіше
-за чергу задач; коли задач стане багато або вони стануть довгими — це перше місце для окремого worker.</p>
-<p><code>lifespan</code> (<code>api.py:99</code>) збирає все, що потрібне на весь час роботи процесу, і кладе в <code>app.state</code>:</p>
+за чергу задач; коли задач стане багато або вони стануть довгими — це перше місце для окремого worker
+(<a href="../../06_middleware_cache_jobs/background_jobs/#queue">черги задач</a>).</p>
+<p><code>lifespan</code> (<code>api.py:130</code>) збирає все, що потрібне на весь час роботи процесу, і кладе в <code>app.state</code>:</p>
 <pre class="mermaid"><code>sequenceDiagram
     participant U as uvicorn
     participant L as lifespan
@@ -1696,20 +1824,133 @@
     participant T as Telegram
     U-&gt;&gt;L: старт
     L-&gt;&gt;L: setup_logging()
-    L-&gt;&gt;S: admin = load_admin_settings()
-    L-&gt;&gt;S: webhook_secret = load_webhook_secret()
-    L-&gt;&gt;S: redis = make_redis()
-    L-&gt;&gt;S: llm = make_llm()
-    L-&gt;&gt;S: telegram, bot, dispatcher (лише з BOT_TOKEN)
+    L-&gt;&gt;S: admin, webhook_secret
+    L-&gt;&gt;S: redis = make_redis(), llm = make_llm()
+    L-&gt;&gt;S: live (WebSocket-клієнти), live_origins, webapp_url, web_fetch
+    L-&gt;&gt;L: create_task(live.listen) — слухати news:live
+    L-&gt;&gt;S: start_bot: bot, dispatcher, bot_client (лише з BOT_TOKEN)
     L--&gt;&gt;T: bot_setup = create_task(register_bot) — не чекаємо
+    L-&gt;&gt;L: create_task(run_schedule) — якщо є задачі
     L--&gt;&gt;U: yield — приймаємо запити
     U-&gt;&gt;L: зупинка (SIGTERM)
-    L-&gt;&gt;L: bot_setup.cancel(), bot.session.close()
+    L-&gt;&gt;L: cancel: розклад, слухач; bot_setup.cancel()
+    L-&gt;&gt;L: bot_client.aclose(), bot.session.close()
     L-&gt;&gt;L: llm.aclose(), redis.aclose(), engine.dispose()</code></pre>
-<p>Webhook бота при зупинці <strong>не</strong> видаляється (<code>api.py:111</code>): під час перезапуску його вже міг поставити новий
-процес. Engine бази в <code>app.state</code> не лежить — це змінна модуля <code>db.py:39</code>, як і <code>SessionFactory</code> (<code>db.py:42</code>).</p>
+<p>Webhook бота при зупинці <strong>не</strong> видаляється (коментар у <code>api.py:153</code>): під час перезапуску його вже міг поставити
+новий процес. Engine бази в <code>app.state</code> не лежить — це змінна модуля <code>db.py</code>, як і <code>SessionFactory</code>.</p>
+<details class="question">
+<summary>Подумай: у кроці 2 сховище новин стало lifespan-залежністю — <code>Depends(get_store, scope=\"lifespan\")</code>. Чому ж у фінальній версії Redis, клієнт LLM і бот лежать в <code>app.state</code>, а не в таких самих залежностях?</summary>
+<p>Бо <code>Depends</code> розв'язує FastAPI лише тоді, коли <strong>обробляє ендпоінт</strong>. А Redis потрібен і тим, хто
+ендпоінтом не є:</p>
+<ul>
+<li>middleware <code>rate_limit</code> і <code>invalidate_cache</code> (<code>get_redis(request)</code> бере <code>request.app.state.redis</code>) —
+  middleware виконується до маршрутизації, там немає <code>Depends</code>;</li>
+<li>слухач <code>live.listen</code> і цикл розкладу — їх запускає сам <code>lifespan</code> через <code>asyncio.create_task</code>, поза
+  будь-яким запитом;</li>
+<li>фонові задачі після відповіді (<code>run_scrape_job</code>, <code>NewsFanout</code>) отримують Redis параметром.</li>
+</ul>
+<p>Ресурс, який ділять ендпоінти, middleware й фонові задачі, має одне місце життя — <code>app.state</code>, створений один
+раз у <code>lifespan</code>. Ендпоінти дістають його тонкою залежністю (<code>RedisDep = Annotated[Redis, Depends(get_redis)]</code>),
+тож тести однаково можуть підмінити його. Сховище кроку 2 потрібне було лише ендпоінтам — тому там
+lifespan-залежність простіша. Обидва способи — <a href="../../03_fastapi_core/dependencies_lifecycle/#lifespan-deps">Залежності і lifespan</a>,
+у тестах — <a href="../../07_testing/testing_fastapi/#app-state-resources">ресурси в <code>app.state</code></a>.</p>
+</details>
+<p>А тепер відповідь для Тараса. Розсилку робить <code>NewsFanout</code>, а він існує <strong>лише в процесі <code>api</code></strong>: і в режимі
+webhook, і в режимі polling. Бот у polling — окремий клієнт без розсилки. Тож «бот відповідає, а сповіщень
+немає» найчастіше означає, що <code>BOT_TOKEN</code> задано сервісу <code>bot</code>, але не сервісу <code>api</code> — і <code>notifier_for</code>
+(<code>api.py:355</code>) повертає <code>None</code>, бо <code>app.state.bot</code> у <code>api</code> порожній. Саме про це попереджає коментар у
+<code>bot/__main__.py</code>: «сповіщення підписникам, збір за розкладом і ранковий дайджест робить API — їм теж потрібен
+<code>BOT_TOKEN</code> у середовищі API».</p>
+<h3 id="bot-client">Бот — клієнт API<a class="headerlink" href="#bot-client" title="Permanent link">&para;</a></h3>
+<p>Бот не має свого SQL і своєї логіки: кожна кнопка — запит до того самого FastAPI, яким користуються Swagger,
+Postman і Mini App (<code>bot/client.py</code>). Різниця між режимами — лише в тому, <strong>як</strong> запит доходить до API:</p>
+<table>
+<thead>
+<tr>
+<th>Режим</th>
+<th>Де живе бот</th>
+<th>Як доходить запит</th>
+<th><code>transport</code> у <code>NewsHubClient</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>webhook (<code>TELEGRAM_WEBHOOK_URL</code>)</td>
+<td>у процесі <code>api</code> (<code>start_bot</code>, <code>api.py:161</code>)</td>
+<td><code>httpx.ASGITransport(app)</code> — у той самий застосунок, через усі middleware, <strong>без мережі</strong></td>
+<td><code>ASGITransport</code></td>
+</tr>
+<tr>
+<td>polling (<code>python -m news_hub.bot</code>)</td>
+<td>окремий процес (сервіс <code>bot</code>)</td>
+<td>справжній HTTP до <code>API_URL</code></td>
+<td>звичайний</td>
+</tr>
+<tr>
+<td>тести</td>
+<td>у процесі тесту</td>
+<td><code>ASGITransport</code> над тестовою базою (фікстура <code>telegram</code>)</td>
+<td><code>ASGITransport</code></td>
+</tr>
+</tbody>
+</table>
+<details class="question">
+<summary>Подумай: бот у режимі webhook і так живе в процесі API. Навіщо йому HTTP-клієнт до самого себе? Чому не викликати <code>NewsRepository</code> напряму?</summary>
+<p>Бо тоді бот обійшов би все, що стоїть <strong>між</strong> клієнтом і даними: перевірку токена, ліміти, валідацію тіла,
+кеш, інвалідацію кешу після запису, заголовки безпеки. Кожне правило довелося б повторити в боті — а
+повторене правило рано чи пізно розходиться з оригіналом.</p>
+<p><code>ASGITransport</code> передає запит застосунку як ASGI-виклик — без сокета, без nginx і без «запиту самому собі»
+через мережу. Але для FastAPI це звичайний запит: middleware, <code>Depends</code>, <code>require_bot</code> — усе спрацьовує. Ціна —
+кілька десятих мілісекунди на серіалізацію JSON туди й назад. Бот від цього не повільніший помітно, а правил —
+одне місце.</p>
+</details>
+<p>Хто бот для API? Пароля адміна він не знає. Він сам підписує короткі JWT ключем <code>JWT_SECRET</code> (<code>TokenSigner</code>,
+<code>security.py:183</code>, токен живе 10 хвилин):</p>
+<table>
+<thead>
+<tr>
+<th>Роль токена</th>
+<th>Кому</th>
+<th>Що відкриває</th>
+<th>Як API рахує ліміт</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bot</code></td>
+<td>будь-якій людині в боті; її id — у заголовку <code>X-Bot-User</code></td>
+<td>службові ендпоінти бота (<code>require_bot</code>: підписки, теми, налаштування чату) і дії з моделлю (<code>require_reader</code>)</td>
+<td>на людину: <code>rate_client</code> (<code>middleware.py</code>) бере <code>tg&lt;X-Bot-User&gt;</code>, але <strong>лише</strong> з перевіреним токеном ролі <code>bot</code></td>
+</tr>
+<tr>
+<td><code>admin</code></td>
+<td>лише людям з <code>BOT_ADMIN_IDS</code></td>
+<td>те саме, що адміну в Swagger: збір, джерела</td>
+<td>на людину</td>
+</tr>
+</tbody>
+</table>
+<p>Справжній запуск (<a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/deep_dive/trace_run.py"><code>trace_run.py</code></a>):
+токен <strong>адміна</strong> на службовому ендпоінті бота отримує <code>403</code>, а той самий <code>NewsHubClient</code>, що й у боті, —
+<code>201</code> і <code>200</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>t25    GET    /api/subscriptions/1001                  → 403
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>       {"detail":"лише для Telegram-бота"}
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>t26    бот: subscribe(1001, 'бюджет') → id=1 keyword='бюджет' created=True
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>t27    бот: subscriptions(1001) → [Subscription(id=1, keyword='бюджет')]
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>12:35:44 INFO news_hub: t25 GET /api/subscriptions/1001 → 403 3.1 ms
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>12:35:44 INFO news_hub: 3a2149a2 POST /api/subscriptions/1001 → 201 30.6 ms
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>12:35:44 INFO news_hub: f0534276 GET /api/subscriptions/1001 → 200 2.9 ms
+</code></pre></div>
+<p>Запити бота пройшли той самий <code>request_context</code>, що й запити <code>curl</code>: рядок журналу, <code>X-Request-ID</code>, час. Стан
+незакінчених форм бота (FSM: «напиши слово» → чекаємо відповідь) лежить у Redis (<code>RedisStorage</code>,
+<code>bot/factory.py:54</code>, <code>FSM_TTL = 3600</code>): переживає перезапуск і однаковий для всіх процесів. Подробиці —
+<a href="../../tutorials/09_telegram_bot/bot_structure/#client">крок 9, структура бота</a> і
+<a href="../../tutorials/09_telegram_bot/polling_webhook/">polling і webhook</a>.</p>
 <h2 id="layers">Шари коду<a class="headerlink" href="#layers" title="Permanent link">&para;</a></h2>
-<p>Код поділено за тим, <strong>що він знає</strong>. Вищий шар викликає нижчий, ніколи навпаки:</p>
+<p>Повернімося в ресторан. Кухар не виходить до гостей, офіціант не стоїть біля плити, комірник не знає меню.
+Кожен знає <strong>своє</strong> — і саме тому можна замінити одного, не переучуючи решту.</p>
+<p>Код поділено так само: за тим, <strong>що модуль знає</strong>. Вищий шар викликає нижчий, ніколи навпаки:</p>
 <table>
 <thead>
 <tr>
@@ -1721,20 +1962,20 @@
 </thead>
 <tbody>
 <tr>
-<td><strong>Вхід</strong> — HTTP і Telegram</td>
-<td><code>api.py</code>, <code>middleware.py</code>, <code>security.py</code> (залежності), <code>bot/handlers.py</code>, <code>bot/middlewares.py</code>, <code>bot/factory.py</code>, <code>bot/__main__.py</code></td>
+<td><strong>Вхід</strong> — HTTP, WebSocket, Telegram</td>
+<td><code>api.py</code>, <code>middleware.py</code>, <code>security.py</code> (залежності), <code>live.py</code> (<code>serve</code>), <code>bot/*</code></td>
 <td>запит, заголовки, статуси, <code>Depends</code>, update Telegram</td>
-<td>SQL, як влаштовані провайдери LLM</td>
+<td>SQL, як влаштовані провайдери LLM; бот — ще й базу взагалі</td>
 </tr>
 <tr>
 <td><strong>Сценарії</strong> — що робить застосунок</td>
-<td><code>api.collect</code>, <code>analysis.analyze_news</code>, <code>jobs.run_scrape_job</code> / <code>run_analyze_job</code>, <code>notify.notify_subscribers</code> / <code>Notifier</code></td>
-<td>порядок кроків: зібрати → перевірити → зберегти → сповістити</td>
-<td>HTTP (жоден з них не імпортує FastAPI)</td>
+<td><code>api.collect</code>, <code>analysis.analyze_news</code>, <code>jobs.run_*</code>, <code>collector.Collector</code>, <code>notify.Notifier</code> / <code>MorningDigest</code>, <code>events.EventGrouper</code>, <code>topics.TopicNotifier</code>, <code>assist.*</code>, <code>describe.py</code>, <code>digest.build_digest</code>, <code>analytics.py</code></td>
+<td>порядок кроків: зібрати → перевірити → зберегти → розібрати по подіях → сповістити</td>
+<td>HTTP (жоден не імпортує FastAPI)</td>
 </tr>
 <tr>
 <td><strong>Межа довіри</strong> — перевірка даних</td>
-<td><code>models.py</code> (<code>NewsItem</code>, <code>validate_news</code>), <code>analysis.NewsAnalysis</code>, моделі запитів у <code>api.py</code>, <code>webhooks.verify_signature</code>, <code>safe_fetch.check_url</code></td>
+<td><code>models.py</code> (<code>NewsItem</code>, <code>validate_news</code>), <code>analysis.NewsAnalysis</code>, моделі відповідей моделі в <code>assist.py</code>, моделі запитів в <code>api.py</code>, <code>webhooks.verify_signature</code>, <code>webapp_auth.verify_init_data</code>, <code>safe_fetch.check_url</code></td>
 <td>правила: домени, довжини, схема, підпис</td>
 <td>звідки прийшли дані</td>
 </tr>
@@ -1746,7 +1987,7 @@
 </tr>
 <tr>
 <td><strong>Інфраструктура й джерела</strong></td>
-<td><code>db.py</code>, <code>tables.py</code>, <code>parser.py</code>, <code>rss.py</code>, <code>scraper.py</code>, <code>snapshot.py</code>, <code>safe_fetch.safe_fetch</code>, <code>llm.GeminiClient</code> / <code>AnthropicClient</code> / <code>FakeLLM</code>, <code>bot/formatting.py</code>, <code>bot/settings.py</code></td>
+<td><code>db.py</code>, <code>tables.py</code>, <code>parser.py</code>, <code>rss.py</code>, <code>scraper.py</code>, <code>snapshot.py</code>, <code>lead.py</code>, <code>sites.py</code>, <code>search.py</code>, <code>websearch.py</code>, <code>safe_fetch.safe_fetch</code>, <code>llm.GeminiClient</code> / <code>AnthropicClient</code> / <code>FakeLLM</code></td>
 <td>драйвери, SDK, HTML, RSS</td>
 <td>бізнес-правила</td>
 </tr>
@@ -1763,86 +2004,110 @@
 <tbody>
 <tr>
 <td><code>fastapi</code></td>
-<td><code>api.py</code>, <code>cache.py</code> (лише <code>Request</code> у <code>get_redis</code>), <code>middleware.py</code> (і <code>starlette.types</code> для чистого ASGI), <code>security.py</code></td>
+<td><code>api.py</code>, <code>cache.py</code> (лише <code>Request</code> у <code>get_redis</code>), <code>middleware.py</code>, <code>security.py</code></td>
+</tr>
+<tr>
+<td><code>starlette</code></td>
+<td><code>live.py</code> (<code>WebSocket</code>), <code>middleware.py</code> (чистий ASGI)</td>
 </tr>
 <tr>
 <td><code>aiogram</code></td>
-<td><code>api.py</code>, <code>notify.py</code>, <code>bot/factory.py</code>, <code>bot/handlers.py</code>, <code>bot/middlewares.py</code></td>
+<td><code>api.py</code>, <code>notify.py</code>, <code>topics.py</code>, <code>bot/factory.py</code>, <code>bot/handlers.py</code>, <code>bot/keyboards.py</code>, <code>bot/middlewares.py</code>, <code>bot/views.py</code></td>
 </tr>
 <tr>
 <td><code>sqlalchemy</code></td>
-<td><code>api.py</code>, <code>db.py</code>, <code>jobs.py</code>, <code>notify.py</code>, <code>repository.py</code>, <code>tables.py</code>, <code>bot/factory.py</code>, <code>bot/middlewares.py</code></td>
+<td><code>analytics.py</code>, <code>api.py</code>, <code>collector.py</code>, <code>db.py</code>, <code>events.py</code>, <code>jobs.py</code>, <code>notify.py</code>, <code>repository.py</code>, <code>tables.py</code>, <code>topics.py</code> — <strong>жодного</strong> файлу з <code>bot/</code></td>
 </tr>
 <tr>
 <td><code>aiohttp</code></td>
 <td><code>llm.py</code>, <code>safe_fetch.py</code>, <code>scraper.py</code></td>
 </tr>
+<tr>
+<td><code>httpx</code></td>
+<td><code>api.py</code> (<code>ASGITransport</code> для бота), <code>bot/client.py</code>, <code>llm.py</code></td>
+</tr>
 </tbody>
 </table>
-<p><code>analysis.py</code>, <code>jobs.py</code>, <code>models.py</code>, <code>repository.py</code> не знають FastAPI — тому ті самі <code>analyze_news</code> і
-<code>NewsRepository</code> викликають і ендпоінт, і фонова задача, і команда бота <code>/digest</code>. Шари — домовленість: тесту,
-який забороняв би, скажімо, <code>import fastapi</code> у <code>repository.py</code>, у проєкті немає (у Django-книзі такий є —
-<code>tests_architecture.py</code>). Ідею можна перенести: див. <a href="../extending/#architecture-test">Як розширювати</a>.</p>
+<details class="question">
+<summary>Подумай: <code>notify.py</code> і <code>topics.py</code> імпортують <code>aiogram</code>, але лежать поза <code>bot/</code>. Це порушення шарів?</summary>
+<p>Ні, і причина цікава. Розсилка надсилає повідомлення в Telegram (<code>bot.send_message</code>), тож без <code>aiogram</code> їй не
+обійтися. Але викликає її <strong>не бот</strong>, а збір у процесі <code>api</code> — після кожного COMMIT нових новин. Якби розсилка
+лежала в <code>bot/</code>, пакет бота мав би знати базу (кому надсилати — це SQL). А так межа чиста: <code>bot/</code> — лише
+клієнт API без бази, а розсилка — сценарій API, який використовує <code>aiogram</code> як «поштаря».</p>
+</details>
+<p><code>analysis.py</code>, <code>jobs.py</code>, <code>models.py</code>, <code>repository.py</code>, <code>collector.py</code> не знають FastAPI — тому ті самі
+<code>analyze_news</code> і <code>NewsRepository</code> викликають і ендпоінт, і фонова задача, і збирач за розкладом. Шари —
+домовленість: тесту, який забороняв би, скажімо, <code>import fastapi</code> у <code>repository.py</code>, у проєкті немає (у
+Django-книзі такий є — <code>tests_architecture.py</code>). Ідею можна перенести: див. <a href="../extending/#architecture-test">Як розширювати</a>.</p>
 <h2 id="imports">Хто кого імпортує<a class="headerlink" href="#imports" title="Permanent link">&para;</a></h2>
-<p>Граф нижче отримано з коду, а не намальовано з пам'яті: скрипт розбирає кожен файл <code>news_hub/</code> модулем <code>ast</code> і
-збирає внутрішні імпорти (<code>from .x import …</code>, <code>from news_hub.x import …</code>).</p>
-<div class="highlight"><span class="filename">imports.py — граф імпортів news_hub</span><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="sd">"""Граф імпортів news_hub (лише внутрішні модулі)."""</span>
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">ast</span><span class="o">,</span><span class="w"> </span><span class="nn">sys</span>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="n">root</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>                      <span class="c1"># steps/12_ci_cd</span>
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="k">def</span><span class="w"> </span><span class="nf">modname</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">parts</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">relative_to</span><span class="p">(</span><span class="n">root</span><span class="p">)</span><span class="o">.</span><span class="n">with_suffix</span><span class="p">(</span><span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">parts</span><span class="p">)</span>
-<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="k">return</span> <span class="s2">"."</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">parts</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">parts</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"__init__"</span> <span class="k">else</span> <span class="n">parts</span><span class="p">)</span>
-<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>
-<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>
-<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="k">def</span><span class="w"> </span><span class="nf">internal</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>    <span class="n">me</span> <span class="o">=</span> <span class="n">modname</span><span class="p">(</span><span class="n">p</span><span class="p">)</span>
-<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>    <span class="n">pkg</span> <span class="o">=</span> <span class="n">me</span> <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="s2">"__init__.py"</span> <span class="k">else</span> <span class="n">me</span><span class="o">.</span><span class="n">rsplit</span><span class="p">(</span><span class="s2">"."</span><span class="p">,</span> <span class="mi">1</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
-<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>    <span class="n">out</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
-<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>    <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">ast</span><span class="o">.</span><span class="n">walk</span><span class="p">(</span><span class="n">ast</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">))):</span>
-<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="n">ast</span><span class="o">.</span><span class="n">ImportFrom</span><span class="p">):</span>
-<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>            <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">level</span><span class="p">:</span>                                         <span class="c1"># from .x / from ..x</span>
-<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>                <span class="n">base</span> <span class="o">=</span> <span class="n">pkg</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"."</span><span class="p">)[:</span> <span class="nb">len</span><span class="p">(</span><span class="n">pkg</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"."</span><span class="p">))</span> <span class="o">-</span> <span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">level</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)]</span>
-<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>                <span class="n">out</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="s2">"."</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">base</span> <span class="o">+</span> <span class="p">([</span><span class="n">node</span><span class="o">.</span><span class="n">module</span><span class="p">]</span> <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">module</span> <span class="k">else</span> <span class="p">[])))</span>
-<a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>            <span class="k">elif</span> <span class="n">node</span><span class="o">.</span><span class="n">module</span> <span class="ow">and</span> <span class="n">node</span><span class="o">.</span><span class="n">module</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"news_hub"</span><span class="p">):</span>
-<a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>                <span class="n">out</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">module</span><span class="p">)</span>
-<a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>    <span class="k">return</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">o</span> <span class="k">for</span> <span class="n">o</span> <span class="ow">in</span> <span class="n">out</span> <span class="k">if</span> <span class="n">o</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"news_hub"</span><span class="p">)</span> <span class="ow">and</span> <span class="n">o</span> <span class="o">!=</span> <span class="n">me</span><span class="p">)</span>
-<a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a>
-<a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a>
-<a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a><span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">((</span><span class="n">root</span> <span class="o">/</span> <span class="s2">"news_hub"</span><span class="p">)</span><span class="o">.</span><span class="n">rglob</span><span class="p">(</span><span class="s2">"*.py"</span><span class="p">)):</span>
-<a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">modname</span><span class="p">(</span><span class="n">p</span><span class="p">),</span> <span class="s2">"-&gt;"</span><span class="p">,</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">m</span><span class="o">.</span><span class="n">removeprefix</span><span class="p">(</span><span class="s2">"news_hub."</span><span class="p">)</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">internal</span><span class="p">(</span><span class="n">p</span><span class="p">)))</span>
+<p>Таблиця шарів — це те, як <strong>задумано</strong>. Граф імпортів — те, як <strong>є</strong>. Його отримано з коду, а не намальовано з
+пам'яті: скрипт <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/deep_dive/imports.py"><code>examples/deep_dive/imports.py</code></a>
+розбирає кожен файл <code>news_hub/</code> модулем <code>ast</code> (без імпорту, тож без побічних ефектів) і збирає внутрішні імпорти
+(<code>from .x import …</code>, <code>from . import x</code>, <code>from news_hub.x import …</code>).</p>
+<div class="highlight"><span class="filename">examples/deep_dive/imports.py (головне)</span><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">internal</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>    <span class="n">me</span> <span class="o">=</span> <span class="n">modname</span><span class="p">(</span><span class="n">p</span><span class="p">)</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>    <span class="n">pkg</span> <span class="o">=</span> <span class="n">me</span> <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="s2">"__init__.py"</span> <span class="k">else</span> <span class="n">me</span><span class="o">.</span><span class="n">rsplit</span><span class="p">(</span><span class="s2">"."</span><span class="p">,</span> <span class="mi">1</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>    <span class="n">out</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">ast</span><span class="o">.</span><span class="n">walk</span><span class="p">(</span><span class="n">ast</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">))):</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="n">ast</span><span class="o">.</span><span class="n">ImportFrom</span><span class="p">):</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>            <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">level</span><span class="p">:</span>                                         <span class="c1"># from .x / from ..x / from . import x</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>                <span class="n">base</span> <span class="o">=</span> <span class="n">pkg</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"."</span><span class="p">)[:</span> <span class="nb">len</span><span class="p">(</span><span class="n">pkg</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"."</span><span class="p">))</span> <span class="o">-</span> <span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">level</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)]</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>                <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">module</span><span class="p">:</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>                    <span class="n">out</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="s2">"."</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">base</span> <span class="o">+</span> <span class="p">[</span><span class="n">node</span><span class="o">.</span><span class="n">module</span><span class="p">]))</span>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>                <span class="k">else</span><span class="p">:</span>
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>                    <span class="n">out</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="s2">"."</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">base</span> <span class="o">+</span> <span class="p">[</span><span class="n">alias</span><span class="o">.</span><span class="n">name</span><span class="p">])</span> <span class="k">for</span> <span class="n">alias</span> <span class="ow">in</span> <span class="n">node</span><span class="o">.</span><span class="n">names</span><span class="p">)</span>
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>            <span class="k">elif</span> <span class="n">node</span><span class="o">.</span><span class="n">module</span> <span class="ow">and</span> <span class="n">node</span><span class="o">.</span><span class="n">module</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"news_hub"</span><span class="p">):</span>
+<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>                <span class="n">out</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">module</span><span class="p">)</span>
+<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>    <span class="k">return</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">o</span> <span class="k">for</span> <span class="n">o</span> <span class="ow">in</span> <span class="n">out</span> <span class="k">if</span> <span class="n">o</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"news_hub"</span><span class="p">)</span> <span class="ow">and</span> <span class="n">o</span> <span class="o">!=</span> <span class="n">me</span><span class="p">)</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>$ python imports.py steps/12_ci_cd
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>news_hub.analysis -&gt; llm
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>news_hub.api -&gt; analysis, bot.factory, bot.settings, cache, db, jobs, llm, middleware, models, notify, repository, rss, safe_fetch, scraper, security, snapshot, tables, webhooks
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>news_hub.bot.__main__ -&gt; bot.factory, bot.settings, cache, db, llm, security
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>news_hub.bot.factory -&gt; bot.handlers, bot.middlewares, llm
-<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>news_hub.bot.formatting -&gt;
-<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>news_hub.bot.handlers -&gt; analysis, bot.formatting, llm, middleware, models, notify, repository, scraper, snapshot
-<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>news_hub.bot.middlewares -&gt; llm, middleware, repository
-<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>news_hub.bot.settings -&gt;
-<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>news_hub.cache -&gt;
-<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>news_hub.db -&gt;
-<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>news_hub.jobs -&gt; analysis, cache, llm, models, repository, scraper
-<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>news_hub.llm -&gt;
-<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>news_hub.middleware -&gt; cache
-<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>news_hub.models -&gt; parser
-<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>news_hub.notify -&gt; bot.formatting, repository
-<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>news_hub.parser -&gt;
-<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>news_hub.repository -&gt; analysis, db, models, tables
-<a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>news_hub.rss -&gt; parser
-<a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>news_hub.safe_fetch -&gt;
-<a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a>news_hub.scraper -&gt; parser
-<a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a>news_hub.security -&gt;
-<a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a>news_hub.snapshot -&gt; parser
-<a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a>news_hub.tables -&gt; db
-<a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a>news_hub.webhooks -&gt;
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>$ python examples/deep_dive/imports.py steps/12_ci_cd
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>news_hub -&gt;
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>news_hub.analysis -&gt; llm
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>news_hub.analytics -&gt; sites, tables
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>news_hub.api -&gt; analysis, analytics, assist, bot.client, bot.factory, bot.formatting, bot.settings, cache, collector, db, digest, events, jobs, lead, live, llm, middleware, models, notify, repository, rss, safe_fetch, scraper, search, security, sites, snapshot, tables, topics, webapp_auth, webhooks, websearch
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>news_hub.assist -&gt; analysis, llm, sites, tables, websearch
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>news_hub.bot -&gt;
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>news_hub.bot.__main__ -&gt; bot.client, bot.factory, bot.settings, cache, security
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>news_hub.bot.client -&gt; digest, middleware, security
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>news_hub.bot.factory -&gt; bot.client, bot.handlers, bot.middlewares
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>news_hub.bot.formatting -&gt; lead
+<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>news_hub.bot.handlers -&gt; bot.client, bot.formatting, bot.keyboards, bot.parsing, bot.views, sites
+<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>news_hub.bot.keyboards -&gt;
+<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>news_hub.bot.middlewares -&gt; bot.client, middleware
+<a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a>news_hub.bot.parsing -&gt;
+<a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a>news_hub.bot.settings -&gt; bot.client
+<a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a>news_hub.bot.views -&gt; bot.client, bot.formatting, bot.keyboards, digest, sites
+<a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a>news_hub.cache -&gt;
+<a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a>news_hub.collector -&gt; analysis, analytics, assist, cache, describe, events, lead, llm, middleware, models, parser, repository, rss, safe_fetch, scraper, sites, tables
+<a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a>news_hub.db -&gt;
+<a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a>news_hub.describe -&gt; assist, lead, llm, search
+<a id="__codelineno-3-22" name="__codelineno-3-22" href="#__codelineno-3-22"></a>news_hub.digest -&gt; repository
+<a id="__codelineno-3-23" name="__codelineno-3-23" href="#__codelineno-3-23"></a>news_hub.events -&gt; llm, repository, sites, tables
+<a id="__codelineno-3-24" name="__codelineno-3-24" href="#__codelineno-3-24"></a>news_hub.jobs -&gt; analysis, cache, llm, models, repository, scraper
+<a id="__codelineno-3-25" name="__codelineno-3-25" href="#__codelineno-3-25"></a>news_hub.lead -&gt; safe_fetch, search
+<a id="__codelineno-3-26" name="__codelineno-3-26" href="#__codelineno-3-26"></a>news_hub.live -&gt; repository
+<a id="__codelineno-3-27" name="__codelineno-3-27" href="#__codelineno-3-27"></a>news_hub.llm -&gt;
+<a id="__codelineno-3-28" name="__codelineno-3-28" href="#__codelineno-3-28"></a>news_hub.middleware -&gt; cache, security
+<a id="__codelineno-3-29" name="__codelineno-3-29" href="#__codelineno-3-29"></a>news_hub.models -&gt; lead, parser, sites
+<a id="__codelineno-3-30" name="__codelineno-3-30" href="#__codelineno-3-30"></a>news_hub.notify -&gt; bot.formatting, bot.views, digest, events, llm, repository
+<a id="__codelineno-3-31" name="__codelineno-3-31" href="#__codelineno-3-31"></a>news_hub.parser -&gt;
+<a id="__codelineno-3-32" name="__codelineno-3-32" href="#__codelineno-3-32"></a>news_hub.repository -&gt; analysis, db, models, search, sites, tables
+<a id="__codelineno-3-33" name="__codelineno-3-33" href="#__codelineno-3-33"></a>news_hub.rss -&gt; parser
+<a id="__codelineno-3-34" name="__codelineno-3-34" href="#__codelineno-3-34"></a>news_hub.safe_fetch -&gt;
+<a id="__codelineno-3-35" name="__codelineno-3-35" href="#__codelineno-3-35"></a>news_hub.scraper -&gt; parser
+<a id="__codelineno-3-36" name="__codelineno-3-36" href="#__codelineno-3-36"></a>news_hub.search -&gt; llm
+<a id="__codelineno-3-37" name="__codelineno-3-37" href="#__codelineno-3-37"></a>news_hub.security -&gt;
+<a id="__codelineno-3-38" name="__codelineno-3-38" href="#__codelineno-3-38"></a>news_hub.sites -&gt;
+<a id="__codelineno-3-39" name="__codelineno-3-39" href="#__codelineno-3-39"></a>news_hub.snapshot -&gt; parser
+<a id="__codelineno-3-40" name="__codelineno-3-40" href="#__codelineno-3-40"></a>news_hub.tables -&gt; db
+<a id="__codelineno-3-41" name="__codelineno-3-41" href="#__codelineno-3-41"></a>news_hub.topics -&gt; assist, bot.formatting, events, llm, repository, tables
+<a id="__codelineno-3-42" name="__codelineno-3-42" href="#__codelineno-3-42"></a>news_hub.webapp_auth -&gt;
+<a id="__codelineno-3-43" name="__codelineno-3-43" href="#__codelineno-3-43"></a>news_hub.webhooks -&gt;
+<a id="__codelineno-3-44" name="__codelineno-3-44" href="#__codelineno-3-44"></a>news_hub.websearch -&gt; lead, safe_fetch, search
 </code></pre></div>
-<p><code>api.py</code> імпортує 18 модулів з 25 — він точка збирання, тому на графі його немає (інакше кожен вузол мав би стрілку
-від нього). Решта 40 стрілок — усі, що дав скрипт. Стрілка <code>A → B</code> означає «A імпортує B»:</p>
+<p><code>api.py</code> імпортує 32 з 42 інших модулів пакета — він точка збирання, тому на графі нижче його немає (інакше кожен вузол мав би
+стрілку від нього). Повний граф з <code>collector.py</code> (17 імпортів) теж нечитабельний, тож нижче — лише пакет бота й
+те, на що він спирається. Стрілка <code>A → B</code> означає «A імпортує B»:</p>
 <pre class="mermaid"><code>flowchart TD
     classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
     classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
@@ -1851,51 +2116,37 @@
     classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
 
     BMAIN["bot.__main__&lt;br&gt;polling"] --&gt; BFAC["bot.factory"]
+    BMAIN --&gt; BCLI["bot.client&lt;br&gt;NewsHubClient"]
     BMAIN --&gt; BSET["bot.settings"]
     BMAIN --&gt; CACHE["cache"]
-    BMAIN --&gt; DB["db"]
-    BMAIN --&gt; LLM["llm"]
     BMAIN --&gt; SEC["security"]
     BFAC --&gt; BHAND["bot.handlers"]
     BFAC --&gt; BMW["bot.middlewares"]
-    BFAC --&gt; LLM
-    BHAND --&gt; AN["analysis"]
+    BFAC --&gt; BCLI
+    BHAND --&gt; BCLI
+    BHAND --&gt; BVIEW["bot.views"]
+    BHAND --&gt; BKB["bot.keyboards"]
+    BHAND --&gt; BPAR["bot.parsing"]
     BHAND --&gt; BFMT["bot.formatting"]
-    BHAND --&gt; LLM
-    BHAND --&gt; MOD["models"]
-    BHAND --&gt; NOT["notify"]
-    BHAND --&gt; REPO["repository"]
-    BHAND --&gt; SCR["scraper"]
-    BHAND --&gt; SNAP["snapshot"]
-    BHAND --&gt; MW["middleware"]
-    BMW --&gt; LLM
-    BMW --&gt; MW
-    BMW --&gt; REPO
-    JOBS["jobs"] --&gt; AN
-    JOBS --&gt; CACHE
-    JOBS --&gt; LLM
-    JOBS --&gt; MOD
-    JOBS --&gt; REPO
-    JOBS --&gt; SCR
-    NOT --&gt; BFMT
-    NOT --&gt; REPO
-    AN --&gt; LLM
-    REPO --&gt; AN
-    REPO --&gt; DB
-    REPO --&gt; MOD
-    REPO --&gt; TAB["tables"]
-    TAB --&gt; DB
-    MOD --&gt; PAR["parser"]
-    RSS["rss"] --&gt; PAR
-    SCR --&gt; PAR
-    SNAP --&gt; PAR
-    MW --&gt; CACHE
+    BHAND --&gt; SITES["sites"]
+    BVIEW --&gt; BCLI
+    BVIEW --&gt; BKB
+    BVIEW --&gt; BFMT
+    BVIEW --&gt; DIG["digest"]
+    BVIEW --&gt; SITES
+    BMW --&gt; BCLI
+    BMW --&gt; MW["middleware&lt;br&gt;RateLimiter"]
+    BSET --&gt; BCLI
+    BCLI --&gt; DIG
+    BCLI --&gt; MW
+    BCLI --&gt; SEC
+    BFMT --&gt; LEAD["lead"]
+    DIG --&gt; REPO["repository"]
 
-    class BMAIN,BFAC,BHAND,BMW,MW decision
-    class JOBS,NOT,AN step
-    class REPO,TAB,MOD step
-    class DB,CACHE,LLM,PAR,BFMT,BSET,SEC success
-    class RSS,SCR,SNAP step</code></pre>
+    class BMAIN,BFAC,BHAND,BMW,BVIEW,BKB,BPAR,BSET decision
+    class BCLI success
+    class MW,SEC,CACHE,SITES,BFMT,LEAD step
+    class DIG,REPO warning</code></pre>
 <p>Що видно з графа (і що легко пропустити, читаючи файли по одному):</p>
 <table>
 <thead>
@@ -1910,33 +2161,34 @@
 <td>зміна в <code>api.py</code> не може зламати імпорт інших модулів; тести імпортують <code>app</code> звідти</td>
 </tr>
 <tr>
-<td>9 модулів без внутрішніх імпортів: <code>parser</code>, <code>db</code>, <code>cache</code>, <code>llm</code>, <code>safe_fetch</code>, <code>security</code>, <code>webhooks</code>, <code>bot.formatting</code>, <code>bot.settings</code></td>
-<td>це «листки» — їх тестують ізольовано (<code>tests/unit/</code>), без бази й Redis (Redis, де він потрібен, — <code>fakeredis</code>)</td>
+<td>13 модулів без внутрішніх імпортів: <code>parser</code>, <code>db</code>, <code>cache</code>, <code>llm</code>, <code>safe_fetch</code>, <code>security</code>, <code>sites</code>, <code>webhooks</code>, <code>webapp_auth</code>, <code>bot.keyboards</code>, <code>bot.parsing</code> (і порожні <code>news_hub</code>, <code>bot</code>)</td>
+<td>це «листки» — їх тестують ізольовано (<code>tests/unit/</code>), без бази й Redis</td>
 </tr>
 <tr>
-<td><code>safe_fetch</code>, <code>webhooks</code>, <code>rss</code> імпортує <strong>лише</strong> <code>api.py</code>; <code>security</code> — ще й <code>bot.__main__</code></td>
-<td>SSRF-захист, підпис webhook і RSS-джерела — лише HTTP-вхід. «Хто адмін» — одне місце для обох входів: <code>BOT_ADMIN_IDS</code> читає <code>load_admin_settings</code> (<code>AdminSettings.telegram_ids</code>), і <code>bot.__main__</code> бере список звідти ж, що й <code>api.start_bot</code></td>
+<td>з <code>bot.*</code> немає стрілок до <code>db</code>, <code>tables</code>, <code>api</code>; до <code>repository</code> — лише через <code>digest</code></td>
+<td>бот — клієнт API. <code>digest.py</code> імпортує <code>NewsRepository</code> для <code>build_digest</code>, який викликає лише API; бот бере з <code>digest.py</code> тільки модель відповіді <code>Digest</code>, щоб розібрати JSON <code>GET /api/digest</code>, і SQL не виконує (<a href="../extending/#architecture-test">Як розширювати → тест на шари</a> перевіряє саме це)</td>
+</tr>
+<tr>
+<td><code>bot.client → middleware</code>, <code>bot.middlewares → middleware</code></td>
+<td>клієнт бере назву заголовка <code>X-Bot-User</code> з того самого місця, де її читає <code>rate_client</code>; ліміт повідомлень бота — той самий <code>RateLimiter</code>, що й HTTP rate limit — один алгоритм, два входи</td>
+</tr>
+<tr>
+<td><code>notify → bot.formatting, bot.views</code>; <code>topics → bot.formatting</code></td>
+<td>розсилку викликає API після збору, але HTML для Telegram робить тими самими <code>esc</code> / <code>link</code>, що й бот: одне правило екранування</td>
 </tr>
 <tr>
 <td><code>repository → analysis → llm</code></td>
 <td>репозиторій бере тип <code>NewsAnalysis</code> з <code>analysis.py</code>, а той — <code>LLMClient</code> з <code>llm.py</code>: імпорт <code>repository</code> тягне SDK google-genai і anthropic. Якщо колись знадобиться легкий імпорт репозиторію — <code>NewsAnalysis</code> переїжджає в окремий модуль моделей</td>
 </tr>
 <tr>
-<td><code>bot.middlewares → middleware</code>, <code>bot.handlers → middleware</code></td>
-<td>бот використовує той самий <code>RateLimiter</code>, що й HTTP rate limit (<code>middleware.py:105</code>) — один алгоритм, два входи; <code>/scrape</code> бере ще й той самий ліміт збору <code>LIMITS["scrape"]</code> (<code>middleware.py:50</code>)</td>
-</tr>
-<tr>
-<td><code>notify → bot.formatting</code>, хоча <code>notify.py</code> лежить поза <code>bot/</code></td>
-<td>розсилку викликає і API (після збору), і бот (<code>/scrape</code>) — тому вона не в <code>bot/</code>, але HTML для Telegram робить тими самими <code>esc</code> / <code>link</code></td>
-</tr>
-<tr>
-<td><code>jobs → scraper</code> — лише тип <code>ScrapeOutcome</code>; <code>bot.handlers → scraper</code> — сам <code>scrape_all_async</code></td>
-<td>фонова задача отримує збирача ззовні (параметр <code>collect</code>, тести підміняють його через <code>get_scrapers</code>), а <code>/scrape</code> у боті викликає <code>scrape_all_async</code> напряму — тому <code>tests/integration/test_bot.py</code> перевіряє лише <code>/scrape snapshot</code></td>
+<td><code>collector</code> імпортує 17 модулів</td>
+<td>збирач — другий «вхід» після <code>api</code>: він сам проходить увесь шлях збору (сторінки, RSS, лід, опис, події, аналіз, знімки аналітики) без HTTP-запиту</td>
 </tr>
 </tbody>
 </table>
 <h2 id="modules">Карта модулів<a class="headerlink" href="#modules" title="Permanent link">&para;</a></h2>
-<p>Кожен файл <code>news_hub/</code>: за що відповідає і в якому кроці з'явився (крок — перша папка <code>steps/</code>, де файл є):</p>
+<p>Тепер — кожен файл <code>news_hub/</code>: за що відповідає, у якому кроці з'явився (крок — перша папка <code>steps/</code>, де файл
+є) і хто його викликає. Таблиця довга — це довідник, а не текст для читання підряд.</p>
 <table>
 <thead>
 <tr>
@@ -1953,35 +2205,35 @@
 <td>1</td>
 <td>HTML rbc.ua → <code>list[RawNews]</code>, лише рядки, без перевірок</td>
 <td><code>RawNews</code>, <code>parse_rbc_news</code></td>
-<td><code>scraper.py</code>, тести</td>
+<td><code>scraper.py</code>, <code>snapshot.py</code>, <code>rss.py</code>, тести</td>
 </tr>
 <tr>
 <td><code>models.py</code></td>
-<td>1 (змінено в 5, 6)</td>
-<td>межа довіри: <code>RawNews</code> → <code>NewsItem</code>; домени</td>
+<td>1 (змінено в 5, 6, 9)</td>
+<td>межа довіри: <code>RawNews</code> → <code>NewsItem</code>; домени — з реєстру <code>sites.py</code></td>
 <td><code>NewsItem</code>, <code>validate_news</code>, <code>is_rbc_host</code>, <code>is_allowed_host</code></td>
-<td><code>api.py</code>, <code>jobs.py</code>, <code>bot/handlers.py</code>, <code>repository.py</code></td>
+<td><code>api.py</code>, <code>jobs.py</code>, <code>collector.py</code>, <code>repository.py</code></td>
 </tr>
 <tr>
 <td><code>snapshot.py</code></td>
 <td>1</td>
 <td>знімок стрічки: <code>data/rbc_news_snapshot.json</code> (168 новин) → <code>list[RawNews]</code></td>
 <td><code>load_snapshot</code></td>
-<td><code>api.collect</code>, <code>/scrape snapshot</code> у боті</td>
+<td><code>api.collect</code> (<code>source: snapshot</code>)</td>
 </tr>
 <tr>
 <td><code>scraper.py</code></td>
 <td>2</td>
 <td>сторінки rbc.ua через aiohttp, разом або по черзі</td>
 <td><code>scrape_all_async</code>, <code>scrape_sequential</code>, <code>PageResult</code>, <code>ScrapeOutcome</code></td>
-<td><code>api.get_scrapers</code>, <code>bot/handlers.py</code></td>
+<td><code>api.get_scrapers</code>, <code>collector.py</code></td>
 </tr>
 <tr>
 <td><code>api.py</code></td>
 <td>2 (росте до 12)</td>
-<td>застосунок FastAPI: <code>lifespan</code>, middleware, залежності, 24 ендпоінти</td>
-<td><code>app</code>, <code>SessionDep</code>, <code>RepoDep</code>, <code>LLMDep</code>, …</td>
-<td>uvicorn, тести</td>
+<td>застосунок FastAPI: <code>lifespan</code>, middleware, залежності, 48 ендпоінтів і WebSocket</td>
+<td><code>app</code>, <code>SessionDep</code>, <code>RepoDep</code>, <code>RedisDep</code>, <code>LLMDep</code>, <code>NewsFanout</code></td>
+<td>uvicorn, <code>fastapi dev</code>, тести</td>
 </tr>
 <tr>
 <td><code>db.py</code></td>
@@ -1993,112 +2245,238 @@
 <tr>
 <td><code>tables.py</code></td>
 <td>3 (7, 8, 9)</td>
-<td>таблиці SQLAlchemy</td>
-<td><code>NewsRow</code>, <code>SourceRow</code>, <code>SubscriptionRow</code></td>
+<td>шість таблиць SQLAlchemy</td>
+<td><code>NewsRow</code>, <code>SourceRow</code>, <code>SubscriptionRow</code>, <code>ChatSettingsRow</code>, <code>TopicRow</code>, <code>AnalyticsDayRow</code></td>
 <td><code>repository.py</code>, Alembic</td>
 </tr>
 <tr>
 <td><code>repository.py</code></td>
 <td>3 (7, 8, 9)</td>
 <td>увесь SQL</td>
-<td><code>NewsRepository</code>, <code>SourceRepository</code>, <code>SubscriptionRepository</code>, <code>NewNews</code></td>
-<td><code>api.py</code>, <code>jobs.py</code>, <code>notify.py</code>, бот</td>
+<td><code>NewsRepository</code>, <code>SourceRepository</code>, <code>SubscriptionRepository</code>, <code>ChatSettingsRepository</code>, <code>TopicRepository</code>, <code>NewNews</code></td>
+<td><code>api.py</code>, <code>jobs.py</code>, <code>collector.py</code>, <code>notify.py</code>, <code>events.py</code>, <code>topics.py</code></td>
 </tr>
 <tr>
 <td><code>cache.py</code></td>
 <td>4</td>
 <td>клієнт Redis, кеш стрічки з версією</td>
 <td><code>make_redis</code>, <code>get_redis</code>, <code>NewsCache</code></td>
-<td><code>api.py</code>, <code>middleware.py</code>, <code>jobs.py</code></td>
+<td><code>api.py</code>, <code>middleware.py</code>, <code>jobs.py</code>, <code>collector.py</code>, <code>bot/__main__.py</code></td>
 </tr>
 <tr>
 <td><code>middleware.py</code></td>
-<td>4 (7, 8)</td>
-<td><code>X-Request-ID</code>, журнал, заголовки безпеки, rate limit, інвалідація кешу</td>
-<td><code>request_context</code>, <code>SecurityHeadersMiddleware</code>, <code>rate_limit</code>, <code>invalidate_cache</code>, <code>RateLimiter</code>, <code>LIMITS</code></td>
-<td><code>api.py</code>, <code>bot/middlewares.py</code>, <code>bot/handlers.py</code></td>
+<td>4 (7, 8, 9)</td>
+<td><code>X-Request-ID</code>, журнал, заголовки безпеки, rate limit, інвалідація кешу, ключ ліміту на людину</td>
+<td><code>request_context</code>, <code>SecurityHeadersMiddleware</code>, <code>rate_limit</code>, <code>invalidate_cache</code>, <code>RateLimiter</code>, <code>LIMITS</code>, <code>rate_client</code></td>
+<td><code>api.py</code>, <code>collector.py</code>, <code>bot/middlewares.py</code>, <code>bot/client.py</code></td>
 </tr>
 <tr>
 <td><code>jobs.py</code></td>
-<td>4 (7, 9)</td>
+<td>4 (7)</td>
 <td>фонові задачі й їхній статус у Redis</td>
-<td><code>JobStore</code>, <code>JobStatus</code>, <code>new_job_id</code>, <code>run_scrape_job</code>, <code>run_analyze_job</code></td>
+<td><code>JobStore</code>, <code>JobStatus</code>, <code>run_scrape_job</code>, <code>run_analyze_job</code></td>
 <td><code>api.py</code></td>
 </tr>
 <tr>
 <td><code>rss.py</code></td>
 <td>6</td>
 <td>RSS «Української правди» → <code>list[RawNews]</code> (написав AI за тестами-специфікацією)</td>
-<td><code>parse_pravda_rss</code></td>
-<td><code>api.fetch_source</code></td>
+<td><code>parse_pravda_rss</code>, <code>parse_feed</code></td>
+<td><code>api.fetch_source</code>, <code>collector.py</code></td>
 </tr>
 <tr>
 <td><code>llm.py</code></td>
-<td>7</td>
+<td>7 (9)</td>
 <td>спільний інтерфейс провайдерів, breaker</td>
-<td><code>LLMClient</code>, <code>GeminiClient</code>, <code>AnthropicClient</code>, <code>FakeLLM</code>, <code>CircuitBreaker</code>, <code>GuardedLLM</code>, <code>make_llm</code></td>
-<td><code>api.py</code>, <code>analysis.py</code>, бот</td>
+<td><code>LLMClient</code>, <code>GeminiClient</code>, <code>AnthropicClient</code>, <code>FakeLLM</code>, <code>CircuitBreaker</code>, <code>GuardedLLM</code>, <code>make_llm</code>, <code>is_real_llm</code></td>
+<td><code>api.py</code>, <code>analysis.py</code>, <code>collector.py</code>, сценарії кроку 9</td>
 </tr>
 <tr>
 <td><code>analysis.py</code></td>
 <td>7</td>
 <td>промпт, перевірка відповіді, кеш за хешем тексту</td>
 <td><code>NewsAnalysis</code>, <code>analyze_news</code>, <code>AnalysisCache</code>, <code>PROMPT_VERSION</code></td>
-<td><code>api.analyze</code>, <code>jobs.run_analyze_job</code>, <code>/digest</code></td>
+<td><code>api.analyze</code>, <code>jobs.run_analyze_job</code>, <code>collector.py</code></td>
 </tr>
 <tr>
 <td><code>security.py</code></td>
 <td>8 (9)</td>
-<td>пароль адміна, JWT, <code>require_admin</code>, ліміт невдалих входів на ім'я, адміни Telegram</td>
-<td><code>AdminDep</code>, <code>load_admin_settings</code>, <code>authenticate</code>, <code>LoginGuard</code>, <code>create_access_token</code>, <code>telegram_admin_ids</code></td>
-<td><code>api.py</code>, <code>bot/__main__.py</code>; <code>python -m news_hub.security</code></td>
+<td>пароль адміна, JWT, ролі <code>admin</code> / <code>bot</code> / <code>user</code>, ліміт невдалих входів на ім'я, адміни Telegram</td>
+<td><code>AdminDep</code>, <code>BotDep</code>, <code>ReaderDep</code>, <code>load_admin_settings</code>, <code>LoginGuard</code>, <code>TokenSigner</code>, <code>decode_token</code></td>
+<td><code>api.py</code>, <code>middleware.py</code>, <code>bot/client.py</code>, <code>bot/__main__.py</code>; <code>python -m news_hub.security</code></td>
 </tr>
 <tr>
 <td><code>safe_fetch.py</code></td>
 <td>8</td>
 <td>завантаження чужого URL без SSRF</td>
-<td><code>safe_fetch</code>, <code>check_url</code>, <code>FetchPolicy</code>, <code>PolicyResolver</code></td>
-<td><code>api.create_source</code>, <code>api.fetch_source</code></td>
+<td><code>safe_fetch</code>, <code>check_url</code>, <code>FetchPolicy</code></td>
+<td><code>api.py</code>, <code>collector.py</code>, <code>lead.py</code>, <code>websearch.py</code></td>
 </tr>
 <tr>
 <td><code>webhooks.py</code></td>
 <td>8 (9)</td>
-<td>підпис HMAC (час + id доставки + тіло), захист від повтору за id доставки, секрет Telegram</td>
+<td>підпис HMAC (час + id доставки + тіло), захист від повтору, секрет Telegram</td>
 <td><code>verify_signature</code>, <code>claim_delivery</code>, <code>sign</code>, <code>verify_secret_token</code></td>
 <td><code>api.scrape_webhook</code>, <code>api.telegram_webhook</code></td>
 </tr>
 <tr>
 <td><code>notify.py</code></td>
 <td>9</td>
-<td>нові новини → підписникам</td>
-<td><code>notify_subscribers</code>, <code>Notifier</code>, <code>build_messages</code></td>
-<td><code>api.py</code> (у фоні), <code>jobs.py</code>, <code>/scrape</code></td>
+<td>нові новини → підписникам на слова; ранковий дайджест</td>
+<td><code>Notifier</code>, <code>notify_subscribers</code>, <code>MorningDigest</code></td>
+<td><code>api.NewsFanout</code>, цикл розкладу</td>
+</tr>
+<tr>
+<td><code>collector.py</code></td>
+<td>9</td>
+<td>збирач за розкладом і цикл розкладу в <code>lifespan</code></td>
+<td><code>Collector</code>, <code>run_schedule</code>, <code>load_collect_interval</code></td>
+<td><code>api.scheduled_tasks</code></td>
+</tr>
+<tr>
+<td><code>events.py</code></td>
+<td>9</td>
+<td>«одна подія — одна картка»: схожість заголовків, рейтинг «головне зараз»</td>
+<td><code>EventGrouper</code>, <code>rank</code>, <code>one_per_event</code></td>
+<td><code>api.NewsFanout</code>, <code>api.top_events</code>, <code>collector.py</code></td>
+</tr>
+<tr>
+<td><code>topics.py</code></td>
+<td>9</td>
+<td>підписка на тему своїми словами: фільтр без моделі → модель лише для кандидатів</td>
+<td><code>TopicNotifier</code>, <code>topic_keywords</code></td>
+<td><code>api.NewsFanout</code>, <code>api.create_topic</code></td>
+</tr>
+<tr>
+<td><code>live.py</code></td>
+<td>9</td>
+<td>WebSocket <code>/ws/news</code> через Redis pub/sub</td>
+<td><code>ConnectionManager</code>, <code>publish_news</code>, <code>listen</code>, <code>serve</code></td>
+<td><code>api.lifespan</code>, <code>api.NewsFanout</code></td>
+</tr>
+<tr>
+<td><code>assist.py</code></td>
+<td>9</td>
+<td>LLM для людей: «поясни простіше», «запитай», аналіз події, підсумок дня</td>
+<td><code>explain</code>, <code>ask</code>, <code>analyze_event</code>, <code>EventAnalysis</code></td>
+<td><code>api.py</code>, <code>collector.py</code></td>
+</tr>
+<tr>
+<td><code>describe.py</code></td>
+<td>9</td>
+<td>опис одним реченням і переклад заголовка — пакетом</td>
+<td><code>describe_news</code></td>
+<td><code>collector.py</code></td>
+</tr>
+<tr>
+<td><code>lead.py</code></td>
+<td>9</td>
+<td>короткий опис без моделі («лід») з RSS чи сторінки статті</td>
+<td><code>make_lead</code>, <code>article_fetcher</code></td>
+<td><code>models.py</code>, <code>collector.py</code>, <code>api.py</code></td>
+</tr>
+<tr>
+<td><code>digest.py</code></td>
+<td>9</td>
+<td>дайджест «головне за темами» — один для API, бота й ранкової розсилки</td>
+<td><code>Digest</code>, <code>build_digest</code></td>
+<td><code>api.digest</code>, <code>notify.MorningDigest</code>, <code>bot/client.py</code> (тип)</td>
+</tr>
+<tr>
+<td><code>analytics.py</code></td>
+<td>9</td>
+<td>«📊 Аналітика»: стан інформаційного поля з бази, без моделі</td>
+<td><code>Analytics</code>, <code>save_snapshots</code></td>
+<td><code>api.get_analytics</code>, <code>collector.py</code></td>
+</tr>
+<tr>
+<td><code>search.py</code></td>
+<td>9</td>
+<td>пошук без регістру кирилиці, основи слів, варіанти написання</td>
+<td><code>expand</code>, <code>fold</code>, <code>llm_variants</code></td>
+<td><code>api.py</code>, <code>repository.py</code>, <code>lead.py</code></td>
+</tr>
+<tr>
+<td><code>websearch.py</code></td>
+<td>9</td>
+<td>пошук у мережі (Google Новини RSS), коли в базі замало</td>
+<td><code>web_search</code>, <code>web_fetcher</code>, <code>WEB_THRESHOLD</code></td>
+<td><code>api.search</code>, <code>api.ask_news</code></td>
+</tr>
+<tr>
+<td><code>sites.py</code></td>
+<td>9</td>
+<td>реєстр сайтів-джерел: домен, мова, група, стрічка</td>
+<td><code>SITES</code>, <code>ALLOWED_DOMAINS</code>, <code>site_of</code>, <code>GROUPS</code></td>
+<td><code>models.py</code>, <code>collector.py</code>, <code>api.py</code>, бот</td>
+</tr>
+<tr>
+<td><code>webapp_auth.py</code></td>
+<td>9</td>
+<td>перевірка <code>initData</code> Mini App (HMAC токеном бота)</td>
+<td><code>verify_init_data</code></td>
+<td><code>api.webapp_auth</code></td>
+</tr>
+<tr>
+<td><code>webapp/index.html</code></td>
+<td>9</td>
+<td>сторінка Mini App</td>
+<td>—</td>
+<td><code>GET /app</code></td>
 </tr>
 <tr>
 <td><code>bot/settings.py</code></td>
 <td>9</td>
-<td>налаштування бота з env: токен, адреса Bot API, webhook (адміни — у <code>security.py</code>)</td>
-<td><code>BotSettings</code>, <code>load_bot_settings</code></td>
+<td>налаштування бота з env (адміни — у <code>security.py</code>)</td>
+<td><code>BotSettings</code>, <code>load_bot_settings</code>, <code>load_webapp_url</code></td>
 <td><code>api.start_bot</code>, <code>bot/__main__.py</code></td>
+</tr>
+<tr>
+<td><code>bot/client.py</code></td>
+<td>9</td>
+<td>HTTP-клієнт API з моделями відповідей</td>
+<td><code>NewsHubClient</code>, <code>UserApi</code>, <code>ApiError</code></td>
+<td>усі handlers через <code>InjectMiddleware</code></td>
 </tr>
 <tr>
 <td><code>bot/factory.py</code></td>
 <td>9</td>
-<td><code>Bot</code>, <code>Dispatcher</code>, middleware, меню</td>
-<td><code>create_bot</code>, <code>create_dispatcher</code>, <code>set_commands</code></td>
+<td><code>Bot</code>, <code>Dispatcher</code> з <code>RedisStorage</code>, middleware, профіль</td>
+<td><code>create_bot</code>, <code>create_dispatcher</code>, <code>setup_bot_profile</code></td>
 <td><code>api.start_bot</code>, <code>bot/__main__.py</code>, тести</td>
 </tr>
 <tr>
 <td><code>bot/handlers.py</code></td>
 <td>9</td>
-<td>команди бота</td>
-<td><code>build_router</code>, <code>cmd_news</code>, <code>cmd_digest</code>, <code>cmd_subscribe</code>, …</td>
+<td>що робити з повідомленням чи кнопкою</td>
+<td><code>build_router</code>, <code>cmd_*</code>, <code>on_*</code>, форми FSM</td>
 <td><code>bot/factory.py</code></td>
+</tr>
+<tr>
+<td><code>bot/views.py</code></td>
+<td>9</td>
+<td>екрани: дані з API → текст HTML + кнопки</td>
+<td><code>Screen</code>, <code>news_page</code>, …</td>
+<td><code>bot/handlers.py</code>, <code>notify.py</code></td>
+</tr>
+<tr>
+<td><code>bot/keyboards.py</code></td>
+<td>9</td>
+<td>дані кнопок (<code>CallbackData</code>)</td>
+<td><code>Nav</code>, <code>Card</code>, <code>Unsub</code>, …</td>
+<td><code>bot/handlers.py</code>, <code>bot/views.py</code></td>
+</tr>
+<tr>
+<td><code>bot/parsing.py</code></td>
+<td>9</td>
+<td>текст → дія: <code>/news 3</code>, «новини 5», «📰 Новини» — одне й те саме</td>
+<td><code>parse_input</code>, <code>news_count</code></td>
+<td><code>bot/handlers.py</code></td>
 </tr>
 <tr>
 <td><code>bot/middlewares.py</code></td>
 <td>9</td>
-<td>rate limit бота, сесія бази на update</td>
+<td>ліміт повідомлень, «Depends для бота» (<code>api</code> від імені людини)</td>
 <td><code>RateLimitMiddleware</code>, <code>InjectMiddleware</code></td>
 <td><code>bot/factory.py</code></td>
 </tr>
@@ -2107,7 +2485,7 @@
 <td>9</td>
 <td>HTML для Telegram, розбиття ≤ 4096, ключові слова</td>
 <td><code>esc</code>, <code>link</code>, <code>split_message</code>, <code>normalize_keyword</code>, <code>matches</code></td>
-<td><code>bot/handlers.py</code>, <code>notify.py</code></td>
+<td><code>bot/handlers.py</code>, <code>bot/views.py</code>, <code>notify.py</code>, <code>topics.py</code></td>
 </tr>
 <tr>
 <td><code>bot/__main__.py</code></td>
@@ -2129,7 +2507,7 @@
 </thead>
 <tbody>
 <tr>
-<td><code>migrations/env.py</code>, <code>migrations/versions/0001…0004</code></td>
+<td><code>migrations/env.py</code>, <code>migrations/versions/0001…0010</code></td>
 <td>3, 7, 8, 9</td>
 <td>Alembic; адреса бази — з <code>news_hub.db.DATABASE_URL</code> (<a href="../data_model/#migrations">Модель даних</a>)</td>
 </tr>
@@ -2141,7 +2519,12 @@
 <tr>
 <td><code>requirements.txt</code>, <code>requirements.lock</code>, <code>requirements-dev.txt</code></td>
 <td>1 → 12</td>
-<td>діапазони <code>&gt;=</code>, які проєкт підтримує; точні версії всіх 68 пакетів з sha256 для образу (крок 12, <code>uv pip compile … --generate-hashes</code>); інструменти тестів</td>
+<td>діапазони <code>&gt;=</code>, які проєкт підтримує; точні версії з sha256 для образу (69 записів, крок 12); інструменти тестів і <code>fastapi[standard]</code> для <code>fastapi dev</code></td>
+</tr>
+<tr>
+<td><code>pyproject.toml</code></td>
+<td>2</td>
+<td><code>[tool.fastapi] entrypoint = "news_hub.api:app"</code> — звідки <code>fastapi dev</code> бере застосунок</td>
 </tr>
 <tr>
 <td><code>docker-compose.yml</code>, <code>docker-compose.dev.yml</code>, <code>nginx/nginx.conf</code></td>
@@ -2156,12 +2539,12 @@
 <tr>
 <td><code>scripts/make_env.py</code>, <code>scripts/smoke.sh</code></td>
 <td>12</td>
-<td><code>.env</code> з випадковими секретами; smoke-тест стеку через nginx (зокрема <code>/docs</code> → 404, <code>nosniff</code>, <code>Server: nginx</code> без версії)</td>
+<td><code>.env</code> з випадковими секретами; smoke-тест стеку через nginx (12 перевірок, зокрема WebSocket і Mini App)</td>
 </tr>
 <tr>
 <td><code>.gitleaks.toml</code> (корінь репозиторію)</td>
 <td>12</td>
-<td>правила gitleaks за замовчуванням + винятки для чотирьох навчальних значень</td>
+<td>правила gitleaks за замовчуванням + винятки для навчальних значень</td>
 </tr>
 <tr>
 <td><code>tests/</code></td>
@@ -2177,8 +2560,17 @@
 </table>
 <h2 id="config">Конфігурація<a class="headerlink" href="#config" title="Permanent link">&para;</a></h2>
 <p>Уся конфігурація — змінні середовища; файлів налаштувань у коді немає. Важливіше за перелік — <strong>що буде без
-змінної</strong>: деякі вмикають частину застосунку (без них — <code>503</code>), деякі з поганим значенням не дають застосунку
-стартувати.</p>
+змінної</strong>: деякі вмикають частину застосунку (без них — <code>503</code> чи «вимкнено»), деякі з поганим значенням не дають
+застосунку стартувати.</p>
+<details class="question">
+<summary>Подумай: адмін забув задати <code>WEBHOOK_SECRET</code>. А інший адмін задав <code>JWT_SECRET=secret</code> (шість символів). Чи мають ці дві помилки закінчуватися однаково?</summary>
+<p>Ні. Перша — «частину не налаштовано»: зовнішнього планувальника немає, і це нормально. Застосунок працює,
+а <code>POST /api/webhooks/scrape</code> чесно відповідає <code>503 webhook вимкнено</code>.</p>
+<p>Друга — «налаштовано, але погано»: шість символів секрету JWT підбираються перебором. Працювати з таким
+секретом гірше, ніж не працювати зовсім: кожен виданий токен можна підробити. Тому <code>load_admin_settings</code>
+кидає <code>RuntimeError</code> при старті, і в журналі одразу <code>Application startup failed</code>, а не дірка, яку помітять
+через місяць.</p>
+</details>
 <table>
 <thead>
 <tr>
@@ -2202,32 +2594,32 @@
 <td><code>cache.py:21</code></td>
 <td><code>redis://localhost:6379/0</code>; <code>fakeredis://</code> — у пам'яті</td>
 <td>—</td>
-<td><code>/health/ready</code> = 503</td>
+<td><code>/health/ready</code> = 503, стрічка — 500 (<a href="../data_model/#redis-down">Модель даних</a>)</td>
 </tr>
 <tr>
 <td><code>JWT_SECRET</code>, <code>ADMIN_PASSWORD_HASH</code></td>
-<td><code>security.py:68</code> (<code>lifespan</code>)</td>
+<td><code>security.py:79</code> <code>load_admin_settings</code> (<code>lifespan</code>)</td>
 <td>—</td>
-<td>обидві порожні → запис відповідає <code>503</code></td>
+<td>обидві порожні → запис, бот і дії з моделлю — <code>503</code></td>
 <td>секрет &lt; 32 символів чи не bcrypt-хеш → <code>RuntimeError</code>, старт зупиняється</td>
 </tr>
 <tr>
 <td><code>ADMIN_USERNAME</code>, <code>JWT_EXPIRE_MINUTES</code></td>
-<td><code>security.py:86</code></td>
+<td>там само</td>
 <td><code>admin</code>, <code>30</code></td>
 <td>—</td>
 <td>—</td>
 </tr>
 <tr>
 <td><code>BOT_ADMIN_IDS</code></td>
-<td><code>security.py:71</code> (<code>parse_telegram_ids</code>, у <code>load_admin_settings</code>)</td>
+<td>там само (<code>parse_telegram_ids</code>)</td>
 <td>порожньо</td>
-<td><code>/scrape</code> у боті — нікому</td>
+<td>адмін-дій у боті — нікому</td>
 <td>не числа через кому → <code>RuntimeError</code>; задано без <code>JWT_SECRET</code> і хешу → <code>RuntimeError</code></td>
 </tr>
 <tr>
 <td><code>LOGIN_FAIL_LIMIT</code>, <code>LOGIN_FAIL_WINDOW</code></td>
-<td><code>security.py:47</code> (імпорт)</td>
+<td><code>security.py:58</code> (імпорт)</td>
 <td><code>20</code>, <code>900</code></td>
 <td>—</td>
 <td>не число → помилка імпорту</td>
@@ -2241,77 +2633,126 @@
 </tr>
 <tr>
 <td><code>LLM_PROVIDER</code></td>
-<td><code>llm.py:293</code> (<code>lifespan</code>)</td>
+<td><code>llm.py:404</code> <code>make_llm</code> (<code>lifespan</code>)</td>
 <td><code>gemini</code></td>
 <td>—</td>
-<td>не <code>gemini</code>/<code>anthropic</code>/<code>fake</code> → <code>ValueError</code>, старт зупиняється</td>
+<td>не <code>gemini</code> / <code>claude</code> / <code>anthropic</code> / <code>fake</code> → <code>ValueError</code>, старт зупиняється</td>
 </tr>
 <tr>
 <td><code>GEMINI_API_KEY</code>, <code>GEMINI_MODELS</code></td>
-<td><code>llm.py:297</code></td>
-<td>пул <code>MODEL_POOL</code> (<code>llm.py:42</code>)</td>
-<td><code>make_llm()</code> → <code>None</code>, аналіз → <code>503</code></td>
+<td>там само</td>
+<td>пул <code>MODEL_POOL</code></td>
+<td><code>make_llm()</code> → <code>None</code>: аналіз → <code>503</code>, «простіше», питання й дайджест → <code>analysis: false</code> з поясненням</td>
 <td>—</td>
 </tr>
 <tr>
-<td><code>ANTHROPIC_API_KEY</code>, <code>ANTHROPIC_MODEL</code></td>
-<td><code>llm.py:302</code></td>
+<td><code>ANTHROPIC_API_KEY</code>, <code>CLAUDE_MODEL</code>, <code>CLAUDE_EFFORT</code></td>
+<td>там само (<code>LLM_PROVIDER=claude</code>)</td>
+<td><code>claude-haiku-5-5</code></td>
+<td><code>None</code>, як вище</td>
+<td><code>CLAUDE_EFFORT</code> не з дозволених → <code>ValueError</code></td>
+</tr>
+<tr>
+<td><code>ANTHROPIC_MODEL</code></td>
+<td>там само (<code>LLM_PROVIDER=anthropic</code>, як у кроці 7)</td>
 <td>—</td>
-<td><code>None</code>, аналіз → <code>503</code></td>
+<td><code>None</code></td>
 <td>—</td>
 </tr>
 <tr>
 <td><code>LLM_TIMEOUT</code>, <code>LLM_MAX_TOKENS</code></td>
-<td><code>llm.py:44</code> (імпорт)</td>
+<td><code>llm.py:50</code> (імпорт)</td>
 <td><code>30</code>, <code>2048</code></td>
 <td>—</td>
 <td>не число → помилка імпорту</td>
 </tr>
 <tr>
 <td><code>RATE_LIMIT_REQUESTS</code>, <code>RATE_LIMIT_WINDOW</code></td>
-<td><code>middleware.py:43</code> (імпорт)</td>
+<td><code>middleware.py:50</code> (імпорт)</td>
 <td><code>5</code>, <code>60</code></td>
 <td>—</td>
 <td>не число → помилка імпорту</td>
 </tr>
 <tr>
-<td><code>ANALYZE_RATE_LIMIT</code></td>
-<td><code>middleware.py:45</code></td>
-<td><code>10</code></td>
+<td><code>ANALYZE_RATE_LIMIT</code>, <code>WEB_RATE_LIMIT</code></td>
+<td><code>middleware.py:52</code>, <code>:56</code></td>
+<td><code>10</code>, <code>10</code></td>
 <td>—</td>
 <td>те саме</td>
 </tr>
 <tr>
 <td><code>LOGIN_RATE_LIMIT</code>, <code>LOGIN_RATE_WINDOW</code></td>
-<td><code>middleware.py:46</code></td>
+<td><code>middleware.py:53</code></td>
 <td><code>5</code>, <code>300</code></td>
 <td>—</td>
 <td>те саме</td>
 </tr>
 <tr>
 <td><code>BOT_TOKEN</code></td>
-<td><code>bot/settings.py:20</code> (<code>lifespan</code>)</td>
+<td><code>bot/settings.py:31</code> <code>load_bot_settings</code> (<code>lifespan</code>)</td>
 <td>—</td>
-<td>бота немає, API працює як раніше</td>
+<td>бота, розсилки й ранкового дайджесту немає, API працює як раніше</td>
 <td>неправильний токен → у журналі <code>401</code>, API працює</td>
 </tr>
 <tr>
 <td><code>TELEGRAM_WEBHOOK_URL</code>, <code>TELEGRAM_WEBHOOK_SECRET</code></td>
-<td><code>bot/settings.py:24</code></td>
+<td>там само</td>
 <td>—</td>
 <td>бот лише через polling, <code>POST /api/telegram/webhook</code> → <code>503</code></td>
 <td>URL не <code>https://</code> (без <code>TELEGRAM_API_URL</code>) чи секрет не 32–256 символів <code>A-Z a-z 0-9 _ -</code> → <code>RuntimeError</code></td>
 </tr>
 <tr>
 <td><code>TELEGRAM_API_URL</code></td>
-<td><code>bot/settings.py:32</code></td>
+<td>там само</td>
 <td>api.telegram.org</td>
 <td>—</td>
 <td>—</td>
 </tr>
 <tr>
+<td><code>API_URL</code></td>
+<td>там само (лише polling)</td>
+<td><code>http://127.0.0.1:8000</code>; у Compose — <code>http://api:8000</code></td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>WEBAPP_URL</code></td>
+<td><code>bot/settings.py:24</code> <code>load_webapp_url</code></td>
+<td>—</td>
+<td>кнопки Mini App немає</td>
+<td>не <code>https://</code> → <code>RuntimeError</code></td>
+</tr>
+<tr>
+<td><code>SCRAPE_INTERVAL_MINUTES</code></td>
+<td><code>collector.py:77</code> (<code>lifespan</code>)</td>
+<td>вимкнено (у Compose <code>0</code>)</td>
+<td>збирача немає</td>
+<td>не ціле число чи менше 5 → <code>RuntimeError</code></td>
+</tr>
+<tr>
+<td><code>FOREIGN_FEEDS</code></td>
+<td><code>collector.py:89</code></td>
+<td><code>on</code></td>
+<td>—</td>
+<td>не <code>on</code> / <code>off</code> → <code>RuntimeError</code></td>
+</tr>
+<tr>
+<td><code>WEB_SEARCH</code></td>
+<td><code>api.py:220</code></td>
+<td><code>on</code></td>
+<td>—</td>
+<td><code>0</code> / <code>false</code> / <code>no</code> / <code>off</code> → пошук лише в базі</td>
+</tr>
+<tr>
+<td><code>LIVE_ALLOWED_ORIGINS</code>, <code>LIVE_MAX_CONNECTIONS</code></td>
+<td><code>live.py:36</code>, <code>:33</code></td>
+<td>свій хост; <code>200</code></td>
+<td>браузер з чужого сайту не підключиться до <code>/ws/news</code></td>
+<td>—</td>
+</tr>
+<tr>
 <td><code>DOCS_ENABLED</code></td>
-<td><code>api.py:158</code> (імпорт)</td>
+<td><code>api.py:226</code> (імпорт)</td>
 <td><code>true</code>; у Compose — <code>${DOCS_ENABLED:-false}</code></td>
 <td>—</td>
 <td><code>0</code> / <code>false</code> / <code>no</code> / <code>off</code> → <code>/docs</code>, <code>/redoc</code>, <code>/openapi.json</code> віддають <code>404</code></td>
@@ -2342,22 +2783,23 @@
 <td><code>docker-compose.yml</code> (мережа <code>edge</code>, <code>ipv4_address</code> nginx, <code>FORWARDED_ALLOW_IPS</code>)</td>
 <td><code>172.28.0.0/24</code>, <code>172.28.0.10</code></td>
 <td>—</td>
-<td>підмережа зайнята → <code>Pool overlaps with other one on this address space</code>, мережа не створюється; задавати обидві разом, <code>NGINX_IP</code> — адреса з <code>EDGE_SUBNET</code></td>
+<td>підмережа зайнята → <code>Pool overlaps with other one on this address space</code>; задавати обидві разом</td>
 </tr>
 </tbody>
 </table>
 <p>Дві стратегії — і обидві навмисні:</p>
 <ul>
 <li><strong>Необов'язкова частина вимкнена — решта працює.</strong> Немає ключа LLM, токена бота, секрету webhook — застосунок
-  стартує, а відповідний ендпоінт чесно каже <code>503</code> з поясненням. Так Compose не падає «по колу» через сервіс,
-  який сьогодні не потрібен (<a href="../../tutorials/11_compose_deploy/external_services/">крок 11</a>).</li>
+  стартує, а відповідний ендпоінт чесно каже <code>503</code> з поясненням (або <code>analysis: false</code>, як <code>/api/features</code>). Так
+  Compose не падає «по колу» через сервіс, який сьогодні не потрібен (<a href="../../tutorials/11_compose_deploy/external_services/">крок 11</a>).</li>
 <li><strong>Задано, але погано — не стартуємо взагалі (fail-fast).</strong> Короткий <code>JWT_SECRET</code> чи обрізаний хеш пароля
   (типова помилка <code>.env</code> без лапок, крок 11) — це не «вимкнено», а дірка або 500 на кожному вході. Краще
   <code>Application startup failed</code> у журналі одразу, ніж здогадуватись потім.</li>
 </ul>
 <p>Деталі кожної перевірки — <a href="../patterns/#fail-fast">Каталог патернів → Fail-fast</a>.</p>
 <h2 id="rules">Правила архітектури і хто їх стереже<a class="headerlink" href="#rules" title="Permanent link">&para;</a></h2>
-<p><code>CLAUDE.md</code> кроку 12 перелічує правила проєкту. Частину з них перевіряє не людина, а тест або CI:</p>
+<p><code>CLAUDE.md</code> кроку 12 перелічує правила проєкту. Правило, яке ніхто не перевіряє, з часом стає побажанням.
+Тому частину з них перевіряє не людина, а тест або CI:</p>
 <table>
 <thead>
 <tr>
@@ -2368,7 +2810,7 @@
 <tbody>
 <tr>
 <td>новий ендпоінт запису — з <code>dependencies=[AdminDep]</code>; публічні перелічено в <code>PUBLIC</code></td>
-<td><code>tests/integration/test_admin_api.py::test_every_other_endpoint_requires_admin</code> — обходить усі маршрути</td>
+<td><code>tests/integration/test_admin_api.py::test_every_other_endpoint_requires_admin</code> — обходить усі маршрути і шукає <code>require_admin</code>, <code>require_bot</code> чи <code>require_reader</code> у дереві залежностей</td>
 </tr>
 <tr>
 <td>будь-яке джерело повертає <code>list[RawNews]</code>, перевіряє лише <code>NewsItem</code></td>
@@ -2376,19 +2818,19 @@
 </tr>
 <tr>
 <td>домени — точний збіг або піддомен, ніколи <code>endswith(d)</code></td>
-<td><code>tests/unit/test_models.py::test_is_rbc_host</code>, <code>tests/unit/test_pravda.py::test_allowed_hosts</code></td>
+<td><code>tests/unit/test_models.py</code>, <code>tests/unit/test_pravda.py::test_allowed_hosts</code></td>
 </tr>
 <tr>
 <td>тести не ходять у мережу</td>
-<td><code>FakeLLM</code>, двійник Telegram, HTML-фікстури; <code>tests/unit/test_pravda.py::test_parser_does_not_touch_network</code></td>
+<td><code>FakeLLM</code>, двійник Telegram, HTML- і RSS-фікстури (<code>tests/fixtures/feeds/</code>); <code>tests/unit/test_pravda.py::test_parser_does_not_touch_network</code></td>
 </tr>
 <tr>
 <td>чужі URL — лише через <code>safe_fetch</code></td>
-<td><code>tests/integration/test_sources_ssrf.py</code></td>
+<td><code>tests/integration/test_sources_ssrf.py</code>, <code>tests/unit/test_safe_fetch.py</code></td>
 </tr>
 <tr>
 <td>усе ззовні в HTML бота — через <code>esc</code> / <code>link</code></td>
-<td>двійник Telegram відхиляє невалідний HTML, як справжній: <code>tests/unit/test_bot_formatting.py::test_twin_follows_html_rules</code>, <code>tests/integration/test_bot.py::test_start_escapes_user_name</code></td>
+<td>двійник Telegram відхиляє невалідний HTML, як справжній: <code>tests/unit/test_bot_formatting.py</code>, <code>tests/integration/test_bot.py</code></td>
 </tr>
 <tr>
 <td>нижні межі в <code>requirements.txt</code> — справжні</td>
@@ -2396,7 +2838,7 @@
 </tr>
 <tr>
 <td>образ ставить точні версії з хешами; <code>requirements.lock</code> відповідає <code>requirements.txt</code>; у залежностях немає відомих вразливостей; в історії git немає секретів</td>
-<td><code>Dockerfile</code> (<code>pip install --require-hashes -r requirements.lock</code>) і job <code>supply-chain</code> у CI: перегенерувати lock і <code>git diff --exit-code</code>, <code>pip-audit</code>, <code>gitleaks</code> (<a href="../test_map/#ci">Карта тестів → CI</a>)</td>
+<td><code>Dockerfile</code> (<code>pip install --require-hashes -r requirements.lock</code>) і job <code>supply-chain</code> у CI (<a href="../test_map/#ci">Карта тестів → CI</a>)</td>
 </tr>
 <tr>
 <td>кожна відповідь — із заголовками безпеки</td>
@@ -2412,8 +2854,44 @@
 </tr>
 </tbody>
 </table>
-<p>Решту правил (<code>PROMPT_VERSION</code> після зміни промпту, коментарі українською, <code>logging</code> замість <code>print</code>) тримає
-рев'ю. Як писати код, щоб ці перевірки лишались зеленими, — <a href="../extending/">Як розширювати</a>.</p>
+<p>Решту правил (бот без власного SQL, <code>PROMPT_VERSION</code> після зміни промпту, коментарі українською, <code>logging</code> замість
+<code>print</code>) тримає рев'ю. Як писати код, щоб ці перевірки лишались зеленими, і як перетворити правило «бот — лише
+клієнт API» на тест — <a href="../extending/">Як розширювати</a>.</p>
+<h2 id="reference">Довідка<a class="headerlink" href="#reference" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Питання</th>
+<th>Відповідь</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>скільки процесів</td>
+<td>5 сервісів + 2 у профілях; <code>migrate</code> завершується після міграцій</td>
+</tr>
+<tr>
+<td>де фонова робота</td>
+<td>у процесі <code>api</code>: <code>BackgroundTasks</code>, <code>NewsFanout</code>, <code>register_bot</code>, <code>live.listen</code>, <code>run_schedule</code></td>
+</tr>
+<tr>
+<td>бот і база</td>
+<td>бот — клієнт API (<code>NewsHubClient</code>); webhook — <code>ASGITransport(app)</code>, polling — HTTP до <code>API_URL</code></td>
+</tr>
+<tr>
+<td>чому <code>app.state</code></td>
+<td>ресурс ділять ендпоінти, middleware, фонові задачі й розклад — <code>Depends</code> є лише в ендпоінтах</td>
+</tr>
+<tr>
+<td>граф імпортів</td>
+<td><code>python examples/deep_dive/imports.py steps/12_ci_cd</code></td>
+</tr>
+<tr>
+<td>не налаштовано / налаштовано погано</td>
+<td><code>503</code> чи «вимкнено» / <code>RuntimeError</code> при старті</td>
+</tr>
+</tbody>
+</table>
 <h2 id="next">Що далі<a class="headerlink" href="#next" title="Permanent link">&para;</a></h2>
 <p><a href="../request_lifecycle/">Життєвий цикл запиту</a> — той самий застосунок, але в русі: один запит від nginx до
 відповіді, з журналом справжнього запуску.</p>

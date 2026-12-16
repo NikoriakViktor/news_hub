@@ -1011,7 +1011,7 @@
   <a href="#rss" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Випадок 1. Ще одна стрічка RSS 2.0
+        Випадок 1. Ще одна стрічка RSS чи Atom
       
     </span>
   </a>
@@ -1049,7 +1049,7 @@
   <a href="#bot-command" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Нова команда бота
+        Нова дія бота
       
     </span>
   </a>
@@ -1094,6 +1094,17 @@
     <span class="md-ellipsis">
       
         Перед комітом
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Довідка
       
     </span>
   </a>
@@ -1365,7 +1376,7 @@
   <a href="#rss" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Випадок 1. Ще одна стрічка RSS 2.0
+        Випадок 1. Ще одна стрічка RSS чи Atom
       
     </span>
   </a>
@@ -1403,7 +1414,7 @@
   <a href="#bot-command" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Нова команда бота
+        Нова дія бота
       
     </span>
   </a>
@@ -1448,6 +1459,17 @@
     <span class="md-ellipsis">
       
         Перед комітом
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Довідка
       
     </span>
   </a>
@@ -1538,14 +1560,54 @@
 <p>News Hub Deep Dive · сторінка 6 з 6. Код: <a href="https://github.com/NikoriakViktor/news_hub/tree/main/steps/12_ci_cd"><code>steps/12_ci_cd</code></a>,
 правила — <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/CLAUDE.md"><code>CLAUDE.md</code></a>,
 skill — <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/.claude/skills/add-news-source/SKILL.md"><code>.claude/skills/add-news-source/SKILL.md</code></a>.</p>
+<p><strong>Що ти винесеш з цієї сторінки.</strong> Шість рецептів найчастіших змін — нове джерело, ендпоінт, дія бота,
+міграція, змінна середовища, тест на шари — з переліком файлів, порядком дій і тестами, які зміна зачепить.
+Рецепти міграції й тесту на шари пройдено на копії фінальної версії: усі виводи справжні.</p>
 </blockquote>
 <h2 id="task">Задача<a class="headerlink" href="#task" title="Permanent link">&para;</a></h2>
-<p>Типова зміна в News Hub зачіпає більше файлів, ніж здається: новий ендпоінт запису — це ще й список <code>PUBLIC</code>,
-умова інвалідації кешу в middleware і, можливо, rate limit. Нижче — рецепти для п'яти найчастіших змін: що
-змінити, у якому порядку і які тести зачеплять зміну (або мають її зачепити).</p>
-<p>Порядок у кожному рецепті той самий, що й у кроках книги: <strong>тест → зміна → результат → правило</strong>.</p>
+<p>Новачка Олена отримала задачу: «Додай у бот кнопку "Закріплені новини"». Здається — один handler. Але кнопка
+бота — це запит до API, отже, потрібен ендпоінт; ендпоінт запису — це токен, список <code>PUBLIC</code> у тесті, умова
+інвалідації кешу в middleware; закріплення треба десь зберігати — це стовпець і міграція. Один рядок у задачі —
+шість файлів у коді.</p>
+<details class="question">
+<summary>Подумай: чому в News Hub так багато місць треба змінити для однієї кнопки? Чи це ознака поганої архітектури?</summary>
+<p>Навпаки — це ціна того, що кожне правило живе <strong>в одному місці</strong>. Права перевіряє лише API, тож бот не
+може «забути» перевірку. Кеш скидає лише middleware, тож жоден ендпоінт не забуде його скинути. Схему бази
+змінює лише міграція, тож сервер і тести не розійдуться.</p>
+<p>Погана архітектура — коли для однієї кнопки треба змінити <strong>одне</strong> місце, але потім виявляється, що в боті
+своя копія перевірки прав, яка розійшлась з API. Тут місць більше, але кожне з них — очевидне, і кожне
+стереже тест. Рецепти нижче — саме цей перелік.</p>
+</details>
+<p>Нижче — рецепти для найчастіших змін: що змінити, у якому порядку і які тести зачеплять зміну (або мають її
+зачепити). Порядок у кожному рецепті той самий, що й у кроках книги: <strong>тест → зміна → результат → правило</strong>.</p>
 <h2 id="news-source">Нове джерело новин<a class="headerlink" href="#news-source" title="Permanent link">&para;</a></h2>
-<p>Спершу вирішити, <strong>яке</strong> це джерело — від цього залежить обсяг роботи:</p>
+<p>Спершу вирішити, <strong>яке</strong> це джерело — від цього залежить обсяг роботи. З кроку 9 усі сайти-джерела описано в
+одному реєстрі — <code>news_hub/sites.py</code>:</p>
+<div class="highlight"><span class="filename">news_hub/sites.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="k">class</span><span class="w"> </span><span class="nc">Site</span><span class="p">:</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">domain</span><span class="p">:</span> <span class="nb">str</span>                      <span class="c1"># без www; піддомени теж належать сайту (auto.rbc.ua)</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span>                        <span class="c1"># як показувати людям</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">lang</span><span class="p">:</span> <span class="n">Lang</span>                       <span class="c1"># мова оригіналу — якщо заголовок сам не каже</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">group</span><span class="p">:</span> <span class="n">Group</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">feed</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>          <span class="c1"># RSS/Atom-стрічка, яку читає збирач (None — збирає парсер сторінок)</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">category</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>      <span class="c1"># одна категорія на весь сайт; None — з розділу в адресі</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="n">SITES</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Site</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    <span class="n">Site</span><span class="p">(</span><span class="s2">"rbc.ua"</span><span class="p">,</span> <span class="s2">"РБК-Україна"</span><span class="p">,</span> <span class="s2">"uk"</span><span class="p">,</span> <span class="s2">"ua"</span><span class="p">),</span>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>    <span class="n">Site</span><span class="p">(</span><span class="s2">"pravda.com.ua"</span><span class="p">,</span> <span class="s2">"Українська правда"</span><span class="p">,</span> <span class="s2">"uk"</span><span class="p">,</span> <span class="s2">"ua"</span><span class="p">,</span> <span class="s2">"https://www.pravda.com.ua/rss/view_news/"</span><span class="p">),</span>
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>    <span class="err">…</span>
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>    <span class="n">Site</span><span class="p">(</span><span class="s2">"bbc.co.uk"</span><span class="p">,</span> <span class="s2">"BBC News"</span><span class="p">,</span> <span class="s2">"en"</span><span class="p">,</span> <span class="s2">"world"</span><span class="p">,</span> <span class="s2">"https://feeds.bbci.co.uk/news/world/rss.xml"</span><span class="p">,</span> <span class="s2">"Світ"</span><span class="p">),</span>
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>    <span class="err">…</span>
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="p">)</span>
+<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>
+<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="n">ALLOWED_DOMAINS</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">site</span><span class="o">.</span><span class="n">domain</span> <span class="k">for</span> <span class="n">site</span> <span class="ow">in</span> <span class="n">SITES</span><span class="p">)</span>
+<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a><span class="n">FOREIGN_FEEDS</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">site</span><span class="o">.</span><span class="n">feed</span> <span class="k">for</span> <span class="n">site</span> <span class="ow">in</span> <span class="n">SITES</span> <span class="k">if</span> <span class="n">site</span><span class="o">.</span><span class="n">group</span> <span class="o">!=</span> <span class="s2">"ua"</span> <span class="ow">and</span> <span class="n">site</span><span class="o">.</span><span class="n">feed</span><span class="p">)</span>
+</code></pre></div>
+<p>Реєстр — як список постачальників у ресторані: кухар не приймає продукти від будь-кого, хто постукав у двері,
+а лише від тих, хто є в списку. Додати постачальника — один рядок у списку, а не нова перевірка на кожній
+кухні. Звідси беруть: <code>NewsItem</code> (<code>only_allowed</code>, <code>models.py:136</code> — чи дозволено домен, мова й категорія за
+замовчуванням), збирач (які стрічки читати), API (фільтр <code>group</code>) і бот (кнопки «🇺🇦 Україна / 🌍 Світ / ₿ Крипто»).</p>
 <pre class="mermaid"><code>flowchart TD
     classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
     classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
@@ -1553,11 +1615,11 @@ skill — <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/12
     classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
     classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
 
-    Q1{"RSS 2.0?"}
-    Q2{"домен уже в&lt;br&gt;ALLOWED_DOMAINS?"}
+    Q1{"RSS 2.0, RSS 1.0&lt;br&gt;чи Atom?"}
+    Q2{"домен уже&lt;br&gt;в SITES?"}
     Q3{"збирати через&lt;br&gt;POST /api/scrape?"}
     A["нічого в коді:&lt;br&gt;POST /api/sources + /fetch"]
-    B["домен у models.py&lt;br&gt;+ тест доменів"]
+    B["запис Site у sites.py&lt;br&gt;+ збережена стрічка + тест"]
     C["свій парсер → list[RawNews]&lt;br&gt;+ фікстура + тести"]
     D["ScrapeRequest, collect,&lt;br&gt;only_rbc — рішення безпеки"]
 
@@ -1574,11 +1636,18 @@ skill — <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/12
     class A success
     class B,C step
     class D warning</code></pre>
-<h3 id="rss">Випадок 1. Ще одна стрічка RSS 2.0<a class="headerlink" href="#rss" title="Permanent link">&para;</a></h3>
-<p>Код для неї вже є: <code>POST /api/sources/{id}/fetch</code> завантажує будь-яку адресу через <code>safe_fetch</code> і розбирає
-<code>parse_pravda_rss</code> (<code>api.py:732</code>) — це звичайний парсер RSS 2.0. Але новина з нового домену не пройде
-<code>NewsItem</code>: перевірка <code>only_allowed</code> (<code>models.py:91</code>) відхилить її з причиною
-<code>очікуємо новину з rbc.ua, pravda.com.ua або epravda.com.ua</code> — у звіті <code>rejected</code>.</p>
+<h3 id="rss">Випадок 1. Ще одна стрічка RSS чи Atom<a class="headerlink" href="#rss" title="Permanent link">&para;</a></h3>
+<p>Парсер для неї вже є. Але є два різні входи, і варто знати обидва:</p>
+<ul>
+<li><strong>збирач за розкладом</strong> читає <code>FOREIGN_FEEDS</code> (усі <code>feed</code> з реєстру, крім групи <code>ua</code>) загальним
+  <code>parse_feed</code> (<code>rss.py:98</code>: RSS 2.0, RSS 1.0, Atom), а українські RSS-джерела з таблиці <code>sources</code> —
+  <code>parse_pravda_rss</code> (<code>rss.py:125</code>);</li>
+<li><strong>адмін через API</strong> — <code>POST /api/sources</code> + <code>POST /api/sources/{id}/fetch</code> (<code>api.py:1323</code>): завантаження через
+  <code>safe_fetch</code>, розбір <code>parse_pravda_rss</code>.</li>
+</ul>
+<p>Новина з нового домену не пройде <code>NewsItem</code>: <code>only_allowed</code> (<code>models.py:136</code>) відхилить її з причиною
+<code>очікуємо новину з rbc.ua, pravda.com.ua, epravda.com.ua або світового сайту з реєстру (sites.py)</code> — у звіті
+<code>rejected</code>.</p>
 <table>
 <thead>
 <tr>
@@ -1590,48 +1659,51 @@ skill — <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/12
 <tbody>
 <tr>
 <td>зразок стрічки</td>
-<td><code>tests/fixtures/&lt;джерело&gt;_rss.xml</code></td>
-<td>зберегти справжню стрічку — тести в мережу не ходять</td>
-</tr>
-<tr>
-<td>тест доменів</td>
-<td><code>tests/unit/test_pravda.py::test_allowed_hosts</code> або новий файл</td>
-<td>додати <code>("&lt;домен&gt;", True)</code>, <code>("www.&lt;домен&gt;", True)</code>, <code>("fake&lt;домен&gt;", False)</code>, <code>("&lt;домен&gt;.evil.com", False)</code></td>
+<td><code>tests/fixtures/feeds/&lt;сайт&gt;.xml</code></td>
+<td>зберегти справжню стрічку — тести в мережу не ходять (так збережено вісім світових стрічок 10.12.2026)</td>
 </tr>
 <tr>
 <td>тест конвеєра</td>
-<td><code>tests/unit/test_&lt;джерело&gt;.py</code></td>
-<td>фікстура → <code>parse_pravda_rss</code> → <code>validate_news</code>: скільки валідних, які <code>source</code>, <code>lang</code>, <code>category</code></td>
+<td><code>tests/unit/test_search_sources.py::test_saved_live_feeds_parse_and_validate</code></td>
+<td>додати ім'я в <code>parametrize</code>: фікстура → <code>parse_feed</code> → <code>validate_news</code>, усі новини валідні, мова й категорія з реєстру</td>
 </tr>
 <tr>
-<td>домен</td>
-<td><code>models.py:30</code> <code>ALLOWED_DOMAINS</code></td>
-<td>додати; точний збіг або піддомен — це вже робить <code>_matches_domain</code></td>
+<td>тест реєстру</td>
+<td><code>tests/unit/test_search_sources.py::test_registry</code></td>
+<td>там стоїть <code>len(FOREIGN_FEEDS) == 8</code> — новий світовий сайт зі стрічкою зробить тест <strong>червоним</strong>, і це правильно: оновити число свідомо</td>
 </tr>
 <tr>
-<td>мова й категорія</td>
-<td><code>models.py:58</code> <code>derive_from_url</code></td>
-<td>якщо в URL немає <code>/ukr/</code> / <code>/rus/</code>: зараз для не-rbc.ua мова — завжди <code>uk</code>, категорія — перший сегмент шляху</td>
+<td>межові домени</td>
+<td><code>tests/unit/test_search_sources.py::test_unknown_sites_rejected</code>, <code>tests/unit/test_pravda.py::test_allowed_hosts</code></td>
+<td><code>www.&lt;домен&gt;</code> — так; <code>fake&lt;домен&gt;</code>, <code>&lt;домен&gt;.evil.com</code> — ні</td>
 </tr>
 <tr>
-<td>текст помилки</td>
-<td><code>models.py:93</code></td>
-<td>перелік доменів у повідомленні</td>
+<td>запис</td>
+<td><code>news_hub/sites.py</code> <code>SITES</code></td>
+<td><code>Site(домен, назва, мова, група, стрічка, категорія)</code>; точний збіг або піддомен — це вже робить <code>matches_domain</code></td>
 </tr>
 </tbody>
 </table>
 <p><code>POST /api/scrape</code> після цього <strong>не</strong> почне приймати новий домен: сторінки для нього перевіряє окрема функція
 <code>is_rbc_host</code>, і це закріплено тестом <code>test_pravda.py::test_scrape_request_still_accepts_only_rbc_pages</code>.</p>
+<details class="question">
+<summary>Подумай: новий сайт зі стрічкою після запису в <code>SITES</code> одразу потрапить у збирач. Чим це ризиковано?</summary>
+<p>Збирач читатиме його <strong>кожен інтервал</strong> на всіх серверах — і для нових новин, можливо, викличе модель
+(опис, переклад заголовка). Стрічка на сотню новин — сотня записів у базі за раз і рахунок за модель.</p>
+<p>Тому збирач бере лише <code>FOREIGN_PER_FEED</code> найновіших новин з кожної світової стрічки, а всі світові стрічки
+вимикаються однією змінною <code>FOREIGN_FEEDS=off</code>. Перед додаванням стрічки варто перевірити її живим запитом
+через <code>safe_fetch</code> — так у docstring <code>sites.py</code> записано, скільки <code>&lt;item&gt;</code> віддає кожна з восьми.</p>
+</details>
 <h3 id="html-source">Випадок 2. Інший формат: HTML-сторінка чи свій API<a class="headerlink" href="#html-source" title="Permanent link">&para;</a></h3>
 <p>Це рецепт skill <code>/add-news-source</code> (крок 6), розгорнутий:</p>
 <ol>
 <li><strong>Зразок</strong> — у <code>tests/fixtures/</code>. Немає зразка — зупинитись.</li>
 <li><strong>Тести-специфікація</strong> <code>tests/unit/test_&lt;джерело&gt;.py</code>: порядок і дублікати, чисті поля <code>RawNews</code>, час
-   (місцевий київський, як <code>rss.py:34</code> <code>_kyiv_datetime</code>), конвеєр «парсер → <code>validate_news</code>», межові домени.
-   Запустити — тести мають <strong>впасти</strong> (коду ще немає).</li>
+   (місцевий київський), конвеєр «парсер → <code>validate_news</code>», межові домени. Запустити — тести мають <strong>впасти</strong>
+   (коду ще немає).</li>
 <li><strong>Парсер</strong> <code>news_hub/&lt;джерело&gt;.py</code>: <code>def parse_…(text: str) -&gt; list[RawNews]</code>, нічого не перевіряє, бита
-   розмітка — <code>ValueError</code> (як <code>rss.py:54</code>). Імпортує лише <code>.parser</code> (<code>RawNews</code>) — як <code>rss.py</code>.</li>
-<li><strong>Домен</strong> — як у випадку 1.</li>
+   розмітка — <code>ValueError</code> (як <code>parse_feed</code>). Імпортує лише <code>.parser</code> (<code>RawNews</code>) — як <code>rss.py</code>.</li>
+<li><strong>Запис у реєстрі</strong> — як у випадку 1, з <code>feed=None</code> (стрічки немає — збирає парсер сторінок).</li>
 <li><strong>Де викликати.</strong> Тут починаються рішення, які не варто ухвалювати мовчки:</li>
 </ol>
 <table>
@@ -1645,8 +1717,13 @@ skill — <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/12
 <tbody>
 <tr>
 <td><code>POST /api/scrape</code></td>
-<td><code>ScrapeRequest.source</code> (<code>api.py:317</code>) — новий <code>Literal</code>; <code>collect()</code> (<code>api.py:457</code>) — нова гілка; валідатор <code>only_rbc</code> (<code>api.py:321</code>)</td>
+<td><code>ScrapeRequest.source</code> (<code>api.py:499</code>) — новий <code>Literal</code>; <code>collect()</code> (<code>api.py:772</code>) — нова гілка; валідатор <code>only_rbc</code> (<code>api.py:505</code>)</td>
 <td><code>only_rbc</code> — захист від SSRF: сервер завантажує лише rbc.ua. Новий сайт тут — новий домен, куди сервер піде на прохання адміна; <code>test_scrape_request_still_accepts_only_rbc_pages</code> стане неправдою, а змінювати тести, щоб вони пройшли, правила проєкту забороняють — спершу пояснити рішення</td>
+</tr>
+<tr>
+<td>збирач за розкладом</td>
+<td><code>Collector.__call__</code> (<code>collector.py:129</code>) — ще одне джерело до <code>raw</code></td>
+<td>збій джерела має потрапити в <code>report.errors</code>, а не зупинити збір решти: <code>except (FetchError, UnsafeURL, ValueError)</code>, як для стрічок</td>
 </tr>
 <tr>
 <td>фонова задача</td>
@@ -1655,18 +1732,20 @@ skill — <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/12
 </tr>
 <tr>
 <td>бот <code>/scrape</code></td>
-<td><code>bot/handlers.py:137</code> <code>cmd_scrape</code> викликає <code>scrape_all_async</code> напряму</td>
-<td>друге місце, яке легко забути</td>
+<td>нічого: бот викликає <code>POST /api/scrape</code> через клієнт API</td>
+<td>раніше бот викликав збирач напряму — і це було друге місце, яке легко забути</td>
 </tr>
 </tbody>
 </table>
 <ol>
 <li><code>pytest</code>, <code>mypy --strict news_hub</code>, <code>git diff --stat</code>.</li>
 </ol>
-<p><strong>Тести, які зачепить зміна:</strong> <code>test_models.py</code>, <code>test_pravda.py::test_allowed_hosts</code>, новий <code>test_&lt;джерело&gt;.py</code>,
-<code>test_pipeline.py</code> (якщо фікстура піде і туди); через API — <code>test_api.py</code>, <code>test_sources_ssrf.py</code>.</p>
+<p><strong>Тести, які зачепить зміна:</strong> <code>test_models.py</code>, <code>test_search_sources.py</code>, <code>test_pravda.py::test_allowed_hosts</code>,
+новий <code>test_&lt;джерело&gt;.py</code>; через API — <code>test_api.py</code>, <code>test_sources_ssrf.py</code>; збирач — <code>test_bot_api.py</code>
+(<code>test_collector_runs_once_per_interval</code>), <code>test_search_world.py</code>.</p>
 <h2 id="endpoint">Новий ендпоінт<a class="headerlink" href="#endpoint" title="Permanent link">&para;</a></h2>
-<p>Приклад — уявний <code>POST /api/news/{news_id}/pin</code> (закріпити новину). Файли й місця, які він зачепить:</p>
+<p>Приклад — уявний <code>POST /api/news/{news_id}/pin</code> (закріпити новину) для задачі Олени. Файли й місця, які він
+зачепить:</p>
 <table>
 <thead>
 <tr>
@@ -1686,50 +1765,50 @@ skill — <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/12
 <tr>
 <td>2</td>
 <td>SQL</td>
-<td>метод у <code>NewsRepository</code> (<code>repository.py:67</code>)</td>
+<td>метод у <code>NewsRepository</code> (<code>repository.py:107</code>)</td>
 <td>ендпоінт SQL не пише; <code>flush()</code> — так, <code>commit()</code> — ні (COMMIT робить <code>get_db</code>)</td>
 </tr>
 <tr>
 <td>3</td>
 <td>моделі</td>
-<td>Pydantic-класи тіла й відповіді в <code>api.py</code> (як <code>NewsPatch</code>, <code>NewsOut</code>)</td>
+<td>Pydantic-класи тіла й відповіді в <code>api.py</code> (як <code>NewsPatch</code>, <code>NewsOut</code> — <code>api.py:451</code>); параметри — <code>Annotated[T, Query(...)] = default</code></td>
 <td><code>422</code> — від FastAPI, без ручних <code>if</code></td>
 </tr>
 <tr>
 <td>4</td>
 <td>ендпоінт</td>
-<td><code>api.py</code>: <code>@app.post(..., dependencies=[AdminDep], responses={404: …})</code>, параметри — <code>RowDep</code>, <code>RepoDep</code></td>
-<td><code>AdminDep</code> — обов'язково для запису</td>
+<td><code>api.py</code>: <code>@app.post(..., dependencies=[AdminDep], responses={404: …}, summary=…, description=…)</code>, параметри — <code>RowDep</code>, <code>RepoDep</code></td>
+<td>хто може: <code>AdminDep</code> (адмін), <code>BotDep</code> (лише бот), <code>ReaderDep</code> (людина через бот чи Mini App)</td>
 </tr>
 <tr>
 <td>5</td>
 <td>порядок маршрутів</td>
-<td>статичні шляхи (<code>/api/news/search</code>) — <strong>до</strong> <code>/api/news/{news_id}</code> (<code>api.py:434</code>)</td>
+<td>статичні шляхи (<code>/api/news/search</code> — <code>api.py:726</code>) — <strong>до</strong> <code>/api/news/{news_id}</code> (<code>api.py:951</code>)</td>
 <td>інакше <code>search</code> потрапить у <code>news_id</code> і отримає <code>422</code></td>
 </tr>
 <tr>
 <td>6</td>
 <td>кеш</td>
-<td><code>invalidate_cache</code> (<code>middleware.py:168–170</code>)</td>
+<td><code>invalidate_cache</code> (<code>middleware.py:198</code>)</td>
 <td>скидає кеш лише для шляхів <code>/api/news…</code>, <code>/api/scrape</code> і <code>/api/sources/…/fetch</code>; запис деінде (наприклад, <code>/api/pins</code>) кеш стрічки <strong>не</strong> скине</td>
 </tr>
 <tr>
 <td>7</td>
 <td>rate limit</td>
-<td><code>limited_action</code> (<code>middleware.py:122</code>) і таблиця <code>LIMITS</code> (<code>middleware.py:50</code>)</td>
-<td>дорога дія (мережа, LLM) — нова дія в <code>limited_action</code> і її ліміт у <code>LIMITS</code>; якщо ту саму дію запускає й бот — він бере ліміт звідти ж, як <code>/scrape</code></td>
+<td><code>limited_action</code> (<code>middleware.py:138</code>) і таблиця <code>LIMITS</code> (<code>middleware.py:60</code>)</td>
+<td>дорога дія (мережа, LLM) — нова дія в <code>limited_action</code> і її ліміт у <code>LIMITS</code>; бот і Mini App отримають ліміт на людину самі — через <code>rate_client</code></td>
 </tr>
 <tr>
 <td>8</td>
 <td>помилки LLM</td>
-<td>нічого: <code>llm_error_handler</code> (<code>api.py:256</code>) спільний</td>
+<td>нічого: <code>llm_error_handler</code> (<code>api.py:427</code>) спільний</td>
 <td>—</td>
 </tr>
 <tr>
 <td>9</td>
 <td>заголовки безпеки</td>
 <td>нічого: <code>SecurityHeadersMiddleware</code> дописує їх до <strong>кожної</strong> відповіді</td>
-<td>ендпоінт, що віддає HTML-сторінку зі своїми скриптами, CSP <code>default-src 'none'</code> зламає — такий шлях треба додати до <code>DOCS_PATHS</code> (<code>middleware.py:60</code>), як <code>/docs</code></td>
+<td>ендпоінт, що віддає HTML-сторінку зі своїми скриптами, CSP <code>default-src 'none'</code> зламає — такий шлях треба додати до <code>DOCS_PATHS</code> чи <code>FRAMEABLE_PATHS</code> (<code>middleware.py:70–71</code>), як <code>/docs</code> і <code>/app</code></td>
 </tr>
 <tr>
 <td>10</td>
@@ -1742,9 +1821,52 @@ skill — <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/12
 <p>Ендпоінт <strong>без</strong> токена — свідоме рішення: додати <code>("POST", "/api/…")</code> у <code>PUBLIC</code>
 (<code>tests/integration/test_admin_api.py</code>) з коментарем, чим він захищений замість JWT (як webhook — підписом).
 Інакше <code>test_every_other_endpoint_requires_admin</code> буде червоним — і це правильно.</p>
+<details class="question">
+<summary>Подумай: <code>POST /api/news/{id}/pin</code> — шлях починається з <code>/api/news</code>. Чи скине він кеш стрічки, і чи це те, що треба?</summary>
+<p>Так, скине: <code>invalidate_cache</code> дивиться на <code>path.startswith("/api/news")</code>, метод запису і статус <code>&lt; 400</code>.
+І це якраз те, що треба, — якщо стрічка показує закріплені новини першими, після закріплення її кеш
+застарів.</p>
+<p>А от якби Олена назвала шлях <code>/api/pins</code>, кеш <strong>не</strong> скинувся б, і хвилину (TTL 60 с) користувачі бачили б
+стару стрічку. Тож вибір шляху тут теж архітектурне рішення — і тест на це має бути в новому файлі (як
+<code>test_redis.py</code> перевіряє, що запис скидає кеш).</p>
+</details>
 <p><strong>Тести, які зачепить зміна:</strong> новий файл; <code>test_admin_api.py</code> (автоматично); <code>test_api.py::test_openapi_lists_endpoints</code>,
 якщо змінюється перелік у ньому; <code>test_redis.py</code>, якщо зачеплено кеш.</p>
-<h2 id="bot-command">Нова команда бота<a class="headerlink" href="#bot-command" title="Permanent link">&para;</a></h2>
+<h2 id="bot-command">Нова дія бота<a class="headerlink" href="#bot-command" title="Permanent link">&para;</a></h2>
+<p>Бот — <a href="../architecture/#bot-client">клієнт API</a>: у нього немає бази, тож нова дія — це майже завжди <strong>дві</strong>
+зміни: ендпоінт в API (рецепт вище) і кнопка чи команда в боті, що його викликає. Шлях повідомлення в боті:</p>
+<pre class="mermaid"><code>flowchart TD
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+
+    subgraph M1["1 · RateLimitMiddleware (outer)"]
+        direction LR
+        A1["rate:bot:tg&amp;lt;id&amp;gt;"] --&gt; A2{"ліміт&lt;br&gt;є?"}
+    end
+    subgraph M2["2 · роутер: фільтри згори донизу"]
+        direction LR
+        B1["стани FSM"] --&gt; B2["Act(дія)&lt;br&gt;parse_input"]
+        B2 --&gt; B3["F.text&lt;br&gt;unknown"]
+    end
+    subgraph M3["3 · InjectMiddleware (inner)"]
+        direction LR
+        C1["api = client.for_user(id)"] --&gt; C2["is_admin, webapp_url"]
+    end
+    subgraph M4["4 · handler"]
+        direction LR
+        D1["await api.pins()"] --&gt; D2["Screen → show()"]
+    end
+    A2 --&gt;|"так"| M2
+    A2 --&gt;|"ні"| R429["«Забагато запитів»&lt;br&gt;один раз за вікно"]
+    M2 --&gt; M3 --&gt; M4
+
+    class A1,B1,B2,B3,C1,C2,D1 step
+    class A2 decision
+    class D2 success
+    class R429 error</code></pre>
 <table>
 <thead>
 <tr>
@@ -1759,89 +1881,118 @@ skill — <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/12
 <td>1</td>
 <td>тест</td>
 <td><code>tests/integration/test_bot.py</code> з фікстурою <code>telegram</code></td>
-<td><code>await telegram.say("/top")</code> → список відповідей; двійник відхилить невалідний HTML, як Telegram</td>
+<td><code>await telegram.say("закріплені")</code> чи <code>press(...)</code> → що бот відповів; двійник відхилить невалідний HTML, як Telegram</td>
 </tr>
 <tr>
 <td>2</td>
-<td>handler</td>
-<td><code>bot/handlers.py</code>: <code>async def cmd_top(message: Message, news: NewsRepository) -&gt; None</code></td>
-<td>параметри підставляє <code>InjectMiddleware</code> за <strong>іменем</strong>: <code>news</code>, <code>subscriptions</code>, <code>redis</code>, <code>llm</code>, <code>admin_ids</code> (<code>bot/middlewares.py:49–53</code>); aiogram — <code>bot</code>, <code>command</code></td>
+<td>ендпоінт</td>
+<td><code>api.py</code> — рецепт <a href="#endpoint">вище</a>; для бота — <code>dependencies=[BotDep]</code> чи <code>ReaderDep</code></td>
+<td>бот не має SQL: дані — лише через API</td>
 </tr>
 <tr>
 <td>3</td>
-<td>реєстрація</td>
-<td><code>build_router()</code> (<code>bot/handlers.py:161</code>) — <strong>перед</strong> <code>router.message(F.text)(unknown)</code> (<code>bot/handlers.py:172</code>)</td>
-<td>aiogram перевіряє handlers згори донизу; після «будь-якого тексту» команда не спрацює ніколи</td>
+<td>метод клієнта</td>
+<td><code>bot/client.py</code>: модель відповіді (<code>class Pin(Model)</code>) і метод <code>UserApi</code></td>
+<td>як <code>subscriptions</code> (<code>bot/client.py:347</code>): <code>await self._call("GET", "/api/…", "bot")</code>, відповідь — через <code>Model.model_validate</code>; доступ <code>"admin"</code> клієнт перевіряє сам і віддає <code>ApiError(403)</code></td>
 </tr>
 <tr>
 <td>4</td>
-<td>текст</td>
-<td>усе ззовні — через <code>esc</code> / <code>link</code> (<code>bot/formatting.py:17</code>, <code>:22</code>); довге — <code>answer_lines</code> (<code>bot/handlers.py:49</code>)</td>
-<td><code>split_message</code> ріже лише між рядками, ≤ 4096</td>
+<td>слова й команда</td>
+<td><code>ALIASES</code> (<code>bot/parsing.py:18</code>): <code>"/pins": ("pins", False), "закріплені": ("pins", False)</code></td>
+<td><code>parse_input</code> перетворює команду, кнопку меню («📌 Закріплені» — емодзі відкидається) і слово на одну дію; другий елемент — чи бере дія аргумент</td>
 </tr>
 <tr>
 <td>5</td>
-<td>довідка</td>
-<td><code>HELP</code> (<code>bot/handlers.py:38</code>)</td>
-<td><code>&lt;</code> і <code>&gt;</code> у довідці — як <code>&amp;lt;</code> <code>&amp;gt;</code></td>
+<td>handler</td>
+<td><code>bot/handlers.py</code>: <code>async def cmd_pins(message: Message, api: UserApi) -&gt; None</code></td>
+<td>параметри підставляє <code>InjectMiddleware</code> за <strong>іменем</strong>: <code>api</code>, <code>is_admin</code>, <code>admin_ids</code>, <code>webapp_url</code> (<code>bot/middlewares.py:44</code>); aiogram — <code>state</code>, <code>bot</code>; фільтр <code>Act</code> — <code>args</code></td>
 </tr>
 <tr>
 <td>6</td>
-<td>меню</td>
-<td><code>COMMANDS</code> (<code>bot/factory.py:27</code>)</td>
-<td>меню (кнопка ☰) на обробку не впливає; зараз у ньому 5 команд з 8 — немає <code>/unsubscribe</code>, <code>/start</code>, <code>/scrape</code></td>
+<td>реєстрація</td>
+<td><code>build_router()</code> (<code>bot/handlers.py:651</code>): <code>router.message(Act("pins"))(cmd_pins)</code> — <strong>після</strong> станів FSM і <strong>перед</strong> <code>router.message(F.text)(unknown)</code></td>
+<td>aiogram перевіряє handlers згори донизу; після «будь-якого тексту» дія не спрацює ніколи</td>
 </tr>
 <tr>
 <td>7</td>
-<td>лише адміну</td>
-<td>перевірка <code>admin_ids</code>, як у <code>cmd_scrape</code> (<code>bot/handlers.py:137</code>)</td>
-<td>бот — ще один вхід у застосунок; правило «хто може змінювати» діє й тут. Список — <code>AdminSettings.telegram_ids</code> з <code>BOT_ADMIN_IDS</code> (<code>security.py:71</code>): адмінку API не налаштовано — у боті адміна теж немає</td>
+<td>текст</td>
+<td>усе ззовні — через <code>esc</code> / <code>link</code> (<code>bot/formatting.py:23</code>, <code>:28</code>); довге — <code>answer_lines</code> (<code>bot/handlers.py:87</code>); екран з кнопками — <code>Screen</code> у <code>bot/views.py</code></td>
+<td><code>split_message</code> ріже лише між рядками, ≤ 4096</td>
 </tr>
 <tr>
 <td>8</td>
-<td>дорога команда</td>
-<td><code>RateLimiter</code> з <code>LIMITS[&lt;дія&gt;]</code>, ключ <code>tg&lt;id&gt;</code>, як <code>/scrape</code> (<code>bot/handlers.py:144</code>)</td>
-<td>загальний ліміт бота (20 повідомлень за 60 с) — не ліміт дорогої дії; та сама дія через API і бот — один ліміт</td>
+<td>довідка й меню</td>
+<td><code>HELP</code> (<code>bot/views.py:35</code>), <code>COMMANDS</code> (<code>bot/factory.py:31</code>)</td>
+<td>меню (кнопка ☰) на обробку не впливає; зараз у ньому 8 команд</td>
 </tr>
 <tr>
 <td>9</td>
-<td>LLM</td>
-<td><code>llm</code> уже загорнутий у <code>GuardedLLM</code> з breaker; <code>None</code> — LLM не налаштовано</td>
-<td>як <code>/digest</code> (<code>bot/handlers.py:78</code>)</td>
+<td>помилки</td>
+<td>нічого: <code>ApiError</code> з API ловить <code>on_api_error</code>, текст — <code>api_error_text</code> (<code>bot/handlers.py:609</code>)</td>
+<td><code>429</code> → «Забагато запитів — спробуй через N с», <code>401</code> / <code>403</code> — текст з API, <code>502</code> / <code>503</code> — без внутрішніх причин</td>
 </tr>
 </tbody>
 </table>
-<p>COMMIT робить <code>InjectMiddleware</code> після handler (<code>bot/middlewares.py:55</code>) — у handler <code>commit()</code> не потрібен.</p>
-<p><strong>Тести, які зачепить зміна:</strong> <code>test_bot.py</code>; <code>test_bot_formatting.py</code>, якщо змінюється форматування;
-<code>test_telegram_webhook.py</code> — ні (він перевіряє доставку update, а не команди).</p>
+<details class="question">
+<summary>Подумай: адмінську кнопку можна сховати з меню для не-адміна. Навіщо тоді ще перевірка <code>is_admin</code> у handler і роль токена в API?</summary>
+<p>Бо меню — це <strong>підказка</strong>, а не захист. Будь-хто може надрукувати <code>/scrape</code> руками. <code>is_admin</code> у handler —
+ввічливість: людина одразу бачить «лише для адміністратора», без запиту. А справжній замок — у API: клієнт
+підписує токен ролі <code>admin</code> лише для людей з <code>BOT_ADMIN_IDS</code>, і <code>require_admin</code> перевіряє його на сервері.</p>
+<p>Якби хтось обійшов бота й надіслав запит з чужою роллю токена — отримав би <code>403</code>, як <code>t25</code> у
+<a href="../request_lifecycle/#run">запуску</a>. Три рівні — і лише останній справді захищає.</p>
+</details>
+<p><strong>Тести, які зачепить зміна:</strong> <code>test_bot.py</code>; <code>test_bot_input.py</code>, якщо змінюється <code>parse_input</code>; новий тест
+ендпоінта; <code>test_admin_api.py</code> (автоматично — новий маршрут має мати токен).</p>
 <h2 id="migration">Нова міграція<a class="headerlink" href="#migration" title="Permanent link">&para;</a></h2>
-<p>Приклад: стовпець <code>image_url</code> у <code>news</code>. Ось як рецепт пройшов на копії фінальної версії — усі виводи справжні.</p>
+<p>Приклад: стовпець <code>image_url</code> у <code>news</code>. Ось як рецепт пройшов на копії фінальної версії (SQLite) — усі виводи
+справжні.</p>
 <p><strong>1. Змінити модель</strong> — <code>tables.py</code>:</p>
-<div class="highlight"><span class="filename">news_hub/tables.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>    <span class="n">analyzed_at</span><span class="p">:</span> <span class="n">Mapped</span><span class="p">[</span><span class="n">datetime</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span><span class="n">DateTime</span><span class="p">(</span><span class="n">timezone</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">image_url</span><span class="p">:</span> <span class="n">Mapped</span><span class="p">[</span><span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span><span class="n">String</span><span class="p">(</span><span class="mi">500</span><span class="p">))</span>
+<div class="highlight"><span class="filename">news_hub/tables.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>    <span class="n">brief</span><span class="p">:</span> <span class="n">Mapped</span><span class="p">[</span><span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span><span class="n">String</span><span class="p">(</span><span class="mi">200</span><span class="p">))</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>    <span class="n">image_url</span><span class="p">:</span> <span class="n">Mapped</span><span class="p">[</span><span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span><span class="n">String</span><span class="p">(</span><span class="mi">500</span><span class="p">))</span>
 </code></pre></div>
 <p><strong>2. Переконатися, що база відстає від моделі:</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>$ alembic check
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>FAILED: New upgrade operations detected: [('add_column', None, 'news', Column('image_url', String(length=500), table=&lt;news&gt;))]
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>$ alembic upgrade head
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>INFO  [alembic.runtime.migration] Running upgrade 0009 -&gt; 0010, analytics_days — підсумки «📊 Аналітики» за минулі дні (крок 9)
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>$ alembic check
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>FAILED: New upgrade operations detected: [('add_column', None, 'news', Column('image_url', String(length=500), table=&lt;news&gt;))]
 </code></pre></div>
+<p>(з виводу <code>upgrade head</code> показано останній рядок; повний — <a href="../data_model/#migrations">Модель даних → міграції</a>).</p>
 <p><strong>3. Згенерувати міграцію</strong> — з номером у стилі проєкту (<code>--rev-id</code>), щоб не було випадкового хешу:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>$ alembic revision --autogenerate --rev-id 0005 -m "news image_url"
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>INFO  [alembic.autogenerate.compare.tables] Detected added column 'news.image_url'
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>Generating …/migrations/versions/0005_news_image_url.py ...  done
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>$ alembic revision --autogenerate --rev-id 0011 -m "news image_url"
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.schemas
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.tables
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.types
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.constraints
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.defaults
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.comments
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>INFO  [alembic.autogenerate.compare.tables] Detected added column 'news.image_url'
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>Generating …/migrations/versions/0011_news_image_url.py ...  done
 </code></pre></div>
-<div class="highlight"><span class="filename">migrations/versions/0005_news_image_url.py (згенеровано)</span><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">revision</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">'0005'</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">down_revision</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="s1">'0004'</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="k">def</span><span class="w"> </span><span class="nf">upgrade</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">    </span><span class="sd">"""Upgrade schema."""</span>
-<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>    <span class="c1"># ### commands auto generated by Alembic - please adjust! ###</span>
-<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>    <span class="k">with</span> <span class="n">op</span><span class="o">.</span><span class="n">batch_alter_table</span><span class="p">(</span><span class="s1">'news'</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="k">as</span> <span class="n">batch_op</span><span class="p">:</span>
-<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>        <span class="n">batch_op</span><span class="o">.</span><span class="n">add_column</span><span class="p">(</span><span class="n">sa</span><span class="o">.</span><span class="n">Column</span><span class="p">(</span><span class="s1">'image_url'</span><span class="p">,</span> <span class="n">sa</span><span class="o">.</span><span class="n">String</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="mi">500</span><span class="p">),</span> <span class="n">nullable</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
-<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>
-<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>    <span class="c1"># ### end Alembic commands ###</span>
+<div class="highlight"><span class="filename">migrations/versions/0011_news_image_url.py (згенеровано)</span><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">revision</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">'0011'</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">down_revision</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="s1">'0010'</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="k">def</span><span class="w"> </span><span class="nf">upgrade</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">    </span><span class="sd">"""Upgrade schema."""</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>    <span class="c1"># ### commands auto generated by Alembic - please adjust! ###</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>    <span class="k">with</span> <span class="n">op</span><span class="o">.</span><span class="n">batch_alter_table</span><span class="p">(</span><span class="s1">'news'</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="k">as</span> <span class="n">batch_op</span><span class="p">:</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>        <span class="n">batch_op</span><span class="o">.</span><span class="n">add_column</span><span class="p">(</span><span class="n">sa</span><span class="o">.</span><span class="n">Column</span><span class="p">(</span><span class="s1">'image_url'</span><span class="p">,</span> <span class="n">sa</span><span class="o">.</span><span class="n">String</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="mi">500</span><span class="p">),</span> <span class="n">nullable</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>    <span class="c1"># ### end Alembic commands ###</span>
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>
+<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>
+<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a><span class="k">def</span><span class="w"> </span><span class="nf">downgrade</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a><span class="w">    </span><span class="sd">"""Downgrade schema."""</span>
+<a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>    <span class="c1"># ### commands auto generated by Alembic - please adjust! ###</span>
+<a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a>    <span class="k">with</span> <span class="n">op</span><span class="o">.</span><span class="n">batch_alter_table</span><span class="p">(</span><span class="s1">'news'</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="k">as</span> <span class="n">batch_op</span><span class="p">:</span>
+<a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a>        <span class="n">batch_op</span><span class="o">.</span><span class="n">drop_column</span><span class="p">(</span><span class="s1">'image_url'</span><span class="p">)</span>
+<a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a>
+<a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a>    <span class="c1"># ### end Alembic commands ###</span>
 </code></pre></div>
-<p><strong>4. Перечитати очима</strong> (<code>CLAUDE.md</code>: «міграцію перечитати очима»). Що шукати — те, що вже виправляли в <code>0001</code>–<code>0004</code>:</p>
+<p><strong>4. Перечитати очима</strong> (<code>CLAUDE.md</code>: «міграцію перечитати очима»). Що шукати — те, що вже виправляли в
+<code>0001</code>–<code>0010</code>:</p>
 <table>
 <thead>
 <tr>
@@ -1856,44 +2007,63 @@ skill — <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/12
 </tr>
 <tr>
 <td><code>nullable=False</code> у новому стовпці таблиці з даними</td>
-<td>наявні рядки не мають значення — міграція впаде на PostgreSQL; або <code>nullable=True</code>, або <code>server_default</code></td>
+<td>наявні рядки не мають значення — міграція впаде на PostgreSQL; або <code>nullable=True</code>, або <code>server_default</code> (як <code>search_text</code> у <code>0008</code>)</td>
 </tr>
 <tr>
 <td><code>Integer</code> для id з Telegram</td>
-<td><code>BigInteger</code> (як <code>chat_id</code> у <code>0004</code>)</td>
+<td><code>BigInteger</code> (як <code>chat_id</code> у <code>0004</code>–<code>0006</code>)</td>
 </tr>
 <tr>
 <td>нові індекси</td>
 <td><code>index=True</code> у моделі ↔ <code>create_index</code> у міграції</td>
 </tr>
 <tr>
+<td>заповнення наявних рядків</td>
+<td>лише чистою функцією, як <code>search_text_of</code> у <code>0008</code>; виклик моделі чи мережі — ні (<a href="../data_model/#migrations">Модель даних</a>)</td>
+</tr>
+<tr>
 <td><code>downgrade()</code></td>
 <td>має відкочувати саме <code>upgrade()</code></td>
+</tr>
+<tr>
+<td>docstring міграції</td>
+<td>у проєкті кожна міграція пояснює «навіщо» і «звірено з моделями» — як <code>0005</code>–<code>0010</code></td>
 </tr>
 </tbody>
 </table>
 <p><code>batch_alter_table</code> тут — бо <code>env.py</code> вмикає <code>render_as_batch</code> для SQLite; у PostgreSQL це звичайний <code>ALTER TABLE</code>.</p>
-<p><strong>5. Застосувати, відкотити, застосувати знову:</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>$ alembic upgrade head
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>INFO  [alembic.runtime.migration] Running upgrade 0004 -&gt; 0005, news image_url
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>$ alembic check
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>No new upgrade operations detected.
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>$ alembic downgrade -1
-<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>INFO  [alembic.runtime.migration] Running downgrade 0005 -&gt; 0004, news image_url
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>$ alembic upgrade head
-<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>INFO  [alembic.runtime.migration] Running upgrade 0004 -&gt; 0005, news image_url
+<p><strong>5. Застосувати, перевірити, відкотити, застосувати знову</strong> (рядки <code>alembic.runtime.plugins</code> у <code>alembic check</code>
+пропущено — вони ті самі, що вище):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>$ alembic upgrade head
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>INFO  [alembic.runtime.migration] Running upgrade 0010 -&gt; 0011, news image_url
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>$ alembic check
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>No new upgrade operations detected.
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>$ alembic downgrade -1
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>INFO  [alembic.runtime.migration] Running downgrade 0011 -&gt; 0010, news image_url
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>$ alembic upgrade head
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>INFO  [alembic.runtime.migration] Running upgrade 0010 -&gt; 0011, news image_url
 </code></pre></div>
-<p><strong>6. Тести</strong> — і тут пастка. Після зміни моделі й міграції <code>pytest</code> дав <code>364 passed, 8 deselected</code>: тестова база
-створюється з <code>Base.metadata.create_all</code>, тож тести бачать <strong>модель</strong>, а не міграцію. Зелений <code>pytest</code> не
-доводить, що міграція правильна. Доводять:</p>
+<p><strong>6. Тести</strong> — і тут пастка. Після зміни моделі й міграції <code>pytest</code> на копії дав <code>621 passed, 8 deselected in 40.24s</code>
+(600 тестів проєкту + 21 тест на шари з розділу <a href="#architecture-test">нижче</a>): тестова база створюється з
+<code>Base.metadata.create_all</code>, тож тести бачать <strong>модель</strong>, а не міграцію. Зелений <code>pytest</code> не доводить, що міграція
+правильна. Доводять:</p>
 <ul>
 <li><code>alembic upgrade head</code> + <code>alembic check</code> на <strong>PostgreSQL</strong> — job <code>postgres</code> у CI або локально
   (<a href="../test_map/#real-servers">Карта тестів</a>);</li>
 <li><code>pytest -m docker</code> — <code>test_migrations_run_on_a_volume</code>;</li>
 <li><code>scripts/smoke.sh</code> — сервіс <code>migrate</code> на чистій базі.</li>
 </ul>
-<p><strong>7. Далі по шарах:</strong> поле в <code>NewsOut</code> (<code>api.py:280</code>), якщо його має бачити клієнт; метод у репозиторії, якщо
-його пишуть; тест в <code>test_crud.py</code>.</p>
+<details class="question">
+<summary>Подумай: навіщо <code>alembic downgrade -1</code> і знову <code>upgrade</code>, якщо на сервері ми ніколи не відкочуємо?</summary>
+<p>«Ніколи» триває до першого невдалого деплою. Коли нова версія зламалась і треба повернути стару — старий
+код чекає стару схему. Якщо <code>downgrade()</code> не працює, повернутись можна лише через резервну копію бази, з
+втратою всього, що записали після неї.</p>
+<p>Цикл «upgrade → downgrade → upgrade» за секунди доводить дві речі: що відкат справді відкочує, і що після
+відкату міграцію можна застосувати знову (вона не лишила по собі «сміття» — індекс, таблицю, тип).</p>
+</details>
+<p><strong>7. Далі по шарах:</strong> поле в <code>NewsOut</code> (<code>api.py:451</code>), якщо його має бачити клієнт; поле в <code>NewNews</code> і <code>RETURNING</code>
+<code>insert_new</code>, якщо воно потрібне розсилці чи WebSocket; модель у <code>bot/client.py</code>, якщо його показує бот; тест в
+<code>test_crud.py</code>.</p>
 <h2 id="env-var">Нова змінна середовища<a class="headerlink" href="#env-var" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1906,18 +2076,18 @@ skill — <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/12
 <tbody>
 <tr>
 <td>1</td>
-<td>рішення: необов'язкова (немає → частина вимкнена, <code>503</code>) чи обов'язкова з перевіркою (погано → <code>RuntimeError</code> при старті)</td>
+<td>рішення: необов'язкова (немає → частина вимкнена, <code>503</code> чи <code>analysis: false</code>) чи обов'язкова з перевіркою (погано → <code>RuntimeError</code> при старті)</td>
 <td><a href="../patterns/#fail-fast">Каталог патернів → Fail-fast</a></td>
 </tr>
 <tr>
 <td>2</td>
-<td>читання — у функції <code>load_…(env: Mapping[str, str] = os.environ)</code>, як <code>load_admin_settings</code></td>
+<td>читання — у функції <code>load_…(env: Mapping[str, str] = os.environ)</code>, як <code>load_admin_settings</code> (<code>security.py:79</code>), <code>load_collect_interval</code> (<code>collector.py:77</code>)</td>
 <td>тест передає словник, а не змінює <code>os.environ</code> (<code>test_security.py::test_settings_from_env</code>)</td>
 </tr>
 <tr>
 <td>3</td>
-<td>виклик — у <code>lifespan</code> (<code>api.py:99</code>), результат — у <code>app.state</code>, доступ — через залежність</td>
-<td>так її підмінить тест</td>
+<td>виклик — у <code>lifespan</code> (<code>api.py:130</code>), результат — у <code>app.state</code>, доступ — через залежність</td>
+<td>так її підмінить тест; чому <code>app.state</code>, а не <code>Depends(..., scope="lifespan")</code>, коли значення потрібне й middleware чи фоновим задачам, — <a href="../architecture/#inside-api">Архітектура</a></td>
 </tr>
 <tr>
 <td>4</td>
@@ -1927,7 +2097,7 @@ skill — <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/12
 <tr>
 <td>5</td>
 <td><code>docker-compose.yml</code></td>
-<td>нічого, якщо змінна в <code>.env</code>: <code>env_file: .env</code> (якір <code>x-app</code>) передає її <code>api</code>, <code>migrate</code> і <code>bot</code>; адреси сервісів — за іменами (<code>postgres</code>, <code>redis</code>), не <code>localhost</code>. Інше значення за замовчуванням на сервері — в <code>environment:</code> сервісу, як <code>DOCS_ENABLED: ${DOCS_ENABLED:-false}</code> у <code>api</code></td>
+<td>нічого, якщо змінна в <code>.env</code>: <code>env_file: .env</code> (якір <code>x-app</code>) передає її сервісам, що беруть <code>&lt;&lt;: *app</code>; адреси сервісів — за іменами (<code>postgres</code>, <code>redis</code>, <code>api</code>), не <code>localhost</code>. Інше значення за замовчуванням на сервері — в <code>environment:</code> сервісу, як <code>DOCS_ENABLED: ${DOCS_ENABLED:-false}</code> у <code>api</code></td>
 </tr>
 <tr>
 <td>6</td>
@@ -1936,71 +2106,100 @@ skill — <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/12
 </tr>
 <tr>
 <td>7</td>
-<td>README кроку</td>
 <td>таблиця змінних</td>
+<td>README кроку і <a href="../architecture/#config">Архітектура → конфігурація</a></td>
 </tr>
 </tbody>
 </table>
-<p>Константи, які читаються під час імпорту (<code>RATE_LIMIT_REQUESTS</code> у <code>middleware.py:43</code>, <code>LLM_TIMEOUT</code> у <code>llm.py:44</code>),
+<p>Константи, які читаються під час імпорту (<code>RATE_LIMIT_REQUESTS</code> у <code>middleware.py:50</code>, <code>LLM_TIMEOUT</code> у <code>llm.py:50</code>),
 простіші, але тест їх уже не змінить без перезапуску інтерпретатора — для нових налаштувань краще <code>load_…</code>.</p>
 <h2 id="architecture-test">Тест на шари<a class="headerlink" href="#architecture-test" title="Permanent link">&para;</a></h2>
 <p>Шари в News Hub — домовленість (<a href="../architecture/#layers">Архітектура</a>): тесту, який заборонив би, скажімо,
-<code>import fastapi</code> у <code>repository.py</code>, у проєкті немає. Його можна додати — <code>ast</code>, без нових залежностей. Ось такий
-тест, перевірений на копії фінальної версії:</p>
-<div class="highlight"><span class="filename">tests/unit/test_architecture.py (пропозиція, у проєкті його немає)</span><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="sd">"""Шари — тестом, а не домовленістю: хто з модулів news_hub що не має права імпортувати."""</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">ast</span>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>
-<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="kn">import</span><span class="w"> </span><span class="nn">pytest</span>
-<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>
-<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="n">PACKAGE</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span><span class="o">.</span><span class="n">parents</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">/</span> <span class="s2">"news_hub"</span>
-<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>
-<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="c1"># модуль → бібліотеки, яких у ньому бути не повинно</span>
-<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="n">FORBIDDEN</span> <span class="o">=</span> <span class="p">{</span>
-<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>    <span class="s2">"parser.py"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"fastapi"</span><span class="p">,</span> <span class="s2">"sqlalchemy"</span><span class="p">,</span> <span class="s2">"redis"</span><span class="p">,</span> <span class="s2">"aiogram"</span><span class="p">},</span>
-<a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>    <span class="s2">"models.py"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"fastapi"</span><span class="p">,</span> <span class="s2">"sqlalchemy"</span><span class="p">,</span> <span class="s2">"redis"</span><span class="p">,</span> <span class="s2">"aiogram"</span><span class="p">},</span>
-<a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>    <span class="s2">"rss.py"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"fastapi"</span><span class="p">,</span> <span class="s2">"sqlalchemy"</span><span class="p">,</span> <span class="s2">"redis"</span><span class="p">,</span> <span class="s2">"aiogram"</span><span class="p">},</span>
-<a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a>    <span class="s2">"repository.py"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"fastapi"</span><span class="p">,</span> <span class="s2">"aiogram"</span><span class="p">,</span> <span class="s2">"redis"</span><span class="p">},</span>
-<a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a>    <span class="s2">"analysis.py"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"fastapi"</span><span class="p">,</span> <span class="s2">"sqlalchemy"</span><span class="p">,</span> <span class="s2">"aiogram"</span><span class="p">},</span>
-<a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a>    <span class="s2">"jobs.py"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"fastapi"</span><span class="p">,</span> <span class="s2">"aiogram"</span><span class="p">},</span>
-<a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a>    <span class="s2">"llm.py"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"fastapi"</span><span class="p">,</span> <span class="s2">"sqlalchemy"</span><span class="p">,</span> <span class="s2">"aiogram"</span><span class="p">},</span>
-<a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a><span class="p">}</span>
-<a id="__codelineno-5-19" name="__codelineno-5-19" href="#__codelineno-5-19"></a>
-<a id="__codelineno-5-20" name="__codelineno-5-20" href="#__codelineno-5-20"></a>
-<a id="__codelineno-5-21" name="__codelineno-5-21" href="#__codelineno-5-21"></a><span class="k">def</span><span class="w"> </span><span class="nf">imported_roots</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">set</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-<a id="__codelineno-5-22" name="__codelineno-5-22" href="#__codelineno-5-22"></a>    <span class="n">roots</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
-<a id="__codelineno-5-23" name="__codelineno-5-23" href="#__codelineno-5-23"></a>    <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">ast</span><span class="o">.</span><span class="n">walk</span><span class="p">(</span><span class="n">ast</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">))):</span>
-<a id="__codelineno-5-24" name="__codelineno-5-24" href="#__codelineno-5-24"></a>        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="n">ast</span><span class="o">.</span><span class="n">Import</span><span class="p">):</span>
-<a id="__codelineno-5-25" name="__codelineno-5-25" href="#__codelineno-5-25"></a>            <span class="n">roots</span> <span class="o">|=</span> <span class="p">{</span><span class="n">alias</span><span class="o">.</span><span class="n">name</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"."</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">alias</span> <span class="ow">in</span> <span class="n">node</span><span class="o">.</span><span class="n">names</span><span class="p">}</span>
-<a id="__codelineno-5-26" name="__codelineno-5-26" href="#__codelineno-5-26"></a>        <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="n">ast</span><span class="o">.</span><span class="n">ImportFrom</span><span class="p">)</span> <span class="ow">and</span> <span class="n">node</span><span class="o">.</span><span class="n">module</span> <span class="ow">and</span> <span class="n">node</span><span class="o">.</span><span class="n">level</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
-<a id="__codelineno-5-27" name="__codelineno-5-27" href="#__codelineno-5-27"></a>            <span class="n">roots</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">module</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"."</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span>
-<a id="__codelineno-5-28" name="__codelineno-5-28" href="#__codelineno-5-28"></a>    <span class="k">return</span> <span class="n">roots</span>
-<a id="__codelineno-5-29" name="__codelineno-5-29" href="#__codelineno-5-29"></a>
-<a id="__codelineno-5-30" name="__codelineno-5-30" href="#__codelineno-5-30"></a>
-<a id="__codelineno-5-31" name="__codelineno-5-31" href="#__codelineno-5-31"></a><span class="nd">@pytest</span><span class="o">.</span><span class="n">mark</span><span class="o">.</span><span class="n">parametrize</span><span class="p">((</span><span class="s2">"module"</span><span class="p">,</span> <span class="s2">"forbidden"</span><span class="p">),</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">FORBIDDEN</span><span class="o">.</span><span class="n">items</span><span class="p">()))</span>
-<a id="__codelineno-5-32" name="__codelineno-5-32" href="#__codelineno-5-32"></a><span class="k">def</span><span class="w"> </span><span class="nf">test_layer_does_not_import</span><span class="p">(</span><span class="n">module</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">forbidden</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-5-33" name="__codelineno-5-33" href="#__codelineno-5-33"></a>    <span class="k">assert</span> <span class="ow">not</span> <span class="n">imported_roots</span><span class="p">(</span><span class="n">PACKAGE</span> <span class="o">/</span> <span class="n">module</span><span class="p">)</span> <span class="o">&amp;</span> <span class="n">forbidden</span>
-<a id="__codelineno-5-34" name="__codelineno-5-34" href="#__codelineno-5-34"></a>
-<a id="__codelineno-5-35" name="__codelineno-5-35" href="#__codelineno-5-35"></a>
-<a id="__codelineno-5-36" name="__codelineno-5-36" href="#__codelineno-5-36"></a><span class="k">def</span><span class="w"> </span><span class="nf">test_nobody_imports_api</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-5-37" name="__codelineno-5-37" href="#__codelineno-5-37"></a><span class="w">    </span><span class="sd">"""api.py — точка збирання: якщо його імпортує інший модуль, шари переплутались."""</span>
-<a id="__codelineno-5-38" name="__codelineno-5-38" href="#__codelineno-5-38"></a>    <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">PACKAGE</span><span class="o">.</span><span class="n">rglob</span><span class="p">(</span><span class="s2">"*.py"</span><span class="p">):</span>
-<a id="__codelineno-5-39" name="__codelineno-5-39" href="#__codelineno-5-39"></a>        <span class="k">if</span> <span class="n">path</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="s2">"api.py"</span><span class="p">:</span>
-<a id="__codelineno-5-40" name="__codelineno-5-40" href="#__codelineno-5-40"></a>            <span class="k">continue</span>
-<a id="__codelineno-5-41" name="__codelineno-5-41" href="#__codelineno-5-41"></a>        <span class="n">tree</span> <span class="o">=</span> <span class="n">ast</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">))</span>
-<a id="__codelineno-5-42" name="__codelineno-5-42" href="#__codelineno-5-42"></a>        <span class="n">names</span> <span class="o">=</span> <span class="p">{</span><span class="n">n</span><span class="o">.</span><span class="n">module</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">ast</span><span class="o">.</span><span class="n">walk</span><span class="p">(</span><span class="n">tree</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">ast</span><span class="o">.</span><span class="n">ImportFrom</span><span class="p">)</span> <span class="ow">and</span> <span class="n">n</span><span class="o">.</span><span class="n">module</span><span class="p">}</span>
-<a id="__codelineno-5-43" name="__codelineno-5-43" href="#__codelineno-5-43"></a>        <span class="k">assert</span> <span class="ow">not</span> <span class="n">names</span> <span class="o">&amp;</span> <span class="p">{</span><span class="s2">"api"</span><span class="p">,</span> <span class="s2">"news_hub.api"</span><span class="p">},</span> <span class="n">path</span>
+<code>import fastapi</code> у <code>repository.py</code> чи <code>import sqlalchemy</code> у боті, у проєкті немає. А домовленість «бот — лише
+клієнт API» — найлегша для порушення: один <code>from ..db import SessionFactory</code> у <code>bot/views.py</code>, і бот знову
+ходить у базу повз усі правила API.</p>
+<details class="question">
+<summary>Подумай: граф імпортів на сторінці «Архітектура» вже показує, що бот не імпортує <code>db</code>. Навіщо ще й тест?</summary>
+<p>Граф показує, як є <strong>сьогодні</strong>. Тест каже, як має бути <strong>завжди</strong>. Через пів року хтось поспішатиме, додасть
+один імпорт «тимчасово» — і ніхто не перемалює граф. А тест упаде в ту саму хвилину, у hook після правки й у
+CI, з назвою файлу й переліком заборонених імпортів.</p>
+<p>Правило, яке перевіряє машина, — правило. Правило в документації — побажання.</p>
+</details>
+<p>Його можна додати — <code>ast</code>, без нових залежностей. Ось такий тест, перевірений на копії фінальної версії:</p>
+<div class="highlight"><span class="filename">tests/unit/test_architecture.py (пропозиція, у проєкті його немає)</span><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="sd">"""Шари — тестом, а не домовленістю: хто з модулів news_hub що не має права імпортувати."""</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">ast</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="kn">import</span><span class="w"> </span><span class="nn">pytest</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="n">PACKAGE</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span><span class="o">.</span><span class="n">parents</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">/</span> <span class="s2">"news_hub"</span>
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="c1"># модуль → бібліотеки, яких у ньому бути не повинно</span>
+<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="n">FORBIDDEN</span> <span class="o">=</span> <span class="p">{</span>
+<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>    <span class="s2">"parser.py"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"fastapi"</span><span class="p">,</span> <span class="s2">"sqlalchemy"</span><span class="p">,</span> <span class="s2">"redis"</span><span class="p">,</span> <span class="s2">"aiogram"</span><span class="p">},</span>
+<a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>    <span class="s2">"models.py"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"fastapi"</span><span class="p">,</span> <span class="s2">"sqlalchemy"</span><span class="p">,</span> <span class="s2">"redis"</span><span class="p">,</span> <span class="s2">"aiogram"</span><span class="p">},</span>
+<a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>    <span class="s2">"rss.py"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"fastapi"</span><span class="p">,</span> <span class="s2">"sqlalchemy"</span><span class="p">,</span> <span class="s2">"redis"</span><span class="p">,</span> <span class="s2">"aiogram"</span><span class="p">},</span>
+<a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a>    <span class="s2">"sites.py"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"fastapi"</span><span class="p">,</span> <span class="s2">"sqlalchemy"</span><span class="p">,</span> <span class="s2">"redis"</span><span class="p">,</span> <span class="s2">"aiogram"</span><span class="p">},</span>
+<a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a>    <span class="s2">"repository.py"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"fastapi"</span><span class="p">,</span> <span class="s2">"aiogram"</span><span class="p">,</span> <span class="s2">"redis"</span><span class="p">},</span>
+<a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a>    <span class="s2">"analysis.py"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"fastapi"</span><span class="p">,</span> <span class="s2">"sqlalchemy"</span><span class="p">,</span> <span class="s2">"aiogram"</span><span class="p">},</span>
+<a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a>    <span class="s2">"jobs.py"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"fastapi"</span><span class="p">,</span> <span class="s2">"aiogram"</span><span class="p">},</span>
+<a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a>    <span class="s2">"collector.py"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"fastapi"</span><span class="p">,</span> <span class="s2">"aiogram"</span><span class="p">},</span>
+<a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a>    <span class="s2">"llm.py"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"fastapi"</span><span class="p">,</span> <span class="s2">"sqlalchemy"</span><span class="p">,</span> <span class="s2">"aiogram"</span><span class="p">},</span>
+<a id="__codelineno-6-20" name="__codelineno-6-20" href="#__codelineno-6-20"></a><span class="p">}</span>
+<a id="__codelineno-6-21" name="__codelineno-6-21" href="#__codelineno-6-21"></a><span class="c1"># бот — клієнт API: жодного SQL, жодної бази</span>
+<a id="__codelineno-6-22" name="__codelineno-6-22" href="#__codelineno-6-22"></a><span class="n">BOT_FORBIDDEN</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"sqlalchemy"</span><span class="p">,</span> <span class="s2">"fastapi"</span><span class="p">}</span>
+<a id="__codelineno-6-23" name="__codelineno-6-23" href="#__codelineno-6-23"></a><span class="n">BOT_FORBIDDEN_INTERNAL</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"db"</span><span class="p">,</span> <span class="s2">"tables"</span><span class="p">,</span> <span class="s2">"repository"</span><span class="p">,</span> <span class="s2">"api"</span><span class="p">}</span>
+<a id="__codelineno-6-24" name="__codelineno-6-24" href="#__codelineno-6-24"></a>
+<a id="__codelineno-6-25" name="__codelineno-6-25" href="#__codelineno-6-25"></a>
+<a id="__codelineno-6-26" name="__codelineno-6-26" href="#__codelineno-6-26"></a><span class="k">def</span><span class="w"> </span><span class="nf">imported</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">set</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="nb">set</span><span class="p">[</span><span class="nb">str</span><span class="p">]]:</span>
+<a id="__codelineno-6-27" name="__codelineno-6-27" href="#__codelineno-6-27"></a><span class="w">    </span><span class="sd">"""(зовнішні бібліотеки, внутрішні модулі news_hub) — з дерева розбору, без імпорту файлу."""</span>
+<a id="__codelineno-6-28" name="__codelineno-6-28" href="#__codelineno-6-28"></a>    <span class="n">roots</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+<a id="__codelineno-6-29" name="__codelineno-6-29" href="#__codelineno-6-29"></a>    <span class="n">internal</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+<a id="__codelineno-6-30" name="__codelineno-6-30" href="#__codelineno-6-30"></a>    <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">ast</span><span class="o">.</span><span class="n">walk</span><span class="p">(</span><span class="n">ast</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">))):</span>
+<a id="__codelineno-6-31" name="__codelineno-6-31" href="#__codelineno-6-31"></a>        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="n">ast</span><span class="o">.</span><span class="n">Import</span><span class="p">):</span>
+<a id="__codelineno-6-32" name="__codelineno-6-32" href="#__codelineno-6-32"></a>            <span class="n">roots</span> <span class="o">|=</span> <span class="p">{</span><span class="n">alias</span><span class="o">.</span><span class="n">name</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"."</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">alias</span> <span class="ow">in</span> <span class="n">node</span><span class="o">.</span><span class="n">names</span><span class="p">}</span>
+<a id="__codelineno-6-33" name="__codelineno-6-33" href="#__codelineno-6-33"></a>        <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="n">ast</span><span class="o">.</span><span class="n">ImportFrom</span><span class="p">):</span>
+<a id="__codelineno-6-34" name="__codelineno-6-34" href="#__codelineno-6-34"></a>            <span class="k">if</span> <span class="n">node</span><span class="o">.</span><span class="n">level</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">node</span><span class="o">.</span><span class="n">module</span><span class="p">:</span>
+<a id="__codelineno-6-35" name="__codelineno-6-35" href="#__codelineno-6-35"></a>                <span class="n">roots</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">module</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"."</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span>
+<a id="__codelineno-6-36" name="__codelineno-6-36" href="#__codelineno-6-36"></a>            <span class="k">elif</span> <span class="n">node</span><span class="o">.</span><span class="n">module</span><span class="p">:</span>
+<a id="__codelineno-6-37" name="__codelineno-6-37" href="#__codelineno-6-37"></a>                <span class="n">internal</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">module</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"."</span><span class="p">)[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
+<a id="__codelineno-6-38" name="__codelineno-6-38" href="#__codelineno-6-38"></a>    <span class="k">return</span> <span class="n">roots</span><span class="p">,</span> <span class="n">internal</span>
+<a id="__codelineno-6-39" name="__codelineno-6-39" href="#__codelineno-6-39"></a>
+<a id="__codelineno-6-40" name="__codelineno-6-40" href="#__codelineno-6-40"></a>
+<a id="__codelineno-6-41" name="__codelineno-6-41" href="#__codelineno-6-41"></a><span class="nd">@pytest</span><span class="o">.</span><span class="n">mark</span><span class="o">.</span><span class="n">parametrize</span><span class="p">((</span><span class="s2">"module"</span><span class="p">,</span> <span class="s2">"forbidden"</span><span class="p">),</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">FORBIDDEN</span><span class="o">.</span><span class="n">items</span><span class="p">()))</span>
+<a id="__codelineno-6-42" name="__codelineno-6-42" href="#__codelineno-6-42"></a><span class="k">def</span><span class="w"> </span><span class="nf">test_layer_does_not_import</span><span class="p">(</span><span class="n">module</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">forbidden</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-6-43" name="__codelineno-6-43" href="#__codelineno-6-43"></a>    <span class="n">roots</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">imported</span><span class="p">(</span><span class="n">PACKAGE</span> <span class="o">/</span> <span class="n">module</span><span class="p">)</span>
+<a id="__codelineno-6-44" name="__codelineno-6-44" href="#__codelineno-6-44"></a>    <span class="k">assert</span> <span class="ow">not</span> <span class="n">roots</span> <span class="o">&amp;</span> <span class="n">forbidden</span>
+<a id="__codelineno-6-45" name="__codelineno-6-45" href="#__codelineno-6-45"></a>
+<a id="__codelineno-6-46" name="__codelineno-6-46" href="#__codelineno-6-46"></a>
+<a id="__codelineno-6-47" name="__codelineno-6-47" href="#__codelineno-6-47"></a><span class="nd">@pytest</span><span class="o">.</span><span class="n">mark</span><span class="o">.</span><span class="n">parametrize</span><span class="p">(</span><span class="s2">"path"</span><span class="p">,</span> <span class="nb">sorted</span><span class="p">((</span><span class="n">PACKAGE</span> <span class="o">/</span> <span class="s2">"bot"</span><span class="p">)</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="s2">"*.py"</span><span class="p">)),</span> <span class="n">ids</span><span class="o">=</span><span class="k">lambda</span> <span class="n">p</span><span class="p">:</span> <span class="n">p</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+<a id="__codelineno-6-48" name="__codelineno-6-48" href="#__codelineno-6-48"></a><span class="k">def</span><span class="w"> </span><span class="nf">test_bot_is_only_an_api_client</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-6-49" name="__codelineno-6-49" href="#__codelineno-6-49"></a>    <span class="n">roots</span><span class="p">,</span> <span class="n">internal</span> <span class="o">=</span> <span class="n">imported</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+<a id="__codelineno-6-50" name="__codelineno-6-50" href="#__codelineno-6-50"></a>    <span class="k">assert</span> <span class="ow">not</span> <span class="n">roots</span> <span class="o">&amp;</span> <span class="n">BOT_FORBIDDEN</span>
+<a id="__codelineno-6-51" name="__codelineno-6-51" href="#__codelineno-6-51"></a>    <span class="k">assert</span> <span class="ow">not</span> <span class="n">internal</span> <span class="o">&amp;</span> <span class="n">BOT_FORBIDDEN_INTERNAL</span>
+<a id="__codelineno-6-52" name="__codelineno-6-52" href="#__codelineno-6-52"></a>
+<a id="__codelineno-6-53" name="__codelineno-6-53" href="#__codelineno-6-53"></a>
+<a id="__codelineno-6-54" name="__codelineno-6-54" href="#__codelineno-6-54"></a><span class="k">def</span><span class="w"> </span><span class="nf">test_nobody_imports_api</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-6-55" name="__codelineno-6-55" href="#__codelineno-6-55"></a><span class="w">    </span><span class="sd">"""api.py — точка збирання: якщо його імпортує інший модуль, шари переплутались."""</span>
+<a id="__codelineno-6-56" name="__codelineno-6-56" href="#__codelineno-6-56"></a>    <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">PACKAGE</span><span class="o">.</span><span class="n">rglob</span><span class="p">(</span><span class="s2">"*.py"</span><span class="p">):</span>
+<a id="__codelineno-6-57" name="__codelineno-6-57" href="#__codelineno-6-57"></a>        <span class="k">if</span> <span class="n">path</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="s2">"api.py"</span><span class="p">:</span>
+<a id="__codelineno-6-58" name="__codelineno-6-58" href="#__codelineno-6-58"></a>            <span class="k">continue</span>
+<a id="__codelineno-6-59" name="__codelineno-6-59" href="#__codelineno-6-59"></a>        <span class="n">_</span><span class="p">,</span> <span class="n">internal</span> <span class="o">=</span> <span class="n">imported</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+<a id="__codelineno-6-60" name="__codelineno-6-60" href="#__codelineno-6-60"></a>        <span class="k">assert</span> <span class="s2">"api"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">internal</span><span class="p">,</span> <span class="n">path</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>$ pytest -q tests/unit/test_architecture.py
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>8 passed in 0.04s
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>$ pytest -q tests/unit/test_architecture.py
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>21 passed in 0.12s
 </code></pre></div>
-<p>І перевірка, що тест справді ловить порушення: рядок <code>from fastapi import HTTPException</code> на початку
-<code>repository.py</code> —</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>FAILED tests/unit/test_architecture.py::test_layer_does_not_import[repository.py-forbidden5]
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>1 failed, 7 passed in 0.05s
+<p>21 тест: 9 модулів з <code>FORBIDDEN</code>, 11 файлів пакета <code>bot/</code> і один <code>test_nobody_imports_api</code>. І перевірка, що тест
+справді ловить порушення: рядок <code>from ..db import SessionFactory</code> на початку <code>bot/views.py</code> —</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>&gt;       assert not internal &amp; BOT_FORBIDDEN_INTERNAL
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>E       AssertionError: assert not ({'client', 'db', 'digest', 'formatting', 'keyboards', 'sites'} &amp; {'api', 'db', 'repository', 'tables'})
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>FAILED tests/unit/test_architecture.py::test_bot_is_only_an_api_client[views.py]
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>1 failed, 20 passed in 0.13s
 </code></pre></div>
-<p>Тест лежить у <code>tests/unit/</code>, тож маркер <code>unit</code> він отримує від папки, а hook <code>.claude/hooks/unit_tests.py</code>
-запускатиме його після кожної правки.</p>
+<p>Повідомлення каже все: який файл, що він імпортує і що з цього заборонено (<code>db</code>). Після відкату рядка — знову
+<code>21 passed</code>. Тест лежить у <code>tests/unit/</code>, тож маркер <code>unit</code> він отримує від папки, а hook
+<code>.claude/hooks/unit_tests.py</code> запускатиме його після кожної правки.</p>
 <h2 id="checklist">Перед комітом<a class="headerlink" href="#checklist" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -2016,11 +2215,19 @@ skill — <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/12
 </tr>
 <tr>
 <td><code>tables.py</code>, міграції</td>
-<td><code>alembic upgrade head</code>, <code>alembic check</code>; бажано — на PostgreSQL з <code>TEST_DATABASE_URL</code></td>
+<td><code>alembic upgrade head</code>, <code>alembic check</code>, <code>alembic downgrade -1</code> і знову <code>upgrade</code>; бажано — на PostgreSQL з <code>TEST_DATABASE_URL</code></td>
+</tr>
+<tr>
+<td><code>bot/</code></td>
+<td><code>pytest tests/integration/test_bot.py tests/unit/test_bot_input.py tests/unit/test_bot_formatting.py</code></td>
+</tr>
+<tr>
+<td><code>sites.py</code></td>
+<td><code>pytest tests/unit/test_search_sources.py tests/integration/test_search_world.py</code></td>
 </tr>
 <tr>
 <td><code>requirements.txt</code></td>
-<td>перегенерувати lock: <code>uv pip compile requirements.txt --universal --python-version 3.11 --generate-hashes -o requirements.lock</code> (інакше job <code>supply-chain</code> впаде на <code>git diff --exit-code</code>); <code>uvx pip-audit==2.10.1 -r requirements.lock --require-hashes --disable-pip</code>; <code>pytest -m docker</code></td>
+<td>перегенерувати lock: <code>uv pip compile requirements.txt --universal --python-version 3.11 --generate-hashes -o requirements.lock</code> (інакше job <code>supply-chain</code> впаде); <code>uvx pip-audit==2.10.1 -r requirements.lock --require-hashes --disable-pip</code>; <code>pytest -m docker</code></td>
 </tr>
 <tr>
 <td><code>Dockerfile</code>, <code>.dockerignore</code>, <code>requirements.lock</code></td>
@@ -2039,12 +2246,47 @@ skill — <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/12
 <td>job <code>min-versions</code> у CI — або локально <code>uv pip install --resolution lowest-direct -r requirements-dev.txt</code></td>
 </tr>
 <tr>
-<td>промпт чи <code>NewsAnalysis</code></td>
-<td><code>PROMPT_VERSION</code> + 1 (<code>analysis.py:30</code>); <code>pytest -m llm</code> — лише якщо про це попросили (витрачає квоту)</td>
+<td>промпт чи модель відповіді LLM</td>
+<td><code>PROMPT_VERSION</code> + 1 у модулі промпту (<code>analysis.py:31</code>, <code>assist.py:28</code>, <code>describe.py:44</code>); <code>pytest -m llm</code> — лише якщо про це попросили (витрачає квоту)</td>
 </tr>
 </tbody>
 </table>
 <p>Повний перелік jobs — <a href="../test_map/#ci">Карта тестів → CI</a>.</p>
+<h2 id="reference">Довідка<a class="headerlink" href="#reference" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Зміна</th>
+<th>Головні файли</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>нове джерело</td>
+<td><code>sites.py</code> (+ стрічка в <code>tests/fixtures/feeds/</code>, <code>test_search_sources.py</code>)</td>
+</tr>
+<tr>
+<td>новий ендпоінт</td>
+<td><code>repository.py</code> → <code>api.py</code> (+ <code>PUBLIC</code> чи токен, <code>invalidate_cache</code>, <code>LIMITS</code>)</td>
+</tr>
+<tr>
+<td>нова дія бота</td>
+<td>ендпоінт → <code>bot/client.py</code> → <code>bot/parsing.py</code> <code>ALIASES</code> → <code>bot/handlers.py</code> (перед <code>unknown</code>)</td>
+</tr>
+<tr>
+<td>нова міграція</td>
+<td><code>tables.py</code> → <code>alembic revision --autogenerate --rev-id 00NN</code> → перечитати → upgrade/downgrade/upgrade</td>
+</tr>
+<tr>
+<td>нова змінна</td>
+<td><code>load_…</code> → <code>lifespan</code> → <code>app.state</code> → залежність; <code>.env.example</code></td>
+</tr>
+<tr>
+<td>тест на шари</td>
+<td><code>tests/unit/test_architecture.py</code> (<code>ast</code>, 21 тест)</td>
+</tr>
+</tbody>
+</table>
 <h2 id="next">Що далі<a class="headerlink" href="#next" title="Permanent link">&para;</a></h2>
 <p>Це остання сторінка розділу. Повернутись до карти — <a href="../">огляд Deep Dive</a>; пройти шлях від початку —
 <a href="../../tutorials/">Zero to Hero</a>.</p>

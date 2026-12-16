@@ -3070,6 +3070,8 @@
       
         
       
+        
+      
     
     
     
@@ -3200,6 +3202,34 @@
     
   
     Підписки і сповіщення
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../09_telegram_bot/scheduled_collector/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Збір новин за розкладом
   
 
     
@@ -4668,15 +4698,15 @@
 <h1 id="що-отримує-ендпоінт-шлях-query-тіло-і-depends">Що отримує ендпоінт: шлях, <code>Query</code>, тіло і <code>Depends</code><a class="headerlink" href="#що-отримує-ендпоінт-шлях-query-тіло-і-depends" title="Permanent link">&para;</a></h1>
 <blockquote>
 <p>Крок 3 · розділ 4 з 6. Код: <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/news_hub/api.py"><code>news_hub/api.py</code></a>, <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/news_hub/db.py"><code>news_hub/db.py</code></a>, <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/tests/conftest.py"><code>tests/conftest.py</code></a>.
-Теорія: <a href="../../../03_fastapi_core/routes_and_validation/">Маршрути, параметри і валідація</a>, <a href="../../../03_fastapi_core/dependencies/">Залежності і <code>lifespan</code></a>.</p>
+Теорія: <a href="../../../03_fastapi_core/path_and_query/">Параметри шляху і запиту</a>, <a href="../../../03_fastapi_core/request_body/">Тіло запиту</a>, <a href="../../../03_fastapi_core/dependencies/">Залежності і <code>lifespan</code></a>.</p>
 <p><strong>Що ти винесеш з цього розділу.</strong> Ендпоінти кроку 3 виглядають коротко: <code>async def update_news(body: NewsPatch, row: RowDep)</code>. Але за цим рядком FastAPI робить багато роботи: читає адресу й тіло, перевіряє їх Pydantic, відкриває сесію бази, шукає рядок, а в кінці перетворює об'єкт бази на JSON. У цьому розділі ти пройдеш цей шлях крок за кроком на одному запиті. Ти зрозумієш, що таке <code>Depends</code>, як читати <code>Annotated[NewsRow, Depends(get_news_or_404)]</code> і що означає <code>Query(min_length=2, max_length=60)</code>.</p>
 </blockquote>
 <h2 id="task">Задача<a class="headerlink" href="#task" title="Permanent link">&para;</a></h2>
 <p>Подивись на підписи трьох ендпоінтів кроку:</p>
 <div class="highlight"><span class="filename">news_hub/api.py (фрагменти)</span><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">search_news</span><span class="p">(</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">repo</span><span class="p">:</span> <span class="n">RepoDep</span><span class="p">,</span>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">q</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">Query</span><span class="p">(</span><span class="n">min_length</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">max_length</span><span class="o">=</span><span class="mi">60</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="s2">"слово або частина слова"</span><span class="p">),</span>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">Query</span><span class="p">(</span><span class="mi">20</span><span class="p">,</span> <span class="n">ge</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">le</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="s2">"скільки новин віддати"</span><span class="p">),</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">q</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Query</span><span class="p">(</span><span class="n">min_length</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">max_length</span><span class="o">=</span><span class="mi">60</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="s2">"слово або частина слова"</span><span class="p">)],</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">limit</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Query</span><span class="p">(</span><span class="n">ge</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">le</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="s2">"скільки новин віддати"</span><span class="p">)]</span> <span class="o">=</span> <span class="mi">20</span><span class="p">,</span>
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">NewsRow</span><span class="p">]:</span>
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">scrape</span><span class="p">(</span>
@@ -4789,16 +4819,18 @@
 </details>
 <h2 id="by-hand">Зміна 1: <code>Depends</code> — що потрібно функції і як це отримати<a class="headerlink" href="#by-hand" title="Permanent link">&para;</a></h2>
 <h3 id="hello">Найпростіший приклад<a class="headerlink" href="#hello" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastAPI</span><span class="p">,</span> <span class="n">Depends</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Annotated</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">()</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastAPI</span><span class="p">,</span> <span class="n">Depends</span>
 <a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_message</span><span class="p">():</span>
-<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>    <span class="k">return</span> <span class="s2">"Hello World"</span>
-<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>
-<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
-<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="k">def</span><span class="w"> </span><span class="nf">hello</span><span class="p">(</span><span class="n">message</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">Depends</span><span class="p">(</span><span class="n">get_message</span><span class="p">)):</span>
-<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>    <span class="k">return</span> <span class="n">message</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">()</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_message</span><span class="p">():</span>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>    <span class="k">return</span> <span class="s2">"Hello World"</span>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="k">def</span><span class="w"> </span><span class="nf">hello</span><span class="p">(</span><span class="n">message</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Depends</span><span class="p">(</span><span class="n">get_message</span><span class="p">)]):</span>
+<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>    <span class="k">return</span> <span class="n">message</span>
 </code></pre></div>
 <p>Ми кажемо FastAPI: «Моїй функції потрібен аргумент <code>message</code>. Щоб його отримати, виклич <code>get_message</code>».</p>
 <pre class="mermaid"><code>flowchart TD
@@ -4856,15 +4888,15 @@
 </code></pre></div>
 <p>З <code>Depends</code> ендпоінти лише <strong>оголошують</strong>, що база їм потрібна:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/news"</span><span class="p">)</span>
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_news</span><span class="p">(</span><span class="n">db</span> <span class="o">=</span> <span class="n">Depends</span><span class="p">(</span><span class="n">get_db</span><span class="p">)):</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_news</span><span class="p">(</span><span class="n">db</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">Database</span><span class="p">,</span> <span class="n">Depends</span><span class="p">(</span><span class="n">get_db</span><span class="p">)]):</span>
 <a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>    <span class="k">return</span> <span class="n">db</span><span class="o">.</span><span class="n">get_all</span><span class="p">()</span>
 <a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>
 <a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/news/</span><span class="si">{id}</span><span class="s2">"</span><span class="p">)</span>
-<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_one_news</span><span class="p">(</span><span class="nb">id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">db</span> <span class="o">=</span> <span class="n">Depends</span><span class="p">(</span><span class="n">get_db</span><span class="p">)):</span>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_one_news</span><span class="p">(</span><span class="nb">id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">db</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">Database</span><span class="p">,</span> <span class="n">Depends</span><span class="p">(</span><span class="n">get_db</span><span class="p">)]):</span>
 <a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>    <span class="k">return</span> <span class="n">db</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">id</span><span class="p">)</span>
 <a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>
 <a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="nd">@app</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span><span class="s2">"/news/</span><span class="si">{id}</span><span class="s2">"</span><span class="p">)</span>
-<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="k">def</span><span class="w"> </span><span class="nf">delete_news</span><span class="p">(</span><span class="nb">id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">db</span> <span class="o">=</span> <span class="n">Depends</span><span class="p">(</span><span class="n">get_db</span><span class="p">)):</span>
+<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="k">def</span><span class="w"> </span><span class="nf">delete_news</span><span class="p">(</span><span class="nb">id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">db</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">Database</span><span class="p">,</span> <span class="n">Depends</span><span class="p">(</span><span class="n">get_db</span><span class="p">)]):</span>
 <a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>    <span class="n">db</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span><span class="nb">id</span><span class="p">)</span>
 </code></pre></div>
 <p>Тепер звідки береться база, вирішує одна функція <code>get_db</code>. А в тестах її можна підмінити, не чіпаючи жодного ендпоінта:</p>
@@ -4875,11 +4907,11 @@
 <div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_db</span><span class="p">():</span>
 <a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>    <span class="k">return</span> <span class="n">Database</span><span class="p">()</span>
 <a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>
-<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_repo</span><span class="p">(</span><span class="n">db</span> <span class="o">=</span> <span class="n">Depends</span><span class="p">(</span><span class="n">get_db</span><span class="p">)):</span>        <span class="c1"># ← get_db</span>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_repo</span><span class="p">(</span><span class="n">db</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">Database</span><span class="p">,</span> <span class="n">Depends</span><span class="p">(</span><span class="n">get_db</span><span class="p">)]):</span>          <span class="c1"># ← get_db</span>
 <a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>    <span class="k">return</span> <span class="n">NewsRepository</span><span class="p">(</span><span class="n">db</span><span class="p">)</span>
 <a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>
 <a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/news"</span><span class="p">)</span>
-<a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_news</span><span class="p">(</span><span class="n">repo</span> <span class="o">=</span> <span class="n">Depends</span><span class="p">(</span><span class="n">get_repo</span><span class="p">)):</span>    <span class="c1"># ← get_repo</span>
+<a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_news</span><span class="p">(</span><span class="n">repo</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">NewsRepository</span><span class="p">,</span> <span class="n">Depends</span><span class="p">(</span><span class="n">get_repo</span><span class="p">)]):</span>  <span class="c1"># ← get_repo</span>
 <a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a>    <span class="k">return</span> <span class="n">repo</span><span class="o">.</span><span class="n">get_all</span><span class="p">()</span>
 </code></pre></div>
 <pre class="mermaid"><code>flowchart TD
@@ -5045,7 +5077,7 @@
 <p>Три записи нижче роблять одне й те саме:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="n">row</span><span class="p">:</span> <span class="n">RowDep</span>                                        <span class="c1"># як у кроці</span>
 <a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="n">row</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">NewsRow</span><span class="p">,</span> <span class="n">Depends</span><span class="p">(</span><span class="n">get_news_or_404</span><span class="p">)]</span>  <span class="c1"># те саме, розгорнуто</span>
-<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="n">row</span><span class="p">:</span> <span class="n">NewsRow</span> <span class="o">=</span> <span class="n">Depends</span><span class="p">(</span><span class="n">get_news_or_404</span><span class="p">)</span>            <span class="c1"># старий запис</span>
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="n">row</span><span class="p">:</span> <span class="n">NewsRow</span> <span class="o">=</span> <span class="n">Depends</span><span class="p">(</span><span class="n">get_news_or_404</span><span class="p">)</span>            <span class="c1"># старий запис — не пиши так</span>
 </code></pre></div>
 <p>Старий запис теж працює, але <code>Depends</code> там стоїть на місці «значення за замовчуванням», і його не винесеш в одне ім'я. <code>Annotated</code> — запис, який радить документація FastAPI.</p>
 <p>Ім'я-скорочення (<code>RowDep</code>, <code>RepoDep</code>) роблять, коли залежність потрібна в кількох ендпоінтах. <code>get_scrapers</code> потрібна лише в <code>scrape</code>, тому там <code>Annotated</code> записано на місці, без окремого імені:</p>
@@ -5134,8 +5166,8 @@
 </details>
 <h2 id="query">Зміна 4: <code>Query</code> — правила для рядка запиту<a class="headerlink" href="#query" title="Permanent link">&para;</a></h2>
 <p>У пошуку два параметри рядка запиту:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a><span class="n">q</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">Query</span><span class="p">(</span><span class="n">min_length</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">max_length</span><span class="o">=</span><span class="mi">60</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="s2">"слово або частина слова"</span><span class="p">),</span>
-<a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a><span class="n">limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">Query</span><span class="p">(</span><span class="mi">20</span><span class="p">,</span> <span class="n">ge</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">le</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="s2">"скільки новин віддати"</span><span class="p">),</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a><span class="n">q</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Query</span><span class="p">(</span><span class="n">min_length</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">max_length</span><span class="o">=</span><span class="mi">60</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="s2">"слово або частина слова"</span><span class="p">)],</span>
+<a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a><span class="n">limit</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Query</span><span class="p">(</span><span class="n">ge</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">le</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="s2">"скільки новин віддати"</span><span class="p">)]</span> <span class="o">=</span> <span class="mi">20</span><span class="p">,</span>
 </code></pre></div>
 <p>Як FastAPI вирішує, що вони з рядка запиту: їх <strong>немає в шляху</strong>, і тип у них простий (<code>str</code>, <code>int</code>). <code>Query(...)</code> лише додає правила й опис.</p>
 <table>
@@ -5151,12 +5183,16 @@
 <td>у що перетворити текст з адреси</td>
 </tr>
 <tr>
-<td><code>Query(20, …)</code></td>
-<td>перший аргумент — значення за замовчуванням → параметр <strong>необов'язковий</strong></td>
+<td><code>Annotated[..., Query(...)]</code></td>
+<td>тип плюс правила; FastAPI читає правила з <code>Query</code>, mypy бачить просто <code>int</code></td>
 </tr>
 <tr>
-<td><code>Query(min_length=2, …)</code> без значення</td>
-<td>за замовчуванням нічого → параметр <strong>обов'язковий</strong></td>
+<td><code>= 20</code> після <code>]</code></td>
+<td>значення за замовчуванням → параметр <strong>необов'язковий</strong></td>
+</tr>
+<tr>
+<td>немає <code>= ...</code> (як у <code>q</code>)</td>
+<td>значення за замовчуванням немає → параметр <strong>обов'язковий</strong></td>
 </tr>
 <tr>
 <td><code>min_length</code>, <code>max_length</code></td>
@@ -5245,7 +5281,7 @@
 </div>
 <h2 id="questions">Перевір себе<a class="headerlink" href="#questions" title="Permanent link">&para;</a></h2>
 <ol>
-<li>Звідки FastAPI бере значення параметра <code>limit: int = Query(20, ge=1, le=100)</code>, а звідки — <code>request: ScrapeRequest</code>?</li>
+<li>Звідки FastAPI бере значення параметра <code>limit: Annotated[int, Query(ge=1, le=100)] = 20</code>, а звідки — <code>request: ScrapeRequest</code>?</li>
 <li>У <code>delete_news(row: RowDep, repo: RepoDep)</code> репозиторій потрібен двічі: напряму і всередині <code>RowDep</code>. Скільки разів викличеться <code>get_db</code>?</li>
 <li>Що отримає клієнт на <code>GET /api/news/abc</code> і чи викличеться <code>get_news_or_404</code>?</li>
 <li>Навіщо <code>get_scrapers</code> — залежність, якщо вона просто повертає словник?</li>

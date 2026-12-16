@@ -2839,6 +2839,8 @@
       
         
       
+        
+      
     
     
     
@@ -2969,6 +2971,34 @@
     
   
     Підписки і сповіщення
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../09_telegram_bot/scheduled_collector/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Збір новин за розкладом
   
 
     
@@ -4556,29 +4586,39 @@
 
 
 <h1 id="контрольна-точка-крок-12">Контрольна точка: крок 12<a class="headerlink" href="#контрольна-точка-крок-12" title="Permanent link">&para;</a></h1>
+<blockquote>
+<p><strong>Навіщо ця сторінка.</strong> Ти пройдеш кожен job workflow локально, тими самими командами, і побачиш справжні результати — зокрема одну справжню знахідку. Потім чекліст, типові помилки, практика й самоперевірка по всьому кроку.</p>
+</blockquote>
 <h2 id="check">Перевір, що крок робочий<a class="headerlink" href="#check" title="Permanent link">&para;</a></h2>
-<p>Усе, що робить CI, — локально тими самими командами. З папки <code>steps/12_ci_cd</code>, як jobs <code>tests</code> і <code>types</code>:</p>
+<p>Усе, що робить CI, — локально тими самими командами. Усі виводи нижче — з запуску 2026-12-16 на Linux-копії кроку. З папки <code>steps/12_ci_cd</code>, як jobs <code>tests</code> і <code>types</code> (Python 3.12):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>$ pytest -m unit -q -p no:cacheprovider
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>212 passed, 160 deselected in 3.01s
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>321 passed, 287 deselected in 11.75s
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>$ pytest -q -p no:cacheprovider
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>364 passed, 8 deselected in 15.20s
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>600 passed, 8 deselected in 85.43s (0:01:25)
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>$ mypy --strict news_hub
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>Success: no issues found in 26 source files
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>Success: no issues found in 43 source files
 </code></pre></div>
 <p>Matrix <code>tests</code> — на обох версіях Python (окремі venv через <code>uv</code>, найновіші версії пакетів):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>Python 3.11.17:  212 passed, 160 deselected · 364 passed, 8 deselected
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>Python 3.13.17:  212 passed, 160 deselected · 364 passed, 8 deselected
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>Python 3.11.17:  321 passed, 287 deselected · повний прогін зависає на test_wrong_token_does_not_stop_api
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>Python 3.13.17:  321 passed, 287 deselected · 600 passed, 8 deselected in 40.26s
 </code></pre></div>
+<details class="question">
+<summary>Подумай: на 3.13 усе зелене, на 3.11 — зависання. Це проблема коду чи CI?</summary>
+<p>Коду (точніше, поєднання коду, Python 3.11 і найновіших aiogram / aiohttp / pytest-asyncio). CI тут зробив те, для чого існує matrix: показав, що обіцянка «Python 3.11+» зараз не виконується повністю. На 3.11 з найменшими версіями (job <code>min-versions</code>) той самий тест проходить. Деталі — <a href="../what_to_check/#matrix">Дві версії Python</a>. У CI цей job став би червоним через <code>timeout-minutes: 15</code>.</p>
+</details>
 <p>Job <code>min-versions</code> (Python 3.11, <code>uv pip install --resolution lowest-direct</code>):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>$ .venv/bin/pytest -q
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>364 passed, 8 deselected, 1 warning in 17.64s
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>600 passed, 8 deselected, 1 warning in 51.51s
 </code></pre></div>
 <p>Job <code>postgres</code> (PostgreSQL 16 і Redis 7 у контейнерах, змінні <code>TEST_DATABASE_URL</code>, <code>TEST_REDIS_URL</code>, <code>DATABASE_URL</code>):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>$ alembic upgrade head &amp;&amp; alembic check
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>...
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>No new upgrade operations detected.
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>$ pytest -q
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>364 passed, 8 deselected in 31.24s
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>INFO  [alembic.runtime.migration] Running upgrade  -&gt; 0001, news table — таблиця новин агрегатора (крок 3)
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>...
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>INFO  [alembic.runtime.migration] Running upgrade 0009 -&gt; 0010, analytics_days — підсумки «📊 Аналітики» за минулі дні (крок 9)
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>...
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>No new upgrade operations detected.
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>$ pytest -q
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>600 passed, 8 deselected in 100.64s (0:01:40)
 </code></pre></div>
 <p>Job <code>supply-chain</code> (lock — з папки кроку, gitleaks — з кореня репозиторію):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>$ uv pip compile requirements.txt --universal --python-version 3.11 --generate-hashes -o requirements.lock
@@ -4587,15 +4627,15 @@
 <a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>$ uvx pip-audit==2.10.1 -r requirements.lock --require-hashes --disable-pip --progress-spinner off
 <a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>No known vulnerabilities found
 <a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>$ docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --config /repo/.gitleaks.toml --redact --no-banner
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>5:27AM INF 25 commits scanned.
-<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>5:27AM INF scanned ~5916657 bytes (5.92 MB) in 10.6s
-<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>5:27AM INF no leaks found
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>INF 39 commits scanned.                       ← час на початку рядків прибрано
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>INF scanned ~47629559 bytes (47.63 MB) in 37.7s
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>INF no leaks found
 </code></pre></div>
 <p>Job <code>docker</code> (потрібен Docker):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>$ pytest -m docker -q
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>6 passed, 366 deselected in 50.30s
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>6 passed, 602 deselected in 30.09s
 <a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>$ ADMIN_PASSWORD=… HTTP_PORT=18082 python scripts/make_env.py
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>створено …/.env
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>створено …/s12/.env
 <a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>$ ADMIN_PASSWORD=… ./scripts/smoke.sh
 <a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>...
 <a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>✓ готовність через nginx
@@ -4607,18 +4647,24 @@
 <a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>✓ /docs на сервері закрито (DOCS_ENABLED=false)
 <a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a>✓ заголовки безпеки через nginx
 <a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a>✓ nginx без версії
-<a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a>✓ база й Redis без портів назовні
-<a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a>smoke: усе гаразд
+<a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a>✓ WebSocket /ws/news через nginx
+<a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a>✓ Mini App /app
+<a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a>✓ база й Redis без портів назовні
+<a id="__codelineno-5-19" name="__codelineno-5-19" href="#__codelineno-5-19"></a>smoke: усе гаразд
 </code></pre></div>
-<p>Тести, mypy, <code>supply-chain</code> і <code>pytest -m docker</code> — запуск 2026-11-12 (<code>pytest -m docker</code> — з копії з нормальними правами файлів, див. <a href="#mistakes">типові помилки</a>); smoke — запуск після виправлень безпеки кроків 8–12, з трьома новими перевірками. Job <code>publish</code> локально не відтворюється: він пушить у <code>ghcr.io</code> з токеном прогону. Сам workflow на GitHub на момент написання ще не завершив жодного прогону — перший стояв у черзі.</p>
+<p><code>pytest -m docker</code> і smoke — з копії на файловій системі Linux (з <code>/mnt/c</code> у WSL права файлів неправильні, див. <a href="#mistakes">типові помилки</a>); smoke — з <code>COMPOSE_PROJECT_NAME=nh12book</code> і <code>EDGE_SUBNET=10.231.9.0/24 NGINX_IP=10.231.9.10</code>, бо типова підмережа перетиналась з іншою мережею машини. Після smoke — жодного контейнера й тому <code>nh12book</code>. Job <code>publish</code> локально не відтворюється: він пушить у <code>ghcr.io</code> з токеном прогону. Прогонів GitHub Actions для цієї сторінки не запускали.</p>
+<details class="question">
+<summary>Подумай: усі команди вище зелені, крім одного зависання. Чи можна сказати, що «CI зелений»?</summary>
+<p>Ні, і в цьому користь локальної перевірки: CI на цьому коміті був би червоним (<code>pytest · Python 3.11</code> за тайм-аутом). Зелений CI — це всі jobs, а не більшість. Знахідку треба або виправити в коді, або чесно змінити обіцянку (наприклад, «Python 3.12+» і matrix <code>3.12</code>/<code>3.13</code>), а не прибрати 3.11 з matrix мовчки.</p>
+</details>
 <h2 id="checklist">Чекліст<a class="headerlink" href="#checklist" title="Permanent link">&para;</a></h2>
 <ul class="task-list">
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Можеш пояснити, чому в <code>pull_request</code> немає <code>branches</code>, а в <code>push</code> — є.</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Знаєш, які з трьох workflows запустяться на PR, що змінює лише <code>docs/</code>, і на PR, що змінює <code>steps/12_ci_cd/news_hub/api.py</code>.</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> <code>pytest -q</code> → 364 passed, <code>mypy --strict news_hub</code> → <code>Success</code>, <code>pytest -m docker -q</code> → 6 passed.</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Мінімальні версії через <code>uv</code> → 364 passed; знаєш, яку помилку дасть межа <code>fastapi&gt;=0.163</code>.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> <code>pytest -q</code> → 600 passed, <code>mypy --strict news_hub</code> → <code>Success</code> (43 файли), <code>pytest -m docker -q</code> → 6 passed.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Мінімальні версії через <code>uv</code> → 600 passed; знаєш, який тест упаде з межею <code>PyJWT&gt;=2.4</code> і чому межа <code>fastapi&gt;=0.163</code> у <code>requirements.txt</code> нічого не зламає.</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> <code>alembic check</code> на чистій базі → <code>No new upgrade operations detected.</code></li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> <code>./scripts/smoke.sh</code> закінчується <code>smoke: усе гаразд</code> (зокрема <code>/docs</code> → 404, <code>nosniff</code> і <code>Server: nginx</code> без версії), після нього <code>docker ps -a</code> не показує контейнерів стеку.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> <code>./scripts/smoke.sh</code> закінчується <code>smoke: усе гаразд</code> (12 перевірок, зокрема <code>/docs</code> → 404, <code>nosniff</code>, <code>Server: nginx</code> без версії, WebSocket <code>101</code>), після нього <code>docker ps -a</code> не показує контейнерів стеку.</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> <code>uv pip compile …</code> не змінює <code>requirements.lock</code>; <code>pip-audit</code> по lock → <code>No known vulnerabilities found</code>; gitleaks по всій історії → <code>no leaks found</code>.</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Можеш пояснити, навіщо і <code>requirements.txt</code> з <code>&gt;=</code>, і <code>requirements.lock</code> з точними версіями, і чому lock — <code>--universal --python-version 3.11</code>.</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Можеш намалювати три хвилі jobs і сказати, що станеться з <code>docker</code> і <code>publish</code>, якщо впаде <code>pytest · Python 3.11</code>.</li>
@@ -4675,9 +4721,14 @@
 <td>збирай з git-клону на файловій системі Linux; у CI права файлів нормальні</td>
 </tr>
 <tr>
-<td><code>TypeError: FastAPI.__init__() got an unexpected keyword argument 'max_body_size'</code> лише в <code>min-versions</code></td>
-<td>нижня межа FastAPI нижча за 0.164</td>
-<td>підніми межу в <code>requirements.txt</code> до версії, де з'явилось API</td>
+<td><code>FAILED tests/unit/test_security.py::test_clock_skew_is_tolerated_but_limited</code> — <code>DID NOT RAISE … ImmatureSignatureError</code>, лише в <code>min-versions</code></td>
+<td>нижня межа <code>PyJWT</code> нижча за 2.6: стара версія приймає токен «з майбутнього»</td>
+<td>підніми межу в <code>requirements.txt</code> до версії, де з'явилась поведінка, на яку спирається код</td>
+</tr>
+<tr>
+<td>job <code>pytest · Python 3.11</code> іде 15 хвилин і падає за тайм-аутом; 3.13 зелений</td>
+<td>повний прогін на 3.11 з найновішими пакетами зависає на <code>test_wrong_token_does_not_stop_api</code> (<a href="../what_to_check/#matrix">деталі</a>)</td>
+<td>відтворити локально: <code>timeout 30 pytest tests/integration/test_telegram_webhook.py::test_wrong_token_does_not_stop_api</code>; шукати, що на 3.11 не завершується при виході з <code>lifespan</code></td>
 </tr>
 <tr>
 <td><code>FAILED: New upgrade operations detected: [('add_column', …)]</code> у job <code>postgres</code>, а тести зелені</td>
@@ -4730,15 +4781,15 @@
 <h3 id="modify">Зміни приклад<a class="headerlink" href="#modify" title="Permanent link">&para;</a></h3>
 <ol>
 <li>У копії <code>news_hub.yml</code> поверни тригер Django-книги: <code>pull_request: branches: [main]</code>. Що буде з PR, відкритим поверх іншого PR (base — гілка <code>feature-a</code>)?</li>
-<li>У <code>requirements.txt</code> знизь межу до <code>fastapi&gt;=0.163</code>. Який job почервоніє і з якою помилкою? Що покажуть інші jobs?</li>
+<li>У <code>requirements.txt</code> знизь межу до <code>PyJWT&gt;=2.4</code>. Який job почервоніє і з якою помилкою? Що покажуть інші jobs? А з <code>fastapi&gt;=0.163</code>?</li>
 <li>У <code>docker-compose.yml</code> додай <code>postgres</code> рядок <code>ports: ["127.0.0.1:55452:5432"]</code> і запусти <code>./scripts/smoke.sh</code>.</li>
 </ol>
 <details class="success">
 <summary>Що покаже запуск</summary>
 <ol>
 <li>Workflow не запуститься зовсім (скрипт з <a href="../triggers/#result">розділу 1</a>: <code>pull_request  feature-a  …  ні</code>). У PR не буде ні галочки, ні хрестика — і його можна злити без перевірки.</li>
-<li><code>pytest · мінімальні версії (Python 3.11)</code>: <code>uv</code> ставить <code>fastapi==0.163.0</code>, і збір тестів падає на <code>news_hub/api.py:171</code> з <code>TypeError: FastAPI.__init__() got an unexpected keyword argument 'max_body_size'</code>. Решта jobs зелені: вони ставлять найновішу FastAPI.</li>
-<li>Дев'ять перевірок зелені, десята — <code>✗ база й Redis без портів назовні: очікували , отримали 127.0.0.1:55452-&gt;5432/tcp</code>; далі <code>docker compose ps -a</code> і журнали, потім <code>down -v</code>. Код виходу 1 — job <code>docker</code> червоний, <code>publish</code> не запуститься.</li>
+<li><code>pytest · мінімальні версії (Python 3.11)</code>: <code>uv</code> ставить <code>pyjwt==2.4.0</code>, і <code>1 failed, 599 passed</code> — <code>test_clock_skew_is_tolerated_but_limited</code>: <code>DID NOT RAISE &lt;class 'jwt.exceptions.ImmatureSignatureError'&gt;</code>. Решта jobs зелені: вони ставлять найновішу PyJWT. З <code>fastapi&gt;=0.163</code> — <code>600 passed</code>: <code>requirements-dev.txt</code> вимагає <code>fastapi[standard]&gt;=0.166</code>, і <code>uv</code> однаково ставить 0.166 (<a href="../what_to_check/#min-versions-broken">деталі</a>).</li>
+<li>Одинадцять перевірок зелені, дванадцята — <code>✗ база й Redis без портів назовні: очікували , отримали 127.0.0.1:55452-&gt;5432/tcp</code>; далі <code>docker compose ps -a</code> і журнали, потім <code>down -v</code>. Код виходу 1 — job <code>docker</code> червоний, <code>publish</code> не запуститься.</li>
 </ol>
 </details>
 <h3 id="coverage-artifact">Спробуй самостійно: покриття як артефакт<a class="headerlink" href="#coverage-artifact" title="Permanent link">&para;</a></h3>
@@ -4781,6 +4832,10 @@
 </ol>
 <p>Бонус: немає <code>permissions</code> (токен з правами за замовчуванням репозиторію), <code>timeout-minutes</code> і <code>cache: pip</code>.</p>
 </details>
+<details class="question">
+<summary>Подумай: у «Знайди помилку» ключ <code>AIzaSyD-demo-key-not-real-…</code> явно несправжній. Чи пропустить його gitleaks у job <code>supply-chain</code>?</summary>
+<p>Пропустить: цього рядка немає в allowlist <code>.gitleaks.toml</code>, а окрема перевірка файлу з одним цим рядком стандартними правилами (<code>gitleaks dir</code>) дала <code>no leaks found</code>. Тобто сканер не вважає його ключем — і це вже привід задуматися: зелений gitleaks не доводить, що секретів немає, він доводить лише, що немає рядків, схожих на відомі йому форми. Покладатися на сканер як на єдиний захист не можна: секрети — у Secrets, у файлах — жодних, навіть «для прикладу».</p>
+</details>
 <h2 id="summary">Підсумок<a class="headerlink" href="#summary" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -4804,7 +4859,7 @@
 </tr>
 <tr>
 <td>тести</td>
-<td>без ручного списку — pytest знаходить сам; один повний прогін; без <code>|| true</code></td>
+<td>без ручного списку — pytest знаходить сам; один повний прогін; без <code>&#124;&#124; true</code></td>
 </tr>
 <tr>
 <td>середовища</td>
@@ -4816,7 +4871,7 @@
 </tr>
 <tr>
 <td>система</td>
-<td>тести образу + smoke стеку через nginx — те, чого не бачать тести коду (зокрема <code>/docs</code> закрито, заголовки безпеки, nginx без версії)</td>
+<td>тести образу + 12 перевірок smoke стеку через nginx — те, чого не бачать тести коду (зокрема <code>/docs</code> закрито, заголовки безпеки, nginx без версії, WebSocket)</td>
 </tr>
 <tr>
 <td>залежності й секрети</td>
@@ -4858,13 +4913,13 @@
 <ol>
 <li>Червоний видно — його виправлять. Відсутній виглядає як «усе гаразд»: PR зливають без жодної перевірки.</li>
 <li><code>news_hub.yml</code> — так, у <code>pull_request</code> немає <code>branches</code>. Django-книги — ні: <code>branches</code> — це base PR, а base тут не <code>main</code> і не <code>master</code>.</li>
-<li>Що нижні межі в <code>requirements.txt</code> правдиві. Звичайний job ставить найновіші версії; з межею <code>fastapi&gt;=0.163</code> лише <code>min-versions</code> падає з <code>TypeError: FastAPI.__init__() got an unexpected keyword argument 'max_body_size'</code>.</li>
+<li>Що нижні межі в <code>requirements.txt</code> правдиві. Звичайний job ставить найновіші версії; з межею <code>PyJWT&gt;=2.4</code> лише <code>min-versions</code> падає: <code>test_clock_skew_is_tolerated_but_limited</code> — <code>DID NOT RAISE … ImmatureSignatureError</code>.</li>
 <li>Тестові бази створюються з моделей (<code>Base.metadata.create_all</code>), тож колонка в них є. <code>alembic check</code> порівнює моделі зі схемою після міграцій — і бачить <code>add_column</code>, якого міграції не роблять. У продакшні схему робить саме Alembic.</li>
 <li>Щоб не витрачати найдовший job на образ і smoke, якщо код уже не пройшов тести, — і щоб у PR була одна червона причина, а не лавина наслідків (<code>docker</code> стає <code>skipped</code>).</li>
 <li>З <code>GITHUB_TOKEN</code> цього прогону з <code>permissions: packages: write</code> лише в job <code>publish</code>, який іде лише на push у <code>main</code>. Решта jobs запускають код з PR — їм досить читати. Писати токен може лише в пакети свого репозиторію — тому в імені образу є <code>${{ github.repository }}</code>.</li>
 <li>Далі в журналі job це значення замінюється на <code>***</code>, навіть якщо якась команда його надрукує. <code>$GITHUB_ENV</code> передає змінну наступним крокам job: кожен <code>run:</code> — окрема оболонка, а <code>smoke.sh</code> потрібен <code>ADMIN_PASSWORD</code>.</li>
 <li>Ні: з того самого коміту, але зібраний заново на іншій машині. Пакети ті самі — образ ставить <code>requirements.lock</code> з <code>--require-hashes</code>, — але базовий <code>python:3.12-slim</code> — тег, що з часом указує на нові збірки, тож байт-у-байт це інший образ.</li>
-<li><code>requirements.txt</code> обіцяє діапазон, з яким <code>news_hub</code> працює, і CI перевіряє обидва його краї: <code>min-versions</code> — нижній, <code>tests</code> — найновіші версії. Lock — одна точка з цього діапазону, яка їде в образ: усі 70 пакетів (і залежності залежностей) з точними версіями й sha256, однакові для <code>docker</code> і <code>publish</code>, і <code>pip-audit</code> перевіряє саме їх. Точні версії в <code>requirements.txt</code> прибрали б перевірку діапазону. <code>--universal --python-version 3.11</code> — бо проєкт обіцяє Python 3.10+, а для 10 пакетів версії на 3.10 і на 3.11+ різні.</li>
+<li><code>requirements.txt</code> обіцяє діапазон, з яким <code>news_hub</code> працює, і CI перевіряє обидва його краї: <code>min-versions</code> — нижній, <code>tests</code> — найновіші версії. Lock — одна точка з цього діапазону, яка їде в образ: усі 68 пакетів (і залежності залежностей) з точними версіями й sha256, однакові для <code>docker</code> і <code>publish</code>, і <code>pip-audit</code> перевіряє саме їх. Точні версії в <code>requirements.txt</code> прибрали б перевірку діапазону. <code>--universal --python-version 3.11</code> — бо проєкт обіцяє Python 3.11+, а для деяких пакетів версії всередині 3.11 різні: <code>soupsieve</code> 2.10 до 3.11.5 і 4.1.4 з 3.11.5, <code>async-timeout</code> лише до 3.11.3.</li>
 <li>Видалений з файлу секрет лишається в старому коміті, і його бачить кожен, хто склонує репозиторій. Перевірка лише останнього коміту такого не побачить. Знайдений справжній секрет — замінити (ротація), бо «вже видалили» не означає «ніхто не бачив».</li>
 </ol>
 </details>
@@ -4872,7 +4927,7 @@
 <p>Zero to Hero закінчено: <code>steps/12_ci_cd</code> — фінальна версія <code>news_hub</code>.</p>
 <ul>
 <li><a href="../../../deep_dive/">News Hub Deep Dive</a> — як фінальна версія влаштована зараз: архітектура, карта модулів, життєвий цикл запиту, модель даних і міграції, карта тестів, CI.</li>
-<li><a href="../../../labs/">Практика</a> — лабораторні до кожного кроку й фінальна лаба: пошуковий індекс <code>pg_trgm</code> і міграція 0005 на <code>steps/12_ci_cd</code>. Нова міграція — саме те, що перевірить <code>alembic check</code> у CI.</li>
+<li><a href="../../../labs/">Практика</a> — лабораторні до кожного кроку й фінальна лаба: пошуковий індекс <code>pg_trgm</code> і нова міграція на <code>steps/12_ci_cd</code>. Нова міграція — саме те, що перевірить <code>alembic check</code> у CI.</li>
 </ul>
 <p>Попередній крок — <a href="../../11_compose_deploy/">Крок 11. Docker Compose і деплой</a>.</p>
 

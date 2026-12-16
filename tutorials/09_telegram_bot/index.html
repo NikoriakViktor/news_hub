@@ -2841,6 +2841,8 @@
       
         
       
+        
+      
     
     
     
@@ -2971,6 +2973,34 @@
     
   
     Підписки і сповіщення
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="scheduled_collector/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Збір новин за розкладом
   
 
     
@@ -4191,6 +4221,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#idea" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ідея: бот — ще одне віконце тієї самої кухні
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4360,50 +4401,48 @@
 </blockquote>
 <h2 id="where">Де ми зараз<a class="headerlink" href="#where" title="Permanent link">&para;</a></h2>
 <p>Після кроку 8 агрегатор збирає новини з rbc.ua і RSS-джерел, зберігає їх у базі, аналізує моделлю (тема, тональність) і пускає до запису лише адміна з JWT. Зовнішній планувальник запускає збір підписаним webhook.</p>
-<p>Але щоб дізнатися, що нового, треба самому відкрити <code>GET /api/news</code>. Новина про бюджет з'явилась у базі, а людина, якій вона потрібна, про це не знає.</p>
+<p>Познайомся з Оленою. Вона стежить за новинами про бюджет. Щоб дізнатися, що нового, їй треба відкрити <code>GET /api/news</code> у браузері чи Swagger. Новина про бюджет з'явилась у базі о 14:19, а Олена побачить її, лише коли сама згадає зазирнути. Найчастіше — увечері, коли новина вже нікому не потрібна.</p>
+<details class="question">
+<summary>Подумай: у Олени є все, щоб читати новини, — публічний API. Чому їй цього замало?</summary>
+<p>Бо API <strong>відповідає</strong>, але сам <strong>не говорить</strong>. HTTP — це «запит → відповідь»: сервер мовчить, доки його не спитали. Щоб дізнатися про нову новину, Олена мусить питати знову і знову — і майже щоразу чути «нічого нового».</p>
+<p>Їй потрібен канал, у якому новини <strong>приходять самі</strong>, і бажано там, де вона й так проводить день: у месенджері.</p>
+</details>
 <h2 id="problem">Проблема<a class="headerlink" href="#problem" title="Permanent link">&para;</a></h2>
-<p>Потрібен канал, у якому новини <strong>приходять самі</strong>. Telegram-бот підходить: користувач пише <code>/news</code> і бачить останні новини прямо в чаті, <code>/digest</code> — тему й тональність за аналізом LLM (крок 7), а <code>/subscribe бюджет</code> — і нова новина про бюджет прийде, щойно агрегатор її збере.</p>
-<p>Бот — ще один <strong>вхід</strong> у той самий застосунок, тому він має:</p>
+<p>Потрібен вхід у News Hub, яким зручно користуватися з телефона і який сам пише, коли є щось цікаве. Telegram-бот підходить: Олена натискає «📰 Новини» і бачить свіжі заголовки прямо в чаті, «🧭 Дайджест» — головне за темами, а <code>/subscribe бюджет</code> — і нова новина про бюджет прийде, щойно агрегатор її збере.</p>
+<p>Але бот — це ще одна програма з доступом до наших даних. Тому вимоги до нього такі самі суворі, як до API:</p>
 <ul>
-<li>читати ту саму базу тим самим <code>NewsRepository</code> і аналізувати тим самим <code>analyze_news</code> — без свого SQL і своєї логіки;</li>
-<li>не ламатися на чужому тексті: ім'я користувача чи заголовок новини з <code>&lt;</code> або <code>&amp;</code> не повинні робити бота німим;</li>
-<li>поважати ліміти Telegram і не стукати в чат, який заблокував бота;</li>
-<li>приймати update від Telegram так само обережно, як webhook кроку 8: секрет, <code>compare_digest</code>, швидка відповідь;</li>
-<li>тестуватися без мережі й без справжнього токена.</li>
+<li><strong>у бота немає свого SQL і своєї логіки.</strong> Він — <strong>клієнт</strong> того самого HTTP API, що й Swagger чи Postman. Тоді бот отримує ті самі перевірки, кеш, ліміти й помилки, а не їхню копію, яка колись розійдеться з оригіналом;</li>
+<li><strong>чужий текст не ламає бота.</strong> Ім'я користувача чи заголовок новини з <code>&lt;</code> або <code>&amp;</code> не повинні робити бота німим;</li>
+<li><strong>ліміти Telegram і чужі рішення поважаємо.</strong> Бот не стукає в чат, який його заблокував, і чекає, коли Telegram каже «зачекай»;</li>
+<li><strong>update від Telegram приймаємо так само обережно, як webhook кроку 8:</strong> секрет, <code>compare_digest</code>, швидка відповідь;</li>
+<li><strong>усе тестується без мережі й без справжнього токена.</strong></li>
 </ul>
-<p>Що знадобиться з попередніх кроків: HTTP-запит і JSON (<a href="../../01_http_and_rest/">Частина I</a>); <code>async</code>/<code>await</code> (<a href="../../04_async/">Частина IV</a>); <code>Depends</code> і <code>lifespan</code> (крок 2); <code>BackgroundTasks</code> і rate limit на Redis (крок 4); тести з локальним aiohttp-сервером (крок 5); <code>analyze_news</code> (крок 7); секрет webhook і <code>compare_digest</code> (крок 8).</p>
+<p>І ще одна вимога, без якої підписки нічого не варті: новини мають з'являтися в базі <strong>самі</strong>, за розкладом, а не лише тоді, коли адмін натиснув «зібрати».</p>
+<p>Що знадобиться з попередніх кроків: HTTP-запит і JSON (<a href="../../01_http_and_rest/">Частина I</a>); <code>async</code>/<code>await</code> (<a href="../../04_async/">Частина IV</a>); <code>Depends</code> і <code>lifespan</code> (крок 2); <code>BackgroundTasks</code> і rate limit на Redis (крок 4); тести з локальним aiohttp-сервером (крок 5); <code>analyze_news</code> (крок 7); JWT, секрет webhook і <code>compare_digest</code> (крок 8).</p>
+<h2 id="idea">Ідея: бот — ще одне віконце тієї самої кухні<a class="headerlink" href="#idea" title="Permanent link">&para;</a></h2>
+<p>Уяви ресторан. Є зал з офіціантами (наш HTTP API), і от ресторан відкриває <strong>віконце доставки</strong> (бот). Через віконце замовляють інакше: кнопками в застосунку, а не в розмові з офіціантом. Але кухня одна. Віконце не варить свого борщу: воно передає замовлення на ту саму кухню і віддає те, що кухня приготувала.</p>
+<p>Якби віконце мало свою маленьку кухню, борщ у залі й у доставці колись почав би відрізнятися: в одному місці додали сіль, в іншому забули. Тому правило просте: <strong>віконце лише приймає замовлення і віддає страви, готує — кухня</strong>.</p>
+<p>У News Hub це означає:</p>
+<ul>
+<li>бот приймає повідомлення й натискання кнопок від Telegram;</li>
+<li>кожен екран бота — HTTP-запит до нашого API (<code>GET /api/events</code>, <code>POST /api/subscriptions/{chat_id}</code>…);</li>
+<li>відповідь API бот перетворює на текст HTML з кнопками.</li>
+</ul>
+<details class="question">
+<summary>Подумай: адмін змінив у API ліміт збору з 5 на 3 за хвилину. Що доведеться змінити в боті?</summary>
+<p>Нічого. Команда <code>/scrape</code> у боті — це <code>POST /api/scrape</code>, а ліміт перевіряє middleware API. Бот отримає <code>429</code> так само, як Postman, і покаже людині «⏳ Забагато запитів — спробуй через 60 с.». Тест <code>test_scrape_uses_the_same_rate_limit_as_api</code> це перевіряє (<a href="bot_structure/#admin">розділ 1</a>).</p>
+</details>
 <h2 id="what">Що додаємо<a class="headerlink" href="#what" title="Permanent link">&para;</a></h2>
-<table>
-<thead>
-<tr>
-<th>Що</th>
-<th>Де</th>
-<th>Розділ</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>бот на aiogram 3: <code>create_bot</code>, <code>create_dispatcher</code>, <code>build_router()</code>, middleware ліміту й сесії бази; двійник Telegram Bot API для тестів</td>
-<td><code>news_hub/bot/factory.py</code>, <code>handlers.py</code>, <code>middlewares.py</code>, <code>tests/telegram_twin.py</code></td>
-<td><a href="bot_structure/">Бот над <code>news_hub</code></a></td>
-</tr>
-<tr>
-<td>відповіді в HTML: <code>esc</code>, <code>link</code>, <code>split_message</code> (≤ 4096, розріз між рядками)</td>
-<td><code>news_hub/bot/formatting.py</code></td>
-<td><a href="html_replies/">HTML: екранування і 4096</a></td>
-</tr>
-<tr>
-<td>таблиця <code>subscriptions</code>, <code>/subscribe</code>, сповіщення після кожного збору; 403 і 429</td>
-<td><code>tables.py</code>, <code>repository.py</code>, <code>migrations/versions/0004_…</code>, <code>notify.py</code>, <code>jobs.py</code></td>
-<td><a href="subscriptions_notify/">Підписки і сповіщення</a></td>
-</tr>
-<tr>
-<td>polling (<code>python -m news_hub.bot</code>) і <code>POST /api/telegram/webhook</code> у FastAPI; налаштування зі змінних середовища</td>
-<td><code>news_hub/bot/__main__.py</code>, <code>settings.py</code>, <code>api.py</code></td>
-<td><a href="polling_webhook/">Polling і webhook</a></td>
-</tr>
-</tbody>
-</table>
+<p>Цей крок великий: бот став повноцінним фронтендом News Hub. Ось що в ньому є і де про це читати.</p>
+<p><strong>Сам бот</strong> — чотири розділи:</p>
+<ol>
+<li><a href="bot_structure/">Бот над <code>news_hub</code></a>: <code>Bot</code>, <code>Dispatcher</code>, роутер, middleware, клієнт API (<code>bot/client.py</code>), кнопки й діалоги в кілька кроків. Двійник Telegram для тестів.</li>
+<li><a href="html_replies/">Відповідь у HTML</a>: <code>esc</code>, <code>link</code>, <code>split_message</code> — чому бот мовчить на <code>&lt;Олена&gt;</code> і як цього не допустити.</li>
+<li><a href="subscriptions_notify/">Підписки і сповіщення</a>: таблиця <code>subscriptions</code>, ендпоінти з роллю <code>bot</code>, розсилка після збору; 403 і 429.</li>
+<li><a href="polling_webhook/">Polling і webhook</a>: як update потрапляє до бота в розробці й на сервері.</li>
+</ol>
+<p><strong>Новини самі:</strong> <a href="scheduled_collector/">Збирач за розкладом</a> — цикл розкладу в <code>lifespan</code> і слот у Redis, щоб збір ішов раз на інтервал, скільки б процесів API не було.</p>
+<p><strong>Що ще з'явилося в коді кроку</strong>, але в цих розділах лише згадується: ранковий дайджест (<code>MorningDigest</code>), підписки на теми своїми словами (<code>topics.py</code>), «одна подія — одна картка» (<code>events.py</code>, <code>GET /api/events</code>), пошук без регістру кирилиці й у мережі (<code>search.py</code>, <code>websearch.py</code>), світові стрічки (<code>sites.py</code>), відповіді на питання й пояснення від моделі (<code>assist.py</code>, <code>POST /api/ask</code>, <code>POST /api/news/{id}/explain</code>), аналітика (<code>analytics.py</code>) і Mini App з WebSocket-оновленням (<code>webapp/index.html</code>, <code>webapp_auth.py</code>, <code>live.py</code>). Їхній код — у тій самій папці кроку, тести — у <code>tests/integration/test_search_world.py</code>, <code>test_events_top.py</code>, <code>test_topics_events.py</code>, <code>test_analytics.py</code>, <code>test_bot_api.py</code>.</p>
 <h2 id="architecture">Архітектура: було → стало<a class="headerlink" href="#architecture" title="Permanent link">&para;</a></h2>
 <pre class="mermaid"><code>flowchart TD
     classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
@@ -4416,31 +4455,31 @@
         direction LR
         C0["клієнт з JWT&lt;br&gt;Swagger, Postman"] --&gt; A0["api.py&lt;br&gt;AdminDep, webhook HMAC"] --&gt; R0["NewsRepository"] --&gt; D0["база"]
     end
-    subgraph NEW ["крок 9: API + Telegram-бот"]
+    subgraph NEW ["крок 9: бот — ще один клієнт API"]
         direction LR
-        TG["Telegram Bot API"] -- "update" --&gt; WH["POST /api/telegram/webhook&lt;br&gt;секретний заголовок"]
-        WH --&gt; DP["Dispatcher&lt;br&gt;RateLimit → Router → Inject"]
-        DP --&gt; H["handlers&lt;br&gt;/news /digest /subscribe"]
-        H --&gt; R["NewsRepository&lt;br&gt;SubscriptionRepository"]
-        A["api.py: збір&lt;br&gt;scrape, jobs, sources"] -- "нові новини" --&gt; N["Notifier&lt;br&gt;notify_subscribers"]
-        N --&gt; R
-        R --&gt; D["база"]
+        TG["Telegram Bot API"] -- "update" --&gt; DP["Dispatcher&lt;br&gt;RateLimit → Router → Inject"]
+        DP --&gt; H["handlers&lt;br&gt;екрани й кнопки"]
+        H -- "HTTP: UserApi&lt;br&gt;токен ролі bot" --&gt; A["api.py&lt;br&gt;ті самі ендпоінти"]
+        A --&gt; R["репозиторії"] --&gt; D["база"]
+        S["цикл розкладу&lt;br&gt;Collector"] --&gt; A2["збір&lt;br&gt;insert_new"]
+        A2 -- "нові новини" --&gt; N["Notifier"]
         H -- "sendMessage" --&gt; TG
         N -- "sendMessage" --&gt; TG
     end
     OLD --&gt; NEW
 
     class C0,A0,R0 step
-    class WH,A warning
-    class DP,H,N decision
+    class A,A2 warning
+    class DP,H,N,S decision
     class R step
     class D0,D,TG success</code></pre>
 <ul>
-<li><strong>Один застосунок — два входи.</strong> HTTP API і бот користуються тими самими репозиторіями, <code>analyze_news</code>, <code>RateLimiter</code> (крок 4) і <code>verify_secret_token</code> з <code>webhooks.py</code> (крок 8). У боті немає свого SQL.</li>
-<li><strong>Бот вмикається змінною середовища.</strong> Без <code>BOT_TOKEN</code> бота немає, і API працює як у кроці 8 — це перевіряє тест <code>test_without_bot_nothing_breaks</code>.</li>
-<li><strong>Сповіщення — наслідок збору.</strong> Кожен шлях збору (<code>POST /api/scrape</code>, <code>/api/scrape/jobs</code>, підписаний webhook кроку 8, <code>/api/sources/{id}/fetch</code>, адмінська <code>/scrape</code> у боті) передає щойно вставлені новини в <code>notify_subscribers</code>.</li>
+<li><strong>Один застосунок — кілька входів.</strong> Swagger, Postman, бот і Mini App ходять в один API. У папці <code>news_hub/bot/</code> немає жодного імпорту SQLAlchemy: <code>grep -rn "sqlalchemy" news_hub/bot</code> нічого не знаходить.</li>
+<li><strong>Бот вмикається змінною середовища.</strong> Без <code>BOT_TOKEN</code> бота немає, і API працює як у кроці 8. Це перевіряє тест <code>test_without_bot_nothing_breaks</code>.</li>
+<li><strong>Сповіщення — наслідок збору.</strong> Кожен шлях збору (<code>POST /api/scrape</code>, <code>/api/scrape/jobs</code>, підписаний webhook кроку 8, <code>/api/sources/{id}/fetch</code>, збирач за розкладом) передає щойно вставлені новини в <code>NewsFanout</code>, а той — підписникам.</li>
 </ul>
 <h2 id="files">Файли кроку<a class="headerlink" href="#files" title="Permanent link">&para;</a></h2>
+<p>Головні файли бота, розсилки й збирача:</p>
 <table>
 <thead>
 <tr>
@@ -4452,101 +4491,102 @@
 <tbody>
 <tr>
 <td><a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/factory.py"><code>news_hub/bot/factory.py</code></a></td>
-<td><code>create_bot</code> (з <code>TELEGRAM_API_URL</code>), <code>create_dispatcher</code>, меню команд <code>COMMANDS</code>, ліміт 20 повідомлень за 60 с</td>
+<td><code>create_bot</code> (з <code>TELEGRAM_API_URL</code>), <code>create_dispatcher</code>, FSM у Redis, профіль бота, ліміт 20 повідомлень за 60 с</td>
+<td>новий</td>
+</tr>
+<tr>
+<td><a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/client.py"><code>news_hub/bot/client.py</code></a></td>
+<td><code>NewsHubClient</code> і <code>UserApi</code>: бот як клієнт HTTP API, токени ролей <code>bot</code> і <code>admin</code></td>
 <td>новий</td>
 </tr>
 <tr>
 <td><a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/handlers.py"><code>news_hub/bot/handlers.py</code></a></td>
-<td><code>/start</code>, <code>/help</code>, <code>/news [N]</code>, <code>/digest</code>, <code>/subscribe</code>, <code>/unsubscribe</code>, <code>/subscriptions</code>, <code>/scrape</code> (ліміт <code>LIMITS["scrape"]</code>, як в API); <code>build_router()</code></td>
+<td>що робить бот на повідомлення й кнопки; стани FSM; помилки API; <code>build_router()</code></td>
 <td>новий</td>
 </tr>
 <tr>
+<td><a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/parsing.py"><code>news_hub/bot/parsing.py</code></a></td>
+<td><code>parse_input</code>: команда, кнопка меню і слово — одна дія</td>
+<td>новий</td>
+</tr>
+<tr>
+<td><a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/views.py"><code>news_hub/bot/views.py</code></a>, <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/keyboards.py"><code>keyboards.py</code></a></td>
+<td>екрани (<code>Screen</code>) і кнопки (<code>CallbackData</code>)</td>
+<td>нові</td>
+</tr>
+<tr>
 <td><a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/middlewares.py"><code>news_hub/bot/middlewares.py</code></a></td>
-<td><code>RateLimitMiddleware</code> (outer), <code>InjectMiddleware</code> (inner: сесія бази на update, COMMIT)</td>
+<td><code>RateLimitMiddleware</code> (outer), <code>InjectMiddleware</code> (inner: <code>api</code> від імені людини)</td>
 <td>новий</td>
 </tr>
 <tr>
 <td><a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/formatting.py"><code>news_hub/bot/formatting.py</code></a></td>
-<td><code>esc</code>, <code>link</code>, <code>split_message</code>, <code>MAX_MESSAGE = 4096</code>, <code>normalize_keyword</code>, <code>matches</code></td>
+<td><code>esc</code>, <code>link</code>, <code>split_message</code>, <code>MAX_MESSAGE = 4096</code>, <code>normalize_keyword</code>, <code>matches</code>, час «15 хв тому»</td>
 <td>новий</td>
 </tr>
 <tr>
-<td><a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/settings.py"><code>news_hub/bot/settings.py</code></a></td>
-<td><code>BotSettings</code>, <code>load_bot_settings</code>: <code>BOT_TOKEN</code>, <code>TELEGRAM_*</code> (адміни бота — не тут, а в <code>security.py</code>)</td>
-<td>новий</td>
-</tr>
-<tr>
-<td><a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/__main__.py"><code>news_hub/bot/__main__.py</code></a></td>
-<td>режим polling: <code>python -m news_hub.bot</code></td>
-<td>новий</td>
+<td><a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/settings.py"><code>news_hub/bot/settings.py</code></a>, <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/__main__.py"><code>__main__.py</code></a></td>
+<td><code>BOT_TOKEN</code>, <code>TELEGRAM_*</code>, <code>API_URL</code>, <code>WEBAPP_URL</code>; режим polling</td>
+<td>нові</td>
 </tr>
 <tr>
 <td><a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/notify.py"><code>news_hub/notify.py</code></a></td>
-<td><code>build_messages</code>, <code>notify_subscribers</code> (403 → видалити підписки, 429 → <code>retry_after</code>), <code>Notifier</code></td>
+<td><code>build_messages</code>, <code>notify_subscribers</code> (403, 429), <code>Notifier</code>, <code>MorningDigest</code></td>
+<td>новий</td>
+</tr>
+<tr>
+<td><a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/collector.py"><code>news_hub/collector.py</code></a></td>
+<td><code>Collector</code>, <code>run_schedule</code>, <code>SCRAPE_INTERVAL_MINUTES</code></td>
 <td>новий</td>
 </tr>
 <tr>
 <td><a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/api.py"><code>news_hub/api.py</code></a></td>
-<td><code>start_bot</code> у <code>lifespan</code> (адміни — <code>telegram_admin_ids(app.state.admin)</code>), <code>NotifierDep</code> у збору, <code>POST /api/telegram/webhook</code></td>
+<td><code>start_bot</code> у <code>lifespan</code>, <code>NewsFanout</code> після збору, <code>POST /api/telegram/webhook</code>, ендпоінти з роллю <code>bot</code></td>
 <td>змінений</td>
 </tr>
 <tr>
 <td><a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/security.py"><code>news_hub/security.py</code></a></td>
-<td><code>BOT_ADMIN_IDS</code> → <code>AdminSettings.telegram_ids</code>, <code>parse_telegram_ids</code>, <code>telegram_admin_ids</code>; без адмін-доступу API — помилка при старті</td>
+<td>ролі <code>bot</code> і <code>user</code>, <code>TokenSigner</code>, <code>require_bot</code>, <code>BOT_ADMIN_IDS</code> → <code>AdminSettings.telegram_ids</code></td>
 <td>змінений</td>
 </tr>
 <tr>
-<td><a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/repository.py"><code>news_hub/repository.py</code></a></td>
-<td><code>insert_new</code> → <code>list[NewNews]</code>, <code>latest</code>, <code>SubscriptionRepository</code></td>
-<td>змінений</td>
+<td><a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/repository.py"><code>news_hub/repository.py</code></a>, <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/tables.py"><code>tables.py</code></a></td>
+<td><code>insert_new</code> → <code>list[NewNews]</code>, <code>SubscriptionRepository</code>, <code>ChatSettingsRepository</code>, <code>TopicRepository</code></td>
+<td>змінені</td>
 </tr>
 <tr>
-<td><a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/tables.py"><code>news_hub/tables.py</code></a>, <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/migrations/versions/0004_subscriptions_table.py"><code>migrations/versions/0004_subscriptions_table.py</code></a></td>
-<td>таблиця <code>subscriptions</code> (<code>chat_id</code> — <code>BigInteger</code>, унікальна пара «чат + слово»)</td>
-<td>змінений / новий</td>
-</tr>
-<tr>
-<td><a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/jobs.py"><code>news_hub/jobs.py</code></a></td>
-<td><code>run_scrape_job(..., notify)</code> — розсилка після COMMIT</td>
-<td>змінений</td>
-</tr>
-<tr>
-<td><a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/tests/telegram_twin.py"><code>tests/telegram_twin.py</code></a></td>
-<td>двійник Telegram Bot API на aiohttp: записує виклики, правила HTML, 401 / 403 / 429 / 409</td>
-<td>новий</td>
-</tr>
-<tr>
-<td><a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/tests/unit/test_bot_formatting.py"><code>tests/unit/test_bot_formatting.py</code></a></td>
-<td>33 тести: HTML, розріз, слова підписки, налаштування</td>
-<td>новий</td>
-</tr>
-<tr>
-<td><a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/tests/integration/test_bot.py"><code>tests/integration/test_bot.py</code></a>, <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/tests/integration/test_notify.py"><code>test_notify.py</code></a>, <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/tests/integration/test_telegram_webhook.py"><code>test_telegram_webhook.py</code></a></td>
-<td>11 + 6 + 7 тестів: команди, розсилка через API, webhook</td>
+<td><code>migrations/versions/0004_…</code> – <code>0010_…</code></td>
+<td>підписки, налаштування чатів, теми, події, пошук, описи, аналітика</td>
 <td>нові</td>
 </tr>
 <tr>
-<td><a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/tests/integration/test_admin_api.py"><code>tests/integration/test_admin_api.py</code></a></td>
-<td><code>PUBLIC</code> += <code>("POST", "/api/telegram/webhook")</code> з поясненням</td>
-<td>змінений</td>
+<td><a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/tests/telegram_twin.py"><code>tests/telegram_twin.py</code></a></td>
+<td>двійник Telegram Bot API на aiohttp: записує виклики, правила HTML, 401 / 403 / 429 / 409, кнопки</td>
+<td>новий</td>
 </tr>
 <tr>
-<td><a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/tests/unit/test_security.py"><code>tests/unit/test_security.py</code></a></td>
-<td>+ 4 тести: адміни бота в <code>AdminSettings</code>, 3 погані <code>BOT_ADMIN_IDS</code></td>
-<td>змінений</td>
+<td><code>tests/unit/test_bot_formatting.py</code>, <code>test_bot_input.py</code></td>
+<td>33 + 38 тестів: HTML, розріз, слова, налаштування, <code>parse_input</code>, час</td>
+<td>нові</td>
+</tr>
+<tr>
+<td><code>tests/integration/test_bot.py</code>, <code>test_notify.py</code>, <code>test_telegram_webhook.py</code>, <code>test_bot_api.py</code></td>
+<td>41 + 6 + 8 + 12 тестів: екрани й кнопки, розсилка, webhook, ролі, збирач</td>
+<td>нові</td>
 </tr>
 <tr>
 <td><code>requirements.txt</code></td>
-<td><code>aiogram&gt;=3.15</code></td>
+<td><code>aiogram&gt;=3.32</code></td>
 <td>змінений</td>
 </tr>
 </tbody>
 </table>
 <h2 id="reading-order">Порядок читання<a class="headerlink" href="#reading-order" title="Permanent link">&para;</a></h2>
 <ol>
-<li><a href="bot_structure/">Бот над <code>news_hub</code>: фабрики, роутер, залежності</a> — з чого складається бот і як він дістає базу.</li>
+<li><a href="bot_structure/">Бот над <code>news_hub</code>: клієнт API, роутер, залежності</a> — з чого складається бот і як він дістає дані.</li>
 <li><a href="html_replies/">Відповідь у HTML: екранування і 4096</a> — чому бот мовчить на <code>&lt;Олена&gt;</code> і як цього не допустити.</li>
 <li><a href="subscriptions_notify/">Підписки і сповіщення</a> — хто що отримує після збору; 403 і 429.</li>
+<li><a href="scheduled_collector/">Збирач за розкладом</a> — новини з'являються самі, один збір на інтервал.</li>
 <li><a href="polling_webhook/">Polling і webhook у FastAPI</a> — як update потрапляє до бота в розробці й на сервері.</li>
 <li><a href="checkpoint/">Контрольна точка</a> — тести, практика, самоперевірка.</li>
 </ol>
@@ -4554,26 +4594,28 @@
 <h2 id="run">Запуск<a class="headerlink" href="#run" title="Permanent link">&para;</a></h2>
 <p>З папки кроку <code>steps/09_telegram_bot</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements.txt
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>pytest<span class="w"> </span>-q<span class="w">                           </span><span class="c1"># 356 passed, 2 deselected</span>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>mypy<span class="w"> </span>--strict<span class="w"> </span>news_hub<span class="w">              </span><span class="c1"># Success: no issues found in 26 source files</span>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>alembic<span class="w"> </span>upgrade<span class="w"> </span>head<span class="w">                </span><span class="c1"># … Running upgrade 0003 -&gt; 0004, subscriptions — …</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>pytest<span class="w"> </span>-q<span class="w">                           </span><span class="c1"># 592 passed, 2 deselected</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>mypy<span class="w"> </span>--strict<span class="w"> </span>news_hub<span class="w">              </span><span class="c1"># Success: no issues found in 43 source files</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>alembic<span class="w"> </span>upgrade<span class="w"> </span>head<span class="w">                </span><span class="c1"># … Running upgrade 0009 -&gt; 0010, analytics_days — …</span>
 </code></pre></div>
-<p>Без мережі й токена — бот проти двійника Telegram (три термінали):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>python<span class="w"> </span>-m<span class="w"> </span>tests.telegram_twin<span class="w"> </span>--port<span class="w"> </span><span class="m">8081</span><span class="w">                  </span><span class="c1"># «Telegram» на 127.0.0.1:8081</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">ADMIN_PASSWORD_HASH</span><span class="o">=</span><span class="s1">'$2b$12$…'</span><span class="w"> </span><span class="nv">JWT_SECRET</span><span class="o">=</span><span class="s1">'…'</span><span class="w">        </span><span class="c1"># BOT_ADMIN_IDS — лише разом з адміном API (крок 8)</span>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="nv">REDIS_URL</span><span class="o">=</span>fakeredis://<span class="w"> </span><span class="nv">BOT_TOKEN</span><span class="o">=</span><span class="m">123456</span>:TEST-TOKEN<span class="w"> </span><span class="nv">TELEGRAM_API_URL</span><span class="o">=</span>http://127.0.0.1:8081<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">    </span><span class="nv">BOT_ADMIN_IDS</span><span class="o">=</span><span class="m">1001</span><span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>news_hub.bot<span class="w">              </span><span class="c1"># бот у режимі polling</span>
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>curl<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>localhost:8081/_twin/say<span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"text": "/news", "chat_id": 1001}'</span><span class="w">   </span><span class="c1"># «користувач» пише боту</span>
-<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>curl<span class="w"> </span><span class="s1">'localhost:8081/_twin/sent?chat_id=1001'</span><span class="w">                                   </span><span class="c1"># що відповів бот</span>
+<p>Без мережі й токена — бот проти двійника Telegram. Бот бере дані з API, тож потрібні чотири термінали: двійник, API, бот і «користувач»:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>python<span class="w"> </span>-m<span class="w"> </span>tests.telegram_twin<span class="w"> </span>--port<span class="w"> </span><span class="m">8081</span><span class="w">                   </span><span class="c1"># «Telegram» на 127.0.0.1:8081</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">ADMIN_PASSWORD_HASH</span><span class="o">=</span><span class="s1">'$2b$12$…'</span><span class="w"> </span><span class="nv">JWT_SECRET</span><span class="o">=</span><span class="s1">'…'</span><span class="w">         </span><span class="c1"># з python -m news_hub.security (крок 8)</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="nv">REDIS_URL</span><span class="o">=</span>fakeredis://<span class="w"> </span>fastapi<span class="w"> </span>dev<span class="w">                          </span><span class="c1"># API на 127.0.0.1:8000 — бот бере дані звідси</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="nv">REDIS_URL</span><span class="o">=</span>fakeredis://<span class="w"> </span><span class="nv">BOT_TOKEN</span><span class="o">=</span><span class="m">123456</span>:TEST-TOKEN<span class="w"> </span><span class="nv">TELEGRAM_API_URL</span><span class="o">=</span>http://127.0.0.1:8081<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">    </span><span class="nv">BOT_ADMIN_IDS</span><span class="o">=</span><span class="m">1001</span><span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>news_hub.bot<span class="w">               </span><span class="c1"># бот у режимі polling</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>curl<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>localhost:8081/_twin/say<span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"text": "/news", "chat_id": 1001}'</span><span class="w">   </span><span class="c1"># «користувач» пише боту</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>curl<span class="w"> </span><span class="s1">'localhost:8081/_twin/sent?chat_id=1001'</span><span class="w">                                   </span><span class="c1"># що відповів бот</span>
 </code></pre></div>
 <p>Зі справжнім ботом — токен від @BotFather (<code>/newbot</code>) у <code>BOT_TOKEN</code>, без <code>TELEGRAM_API_URL</code>. Токен — секрет: лише в змінних середовища, ніколи в коді чи git. Режим webhook на сервері — у розділі <a href="polling_webhook/#webhook-run">Polling і webhook</a>.</p>
+<p>Усі приклади з розділів кроку лежать у <a href="https://github.com/NikoriakViktor/news_hub/tree/main/examples/telegram_bot"><code>examples/telegram_bot/</code></a> і запускаються з папки кроку: <code>python ../../examples/telegram_bot/bot_demo.py</code>.</p>
 <h2 id="diff">Порівняння з кроком 8<a class="headerlink" href="#diff" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>git<span class="w"> </span>diff<span class="w"> </span>--no-index<span class="w"> </span>--stat<span class="w"> </span>steps/08_security<span class="w"> </span>steps/09_telegram_bot
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>git<span class="w"> </span>diff<span class="w"> </span>--no-index<span class="w"> </span>steps/08_security/news_hub<span class="w"> </span>steps/09_telegram_bot/news_hub
 </code></pre></div>
-<p><code>--no-index</code> порівнює папки на диску, а не в git, тож якщо ти вже запускав тести, у <code>--stat</code> потраплять і файли <code>__pycache__/*.pyc</code> — їх можна пропустити. Підсумок: <code>1497 insertions(+), 38 deletions(-)</code>; найбільші зміни — <code>tests/telegram_twin.py</code> (247 рядків), <code>bot/handlers.py</code> (173), <code>notify.py</code> (97), <code>api.py</code> (+93).</p>
+<p><code>--no-index</code> порівнює папки на диску, а не в git, тож якщо ти вже запускав тести чи mypy, у <code>--stat</code> потраплять і файли <code>__pycache__/*.pyc</code> та <code>.mypy_cache</code> — їх можна пропустити. Без них: 79 файлів, <code>+11422 −145</code>. Найбільші зміни в коді застосунку — <code>api.py</code> (+1126), <code>webapp/index.html</code> (977 рядків), <code>bot/handlers.py</code> (694), <code>bot/views.py</code> (413), <code>analytics.py</code> (405), <code>bot/client.py</code> (398), <code>assist.py</code> (346), <code>collector.py</code> (309). Тестів стало 592 замість 315.</p>
 <h2 id="next">Що далі<a class="headerlink" href="#next" title="Permanent link">&para;</a></h2>
-<p><a href="../10_docker/">Крок 10. Docker-образ</a>: тепер у застосунку є API, база, Redis і бот, і все це запускається кількома командами з десятком змінних середовища. Крок 10 пакує <code>news_hub</code> в образ, а <code>BOT_TOKEN</code> і секрети лишаються змінними середовища — не в образі.</p>
+<p><a href="../10_docker/">Крок 10. Docker-образ</a>: тепер у застосунку є API, база, Redis, бот і збирач, і все це запускається кількома командами з десятком змінних середовища. Крок 10 пакує <code>news_hub</code> в образ, а <code>BOT_TOKEN</code> і секрети лишаються змінними середовища — не в образі.</p>
 
 
 

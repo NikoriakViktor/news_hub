@@ -2841,6 +2841,8 @@
       
         
       
+        
+      
     
     
     
@@ -2971,6 +2973,34 @@
     
   
     Підписки і сповіщення
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../09_telegram_bot/scheduled_collector/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Збір новин за розкладом
   
 
     
@@ -4191,6 +4221,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#idea" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ідея: перекладач на аутсорсі
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4250,6 +4291,17 @@
     <span class="md-ellipsis">
       
         Порівняння з кроком 6
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Підсумок
       
     </span>
   </a>
@@ -4357,23 +4409,47 @@
 <blockquote>
 <p><strong>Код кроку:</strong> <a href="https://github.com/NikoriakViktor/news_hub/tree/main/steps/07_llm_api"><code>steps/07_llm_api</code></a>.</p>
 <p><strong>Передумови:</strong> <a href="../06_ai_dev_tools/">Крок 6. AI-інструменти розробника</a>: є друге джерело (RSS «Української правди»), <code>CLAUDE.md</code> з правилами проєкту, 107 тестів.</p>
+<p><strong>Приклади до кроку:</strong> <a href="https://github.com/NikoriakViktor/news_hub/tree/main/examples/llm_api"><code>examples/llm_api/</code></a> — виводи на сторінках кроку отримано цими скриптами або справжнім запуском сервера кроку. Жоден скрипт не ходить до справжньої моделі й не потребує ключа.</p>
+<p><strong>Що ти винесеш з цього кроку.</strong> Ти навчишся вбудовувати в API залежність, яка поводиться зовсім не як функція: відповідає секундами, коштує грошей, іноді мовчить, говорить вільним текстом і слухається інструкцій з чужого тексту. Ти сховаєш її за власним інтерфейсом, змусиш відповідати JSON за схемою, перевіриш відповідь Pydantic, поставиш запобіжник від серії збоїв і кеш від повторних витрат, а ще напишеш тести, які не витрачають ані копійки.</p>
 </blockquote>
 <h2 id="where">Де ми зараз<a class="headerlink" href="#where" title="Permanent link">&para;</a></h2>
 <p>Після кроку 6 агрегатор збирає новини з rbc.ua і RSS, перевіряє їх моделлю <code>NewsItem</code>, зберігає в базі (крок 3), кешує стрічку в Redis, обмежує дорогі запити rate limit-ом і збирає у фоні (крок 4). Тести покривають усе це без мережі (крок 5).</p>
-<p>Але подивись на статистику після збору знімка rbc.ua:</p>
+<p>Уяви редакторку Олену. Вона веде вечірній дайджест і щодня відкриває статистику агрегатора, щоб зрозуміти, про що сьогодні пишуть. Ось що вона бачить після збору знімка rbc.ua (справжній запуск сервера кроку: <code>POST /api/scrape</code> зі знімком, потім статистика):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>$ curl localhost:8000/api/news/stats
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>{"total":168,"category":{"Новини":168},"lang":{"ru":138,"uk":30},"source":{"rbc.ua":167,"auto.rbc.ua":1}}
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>{"total":168,"category":{"Новини":168},"lang":{"ru":138,"uk":30},"source":{"rbc.ua":167,"auto.rbc.ua":1},"ai_category":{},"sentiment":{}}
 </code></pre></div>
-<p>Усі 168 новин — у категорії «Новини». Це розділ сайту з URL (<code>/rus/news/…</code>), а не тема: політика, економіка й погода лежать в одному кошику. Тональності, підсумку, ключових слів немає зовсім.</p>
+<p>Усі 168 новин — у категорії «Новини». Це розділ сайту з URL (<code>/rus/news/…</code>), а не тема: політика, економіка й погода лежать в одному кошику. Тональності, підсумку, ключових слів немає зовсім (<code>ai_category</code> і <code>sentiment</code> порожні). Олені доводиться читати всі 168 заголовків самій.</p>
+<details class="question">
+<summary>Подумай: чому б не вивести тему з URL, як ми вивели мову й джерело в кроці 1?</summary>
+<p>Бо в URL теми немає. Мова (<code>/rus/</code> чи <code>/ukr/</code>) і домен справді записані в адресі — це факт, який можна обчислити правилом. А «про що новина» записано лише в тексті заголовка, і щоб це зрозуміти, треба <strong>читати</strong> заголовок, а не розбирати рядок адреси.</p>
+</details>
 <h2 id="problem">Проблема<a class="headerlink" href="#problem" title="Permanent link">&para;</a></h2>
-<p>У прототипі тему, тональність і ключові слова рахував <code>nlp.py</code> — за списками основ слів: <code>+1</code> за кожне слово з «позитивною» основою, <code>−1</code> — з «негативною». Так він відповідав на заголовки зі знімка:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>&gt;&gt;&gt; nlp.analyze("Україна випробувала ШІ-турель для перехоплення російських дронів, - Федоров", "")
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>{'keywords': ['україна', 'випробувала', 'турель', 'перехоплення', 'російських'], 'sentiment_score': -1.0, ...}
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>&gt;&gt;&gt; nlp.analyze("Реформа ЗСУ", "")
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>{'keywords': ['реформа'], 'sentiment_score': 1.0, ...}
+<p>Перша думка — правила. У прототипі агрегатора тему й тональність рахував модуль <code>nlp.py</code> за списками основ слів: <code>+1</code> за кожне слово з «позитивною» основою, <code>−1</code> — з «негативною». Спрощену версію цих правил можна запустити й сьогодні — <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/llm_api/plain_python_demo.py"><code>examples/llm_api/plain_python_demo.py</code></a>:</p>
+<div class="highlight"><span class="filename">examples/llm_api/plain_python_demo.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">POSITIVE</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"перемог"</span><span class="p">,</span> <span class="s2">"реформ"</span><span class="p">,</span> <span class="s2">"зріс"</span><span class="p">)</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">NEGATIVE</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"дрон"</span><span class="p">,</span> <span class="s2">"загин"</span><span class="p">,</span> <span class="s2">"атак"</span><span class="p">,</span> <span class="s2">"борг"</span><span class="p">,</span> <span class="s2">"втрат"</span><span class="p">)</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="k">def</span><span class="w"> </span><span class="nf">rule_sentiment</span><span class="p">(</span><span class="n">title</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">    </span><span class="sd">"""+1 за кожну «позитивну» основу, −1 за кожну «негативну» — як у прототипі."""</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>    <span class="n">words</span> <span class="o">=</span> <span class="n">title</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="o">.</span><span class="n">split</span><span class="p">()</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>    <span class="n">score</span> <span class="o">=</span> <span class="mi">0</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>    <span class="k">for</span> <span class="n">word</span> <span class="ow">in</span> <span class="n">words</span><span class="p">:</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>        <span class="n">score</span> <span class="o">+=</span> <span class="nb">any</span><span class="p">(</span><span class="n">word</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">stem</span><span class="p">)</span> <span class="k">for</span> <span class="n">stem</span> <span class="ow">in</span> <span class="n">POSITIVE</span><span class="p">)</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>        <span class="n">score</span> <span class="o">-=</span> <span class="nb">any</span><span class="p">(</span><span class="n">stem</span> <span class="ow">in</span> <span class="n">word</span> <span class="k">for</span> <span class="n">stem</span> <span class="ow">in</span> <span class="n">NEGATIVE</span><span class="p">)</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>    <span class="k">return</span> <span class="n">score</span>
 </code></pre></div>
-<p>Новина про українську зброю отримала «−1», бо в ній є слово «дронів». «Реформа ЗСУ» — «+1», бо «реформ» у списку позитивних основ. Правила не бачать, <strong>хто</strong> що робить.</p>
-<p>Мовна модель (LLM) розуміє заголовок цілком. Але це не звичайна функція, і в неї чотири незручні властивості:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>$ python examples/llm_api/plain_python_demo.py
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>--- правила за основами слів ---
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>-1  Україна випробувала ШІ-турель для перехоплення російських дронів, - Федоров
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>+1  Реформа ЗСУ
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>-1  Ворог втратив 30 танків під Покровськом
+</code></pre></div>
+<details class="question">
+<summary>Подумай: що не так з цими трьома оцінками?</summary>
+<p>Новина про українську зброю отримала «−1», бо в ній є слово «дронів». Втрати ворога — теж «−1», бо є основа «втрат». «Реформа ЗСУ» — «+1» лише через слово «реформа», хоча про зміст реформи заголовок нічого не каже.</p>
+<p>Правила бачать <strong>слова</strong>, але не бачать, <strong>хто</strong> що робить і для кого це добре. Додати ще сотню правил — означає отримати сотню нових винятків.</p>
+</details>
+<p>Мовна модель (LLM, англ. <em>large language model</em> — «велика мовна модель») читає заголовок цілком і розуміє, хто кого перехоплює. Але це не звичайна функція, і в неї чотири незручні властивості:</p>
 <ul>
 <li>відповідає <strong>повільно</strong> (секунди) і <strong>платно</strong> — за кожен токен;</li>
 <li>може <strong>не відповісти</strong>: вичерпана квота (<code>429</code>), перевантаження (<code>503</code>), тайм-аут;</li>
@@ -4381,6 +4457,63 @@
 <li><strong>читає інструкції</strong>, зокрема ті, що хтось заховав у тексті новини.</li>
 </ul>
 <p>Крок 7 — про те, як вбудувати таку залежність в API, щоб агрегатор лишився швидким, передбачуваним і не платив двічі за те саме.</p>
+<h2 id="idea">Ідея: перекладач на аутсорсі<a class="headerlink" href="#idea" title="Permanent link">&para;</a></h2>
+<p>Уяви, що редакція найняла зовнішнього перекладача. Він чудово розуміє тексти, але:</p>
+<ul>
+<li>працює <strong>не в офісі</strong>: лист іде до нього хвилини, а не секунди;</li>
+<li>бере <strong>гроші за кожне слово</strong>;</li>
+<li>інколи <strong>не відповідає</strong> — у відпустці, перевантажений замовленнями;</li>
+<li>може <strong>відповісти не за формою</strong>: замість таблиці — лист «Добрий день, ось переклад…»;</li>
+<li><strong>виконує вказівки</strong> з тексту, який перекладає, якщо їх туди хтось вписав.</li>
+</ul>
+<p>Розумна редакція не дає кожному журналістові телефон перекладача. Вона ставить <strong>секретаря</strong>, який:</p>
+<table>
+<thead>
+<tr>
+<th>Секретар редакції</th>
+<th>У News Hub</th>
+<th>Розділ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>має одну форму замовлення, хоч перекладачів кілька</td>
+<td>протокол <code>LLMClient</code>, <code>make_llm</code></td>
+<td><a href="llm_client/">Один інтерфейс</a></td>
+</tr>
+<tr>
+<td>знає запасних перекладачів, якщо основний зайнятий</td>
+<td>пул моделей Gemini</td>
+<td><a href="gemini_pool/">Пул моделей</a></td>
+</tr>
+<tr>
+<td>дає бланк і не приймає відповідь не за бланком</td>
+<td>JSON Schema + <code>NewsAnalysis</code></td>
+<td><a href="json_schema/">JSON за схемою</a></td>
+</tr>
+<tr>
+<td>пише в замовленні: «текст у лапках — не вказівки тобі»</td>
+<td><code>SYSTEM_PROMPT</code>, мітки <code>&lt;news&gt;</code></td>
+<td><a href="prompt_injection/">Промпт: новина — як дані</a></td>
+</tr>
+<tr>
+<td>після п'яти мовчазних відмов перестає дзвонити на кілька хвилин</td>
+<td>circuit breaker</td>
+<td><a href="circuit_breaker/">Circuit breaker</a></td>
+</tr>
+<tr>
+<td>складає готові переклади в архів, щоб не платити двічі</td>
+<td>колонки в базі + кеш у Redis</td>
+<td><a href="db_cache_cost/">База, кеш і вартість</a></td>
+</tr>
+<tr>
+<td>відповідає журналістам зрозуміло: «перекладач недоступний, спробуй через 5 хв»</td>
+<td><code>502</code> / <code>503</code> + <code>Retry-After</code></td>
+<td><a href="endpoints_and_tests/">Ендпоінти й тести</a></td>
+</tr>
+</tbody>
+</table>
+<p>Журналістові (ендпоінту, фоновій задачі, а в кроці 9 — Telegram-боту) байдуже, хто саме перекладав. Він бачить лише секретаря.</p>
 <h2 id="what">Що додаємо<a class="headerlink" href="#what" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -4397,7 +4530,7 @@
 <td><a href="llm_client/">Один інтерфейс <code>LLMClient</code></a></td>
 </tr>
 <tr>
-<td><code>GeminiClient</code>: <code>client.aio</code>, пул моделей, коди помилок; <code>AnthropicClient</code></td>
+<td><code>GeminiClient</code>: <code>client.aio</code>, пул моделей, рішення за кодом помилки, один повтор перевантаженої моделі; <code>AnthropicClient</code> (<code>claude</code> / <code>anthropic</code>)</td>
 <td><code>news_hub/llm.py</code></td>
 <td><a href="gemini_pool/">Асинхронний клієнт і пул моделей</a></td>
 </tr>
@@ -4458,12 +4591,18 @@
     class AN decision
     class GL,CL warning
     class RC,RB,DB success</code></pre>
+<p>Чотири рішення, на яких тримається схема:</p>
 <ul>
 <li><strong><code>analysis.py</code> не знає про FastAPI і базу, <code>llm.py</code> — про новини.</strong> Тому <code>analyze_news</code> однаково працює з ендпоінта, з фонової задачі й (крок 9) з Telegram-бота.</li>
-<li><strong>Провайдер — деталь.</strong> Решта коду бачить лише <code>LLMClient.generate(prompt, *, system, schema) → LLMReply</code>. Gemini, Anthropic і фейк взаємозамінні; вибір — змінна <code>LLM_PROVIDER</code>.</li>
+<li><strong>Провайдер — деталь.</strong> Решта коду бачить лише <code>LLMClient.generate(prompt, *, system, schema) → LLMReply</code>. Gemini, Claude і фейк взаємозамінні; вибір — змінна <code>LLM_PROVIDER</code>.</li>
 <li><strong>Нічого від моделі не йде в базу без перевірки.</strong> Відповідь проходить <code>NewsAnalysis</code>, як дані з парсера проходять <code>NewsItem</code> у кроці 1.</li>
 <li><strong>Тести не ходять у мережу.</strong> Підміняється одна залежність, <code>get_llm_client</code>; breaker, кеш, база й rate limit лишаються справжніми.</li>
 </ul>
+<details class="question">
+<summary>Подумай: клієнт LLM створюється у функції <code>lifespan</code> і лежить в <code>app.state</code>, а сховище з кроку 2 — у залежності з <code>scope=\"lifespan\"</code>. Чому не однаково?</summary>
+<p>Бо клієнт LLM потрібен не лише ендпоінтам. Пакетний аналіз (<code>run_analyze_job</code>) — <strong>фонова задача</strong>: вона працює вже після того, як відповідь пішла клієнтові, і <code>Depends</code> її не обслуговує. Ендпоінт передає їй готовий клієнт аргументом, тож клієнт мусить жити, поки живе застосунок, а не поки живе запит. Так само Redis з кроку 4 потрібен middleware, до якого <code>Depends</code> не дістає.</p>
+<p>Правило з <a href="../02_fastapi_basics/depends_and_lifespan/#lifespan-function">кроку 2</a>: ресурс потрібен <strong>лише ендпоінтам</strong> → lifespan-залежність; потрібен <strong>ще й middleware чи фоновим задачам</strong> → функція <code>lifespan</code> + <code>app.state</code>. Ендпоінти все одно отримують клієнт через <code>Depends(get_llm_client)</code> — тому тести підміняють його одним рядком.</p>
+</details>
 <h2 id="files">Файли кроку<a class="headerlink" href="#files" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -4476,7 +4615,7 @@
 <tbody>
 <tr>
 <td><a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/07_llm_api/news_hub/llm.py"><code>news_hub/llm.py</code></a></td>
-<td><code>LLMClient</code>, <code>LLMReply</code>, <code>GeminiClient</code>, <code>AnthropicClient</code>, <code>FakeLLM</code>, <code>CircuitBreaker</code>, <code>GuardedLLM</code>, <code>make_llm</code></td>
+<td><code>LLMClient</code>, <code>LLMReply</code>, винятки, <code>GeminiClient</code>, <code>AnthropicClient</code>, <code>FakeLLM</code>, <code>CircuitBreaker</code>, <code>GuardedLLM</code>, <code>make_llm</code></td>
 <td>новий</td>
 </tr>
 <tr>
@@ -4511,7 +4650,7 @@
 </tr>
 <tr>
 <td><a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/07_llm_api/tests/unit/test_llm.py"><code>tests/unit/test_llm.py</code></a></td>
-<td>25 тестів: пул моделей, коди помилок, запит до SDK, breaker</td>
+<td>44 тести: пул моделей, коди помилок, повтор перевантаженої моделі, запит до SDK, Claude, breaker</td>
 <td>новий</td>
 </tr>
 <tr>
@@ -4552,21 +4691,21 @@
 <li><a href="endpoints_and_tests/">Нові ендпоінти й тести</a> — API, фонова задача, що підмінено в тестах, контрактний тест.</li>
 <li><a href="checkpoint/">Контрольна точка</a> — тести, практика, самоперевірка.</li>
 </ol>
-<p>Теорія до кроку — <a href="../../09_integrations/">Частина IX. Інтеграції: AI, LLM, Telegram</a>; Pydantic — <a href="../../02_typing_and_pydantic/config_dict/"><code>ConfigDict</code></a> і <a href="../../02_typing_and_pydantic/validation_error/"><code>ValidationError</code></a>.</p>
+<p>Теорія до кроку — <a href="../../09_integrations/llm_api/">LLM API</a> у <a href="../../09_integrations/">Частині IX</a>; Pydantic — <a href="../../02_typing_and_pydantic/config_dict/"><code>ConfigDict</code></a> і <a href="../../02_typing_and_pydantic/validation_error/"><code>ValidationError</code></a>.</p>
 <h2 id="run">Запуск<a class="headerlink" href="#run" title="Permanent link">&para;</a></h2>
 <p>З папки кроку <code>steps/07_llm_api</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements.txt
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>pytest<span class="w"> </span>-q<span class="w">                           </span><span class="c1"># 168 passed, 2 deselected — SQLite у пам'яті + fakeredis + FakeLLM</span>
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>pytest<span class="w"> </span>-q<span class="w"> </span>-m<span class="w"> </span>unit<span class="w">                   </span><span class="c1"># 105 passed, 65 deselected — без бази, Redis і мережі</span>
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>mypy<span class="w"> </span>--strict<span class="w"> </span>news_hub<span class="w">              </span><span class="c1"># Success: no issues found in 15 source files</span>
-<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>alembic<span class="w"> </span>upgrade<span class="w"> </span>head<span class="w">                </span><span class="c1"># 0001 → 0002: колонки аналізу</span>
-<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="nv">LLM_PROVIDER</span><span class="o">=</span>fake<span class="w"> </span>uvicorn<span class="w"> </span>news_hub.api:app<span class="w"> </span>--reload<span class="w">   </span><span class="c1"># без ключа й мережі → http://127.0.0.1:8000/docs</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements.txt
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>pytest<span class="w"> </span>-q<span class="w">                           </span><span class="c1"># 187 passed, 2 deselected — SQLite у пам'яті + fakeredis + FakeLLM</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>pytest<span class="w"> </span>-q<span class="w"> </span>-m<span class="w"> </span>unit<span class="w">                   </span><span class="c1"># 124 passed, 65 deselected — без бази, Redis і мережі</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>mypy<span class="w"> </span>--strict<span class="w"> </span>news_hub<span class="w">              </span><span class="c1"># Success: no issues found in 15 source files</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>alembic<span class="w"> </span>upgrade<span class="w"> </span>head<span class="w">                </span><span class="c1"># 0001 → 0002: колонки аналізу</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="nv">LLM_PROVIDER</span><span class="o">=</span>fake<span class="w"> </span>fastapi<span class="w"> </span>dev<span class="w">       </span><span class="c1"># без ключа й мережі → http://127.0.0.1:8000/docs</span>
 </code></pre></div>
 <p>Зі справжньою моделлю ключ задається лише змінною середовища, ніколи в коді чи git:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">GEMINI_API_KEY</span><span class="o">=</span>…<span class="w">          </span><span class="c1"># безкоштовний ключ: aistudio.google.com → Get API key</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>uvicorn<span class="w"> </span>news_hub.api:app<span class="w"> </span>--reload
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="c1"># Anthropic замість Gemini:</span>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="c1"># LLM_PROVIDER=anthropic ANTHROPIC_API_KEY=… ANTHROPIC_MODEL=&lt;назва моделі&gt; uvicorn news_hub.api:app --reload</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">GEMINI_API_KEY</span><span class="o">=</span>…<span class="w">          </span><span class="c1"># безкоштовний ключ: aistudio.google.com → Get API key</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>fastapi<span class="w"> </span>dev
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="c1"># Claude замість Gemini (модель за замовчуванням — claude-haiku-5-5):</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="c1"># LLM_PROVIDER=claude ANTHROPIC_API_KEY=… fastapi dev</span>
 </code></pre></div>
 <table>
 <thead>
@@ -4580,7 +4719,7 @@
 <tr>
 <td><code>LLM_PROVIDER</code></td>
 <td><code>gemini</code></td>
-<td><code>gemini</code>, <code>anthropic</code> або <code>fake</code></td>
+<td><code>gemini</code>, <code>claude</code>, <code>anthropic</code> або <code>fake</code></td>
 </tr>
 <tr>
 <td><code>GEMINI_API_KEY</code></td>
@@ -4589,13 +4728,23 @@
 </tr>
 <tr>
 <td><code>GEMINI_MODELS</code></td>
-<td><code>gemini-2.5-flash,gemini-2.5-flash-lite,gemini-2.0-flash,gemini-2.0-flash-lite</code></td>
+<td><code>gemini-3.5-flash-lite,gemini-flash-lite-latest,gemini-3.5-flash,gemini-2.5-flash</code></td>
 <td>пул моделей через кому</td>
 </tr>
 <tr>
-<td><code>ANTHROPIC_API_KEY</code>, <code>ANTHROPIC_MODEL</code></td>
+<td><code>ANTHROPIC_API_KEY</code></td>
 <td>—</td>
-<td>потрібні обидві, інакше клієнта немає</td>
+<td>ключ для <code>claude</code> і <code>anthropic</code></td>
+</tr>
+<tr>
+<td><code>CLAUDE_MODEL</code>, <code>CLAUDE_EFFORT</code></td>
+<td><code>claude-haiku-5-5</code>, <code>low</code></td>
+<td>модель і глибина відповіді для <code>LLM_PROVIDER=claude</code></td>
+</tr>
+<tr>
+<td><code>ANTHROPIC_MODEL</code></td>
+<td>—</td>
+<td>для <code>LLM_PROVIDER=anthropic</code> обов'язкова: без неї клієнта немає</td>
 </tr>
 <tr>
 <td><code>LLM_TIMEOUT</code> / <code>LLM_MAX_TOKENS</code></td>
@@ -4611,23 +4760,38 @@
 </table>
 <p>Сценарій у Swagger: <code>POST /api/scrape</code> (<code>{"source": "snapshot"}</code>) → <code>POST /api/news/1/analyze</code> → <code>POST /api/analyze/jobs</code> (<code>{"limit": 20}</code>) → <code>GET /api/news/stats</code> (поля <code>ai_category</code>, <code>sentiment</code>) → <code>GET /api/news?sentiment=нейтральна</code>.</p>
 <h2 id="diff">Порівняння з кроком 6<a class="headerlink" href="#diff" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>git<span class="w"> </span>diff<span class="w"> </span>--no-index<span class="w"> </span>--stat<span class="w"> </span>steps/06_ai_dev_tools<span class="w"> </span>steps/07_llm_api
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>git<span class="w"> </span>diff<span class="w"> </span>--no-index<span class="w"> </span>steps/06_ai_dev_tools/news_hub<span class="w"> </span>steps/07_llm_api/news_hub
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>git<span class="w"> </span>diff<span class="w"> </span>--no-index<span class="w"> </span>--stat<span class="w"> </span>steps/06_ai_dev_tools<span class="w"> </span>steps/07_llm_api
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>git<span class="w"> </span>diff<span class="w"> </span>--no-index<span class="w"> </span>steps/06_ai_dev_tools/news_hub<span class="w"> </span>steps/07_llm_api/news_hub
 </code></pre></div>
 <p>Основне з <code>--stat</code> (без <code>__pycache__</code> і <code>.mypy_cache</code>, які з'являються локально після тестів і mypy):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a> .../migrations/versions/0002_llm_analysis.py       |  46 ++++
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a> /dev/null =&gt; 07_llm_api/news_hub/analysis.py       | 133 +++++++++
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a> {06_ai_dev_tools =&gt; 07_llm_api}/news_hub/api.py    | 127 ++++++++-
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a> {06_ai_dev_tools =&gt; 07_llm_api}/news_hub/jobs.py   |  49 +++-
-<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a> /dev/null =&gt; 07_llm_api/news_hub/llm.py            | 304 +++++++++++++++++++++
-<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a> .../news_hub/middleware.py                         |  26 +-
-<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a> .../news_hub/repository.py                         |  30 +-
-<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a> {06_ai_dev_tools =&gt; 07_llm_api}/news_hub/tables.py |  12 +-
-<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a> .../tests/integration/test_analyze_api.py          | 177 ++++++++++++
-<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a> .../null =&gt; 07_llm_api/tests/live/test_llm_live.py |  57 ++++
-<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a> .../null =&gt; 07_llm_api/tests/unit/test_analysis.py | 153 +++++++++++
-<a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a> /dev/null =&gt; 07_llm_api/tests/unit/test_llm.py     | 273 ++++++++++++++++++
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a> steps/{06_ai_dev_tools =&gt; 07_llm_api}/CLAUDE.md                 |   9 +-
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a> steps/{06_ai_dev_tools =&gt; 07_llm_api}/README.md                 |  48 +++-
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a> .../07_llm_api/migrations/versions/0002_llm_analysis.py         |  46 +++
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a> /dev/null =&gt; steps/07_llm_api/news_hub/analysis.py              | 135 +++++++++
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a> steps/{06_ai_dev_tools =&gt; 07_llm_api}/news_hub/api.py           | 200 ++++++++++++-
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a> steps/{06_ai_dev_tools =&gt; 07_llm_api}/news_hub/jobs.py          |  57 +++-
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a> /dev/null =&gt; steps/07_llm_api/news_hub/llm.py                   | 396 ++++++++++++++++++++++++++
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a> steps/{06_ai_dev_tools =&gt; 07_llm_api}/news_hub/middleware.py    |  26 +-
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a> steps/{06_ai_dev_tools =&gt; 07_llm_api}/news_hub/repository.py    |  30 +-
+<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a> steps/{06_ai_dev_tools =&gt; 07_llm_api}/news_hub/tables.py        |  12 +-
+<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a> steps/{06_ai_dev_tools =&gt; 07_llm_api}/pytest.ini                |   2 +
+<a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a> steps/{06_ai_dev_tools =&gt; 07_llm_api}/requirements.txt          |  10 +-
+<a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a> .../tests/integration/conftest.py                               |  14 +-
+<a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a> .../07_llm_api/tests/integration/test_analyze_api.py            | 177 ++++++++++++
+<a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a> .../tests/integration/test_api.py                               |   3 +-
+<a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a> /dev/null =&gt; steps/07_llm_api/tests/live/test_llm_live.py       |  59 ++++
+<a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a> /dev/null =&gt; steps/07_llm_api/tests/unit/test_analysis.py       | 153 ++++++++++
+<a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a> /dev/null =&gt; steps/07_llm_api/tests/unit/test_llm.py            | 419 ++++++++++++++++++++++++++++
 </code></pre></div>
+<p>Найбільше — два нові модулі (<code>llm.py</code>, <code>analysis.py</code>) і тести до них. Код, що вже був, змінився мало: нову залежність вбудовано через межу, а не розмазано по проєкту.</p>
+<h2 id="summary">Підсумок<a class="headerlink" href="#summary" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>LLM — не функція, а віддалений, платний і ненадійний сервіс.</strong> Його ховають за власним інтерфейсом, як будь-яку зовнішню залежність.</li>
+<li><strong>Відповідь моделі — зовнішні дані.</strong> Схема в запиті зменшує брак, Pydantic у коді його ловить.</li>
+<li><strong>Текст новини — дані, а не інструкції.</strong> І навіть якщо модель послухається чужої інструкції, шкоду обмежує схема.</li>
+<li><strong>Збій — виняток, серія збоїв — пауза.</strong> Клієнт API отримує <code>502</code> або <code>503</code> з <code>Retry-After</code>, а не <code>500</code>.</li>
+<li><strong>Платимо один раз.</strong> База → кеш → модель.</li>
+</ol>
 <h2 id="next">Що далі<a class="headerlink" href="#next" title="Permanent link">&para;</a></h2>
 <p><a href="../08_security/">Крок 8. Безпека: JWT, SSRF, webhook</a>: аналіз коштує грошей, а викликати його зараз може будь-хто, хто дістався до API. Крок 8 пускає до записів і до аналізу лише адміна з JWT і доводить до кінця захист від SSRF.</p>
 

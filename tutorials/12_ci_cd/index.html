@@ -2839,6 +2839,8 @@
       
         
       
+        
+      
     
     
     
@@ -2969,6 +2971,34 @@
     
   
     Підписки і сповіщення
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../09_telegram_bot/scheduled_collector/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Збір новин за розкладом
   
 
     
@@ -4180,6 +4210,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#idea" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ідея: конвеєр з контролем якості
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#problem" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4359,8 +4400,21 @@
 <p><strong>Передумови:</strong> <a href="../11_compose_deploy/">Крок 11. Docker Compose і деплой</a> — є стек nginx → api → PostgreSQL + Redis, міграції окремим сервісом, бекап.</p>
 </blockquote>
 <h2 id="where">Де ми зараз<a class="headerlink" href="#where" title="Permanent link">&para;</a></h2>
-<p>За одинадцять кроків у <code>news_hub</code> з'явилось 364 тести (SQLite у пам'яті, fakeredis, локальні aiohttp-сервери, двійник Telegram, FakeLLM), <code>mypy --strict</code>, тести образу <code>pytest -m docker</code> (крок 10) і стек у Compose (крок 11). Кожна з цих перевірок ловить свій клас помилок.</p>
-<p>Але всі вони працюють, лише коли хтось <strong>не забуває</strong> їх запустити. Забути легко: змінив одну функцію, «це ж дрібниця», push — і зламав те, що ламатися не мало. А деякі перевірки локально майже ніхто не запускає: тести на справжній PostgreSQL, на Python 3.10, з найменшими дозволеними версіями залежностей.</p>
+<p>За одинадцять кроків у <code>news_hub</code> з'явилось 600 тестів (SQLite у пам'яті, fakeredis, локальні aiohttp-сервери, двійник Telegram, FakeLLM), <code>mypy --strict</code>, тести образу <code>pytest -m docker</code> (крок 10) і стек у Compose (крок 11). Кожна з цих перевірок ловить свій клас помилок.</p>
+<p>Але всі вони працюють, лише коли хтось <strong>не забуває</strong> їх запустити. Забути легко: змінив одну функцію, «це ж дрібниця», push — і зламав те, що ламатися не мало. А деякі перевірки локально майже ніхто не запускає: тести на справжній PostgreSQL, на найстарішому обіцяному Python 3.11, з найменшими дозволеними версіями залежностей.</p>
+<details class="question">
+<summary>Подумай: у команді три людини, кожна перед push «зазвичай» запускає тести. Скільки разів на місяць хтось забуде?</summary>
+<p>Точно не скажеш — і в цьому проблема. «Зазвичай» означає «не завжди», а невідомо, коли саме. Навіть одна забута перевірка на місяць — це місяць, протягом якого <code>main</code> може бути зламаним, і ніхто цього не знає. Автомат не забуває: він або запускався і показав результат, або не запускався — і це видно.</p>
+</details>
+<h2 id="idea">Ідея: конвеєр з контролем якості<a class="headerlink" href="#idea" title="Permanent link">&para;</a></h2>
+<p>На фабриці деталь не потрапляє на склад, поки не пройде контроль якості. Контролер не вирішує, коли перевіряти: кожна деталь, що зійшла з лінії, проходить ті самі стенди, у тому самому порядку, а результат записують у паспорт деталі. На склад (у реєстр) — лише деталі з усіма відмітками.</p>
+<ul>
+<li><strong>Деталь</strong> — коміт у pull request.</li>
+<li><strong>Стенди</strong> — jobs: тести на різних Python, найменші версії, PostgreSQL, типи, образ і стек, залежності й секрети.</li>
+<li><strong>Паспорт</strong> — галочка чи хрестик у PR з журналом кожного стенду.</li>
+<li><strong>Склад</strong> — реєстр образів <code>ghcr.io</code>, куди потрапляє лише перевірене з <code>main</code>.</li>
+</ul>
+<p>Цей крок будує саме такий конвеєр — GitHub Actions — і по черзі відповідає на чотири питання: <strong>коли</strong> він запускається, <strong>що</strong> перевіряє, <strong>у якому порядку</strong> і <strong>з якими правами</strong>.</p>
 <h2 id="problem">Проблема<a class="headerlink" href="#problem" title="Permanent link">&para;</a></h2>
 <p>Потрібен автомат, який:</p>
 <ul>
@@ -4438,7 +4492,7 @@
     class PB success</code></pre>
 <ul>
 <li><strong>Workflow лише вирішує, коли й де.</strong> Кожен job запускає ті самі команди, що й ти локально: <code>pytest</code>, <code>mypy --strict news_hub</code>, <code>pytest -m docker</code>, <code>./scripts/smoke.sh</code>. Нової логіки перевірок у YAML немає.</li>
-<li><strong>Код застосунку не змінився.</strong> Від кроку 11 до 12 у <code>news_hub/</code> змінився лише номер версії в <code>api.py</code> (<code>0.12.0</code>). Додались два скрипти, <code>requirements.lock</code>, workflow і <code>.gitleaks.toml</code>; <code>Dockerfile</code> ставить залежності з lock.</li>
+<li><strong>Код застосунку не змінився.</strong> Від кроку 11 до 12 у <code>news_hub/</code> змінились лише два рядки <code>api.py</code>: версія <code>0.12.0</code> і назва кроку в описі API. Додались два скрипти, <code>requirements.lock</code>, workflow і <code>.gitleaks.toml</code>; <code>Dockerfile</code> ставить залежності з lock.</li>
 <li><strong>CD тут — це публікація образу</strong>, а не деплой. Сервер оновлюється, як у кроці 11, свідомою командою; <a href="permissions_and_publish/#auto-deploy">чому так</a>.</li>
 </ul>
 <h2 id="files">Файли кроку<a class="headerlink" href="#files" title="Permanent link">&para;</a></h2>
@@ -4463,12 +4517,12 @@
 </tr>
 <tr>
 <td><a href="https://github.com/NikoriakViktor/news_hub/blob/main/.gitleaks.toml"><code>.gitleaks.toml</code></a></td>
-<td>стандартні правила gitleaks + allowlist чотирьох навчальних значень, кожне точним рядком</td>
+<td>стандартні правила gitleaks + allowlist п'яти навчальних значень (зокрема зразковий ключ WebSocket з RFC 6455), кожне точним рядком</td>
 <td>новий (у корені репозиторію)</td>
 </tr>
 <tr>
 <td><a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/scripts/smoke.sh"><code>scripts/smoke.sh</code></a></td>
-<td>весь стек через nginx: готовність, вхід, <code>401</code> без токена, збір, <code>/docs</code> → 404, заголовки безпеки, nginx без версії, база без портів; завжди <code>down -v</code></td>
+<td>12 перевірок усього стеку через nginx: готовність, вхід, <code>401</code> без токена, збір, <code>/docs</code> → 404, заголовки безпеки, nginx без версії, WebSocket <code>/ws/news</code>, Mini App <code>/app</code>, база без портів; завжди <code>down -v</code></td>
 <td>новий</td>
 </tr>
 <tr>
@@ -4488,7 +4542,7 @@
 </tr>
 <tr>
 <td><a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/news_hub/api.py"><code>news_hub/api.py</code></a></td>
-<td><code>version="0.12.0"</code></td>
+<td><code>version="0.12.0"</code> і рядок «Крок 12: CI/CD.» в описі API</td>
 <td>змінений</td>
 </tr>
 <tr>
@@ -4512,14 +4566,15 @@
 <h2 id="run">Запуск<a class="headerlink" href="#run" title="Permanent link">&para;</a></h2>
 <p>Усе, що робить CI, запускається локально тими самими командами. З папки кроку <code>steps/12_ci_cd</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements-dev.txt
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>pytest<span class="w"> </span>-m<span class="w"> </span>unit<span class="w"> </span>-q<span class="w">                 </span><span class="c1"># 212 passed, 160 deselected — так починає job tests</span>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>pytest<span class="w"> </span>-q<span class="w">                         </span><span class="c1"># 364 passed, 8 deselected</span>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>mypy<span class="w"> </span>--strict<span class="w"> </span>news_hub<span class="w">            </span><span class="c1"># Success: no issues found in 26 source files</span>
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>pytest<span class="w"> </span>-m<span class="w"> </span>docker<span class="w"> </span>-q<span class="w">               </span><span class="c1"># 6 passed (потрібен Docker)</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>pytest<span class="w"> </span>-m<span class="w"> </span>unit<span class="w"> </span>-q<span class="w">                 </span><span class="c1"># 321 passed, 287 deselected — так починає job tests</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>pytest<span class="w"> </span>-q<span class="w">                         </span><span class="c1"># 600 passed, 8 deselected</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>mypy<span class="w"> </span>--strict<span class="w"> </span>news_hub<span class="w">            </span><span class="c1"># Success: no issues found in 43 source files</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>pytest<span class="w"> </span>-m<span class="w"> </span>docker<span class="w"> </span>-q<span class="w">               </span><span class="c1"># 6 passed, 602 deselected (потрібен Docker)</span>
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="nv">ADMIN_PASSWORD</span><span class="o">=</span>…<span class="w"> </span>python<span class="w"> </span>scripts/make_env.py<span class="w">   </span><span class="c1"># .env з випадковими секретами (якщо .env ще немає)</span>
 <a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="nv">ADMIN_PASSWORD</span><span class="o">=</span>…<span class="w"> </span>./scripts/smoke.sh<span class="w">            </span><span class="c1"># стек через nginx; наприкінці «smoke: усе гаразд» і down -v</span>
 </code></pre></div>
+<p>Перші три команди разом, по черзі й з зупинкою на першій червоній, — це <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/ci_cd/ci_by_hand.py"><code>examples/ci_cd/ci_by_hand.py</code></a> з <a href="triggers/#plain-python">розділу 1</a>.</p>
 <p>Job <code>supply-chain</code> локально (<code>uv</code>; gitleaks — з кореня репозиторію, через Docker):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>uv<span class="w"> </span>pip<span class="w"> </span>compile<span class="w"> </span>requirements.txt<span class="w"> </span>--universal<span class="w"> </span>--python-version<span class="w"> </span><span class="m">3</span>.11<span class="w"> </span>--generate-hashes<span class="w"> </span>-o<span class="w"> </span>requirements.lock
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>git<span class="w"> </span>diff<span class="w"> </span>--exit-code<span class="w"> </span>--<span class="w"> </span>requirements.lock<span class="w">     </span><span class="c1"># нічого — lock відповідає requirements.txt</span>
@@ -4531,30 +4586,29 @@
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">TEST_REDIS_URL</span><span class="o">=</span>redis://localhost:6379/15
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="nb">export</span><span class="w"> </span><span class="nv">DATABASE_URL</span><span class="o">=</span><span class="nv">$TEST_DATABASE_URL</span>
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>alembic<span class="w"> </span>upgrade<span class="w"> </span>head<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>alembic<span class="w"> </span>check<span class="w">     </span><span class="c1"># No new upgrade operations detected.</span>
-<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>pytest<span class="w"> </span>-q<span class="w">                                 </span><span class="c1"># 364 passed</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>pytest<span class="w"> </span>-q<span class="w">                                 </span><span class="c1"># 600 passed, 8 deselected</span>
 </code></pre></div>
 <p>Job <code>min-versions</code> — через <a href="https://docs.astral.sh/uv/"><code>uv</code></a>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>uv<span class="w"> </span>venv<span class="w"> </span>--python<span class="w"> </span><span class="m">3</span>.11<span class="w"> </span>.venv
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--resolution<span class="w"> </span>lowest-direct<span class="w"> </span>-r<span class="w"> </span>requirements-dev.txt
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>.venv/bin/pytest<span class="w"> </span>-q<span class="w">                       </span><span class="c1"># 364 passed</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>.venv/bin/pytest<span class="w"> </span>-q<span class="w">                       </span><span class="c1"># 600 passed, 8 deselected, 1 warning</span>
 </code></pre></div>
-<p>Усі ці числа — з локального запуску 2026-11-12 (виводи й нюанси — у <a href="checkpoint/#check">контрольній точці</a>). Завершених прогонів GitHub Actions для цього workflow на момент написання ще не було: перший прогін стояв у черзі.</p>
+<p>Усі ці числа — з локального запуску 2026-12-16 на Linux-копії кроку (виводи й нюанси — у <a href="checkpoint/#check">контрольній точці</a>). Прогонів GitHub Actions для цієї сторінки не запускали: тут лише локальні запуски тих самих команд. Одна знахідка цих запусків — повний <code>pytest -q</code> на Python 3.11 з найновішими пакетами зависає на одному тесті (<a href="what_to_check/#matrix">Дві версії Python</a>).</p>
 <h2 id="diff">Порівняння з кроком 11<a class="headerlink" href="#diff" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>git<span class="w"> </span>diff<span class="w"> </span>--no-index<span class="w"> </span>--stat<span class="w"> </span>steps/11_compose_deploy<span class="w"> </span>steps/12_ci_cd
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>git<span class="w"> </span>diff<span class="w"> </span>--no-index<span class="w"> </span>steps/11_compose_deploy/scripts<span class="w"> </span>steps/12_ci_cd/scripts
 </code></pre></div>
-<p>На чистій копії репозиторію (без <code>__pycache__</code>):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a> steps/{11_compose_deploy =&gt; 12_ci_cd}/CLAUDE.md    |   13 +-
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a> steps/{11_compose_deploy =&gt; 12_ci_cd}/Dockerfile   |   15 +-
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a> steps/{11_compose_deploy =&gt; 12_ci_cd}/README.md    |   37 +-
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a> .../docker-compose.yml                             |    4 +-
-<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a> .../news_hub/api.py                                |    2 +-
-<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a> /dev/null =&gt; steps/12_ci_cd/requirements.lock      | 3035 ++++++++++++++++++++
-<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a> /dev/null =&gt; steps/12_ci_cd/scripts/make_env.py    |   43 +
-<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a> /dev/null =&gt; steps/12_ci_cd/scripts/smoke.sh       |   54 +
-<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a> 8 files changed, 3182 insertions(+), 21 deletions(-)
+<p>Рядки виводу без файлів кешу (<code>__pycache__</code>, <code>.mypy_cache</code>), 2026-12-16:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a> steps/{11_compose_deploy =&gt; 12_ci_cd}/CLAUDE.md                             |   13 +-
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a> steps/{11_compose_deploy =&gt; 12_ci_cd}/Dockerfile                            |   15 +-
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a> steps/{11_compose_deploy =&gt; 12_ci_cd}/README.md                             |   37 +-
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a> steps/{11_compose_deploy =&gt; 12_ci_cd}/docker-compose.yml                    |    4 +-
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a> steps/{11_compose_deploy =&gt; 12_ci_cd}/news_hub/api.py                       |    4 +-
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a> /dev/null =&gt; steps/12_ci_cd/requirements.lock                               | 2463 +++++++++++++++++++++++++++++++++++
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a> /dev/null =&gt; steps/12_ci_cd/scripts/make_env.py                             |   43 +
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a> /dev/null =&gt; steps/12_ci_cd/scripts/smoke.sh                                |   60 +
 </code></pre></div>
-<p>3035 рядків lock — це хеші: по кілька sha256 на кожну з 80 версій. Головна зміна кроку — поза папкою: <code>.github/workflows/news_hub.yml</code> (і <code>.gitleaks.toml</code> поруч). Workflow живе в корені репозиторію, бо GitHub шукає їх лише в <code>.github/workflows/</code>; на папку кроку він посилається через <code>env.PROJECT: steps/12_ci_cd</code> і <code>defaults.run.working-directory</code>.</p>
+<p>2463 рядки lock — це хеші: по кілька sha256 на кожну з 69 версій (68 пакетів, <code>soupsieve</code> — двічі). Головна зміна кроку — поза папкою: <code>.github/workflows/news_hub.yml</code> (і <code>.gitleaks.toml</code> поруч). Workflow живе в корені репозиторію, бо GitHub шукає їх лише в <code>.github/workflows/</code>; на папку кроку він посилається через <code>env.PROJECT: steps/12_ci_cd</code> і <code>defaults.run.working-directory</code>.</p>
 <h2 id="next">Що далі<a class="headerlink" href="#next" title="Permanent link">&para;</a></h2>
 <p>Це останній крок Zero to Hero: <code>news_hub</code> пройшов шлях від парсера HTML до сервісу, який перевіряє кожну свою зміну. Далі:</p>
 <ul>

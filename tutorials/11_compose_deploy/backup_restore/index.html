@@ -2839,6 +2839,8 @@
       
         
       
+        
+      
     
     
     
@@ -2969,6 +2971,34 @@
     
   
     Підписки і сповіщення
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../09_telegram_bot/scheduled_collector/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Збір новин за розкладом
   
 
     
@@ -3582,6 +3612,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#idea" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ідея: фото документів і перевірка, що вони читаються
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#plain-shell" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Спершу — простий bash
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#backup" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3630,6 +3682,28 @@
     <span class="md-ellipsis">
       
         Правило
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Підсумок
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#self-check" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Перевір себе
       
     </span>
   </a>
@@ -4293,6 +4367,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#idea" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ідея: фото документів і перевірка, що вони читаються
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#plain-shell" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Спершу — простий bash
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#backup" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4341,6 +4437,28 @@
     <span class="md-ellipsis">
       
         Правило
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Підсумок
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#self-check" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Перевір себе
       
     </span>
   </a>
@@ -4435,87 +4553,98 @@
 
 <h1 id="бекап-і-відновлення">Бекап і відновлення<a class="headerlink" href="#бекап-і-відновлення" title="Permanent link">&para;</a></h1>
 <blockquote>
-<p>Крок 11 · розділ 6 з 6. Код: <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/11_compose_deploy/scripts/backup.sh"><code>scripts/backup.sh</code></a>, <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/11_compose_deploy/scripts/restore.sh"><code>scripts/restore.sh</code></a>.</p>
+<p>Крок 11 · розділ 6 з 6. Код: <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/11_compose_deploy/scripts/backup.sh"><code>scripts/backup.sh</code></a>, <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/11_compose_deploy/scripts/restore.sh"><code>scripts/restore.sh</code></a>. Приклад для запуску: <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/compose_deploy/pipefail.sh"><code>examples/compose_deploy/pipefail.sh</code></a>.</p>
+<p><strong>Що ти винесеш з цього розділу.</strong> Ти напишеш скрипт бекапу, який за будь-якої помилки повертає ненульовий код і не лишає «успішного» порожнього архіву. Ти зрозумієш, навіщо <code>set -euo pipefail</code>, тимчасовий файл і <code>trap</code>. І ти пройдеш повний цикл «бекап → аварія → відновлення» на справжньому стеку, бо бекап, з якого не відновлювались, — ще не бекап.</p>
 </blockquote>
 <h2 id="task">Задача<a class="headerlink" href="#task" title="Permanent link">&para;</a></h2>
-<p>Дані News Hub живуть у томі <code>pgdata</code>. Том переживає перезапуск і оновлення контейнерів, але не переживе <code>docker compose down -v</code>, помилковий <code>DELETE /api/news</code>, зламаний диск чи невдалу міграцію. Потрібна копія бази, яку можна зробити однією командою (і щоночі з cron), — і, головне, <strong>з якої реально відновлюються</strong>.</p>
-<h2 id="backup">Зміна: <code>backup.sh</code><a class="headerlink" href="#backup" title="Permanent link">&para;</a></h2>
-<div class="highlight"><span class="filename">scripts/backup.sh</span><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="ch">#!/usr/bin/env bash</span>
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="c1"># Бекап бази news_hub з контейнера PostgreSQL. Крок 11.</span>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="c1">#   ./scripts/backup.sh [папка]          → backups/news_hub-20260928-101500.sql.gz</span>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="c1"># На сервері — щоночі з cron:  15 3 * * *  cd /srv/news_hub &amp;&amp; ./scripts/backup.sh &gt;&gt; backups/backup.log 2&gt;&amp;1</span>
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="nb">set</span><span class="w"> </span>-euo<span class="w"> </span>pipefail<span class="w">        </span><span class="c1"># pipefail: без нього впалий pg_dump дав би «успішний» порожній архів</span>
+<p>Дані News Hub живуть у томі <code>pgdata</code>. Том переживає перезапуск і оновлення контейнерів, але не переживе <code>docker compose down -v</code>, помилковий <code>DELETE /api/news</code>, зламаний диск чи невдалу міграцію.</p>
+<p>Потрібна копія бази, яку можна зробити однією командою (і щоночі з cron), — і, головне, <strong>з якої реально відновлюються</strong>.</p>
+<details class="question">
+<summary>Подумай: щоночі cron запускає скрипт бекапу, у папці з'являється новий файл. Через три місяці база зникла. Що може піти не так при відновленні, хоча бекапи «робились»?</summary>
+<p>Багато чого. Файли можуть бути порожніми: <code>pg_dump</code> падав (база була недоступна, змінився пароль), а архіватор однаково створював файл. Дамп може не відновлюватися поверх наявної бази через конфлікти таблиць. Скрипт відновлення ніхто ніколи не запускав. А диск з бекапами міг померти разом з базою. Нижче — як закрити кожну з цих дір.</p>
+</details>
+<h2 id="idea">Ідея: фото документів і перевірка, що вони читаються<a class="headerlink" href="#idea" title="Permanent link">&para;</a></h2>
+<p>Уяви, що ти фотографуєш паспорт на випадок втрати. Якщо камера заблокована, телефон однаково зберігає чорний кадр з правильною назвою файлу і датою. Ти бачиш у галереї «фото паспорта, 15 березня» — і спокійний. Доки не знадобиться.</p>
+<p>Надійний бекап — це три звички:</p>
+<ul>
+<li><strong>перевіряти, що знімок справді вдався</strong>, а не лише що з'явився файл. У нас: <code>set -euo pipefail</code> — збій <code>pg_dump</code> дає помилку всього скрипта;</li>
+<li><strong>не лишати чорних кадрів з правильною назвою</strong>. У нас: тимчасовий файл і <code>mv</code> лише після успіху, <code>trap</code> прибирає недописане;</li>
+<li><strong>час від часу відкривати фото й читати</strong>. У нас: відновлення на копії стеку і перевірка даних.</li>
+</ul>
+<h2 id="plain-shell">Спершу — простий bash<a class="headerlink" href="#plain-shell" title="Permanent link">&para;</a></h2>
+<p>Конвеєр <code>pg_dump | gzip &gt; файл</code> має пастку, яку легко пропустити. Скрипт <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/compose_deploy/pipefail.sh"><code>pipefail.sh</code></a> замінює <code>pg_dump</code> функцією, що падає так само, як <code>pg_dump</code> з недоступною базою:</p>
+<div class="highlight"><span class="filename">examples/compose_deploy/pipefail.sh</span><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">cd</span><span class="w"> </span><span class="s2">"</span><span class="k">$(</span>mktemp<span class="w"> </span>-d<span class="k">)</span><span class="s2">"</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>fake_pg_dump<span class="o">()</span><span class="w"> </span><span class="o">{</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"pg_dump: connection refused"</span><span class="w"> </span>&gt;<span class="p">&amp;</span><span class="m">2</span><span class="p">;</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="o">}</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>fake_pg_dump<span class="w"> </span><span class="p">|</span><span class="w"> </span>gzip<span class="w"> </span>&gt;<span class="w"> </span>without.sql.gz
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="nb">echo</span><span class="w"> </span><span class="s2">"без pipefail:  код конвеєра </span><span class="nv">$?</span><span class="s2">, файл </span><span class="k">$(</span>stat<span class="w"> </span>-c<span class="w"> </span>%s<span class="w"> </span>without.sql.gz<span class="k">)</span><span class="s2"> байт — «успішний» порожній бекап"</span>
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="nb">cd</span><span class="w"> </span><span class="s2">"</span><span class="k">$(</span>dirname<span class="w"> </span><span class="s2">"</span><span class="nv">$0</span><span class="s2">"</span><span class="k">)</span><span class="s2">/.."</span>
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="nv">dir</span><span class="o">=</span><span class="s2">"</span><span class="si">${</span><span class="nv">1</span><span class="k">:-</span><span class="nv">backups</span><span class="si">}</span><span class="s2">"</span>
-<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>mkdir<span class="w"> </span>-p<span class="w"> </span><span class="s2">"</span><span class="nv">$dir</span><span class="s2">"</span>
-<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="nv">file</span><span class="o">=</span><span class="s2">"</span><span class="nv">$dir</span><span class="s2">/news_hub-</span><span class="k">$(</span>date<span class="w"> </span>+%Y%m%d-%H%M%S<span class="k">)</span><span class="s2">.sql.gz"</span>
-<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="nb">trap</span><span class="w"> </span><span class="s1">'rm -f "$file.tmp"'</span><span class="w"> </span>EXIT<span class="w">                   </span><span class="c1"># впало посередині — недописаного файлу не лишаємо</span>
-<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>
-<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="c1"># --clean --if-exists: у дампі є DROP перед CREATE — відновлення працює і поверх наявної бази</span>
-<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-T<span class="w"> </span>postgres<span class="w"> </span>sh<span class="w"> </span>-c<span class="w"> </span><span class="s1">'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists --no-owner'</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="w">    </span><span class="p">|</span><span class="w"> </span>gzip<span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$file</span><span class="s2">.tmp"</span>
-<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>mv<span class="w"> </span><span class="s2">"</span><span class="nv">$file</span><span class="s2">.tmp"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$file</span><span class="s2">"</span>
-<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="nb">echo</span><span class="w"> </span><span class="s2">"бекап: </span><span class="nv">$file</span><span class="s2"> (</span><span class="k">$(</span>du<span class="w"> </span>-h<span class="w"> </span><span class="s2">"</span><span class="nv">$file</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>cut<span class="w"> </span>-f1<span class="k">)</span><span class="s2">)"</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="nb">set</span><span class="w"> </span>-o<span class="w"> </span>pipefail
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>fake_pg_dump<span class="w"> </span><span class="p">|</span><span class="w"> </span>gzip<span class="w"> </span>&gt;<span class="w"> </span>with.sql.gz
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="nb">echo</span><span class="w"> </span><span class="s2">"з pipefail:    код конвеєра </span><span class="nv">$?</span><span class="s2">"</span>
 </code></pre></div>
-<table>
-<thead>
-<tr>
-<th>Рядок</th>
-<th>Навіщо</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>set -euo pipefail</code></td>
-<td><code>-e</code> — зупинитись на першій помилці; <code>-u</code> — неоголошена змінна є помилкою; <code>pipefail</code> — код конвеєра <code>pg_dump &#124; gzip</code> — це код <strong>першої</strong> команди, що впала. Без <code>pipefail</code> код конвеєра — код <code>gzip</code>, а він успішно стисне порожній вхід</td>
-</tr>
-<tr>
-<td><code>cd "$(dirname "$0")/.."</code></td>
-<td>скрипт працює з будь-якої поточної папки — <code>docker compose</code> має бачити <code>docker-compose.yml</code> і <code>.env</code></td>
-</tr>
-<tr>
-<td><code>file.tmp</code>, потім <code>mv</code></td>
-<td>файл з правильним іменем з'являється лише тоді, коли дамп дописано повністю</td>
-</tr>
-<tr>
-<td><code>trap 'rm -f "$file.tmp"' EXIT</code></td>
-<td>впав <code>pg_dump</code> — тимчасовий файл видаляється, порожніх «бекапів» не лишається</td>
-</tr>
-<tr>
-<td><code>exec -T</code></td>
-<td>без псевдотерміналу: вивід <code>pg_dump</code> іде в конвеєр байт у байт</td>
-</tr>
-<tr>
-<td><code>sh -c '… "$POSTGRES_USER" …'</code> в одинарних лапках</td>
-<td>змінні розкриває shell <strong>усередині</strong> контейнера, де вони задані, — пароль і ім'я користувача не потрапляють у скрипт</td>
-</tr>
-<tr>
-<td><code>--clean --if-exists --no-owner</code></td>
-<td>у дампі <code>DROP … IF EXISTS</code> перед кожним <code>CREATE</code> — відновлювати можна поверх наявної бази; без прив'язки до власника</td>
-</tr>
-</tbody>
-</table>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>$ bash examples/compose_deploy/pipefail.sh
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>pg_dump: connection refused
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>без pipefail:  код конвеєра 0, файл 20 байт — «успішний» порожній бекап
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>pg_dump: connection refused
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>з pipefail:    код конвеєра 1
+</code></pre></div>
+<details class="question">
+<summary>Подумай: <code>pg_dump</code> упав. Чому без <code>pipefail</code> код усього конвеєра — <code>0</code>?</summary>
+<p>Без <code>pipefail</code> код конвеєра — це код <strong>останньої</strong> команди. Остання — <code>gzip</code>, а вона чесно стиснула порожній вхід у 20-байтовий архів і завершилась успішно. Cron бачить <code>0</code>, у папці з'являється файл з правильною датою. З <code>pipefail</code> код конвеєра — код першої команди, що впала, тобто <code>1</code>.</p>
+<p>Але навіть з <code>pipefail</code> файл <code>with.sql.gz</code> <strong>лишився на диску</strong> — порожній. Від цього захищає тимчасовий файл і <code>trap</code> у скрипті кроку.</p>
+</details>
+<h2 id="backup">Зміна: <code>backup.sh</code><a class="headerlink" href="#backup" title="Permanent link">&para;</a></h2>
+<div class="highlight"><span class="filename">scripts/backup.sh</span><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="ch">#!/usr/bin/env bash</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="c1"># Бекап бази news_hub з контейнера PostgreSQL. Крок 11.</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="c1">#   ./scripts/backup.sh [папка]          → backups/news_hub-20260928-101500.sql.gz</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="c1"># На сервері — щоночі з cron:  15 3 * * *  cd /srv/news_hub &amp;&amp; ./scripts/backup.sh &gt;&gt; backups/backup.log 2&gt;&amp;1</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="nb">set</span><span class="w"> </span>-euo<span class="w"> </span>pipefail<span class="w">        </span><span class="c1"># pipefail: без нього впалий pg_dump дав би «успішний» порожній архів</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="nb">cd</span><span class="w"> </span><span class="s2">"</span><span class="k">$(</span>dirname<span class="w"> </span><span class="s2">"</span><span class="nv">$0</span><span class="s2">"</span><span class="k">)</span><span class="s2">/.."</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="nv">dir</span><span class="o">=</span><span class="s2">"</span><span class="si">${</span><span class="nv">1</span><span class="k">:-</span><span class="nv">backups</span><span class="si">}</span><span class="s2">"</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>mkdir<span class="w"> </span>-p<span class="w"> </span><span class="s2">"</span><span class="nv">$dir</span><span class="s2">"</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="nv">file</span><span class="o">=</span><span class="s2">"</span><span class="nv">$dir</span><span class="s2">/news_hub-</span><span class="k">$(</span>date<span class="w"> </span>+%Y%m%d-%H%M%S<span class="k">)</span><span class="s2">.sql.gz"</span>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="nb">trap</span><span class="w"> </span><span class="s1">'rm -f "$file.tmp"'</span><span class="w"> </span>EXIT<span class="w">                   </span><span class="c1"># впало посередині — недописаного файлу не лишаємо</span>
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="c1"># --clean --if-exists: у дампі є DROP перед CREATE — відновлення працює і поверх наявної бази</span>
+<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-T<span class="w"> </span>postgres<span class="w"> </span>sh<span class="w"> </span>-c<span class="w"> </span><span class="s1">'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists --no-owner'</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a><span class="w">    </span><span class="p">|</span><span class="w"> </span>gzip<span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$file</span><span class="s2">.tmp"</span>
+<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a>mv<span class="w"> </span><span class="s2">"</span><span class="nv">$file</span><span class="s2">.tmp"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$file</span><span class="s2">"</span>
+<a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a><span class="nb">echo</span><span class="w"> </span><span class="s2">"бекап: </span><span class="nv">$file</span><span class="s2"> (</span><span class="k">$(</span>du<span class="w"> </span>-h<span class="w"> </span><span class="s2">"</span><span class="nv">$file</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>cut<span class="w"> </span>-f1<span class="k">)</span><span class="s2">)"</span>
+</code></pre></div>
+<p>Пройдімо рядок за рядком.</p>
+<p><strong><code>set -euo pipefail</code>.</strong> Три запобіжники разом. <code>-e</code> — зупинитись на першій команді з ненульовим кодом. <code>-u</code> — неоголошена змінна є помилкою (одруківка в імені не стане порожнім рядком). <code>pipefail</code> — код конвеєра <code>pg_dump &#124; gzip</code> — це код першої команди, що впала, як у прикладі вище.</p>
+<p><strong><code>cd "$(dirname "$0")/.."</code>.</strong> Скрипт працює з будь-якої поточної папки: cron запускає його з домашньої, а <code>docker compose</code> має бачити <code>docker-compose.yml</code> і <code>.env</code>.</p>
+<p><strong><code>file.tmp</code>, потім <code>mv</code>.</strong> Файл з правильним іменем з'являється лише тоді, коли дамп дописано повністю. <code>mv</code> у межах однієї папки — миттєва операція: файл або є цілий, або його немає.</p>
+<p><strong><code>trap 'rm -f "$file.tmp"' EXIT</code>.</strong> Що б не сталося — успіх, помилка, <code>set -e</code> — при виході з скрипта тимчасовий файл видаляється. Порожніх «бекапів» не лишається.</p>
+<p><strong><code>exec -T</code>.</strong> Без псевдотерміналу: вивід <code>pg_dump</code> іде в конвеєр байт у байт, без перетворення кінців рядків.</p>
+<p><strong><code>sh -c '… "$POSTGRES_USER" …'</code> в одинарних лапках.</strong> Змінні розкриває shell <strong>усередині</strong> контейнера, де вони задані, — пароль і ім'я користувача не потрапляють у скрипт.</p>
+<p><strong><code>--clean --if-exists --no-owner</code>.</strong> У дампі <code>DROP … IF EXISTS</code> перед кожним <code>CREATE</code> — відновлювати можна поверх наявної бази; без прив'язки до власника.</p>
 <h2 id="restore">Зміна: <code>restore.sh</code><a class="headerlink" href="#restore" title="Permanent link">&para;</a></h2>
-<div class="highlight"><span class="filename">scripts/restore.sh</span><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="ch">#!/usr/bin/env bash</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="c1"># Відновити базу news_hub з бекапу. Крок 11.   ./scripts/restore.sh backups/news_hub-….sql.gz</span>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="c1"># Поточні дані в базі буде ЗАМІНЕНО даними з бекапу.</span>
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="nb">set</span><span class="w"> </span>-euo<span class="w"> </span>pipefail
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>
-<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="nb">cd</span><span class="w"> </span><span class="s2">"</span><span class="k">$(</span>dirname<span class="w"> </span><span class="s2">"</span><span class="nv">$0</span><span class="s2">"</span><span class="k">)</span><span class="s2">/.."</span>
-<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="k">if</span><span class="w"> </span><span class="o">[[</span><span class="w"> </span><span class="nv">$#</span><span class="w"> </span>-ne<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="o">||</span><span class="w"> </span>!<span class="w"> </span>-f<span class="w"> </span><span class="s2">"</span><span class="nv">$1</span><span class="s2">"</span><span class="w"> </span><span class="o">]]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
-<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">    </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"usage: scripts/restore.sh BACKUP.sql.gz"</span><span class="w"> </span>&gt;<span class="p">&amp;</span><span class="m">2</span>
-<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">    </span><span class="nb">exit</span><span class="w"> </span><span class="m">2</span>
-<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="k">fi</span>
-<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>
-<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>gunzip<span class="w"> </span>-c<span class="w"> </span><span class="s2">"</span><span class="nv">$1</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-T<span class="w"> </span>postgres<span class="w"> </span>sh<span class="w"> </span>-c<span class="w"> </span><span class="s1">'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -q -o /dev/null'</span>
-<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-T<span class="w"> </span>redis<span class="w"> </span>redis-cli<span class="w"> </span>FLUSHDB<span class="w"> </span>&gt;<span class="w"> </span>/dev/null<span class="w">     </span><span class="c1"># кеш стрічки й статистики — від старих даних</span>
-<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="nb">echo</span><span class="w"> </span><span class="s2">"відновлено з </span><span class="nv">$1</span><span class="s2">"</span>
+<div class="highlight"><span class="filename">scripts/restore.sh</span><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="ch">#!/usr/bin/env bash</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="c1"># Відновити базу news_hub з бекапу. Крок 11.   ./scripts/restore.sh backups/news_hub-….sql.gz</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="c1"># Поточні дані в базі буде ЗАМІНЕНО даними з бекапу.</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="nb">set</span><span class="w"> </span>-euo<span class="w"> </span>pipefail
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="nb">cd</span><span class="w"> </span><span class="s2">"</span><span class="k">$(</span>dirname<span class="w"> </span><span class="s2">"</span><span class="nv">$0</span><span class="s2">"</span><span class="k">)</span><span class="s2">/.."</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="k">if</span><span class="w"> </span><span class="o">[[</span><span class="w"> </span><span class="nv">$#</span><span class="w"> </span>-ne<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="o">||</span><span class="w"> </span>!<span class="w"> </span>-f<span class="w"> </span><span class="s2">"</span><span class="nv">$1</span><span class="s2">"</span><span class="w"> </span><span class="o">]]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">    </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"usage: scripts/restore.sh BACKUP.sql.gz"</span><span class="w"> </span>&gt;<span class="p">&amp;</span><span class="m">2</span>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">    </span><span class="nb">exit</span><span class="w"> </span><span class="m">2</span>
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="k">fi</span>
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>
+<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>gunzip<span class="w"> </span>-c<span class="w"> </span><span class="s2">"</span><span class="nv">$1</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-T<span class="w"> </span>postgres<span class="w"> </span>sh<span class="w"> </span>-c<span class="w"> </span><span class="s1">'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -q -o /dev/null'</span>
+<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-T<span class="w"> </span>redis<span class="w"> </span>redis-cli<span class="w"> </span>FLUSHDB<span class="w"> </span>&gt;<span class="w"> </span>/dev/null<span class="w">     </span><span class="c1"># кеш стрічки й статистики — від старих даних</span>
+<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a><span class="nb">echo</span><span class="w"> </span><span class="s2">"відновлено з </span><span class="nv">$1</span><span class="s2">"</span>
 </code></pre></div>
 <ul>
-<li><code>-v ON_ERROR_STOP=1</code> — перша помилка SQL зупиняє <code>psql</code> з кодом ≠ 0, а не «відновлює» половину.</li>
-<li><code>FLUSHDB</code> у Redis — кеш стрічки й статистики (крок 4) зберігся від даних <strong>до</strong> відновлення; без очищення <code>GET /api/news</code> ще якийсь час віддавав би старе.</li>
+<li><strong>Перевірка аргументу</strong> — без файлу скрипт не робить нічого, а пояснює, як його викликати, і повертає <code>2</code> (звична для «неправильно викликали»).</li>
+<li><strong><code>-v ON_ERROR_STOP=1</code></strong> — перша помилка SQL зупиняє <code>psql</code> з кодом ≠ 0, а не «відновлює» половину.</li>
 </ul>
+<details class="question">
+<summary>Подумай: навіщо після відновлення бази очищати Redis? Там же немає новин.</summary>
+<p>Там є кеш стрічки й статистики з кроку 4: відповіді <code>GET /api/news</code> і <code>GET /api/news/stats</code>, збережені на 60 секунд. Вони пораховані від даних <strong>до</strong> відновлення. Без <code>FLUSHDB</code> API ще якийсь час віддавав би стару картину — наприклад, стрічку без новин після «аварії», хоча база вже повна.</p>
+</details>
 <p>Покроково — що відбувається з <code>backup.sh</code>, коли база недоступна:</p>
 <pre class="mermaid"><code>flowchart TD
     classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
@@ -4546,32 +4675,35 @@
     class C3 success
     class D3 error</code></pre>
 <h2 id="result">Результат: бекап → «аварія» → відновлення<a class="headerlink" href="#result" title="Permanent link">&para;</a></h2>
-<p>Новини зібрано зі знімка (168 штук), потім:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>$ ./scripts/backup.sh
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>бекап: backups/news_hub-20261111-211920.sql.gz (20K)
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>$ curl -X DELETE localhost:8091/api/news -H "Authorization: Bearer $TOKEN"      # «аварія»
-<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>$ curl localhost:8091/api/news/count
-<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>{"count":0}
-<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>
-<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>$ ./scripts/restore.sh backups/news_hub-20261111-211920.sql.gz
-<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>відновлено з backups/news_hub-20261111-211920.sql.gz
-<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>$ curl localhost:8091/api/news/count
-<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>{"count":168}
+<p>Новини зібрано зі знімка (<code>POST /api/scrape</code> з <code>{"source": "snapshot"}</code> — 168 штук), потім:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>$ curl localhost:8091/api/news/count
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>{"count":168}
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>$ ./scripts/backup.sh
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>бекап: backups/news_hub-20261216-111837.sql.gz (24K)
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>$ curl -X DELETE localhost:8091/api/news -H "Authorization: Bearer $TOKEN"      # «аварія»
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>$ curl localhost:8091/api/news/count
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>{"count":0}
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>$ ./scripts/restore.sh backups/news_hub-20261216-111837.sql.gz
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>відновлено з backups/news_hub-20261216-111837.sql.gz
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>$ curl localhost:8091/api/news/count
+<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>{"count":168}
 </code></pre></div>
 <p>Без аргументу:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>$ ./scripts/restore.sh; echo "код: $?"
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>usage: scripts/restore.sh BACKUP.sql.gz
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>код: 2
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>$ ./scripts/restore.sh; echo "код: $?"
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>usage: scripts/restore.sh BACKUP.sql.gz
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>код: 2
 </code></pre></div>
 <p>Бекап, коли база не працює:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>$ docker compose stop postgres &amp;&amp; ./scripts/backup.sh; echo "код: $?"
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a> Container newshub-step11-bookcheck-postgres-1  Stopped
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>service "postgres" is not running
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>код: 1
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>$ ls backups/
-<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>news_hub-20261111-211920.sql.gz          ← лише попередній, жодного порожнього файлу
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>$ docker compose stop postgres &amp;&amp; ./scripts/backup.sh; echo "код: $?"
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a> Container nh11book-postgres-1  Stopped
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>service "postgres" is not running
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>код: 1
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>$ ls backups/
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>news_hub-20261216-111837.sql.gz          ← лише попередній, жодного порожнього файлу
 </code></pre></div>
+<p>Порівняй з <a href="#plain-shell">простим bash</a>: там без <code>pipefail</code> впалий дамп дав код 0 і 20-байтовий архів. Тут — код 1 для cron і жодного файлу, якому можна помилково довіритися.</p>
 <div class="admonition note">
 <p class="admonition-title">Ім'я проєкту Compose</p>
 <p>Скрипти викликають <code>docker compose exec</code> без <code>-p</code>, тож працюють зі стеком з ім'ям <code>news_hub</code> (ключ <code>name:</code> у
@@ -4579,9 +4711,9 @@
 <code>COMPOSE_PROJECT_NAME=&lt;ім'я&gt; ./scripts/backup.sh</code> — так їх і запускали для цієї сторінки.</p>
 </div>
 <h2 id="server">На сервері<a class="headerlink" href="#server" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>crontab<span class="w"> </span>-e
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="c1"># щоночі о 03:15 — рядок з коментаря backup.sh; шлях — папка стеку на сервері</span>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="m">15</span><span class="w"> </span><span class="m">3</span><span class="w"> </span>*<span class="w"> </span>*<span class="w"> </span>*<span class="w">  </span><span class="nb">cd</span><span class="w"> </span>/srv/news_hub<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>./scripts/backup.sh<span class="w"> </span>&gt;&gt;<span class="w"> </span>backups/backup.log<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>crontab<span class="w"> </span>-e
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="c1"># щоночі о 03:15 — рядок з коментаря backup.sh; шлях — папка стеку на сервері</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="m">15</span><span class="w"> </span><span class="m">3</span><span class="w"> </span>*<span class="w"> </span>*<span class="w"> </span>*<span class="w">  </span><span class="nb">cd</span><span class="w"> </span>/srv/news_hub<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>./scripts/backup.sh<span class="w"> </span>&gt;&gt;<span class="w"> </span>backups/backup.log<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span>
 </code></pre></div>
 <ul>
 <li><code>backups/</code> — у <code>.gitignore</code>: дампи бази в git не потрапляють. І в <code>.dockerignore</code> — в образ теж.</li>
@@ -4589,12 +4721,40 @@
 <li>Старі бекапи прибирати: скрипт кроку їх не видаляє.</li>
 <li>Періодично — відновлення на копії стеку (інше ім'я проєкту, інший <code>HTTP_PORT</code>) і перевірка даних, як вище.</li>
 </ul>
+<details class="question">
+<summary>Подумай: <code>&gt;&gt; backups/backup.log 2&gt;&amp;1</code> у рядку cron. Що туди потрапить у ніч, коли база впала, і хто це прочитає?</summary>
+<p>Туди потрапить <code>service "postgres" is not running</code> (це <code>stderr</code>, тому й <code>2&gt;&amp;1</code>). Але сам журнал ніхто не читає, поки не трапиться біда. Код 1 від скрипта — сигнал, на який можна повісити сповіщення (лист, повідомлення в Telegram) — наприклад, <code>./scripts/backup.sh || curl …</code>. Скрипт кроку цього не робить, але чесний код виходу — те, без чого таке сповіщення неможливе.</p>
+</details>
 <h2 id="rule">Правило<a class="headerlink" href="#rule" title="Permanent link">&para;</a></h2>
 <div class="admonition tip">
 <p class="admonition-title">Правило</p>
 <p>Бекап, з якого жодного разу не відновлювались, — не бекап. Скрипт бекапу — з <code>set -euo pipefail</code> і тимчасовим файлом, щоб збій давав код ≠ 0 і <strong>жодного</strong> «успішного» порожнього архіву. Після відновлення — очистити кеш, що зберігся від старих даних.</p>
 </div>
 <p><strong>Документація:</strong> <a href="https://www.postgresql.org/docs/16/app-pgdump.html"><code>pg_dump</code></a>, <a href="https://www.postgresql.org/docs/16/app-psql.html"><code>psql</code></a>.</p>
+<h2 id="summary">Підсумок<a class="headerlink" href="#summary" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Том <code>pgdata</code> переживає перезапуск, але не <code>down -v</code>, помилковий <code>DELETE</code> чи зламаний диск.</li>
+<li>Без <code>pipefail</code> код конвеєра — код <code>gzip</code>; впалий <code>pg_dump</code> дає «успішний» 20-байтовий архів.</li>
+<li>Тимчасовий файл, <code>mv</code> після успіху й <code>trap … EXIT</code> — файл з іменем бекапу з'являється лише цілим.</li>
+<li><code>--clean --if-exists</code> у дампі й <code>ON_ERROR_STOP=1</code> у <code>psql</code> — відновлення поверх наявної бази і без «половинок»; після нього — <code>FLUSHDB</code> для кешу.</li>
+<li>Перевірка бекапу — відновлення: у перевірці 168 → <code>DELETE</code> → 0 → <code>restore.sh</code> → 168.</li>
+</ul>
+<h2 id="self-check">Перевір себе<a class="headerlink" href="#self-check" title="Permanent link">&para;</a></h2>
+<ol>
+<li>Чому без <code>pipefail</code> скрипт бекапу «успішний», коли база недоступна?</li>
+<li>Навіщо <code>$file.tmp</code> і <code>mv</code>, якщо є <code>pipefail</code>?</li>
+<li>Що зробить <code>restore.sh</code> без аргументу і з яким кодом?</li>
+<li>Що перевірити після кожного бекапу?</li>
+</ol>
+<details class="success">
+<summary>Відповіді</summary>
+<ol>
+<li>Код конвеєра без <code>pipefail</code> — код останньої команди, <code>gzip</code>, а вона успішно стискає порожній вхід.</li>
+<li><code>pipefail</code> дає правильний код, але файл, у який писав <code>gzip</code>, однаково з'являється. Тимчасовий файл і <code>trap</code> гарантують, що файл з іменем бекапу є лише тоді, коли дамп дописано повністю.</li>
+<li>Надрукує <code>usage: scripts/restore.sh BACKUP.sql.gz</code> і завершиться з кодом 2, нічого не змінивши.</li>
+<li>Що з нього відновлюється: <code>restore.sh</code> на копії стеку й перевірка даних (<code>count</code>). Плюс копія файлу на інший сервер.</li>
+</ol>
+</details>
 <p><strong>Далі:</strong> <a href="../checkpoint/">Контрольна точка</a> — тести, практика, самоперевірка.</p>
 
 

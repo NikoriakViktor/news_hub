@@ -3026,6 +3026,8 @@
       
         
       
+        
+      
     
     
     
@@ -3156,6 +3158,34 @@
     
   
     Підписки і сповіщення
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../09_telegram_bot/scheduled_collector/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Збір новин за розкладом
   
 
     
@@ -4578,19 +4608,26 @@
 
 
 <h1 id="контрольна-точка-крок-6">Контрольна точка: крок 6<a class="headerlink" href="#контрольна-точка-крок-6" title="Permanent link">&para;</a></h1>
+<blockquote>
+<p><strong>Що ти винесеш з цієї сторінки.</strong> Ти переконаєшся, що крок робочий, пройдеш чекліст і таблицю типових помилок, а потім розв'яжеш задачі: розібраний приклад (HTML-сторінка замість RSS — тест спершу, код потім), зміну прикладу, самостійне третє джерело через skill і два «знайди помилку» — тест, що закріплює помилку, і «спрощені» дозволи.</p>
+</blockquote>
 <h2 id="check">Перевір, що крок робочий<a class="headerlink" href="#check" title="Permanent link">&para;</a></h2>
 <p>З папки <code>steps/06_ai_dev_tools</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>$ pytest -q -p no:cacheprovider
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>........................................................................ [ 67%]
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>...................................                                      [100%]
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>107 passed in 5.50s
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>107 passed in 3.66s
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>$ pytest -m unit -q -p no:cacheprovider
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>............................................................             [100%]
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>60 passed, 47 deselected in 2.96s
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>60 passed, 47 deselected in 0.85s
 <a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>$ mypy --strict news_hub
 <a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>Success: no issues found in 13 source files
 </code></pre></div>
 <p>Порівняно з кроком 5 (86 тестів) додалось 21: 18 тестів специфікації <code>test_pravda.py</code> (порядок і дублікати, чисті поля, київський час, конвеєр «RSS → модель», 11 доменів, <code>POST /api/scrape</code> лише для rbc.ua, заборона мережі, битий XML) і 3 тести рецензента <code>test_pravda_review.py</code> (немає <code>&lt;category&gt;</code>, немає чи битий <code>&lt;pubDate&gt;</code>, немає системної бази поясів). Усі 21 — <code>unit</code>: hook запускає їх після кожної правки <code>.py</code>.</p>
+<details class="question">
+<summary>Подумай: чому всі 21 нові тести — <code>unit</code>, а жодного <code>integration</code>?</summary>
+<p>Бо <code>parse_pravda_rss</code> працює з рядком, а не з мережею, і повертає звичайні словники <code>RawNews</code>; <code>NewsItem</code> — звичайна модель Pydantic. Ні бази, ні Redis, ні HTTP для їх перевірки не треба. Тому вони потрапили в <code>tests/unit/</code>, отримали маркер від папки (<a href="../../05_api_testing/test_layers/">крок 5</a>) і запускаються hook'ом після кожної правки — саме там, де агент працює найчастіше. Один тест навіть <strong>доводить</strong>, що мережі немає: <code>test_parser_does_not_touch_network</code> забороняє <code>socket.create_connection</code>.</p>
+</details>
 <h2 id="checklist">Чекліст<a class="headerlink" href="#checklist" title="Permanent link">&para;</a></h2>
 <ul class="task-list">
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> <code>pytest -q</code> — <code>107 passed</code>; <code>pytest -m unit</code> — <code>60 passed, 47 deselected</code>; <code>mypy --strict news_hub</code> чистий.</li>
@@ -4650,6 +4687,10 @@
 <h2 id="practice">Практика<a class="headerlink" href="#practice" title="Permanent link">&para;</a></h2>
 <h3 id="worked-example">Розібраний приклад: HTML-сторінка замість RSS<a class="headerlink" href="#worked-example" title="Permanent link">&para;</a></h3>
 <p>Сайт іноді віддає замість стрічки сторінку помилки чи капчі — з кодом <code>200</code>. Що зробить <code>parse_pravda_rss</code>?</p>
+<details class="question">
+<summary>Подумай: битий XML дає <code>ValueError</code> — це перевіряє специфікація. А HTML-сторінка <code>&lt;html&gt;&lt;body&gt;&lt;h1&gt;403 Forbidden&lt;/h1&gt;&lt;/body&gt;&lt;/html&gt;</code> — це битий XML?</summary>
+<p>Ні. Це цілком правильний XML: теги відкриті й закриті, вкладеність правильна. <code>ET.fromstring</code> розбере його без жодної помилки. Просто в ньому немає жодного <code>&lt;item&gt;</code> — і цикл <code>root.iter("item")</code> не виконається жодного разу. Справжній запуск — нижче (<a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/ai_dev_tools/rss_demo.py"><code>examples/ai_dev_tools/rss_demo.py</code></a>, розділ 5).</p>
+</details>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">news_hub.rss</span><span class="w"> </span><span class="kn">import</span> <span class="n">parse_pravda_rss</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="nb">print</span><span class="p">(</span><span class="n">parse_pravda_rss</span><span class="p">(</span><span class="s2">"&lt;html&gt;&lt;body&gt;&lt;h1&gt;403 Forbidden&lt;/h1&gt;&lt;/body&gt;&lt;/html&gt;"</span><span class="p">))</span>
@@ -4678,7 +4719,7 @@
 <p>На коді кроку тест падає — так і має бути:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>E       Failed: DID NOT RAISE ValueError
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>FAILED tests/unit/test_pravda_not_rss.py::test_html_page_instead_of_rss_raises
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>1 failed, 1 passed in 0.10s
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>1 failed, 1 passed in 0.11s
 </code></pre></div>
 </li>
 <li>
@@ -4687,7 +4728,7 @@
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"очікуємо RSS (&lt;rss&gt;&lt;channel&gt;), а отримали &lt;</span><span class="si">{</span><span class="n">root</span><span class="o">.</span><span class="n">tag</span><span class="si">}</span><span class="s2">&gt;"</span><span class="p">)</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>$ pytest -q -p no:cacheprovider
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>109 passed in 4.73s
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>109 passed in 6.65s
 <a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>$ mypy --strict news_hub
 <a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>Success: no issues found in 13 source files
 </code></pre></div>
@@ -4702,7 +4743,7 @@
 <p><code>ValueError</code> — той самий виняток, що на битий XML: той, хто викликає парсер, обробляє обидва випадки однаково і бачить причину.</p>
 <h3 id="modify">Зміни приклад<a class="headerlink" href="#modify" title="Permanent link">&para;</a></h3>
 <ol>
-<li>Подай на вхід Atom-стрічку <code>&lt;feed xmlns="http://www.w3.org/2005/Atom"&gt;…&lt;/feed&gt;</code>. Її корінь для <code>ElementTree</code> — <code>{http://www.w3.org/2005/Atom}feed</code>, тож нова перевірка її відхилить. Чи правильно це для «Української правди»? Запиши рішення тестом.</li>
+<li>Подай на вхід Atom-стрічку <code>&lt;feed xmlns="http://www.w3.org/2005/Atom"&gt;…&lt;/feed&gt;</code>. Її корінь для <code>ElementTree</code> — <code>{http://www.w3.org/2005/Atom}feed</code>, тож нова перевірка її відхилить. Чи правильно це для «Української правди»? Запиши рішення тестом. Для порівняння: код кроку <strong>без</strong> перевірки кореня на Atom-стрічці з одним записом <code>&lt;entry&gt;</code> мовчки повертає <code>[]</code> — перевірено запуском.</li>
 <li>Додай у <code>CLAUDE.md</code> правило «парсер стрічки перевіряє формат кореня; не той формат → <code>ValueError</code>, не <code>[]</code>», щоб наступне джерело агент писав одразу з цією перевіркою. Додай відповідний пункт і в крок 3 skill <code>/add-news-source</code>.</li>
 </ol>
 <h3 id="third-source">Спробуй самостійно: третє джерело через skill<a class="headerlink" href="#third-source" title="Permanent link">&para;</a></h3>
@@ -4729,6 +4770,10 @@
 <a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>    <span class="k">assert</span> <span class="n">parse_pravda_rss</span><span class="p">(</span><span class="s2">"не xml"</span><span class="p">)</span> <span class="o">==</span> <span class="p">[]</span>
 </code></pre></div>
 <p>Тест проходить і покриває гілку <code>except</code> — покриття 100%. Що не так і з кодом, і з тестом?</p>
+<details class="question">
+<summary>Підказка: хто вирішив, що на битому XML правильна відповідь — <code>[]</code>?</summary>
+<p>Той самий агент, що написав код. Подумай, звідки взялося очікуване значення в <code>assert</code> — з вимог чи з реалізації.</p>
+</details>
 <details class="success">
 <summary>Відповідь</summary>
 <p>Код ковтає помилку: зламана стрічка, обрізана відповідь, HTML замість XML — усе стає «порожньою стрічкою». Коли RSS під'єднають до збору, такий збір виглядатиме успішним: новин 0, помилки немає. Сигналу, що джерело зламалось, не буде ніколи. Це «Errors should never pass silently» з Zen of Python навпаки — і порушення правила <code>CLAUDE.md</code> «відхилене — не мовчки».</p>
@@ -4744,6 +4789,10 @@
 <a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="p">}</span>
 </code></pre></div>
 <p>Що тепер може зробити агент без жодного запиту? Знайди три проблеми.</p>
+<details class="question">
+<summary>Підказка: проганяй дії через модель дозволів</summary>
+<p>Візьми спрощену модель з <a href="../ai_ready_project/#plain-python">розділу 1</a> (<code>examples/ai_dev_tools/rules_plain.py</code>), підстав ці правила (<code>Edit</code> без дужок у моделі запиши як <code>Edit(*)</code> — будь-яка правка) і пропусти через <code>decide</code> дії <code>Bash(git push origin main)</code>, <code>Bash(pip install feedparser)</code>, <code>Edit(./tests/test_api.py)</code>, <code>Read(./.env)</code>. Яка з них дійде до людини?</p>
+</details>
 <details class="success">
 <summary>Відповідь</summary>
 <ol>
@@ -4751,6 +4800,13 @@
 <li><strong><code>Bash(pip *)</code> дозволяє <code>pip install</code> будь-чого</strong>, зокрема вигаданого пакета з подібною назвою. У кроці — <code>deny: Bash(pip install *)</code>: нова залежність — лише через людину.</li>
 <li><strong><code>Edit</code> без обмежень — і без <code>ask: Edit(./tests/**)</code>.</strong> Агент змінить тести, щоб вони пройшли, і ніхто цього не помітить до рецензії. Плюс зникли <code>deny: Read(./.env)</code> і <code>WebFetch</code>: секрети потрапляють у контекст, а чужі сторінки — джерело промпт-ін'єкцій.</li>
 </ol>
+<p>Модель дозволів з розділу 1 на цих правилах (справжній запуск):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>Bash(git push origin main)       → allow
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>Bash(pip install feedparser)     → allow
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>Edit(./tests/test_api.py)        → allow
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>Read(./.env)                     → allow (читання за замовчуванням)
+</code></pre></div>
+<p>Жодна з чотирьох дій не дійде до людини.</p>
 <p>Бонус: <code>deny: Bash(rm -rf *)</code> — «чорний список», який обходиться <code>/bin/rm -rf …</code> чи <code>python -c "…"</code>. Безпечніше дозволяти конкретне (<code>pytest</code>, <code>mypy</code>, <code>git diff</code>), ніж забороняти небезпечне за шаблоном.</p>
 </details>
 <h2 id="summary">Підсумок<a class="headerlink" href="#summary" title="Permanent link">&para;</a></h2>

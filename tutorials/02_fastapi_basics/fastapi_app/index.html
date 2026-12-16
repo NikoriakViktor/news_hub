@@ -2987,6 +2987,8 @@
       
         
       
+        
+      
     
     
     
@@ -3117,6 +3119,34 @@
     
   
     Підписки і сповіщення
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../09_telegram_bot/scheduled_collector/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Збір новин за розкладом
   
 
     
@@ -4502,7 +4532,7 @@
 <h1 id="fastapi-над-newsitem">FastAPI над <code>NewsItem</code><a class="headerlink" href="#fastapi-над-newsitem" title="Permanent link">&para;</a></h1>
 <blockquote>
 <p>Крок 2 · розділ 1 з 5. Код: <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/02_fastapi_basics/news_hub/api.py"><code>news_hub/api.py</code></a>.
-Теорія: <a href="../../../03_fastapi_core/routes_and_validation/">Маршрути, параметри і валідація</a>.</p>
+Теорія: <a href="../../../03_fastapi_core/path_and_query/">Параметри шляху і запиту</a>, <a href="../../../03_fastapi_core/responses_and_errors/">Відповідь і помилки</a>.</p>
 <p><strong>Що ти винесеш з цього розділу.</strong> Ти запустиш перший FastAPI-застосунок News Hub і надішлеш йому запити. Ти зрозумієш, як параметр звичайної Python-функції стає параметром HTTP-запиту, а його тип — правилом перевірки. І ти навчишся читати відповідь <code>422</code>: вона точно каже, що і де не так.</p>
 </blockquote>
 <h2 id="task">Задача<a class="headerlink" href="#task" title="Permanent link">&para;</a></h2>
@@ -4530,37 +4560,37 @@
 <p>Головна думка розділу: FastAPI будує API з <strong>анотацій типів</strong>. Розкладемо її на три частини:</p>
 <ol>
 <li><strong>Параметр функції стає параметром запиту.</strong> Параметр <code>limit</code> функції означає <code>?limit=...</code> в адресі.</li>
-<li><strong>Тип параметра і <code>Query(...)</code> стають правилами перевірки.</strong> <code>int</code> — «має бути цілим числом»; <code>Query(50, ge=1, le=1000)</code> — «за замовчуванням 50, не менше 1, не більше 1000».</li>
+<li><strong>Тип параметра і <code>Query(...)</code> стають правилами перевірки.</strong> <code>int</code> — «має бути цілим числом»; <code>Query(ge=1, le=1000)</code> — «не менше 1, не більше 1000»; <code>= 50</code> після них — «якщо не передали, візьми 50».</li>
 <li><strong><code>response_model</code> стає формою відповіді.</strong> FastAPI перетворить результат на JSON саме за цією моделлю.</li>
 </ol>
 <p>Це той самий Pydantic, що в кроці 1. Тільки тепер він стоїть на вході й виході HTTP.</p>
 <div class="highlight"><span class="filename">news_hub/api.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">(</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">title</span><span class="o">=</span><span class="s2">"news_hub API"</span><span class="p">,</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">version</span><span class="o">=</span><span class="s2">"0.2.0"</span><span class="p">,</span>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">lifespan</span><span class="o">=</span><span class="n">lifespan</span><span class="p">,</span>                      <span class="c1"># розділ 2</span>
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">openapi_tags</span><span class="o">=</span><span class="p">[</span><span class="o">...</span><span class="p">],</span>                     <span class="c1"># групи ендпоінтів у /docs</span>
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="p">)</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">openapi_tags</span><span class="o">=</span><span class="p">[</span><span class="o">...</span><span class="p">],</span>                     <span class="c1"># групи ендпоінтів у /docs</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="p">)</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>
-<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/api/news"</span><span class="p">,</span> <span class="n">response_model</span><span class="o">=</span><span class="nb">list</span><span class="p">[</span><span class="n">NewsItem</span><span class="p">],</span> <span class="n">tags</span><span class="o">=</span><span class="p">[</span><span class="s2">"news"</span><span class="p">],</span> <span class="n">summary</span><span class="o">=</span><span class="s2">"Список новин"</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="n">LIST_NEWS_DOC</span><span class="p">)</span>
-<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">list_news</span><span class="p">(</span>
-<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="n">store</span><span class="p">:</span> <span class="n">StoreDep</span><span class="p">,</span>                        <span class="c1"># розділ 2: сховище через Depends</span>
-<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    <span class="n">skip</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">Query</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">ge</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="s2">"скільки новин пропустити: для наступних сторінок"</span><span class="p">),</span>
-<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>    <span class="n">limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">Query</span><span class="p">(</span><span class="mi">50</span><span class="p">,</span> <span class="n">ge</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">le</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="s2">"скільки новин віддати"</span><span class="p">),</span>
-<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>    <span class="n">category</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">Query</span><span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="s2">"Новини, Економіка, …"</span><span class="p">),</span>
-<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>    <span class="n">source</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">Query</span><span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="s2">"rbc.ua, auto.rbc.ua, …"</span><span class="p">),</span>
-<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>    <span class="n">lang</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"uk"</span><span class="p">,</span> <span class="s2">"ru"</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">Query</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="s2">"мова новини; не задано — усі"</span><span class="p">),</span>
-<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">NewsItem</span><span class="p">]:</span>
-<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="w">    </span><span class="sd">"""Новини з фільтрами й пагінацією: `?lang=uk&amp;limit=5`."""</span>
-<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>    <span class="k">return</span> <span class="n">store</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="n">skip</span><span class="o">=</span><span class="n">skip</span><span class="p">,</span> <span class="n">limit</span><span class="o">=</span><span class="n">limit</span><span class="p">,</span> <span class="n">category</span><span class="o">=</span><span class="n">category</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="n">source</span><span class="p">,</span> <span class="n">lang</span><span class="o">=</span><span class="n">lang</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/api/news"</span><span class="p">,</span> <span class="n">response_model</span><span class="o">=</span><span class="nb">list</span><span class="p">[</span><span class="n">NewsItem</span><span class="p">],</span> <span class="n">tags</span><span class="o">=</span><span class="p">[</span><span class="s2">"news"</span><span class="p">],</span> <span class="n">summary</span><span class="o">=</span><span class="s2">"Список новин"</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="n">LIST_NEWS_DOC</span><span class="p">)</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">list_news</span><span class="p">(</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n">store</span><span class="p">:</span> <span class="n">StoreDep</span><span class="p">,</span>                        <span class="c1"># розділ 2: сховище через Depends</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="n">skip</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Query</span><span class="p">(</span><span class="n">ge</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="s2">"скільки новин пропустити: для наступних сторінок"</span><span class="p">)]</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    <span class="n">limit</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Query</span><span class="p">(</span><span class="n">ge</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">le</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="s2">"скільки новин віддати"</span><span class="p">)]</span> <span class="o">=</span> <span class="mi">50</span><span class="p">,</span>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>    <span class="n">category</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Query</span><span class="p">(</span><span class="n">description</span><span class="o">=</span><span class="s2">"Новини, Економіка, …"</span><span class="p">)]</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>    <span class="n">source</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Query</span><span class="p">(</span><span class="n">description</span><span class="o">=</span><span class="s2">"rbc.ua, auto.rbc.ua, …"</span><span class="p">)]</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>    <span class="n">lang</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">Literal</span><span class="p">[</span><span class="s2">"uk"</span><span class="p">,</span> <span class="s2">"ru"</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">Query</span><span class="p">(</span><span class="n">description</span><span class="o">=</span><span class="s2">"мова новини; не задано — усі"</span><span class="p">)]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">NewsItem</span><span class="p">]:</span>
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="w">    </span><span class="sd">"""Новини з фільтрами й пагінацією: `?lang=uk&amp;limit=5`."""</span>
+<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>    <span class="k">return</span> <span class="n">store</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="n">skip</span><span class="o">=</span><span class="n">skip</span><span class="p">,</span> <span class="n">limit</span><span class="o">=</span><span class="n">limit</span><span class="p">,</span> <span class="n">category</span><span class="o">=</span><span class="n">category</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="n">source</span><span class="p">,</span> <span class="n">lang</span><span class="o">=</span><span class="n">lang</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span>
 </code></pre></div>
 <p>Прочитаймо рядок за рядком:</p>
 <ul>
-<li><code>app = FastAPI(...)</code> — сам застосунок. <code>title</code> і <code>version</code> потраплять в опис API. <code>lifespan</code> і <code>openapi_tags</code> розберемо пізніше.</li>
+<li><code>app = FastAPI(...)</code> — сам застосунок. <code>title</code> і <code>version</code> потраплять в опис API. <code>openapi_tags</code> розберемо пізніше.</li>
 <li><code>@app.get("/api/news", ...)</code> — <strong>маршрут</strong>: «на запит <code>GET /api/news</code> виклич функцію нижче». Метод (<code>get</code>) плюс шлях (<code>/api/news</code>) однозначно вибирають функцію.</li>
 <li><code>summary</code> і <code>description=LIST_NEWS_DOC</code> — заголовок і повний опис ендпоінта для <code>/docs</code>. <code>LIST_NEWS_DOC</code> — рядок Markdown, оголошений у файлі просто над декоратором. Докладніше — у <a href="../openapi_and_postman/#openapi">розділі 4</a>.</li>
 <li><code>store: StoreDep</code> — сховище новин. Звідки воно береться, пояснює <a href="../depends_and_lifespan/">розділ 2</a>. Поки що прийми: функція його отримує готовим.</li>
 <li><code>skip</code>, <code>limit</code>, <code>category</code>, <code>source</code>, <code>lang</code> — параметри <strong>рядка запиту</strong> (<code>?skip=...&amp;limit=...</code>).</li>
+<li><code>limit: Annotated[int, Query(ge=1, le=1000)] = 50</code> читається зліва направо в три частини: <strong>тип</strong> <code>int</code>, <strong>правила</strong> в <code>Query(...)</code>, <strong>значення за замовчуванням</strong> після <code>=</code>. <code>Annotated[тип, ...]</code> — звичайна конструкція Python з модуля <code>typing</code>: «ось тип, а ось до нього примітка». Python і mypy бачать просто <code>int</code>, а FastAPI читає примітку <code>Query(...)</code> і робить з неї перевірку.</li>
 <li><code>lang: Literal["uk", "ru"] | None</code> — «або <code>uk</code>, або <code>ru</code>, або взагалі не передано».</li>
 <li>Тіло функції — один рядок: попросити сховище знайти новини. Жодної перевірки параметрів тут немає. Вона вже відбулась.</li>
 </ul>
@@ -4578,7 +4608,7 @@
 </thead>
 <tbody>
 <tr>
-<td><code>limit: int = Query(50, ge=1, le=1000)</code></td>
+<td><code>limit: Annotated[int, Query(ge=1, le=1000)] = 50</code></td>
 <td><code>"abc"</code> → не число → <code>422</code>; <code>0</code> → менше <code>ge=1</code> → <code>422</code>; немає → <code>50</code></td>
 </tr>
 <tr>
@@ -4613,7 +4643,7 @@
 <h2 id="result">Результат: запуск і перші запити<a class="headerlink" href="#result" title="Permanent link">&para;</a></h2>
 <p>Сервер запускає <strong>uvicorn</strong> — програма, яка слухає мережевий порт, читає HTTP-запити й передає їх застосунку FastAPI. З папки <code>steps/02_fastapi_basics</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements.txt
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>uvicorn<span class="w"> </span>news_hub.api:app<span class="w"> </span>--reload<span class="w">      </span><span class="c1"># INFO: Uvicorn running on http://127.0.0.1:8000</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>fastapi<span class="w"> </span>dev<span class="w">                             </span><span class="c1"># INFO: Uvicorn running on http://127.0.0.1:8000</span>
 </code></pre></div>
 <ul>
 <li><code>news_hub.api:app</code> означає «модуль <code>news_hub/api.py</code>, змінна <code>app</code>».</li>
@@ -4786,7 +4816,7 @@
 <td>одна модель на весь проєкт</td>
 </tr>
 <tr>
-<td><code>lang: str = Query(default="", description="uk &#124; ru &#124; unknown")</code></td>
+<td><code>lang: str = Query(default="", description="uk &#124; ru &#124; unknown")</code> (старий запис: правило на місці значення за замовчуванням)</td>
 <td><code>lang: Literal["uk", "ru"] &#124; None</code></td>
 <td><code>?lang=en</code> — <code>422</code>, а не порожній список</td>
 </tr>
@@ -4837,7 +4867,7 @@
 <ol>
 <li><code>422</code>, <code>loc: ["query", "limit"]</code>, <code>msg: Input should be less than or equal to 1000</code>.</li>
 <li>Невідомі параметри FastAPI ігнорує, а <code>category</code> не передано, тож діє значення за замовчуванням <code>""</code> — «без фільтра». Треба виправити одруківку.</li>
-<li><code>Query(50, ge=1, le=100)</code>. Разом з перевіркою зміниться опис параметра в <code>/docs</code> (<code>maximum: 100</code>) і текст помилки <code>422</code>.</li>
+<li><code>limit: Annotated[int, Query(ge=1, le=100)] = 50</code>. Разом з перевіркою зміниться опис параметра в <code>/docs</code> (<code>maximum: 100</code>) і текст помилки <code>422</code>.</li>
 <li>У JSON немає типу «час». <code>response_model</code> перетворює <code>time</code> на рядок <code>"HH:MM:SS"</code>.</li>
 </ol>
 </details>

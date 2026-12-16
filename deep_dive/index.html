@@ -1219,6 +1219,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Довідка
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1291,17 +1302,32 @@
 <blockquote>
 <p>Фінальна версія застосунку — <a href="https://github.com/NikoriakViktor/news_hub/tree/main/steps/12_ci_cd"><code>steps/12_ci_cd</code></a>.
 Як ми до неї дійшли — <a href="../tutorials/">Zero to Hero</a>, кроки 0–12. Теорія — частини I–X книги.</p>
+<p><strong>Що ти винесеш з цього розділу.</strong> Ти побачиш News Hub не як дванадцять окремих кроків, а як одну систему:
+які процеси працюють, що відбувається з одним запитом від nginx до бази, що лежить у таблицях і в Redis, як
+називаються рішення, які ми приймали по дорозі, і що перевіряє кожен з 608 тестів. А головне — ти знатимеш,
+куди дописати новий код, щоб нічого не зламати.</p>
 </blockquote>
 <h2 id="why">Навіщо цей розділ<a class="headerlink" href="#why" title="Permanent link">&para;</a></h2>
-<p>Кроки книги показують застосунок <strong>зміна за зміною</strong>: що додали, чому, що зламалось би без цього. Після дванадцятого
-кроку в голові лишається історія, а не карта: де живе rate limit, хто відкриває сесію бази для фонової задачі,
-куди дописати нове джерело новин, щоб не забути тест.</p>
+<p>Уяви, що ти пройшов усі дванадцять кроків. Ти пам'ятаєш, <strong>як</strong> з'являлося кожне рішення: у кроці 4 додали кеш,
+бо стрічку читали частіше, ніж писали; у кроці 8 закрили запис токеном, бо будь-хто міг стерти базу; у кроці 9
+бот став клієнтом API. Це історія — і вона добре пояснює, <strong>чому</strong> код такий.</p>
+<p>Тепер приходить задача: «Підписники скаржаться, що сповіщення приходять із запізненням. Розберись». Історія
+тут допомагає мало. Потрібно інше: де саме живе розсилка, хто її запускає, у якому процесі, після якої транзакції,
+через який Redis-ключ проходить. Тобто потрібна <strong>карта</strong>.</p>
+<details class="question">
+<summary>Подумай: ти щойно переїхав у нове місто і знаєш дорогу від дому до роботи. Чи досить цього, щоб знайти аптеку, коли вона потрібна терміново?</summary>
+<p>Ні. Ти знаєш <strong>один маршрут</strong> — послідовність поворотів, яку пройшов багато разів. Але аптека може бути за два
+квартали вбік, і маршрут про неї нічого не каже. Щоб знайти її, потрібна <strong>мапа</strong>: усі вулиці одразу, без
+порядку, у якому ти їх відкривав.</p>
+<p>З кодом те саме. Кроки книги — маршрут: зміна за зміною, у тому порядку, у якому вони з'являлися. Deep Dive —
+мапа: та сама фінальна версія, але розкладена так, щоб знайти будь-яке місце, не проходячи всю дорогу знову.</p>
+</details>
 <p>Deep Dive — та сама фінальна версія, але розібрана <strong>як ціле</strong>:</p>
 <table>
 <thead>
 <tr>
-<th>Zero to Hero</th>
-<th>Deep Dive</th>
+<th>Zero to Hero (маршрут)</th>
+<th>Deep Dive (мапа)</th>
 </tr>
 </thead>
 <tbody>
@@ -1324,9 +1350,17 @@
 </tbody>
 </table>
 <p>Для кого: ти пройшов кроки й хочеш побачити систему цілком — або прийшов одразу до готового застосунку і хочеш
-його розширити. Теорію тут не повторюємо: посилаємось на кроки й частини книги.</p>
+його розширити. Теорію тут не повторюємо, а посилаємось на кроки й частини книги, де вона пояснена повністю.</p>
 <h2 id="inventory">Що в News Hub зараз<a class="headerlink" href="#inventory" title="Permanent link">&para;</a></h2>
-<p>Числа — з фінального коду, а не з пам'яті:</p>
+<p>Перш ніж читати карту, корисно знати її масштаб. Перше правило Deep Dive: <strong>числа беруться з коду, а не з
+пам'яті</strong>. Кожне число нижче отримане командою, яку можна повторити.</p>
+<details class="question">
+<summary>Подумай: навіщо так вимагливо? Хіба не можна написати «близько 40 модулів» і «кілька сотень тестів»?</summary>
+<p>Бо застосунок росте, а текст — ні. Попередня версія цього розділу рахувала 26 модулів і 372 тести. Відтоді крок 9
+виріс (бот став клієнтом API, з'явилися події, Mini App, аналітика, збирач за розкладом) — і модулів стало 43, а
+тестів — 608. Число «з пам'яті» застаріває мовчки, і читач починає сумніватися в усьому тексті.</p>
+<p>Число з командою поруч перевіряється за секунду. Якщо команда дала інше — текст застарів, і це видно одразу.</p>
+</details>
 <table>
 <thead>
 <tr>
@@ -1338,37 +1372,43 @@
 <tbody>
 <tr>
 <td>модулів Python у <code>news_hub/</code></td>
-<td>26</td>
-<td><code>mypy --strict news_hub</code> → <code>Success: no issues found in 26 source files</code></td>
+<td>43: 32 у корені пакета й 11 у <code>bot/</code></td>
+<td><code>mypy --strict news_hub</code> → <code>Success: no issues found in 43 source files</code></td>
 </tr>
 <tr>
-<td>ендпоінтів HTTP</td>
-<td>24: 14 лише для адміна, 10 публічних</td>
-<td><code>app.routes</code> + пошук <code>require_admin</code> у залежностях, як у <code>tests/integration/test_admin_api.py</code></td>
+<td>HTTP-ендпоінтів</td>
+<td>48 + WebSocket <code>/ws/news</code>; в OpenAPI — 47 (<code>GET /</code> лише перенаправляє на <code>/app</code>)</td>
+<td><code>app.routes</code></td>
+</tr>
+<tr>
+<td>хто має доступ</td>
+<td>21 без токена, 13 лише адміну, 8 лише боту, 6 «читачеві» (адмін, бот від імені людини чи людина з Mini App)</td>
+<td>залежності <code>require_admin</code>, <code>require_bot</code>, <code>require_reader</code>; список <code>PUBLIC</code> у <code>tests/integration/test_admin_api.py</code></td>
 </tr>
 <tr>
 <td>таблиць / міграцій</td>
-<td>3 (<code>news</code>, <code>sources</code>, <code>subscriptions</code>) / 4 (<code>0001</code>…<code>0004</code>)</td>
+<td>6 (<code>news</code>, <code>sources</code>, <code>subscriptions</code>, <code>chat_settings</code>, <code>topics</code>, <code>analytics_days</code>) / 10 (<code>0001</code>…<code>0010</code>)</td>
 <td><code>alembic history</code></td>
 </tr>
 <tr>
 <td>сервісів Compose</td>
-<td>5 + 2 у профілях (<code>bot</code>, <code>twin</code>)</td>
+<td>5 + 2 у профілях (<code>bot</code> — профіль <code>polling</code>, <code>twin</code>)</td>
 <td><code>docker-compose.yml</code></td>
 </tr>
 <tr>
 <td>тестів</td>
-<td>372: 364 за замовчуванням + 6 <code>docker</code> + 2 <code>llm</code></td>
-<td><code>pytest --collect-only</code></td>
+<td>608: 600 за замовчуванням (321 unit + 279 integration) + 6 <code>docker</code> + 2 <code>llm</code></td>
+<td><code>pytest --collect-only -m ""</code>; <code>pytest -q</code> → <code>600 passed, 8 deselected</code></td>
 </tr>
 <tr>
 <td>jobs CI</td>
-<td>7 (з них <code>supply-chain</code> — залежності й секрети)</td>
+<td>7 (<code>tests</code> — матриця з двох версій Python)</td>
 <td><code>.github/workflows/news_hub.yml</code></td>
 </tr>
 </tbody>
 </table>
 <h2 id="map">Карта системи<a class="headerlink" href="#map" title="Permanent link">&para;</a></h2>
+<p>Почнімо з найвищої точки: хто з ким розмовляє. Без коду, лише ролі.</p>
 <pre class="mermaid"><code>flowchart LR
     classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
     classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
@@ -1376,13 +1416,13 @@
     classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
     classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
 
-    U["клієнт&lt;br&gt;curl · Swagger · Postman"] --&gt; NG["nginx&lt;br&gt;:80"]
+    U["клієнт&lt;br&gt;curl · Swagger · Mini App"] --&gt; NG["nginx&lt;br&gt;:80"]
     TG["Telegram&lt;br&gt;webhook"] --&gt; NG
     NG --&gt; API["api&lt;br&gt;FastAPI · uvicorn"]
-    API --&gt; PG[("PostgreSQL&lt;br&gt;news · sources · subscriptions")]
-    API --&gt; RD[("Redis&lt;br&gt;кеш · ліміти · задачі")]
-    API --&gt; SRC["rbc.ua&lt;br&gt;RSS-джерела"]
-    API --&gt; LLM["LLM&lt;br&gt;Gemini · Anthropic"]
+    API --&gt; PG[("PostgreSQL&lt;br&gt;6 таблиць")]
+    API --&gt; RD[("Redis&lt;br&gt;кеш · ліміти · задачі · FSM")]
+    API --&gt; SRC["сайти новин&lt;br&gt;rbc.ua · RSS"]
+    API --&gt; LLM["LLM&lt;br&gt;Gemini · Claude"]
     API --&gt; TG2["Telegram Bot API&lt;br&gt;відповіді й розсилка"]
     MIG["migrate&lt;br&gt;alembic upgrade head"] --&gt; PG
 
@@ -1390,6 +1430,17 @@
     class NG,API decision
     class PG,RD success
     class LLM,MIG warning</code></pre>
+<p>Прочитай стрілки як речення: «клієнт іде до nginx», «nginx передає запит API», «API пише в PostgreSQL». Помітно,
+що майже всі стрілки виходять з одного прямокутника — <code>api</code>. Це не випадковість, а головне архітектурне
+рішення фінальної версії.</p>
+<details class="question">
+<summary>Подумай: де на цій карті Telegram-бот? Окремого прямокутника для нього немає.</summary>
+<p>Бот живе <strong>всередині</strong> <code>api</code> (у режимі webhook) або окремим процесом без бази (у режимі polling). В обох
+випадках він — <strong>клієнт HTTP API</strong>: кожна його кнопка — запит до тих самих ендпоінтів, якими користуються
+Swagger і Mini App. Своєї бази, свого SQL і своїх правил у бота немає.</p>
+<p>Тому на карті його немає окремо: з погляду даних бот — ще один «клієнт», як <code>curl</code>. Як саме бот ходить в API,
+не виходячи з процесу, — на сторінці <a href="architecture/#bot-client">Архітектура</a>.</p>
+</details>
 <p>Звідки береться кожна стрілка і які це процеси насправді — сторінка <a href="architecture/">Архітектура</a>.</p>
 <h2 id="pages">Сторінки розділу<a class="headerlink" href="#pages" title="Permanent link">&para;</a></h2>
 <table>
@@ -1402,55 +1453,106 @@
 <tbody>
 <tr>
 <td><a href="architecture/">Архітектура</a></td>
-<td>які процеси працюють, які шари в коді, хто кого імпортує (граф, отриманий з коду), <strong>карта модулів</strong> — за що відповідає кожен файл і з якого він кроку, які змінні середовища що вмикають</td>
+<td>які процеси працюють, що живе всередині <code>api</code> (фонові задачі, бот, розклад, WebSocket), які шари в коді й хто кого імпортує (граф, отриманий з коду), <strong>карта модулів</strong> і змінні середовища</td>
 </tr>
 <tr>
 <td><a href="request_lifecycle/">Життєвий цикл запиту</a></td>
-<td>що відбувається з одним запитом від nginx до відповіді: middleware, rate limit, <code>Depends</code>, сесія, кеш, SQL, коди помилок — з журналом справжнього запуску</td>
+<td>що відбувається з одним запитом від nginx до відповіді: middleware, rate limit, <code>Depends</code>, сесія, кеш, SQL, фонові задачі, коди помилок — з журналом справжнього запуску</td>
 </tr>
 <tr>
 <td><a href="data_model/">Модель даних і Redis</a></td>
-<td>таблиці й стовпці, міграції <code>0001</code>–<code>0004</code>, індекси, SQLite проти PostgreSQL, усі ключі Redis з TTL</td>
+<td>таблиці й стовпці, міграції <code>0001</code>–<code>0010</code>, індекси, SQLite проти PostgreSQL, усі ключі Redis з TTL, що буде, коли Redis упав</td>
 </tr>
 <tr>
 <td><a href="patterns/">Каталог патернів</a></td>
-<td>Repository, Unit of Work, DI, Strategy, Adapter, Decorator, Circuit breaker, Cache-aside, Fail-fast… — де кожен у коді (<code>файл:рядок</code>), навіщо і з якого кроку</td>
+<td>Repository, Unit of Work, DI, Strategy, Adapter, Decorator, Circuit breaker, Cache-aside, Fail-fast, Pub/Sub… — де кожен у коді, навіщо і з якого кроку</td>
 </tr>
 <tr>
 <td><a href="test_map/">Карта тестів</a></td>
-<td>які тести є, що в них справжнє, а що підмінене, що ловить кожен файл, який модуль якими тестами покритий, <strong>CI</strong> — які jobs що запускають</td>
+<td>які тести є, що в них справжнє, а що підмінене, що ловить кожен файл, <strong>CI</strong> — які jobs що запускають</td>
 </tr>
 <tr>
 <td><a href="extending/">Як розширювати</a></td>
-<td>нове джерело новин, ендпоінт, команда бота, міграція, змінна середовища — які файли й тести зачепити</td>
+<td>нове джерело новин, ендпоінт, дія бота, міграція, змінна середовища — які файли й тести зачепити</td>
 </tr>
 </tbody>
 </table>
 <p>Порядок читання — згори донизу: кожна сторінка спирається на попередню. Якщо прийшов з конкретною задачею
 («додати ендпоінт»), іди одразу на <a href="extending/">Як розширювати</a>: звідти посилання ведуть назад на потрібні місця.</p>
 <h2 id="run">Запустити фінальну версію локально<a class="headerlink" href="#run" title="Permanent link">&para;</a></h2>
-<p>Без Docker, PostgreSQL, Redis і ключа LLM:</p>
+<p>Карту найкраще читати, коли застосунок працює поруч і кожне твердження можна перевірити. Без Docker,
+PostgreSQL, Redis і ключа LLM:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">cd</span><span class="w"> </span>steps/12_ci_cd
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements-dev.txt
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>python<span class="w"> </span>-m<span class="w"> </span>news_hub.security<span class="w">                </span><span class="c1"># пароль → рядки ADMIN_PASSWORD_HASH='…' і JWT_SECRET='…'</span>
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="nb">export</span><span class="w"> </span><span class="nv">ADMIN_PASSWORD_HASH</span><span class="o">=</span><span class="s1">'$2b$12$…'</span><span class="w"> </span><span class="nv">JWT_SECRET</span><span class="o">=</span><span class="s1">'…'</span>
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="nb">export</span><span class="w"> </span><span class="nv">REDIS_URL</span><span class="o">=</span>fakeredis://<span class="w"> </span><span class="nv">LLM_PROVIDER</span><span class="o">=</span>fake
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>alembic<span class="w"> </span>upgrade<span class="w"> </span>head<span class="w">                       </span><span class="c1"># файл news_hub.db, міграції 0001 → 0004</span>
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>uvicorn<span class="w"> </span>news_hub.api:app<span class="w">                   </span><span class="c1"># http://127.0.0.1:8000/docs</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>alembic<span class="w"> </span>upgrade<span class="w"> </span>head<span class="w">                       </span><span class="c1"># файл news_hub.db, міграції 0001 → 0010</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>fastapi<span class="w"> </span>dev<span class="w">                                </span><span class="c1"># http://127.0.0.1:8000/docs</span>
 </code></pre></div>
-<p><code>/docs</code> локально є, бо <code>DOCS_ENABLED</code> за замовчуванням <code>true</code>; у Compose — <code>false</code>, і <code>/docs</code>, <code>/redoc</code>,
-<code>/openapi.json</code> відповідають <code>404</code> (перевірено запуском з <code>DOCS_ENABLED=false</code>: <code>docs 404</code>, <code>openapi 404</code>) (<a href="architecture/#config">Архітектура → конфігурація</a>).</p>
-<p>Журнали на сторінках цього розділу зняті саме так: SQLite-файл, <code>LLM_PROVIDER=fake</code>, але Redis — справжній
-(<code>redis:7-alpine</code> у контейнері), щоб показати ключі й TTL через <code>redis-cli</code>. З <code>fakeredis://</code> застосунок
-відповідає так само, лише ключі живуть у пам'яті процесу.</p>
-<p>Без <code>ADMIN_PASSWORD_HASH</code> і <code>JWT_SECRET</code> застосунок теж стартує, але все, що пише, відповідає <code>503</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>05:18:08 INFO news_hub: 7eee880c GET /health/ready → 200 8.9 ms
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>05:18:08 INFO news_hub: e09c0d91 POST /api/scrape → 503 1.5 ms
+<p><code>fastapi dev</code> бере застосунок з <code>pyproject.toml</code> (<code>[tool.fastapi] entrypoint = "news_hub.api:app"</code>). <code>/docs</code>
+локально є, бо <code>DOCS_ENABLED</code> за замовчуванням <code>true</code>; у Compose — <code>false</code>, і <code>/docs</code>, <code>/redoc</code>, <code>/openapi.json</code>
+відповідають <code>404</code>. Справжній запуск з <code>DOCS_ENABLED=false</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>12:40:26 INFO news_hub: 8a9e317a GET /docs → 404 0.6 ms
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>12:40:26 INFO news_hub: c79a6e81 GET /redoc → 404 0.4 ms
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>12:40:26 INFO news_hub: 53b7c44e GET /openapi.json → 404 0.4 ms
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span><span class="nt">"detail"</span><span class="p">:</span><span class="s2">"адмін-доступ не налаштовано: задай JWT_SECRET і ADMIN_PASSWORD_HASH"</span><span class="p">}</span>
+<p>Чому саме так — <a href="architecture/#config">Архітектура → конфігурація</a>.</p>
+<details class="question">
+<summary>Подумай: а що буде, якщо пропустити рядок з <code>ADMIN_PASSWORD_HASH</code> і <code>JWT_SECRET</code>? Застосунок не стартує?</summary>
+<p>Стартує — і читання працює. Але все, що потребує токена (запис, бот, дії з моделлю), чесно відповідає <code>503</code>.
+Справжній запуск без цих двох змінних:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>12:40:22 INFO news_hub: eccb3e8e GET /health/ready → 200 18.5 ms
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>12:40:22 INFO news_hub: 3a3c49f3 POST /api/scrape → 503 4.3 ms
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>12:40:22 INFO news_hub: 06969e70 GET /api/subscriptions/1 → 503 3.0 ms
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>12:40:22 INFO news_hub: b8d322d1 POST /api/news/1/explain → 503 4.1 ms
 </code></pre></div>
-<p>Чому так, а не падіння при старті, — <a href="architecture/#config">Архітектура → конфігурація</a>. Уся система в Compose —
-<a href="../tutorials/11_compose_deploy/">крок 11</a>, той самий шлях у CI — <a href="../tutorials/12_ci_cd/">крок 12</a>.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">{</span><span class="nt">"detail"</span><span class="p">:</span><span class="s2">"адмін-доступ не налаштовано: задай JWT_SECRET і ADMIN_PASSWORD_HASH"</span><span class="p">}</span>
+</code></pre></div>
+<p>Це навмисно: «не налаштовано» — нормальний стан (частина вимкнена), а «налаштовано погано» — помилка при
+старті. Обидві стратегії розібрано в <a href="patterns/#fail-fast">Каталог патернів → Fail-fast</a>.</p>
+</details>
+<p>Журнали на сторінках цього розділу зняті скриптом
+<a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/deep_dive/trace_run.py"><code>examples/deep_dive/trace_run.py</code></a>:
+SQLite-файл, <code>LLM_PROVIDER=fake</code>, <code>WEB_SEARCH=off</code>, але Redis — справжній (<code>redis:7-alpine</code> у контейнері), щоб
+показати ключі й TTL. З <code>fakeredis://</code> застосунок відповідає так само, лише ключі живуть у пам'яті процесу.</p>
+<p>Уся система в Compose — <a href="../tutorials/11_compose_deploy/">крок 11</a>, той самий шлях у CI —
+<a href="../tutorials/12_ci_cd/">крок 12</a>.</p>
+<h2 id="reference">Довідка<a class="headerlink" href="#reference" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Що</th>
+<th>Де</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>фінальний код</td>
+<td><code>steps/12_ci_cd</code></td>
+</tr>
+<tr>
+<td>усе одним запуском</td>
+<td><code>python ../../examples/deep_dive/trace_run.py</code> з <code>steps/12_ci_cd</code> (потрібен Redis на <code>127.0.0.1:6391</code>)</td>
+</tr>
+<tr>
+<td>граф імпортів</td>
+<td><code>python examples/deep_dive/imports.py steps/12_ci_cd</code></td>
+</tr>
+<tr>
+<td>які тести імпортують модуль</td>
+<td><code>python examples/deep_dive/test_imports.py steps/12_ci_cd</code></td>
+</tr>
+<tr>
+<td>Redis недоступний</td>
+<td><code>python ../../examples/deep_dive/redis_down.py</code> з <code>steps/12_ci_cd</code></td>
+</tr>
+<tr>
+<td>перевірки перед комітом</td>
+<td><code>pytest -m unit</code>, <code>pytest</code>, <code>mypy --strict news_hub</code>; Compose — <code>scripts/smoke.sh</code></td>
+</tr>
+</tbody>
+</table>
 
 
 

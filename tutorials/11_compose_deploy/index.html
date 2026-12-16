@@ -2839,6 +2839,8 @@
       
         
       
+        
+      
     
     
     
@@ -2969,6 +2971,34 @@
     
   
     Підписки і сповіщення
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../09_telegram_bot/scheduled_collector/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Збір новин за розкладом
   
 
     
@@ -4180,6 +4210,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#idea" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ідея: з кухні вдома — у справжній ресторан
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#problem" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4367,6 +4408,21 @@
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">    </span>-e<span class="w"> </span><span class="nv">REDIS_URL</span><span class="o">=</span>redis://redis:6379/0<span class="w"> </span>--env-file<span class="w"> </span>.env<span class="w"> </span>news_hub:11
 </code></pre></div>
 <p>Це чотири команди для однієї машини розробника, і база тут — SQLite на томі. На сервері ніхто не повторюватиме їх вручну після кожного оновлення, а помилка в порядку (API раніше за міграції) з'ясовується вже на живих користувачах.</p>
+<details class="question">
+<summary>Подумай: News Hub нарешті має запрацювати на сервері, щоб Олена відкривала стрічку з телефона. Що з того, що ти досі робив руками, на сервері обов'язково піде не так?</summary>
+<p>Майже все, що залежить від пам'яті людини. Забудеш прогнати міграції після оновлення — API працюватиме над старою схемою. Запустиш API раніше, ніж база готова, — він упаде. Відкриєш порт бази «на хвилинку» — його знайдуть боти. Запишеш пароль у файл, що лежить у git, — він стане публічним. Втратиш том — втратиш новини, якщо бекап ніколи не перевіряли. Цей крок переносить усі ці знання з голови у файли, які виконує машина.</p>
+</details>
+<h2 id="idea">Ідея: з кухні вдома — у справжній ресторан<a class="headerlink" href="#idea" title="Permanent link">&para;</a></h2>
+<p>Досі News Hub був як кухар, що готує вдома: усе під рукою, порядок дій — у голові. Тепер це ресторан на вулиці. Йому потрібні:</p>
+<ul>
+<li><strong>розпорядок відкриття</strong> — хто приходить першим і коли кухня «готова» (<a href="startup_order/">розділ 1</a>);</li>
+<li><strong>охорона на вході</strong>, яка пускає гостей і чесно записує, хто прийшов (<a href="nginx_real_ip/">розділ 2</a>);</li>
+<li><strong>сейф для ключів</strong> — секрети окремо від рецептів (<a href="env_secrets/">розділ 3</a>);</li>
+<li><strong>правило «відчиняємося, навіть якщо постачальник не бере трубку»</strong> (<a href="external_services/">розділ 4</a>);</li>
+<li><strong>справжнє приміщення</strong> з одними парадними дверима й ремонтом без довгого зачинення (<a href="deploy/">розділ 5</a>);</li>
+<li><strong>копії документів</strong>, які час від часу перевіряють (<a href="backup_restore/">розділ 6</a>).</li>
+</ul>
+<p>Інструмент для першого пункту — і основа для всіх інших — Docker Compose: один файл описує всю систему, одна команда її запускає.</p>
 <h2 id="problem">Проблема<a class="headerlink" href="#problem" title="Permanent link">&para;</a></h2>
 <p>Потрібен <strong>один опис усієї системи</strong>: які контейнери, з яких образів, у яких мережах, з якими томами й змінними, у якому порядку вони стартують і як зрозуміти, що система справді готова. І цей опис має:</p>
 <ul>
@@ -4439,7 +4495,7 @@
         M["migrate&lt;br&gt;один раз"] --&gt; PG["postgres&lt;br&gt;том pgdata"]
         A --&gt; PG
         A --&gt; RD["redis"]
-        B["bot&lt;br&gt;профіль polling"] --&gt; PG
+        B["bot&lt;br&gt;профіль polling"] -- "HTTP, API_URL" --&gt; A
         E[".env&lt;br&gt;секрети"] -.-&gt; A
     end
     OLD --&gt; NEW
@@ -4486,7 +4542,7 @@
 <td><code>news_hub:11</code></td>
 <td>—</td>
 <td>1, лише <code>--profile polling</code></td>
-<td><code>migrate</code>, <code>redis</code></td>
+<td><code>api</code> healthy, <code>redis</code> healthy</td>
 </tr>
 <tr>
 <td><code>twin</code></td>
@@ -4527,12 +4583,12 @@
 </tr>
 <tr>
 <td><a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/11_compose_deploy/docker-compose.dev.yml"><code>docker-compose.dev.yml</code></a></td>
-<td>порти <code>127.0.0.1:5432</code> і <code>127.0.0.1:6379</code> для <code>uvicorn --reload</code> на своєму комп'ютері</td>
+<td>порти <code>127.0.0.1:5432</code> і <code>127.0.0.1:6379</code> для <code>fastapi dev</code> на своєму комп'ютері</td>
 <td>новий</td>
 </tr>
 <tr>
 <td><a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/11_compose_deploy/nginx/nginx.conf"><code>nginx/nginx.conf</code></a></td>
-<td><code>upstream</code> на <code>api:8000</code>, <code>/nginx-health</code>, <code>X-Forwarded-For $remote_addr</code>, <code>client_max_body_size 1m</code>, <code>proxy_read_timeout 65s</code>, <code>server_tokens off</code></td>
+<td><code>upstream</code> на <code>api:8000</code>, <code>/nginx-health</code>, <code>X-Forwarded-For $remote_addr</code>, <code>client_max_body_size 1m</code>, <code>proxy_read_timeout 65s</code>, <code>server_tokens off</code>, <code>location /ws/</code> для WebSocket (крок 9)</td>
 <td>новий</td>
 </tr>
 <tr>
@@ -4596,8 +4652,8 @@
 <h2 id="run">Запуск<a class="headerlink" href="#run" title="Permanent link">&para;</a></h2>
 <p>З папки кроку <code>steps/11_compose_deploy</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements-dev.txt
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>pytest<span class="w"> </span>-q<span class="w">                             </span><span class="c1"># 364 passed, 8 deselected</span>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>mypy<span class="w"> </span>--strict<span class="w"> </span>news_hub<span class="w">                </span><span class="c1"># Success: no issues found in 26 source files</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>pytest<span class="w"> </span>-q<span class="w">                             </span><span class="c1"># 600 passed, 8 deselected</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>mypy<span class="w"> </span>--strict<span class="w"> </span>news_hub<span class="w">                </span><span class="c1"># Success: no issues found in 43 source files</span>
 <a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>
 <a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>cp<span class="w"> </span>.env.example<span class="w"> </span>.env<span class="w">                  </span><span class="c1"># заповнити: POSTGRES_PASSWORD, рядки з python -m news_hub.security</span>
 <a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>docker<span class="w"> </span>compose<span class="w"> </span>up<span class="w"> </span>-d<span class="w"> </span>--build<span class="w"> </span>--wait<span class="w">   </span><span class="c1"># postgres → migrate → api (healthy) → nginx</span>
@@ -4606,31 +4662,39 @@
 <a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>./scripts/backup.sh<span class="w">                   </span><span class="c1"># backups/news_hub-….sql.gz</span>
 <a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>docker<span class="w"> </span>compose<span class="w"> </span>down<span class="w">                   </span><span class="c1"># зупинити; дані лишаються в томі pgdata (down -v видалить і їх)</span>
 </code></pre></div>
-<p>Розробка без контейнера застосунку — база й Redis з Compose, API через <code>uvicorn --reload</code>:</p>
+<p>Розробка без контейнера застосунку — база й Redis з Compose, API через <code>fastapi dev</code> (автоперезапуск після зміни коду):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>docker<span class="w"> </span>compose<span class="w"> </span>-f<span class="w"> </span>docker-compose.yml<span class="w"> </span>-f<span class="w"> </span>docker-compose.dev.yml<span class="w"> </span>up<span class="w"> </span>-d<span class="w"> </span>postgres<span class="w"> </span>redis
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">DATABASE_URL</span><span class="o">=</span>postgresql+asyncpg://news:&lt;POSTGRES_PASSWORD&gt;@localhost:5432/news_hub
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="nb">export</span><span class="w"> </span><span class="nv">REDIS_URL</span><span class="o">=</span>redis://localhost:6379/0
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>alembic<span class="w"> </span>upgrade<span class="w"> </span>head<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>uvicorn<span class="w"> </span>news_hub.api:app<span class="w"> </span>--reload
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>alembic<span class="w"> </span>upgrade<span class="w"> </span>head<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>fastapi<span class="w"> </span>dev
 </code></pre></div>
 <p>Бот у режимі polling — <code>docker compose --profile polling up -d</code>. З <code>TELEGRAM_WEBHOOK_URL</code> бот працює всередині <code>api</code>, окремий сервіс не потрібен. Двійник Telegram з кроку 9 — <code>docker compose --profile twin up -d</code> (налаштування — у розділі <a href="external_services/#twin">Зовнішній сервіс не зупиняє старт</a>).</p>
 <div class="admonition note">
 <p class="admonition-title">Як перевірялись виводи на сторінках кроку</p>
-<p>Усі виводи — зі справжніх запусків Docker Compose v2.40 (Docker 29.1) на машині, де вже працювали інші проєкти.
-Тому стек запускався з іменем проєкту <code>-p newshub-step11-bookcheck</code> (контейнери звуться
-<code>newshub-step11-bookcheck-api-1</code>, а не <code>news_hub-api-1</code>), з <code>HTTP_PORT=8091</code> (порт 80 був зайнятий) і з
-підмережею <code>edge</code> <code>10.28.0.0/24</code> замість типової <code>172.28.0.0/24</code>, яка перетиналась з уже наявною мережею Docker
-(див. <a href="checkpoint/#mistakes">Типові помилки</a>). Тому в журналах адреса nginx — <code>10.28.0.10</code>, а не <code>172.28.0.10</code>.
-Тоді підмережу міняв окремий файл-доповнення Compose; тепер для цього є змінні <code>EDGE_SUBNET</code> і <code>NGINX_IP</code> у <code>.env</code>
-(<a href="nginx_real_ip/#change">nginx і справжній IP клієнта</a>), і <code>docker-compose.yml</code> не змінюється: smoke-тест
-кроку 12 з <code>EDGE_SUBNET=10.231.9.0/24 NGINX_IP=10.231.9.10</code> пройшов усі перевірки. Кроки на справжньому сервері
-не виконувались: див. <a href="deploy/">Деплой</a>.</p>
+<p>Усі виводи — зі справжніх запусків 2026-12-16: Docker Compose v2.40 (Docker 29.1), uvicorn 0.58 в образі, на машині,
+де вже працювали інші проєкти. Тому стек запускався з копії кроку з іменем проєкту <code>COMPOSE_PROJECT_NAME=nh11book</code>
+(контейнери звуться <code>nh11book-api-1</code>, а не <code>news_hub-api-1</code>), з <code>HTTP_PORT=8091</code> (порт 80 зайнятий) і з
+<code>EDGE_SUBNET=10.28.0.0/24</code>, <code>NGINX_IP=10.28.0.10</code> у <code>.env</code>: типова <code>172.28.0.0/24</code> перетиналась з уже наявною
+мережею Docker — справжню помилку видно в <a href="nginx_real_ip/#change">розділі 2</a>. Тому в журналах адреса nginx —
+<code>10.28.0.10</code>, а не <code>172.28.0.10</code>. <code>docker-compose.yml</code> для цього не змінювався. Окремі досліди (залежність без
+умови, зламана міграція, інша довіра до заголовків) запускались з невеликими файлами-доповненнями поверх нього —
+на сторінках сказано, з якими. Кроки на справжньому сервері не виконувались: див. <a href="deploy/">Деплой</a>.</p>
 </div>
 <h2 id="diff">Порівняння з кроком 10<a class="headerlink" href="#diff" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>git<span class="w"> </span>diff<span class="w"> </span>--no-index<span class="w"> </span>--stat<span class="w"> </span>steps/10_docker<span class="w"> </span>steps/11_compose_deploy
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>git<span class="w"> </span>diff<span class="w"> </span>--no-index<span class="w"> </span>steps/10_docker/docker-compose.yml<span class="w"> </span>steps/11_compose_deploy/docker-compose.yml
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>git<span class="w"> </span>diff<span class="w"> </span>--no-index<span class="w"> </span>steps/10_docker/news_hub<span class="w"> </span>steps/11_compose_deploy/news_hub
 </code></pre></div>
-<p>У коді застосунку змінилися лише два файли: <code>api.py</code> (фонова реєстрація бота) і <code>security.py</code> (повна перевірка хешу). Решта кроку — конфігурація навколо того самого образу.</p>
+<p>У коді застосунку змінилися лише два файли: <code>api.py</code> (фонова реєстрація бота, версія <code>0.11.0</code>) і <code>security.py</code> (повна перевірка хешу):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>$ git diff --no-index --stat steps/10_docker/news_hub steps/11_compose_deploy/news_hub   # без __pycache__
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a> .../news_hub/api.py                                |  49 +++++++++++++++++----
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a> .../news_hub/security.py                           |  10 +++--
+</code></pre></div>
+<p>Решта кроку — конфігурація навколо того самого образу.</p>
+<details class="question">
+<summary>Подумай: код змінився у двох файлах, а сторінок у кроці шість. Де тоді основна робота кроку?</summary>
+<p>У тому, що оточує код: як запускається система, хто кого чекає, що відкрито назовні, звідки беруться секрети, як оновлюватися й відновлюватися. Цього не видно в <code>news_hub/</code>, але саме від цього залежить, чи побачить Олена стрічку новин. Код, який чудово працює на ноутбуці, може бути недоступним на сервері через одну пропущену умову в <code>depends_on</code>.</p>
+</details>
 <h2 id="next">Що далі<a class="headerlink" href="#next" title="Permanent link">&para;</a></h2>
 <p><a href="../12_ci_cd/">Крок 12. CI/CD на GitHub Actions</a>: те, що тут перевіряли руками, — тести, типи, збірка образу, запуск і перевірка <code>/health/ready</code> — робитиме GitHub Actions на кожен pull request.</p>
 

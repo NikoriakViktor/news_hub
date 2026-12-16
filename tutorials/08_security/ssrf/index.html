@@ -2787,6 +2787,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#idea" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ідея: перевіряти не адресу на конверті, а двері, у які стукаєш
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#check-url" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2998,6 +3009,8 @@
       
         
       
+        
+      
     
     
     
@@ -3128,6 +3141,34 @@
     
   
     Підписки і сповіщення
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../09_telegram_bot/scheduled_collector/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Збір новин за розкладом
   
 
     
@@ -4348,6 +4389,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#idea" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ідея: перевіряти не адресу на конверті, а двері, у які стукаєш
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#check-url" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4524,11 +4576,13 @@
 <h1 id="ssrf-куди-ходить-сервер">SSRF: куди ходить сервер<a class="headerlink" href="#ssrf-куди-ходить-сервер" title="Permanent link">&para;</a></h1>
 <blockquote>
 <p>Крок 8 · розділ 2 з 4. Код: <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/news_hub/safe_fetch.py"><code>news_hub/safe_fetch.py</code></a>, <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/news_hub/api.py"><code>news_hub/api.py</code></a>, <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/migrations/versions/0003_sources_table.py"><code>migrations/versions/0003_sources_table.py</code></a>.
-Теорія: <a href="../../../08_security/">Частина VIII. Безпека API</a>.</p>
+Приклад: <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/security_step/ssrf_step_demo.py"><code>examples/security_step/ssrf_step_demo.py</code></a> — усі сервери на <code>127.0.0.1</code>, в інтернет не ходить.
+Теорія: <a href="../../../08_security/">Частина VIII. Безпека API</a> — <a href="../../../08_security/ssrf_and_outbound/">SSRF і вихідні запити</a>.</p>
+<p><strong>Що ти винесеш з цього розділу.</strong> Ти побачиш, як «захист рядком URL» обходиться одним перенаправленням, і збудуєш вихід у мережу, що перевіряє не рядок, а <strong>IP, до якого справді йде з'єднання</strong>: до DNS, після DNS і на кожному перенаправленні. А ще — чому <code>400</code> у тесті ще нічого не доводить, а порожній лічильник запитів — доводить.</p>
 </blockquote>
 <h2 id="task">Задача<a class="headerlink" href="#task" title="Permanent link">&para;</a></h2>
-<p>Нова можливість: адмін додає RSS-джерело за адресою (<code>POST /api/sources</code>), сервер завантажує стрічку (<code>POST /api/sources/{id}/fetch</code>) і пропускає її через той самий <code>parse_pravda_rss</code> → <code>NewsItem</code> → база. Джерела лежать у новій таблиці <code>sources</code> (міграція <code>0003</code>, унікальний <code>url</code>).</p>
-<p>Тут і з'являється <strong>SSRF</strong> (Server-Side Request Forgery, OWASP Top 10, A10). Атакувальник не може дістатися внутрішньої мережі сам, але може <strong>попросити сервер</strong>. Що ховається за «внутрішніми» адресами:</p>
+<p>Олена хоче брати новини не лише з rbc.ua. Нова можливість: адмін додає RSS-джерело за адресою (<code>POST /api/sources</code>), сервер завантажує стрічку (<code>POST /api/sources/{id}/fetch</code>) і пропускає її через той самий <code>parse_pravda_rss</code> → <code>NewsItem</code> → база. Джерела лежать у новій таблиці <code>sources</code> (міграція <code>0003</code>, унікальний <code>url</code>).</p>
+<p>Тут і з'являється <strong>SSRF</strong> (Server-Side Request Forgery, OWASP Top 10, A10). Атакувальник не може дістатися внутрішньої мережі сам, але може <strong>попросити сервер</strong>. Згадай <a href="../#idea">кур'єра з початку кроку</a>: редакція посилає його за будь-якою адресою з записки. Що ховається за «внутрішніми» адресами:</p>
 <table>
 <thead>
 <tr>
@@ -4555,6 +4609,10 @@
 </tr>
 </tbody>
 </table>
+<details class="question">
+<summary>Подумай: «додавати джерела може лише адмін». Хіба SSRF тоді взагалі загроза?</summary>
+<p>Так, з трьох причин. Перша: пароль адміна можуть украсти, і тоді SSRF — це шлях від «зламали адмінку новин» до «отримали ключі від хмари». Друга: адмін — людина, і він може вставити адресу з листа, не перевіривши, куди вона веде насправді (а перенаправлення побачить лише сервер). Третя: з кроку 9 джерела можна додавати через бота, а далі — хто знає. Кожен вхід URL ззовні — це той самий кур'єр, тож перевірка має бути в одному місці, у самому кур'єрі, а не на кожних дверях.</p>
+</details>
 <p>Задача: сервер завантажує <strong>будь-яку</strong> публічну RSS-стрічку і <strong>жодної</strong> внутрішньої адреси — хоч напряму, хоч через перенаправлення.</p>
 <h2 id="old">Старий захист: перевірити рядок<a class="headerlink" href="#old" title="Permanent link">&para;</a></h2>
 <p>Типовий захист з прикладів OWASP A10 — список дозволених хостів:</p>
@@ -4570,14 +4628,27 @@
 <a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>        <span class="k">raise</span> <span class="n">PermissionDenied</span>
 <a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="n">response</span> <span class="o">=</span> <span class="n">requests</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">url</span><span class="p">)</span>
 </code></pre></div>
-<p>Перевірено <strong>рядок</strong> URL, а з'єднання йде туди, куди скаже мережа. Хто керує дозволеним сайтом (чи знайшов у ньому «відкрите перенаправлення»), відповідає <code>302</code> на внутрішню адресу, а <code>requests.get</code> іде за перенаправленням сам. Два локальні сервери: «дозволений» (у цій демонстрації — <code>127.0.0.1</code>, він у <code>ALLOWED_HOSTS_FOR_FETCH</code>) відповідає <code>302</code> на «внутрішній» <code>localhost:&lt;порт&gt;/latest/meta-data/</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>is_safe_url: True
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>фінальна адреса: http://localhost:40349/latest/meta-data/
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>відповідь: INTERNAL: aws_secret_access_key=...
+<details class="question">
+<summary>Подумай: <code>is_safe_url</code> пропускає лише два хости. Як атакувальнику дістати відповідь внутрішнього сервісу?</summary>
+<p>Перевірено <strong>рядок</strong> URL, а з'єднання йде туди, куди скаже мережа. Хто керує дозволеним сайтом (чи знайшов у ньому «відкрите перенаправлення»), відповідає <code>302</code> на внутрішню адресу, а <code>requests.get</code> чи <code>urllib</code> іде за перенаправленням сам. Той самий трюк на простому Python: «дозволений» сервер на <code>127.0.0.1</code> (він у списку) відповідає <code>302</code> на «внутрішній» <code>localhost:&lt;порт&gt;/latest/meta-data/</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>--- 1. Простий Python: allowlist рядка + urllib іде за перенаправленням сам
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>is_safe_url: True
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>фінальна адреса: http://localhost:45827/latest/meta-data/
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>відповідь: INTERNAL: aws_secret_access_key=...
 </code></pre></div>
+<p>Перевірка пройшла, а відповідь прийшла з «внутрішнього» сервісу.</p>
+</details>
 <p>Для нашого випадку allowlist ще й не підходить: адмін має додавати будь-яке RSS, а не три наперед відомі сайти.</p>
+<h2 id="idea">Ідея: перевіряти не адресу на конверті, а двері, у які стукаєш<a class="headerlink" href="#idea" title="Permanent link">&para;</a></h2>
+<p>Кур'єр отримав записку «вул. Хрещатик, 1». Можна перевірити напис — «Хрещатик — публічна вулиця, можна». Але по дорозі на дверях висить табличка «переїхали в підвал банку, вхід з двору», і кур'єр слухняно йде туди. Перевіряти треба не напис на записці, а <strong>двері, у які він стукає</strong>, — щоразу, коли йому кажуть іти кудись ще.</p>
+<p>У мережі «двері» — це IP-адреса, до якої відкривається TCP-з'єднання. Її знає лише той, хто з'єднується: після DNS, після кожного перенаправлення. Тому <code>safe_fetch</code> має три рівні перевірки:</p>
+<ol>
+<li><strong>До мережі</strong> — що видно в самому URL: схема, порт, логін, IP-літерал.</li>
+<li><strong>Після DNS</strong> — IP, яку повернув DNS, перевіряє <strong>resolver самого з'єднання</strong>.</li>
+<li><strong>На кожному перенаправленні</strong> — нова адреса знову проходить пункти 1 і 2.</li>
+</ol>
 <h2 id="check-url">Зміна 1: перевірки без DNS — <code>check_url</code><a class="headerlink" href="#check-url" title="Permanent link">&para;</a></h2>
-<p><code>safe_fetch</code> перевіряє не рядок, а <strong>адресу, куди йде з'єднання</strong>. Почнемо з того, що видно в самому URL:</p>
+<p>Почнемо з того, що видно в самому URL:</p>
 <div class="highlight"><span class="filename">news_hub/safe_fetch.py</span><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">check_url</span><span class="p">(</span><span class="n">url</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">URL</span><span class="p">,</span> <span class="n">policy</span><span class="p">:</span> <span class="n">FetchPolicy</span> <span class="o">=</span> <span class="n">DEFAULT_POLICY</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">URL</span><span class="p">:</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">    </span><span class="sd">"""Перевірки, для яких не потрібен DNS. Повертає розібраний URL."""</span>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>    <span class="n">parsed</span> <span class="o">=</span> <span class="n">URL</span><span class="p">(</span><span class="n">url</span><span class="p">)</span>
@@ -4596,7 +4667,7 @@
 <a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a>    <span class="n">check_ip</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">literal</span><span class="p">),</span> <span class="n">policy</span><span class="p">)</span>       <span class="c1"># IP в адресі aiohttp не резолвить — перевіряємо тут</span>
 <a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a>    <span class="k">return</span> <span class="n">parsed</span>
 </code></pre></div>
-<p>Яка IP «публічна» — вирішує стандартний модуль <code>ipaddress</code>:</p>
+<p>Яка IP «публічна» — вирішує стандартний модуль <code>ipaddress</code>, а що дозволено — <code>FetchPolicy</code>:</p>
 <div class="highlight"><span class="filename">news_hub/safe_fetch.py</span><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">normalize</span><span class="p">(</span><span class="n">ip</span><span class="p">:</span> <span class="n">IPAddress</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">IPAddress</span><span class="p">:</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">    </span><span class="sd">"""::ffff:127.0.0.1 — це 127.0.0.1: перевіряємо IPv4 всередині IPv6."""</span>
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">ip</span><span class="p">,</span> <span class="n">ipaddress</span><span class="o">.</span><span class="n">IPv6Address</span><span class="p">)</span> <span class="ow">and</span> <span class="n">ip</span><span class="o">.</span><span class="n">ipv4_mapped</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -4619,28 +4690,38 @@
 <a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a>    <span class="n">max_bytes</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">2_000_000</span>
 <a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a>    <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">10.0</span>
 <a id="__codelineno-3-22" name="__codelineno-3-22" href="#__codelineno-3-22"></a>    <span class="n">content_types</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="n">FEED_CONTENT_TYPES</span>
+<a id="__codelineno-3-23" name="__codelineno-3-23" href="#__codelineno-3-23"></a>
+<a id="__codelineno-3-24" name="__codelineno-3-24" href="#__codelineno-3-24"></a>
+<a id="__codelineno-3-25" name="__codelineno-3-25" href="#__codelineno-3-25"></a><span class="k">def</span><span class="w"> </span><span class="nf">check_ip</span><span class="p">(</span><span class="n">address</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">policy</span><span class="p">:</span> <span class="n">FetchPolicy</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-3-26" name="__codelineno-3-26" href="#__codelineno-3-26"></a>    <span class="n">ip</span> <span class="o">=</span> <span class="n">normalize</span><span class="p">(</span><span class="n">ipaddress</span><span class="o">.</span><span class="n">ip_address</span><span class="p">(</span><span class="n">address</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"%"</span><span class="p">)[</span><span class="mi">0</span><span class="p">]))</span>      <span class="c1"># fe80::1%eth0 → fe80::1</span>
+<a id="__codelineno-3-27" name="__codelineno-3-27" href="#__codelineno-3-27"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="n">policy</span><span class="o">.</span><span class="n">allow_ip</span><span class="p">(</span><span class="n">ip</span><span class="p">):</span>
+<a id="__codelineno-3-28" name="__codelineno-3-28" href="#__codelineno-3-28"></a>        <span class="k">raise</span> <span class="n">UnsafeURL</span><span class="p">(</span><span class="sa">f</span><span class="s2">"адреса </span><span class="si">{</span><span class="n">ip</span><span class="si">}</span><span class="s2"> — </span><span class="si">{</span><span class="n">describe</span><span class="p">(</span><span class="n">ip</span><span class="p">)</span><span class="si">}</span><span class="s2">: сервер туди не звертається"</span><span class="p">)</span>
 </code></pre></div>
-<p>Результат на різних адресах:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>file:///etc/passwd                            → UnsafeURL: схема file: дозволено лише http і https
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>gopher://example.com/                         → UnsafeURL: схема gopher: дозволено лише http і https
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>http://example.com:6379/                      → UnsafeURL: порт 6379: дозволено [80, 443]
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>http://example.com:22/                        → UnsafeURL: порт 22: дозволено [80, 443]
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>https://user:pass@example.com/                → UnsafeURL: логін і пароль в адресі не дозволено
-<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>http://127.0.0.1/                             → UnsafeURL: адреса 127.0.0.1 — loopback: сервер туди не звертається
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>http://[::1]/                                 → UnsafeURL: адреса ::1 — loopback: сервер туди не звертається
-<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>http://[::ffff:127.0.0.1]/                    → UnsafeURL: адреса 127.0.0.1 — loopback: сервер туди не звертається
-<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>http://169.254.169.254/latest/meta-data/      → UnsafeURL: адреса 169.254.169.254 — link-local: сервер туди не звертається
-<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>http://10.0.0.5/                              → UnsafeURL: адреса 10.0.0.5 — приватна мережа: сервер туди не звертається
-<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>http://192.168.1.1/                           → UnsafeURL: адреса 192.168.1.1 — приватна мережа: сервер туди не звертається
-<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>http://0.0.0.0/                               → UnsafeURL: адреса 0.0.0.0 — 0.0.0.0 — «цей хост»: сервер туди не звертається
-<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>http://100.64.0.1/                            → UnsafeURL: адреса 100.64.0.1 — не публічна: сервер туди не звертається
-<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>http://2130706433/                            → пройшов, host=2130706433
-<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>http://0x7f.1/                                → пройшов, host=0x7f.1
-<a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>http://127.1/                                 → пройшов, host=127.1
-<a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a>http://localhost/admin                        → пройшов, host=localhost
-<a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a>https://www.pravda.com.ua/rss/view_news/      → пройшов, host=www.pravda.com.ua
+<p>Зверни увагу: перелік «поганих» мереж ми не пишемо самі. Список приватних, зарезервованих і службових діапазонів довгий і змінюється; <code>ipaddress.is_global</code> веде його за реєстрами IANA. Саморобний «denylist» з <code>127.</code>, <code>10.</code>, <code>192.168.</code> пропустив би половину.</p>
+<details class="question">
+<summary>Подумай: які з цих адрес <code>check_url</code> пропустить: <code>http://127.0.0.1/</code>, <code>http://2130706433/</code>, <code>http://0x7f.1/</code>, <code>http://localhost/admin</code>?</summary>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>--- 2. check_url — перевірки без DNS
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>file:///etc/passwd                            → UnsafeURL: схема file: дозволено лише http і https
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>gopher://example.com/                         → UnsafeURL: схема gopher: дозволено лише http і https
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>http://example.com:6379/                      → UnsafeURL: порт 6379: дозволено [80, 443]
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>http://example.com:22/                        → UnsafeURL: порт 22: дозволено [80, 443]
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>https://user:pass@example.com/                → UnsafeURL: логін і пароль в адресі не дозволено
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>http://127.0.0.1/                             → UnsafeURL: адреса 127.0.0.1 — loopback: сервер туди не звертається
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>http://[::1]/                                 → UnsafeURL: адреса ::1 — loopback: сервер туди не звертається
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>http://[::ffff:127.0.0.1]/                    → UnsafeURL: адреса 127.0.0.1 — loopback: сервер туди не звертається
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>http://169.254.169.254/latest/meta-data/      → UnsafeURL: адреса 169.254.169.254 — link-local: сервер туди не звертається
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>http://10.0.0.5/                              → UnsafeURL: адреса 10.0.0.5 — приватна мережа: сервер туди не звертається
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>http://192.168.1.1/                           → UnsafeURL: адреса 192.168.1.1 — приватна мережа: сервер туди не звертається
+<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>http://0.0.0.0/                               → UnsafeURL: адреса 0.0.0.0 — 0.0.0.0 — «цей хост»: сервер туди не звертається
+<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>http://100.64.0.1/                            → UnsafeURL: адреса 100.64.0.1 — не публічна: сервер туди не звертається
+<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>http://2130706433/                            → пройшов, host=2130706433
+<a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>http://0x7f.1/                                → пройшов, host=0x7f.1
+<a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a>http://127.1/                                 → пройшов, host=127.1
+<a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a>http://localhost/admin                        → пройшов, host=localhost
+<a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a>https://www.pravda.com.ua/rss/view_news/      → пройшов, host=www.pravda.com.ua
 </code></pre></div>
-<p>Останні п'ять пройшли: для <code>ipaddress</code> це не IP-адреси, а <strong>імена</strong>. Але <code>2130706433</code> (десятковий запис), <code>0x7f.1</code> (шістнадцятковий), <code>127.1</code> (скорочений) і <code>localhost</code> — це все <code>127.0.0.1</code>. Ім'я без DNS не перевірити, тож далі працює resolver.</p>
+<p><code>127.0.0.1</code> зупинено, а останні п'ять пройшли: для <code>ipaddress</code> це не IP-адреси, а <strong>імена</strong>. Але <code>2130706433</code> (десятковий запис), <code>0x7f.1</code> (шістнадцятковий), <code>127.1</code> (скорочений) і <code>localhost</code> — це все <code>127.0.0.1</code>. Ім'я без DNS не перевірити, тож далі працює resolver. <code>check_url</code> — лише перший фільтр, і він про це «знає»: повертає URL, не обіцяючи, що адреса безпечна.</p>
+</details>
 <h2 id="resolver">Зміна 2: IP після DNS — <code>PolicyResolver</code><a class="headerlink" href="#resolver" title="Permanent link">&para;</a></h2>
 <div class="highlight"><span class="filename">news_hub/safe_fetch.py</span><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">PolicyResolver</span><span class="p">(</span><span class="n">ThreadedResolver</span><span class="p">):</span>
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">    </span><span class="sd">"""DNS + перевірка: aiohttp під'єднується лише до адрес, які повернув цей resolver."""</span>
@@ -4657,14 +4738,19 @@
 <a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>        <span class="k">return</span> <span class="n">results</span>
 </code></pre></div>
 <p>Ті самі імена через resolver (лише <code>getaddrinfo</code>, без з'єднання):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>localhost       → UnsafeURL: адреса 127.0.0.1 — loopback: сервер туди не звертається
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>2130706433      → UnsafeURL: адреса 127.0.0.1 — loopback: сервер туди не звертається
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>0x7f.1          → UnsafeURL: адреса 127.0.0.1 — loopback: сервер туди не звертається
-<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>127.1           → UnsafeURL: адреса 127.0.0.1 — loopback: сервер туди не звертається
-<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>017700000001    → UnsafeURL: адреса 127.0.0.1 — loopback: сервер туди не звертається
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>--- 3. PolicyResolver — ті самі імена після DNS (лише getaddrinfo)
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>localhost       → UnsafeURL: адреса 127.0.0.1 — loopback: сервер туди не звертається
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>2130706433      → UnsafeURL: адреса 127.0.0.1 — loopback: сервер туди не звертається
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>0x7f.1          → UnsafeURL: адреса 127.0.0.1 — loopback: сервер туди не звертається
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>127.1           → UnsafeURL: адреса 127.0.0.1 — loopback: сервер туди не звертається
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>017700000001    → UnsafeURL: адреса 127.0.0.1 — loopback: сервер туди не звертається
 </code></pre></div>
 <p>Якщо DNS поверне <strong>кілька</strong> адрес, перевіряється кожна: одна внутрішня серед публічних — уже відмова.</p>
-<p><strong>Чому перевірка саме в resolver, а не окремо перед запитом.</strong> Якщо спершу запитати DNS «чи публічна адреса?», а потім з'єднатися, DNS-сервер атакувальника може відповісти двічі по-різному: перший раз — публічна IP, другий — <code>127.0.0.1</code>. Це <strong>DNS rebinding</strong>. Resolver з'єднання повертає aiohttp саме ті адреси, які перевірив, а <code>use_dns_cache=False</code> не дає взяти стару відповідь з кешу. Між перевіркою і з'єднанням нічого не змінюється.</p>
+<details class="question">
+<summary>Подумай: чому б не зробити простіше — спершу <code>socket.getaddrinfo(host)</code>, перевірити IP, а потім звичайний <code>session.get(url)</code>?</summary>
+<p>Бо між «спитали DNS» і «з'єдналися» DNS питають <strong>двічі</strong>: ми — для перевірки, бібліотека — для з'єднання. DNS-сервер атакувальника може відповісти по-різному: перший раз — публічна IP (перевірка пройшла), другий — <code>127.0.0.1</code> (з'єднання пішло всередину). Це <strong>DNS rebinding</strong>, і такий запис з коротким TTL зробити нескладно.</p>
+<p><code>PolicyResolver</code> — це resolver <strong>самого з'єднання</strong>: aiohttp під'єднується саме до тих адрес, які він повернув і перевірив. А <code>use_dns_cache=False</code> не дає взяти стару відповідь з кешу. Між перевіркою і з'єднанням нічого не змінюється, бо це одна й та сама відповідь DNS.</p>
+</details>
 <p><strong>Чому <code>check_url</code> перевіряє IP-літерал сам.</strong> Для <code>http://169.254.169.254/</code> aiohttp <strong>не викликає</strong> resolver: адреса вже є. Тому IP в URL перевіряється одразу, без DNS.</p>
 <h2 id="redirects">Зміна 3: кожне перенаправлення — знову через перевірки<a class="headerlink" href="#redirects" title="Permanent link">&para;</a></h2>
 <div class="highlight"><span class="filename">news_hub/safe_fetch.py</span><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">safe_fetch</span><span class="p">(</span><span class="n">url</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">policy</span><span class="p">:</span> <span class="n">FetchPolicy</span> <span class="o">=</span> <span class="n">DEFAULT_POLICY</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FetchResult</span><span class="p">:</span>
@@ -4696,6 +4782,7 @@
 <a id="__codelineno-7-27" name="__codelineno-7-27" href="#__codelineno-7-27"></a>                <span class="k">raise</span> <span class="n">FetchError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">error</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">error</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">error</span>
 <a id="__codelineno-7-28" name="__codelineno-7-28" href="#__codelineno-7-28"></a>    <span class="k">raise</span> <span class="n">FetchError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"більше </span><span class="si">{</span><span class="n">policy</span><span class="o">.</span><span class="n">max_redirects</span><span class="si">}</span><span class="s2"> перенаправлень"</span><span class="p">)</span>
 </code></pre></div>
+<p><code>allow_redirects=False</code> — головне: перенаправлення виконує не aiohttp «сам», а наш цикл, і кожна нова адреса з <code>Location</code> проходить <code>check_url</code>, а з'єднання з нею — знову <code>PolicyResolver</code>. <code>current.join(URL(location))</code> розв'язує відносні адреси (<code>/rss</code> → <code>http://сайт/rss</code>).</p>
 <p>Усі перевірки разом:</p>
 <table>
 <thead>
@@ -4750,6 +4837,10 @@
 <a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>            <span class="k">raise</span> <span class="n">FetchError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"відповідь більша за </span><span class="si">{</span><span class="n">max_bytes</span><span class="si">}</span><span class="s2"> байт"</span><span class="p">)</span>
 <a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>    <span class="k">return</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">body</span><span class="p">)</span>
 </code></pre></div>
+<details class="question">
+<summary>Подумай: навіщо обмежувати розмір і тип, якщо адреса вже точно публічна?</summary>
+<p>Бо публічний — не означає чесний. Сервер на будь-якій публічній адресі може віддавати нескінченний потік байтів (пам'ять сервера закінчиться), відповідати по байту на хвилину (робітник висітиме вічно) чи віддати HTML-сторінку, з якою парсер RSS не знає що робити. Тайм-аут, стеля розміру й тип вмісту — це захист <strong>ресурсів</strong> сервера, а IP-перевірки — захист <strong>мережі</strong>. Обидва потрібні.</p>
+</details>
 <p>Покроково: <code>feed</code> — «зовнішній» сайт, <code>/to-metadata</code> відповідає <code>302</code> на адресу метаданих (тест <code>test_redirect_is_checked_again</code>):</p>
 <pre class="mermaid"><code>flowchart TD
     classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
@@ -4779,69 +4870,83 @@
     class r1,r2 success</code></pre>
 <h2 id="result-redirects">Результат: перенаправлення на локальних серверах<a class="headerlink" href="#result-redirects" title="Permanent link">&para;</a></h2>
 <p>Два aiohttp-сервери на <code>127.0.0.1</code>: <code>feed</code> з маршрутами-перенаправленнями і «внутрішній», що рахує, скільки запитів до нього дійшло. Політика — як у тестах: дозволено loopback, але <strong>лише порт</strong> <code>feed</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="n">local</span> <span class="o">=</span> <span class="n">FetchPolicy</span><span class="p">(</span><span class="n">allow_ip</span><span class="o">=</span><span class="k">lambda</span> <span class="n">ip</span><span class="p">:</span> <span class="n">ip</span><span class="o">.</span><span class="n">is_loopback</span><span class="p">,</span> <span class="n">allowed_ports</span><span class="o">=</span><span class="nb">frozenset</span><span class="p">({</span><span class="n">feed</span><span class="o">.</span><span class="n">port</span><span class="p">}))</span>
+<div class="highlight"><span class="filename">examples/security_step/ssrf_step_demo.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="n">local</span> <span class="o">=</span> <span class="n">FetchPolicy</span><span class="p">(</span><span class="n">allow_ip</span><span class="o">=</span><span class="k">lambda</span> <span class="n">ip</span><span class="p">:</span> <span class="n">ip</span><span class="o">.</span><span class="n">is_loopback</span><span class="p">,</span> <span class="n">allowed_ports</span><span class="o">=</span><span class="nb">frozenset</span><span class="p">({</span><span class="n">feed</span><span class="o">.</span><span class="n">port</span><span class="p">}))</span>
 <a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">"/moved"</span><span class="p">,</span> <span class="s2">"/to-internal"</span><span class="p">,</span> <span class="s2">"/to-metadata"</span><span class="p">,</span> <span class="s2">"/to-file"</span><span class="p">,</span> <span class="s2">"/page"</span><span class="p">,</span> <span class="s2">"/loop"</span><span class="p">]:</span>
 <a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>    <span class="k">await</span> <span class="n">safe_fetch</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">feed</span><span class="o">.</span><span class="n">make_url</span><span class="p">(</span><span class="n">path</span><span class="p">)),</span> <span class="n">local</span><span class="p">)</span>
 <a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="k">await</span> <span class="n">safe_fetch</span><span class="p">(</span><span class="s2">"http://localhost/rss"</span><span class="p">)</span>            <span class="c1"># політика за замовчуванням</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>/moved        → OK redirects=1 chain=['/moved', '/rss'] bytes=2776
-<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>/to-internal  → UnsafeURL: порт 41337: дозволено [33587]
-<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>/to-metadata  → UnsafeURL: адреса 169.254.169.254 — link-local: сервер туди не звертається
-<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>/to-file      → UnsafeURL: схема file: дозволено лише http і https
-<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>/page         → FetchError: тип вмісту text/html: очікуємо RSS/XML
-<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>/loop         → FetchError: більше 3 перенаправлень
-<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>DEFAULT localhost → UnsafeURL: адреса 127.0.0.1 — loopback: сервер туди не звертається
-<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>запитів до внутрішнього сервера: 0
+<details class="question">
+<summary>Подумай: <code>/to-internal</code> перенаправляє на «внутрішній» сервер, а <code>/loop</code> — сам на себе. Що поверне кожен і скільки запитів дійде до «внутрішнього»?</summary>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>--- 4. safe_fetch проти двох локальних серверів
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>/moved        → OK redirects=1 chain=['/moved', '/rss'] bytes=2776
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>/to-internal  → UnsafeURL: порт 35269: дозволено [37849]
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>/to-metadata  → UnsafeURL: адреса 169.254.169.254 — link-local: сервер туди не звертається
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>/to-file      → UnsafeURL: схема file: дозволено лише http і https
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>/page         → FetchError: тип вмісту text/html: очікуємо RSS/XML
+<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>/loop         → FetchError: більше 3 перенаправлень
+<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>DEFAULT localhost → UnsafeURL: адреса 127.0.0.1 — loopback: сервер туди не звертається
+<a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>запитів до внутрішнього сервера: 0
 </code></pre></div>
+<p>Порти серверів випадкові й змінюються з кожним запуском.</p>
 <ul>
 <li><strong>Звичайне перенаправлення</strong> (<code>/moved → /rss</code>) працює: <code>redirects=1</code>, ланцюжок видно.</li>
 <li><strong>На внутрішній сервіс, метадані, <code>file://</code></strong> — відмова на <strong>адресі з <code>Location</code></strong>, ще до з'єднання. Лічильник «внутрішнього» сервера — 0.</li>
+<li><strong>Петля</strong> зупиняється на четвертому кроці: <code>max_redirects=3</code>.</li>
 <li><strong><code>UnsafeURL</code> проти <code>FetchError</code>.</strong> Перше — «туди не можна» (<code>400</code>), друге — «можна, але не вийшло» (<code>502</code>).</li>
 </ul>
+</details>
 <h2 id="endpoints">Ендпоінти джерел<a class="headerlink" href="#endpoints" title="Permanent link">&para;</a></h2>
+<p>Політика — залежність, а не глобальна константа в ендпоінті: так тести можуть <strong>явно</strong> підставити свою.</p>
 <div class="highlight"><span class="filename">news_hub/api.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_fetch_policy</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">FetchPolicy</span><span class="p">:</span>
 <a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="w">    </span><span class="sd">"""Що дозволено завантажувати. Тести підміняють: локальний сервер — лише там, де це явно потрібно."""</span>
 <a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>    <span class="k">return</span> <span class="n">DEFAULT_POLICY</span>
 <a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>
 <a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>
-<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="nd">@app</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/api/sources"</span><span class="p">,</span> <span class="n">response_model</span><span class="o">=</span><span class="n">SourceOut</span><span class="p">,</span> <span class="n">status_code</span><span class="o">=</span><span class="n">status</span><span class="o">.</span><span class="n">HTTP_201_CREATED</span><span class="p">,</span> <span class="n">tags</span><span class="o">=</span><span class="p">[</span><span class="s2">"admin"</span><span class="p">],</span>
-<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a>          <span class="n">summary</span><span class="o">=</span><span class="s2">"Додати RSS-джерело"</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="n">CREATE_SOURCE_DOC</span><span class="p">,</span> <span class="n">dependencies</span><span class="o">=</span><span class="p">[</span><span class="n">AdminDep</span><span class="p">],</span> <span class="o">...</span><span class="p">)</span>
-<a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">create_source</span><span class="p">(</span><span class="n">body</span><span class="p">:</span> <span class="n">SourceCreate</span><span class="p">,</span> <span class="n">sources</span><span class="p">:</span> <span class="n">SourcesDep</span><span class="p">,</span> <span class="n">policy</span><span class="p">:</span> <span class="n">FetchPolicyDep</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SourceRow</span><span class="p">:</span>
-<a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a><span class="w">    </span><span class="sd">"""Перевірка без мережі (схема, порт, IP в адресі); DNS і з'єднання перевіряються при кожному збиранні."""</span>
-<a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a>    <span class="k">try</span><span class="p">:</span>
-<a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a>        <span class="n">url</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">check_url</span><span class="p">(</span><span class="n">body</span><span class="o">.</span><span class="n">url</span><span class="p">,</span> <span class="n">policy</span><span class="p">))</span>
-<a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a>    <span class="k">except</span> <span class="n">UnsafeURL</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
-<a id="__codelineno-11-13" name="__codelineno-11-13" href="#__codelineno-11-13"></a>        <span class="k">raise</span> <span class="n">unsafe</span><span class="p">(</span><span class="n">error</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">error</span>
-<a id="__codelineno-11-14" name="__codelineno-11-14" href="#__codelineno-11-14"></a>    <span class="k">try</span><span class="p">:</span>
-<a id="__codelineno-11-15" name="__codelineno-11-15" href="#__codelineno-11-15"></a>        <span class="k">return</span> <span class="k">await</span> <span class="n">sources</span><span class="o">.</span><span class="n">create</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">body</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
-<a id="__codelineno-11-16" name="__codelineno-11-16" href="#__codelineno-11-16"></a>    <span class="k">except</span> <span class="n">IntegrityError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
-<a id="__codelineno-11-17" name="__codelineno-11-17" href="#__codelineno-11-17"></a>        <span class="k">raise</span> <span class="n">HTTPException</span><span class="p">(</span><span class="n">status</span><span class="o">.</span><span class="n">HTTP_409_CONFLICT</span><span class="p">,</span> <span class="n">detail</span><span class="o">=</span><span class="sa">f</span><span class="s2">"джерело </span><span class="si">{</span><span class="n">url</span><span class="si">}</span><span class="s2"> уже є"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">error</span>
-<a id="__codelineno-11-18" name="__codelineno-11-18" href="#__codelineno-11-18"></a>
-<a id="__codelineno-11-19" name="__codelineno-11-19" href="#__codelineno-11-19"></a>
-<a id="__codelineno-11-20" name="__codelineno-11-20" href="#__codelineno-11-20"></a><span class="nd">@app</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/api/sources/</span><span class="si">{source_id}</span><span class="s2">/fetch"</span><span class="p">,</span> <span class="n">response_model</span><span class="o">=</span><span class="n">SourceFetchReport</span><span class="p">,</span> <span class="n">tags</span><span class="o">=</span><span class="p">[</span><span class="s2">"admin"</span><span class="p">],</span>
-<a id="__codelineno-11-21" name="__codelineno-11-21" href="#__codelineno-11-21"></a>          <span class="n">summary</span><span class="o">=</span><span class="s2">"Зібрати новини з RSS-джерела"</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="n">FETCH_SOURCE_DOC</span><span class="p">,</span> <span class="n">dependencies</span><span class="o">=</span><span class="p">[</span><span class="n">AdminDep</span><span class="p">],</span> <span class="o">...</span><span class="p">)</span>
-<a id="__codelineno-11-22" name="__codelineno-11-22" href="#__codelineno-11-22"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">fetch_source</span><span class="p">(</span><span class="n">row</span><span class="p">:</span> <span class="n">SourceDep</span><span class="p">,</span> <span class="n">repo</span><span class="p">:</span> <span class="n">RepoDep</span><span class="p">,</span> <span class="n">policy</span><span class="p">:</span> <span class="n">FetchPolicyDep</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SourceFetchReport</span><span class="p">:</span>
-<a id="__codelineno-11-23" name="__codelineno-11-23" href="#__codelineno-11-23"></a><span class="w">    </span><span class="sd">"""RSS → `parse_pravda_rss` (RSS 2.0) → `NewsItem` → база. Вміст відповіді назовні не віддаємо — лише підсумок."""</span>
-<a id="__codelineno-11-24" name="__codelineno-11-24" href="#__codelineno-11-24"></a>    <span class="k">try</span><span class="p">:</span>
-<a id="__codelineno-11-25" name="__codelineno-11-25" href="#__codelineno-11-25"></a>        <span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">safe_fetch</span><span class="p">(</span><span class="n">row</span><span class="o">.</span><span class="n">url</span><span class="p">,</span> <span class="n">policy</span><span class="p">)</span>
-<a id="__codelineno-11-26" name="__codelineno-11-26" href="#__codelineno-11-26"></a>    <span class="k">except</span> <span class="n">UnsafeURL</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
-<a id="__codelineno-11-27" name="__codelineno-11-27" href="#__codelineno-11-27"></a>        <span class="k">raise</span> <span class="n">unsafe</span><span class="p">(</span><span class="n">error</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">error</span>
-<a id="__codelineno-11-28" name="__codelineno-11-28" href="#__codelineno-11-28"></a>    <span class="k">except</span> <span class="n">FetchError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
-<a id="__codelineno-11-29" name="__codelineno-11-29" href="#__codelineno-11-29"></a>        <span class="k">raise</span> <span class="n">HTTPException</span><span class="p">(</span><span class="n">status</span><span class="o">.</span><span class="n">HTTP_502_BAD_GATEWAY</span><span class="p">,</span> <span class="n">detail</span><span class="o">=</span><span class="sa">f</span><span class="s2">"джерело недоступне: </span><span class="si">{</span><span class="n">error</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">error</span>
-<a id="__codelineno-11-30" name="__codelineno-11-30" href="#__codelineno-11-30"></a>    <span class="o">...</span>
+<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="n">FetchPolicyDep</span> <span class="o">=</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">FetchPolicy</span><span class="p">,</span> <span class="n">Depends</span><span class="p">(</span><span class="n">get_fetch_policy</span><span class="p">)]</span>
+<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a>
+<a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a>
+<a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a><span class="nd">@app</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/api/sources"</span><span class="p">,</span> <span class="n">response_model</span><span class="o">=</span><span class="n">SourceOut</span><span class="p">,</span> <span class="n">status_code</span><span class="o">=</span><span class="n">status</span><span class="o">.</span><span class="n">HTTP_201_CREATED</span><span class="p">,</span> <span class="n">tags</span><span class="o">=</span><span class="p">[</span><span class="s2">"admin"</span><span class="p">],</span>
+<a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a>          <span class="n">summary</span><span class="o">=</span><span class="s2">"Додати RSS-джерело"</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="n">CREATE_SOURCE_DOC</span><span class="p">,</span> <span class="n">dependencies</span><span class="o">=</span><span class="p">[</span><span class="n">AdminDep</span><span class="p">],</span> <span class="o">...</span><span class="p">)</span>
+<a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">create_source</span><span class="p">(</span><span class="n">body</span><span class="p">:</span> <span class="n">SourceCreate</span><span class="p">,</span> <span class="n">sources</span><span class="p">:</span> <span class="n">SourcesDep</span><span class="p">,</span> <span class="n">policy</span><span class="p">:</span> <span class="n">FetchPolicyDep</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SourceRow</span><span class="p">:</span>
+<a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a><span class="w">    </span><span class="sd">"""Перевірка без мережі (схема, порт, IP в адресі); DNS і з'єднання перевіряються при кожному збиранні."""</span>
+<a id="__codelineno-11-13" name="__codelineno-11-13" href="#__codelineno-11-13"></a>    <span class="k">try</span><span class="p">:</span>
+<a id="__codelineno-11-14" name="__codelineno-11-14" href="#__codelineno-11-14"></a>        <span class="n">url</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">check_url</span><span class="p">(</span><span class="n">body</span><span class="o">.</span><span class="n">url</span><span class="p">,</span> <span class="n">policy</span><span class="p">))</span>
+<a id="__codelineno-11-15" name="__codelineno-11-15" href="#__codelineno-11-15"></a>    <span class="k">except</span> <span class="n">UnsafeURL</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+<a id="__codelineno-11-16" name="__codelineno-11-16" href="#__codelineno-11-16"></a>        <span class="k">raise</span> <span class="n">unsafe</span><span class="p">(</span><span class="n">error</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">error</span>
+<a id="__codelineno-11-17" name="__codelineno-11-17" href="#__codelineno-11-17"></a>    <span class="k">try</span><span class="p">:</span>
+<a id="__codelineno-11-18" name="__codelineno-11-18" href="#__codelineno-11-18"></a>        <span class="k">return</span> <span class="k">await</span> <span class="n">sources</span><span class="o">.</span><span class="n">create</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">body</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+<a id="__codelineno-11-19" name="__codelineno-11-19" href="#__codelineno-11-19"></a>    <span class="k">except</span> <span class="n">IntegrityError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+<a id="__codelineno-11-20" name="__codelineno-11-20" href="#__codelineno-11-20"></a>        <span class="k">raise</span> <span class="n">HTTPException</span><span class="p">(</span><span class="n">status</span><span class="o">.</span><span class="n">HTTP_409_CONFLICT</span><span class="p">,</span> <span class="n">detail</span><span class="o">=</span><span class="sa">f</span><span class="s2">"джерело </span><span class="si">{</span><span class="n">url</span><span class="si">}</span><span class="s2"> уже є"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">error</span>
+<a id="__codelineno-11-21" name="__codelineno-11-21" href="#__codelineno-11-21"></a>
+<a id="__codelineno-11-22" name="__codelineno-11-22" href="#__codelineno-11-22"></a>
+<a id="__codelineno-11-23" name="__codelineno-11-23" href="#__codelineno-11-23"></a><span class="nd">@app</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/api/sources/</span><span class="si">{source_id}</span><span class="s2">/fetch"</span><span class="p">,</span> <span class="n">response_model</span><span class="o">=</span><span class="n">SourceFetchReport</span><span class="p">,</span> <span class="n">tags</span><span class="o">=</span><span class="p">[</span><span class="s2">"admin"</span><span class="p">],</span>
+<a id="__codelineno-11-24" name="__codelineno-11-24" href="#__codelineno-11-24"></a>          <span class="n">summary</span><span class="o">=</span><span class="s2">"Зібрати новини з RSS-джерела"</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="n">FETCH_SOURCE_DOC</span><span class="p">,</span> <span class="n">dependencies</span><span class="o">=</span><span class="p">[</span><span class="n">AdminDep</span><span class="p">],</span> <span class="o">...</span><span class="p">)</span>
+<a id="__codelineno-11-25" name="__codelineno-11-25" href="#__codelineno-11-25"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">fetch_source</span><span class="p">(</span><span class="n">row</span><span class="p">:</span> <span class="n">SourceDep</span><span class="p">,</span> <span class="n">repo</span><span class="p">:</span> <span class="n">RepoDep</span><span class="p">,</span> <span class="n">policy</span><span class="p">:</span> <span class="n">FetchPolicyDep</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SourceFetchReport</span><span class="p">:</span>
+<a id="__codelineno-11-26" name="__codelineno-11-26" href="#__codelineno-11-26"></a><span class="w">    </span><span class="sd">"""RSS → `parse_pravda_rss` (RSS 2.0) → `NewsItem` → база. Вміст відповіді назовні не віддаємо — лише підсумок."""</span>
+<a id="__codelineno-11-27" name="__codelineno-11-27" href="#__codelineno-11-27"></a>    <span class="k">try</span><span class="p">:</span>
+<a id="__codelineno-11-28" name="__codelineno-11-28" href="#__codelineno-11-28"></a>        <span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">safe_fetch</span><span class="p">(</span><span class="n">row</span><span class="o">.</span><span class="n">url</span><span class="p">,</span> <span class="n">policy</span><span class="p">)</span>
+<a id="__codelineno-11-29" name="__codelineno-11-29" href="#__codelineno-11-29"></a>    <span class="k">except</span> <span class="n">UnsafeURL</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+<a id="__codelineno-11-30" name="__codelineno-11-30" href="#__codelineno-11-30"></a>        <span class="k">raise</span> <span class="n">unsafe</span><span class="p">(</span><span class="n">error</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">error</span>
+<a id="__codelineno-11-31" name="__codelineno-11-31" href="#__codelineno-11-31"></a>    <span class="k">except</span> <span class="n">FetchError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+<a id="__codelineno-11-32" name="__codelineno-11-32" href="#__codelineno-11-32"></a>        <span class="k">raise</span> <span class="n">HTTPException</span><span class="p">(</span><span class="n">status</span><span class="o">.</span><span class="n">HTTP_502_BAD_GATEWAY</span><span class="p">,</span> <span class="n">detail</span><span class="o">=</span><span class="sa">f</span><span class="s2">"джерело недоступне: </span><span class="si">{</span><span class="n">error</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">error</span>
+<a id="__codelineno-11-33" name="__codelineno-11-33" href="#__codelineno-11-33"></a>    <span class="o">...</span>
 </code></pre></div>
-<p>Ще два ендпоінти — <code>GET /api/sources</code> і <code>DELETE /api/sources/{source_id}</code>. Усі чотири — лише з <code>AdminDep</code>. Відповіді API (адмін з токеном):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>POST /api/sources http://169.254.169.254/latest/meta-data/ → 400 {'detail': 'заборонена адреса: адреса 169.254.169.254 — link-local: сервер туди не звертається'}
-<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>POST /api/sources http://localhost:6379/ → 400 {'detail': 'заборонена адреса: порт 6379: дозволено [80, 443]'}
-<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>POST /api/sources file:///etc/passwd → 400 {'detail': 'заборонена адреса: схема file: дозволено лише http і https'}
-<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>POST /api/sources http://[::ffff:127.0.0.1]/ → 400 {'detail': 'заборонена адреса: адреса 127.0.0.1 — loopback: сервер туди не звертається'}
-<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>POST /api/sources http://localhost/admin → 201 {'id': 1, 'url': 'http://localhost/admin'}
-<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>   POST /api/sources/1/fetch → 400 {'detail': 'заборонена адреса: адреса 127.0.0.1 — loopback: сервер туди не звертається'}
-<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>POST /api/sources http://2130706433/ → 201 {'id': 2, 'url': 'http://2130706433/'}
-<a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a>   POST /api/sources/2/fetch → 502 {'detail': 'джерело недоступне: InvalidUrlClientError: 2130706433 - is not a canonical IPv4 address'}
+<p><code>SourceCreate</code> вимагає <code>url</code> і <code>name</code>. Ще два ендпоінти — <code>GET /api/sources</code> і <code>DELETE /api/sources/{source_id}</code>. Усі чотири — лише з <code>AdminDep</code>. Відповіді API (адмін з токеном, той самий приклад):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>--- 5. Ендпоінти /api/sources (адмін з токеном)
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>POST /api/sources http://169.254.169.254/latest/meta-data/ → 400 {'detail': 'заборонена адреса: адреса 169.254.169.254 — link-local: сервер туди не звертається'}
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>POST /api/sources http://localhost:6379/ → 400 {'detail': 'заборонена адреса: порт 6379: дозволено [80, 443]'}
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>POST /api/sources file:///etc/passwd → 400 {'detail': 'заборонена адреса: схема file: дозволено лише http і https'}
+<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>POST /api/sources http://[::ffff:127.0.0.1]/ → 400 {'detail': 'заборонена адреса: адреса 127.0.0.1 — loopback: сервер туди не звертається'}
+<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>POST /api/sources http://localhost/admin → 201 {'id': 1, 'url': 'http://localhost/admin'}
+<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>   POST /api/sources/1/fetch → 400 {'detail': 'заборонена адреса: адреса 127.0.0.1 — loopback: сервер туди не звертається'}
+<a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a>POST /api/sources http://2130706433/ → 201 {'id': 2, 'url': 'http://2130706433/'}
+<a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a>   POST /api/sources/2/fetch → 502 {'detail': 'джерело недоступне: InvalidUrlClientError: 2130706433 - is not a canonical IPv4 address'}
 </code></pre></div>
+<details class="question">
+<summary>Подумай: <code>http://localhost/admin</code> при додаванні отримав <code>201</code>. Чи не краще перевірити DNS одразу при додаванні й відмовити?</summary>
+<p>Ні, бо DNS може змінитися між «додали» і «завантажили». Сьогодні <code>news.example.com</code> веде на публічну адресу, а завтра власник домену перемкне його на <code>127.0.0.1</code>. Перевірка при додаванні дала б <strong>хибну впевненість</strong>: «ми ж перевірили». Тому при додаванні — лише те, що видно в самому рядку (схема, порт, IP-літерал), а IP після DNS перевіряє resolver при <strong>кожному</strong> з'єднанні. Так і сталося: <code>/fetch</code> для <code>localhost</code> → <code>400 … loopback</code>.</p>
+</details>
 <ul>
-<li><strong><code>http://localhost/admin</code> при додаванні проходить:</strong> схема й порт у нормі, а ім'я без DNS не перевірити. Зупиняє resolver при завантаженні. Так і задумано: DNS міг змінитися між «додали» і «завантажили», тож перевірка — при <strong>кожному</strong> з'єднанні.</li>
 <li><strong><code>http://2130706433/</code></strong> зупинила сама aiohttp (3.14): вона не приймає неканонічний запис IPv4 у URL. На версіях, які його приймають, адресу зупинить resolver — див. вивід вище. Захист не покладається на одну перевірку.</li>
 <li><strong>Відповідь — лише підсумок.</strong> <code>SourceFetchReport</code> містить кількість знайдених, збережених і відхилених новин, а не тіло відповіді. Навіть якщо щось пройде, атакувальник не побачить, що там було. Такий SSRF називають «сліпим».</li>
 </ul>
@@ -4861,8 +4966,9 @@
 <li><strong><code>scraper.py</code></strong> (крок 2) ходить лише на сторінки rbc.ua (<code>is_rbc_host</code>), але через звичайний <code>aiohttp.ClientSession()</code>: перенаправлення за ним aiohttp виконує сам, без перевірки IP. Це завдання <a href="../checkpoint/#try-yourself">«Спробуй самостійно»</a>.</li>
 <li>
 <p><strong><code>is_global</code> не знає всього.</strong> Для <code>64:ff9b::a9fe:a9fe</code> (NAT64-запис <code>169.254.169.254</code>) і <code>::127.0.0.1</code> (застарілий IPv4-сумісний запис) <code>is_public_ip</code> повертає <code>True</code> (Python 3.12):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>64:ff9b::a9fe:a9fe        public=True
-<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>::127.0.0.1               public=True
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>--- межі is_global (NAT64, IPv4-сумісний запис)
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>64:ff9b::a9fe:a9fe        public=True
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>::127.0.0.1               public=True
 </code></pre></div>
 <p>У мережі з NAT64 перша адреса справді веде до метаданих. Якщо сервер працює в такій мережі, <code>allow_ip</code> варто звузити: власна функція в <code>FetchPolicy</code>.</p>
 </li>

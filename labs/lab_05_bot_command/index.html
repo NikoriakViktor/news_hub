@@ -1034,6 +1034,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#story" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Історія
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#goal" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1071,6 +1082,17 @@
     <span class="md-ellipsis">
       
         Критерії приймання
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#think" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Подумай, перш ніж писати код
       
     </span>
   </a>
@@ -1373,6 +1395,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#story" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Історія
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#goal" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1410,6 +1443,17 @@
     <span class="md-ellipsis">
       
         Критерії приймання
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#think" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Подумай, перш ніж писати код
       
     </span>
   </a>
@@ -1532,26 +1576,74 @@
 </tr>
 <tr>
 <td>Що тренує</td>
-<td>нова команда aiogram від handler до меню, чиста функція окремо від Telegram, екранування тексту від LLM, перевірка аргументів, тест через двійник Telegram</td>
+<td>бот як клієнт API: новий ендпоінт, метод <code>UserApi</code>, екран і команда aiogram; чиста функція окремо від Telegram і бази; екранування тексту від LLM; перевірка аргументу; тести-охоронці, що змушують ухвалити рішення</td>
 </tr>
 <tr>
 <td>Складність</td>
-<td>★☆☆</td>
+<td>★★☆</td>
 </tr>
 <tr>
 <td>Орієнтовний час</td>
-<td>1,5–2 години</td>
+<td>2–3 години</td>
 </tr>
 </tbody>
 </table>
+<h2 id="story">Історія<a class="headerlink" href="#story" title="Permanent link">&para;</a></h2>
+<p>Вечір, Ігор відкриває бот News Hub, щоб за хвилину зрозуміти, що сьогодні сталося. <code>/digest</code> показує підсумки
+новин, але щоб побачити <strong>головні теми дня</strong>, треба прочитати весь список. Ігор пише боту «що в тренді?» і отримує
+відповідь на питання до новин: розлогу й не про те.</p>
+<p>А дані для відповіді вже є. Після аналізу LLM у кожної новини є до п'яти ключових слів (<code>NewsRow.keywords</code>). Якщо
+порахувати, скільки новин згадують кожне слово, вийде список тем: «нбу — 3, інфляція — 2». З нього Ігор міг би
+одразу підписатися: <code>/subscribe нбу</code>.</p>
+<p>Перше бажання — написати в handler бота SQL-запит і порахувати все там. Але в кроці 9 бот — <strong>фронтенд</strong> нашого
+API: він не має свого SQL. У цій лабі ти пройдеш весь шлях нової можливості: від чистої функції через ендпоінт API
+до команди в меню Telegram.</p>
 <h2 id="goal">Мета<a class="headerlink" href="#goal" title="Permanent link">&para;</a></h2>
-<p><strong>Задача.</strong> <code>/digest</code> показує підсумки останніх новин, але щоб побачити головні теми дня, треба прочитати весь список. Після аналізу LLM у кожної новини є до п'яти ключових слів (<code>NewsRow.keywords</code>). Якщо порахувати, скільки новин згадують кожне слово, вийде список тем: «нбу — 3, інфляція — 2». З нього користувач може одразу підписатися: <code>/subscribe нбу</code>.</p>
-<p><strong>Зміна.</strong> Команда <code>/top [N]</code>:</p>
-<ul>
-<li>функція <code>top_keywords(keyword_lists, limit)</code> у <code>news_hub/analysis.py</code> рахує теми і нічого не знає ні про Telegram, ні про базу;</li>
-<li>handler <code>cmd_top</code> бере 50 останніх новин, лишає проаналізовані, рахує теми й відповідає. LLM він <strong>не</strong> викликає;</li>
-<li>команда додана в роутер, у меню (<code>COMMANDS</code>) і в <code>/help</code>.</li>
-</ul>
+<p><strong>Задача.</strong> Ігорю потрібна команда, яка показує головні теми останніх новин. Рахувати теми має сервер: тоді
+однакову відповідь отримають бот, Mini App і будь-який інший клієнт, і для всіх діятимуть ті самі перевірки й
+ліміти API.</p>
+<p><strong>Зміна.</strong> П'ять частин, кожна у своєму шарі:</p>
+<ol>
+<li><strong>Логіка</strong> — чиста функція <code>top_keywords(keyword_lists, limit)</code> у <code>news_hub/analysis.py</code>. Вона нічого не знає ні
+   про Telegram, ні про базу.</li>
+<li><strong>API</strong> — <code>GET /api/news/keywords?limit=N</code>: бере 50 останніх новин, лишає проаналізовані, рахує теми. LLM <strong>не</strong>
+   викликає, лише читає базу.</li>
+<li><strong>Клієнт</strong> — метод <code>UserApi.top_keywords(limit)</code> у <code>news_hub/bot/client.py</code>.</li>
+<li><strong>Екран</strong> — <code>top_view(data)</code> у <code>news_hub/bot/views.py</code>: текст відповіді, кожне слово через <code>esc</code>.</li>
+<li><strong>Команда</strong> — <code>cmd_top</code> у <code>news_hub/bot/handlers.py</code>, псевдоніми <code>/top</code> і «теми» в <code>parsing.ALIASES</code>, рядок у
+   меню (<code>COMMANDS</code>) і в <code>HELP</code>.</li>
+</ol>
+<pre class="mermaid"><code>flowchart TD
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+
+    subgraph B1["1. бот: Act('top')"]
+        direction LR
+        A1["«/top 3»&lt;br&gt;або «теми 3»"] --&gt; A2{"3 — число&lt;br&gt;від 1 до 10?"}
+        A2 --&gt;|ні| A3["Використання:&lt;br&gt;/top [1–10]"]
+    end
+    subgraph B2["2. клієнт: UserApi"]
+        direction LR
+        C1["GET /api/news/keywords&lt;br&gt;?limit=3"]
+    end
+    subgraph B3["3. API: news_keywords"]
+        direction LR
+        D1["repo.latest(50)&lt;br&gt;лише проаналізовані"] --&gt; D2["top_keywords(…, 3)"]
+    end
+    subgraph B4["4. бот: top_view"]
+        direction LR
+        E1["esc(слово)&lt;br&gt;для кожної теми"] --&gt; E2["🔥 Теми…&lt;br&gt;у Telegram"]
+    end
+    A2 --&gt;|так| B2
+    B2 --&gt; B3 --&gt; B4
+
+    class A1,C1,D1,D2,E1 step
+    class A2 decision
+    class A3 warning
+    class E2 success</code></pre>
 <p><strong>Результат.</strong></p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>🔥 Теми останніх новин (проаналізовано 3)
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>1. «нбу» — 3
@@ -1560,34 +1652,63 @@
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>Стежити за темою: /subscribe &lt;слово&gt;
 </code></pre></div>
-<p><strong>Правило.</strong> Логіку команди пишіть чистою функцією і тестуйте окремо, а handler лише збирає дані й форматує відповідь. Усе, що прийшло ззовні, екрануйте. Ключові слова написала модель, тож це теж зовнішній текст, як ім'я користувача чи заголовок.</p>
+<p><strong>Правило.</strong> Логіку пиши чистою функцією і тестуй окремо. Рахує сервер, бот лише перевіряє аргумент і показує
+відповідь. Усе, що прийшло ззовні, екрануй: ключові слова написала модель, тож для бота це такий самий зовнішній
+текст, як ім'я користувача чи заголовок.</p>
 <h2 id="start">Звідки починаємо<a class="headerlink" href="#start" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>cp<span class="w"> </span>-r<span class="w"> </span>steps/09_telegram_bot<span class="w"> </span>lab_05<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>lab_05
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>python<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>.venv<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">source</span><span class="w"> </span>.venv/bin/activate
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements.txt
 <a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>pytest<span class="w"> </span>-q
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>356 passed, 2 deselected in 14.21s
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>592 passed, 2 deselected in 40.34s
 </code></pre></div>
-<div class="admonition note">
-<p class="admonition-title">Числа в розв'язку</p>
-<p>Виводи <code>pytest</code> у розв'язку нижче отримано до того, як у крок 8 додали тест ліміту тіла запиту (<code>test_body_over_limit_is_413</code>, FastAPI 0.164+). На поточному коді в кожному виводі на один тест більше: він integration, тож у <code>-m unit</code> і <code>-m docker</code> він серед <code>deselected</code>.</p>
-</div>
-<p>Перечитайте <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/handlers.py"><code>news_hub/bot/handlers.py</code></a> (<code>cmd_news</code>: перевірка аргументу через <code>isdecimal</code>; <code>build_router</code>: порядок реєстрації), <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/factory.py"><code>news_hub/bot/factory.py</code></a> (<code>COMMANDS</code>) і <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/tests/integration/test_bot.py"><code>tests/integration/test_bot.py</code></a> (<code>telegram.say(...)</code>).</p>
+<p>Перечитай, як влаштований бот кроку 9:</p>
+<ul>
+<li><a href="../../tutorials/09_telegram_bot/bot_structure/#client">Бот — клієнт нашого API</a> і
+  <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/client.py"><code>news_hub/bot/client.py</code></a>
+  (<code>UserApi.stats</code> — найпростіший метод-зразок);</li>
+<li><a href="../../tutorials/09_telegram_bot/bot_structure/#parsing">Одна дія — команда, кнопка або слово</a> і
+  <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/parsing.py"><code>news_hub/bot/parsing.py</code></a>
+  (<code>ALIASES</code>);</li>
+<li><a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/handlers.py"><code>news_hub/bot/handlers.py</code></a>
+  (<code>cmd_news</code>, <code>build_router</code>: порядок реєстрації) і
+  <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/views.py"><code>news_hub/bot/views.py</code></a>
+  (<code>stats_view</code>, <code>HELP</code>);</li>
+<li><a href="../../tutorials/09_telegram_bot/html_replies/#escape">HTML у відповідях бота</a> (<code>esc</code>) і двійник Telegram
+  (<a href="../../tutorials/09_telegram_bot/bot_structure/#twin">«Telegram» без Telegram</a>).</li>
+</ul>
 <h2 id="requirements">Вимоги<a class="headerlink" href="#requirements" title="Permanent link">&para;</a></h2>
 <ol>
-<li><strong><code>top_keywords(keyword_lists: list[list[str]], limit: int) -&gt; list[tuple[str, int]]</code>:</strong><ul>
-<li>слова порівнюються без регістру й без пробілів по краях (<code>strip().casefold()</code>) і показуються в цьому вигляді;</li>
+<li><strong><code>top_keywords(keyword_lists: list[list[str]], limit: int) -&gt; list[tuple[str, int]]</code></strong> (<code>news_hub/analysis.py</code>):<ul>
+<li>слова порівнюються без регістру й без пробілів по краях (<code>strip().casefold()</code>) і повертаються в цьому вигляді;</li>
 <li>одна новина дає слову не більше одного голосу, навіть якщо модель повторила його двічі;</li>
 <li>порожні слова пропускаються;</li>
 <li>порядок: більше новин вище; при рівності — за абеткою, щоб відповідь не залежала від порядку рядків у базі.</li>
 </ul>
 </li>
-<li><strong><code>/top [N]</code>:</strong> <code>N</code> від 1 до 10, за замовчуванням 5. Будь-що інше (<code>0</code>, <code>11</code>, <code>багато</code>, <code>²</code>) дає <code>Використання: /top [1–10]</code>.</li>
-<li><strong>Дані:</strong> 50 останніх новин (<code>NewsRepository.latest</code>), з них лише проаналізовані (<code>analyzed_at is not None</code>). Немає жодної теми — відповідь <code>Ще немає проаналізованих новин — спершу /digest.</code></li>
-<li><strong>Відповідь:</strong> перший рядок <code>🔥 &lt;b&gt;Теми&lt;/b&gt; останніх новин (проаналізовано K)</code>, далі <code>місце. «слово» — кількість</code>, порожній рядок і підказка <code>Стежити за темою: /subscribe &amp;lt;слово&amp;gt;</code>. Кожне слово проходить через <code>esc</code>.</li>
-<li><strong>Реєстрація:</strong> <code>Command("top")</code> у <code>build_router</code> <strong>до</strong> <code>F.text</code>; <code>BotCommand(command="top", …)</code> у <code>COMMANDS</code>; рядок <code>/top [N] — …</code> у <code>HELP</code>.</li>
-<li>Жоден наявний тест не змінюється.</li>
+<li><strong><code>GET /api/news/keywords</code></strong> (<code>news_hub/api.py</code>, тег <code>news</code>):<ul>
+<li><code>limit: Annotated[int, Query(ge=1, le=10)] = 5</code>;</li>
+<li>відповідь <code>{"analyzed": K, "keywords": [{"keyword": "нбу", "count": 3}, …]}</code>, де <code>K</code> — скільки з 50 останніх
+  новин (<code>NewsRepository.latest(50)</code>) уже проаналізовано (<code>analyzed_at is not None</code>);</li>
+<li>публічний (лише читає базу, як <code>GET /api/news/stats</code>) і оголошений <strong>до</strong> <code>/api/news/{news_id}</code>.</li>
+</ul>
+</li>
+<li><strong>Клієнт.</strong> <code>UserApi.top_keywords(limit)</code> повертає модель <code>TopKeywords</code> з <code>client.py</code> (поля — лише ті, що бот
+   читає).</li>
+<li><strong>Екран.</strong> <code>top_view(data)</code>:<ul>
+<li>немає жодної теми → <code>Ще немає проаналізованих новин — спершу /digest.</code>;</li>
+<li>інакше перший рядок <code>🔥 &lt;b&gt;Теми&lt;/b&gt; останніх новин (проаналізовано K)</code>, далі <code>місце. «слово» — кількість</code>,
+  порожній рядок і підказка <code>Стежити за темою: /subscribe &amp;lt;слово&amp;gt;</code>. Кожне слово — через <code>esc</code>.</li>
+</ul>
+</li>
+<li><strong>Команда.</strong> <code>/top [N]</code>: <code>N</code> від 1 до 10, за замовчуванням 5. Будь-що інше (<code>0</code>, <code>11</code>, <code>багато</code>, <code>²</code>) дає
+   <code>Використання: /top [1–10]</code> без запиту до API. Слово «теми 3» працює так само, як <code>/top 3</code>.</li>
+<li><strong>Реєстрація:</strong> <code>"/top"</code> і <code>"теми"</code> в <code>ALIASES</code> (з аргументом), <code>Act("top")</code> у <code>build_router</code> <strong>до</strong>
+   <code>F.text</code>, <code>BotCommand(command="top", …)</code> у <code>COMMANDS</code>, згадка <code>/top [N]</code> у <code>HELP</code>.</li>
+<li><strong>Наявні тести</strong> змінюються рівно в двох місцях, і обидва — тести-охоронці переліку ендпоінтів:
+   <code>PUBLIC</code> у <code>tests/integration/test_admin_api.py</code> і множина шляхів у <code>test_openapi_lists_endpoints</code>
+   (<code>tests/integration/test_api.py</code>). Новий публічний ендпоінт — свідоме рішення, і ці тести мають про нього знати.</li>
 </ol>
 <h2 id="acceptance">Критерії приймання<a class="headerlink" href="#acceptance" title="Permanent link">&para;</a></h2>
 <div class="highlight"><span class="filename">tests/unit/test_top_keywords.py</span><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="sd">"""Лаба 5: підрахунок тем для /top — чиста функція, без бази й Telegram."""</span>
@@ -1607,161 +1728,318 @@
 <a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a><span class="k">def</span><span class="w"> </span><span class="nf">test_blank_keywords_are_ignored</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a>    <span class="k">assert</span> <span class="n">top_keywords</span><span class="p">([[</span><span class="s2">""</span><span class="p">,</span> <span class="s2">"  "</span><span class="p">],</span> <span class="p">[</span><span class="s2">"бюджет"</span><span class="p">]],</span> <span class="mi">5</span><span class="p">)</span> <span class="o">==</span> <span class="p">[(</span><span class="s2">"бюджет"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)]</span>
 </code></pre></div>
-<div class="highlight"><span class="filename">tests/integration/test_bot_top.py</span><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="sd">"""Лаба 5: команда /top — теми останніх новин за ключовими словами аналізу LLM."""</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">pytest</span>
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">news_hub.analysis</span><span class="w"> </span><span class="kn">import</span> <span class="n">NewsAnalysis</span>
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">news_hub.bot.factory</span><span class="w"> </span><span class="kn">import</span> <span class="n">COMMANDS</span>
-<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="kn">from</span><span class="w"> </span><span class="nn">news_hub.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">NewsItem</span>
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="kn">from</span><span class="w"> </span><span class="nn">news_hub.repository</span><span class="w"> </span><span class="kn">import</span> <span class="n">NewsRepository</span>
-<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>
-<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="kn">from</span><span class="w"> </span><span class="nn">.conftest</span><span class="w"> </span><span class="kn">import</span> <span class="n">BotHarness</span>
-<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>
-<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="n">pytestmark</span> <span class="o">=</span> <span class="n">pytest</span><span class="o">.</span><span class="n">mark</span><span class="o">.</span><span class="n">asyncio</span>
-<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>
+<div class="highlight"><span class="filename">tests/integration/test_bot_top.py</span><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="sd">"""Лаба 5: /top — теми останніх новин. API рахує (GET /api/news/keywords), бот лише показує."""</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">httpx</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="kn">import</span><span class="w"> </span><span class="nn">pytest</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">news_hub.analysis</span><span class="w"> </span><span class="kn">import</span> <span class="n">NewsAnalysis</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="kn">from</span><span class="w"> </span><span class="nn">news_hub.bot.factory</span><span class="w"> </span><span class="kn">import</span> <span class="n">COMMANDS</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="kn">from</span><span class="w"> </span><span class="nn">news_hub.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">NewsItem</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="kn">from</span><span class="w"> </span><span class="nn">news_hub.repository</span><span class="w"> </span><span class="kn">import</span> <span class="n">NewsRepository</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="kn">from</span><span class="w"> </span><span class="nn">.conftest</span><span class="w"> </span><span class="kn">import</span> <span class="n">BotHarness</span>
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="n">pytestmark</span> <span class="o">=</span> <span class="n">pytest</span><span class="o">.</span><span class="n">mark</span><span class="o">.</span><span class="n">asyncio</span>
 <a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>
-<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">add_analyzed</span><span class="p">(</span><span class="n">telegram</span><span class="p">:</span> <span class="n">BotHarness</span><span class="p">,</span> <span class="o">*</span><span class="n">keyword_lists</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">plain</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a><span class="w">    </span><span class="sd">"""Новини з аналізом (ключові слова — як від LLM) і `plain` новин без аналізу."""</span>
-<a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>    <span class="k">async</span> <span class="k">with</span> <span class="n">telegram</span><span class="o">.</span><span class="n">factory</span><span class="p">()</span> <span class="k">as</span> <span class="n">session</span><span class="p">:</span>
-<a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a>        <span class="n">repo</span> <span class="o">=</span> <span class="n">NewsRepository</span><span class="p">(</span><span class="n">session</span><span class="p">)</span>
-<a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a>        <span class="k">for</span> <span class="n">number</span><span class="p">,</span> <span class="n">keywords</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">keyword_lists</span><span class="p">,</span> <span class="mi">1</span><span class="p">):</span>
-<a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a>            <span class="n">row</span> <span class="o">=</span> <span class="k">await</span> <span class="n">repo</span><span class="o">.</span><span class="n">create</span><span class="p">(</span><span class="n">NewsItem</span><span class="o">.</span><span class="n">model_validate</span><span class="p">(</span>
-<a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a>                <span class="p">{</span><span class="s2">"title"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"Проаналізована новина номер </span><span class="si">{</span><span class="n">number</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"url"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"https://www.rbc.ua/ukr/news/a-</span><span class="si">{</span><span class="n">number</span><span class="si">}</span><span class="s2">.html"</span><span class="p">}))</span>
-<a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a>            <span class="k">await</span> <span class="n">repo</span><span class="o">.</span><span class="n">save_analysis</span><span class="p">(</span><span class="n">row</span><span class="p">,</span> <span class="n">NewsAnalysis</span><span class="p">(</span><span class="n">summary</span><span class="o">=</span><span class="s2">"Підсумок новини."</span><span class="p">,</span> <span class="n">category</span><span class="o">=</span><span class="s2">"Економіка"</span><span class="p">,</span>
-<a id="__codelineno-4-22" name="__codelineno-4-22" href="#__codelineno-4-22"></a>                                                       <span class="n">sentiment</span><span class="o">=</span><span class="s2">"нейтральна"</span><span class="p">,</span> <span class="n">keywords</span><span class="o">=</span><span class="n">keywords</span><span class="p">))</span>
-<a id="__codelineno-4-23" name="__codelineno-4-23" href="#__codelineno-4-23"></a>        <span class="k">for</span> <span class="n">number</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">plain</span><span class="p">):</span>
-<a id="__codelineno-4-24" name="__codelineno-4-24" href="#__codelineno-4-24"></a>            <span class="k">await</span> <span class="n">repo</span><span class="o">.</span><span class="n">create</span><span class="p">(</span><span class="n">NewsItem</span><span class="o">.</span><span class="n">model_validate</span><span class="p">(</span>
-<a id="__codelineno-4-25" name="__codelineno-4-25" href="#__codelineno-4-25"></a>                <span class="p">{</span><span class="s2">"title"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"Новина без аналізу номер </span><span class="si">{</span><span class="n">number</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"url"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"https://www.rbc.ua/ukr/news/p-</span><span class="si">{</span><span class="n">number</span><span class="si">}</span><span class="s2">.html"</span><span class="p">}))</span>
-<a id="__codelineno-4-26" name="__codelineno-4-26" href="#__codelineno-4-26"></a>        <span class="k">await</span> <span class="n">session</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
-<a id="__codelineno-4-27" name="__codelineno-4-27" href="#__codelineno-4-27"></a>
-<a id="__codelineno-4-28" name="__codelineno-4-28" href="#__codelineno-4-28"></a>
-<a id="__codelineno-4-29" name="__codelineno-4-29" href="#__codelineno-4-29"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">test_top_without_analysis</span><span class="p">(</span><span class="n">telegram</span><span class="p">:</span> <span class="n">BotHarness</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-4-30" name="__codelineno-4-30" href="#__codelineno-4-30"></a>    <span class="k">assert</span> <span class="k">await</span> <span class="n">telegram</span><span class="o">.</span><span class="n">say</span><span class="p">(</span><span class="s2">"/top"</span><span class="p">)</span> <span class="o">==</span> <span class="p">[</span><span class="s2">"Ще немає проаналізованих новин — спершу /digest."</span><span class="p">]</span>
-<a id="__codelineno-4-31" name="__codelineno-4-31" href="#__codelineno-4-31"></a>    <span class="k">await</span> <span class="n">add_analyzed</span><span class="p">(</span><span class="n">telegram</span><span class="p">,</span> <span class="n">plain</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
-<a id="__codelineno-4-32" name="__codelineno-4-32" href="#__codelineno-4-32"></a>    <span class="k">assert</span> <span class="k">await</span> <span class="n">telegram</span><span class="o">.</span><span class="n">say</span><span class="p">(</span><span class="s2">"/top"</span><span class="p">)</span> <span class="o">==</span> <span class="p">[</span><span class="s2">"Ще немає проаналізованих новин — спершу /digest."</span><span class="p">]</span>
+<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a><span class="n">NO_TOPICS</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"Ще немає проаналізованих новин — спершу /digest."</span><span class="p">]</span>
+<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>
+<a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>
+<a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">add_analyzed</span><span class="p">(</span><span class="n">telegram</span><span class="p">:</span> <span class="n">BotHarness</span><span class="p">,</span> <span class="o">*</span><span class="n">keyword_lists</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">plain</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a><span class="w">    </span><span class="sd">"""Новини з аналізом (ключові слова — як від LLM) і `plain` новин без аналізу."""</span>
+<a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a>    <span class="k">async</span> <span class="k">with</span> <span class="n">telegram</span><span class="o">.</span><span class="n">factory</span><span class="p">()</span> <span class="k">as</span> <span class="n">session</span><span class="p">:</span>
+<a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a>        <span class="n">repo</span> <span class="o">=</span> <span class="n">NewsRepository</span><span class="p">(</span><span class="n">session</span><span class="p">)</span>
+<a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a>        <span class="k">for</span> <span class="n">number</span><span class="p">,</span> <span class="n">keywords</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">keyword_lists</span><span class="p">,</span> <span class="mi">1</span><span class="p">):</span>
+<a id="__codelineno-4-22" name="__codelineno-4-22" href="#__codelineno-4-22"></a>            <span class="n">row</span> <span class="o">=</span> <span class="k">await</span> <span class="n">repo</span><span class="o">.</span><span class="n">create</span><span class="p">(</span><span class="n">NewsItem</span><span class="o">.</span><span class="n">model_validate</span><span class="p">(</span>
+<a id="__codelineno-4-23" name="__codelineno-4-23" href="#__codelineno-4-23"></a>                <span class="p">{</span><span class="s2">"title"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"Проаналізована новина номер </span><span class="si">{</span><span class="n">number</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"url"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"https://www.rbc.ua/ukr/news/a-</span><span class="si">{</span><span class="n">number</span><span class="si">}</span><span class="s2">.html"</span><span class="p">}))</span>
+<a id="__codelineno-4-24" name="__codelineno-4-24" href="#__codelineno-4-24"></a>            <span class="k">await</span> <span class="n">repo</span><span class="o">.</span><span class="n">save_analysis</span><span class="p">(</span><span class="n">row</span><span class="p">,</span> <span class="n">NewsAnalysis</span><span class="p">(</span><span class="n">summary</span><span class="o">=</span><span class="s2">"Підсумок новини."</span><span class="p">,</span> <span class="n">category</span><span class="o">=</span><span class="s2">"Економіка"</span><span class="p">,</span>
+<a id="__codelineno-4-25" name="__codelineno-4-25" href="#__codelineno-4-25"></a>                                                       <span class="n">sentiment</span><span class="o">=</span><span class="s2">"нейтральна"</span><span class="p">,</span> <span class="n">keywords</span><span class="o">=</span><span class="n">keywords</span><span class="p">))</span>
+<a id="__codelineno-4-26" name="__codelineno-4-26" href="#__codelineno-4-26"></a>        <span class="k">for</span> <span class="n">number</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">plain</span><span class="p">):</span>
+<a id="__codelineno-4-27" name="__codelineno-4-27" href="#__codelineno-4-27"></a>            <span class="k">await</span> <span class="n">repo</span><span class="o">.</span><span class="n">create</span><span class="p">(</span><span class="n">NewsItem</span><span class="o">.</span><span class="n">model_validate</span><span class="p">(</span>
+<a id="__codelineno-4-28" name="__codelineno-4-28" href="#__codelineno-4-28"></a>                <span class="p">{</span><span class="s2">"title"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"Новина без аналізу номер </span><span class="si">{</span><span class="n">number</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"url"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"https://www.rbc.ua/ukr/news/p-</span><span class="si">{</span><span class="n">number</span><span class="si">}</span><span class="s2">.html"</span><span class="p">}))</span>
+<a id="__codelineno-4-29" name="__codelineno-4-29" href="#__codelineno-4-29"></a>        <span class="k">await</span> <span class="n">session</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
+<a id="__codelineno-4-30" name="__codelineno-4-30" href="#__codelineno-4-30"></a>
+<a id="__codelineno-4-31" name="__codelineno-4-31" href="#__codelineno-4-31"></a>
+<a id="__codelineno-4-32" name="__codelineno-4-32" href="#__codelineno-4-32"></a><span class="c1"># --- API: рахує сервер -----------------------------------------------------------</span>
 <a id="__codelineno-4-33" name="__codelineno-4-33" href="#__codelineno-4-33"></a>
-<a id="__codelineno-4-34" name="__codelineno-4-34" href="#__codelineno-4-34"></a>
-<a id="__codelineno-4-35" name="__codelineno-4-35" href="#__codelineno-4-35"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">test_top_counts_and_orders</span><span class="p">(</span><span class="n">telegram</span><span class="p">:</span> <span class="n">BotHarness</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-4-34" name="__codelineno-4-34" href="#__codelineno-4-34"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">test_api_counts_only_analyzed</span><span class="p">(</span><span class="n">telegram</span><span class="p">:</span> <span class="n">BotHarness</span><span class="p">,</span> <span class="n">aclient</span><span class="p">:</span> <span class="n">httpx</span><span class="o">.</span><span class="n">AsyncClient</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-4-35" name="__codelineno-4-35" href="#__codelineno-4-35"></a>    <span class="k">assert</span> <span class="p">(</span><span class="k">await</span> <span class="n">aclient</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/api/news/keywords"</span><span class="p">))</span><span class="o">.</span><span class="n">json</span><span class="p">()</span> <span class="o">==</span> <span class="p">{</span><span class="s2">"analyzed"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">"keywords"</span><span class="p">:</span> <span class="p">[]}</span>
 <a id="__codelineno-4-36" name="__codelineno-4-36" href="#__codelineno-4-36"></a>    <span class="k">await</span> <span class="n">add_analyzed</span><span class="p">(</span><span class="n">telegram</span><span class="p">,</span> <span class="p">[</span><span class="s2">"НБУ"</span><span class="p">,</span> <span class="s2">"ставка"</span><span class="p">],</span> <span class="p">[</span><span class="s2">"нбу"</span><span class="p">,</span> <span class="s2">"інфляція"</span><span class="p">],</span> <span class="p">[</span><span class="s2">"Інфляція"</span><span class="p">,</span> <span class="s2">"НБУ"</span><span class="p">],</span> <span class="n">plain</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
-<a id="__codelineno-4-37" name="__codelineno-4-37" href="#__codelineno-4-37"></a>    <span class="p">[</span><span class="n">reply</span><span class="p">]</span> <span class="o">=</span> <span class="k">await</span> <span class="n">telegram</span><span class="o">.</span><span class="n">say</span><span class="p">(</span><span class="s2">"/top"</span><span class="p">)</span>
-<a id="__codelineno-4-38" name="__codelineno-4-38" href="#__codelineno-4-38"></a>    <span class="k">assert</span> <span class="n">reply</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()</span> <span class="o">==</span> <span class="p">[</span>
-<a id="__codelineno-4-39" name="__codelineno-4-39" href="#__codelineno-4-39"></a>        <span class="s2">"🔥 &lt;b&gt;Теми&lt;/b&gt; останніх новин (проаналізовано 3)"</span><span class="p">,</span>
-<a id="__codelineno-4-40" name="__codelineno-4-40" href="#__codelineno-4-40"></a>        <span class="s2">"1. «нбу» — 3"</span><span class="p">,</span>
-<a id="__codelineno-4-41" name="__codelineno-4-41" href="#__codelineno-4-41"></a>        <span class="s2">"2. «інфляція» — 2"</span><span class="p">,</span>
-<a id="__codelineno-4-42" name="__codelineno-4-42" href="#__codelineno-4-42"></a>        <span class="s2">"3. «ставка» — 1"</span><span class="p">,</span>
-<a id="__codelineno-4-43" name="__codelineno-4-43" href="#__codelineno-4-43"></a>        <span class="s2">""</span><span class="p">,</span>
-<a id="__codelineno-4-44" name="__codelineno-4-44" href="#__codelineno-4-44"></a>        <span class="s2">"Стежити за темою: /subscribe &amp;lt;слово&amp;gt;"</span><span class="p">,</span>
-<a id="__codelineno-4-45" name="__codelineno-4-45" href="#__codelineno-4-45"></a>    <span class="p">]</span>
-<a id="__codelineno-4-46" name="__codelineno-4-46" href="#__codelineno-4-46"></a>    <span class="p">[</span><span class="n">short</span><span class="p">]</span> <span class="o">=</span> <span class="k">await</span> <span class="n">telegram</span><span class="o">.</span><span class="n">say</span><span class="p">(</span><span class="s2">"/top 1"</span><span class="p">)</span>
-<a id="__codelineno-4-47" name="__codelineno-4-47" href="#__codelineno-4-47"></a>    <span class="k">assert</span> <span class="s2">"1. «нбу» — 3"</span> <span class="ow">in</span> <span class="n">short</span> <span class="ow">and</span> <span class="s2">"інфляція"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">short</span>
-<a id="__codelineno-4-48" name="__codelineno-4-48" href="#__codelineno-4-48"></a>
+<a id="__codelineno-4-37" name="__codelineno-4-37" href="#__codelineno-4-37"></a>    <span class="n">response</span> <span class="o">=</span> <span class="k">await</span> <span class="n">aclient</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/api/news/keywords"</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="p">{</span><span class="s2">"limit"</span><span class="p">:</span> <span class="mi">2</span><span class="p">})</span>
+<a id="__codelineno-4-38" name="__codelineno-4-38" href="#__codelineno-4-38"></a>    <span class="k">assert</span> <span class="n">response</span><span class="o">.</span><span class="n">status_code</span> <span class="o">==</span> <span class="mi">200</span>
+<a id="__codelineno-4-39" name="__codelineno-4-39" href="#__codelineno-4-39"></a>    <span class="k">assert</span> <span class="n">response</span><span class="o">.</span><span class="n">json</span><span class="p">()</span> <span class="o">==</span> <span class="p">{</span><span class="s2">"analyzed"</span><span class="p">:</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"keywords"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"keyword"</span><span class="p">:</span> <span class="s2">"нбу"</span><span class="p">,</span> <span class="s2">"count"</span><span class="p">:</span> <span class="mi">3</span><span class="p">},</span>
+<a id="__codelineno-4-40" name="__codelineno-4-40" href="#__codelineno-4-40"></a>                                                           <span class="p">{</span><span class="s2">"keyword"</span><span class="p">:</span> <span class="s2">"інфляція"</span><span class="p">,</span> <span class="s2">"count"</span><span class="p">:</span> <span class="mi">2</span><span class="p">}]}</span>
+<a id="__codelineno-4-41" name="__codelineno-4-41" href="#__codelineno-4-41"></a>
+<a id="__codelineno-4-42" name="__codelineno-4-42" href="#__codelineno-4-42"></a>
+<a id="__codelineno-4-43" name="__codelineno-4-43" href="#__codelineno-4-43"></a><span class="nd">@pytest</span><span class="o">.</span><span class="n">mark</span><span class="o">.</span><span class="n">parametrize</span><span class="p">(</span><span class="s2">"limit"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"0"</span><span class="p">,</span> <span class="s2">"11"</span><span class="p">,</span> <span class="s2">"багато"</span><span class="p">])</span>
+<a id="__codelineno-4-44" name="__codelineno-4-44" href="#__codelineno-4-44"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">test_api_bad_limit_is_422_about_limit</span><span class="p">(</span><span class="n">aclient</span><span class="p">:</span> <span class="n">httpx</span><span class="o">.</span><span class="n">AsyncClient</span><span class="p">,</span> <span class="n">limit</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-4-45" name="__codelineno-4-45" href="#__codelineno-4-45"></a>    <span class="n">response</span> <span class="o">=</span> <span class="k">await</span> <span class="n">aclient</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/api/news/keywords"</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="p">{</span><span class="s2">"limit"</span><span class="p">:</span> <span class="n">limit</span><span class="p">})</span>
+<a id="__codelineno-4-46" name="__codelineno-4-46" href="#__codelineno-4-46"></a>    <span class="k">assert</span> <span class="n">response</span><span class="o">.</span><span class="n">status_code</span> <span class="o">==</span> <span class="mi">422</span>
+<a id="__codelineno-4-47" name="__codelineno-4-47" href="#__codelineno-4-47"></a>    <span class="c1"># помилка саме в limit, а не в news_id: маршрут оголошено до /api/news/{news_id}</span>
+<a id="__codelineno-4-48" name="__codelineno-4-48" href="#__codelineno-4-48"></a>    <span class="k">assert</span> <span class="p">[</span><span class="n">error</span><span class="p">[</span><span class="s2">"loc"</span><span class="p">]</span> <span class="k">for</span> <span class="n">error</span> <span class="ow">in</span> <span class="n">response</span><span class="o">.</span><span class="n">json</span><span class="p">()[</span><span class="s2">"detail"</span><span class="p">]]</span> <span class="o">==</span> <span class="p">[[</span><span class="s2">"query"</span><span class="p">,</span> <span class="s2">"limit"</span><span class="p">]]</span>
 <a id="__codelineno-4-49" name="__codelineno-4-49" href="#__codelineno-4-49"></a>
-<a id="__codelineno-4-50" name="__codelineno-4-50" href="#__codelineno-4-50"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">test_keywords_from_llm_are_escaped</span><span class="p">(</span><span class="n">telegram</span><span class="p">:</span> <span class="n">BotHarness</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-4-51" name="__codelineno-4-51" href="#__codelineno-4-51"></a><span class="w">    </span><span class="sd">"""Ключові слова написала модель — для бота це зовнішній текст. Двійник відкидає невалідний HTML."""</span>
-<a id="__codelineno-4-52" name="__codelineno-4-52" href="#__codelineno-4-52"></a>    <span class="k">await</span> <span class="n">add_analyzed</span><span class="p">(</span><span class="n">telegram</span><span class="p">,</span> <span class="p">[</span><span class="s2">"&lt;script&gt;"</span><span class="p">,</span> <span class="s2">"A&amp;B"</span><span class="p">])</span>
-<a id="__codelineno-4-53" name="__codelineno-4-53" href="#__codelineno-4-53"></a>    <span class="p">[</span><span class="n">reply</span><span class="p">]</span> <span class="o">=</span> <span class="k">await</span> <span class="n">telegram</span><span class="o">.</span><span class="n">say</span><span class="p">(</span><span class="s2">"/top"</span><span class="p">)</span>
-<a id="__codelineno-4-54" name="__codelineno-4-54" href="#__codelineno-4-54"></a>    <span class="k">assert</span> <span class="s2">"«&amp;lt;script&amp;gt;» — 1"</span> <span class="ow">in</span> <span class="n">reply</span> <span class="ow">and</span> <span class="s2">"«a&amp;amp;b» — 1"</span> <span class="ow">in</span> <span class="n">reply</span>
-<a id="__codelineno-4-55" name="__codelineno-4-55" href="#__codelineno-4-55"></a>
-<a id="__codelineno-4-56" name="__codelineno-4-56" href="#__codelineno-4-56"></a>
-<a id="__codelineno-4-57" name="__codelineno-4-57" href="#__codelineno-4-57"></a><span class="nd">@pytest</span><span class="o">.</span><span class="n">mark</span><span class="o">.</span><span class="n">parametrize</span><span class="p">(</span><span class="s2">"args"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"0"</span><span class="p">,</span> <span class="s2">"11"</span><span class="p">,</span> <span class="s2">"багато"</span><span class="p">,</span> <span class="s2">"²"</span><span class="p">])</span>
-<a id="__codelineno-4-58" name="__codelineno-4-58" href="#__codelineno-4-58"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">test_top_bad_argument</span><span class="p">(</span><span class="n">telegram</span><span class="p">:</span> <span class="n">BotHarness</span><span class="p">,</span> <span class="n">args</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-4-59" name="__codelineno-4-59" href="#__codelineno-4-59"></a>    <span class="k">await</span> <span class="n">add_analyzed</span><span class="p">(</span><span class="n">telegram</span><span class="p">,</span> <span class="p">[</span><span class="s2">"НБУ"</span><span class="p">])</span>
-<a id="__codelineno-4-60" name="__codelineno-4-60" href="#__codelineno-4-60"></a>    <span class="k">assert</span> <span class="k">await</span> <span class="n">telegram</span><span class="o">.</span><span class="n">say</span><span class="p">(</span><span class="sa">f</span><span class="s2">"/top </span><span class="si">{</span><span class="n">args</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="o">==</span> <span class="p">[</span><span class="s2">"Використання: /top [1–10]"</span><span class="p">]</span>
-<a id="__codelineno-4-61" name="__codelineno-4-61" href="#__codelineno-4-61"></a>
-<a id="__codelineno-4-62" name="__codelineno-4-62" href="#__codelineno-4-62"></a>
-<a id="__codelineno-4-63" name="__codelineno-4-63" href="#__codelineno-4-63"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">test_top_is_in_menu_and_help</span><span class="p">(</span><span class="n">telegram</span><span class="p">:</span> <span class="n">BotHarness</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-4-64" name="__codelineno-4-64" href="#__codelineno-4-64"></a>    <span class="k">assert</span> <span class="s2">"top"</span> <span class="ow">in</span> <span class="p">[</span><span class="n">command</span><span class="o">.</span><span class="n">command</span> <span class="k">for</span> <span class="n">command</span> <span class="ow">in</span> <span class="n">COMMANDS</span><span class="p">]</span>
-<a id="__codelineno-4-65" name="__codelineno-4-65" href="#__codelineno-4-65"></a>    <span class="p">[</span><span class="n">help_text</span><span class="p">]</span> <span class="o">=</span> <span class="k">await</span> <span class="n">telegram</span><span class="o">.</span><span class="n">say</span><span class="p">(</span><span class="s2">"/help"</span><span class="p">)</span>
-<a id="__codelineno-4-66" name="__codelineno-4-66" href="#__codelineno-4-66"></a>    <span class="k">assert</span> <span class="s2">"/top [N]"</span> <span class="ow">in</span> <span class="n">help_text</span>
+<a id="__codelineno-4-50" name="__codelineno-4-50" href="#__codelineno-4-50"></a>
+<a id="__codelineno-4-51" name="__codelineno-4-51" href="#__codelineno-4-51"></a><span class="c1"># --- бот: перевіряє аргумент і показує ----------------------------------------------</span>
+<a id="__codelineno-4-52" name="__codelineno-4-52" href="#__codelineno-4-52"></a>
+<a id="__codelineno-4-53" name="__codelineno-4-53" href="#__codelineno-4-53"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">test_top_without_analysis</span><span class="p">(</span><span class="n">telegram</span><span class="p">:</span> <span class="n">BotHarness</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-4-54" name="__codelineno-4-54" href="#__codelineno-4-54"></a>    <span class="k">assert</span> <span class="k">await</span> <span class="n">telegram</span><span class="o">.</span><span class="n">say</span><span class="p">(</span><span class="s2">"/top"</span><span class="p">)</span> <span class="o">==</span> <span class="n">NO_TOPICS</span>
+<a id="__codelineno-4-55" name="__codelineno-4-55" href="#__codelineno-4-55"></a>    <span class="k">await</span> <span class="n">add_analyzed</span><span class="p">(</span><span class="n">telegram</span><span class="p">,</span> <span class="n">plain</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
+<a id="__codelineno-4-56" name="__codelineno-4-56" href="#__codelineno-4-56"></a>    <span class="k">assert</span> <span class="k">await</span> <span class="n">telegram</span><span class="o">.</span><span class="n">say</span><span class="p">(</span><span class="s2">"/top"</span><span class="p">)</span> <span class="o">==</span> <span class="n">NO_TOPICS</span>
+<a id="__codelineno-4-57" name="__codelineno-4-57" href="#__codelineno-4-57"></a>
+<a id="__codelineno-4-58" name="__codelineno-4-58" href="#__codelineno-4-58"></a>
+<a id="__codelineno-4-59" name="__codelineno-4-59" href="#__codelineno-4-59"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">test_top_counts_and_orders</span><span class="p">(</span><span class="n">telegram</span><span class="p">:</span> <span class="n">BotHarness</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-4-60" name="__codelineno-4-60" href="#__codelineno-4-60"></a>    <span class="k">await</span> <span class="n">add_analyzed</span><span class="p">(</span><span class="n">telegram</span><span class="p">,</span> <span class="p">[</span><span class="s2">"НБУ"</span><span class="p">,</span> <span class="s2">"ставка"</span><span class="p">],</span> <span class="p">[</span><span class="s2">"нбу"</span><span class="p">,</span> <span class="s2">"інфляція"</span><span class="p">],</span> <span class="p">[</span><span class="s2">"Інфляція"</span><span class="p">,</span> <span class="s2">"НБУ"</span><span class="p">],</span> <span class="n">plain</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+<a id="__codelineno-4-61" name="__codelineno-4-61" href="#__codelineno-4-61"></a>    <span class="p">[</span><span class="n">reply</span><span class="p">]</span> <span class="o">=</span> <span class="k">await</span> <span class="n">telegram</span><span class="o">.</span><span class="n">say</span><span class="p">(</span><span class="s2">"/top"</span><span class="p">)</span>
+<a id="__codelineno-4-62" name="__codelineno-4-62" href="#__codelineno-4-62"></a>    <span class="k">assert</span> <span class="n">reply</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()</span> <span class="o">==</span> <span class="p">[</span>
+<a id="__codelineno-4-63" name="__codelineno-4-63" href="#__codelineno-4-63"></a>        <span class="s2">"🔥 &lt;b&gt;Теми&lt;/b&gt; останніх новин (проаналізовано 3)"</span><span class="p">,</span>
+<a id="__codelineno-4-64" name="__codelineno-4-64" href="#__codelineno-4-64"></a>        <span class="s2">"1. «нбу» — 3"</span><span class="p">,</span>
+<a id="__codelineno-4-65" name="__codelineno-4-65" href="#__codelineno-4-65"></a>        <span class="s2">"2. «інфляція» — 2"</span><span class="p">,</span>
+<a id="__codelineno-4-66" name="__codelineno-4-66" href="#__codelineno-4-66"></a>        <span class="s2">"3. «ставка» — 1"</span><span class="p">,</span>
+<a id="__codelineno-4-67" name="__codelineno-4-67" href="#__codelineno-4-67"></a>        <span class="s2">""</span><span class="p">,</span>
+<a id="__codelineno-4-68" name="__codelineno-4-68" href="#__codelineno-4-68"></a>        <span class="s2">"Стежити за темою: /subscribe &amp;lt;слово&amp;gt;"</span><span class="p">,</span>
+<a id="__codelineno-4-69" name="__codelineno-4-69" href="#__codelineno-4-69"></a>    <span class="p">]</span>
+<a id="__codelineno-4-70" name="__codelineno-4-70" href="#__codelineno-4-70"></a>    <span class="p">[</span><span class="n">short</span><span class="p">]</span> <span class="o">=</span> <span class="k">await</span> <span class="n">telegram</span><span class="o">.</span><span class="n">say</span><span class="p">(</span><span class="s2">"теми 1"</span><span class="p">)</span>                  <span class="c1"># слово працює так само, як команда</span>
+<a id="__codelineno-4-71" name="__codelineno-4-71" href="#__codelineno-4-71"></a>    <span class="k">assert</span> <span class="s2">"1. «нбу» — 3"</span> <span class="ow">in</span> <span class="n">short</span> <span class="ow">and</span> <span class="s2">"інфляція"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">short</span>
+<a id="__codelineno-4-72" name="__codelineno-4-72" href="#__codelineno-4-72"></a>
+<a id="__codelineno-4-73" name="__codelineno-4-73" href="#__codelineno-4-73"></a>
+<a id="__codelineno-4-74" name="__codelineno-4-74" href="#__codelineno-4-74"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">test_keywords_from_llm_are_escaped</span><span class="p">(</span><span class="n">telegram</span><span class="p">:</span> <span class="n">BotHarness</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-4-75" name="__codelineno-4-75" href="#__codelineno-4-75"></a><span class="w">    </span><span class="sd">"""Ключові слова написала модель — для бота це зовнішній текст. Двійник відкидає невалідний HTML."""</span>
+<a id="__codelineno-4-76" name="__codelineno-4-76" href="#__codelineno-4-76"></a>    <span class="k">await</span> <span class="n">add_analyzed</span><span class="p">(</span><span class="n">telegram</span><span class="p">,</span> <span class="p">[</span><span class="s2">"&lt;script&gt;"</span><span class="p">,</span> <span class="s2">"A&amp;B"</span><span class="p">])</span>
+<a id="__codelineno-4-77" name="__codelineno-4-77" href="#__codelineno-4-77"></a>    <span class="p">[</span><span class="n">reply</span><span class="p">]</span> <span class="o">=</span> <span class="k">await</span> <span class="n">telegram</span><span class="o">.</span><span class="n">say</span><span class="p">(</span><span class="s2">"/top"</span><span class="p">)</span>
+<a id="__codelineno-4-78" name="__codelineno-4-78" href="#__codelineno-4-78"></a>    <span class="k">assert</span> <span class="s2">"«&amp;lt;script&amp;gt;» — 1"</span> <span class="ow">in</span> <span class="n">reply</span> <span class="ow">and</span> <span class="s2">"«a&amp;amp;b» — 1"</span> <span class="ow">in</span> <span class="n">reply</span>
+<a id="__codelineno-4-79" name="__codelineno-4-79" href="#__codelineno-4-79"></a>
+<a id="__codelineno-4-80" name="__codelineno-4-80" href="#__codelineno-4-80"></a>
+<a id="__codelineno-4-81" name="__codelineno-4-81" href="#__codelineno-4-81"></a><span class="nd">@pytest</span><span class="o">.</span><span class="n">mark</span><span class="o">.</span><span class="n">parametrize</span><span class="p">(</span><span class="s2">"args"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"0"</span><span class="p">,</span> <span class="s2">"11"</span><span class="p">,</span> <span class="s2">"багато"</span><span class="p">,</span> <span class="s2">"²"</span><span class="p">])</span>
+<a id="__codelineno-4-82" name="__codelineno-4-82" href="#__codelineno-4-82"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">test_top_bad_argument</span><span class="p">(</span><span class="n">telegram</span><span class="p">:</span> <span class="n">BotHarness</span><span class="p">,</span> <span class="n">args</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-4-83" name="__codelineno-4-83" href="#__codelineno-4-83"></a>    <span class="k">await</span> <span class="n">add_analyzed</span><span class="p">(</span><span class="n">telegram</span><span class="p">,</span> <span class="p">[</span><span class="s2">"НБУ"</span><span class="p">])</span>
+<a id="__codelineno-4-84" name="__codelineno-4-84" href="#__codelineno-4-84"></a>    <span class="k">assert</span> <span class="k">await</span> <span class="n">telegram</span><span class="o">.</span><span class="n">say</span><span class="p">(</span><span class="sa">f</span><span class="s2">"/top </span><span class="si">{</span><span class="n">args</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="o">==</span> <span class="p">[</span><span class="s2">"Використання: /top [1–10]"</span><span class="p">]</span>
+<a id="__codelineno-4-85" name="__codelineno-4-85" href="#__codelineno-4-85"></a>
+<a id="__codelineno-4-86" name="__codelineno-4-86" href="#__codelineno-4-86"></a>
+<a id="__codelineno-4-87" name="__codelineno-4-87" href="#__codelineno-4-87"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">test_top_is_in_menu_and_help</span><span class="p">(</span><span class="n">telegram</span><span class="p">:</span> <span class="n">BotHarness</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-4-88" name="__codelineno-4-88" href="#__codelineno-4-88"></a>    <span class="k">assert</span> <span class="s2">"top"</span> <span class="ow">in</span> <span class="p">[</span><span class="n">command</span><span class="o">.</span><span class="n">command</span> <span class="k">for</span> <span class="n">command</span> <span class="ow">in</span> <span class="n">COMMANDS</span><span class="p">]</span>
+<a id="__codelineno-4-89" name="__codelineno-4-89" href="#__codelineno-4-89"></a>    <span class="p">[</span><span class="n">help_text</span><span class="p">]</span> <span class="o">=</span> <span class="k">await</span> <span class="n">telegram</span><span class="o">.</span><span class="n">say</span><span class="p">(</span><span class="s2">"/help"</span><span class="p">)</span>
+<a id="__codelineno-4-90" name="__codelineno-4-90" href="#__codelineno-4-90"></a>    <span class="k">assert</span> <span class="s2">"/top [N]"</span> <span class="ow">in</span> <span class="n">help_text</span>
 </code></pre></div>
+<p>Фікстури <code>telegram</code> і <code>aclient</code> — з <code>tests/integration/conftest.py</code> кроку 9: бот говорить з двійником Telegram, а
+дані бере з того самого застосунку через <code>httpx.ASGITransport</code>, над тією самою тестовою базою.</p>
 <p><strong>До змін.</strong> Unit-тест не збирається (<code>top_keywords</code> немає):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>E   ImportError: cannot import name 'top_keywords' from 'news_hub.analysis' (…/news_hub/analysis.py)
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>ERROR tests/unit/test_top_keywords.py
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>=========================== short test summary info ============================
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>ERROR tests/unit/test_top_keywords.py
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>2 deselected, 1 error in 2.54s
 </code></pre></div>
-<p>Інтеграційний тест окремо (<code>pytest tests/integration/test_bot_top.py</code>) збирається, але всі 8 перевірок падають. Команди немає, і на <code>/top</code> відповідає «будь-який текст»:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>E       At index 0 diff: 'Не знаю такої команди. /help — що я вмію' != 'Ще немає проаналізованих новин — спершу /digest.'
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>E       At index 0 diff: 'Не знаю такої команди. /help — що я вмію' != 'Використання: /top [1–10]'
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>E       AssertionError: assert 'top' in ['news', 'digest', 'subscribe', 'subscriptions', 'help']
-<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>8 failed in 3.00s
+<p>Інтеграційний тест окремо (<code>pytest tests/integration/test_bot_top.py</code>) збирається, але всі 12 перевірок падають.
+API на <code>/api/news/keywords</code> відповідає помилкою про <code>news_id</code>, а бот на <code>/top</code> — підказкою «не зрозумів»
+(вивід скорочено):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>E       AssertionError: assert [['path', 'news_id']] == [['query', 'limit']]
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>E         At index 0 diff: '🤔 Не зрозумів «/top».\nСкористайся кнопками внизу або напиши, наприклад: «новини 5», «пошук бюджет» чи питання зі знаком «?» — «Що з курсом гривні?»' != 'Ще немає проаналізованих новин — спершу /digest.'
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>E       AssertionError: assert 'top' in ['start', 'news', 'digest', 'search', 'ask', 'subscriptions', ...]
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>12 failed in 2.44s
+</code></pre></div>
+<p><strong>Після коду, але до оновлення охоронців</strong> (вимога 7):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>E         Extra items in the left set:
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>E         ('GET', '/api/news/keywords')
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>E         Extra items in the left set:
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>E         '/api/news/keywords'
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>FAILED tests/integration/test_admin_api.py::test_every_other_endpoint_requires_admin
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>FAILED tests/integration/test_admin_api.py::test_anonymous_gets_401[GET-/api/news/keywords]
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>FAILED tests/integration/test_api.py::test_openapi_lists_endpoints - Assertio...
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>3 failed, 605 passed, 2 deselected in 42.21s
 </code></pre></div>
 <p><strong>Після</strong> еталонного розв'язку:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>$ pytest -q
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>366 passed, 2 deselected in 28.22s
-<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>$ mypy --strict news_hub
-<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>Success: no issues found in 26 source files
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>$ pytest -q
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>607 passed, 2 deselected in 42.13s
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>$ mypy --strict news_hub
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>Success: no issues found in 43 source files
 </code></pre></div>
+<p><strong>Лаба готова, коли:</strong></p>
+<ul class="task-list">
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> обидва файли тестів лежать у проєкті без змін і зелені разом з усіма тестами кроку;</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> у наявних тестах змінено лише <code>PUBLIC</code> і множину шляхів OpenAPI, і ти можеш пояснити, чому вони <strong>мали</strong> впасти;</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> у боті немає жодного SQL-запиту для <code>/top</code>: усе через <code>UserApi</code>;</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> <code>mypy --strict news_hub</code> чистий.</li>
+</ul>
+<h2 id="think">Подумай, перш ніж писати код<a class="headerlink" href="#think" title="Permanent link">&para;</a></h2>
+<details class="question">
+<summary>Подумай: чому не порахувати теми просто в handler бота, через <code>NewsRepository</code>?</summary>
+<p>Технічно можна: у процесі бота є доступ до бази. Але тоді в News Hub з'являться дві копії логіки «що таке тема
+дня»: у боті й (рано чи пізно) в Mini App. Вони розійдуться, а кеш, ліміти й перевірки API бота не торкнуться.
+У кроці 9 правило інше: бот — клієнт HTTP API, як Swagger чи Postman. Рахує сервер, бот лише перевіряє аргумент
+і малює екран. Тому лаба починається з ендпоінта, а не з handler.</p>
+</details>
+<details class="question">
+<summary>Подумай: чому перевірка аргументу — <code>isdecimal()</code>, а не <code>isdigit()</code>?</summary>
+<p>Бо <code>isdigit()</code> пропускає символи, з яких <code>int()</code> не зробить числа. Справжній запуск:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"²"</span><span class="o">.</span><span class="n">isdigit</span><span class="p">(),</span> <span class="s2">"²"</span><span class="o">.</span><span class="n">isdecimal</span><span class="p">())</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="nb">int</span><span class="p">(</span><span class="s2">"²"</span><span class="p">)</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>True False
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>ValueError: invalid literal for int() with base 10: '²'
+</code></pre></div>
+<p>З <code>isdigit()</code> повідомлення <code>/top ²</code> закінчилося б винятком у handler і відповіддю «Щось пішло не так». Тому в
+<code>test_top_bad_argument</code> є і <code>²</code>. Так само перевіряє аргумент <code>news_count</code> у <code>parsing.py</code>.</p>
+</details>
+<details class="question">
+<summary>Подумай: слова прийшли з нашої ж бази. Навіщо їх екранувати?</summary>
+<p>У базу їх записала модель, а модель повторює те, що прочитала в заголовку. Якщо слово <code>&lt;script&gt;</code> потрапить у
+відповідь як є, Telegram відмовиться її розібрати. Двійник Telegram у тестах поводиться так само. Ось що бачить
+журнал, якщо прибрати <code>esc</code> з <code>top_view</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>aiogram.exceptions.TelegramBadRequest: Telegram server says - Bad Request: can't parse entities: unsupported start tag "script" at byte offset 52
+</code></pre></div>
+<p>Користувач замість тем отримав би «😕 Щось пішло не так». Тому правило кроку 9: усе зовнішнє — через <code>esc</code>.</p>
+</details>
+<details class="question">
+<summary>Подумай: чому для нового ендпоінта мусять змінитися старі тести?</summary>
+<p><code>test_every_other_endpoint_requires_admin</code> перелічує <strong>всі</strong> ендпоінти без токена, <code>test_openapi_lists_endpoints</code> —
+всі шляхи API. Новий ендпоінт ламає обидва, і це добре: публічний ендпоінт з'являється лише тоді, коли хтось
+свідомо дописав його в <code>PUBLIC</code> з коментарем, чому без токена можна. Без таких тестів адмінський ендпоінт без
+<code>AdminDep</code> теж пройшов би непомітно.</p>
+</details>
 <h2 id="hints">Підказки<a class="headerlink" href="#hints" title="Permanent link">&para;</a></h2>
 <details class="tip">
 <summary>Один голос від новини</summary>
-<p>Множина всередині циклу: <code>{k.strip().casefold() for k in keywords if k.strip()}</code>. Тоді <code>["нбу", "НБУ"]</code> в одній новині дає одне слово.</p>
+<p>Множина всередині циклу: <code>{k.strip().casefold() for k in keywords if k.strip()}</code>. Тоді <code>["нбу", "НБУ"]</code> в одній
+новині дає одне слово.</p>
 </details>
 <details class="tip">
 <summary>Сортування з рівністю</summary>
-<p><code>sorted(counts.items(), key=lambda pair: (-pair[1], pair[0]))</code>: мінус перед кількістю дає спадання, а друге поле розв'язує рівність за абеткою. Без другого поля порядок рівних тем залежав би від того, в якому порядку новини прийшли з бази.</p>
+<p><code>sorted(counts.items(), key=lambda pair: (-pair[1], pair[0]))</code>: мінус перед кількістю дає спадання, а друге поле
+розв'язує рівність за абеткою. Без другого поля порядок рівних тем залежав би від того, в якому порядку новини
+прийшли з бази.</p>
 </details>
 <details class="tip">
-<summary>Чому тест з <code>&lt;script&gt;</code> червоніє без <code>esc</code></summary>
-<p>Двійник Telegram (<code>tests/telegram_twin.py</code>) перевіряє HTML так само, як Bot API. Невідомий тег дає <code>400 Bad Request: can't parse entities</code>, і aiogram піднімає <code>TelegramBadRequest</code>. У справжньому Telegram користувач не отримав би нічого.</p>
+<summary>Де оголосити ендпоінт</summary>
+<p>Поруч з <code>GET /api/news/stats</code>, тобто вище за <code>@app.get("/api/news/{news_id}")</code>. Інакше <code>"keywords"</code> потрапить у
+<code>news_id: int</code>, і <code>test_api_bad_limit_is_422_about_limit</code> побачить <code>['path', 'news_id']</code> замість
+<code>['query', 'limit']</code>.</p>
+</details>
+<details class="tip">
+<summary>Модель у клієнті — не та сама, що в API</summary>
+<p><code>client.py</code> описує лише поля, які бот читає, і наслідує <code>Model</code> з <code>extra="ignore"</code>. Якщо API колись додасть поле,
+бот не зламається. Тому не імпортуй модель відповіді з <code>api.py</code>: бот залежить від контракту HTTP, а не від коду
+сервера.</p>
+</details>
+<details class="tip">
+<summary>Команда, кнопка чи слово — одна дія</summary>
+<p><code>Act("top")</code> спрацює і на <code>/top 3</code>, і на «теми 3», якщо в <code>ALIASES</code> є <code>"/top": ("top", True)</code> і
+<code>"теми": ("top", True)</code>. <code>True</code> означає «після слова може йти аргумент». Аргумент handler отримує в параметрі
+<code>args</code>.</p>
 </details>
 <h2 id="solution">Підхід до розв'язку<a class="headerlink" href="#solution" title="Permanent link">&para;</a></h2>
 <details class="success">
 <summary>Підхід до розв'язку</summary>
 <p><code>news_hub/analysis.py</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">top_keywords</span><span class="p">(</span><span class="n">keyword_lists</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]],</span> <span class="n">limit</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]]:</span>
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">    </span><span class="sd">"""Скільки новин згадують кожне ключове слово: без регістру, одна новина — один голос."""</span>
-<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>    <span class="n">counts</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
-<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>    <span class="k">for</span> <span class="n">keywords</span> <span class="ow">in</span> <span class="n">keyword_lists</span><span class="p">:</span>
-<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>        <span class="k">for</span> <span class="n">keyword</span> <span class="ow">in</span> <span class="p">{</span><span class="n">k</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">casefold</span><span class="p">()</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">keywords</span> <span class="k">if</span> <span class="n">k</span><span class="o">.</span><span class="n">strip</span><span class="p">()}:</span>
-<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>            <span class="n">counts</span><span class="p">[</span><span class="n">keyword</span><span class="p">]</span> <span class="o">=</span> <span class="n">counts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">keyword</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
-<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>    <span class="k">return</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">counts</span><span class="o">.</span><span class="n">items</span><span class="p">(),</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">pair</span><span class="p">:</span> <span class="p">(</span><span class="o">-</span><span class="n">pair</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">pair</span><span class="p">[</span><span class="mi">0</span><span class="p">]))[:</span><span class="n">limit</span><span class="p">]</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">top_keywords</span><span class="p">(</span><span class="n">keyword_lists</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]],</span> <span class="n">limit</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]]:</span>
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="w">    </span><span class="sd">"""Скільки новин згадують кожне ключове слово: без регістру, одна новина — один голос."""</span>
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>    <span class="n">counts</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>    <span class="k">for</span> <span class="n">keywords</span> <span class="ow">in</span> <span class="n">keyword_lists</span><span class="p">:</span>
+<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>        <span class="k">for</span> <span class="n">keyword</span> <span class="ow">in</span> <span class="p">{</span><span class="n">k</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">casefold</span><span class="p">()</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">keywords</span> <span class="k">if</span> <span class="n">k</span><span class="o">.</span><span class="n">strip</span><span class="p">()}:</span>
+<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>            <span class="n">counts</span><span class="p">[</span><span class="n">keyword</span><span class="p">]</span> <span class="o">=</span> <span class="n">counts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">keyword</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
+<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>    <span class="k">return</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">counts</span><span class="o">.</span><span class="n">items</span><span class="p">(),</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">pair</span><span class="p">:</span> <span class="p">(</span><span class="o">-</span><span class="n">pair</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">pair</span><span class="p">[</span><span class="mi">0</span><span class="p">]))[:</span><span class="n">limit</span><span class="p">]</span>
 </code></pre></div>
-<p><code>news_hub/bot/handlers.py</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">..analysis</span><span class="w"> </span><span class="kn">import</span> <span class="n">AnalysisCache</span><span class="p">,</span> <span class="n">analyze_news</span><span class="p">,</span> <span class="n">top_keywords</span>
-<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>
-<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="n">TOP_DEFAULT</span><span class="p">,</span> <span class="n">TOP_MAX</span><span class="p">,</span> <span class="n">TOP_NEWS</span> <span class="o">=</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">50</span>   <span class="c1"># скільки тем показати; серед скількох останніх новин</span>
-<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>
-<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="n">HELP</span> <span class="o">=</span> <span class="p">(</span>
-<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>    <span class="o">...</span>
-<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>    <span class="s2">"/digest — дайджест: тема й тональність за аналізом LLM</span><span class="se">\n</span><span class="s2">"</span>
-<a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>    <span class="s2">"/top [N] — головні теми останніх новин (до 10)</span><span class="se">\n</span><span class="s2">"</span>
-<a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a>    <span class="o">...</span>
-<a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a><span class="p">)</span>
-<a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a>
-<a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a>
-<a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">cmd_top</span><span class="p">(</span><span class="n">message</span><span class="p">:</span> <span class="n">Message</span><span class="p">,</span> <span class="n">command</span><span class="p">:</span> <span class="n">CommandObject</span><span class="p">,</span> <span class="n">news</span><span class="p">:</span> <span class="n">NewsRepository</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-9-14" name="__codelineno-9-14" href="#__codelineno-9-14"></a><span class="w">    </span><span class="sd">"""Теми останніх новин за ключовими словами аналізу LLM. Нових викликів LLM не робить — лише читає базу."""</span>
-<a id="__codelineno-9-15" name="__codelineno-9-15" href="#__codelineno-9-15"></a>    <span class="n">count</span> <span class="o">=</span> <span class="n">TOP_DEFAULT</span>
-<a id="__codelineno-9-16" name="__codelineno-9-16" href="#__codelineno-9-16"></a>    <span class="k">if</span> <span class="n">command</span><span class="o">.</span><span class="n">args</span><span class="p">:</span>
-<a id="__codelineno-9-17" name="__codelineno-9-17" href="#__codelineno-9-17"></a>        <span class="n">arg</span> <span class="o">=</span> <span class="n">command</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-<a id="__codelineno-9-18" name="__codelineno-9-18" href="#__codelineno-9-18"></a>        <span class="k">if</span> <span class="ow">not</span> <span class="n">arg</span><span class="o">.</span><span class="n">isdecimal</span><span class="p">()</span> <span class="ow">or</span> <span class="ow">not</span> <span class="mi">1</span> <span class="o">&lt;=</span> <span class="nb">int</span><span class="p">(</span><span class="n">arg</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="n">TOP_MAX</span><span class="p">:</span>
-<a id="__codelineno-9-19" name="__codelineno-9-19" href="#__codelineno-9-19"></a>            <span class="k">await</span> <span class="n">message</span><span class="o">.</span><span class="n">answer</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Використання: /top [1–</span><span class="si">{</span><span class="n">TOP_MAX</span><span class="si">}</span><span class="s2">]"</span><span class="p">)</span>
-<a id="__codelineno-9-20" name="__codelineno-9-20" href="#__codelineno-9-20"></a>            <span class="k">return</span>
-<a id="__codelineno-9-21" name="__codelineno-9-21" href="#__codelineno-9-21"></a>        <span class="n">count</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">arg</span><span class="p">)</span>
-<a id="__codelineno-9-22" name="__codelineno-9-22" href="#__codelineno-9-22"></a>    <span class="n">analyzed</span> <span class="o">=</span> <span class="p">[</span><span class="n">row</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="k">await</span> <span class="n">news</span><span class="o">.</span><span class="n">latest</span><span class="p">(</span><span class="n">TOP_NEWS</span><span class="p">)</span> <span class="k">if</span> <span class="n">row</span><span class="o">.</span><span class="n">analyzed_at</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">]</span>
-<a id="__codelineno-9-23" name="__codelineno-9-23" href="#__codelineno-9-23"></a>    <span class="n">top</span> <span class="o">=</span> <span class="n">top_keywords</span><span class="p">([</span><span class="n">row</span><span class="o">.</span><span class="n">keywords</span> <span class="ow">or</span> <span class="p">[]</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">analyzed</span><span class="p">],</span> <span class="n">count</span><span class="p">)</span>
-<a id="__codelineno-9-24" name="__codelineno-9-24" href="#__codelineno-9-24"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="n">top</span><span class="p">:</span>
-<a id="__codelineno-9-25" name="__codelineno-9-25" href="#__codelineno-9-25"></a>        <span class="k">await</span> <span class="n">message</span><span class="o">.</span><span class="n">answer</span><span class="p">(</span><span class="s2">"Ще немає проаналізованих новин — спершу /digest."</span><span class="p">)</span>
-<a id="__codelineno-9-26" name="__codelineno-9-26" href="#__codelineno-9-26"></a>        <span class="k">return</span>
-<a id="__codelineno-9-27" name="__codelineno-9-27" href="#__codelineno-9-27"></a>    <span class="n">lines</span> <span class="o">=</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"🔥 &lt;b&gt;Теми&lt;/b&gt; останніх новин (проаналізовано </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">analyzed</span><span class="p">)</span><span class="si">}</span><span class="s2">)"</span><span class="p">]</span>
-<a id="__codelineno-9-28" name="__codelineno-9-28" href="#__codelineno-9-28"></a>    <span class="n">lines</span> <span class="o">+=</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">place</span><span class="si">}</span><span class="s2">. «</span><span class="si">{</span><span class="n">esc</span><span class="p">(</span><span class="n">keyword</span><span class="p">)</span><span class="si">}</span><span class="s2">» — </span><span class="si">{</span><span class="n">mentions</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">place</span><span class="p">,</span> <span class="p">(</span><span class="n">keyword</span><span class="p">,</span> <span class="n">mentions</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">top</span><span class="p">,</span> <span class="mi">1</span><span class="p">)]</span>
-<a id="__codelineno-9-29" name="__codelineno-9-29" href="#__codelineno-9-29"></a>    <span class="n">lines</span> <span class="o">+=</span> <span class="p">[</span><span class="s2">""</span><span class="p">,</span> <span class="s2">"Стежити за темою: /subscribe &amp;lt;слово&amp;gt;"</span><span class="p">]</span>
-<a id="__codelineno-9-30" name="__codelineno-9-30" href="#__codelineno-9-30"></a>    <span class="k">await</span> <span class="n">answer_lines</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="n">lines</span><span class="p">)</span>
-<a id="__codelineno-9-31" name="__codelineno-9-31" href="#__codelineno-9-31"></a>
-<a id="__codelineno-9-32" name="__codelineno-9-32" href="#__codelineno-9-32"></a><span class="c1"># build_router — після digest і до F.text:</span>
-<a id="__codelineno-9-33" name="__codelineno-9-33" href="#__codelineno-9-33"></a>    <span class="n">router</span><span class="o">.</span><span class="n">message</span><span class="p">(</span><span class="n">Command</span><span class="p">(</span><span class="s2">"top"</span><span class="p">))(</span><span class="n">cmd_top</span><span class="p">)</span>
+<p><code>news_hub/api.py</code> (імпорт <code>top_keywords</code> з <code>.analysis</code>; блок — одразу після <code>news_stats</code>):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="n">TOP_NEWS</span> <span class="o">=</span> <span class="mi">50</span>                      <span class="c1"># серед скількох останніх новин рахуємо теми</span>
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="k">class</span><span class="w"> </span><span class="nc">KeywordCount</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>    <span class="n">keyword</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span><span class="n">description</span><span class="o">=</span><span class="s2">"ключове слово аналізу LLM, малими літерами"</span><span class="p">,</span> <span class="n">examples</span><span class="o">=</span><span class="p">[</span><span class="s2">"нбу"</span><span class="p">])</span>
+<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>    <span class="n">count</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span><span class="n">description</span><span class="o">=</span><span class="s2">"у скількох новинах воно є"</span><span class="p">,</span> <span class="n">examples</span><span class="o">=</span><span class="p">[</span><span class="mi">3</span><span class="p">])</span>
+<a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>
+<a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a>
+<a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a><span class="k">class</span><span class="w"> </span><span class="nc">TopKeywords</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+<a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a>    <span class="n">analyzed</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span><span class="n">description</span><span class="o">=</span><span class="sa">f</span><span class="s2">"скільки з </span><span class="si">{</span><span class="n">TOP_NEWS</span><span class="si">}</span><span class="s2"> останніх новин уже проаналізовано"</span><span class="p">,</span> <span class="n">examples</span><span class="o">=</span><span class="p">[</span><span class="mi">12</span><span class="p">])</span>
+<a id="__codelineno-13-11" name="__codelineno-13-11" href="#__codelineno-13-11"></a>    <span class="n">keywords</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">KeywordCount</span><span class="p">]</span>
+<a id="__codelineno-13-12" name="__codelineno-13-12" href="#__codelineno-13-12"></a>
+<a id="__codelineno-13-13" name="__codelineno-13-13" href="#__codelineno-13-13"></a>
+<a id="__codelineno-13-14" name="__codelineno-13-14" href="#__codelineno-13-14"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/api/news/keywords"</span><span class="p">,</span> <span class="n">response_model</span><span class="o">=</span><span class="n">TopKeywords</span><span class="p">,</span> <span class="n">tags</span><span class="o">=</span><span class="p">[</span><span class="s2">"news"</span><span class="p">],</span> <span class="n">summary</span><span class="o">=</span><span class="s2">"Головні теми"</span><span class="p">,</span>
+<a id="__codelineno-13-15" name="__codelineno-13-15" href="#__codelineno-13-15"></a>         <span class="n">description</span><span class="o">=</span><span class="n">TOP_KEYWORDS_DOC</span><span class="p">)</span>
+<a id="__codelineno-13-16" name="__codelineno-13-16" href="#__codelineno-13-16"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">news_keywords</span><span class="p">(</span>
+<a id="__codelineno-13-17" name="__codelineno-13-17" href="#__codelineno-13-17"></a>    <span class="n">repo</span><span class="p">:</span> <span class="n">RepoDep</span><span class="p">,</span>
+<a id="__codelineno-13-18" name="__codelineno-13-18" href="#__codelineno-13-18"></a>    <span class="n">limit</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Query</span><span class="p">(</span><span class="n">ge</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">le</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="s2">"скільки тем віддати"</span><span class="p">)]</span> <span class="o">=</span> <span class="mi">5</span><span class="p">,</span>
+<a id="__codelineno-13-19" name="__codelineno-13-19" href="#__codelineno-13-19"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">TopKeywords</span><span class="p">:</span>
+<a id="__codelineno-13-20" name="__codelineno-13-20" href="#__codelineno-13-20"></a><span class="w">    </span><span class="sd">"""Оголошено ДО `/api/news/{news_id}`: інакше «keywords» потрапив би в news_id і отримав 422."""</span>
+<a id="__codelineno-13-21" name="__codelineno-13-21" href="#__codelineno-13-21"></a>    <span class="n">analyzed</span> <span class="o">=</span> <span class="p">[</span><span class="n">row</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="k">await</span> <span class="n">repo</span><span class="o">.</span><span class="n">latest</span><span class="p">(</span><span class="n">TOP_NEWS</span><span class="p">)</span> <span class="k">if</span> <span class="n">row</span><span class="o">.</span><span class="n">analyzed_at</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">]</span>
+<a id="__codelineno-13-22" name="__codelineno-13-22" href="#__codelineno-13-22"></a>    <span class="n">top</span> <span class="o">=</span> <span class="n">top_keywords</span><span class="p">([</span><span class="n">row</span><span class="o">.</span><span class="n">keywords</span> <span class="ow">or</span> <span class="p">[]</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">analyzed</span><span class="p">],</span> <span class="n">limit</span><span class="p">)</span>
+<a id="__codelineno-13-23" name="__codelineno-13-23" href="#__codelineno-13-23"></a>    <span class="k">return</span> <span class="n">TopKeywords</span><span class="p">(</span><span class="n">analyzed</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">analyzed</span><span class="p">),</span>
+<a id="__codelineno-13-24" name="__codelineno-13-24" href="#__codelineno-13-24"></a>                       <span class="n">keywords</span><span class="o">=</span><span class="p">[</span><span class="n">KeywordCount</span><span class="p">(</span><span class="n">keyword</span><span class="o">=</span><span class="n">word</span><span class="p">,</span> <span class="n">count</span><span class="o">=</span><span class="n">count</span><span class="p">)</span> <span class="k">for</span> <span class="n">word</span><span class="p">,</span> <span class="n">count</span> <span class="ow">in</span> <span class="n">top</span><span class="p">])</span>
+</code></pre></div>
+<p><code>TOP_KEYWORDS_DOC</code> — опис для <code>/docs</code>, як у сусідніх ендпоінтів: що рахує, серед скількох новин, що повертає,
+коли аналізів ще немає.</p>
+<p><code>news_hub/bot/client.py</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">KeywordCount</span><span class="p">(</span><span class="n">Model</span><span class="p">):</span>
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>    <span class="n">keyword</span><span class="p">:</span> <span class="nb">str</span>
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>    <span class="n">count</span><span class="p">:</span> <span class="nb">int</span>
+<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>
+<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>
+<a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a><span class="k">class</span><span class="w"> </span><span class="nc">TopKeywords</span><span class="p">(</span><span class="n">Model</span><span class="p">):</span>
+<a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a>    <span class="n">analyzed</span><span class="p">:</span> <span class="nb">int</span>
+<a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a>    <span class="n">keywords</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">KeywordCount</span><span class="p">]</span>
+<a id="__codelineno-14-9" name="__codelineno-14-9" href="#__codelineno-14-9"></a>
+<a id="__codelineno-14-10" name="__codelineno-14-10" href="#__codelineno-14-10"></a><span class="c1"># у класі UserApi, поруч зі stats():</span>
+<a id="__codelineno-14-11" name="__codelineno-14-11" href="#__codelineno-14-11"></a>    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">top_keywords</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">limit</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">TopKeywords</span><span class="p">:</span>
+<a id="__codelineno-14-12" name="__codelineno-14-12" href="#__codelineno-14-12"></a>        <span class="k">return</span> <span class="n">TopKeywords</span><span class="o">.</span><span class="n">model_validate</span><span class="p">(</span><span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">_call</span><span class="p">(</span><span class="s2">"GET"</span><span class="p">,</span> <span class="s2">"/api/news/keywords"</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="p">{</span><span class="s2">"limit"</span><span class="p">:</span> <span class="n">limit</span><span class="p">}))</span>
+</code></pre></div>
+<p><code>news_hub/bot/views.py</code> (і <code>TopKeywords</code> в імпорті з <code>.client</code>):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="n">NO_TOPICS</span> <span class="o">=</span> <span class="s2">"Ще немає проаналізованих новин — спершу /digest."</span>
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>
+<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="k">def</span><span class="w"> </span><span class="nf">top_view</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="n">TopKeywords</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Screen</span><span class="p">:</span>
+<a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a><span class="w">    </span><span class="sd">"""«🔥 Теми»: ключові слова написала модель — для бота це зовнішній текст, тому esc."""</span>
+<a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="n">data</span><span class="o">.</span><span class="n">keywords</span><span class="p">:</span>
+<a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a>        <span class="k">return</span> <span class="n">Screen</span><span class="p">(</span><span class="n">NO_TOPICS</span><span class="p">)</span>
+<a id="__codelineno-15-8" name="__codelineno-15-8" href="#__codelineno-15-8"></a>    <span class="n">lines</span> <span class="o">=</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"🔥 &lt;b&gt;Теми&lt;/b&gt; останніх новин (проаналізовано </span><span class="si">{</span><span class="n">data</span><span class="o">.</span><span class="n">analyzed</span><span class="si">}</span><span class="s2">)"</span><span class="p">]</span>
+<a id="__codelineno-15-9" name="__codelineno-15-9" href="#__codelineno-15-9"></a>    <span class="n">lines</span> <span class="o">+=</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">place</span><span class="si">}</span><span class="s2">. «</span><span class="si">{</span><span class="n">esc</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">keyword</span><span class="p">)</span><span class="si">}</span><span class="s2">» — </span><span class="si">{</span><span class="n">item</span><span class="o">.</span><span class="n">count</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">place</span><span class="p">,</span> <span class="n">item</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">keywords</span><span class="p">,</span> <span class="mi">1</span><span class="p">)]</span>
+<a id="__codelineno-15-10" name="__codelineno-15-10" href="#__codelineno-15-10"></a>    <span class="n">lines</span> <span class="o">+=</span> <span class="p">[</span><span class="s2">""</span><span class="p">,</span> <span class="s2">"Стежити за темою: /subscribe &amp;lt;слово&amp;gt;"</span><span class="p">]</span>
+<a id="__codelineno-15-11" name="__codelineno-15-11" href="#__codelineno-15-11"></a>    <span class="k">return</span> <span class="n">Screen</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">lines</span><span class="p">))</span>
+</code></pre></div>
+<p>У <code>HELP</code> останній рядок стає таким:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>    <span class="s2">"/unsubscribe &amp;lt;слово&amp;gt;, /top [N] — головні теми останніх новин (до 10), /cancel — скасувати введення."</span>
+</code></pre></div>
+<p><code>news_hub/bot/handlers.py</code> (<code>top_view</code> — в імпорті з <code>.views</code>):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="n">TOP_DEFAULT</span><span class="p">,</span> <span class="n">TOP_MAX</span> <span class="o">=</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">10</span>           <span class="c1"># скільки тем показати в /top</span>
+<a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>
+<a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>
+<a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">cmd_top</span><span class="p">(</span><span class="n">message</span><span class="p">:</span> <span class="n">Message</span><span class="p">,</span> <span class="n">args</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">api</span><span class="p">:</span> <span class="n">UserApi</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-17-5" name="__codelineno-17-5" href="#__codelineno-17-5"></a><span class="w">    </span><span class="sd">"""Теми останніх новин — GET /api/news/keywords. Бот лише перевіряє аргумент і показує відповідь."""</span>
+<a id="__codelineno-17-6" name="__codelineno-17-6" href="#__codelineno-17-6"></a>    <span class="n">count</span> <span class="o">=</span> <span class="n">TOP_DEFAULT</span>
+<a id="__codelineno-17-7" name="__codelineno-17-7" href="#__codelineno-17-7"></a>    <span class="k">if</span> <span class="n">args</span><span class="p">:</span>
+<a id="__codelineno-17-8" name="__codelineno-17-8" href="#__codelineno-17-8"></a>        <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">isascii</span><span class="p">()</span> <span class="ow">and</span> <span class="n">args</span><span class="o">.</span><span class="n">isdecimal</span><span class="p">())</span> <span class="ow">or</span> <span class="ow">not</span> <span class="mi">1</span> <span class="o">&lt;=</span> <span class="nb">int</span><span class="p">(</span><span class="n">args</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="n">TOP_MAX</span><span class="p">:</span>
+<a id="__codelineno-17-9" name="__codelineno-17-9" href="#__codelineno-17-9"></a>            <span class="k">await</span> <span class="n">message</span><span class="o">.</span><span class="n">answer</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Використання: /top [1–</span><span class="si">{</span><span class="n">TOP_MAX</span><span class="si">}</span><span class="s2">]"</span><span class="p">)</span>
+<a id="__codelineno-17-10" name="__codelineno-17-10" href="#__codelineno-17-10"></a>            <span class="k">return</span>
+<a id="__codelineno-17-11" name="__codelineno-17-11" href="#__codelineno-17-11"></a>        <span class="n">count</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">args</span><span class="p">)</span>
+<a id="__codelineno-17-12" name="__codelineno-17-12" href="#__codelineno-17-12"></a>    <span class="k">await</span> <span class="n">show</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="n">top_view</span><span class="p">(</span><span class="k">await</span> <span class="n">api</span><span class="o">.</span><span class="n">top_keywords</span><span class="p">(</span><span class="n">count</span><span class="p">)))</span>
+<a id="__codelineno-17-13" name="__codelineno-17-13" href="#__codelineno-17-13"></a>
+<a id="__codelineno-17-14" name="__codelineno-17-14" href="#__codelineno-17-14"></a><span class="c1"># build_router — серед дій, до F.text:</span>
+<a id="__codelineno-17-15" name="__codelineno-17-15" href="#__codelineno-17-15"></a>    <span class="n">router</span><span class="o">.</span><span class="n">message</span><span class="p">(</span><span class="n">Act</span><span class="p">(</span><span class="s2">"top"</span><span class="p">))(</span><span class="n">cmd_top</span><span class="p">)</span>
+</code></pre></div>
+<p><code>news_hub/bot/parsing.py</code>, у <code>ALIASES</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>    <span class="s2">"/top"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"top"</span><span class="p">,</span> <span class="kc">True</span><span class="p">),</span> <span class="s2">"теми"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"top"</span><span class="p">,</span> <span class="kc">True</span><span class="p">),</span>
 </code></pre></div>
 <p><code>news_hub/bot/factory.py</code>, у <code>COMMANDS</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>    <span class="n">BotCommand</span><span class="p">(</span><span class="n">command</span><span class="o">=</span><span class="s2">"top"</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="s2">"Головні теми останніх новин"</span><span class="p">),</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>    <span class="n">BotCommand</span><span class="p">(</span><span class="n">command</span><span class="o">=</span><span class="s2">"top"</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="s2">"Головні теми останніх новин"</span><span class="p">),</span>
 </code></pre></div>
-<p><code>news</code> у параметрах handler дає <code>InjectMiddleware</code>, так само як у <code>cmd_news</code>. Нових залежностей не треба.</p>
+<p>Охоронці — по одному рядку:</p>
+<div class="highlight"><span class="filename">tests/integration/test_admin_api.py</span><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="w"> </span>    ("GET", "/api/news/stats"), ("GET", "/api/news/{news_id}"),
+<a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a><span class="gi">+    ("GET", "/api/news/keywords"),                  # лаба 5: теми — лише читає базу, як /api/news/stats</span>
+</code></pre></div>
+<div class="highlight"><span class="filename">tests/integration/test_api.py</span><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="gd">-                          "/api/news/{news_id}", "/api/news/search", "/api/scrape/jobs", "/api/scrape/jobs/{job_id}",</span>
+<a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a><span class="gi">+                          "/api/news/{news_id}", "/api/news/search", "/api/news/keywords", "/api/scrape/jobs", "/api/scrape/jobs/{job_id}",</span>
+</code></pre></div>
+<p>Помилки API (<code>429</code>, <code>503</code>…) окремо обробляти не треба: їх уже ловить <code>on_api_error</code> для всіх handlers.</p>
 </details>
 <h2 id="self-check">Що перевірити самому<a class="headerlink" href="#self-check" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Приберіть <code>esc</code> у рядку з темою й запустіть <code>pytest tests/integration/test_bot_top.py -k escaped</code>. В еталонному прогоні: <code>TelegramBadRequest: Telegram server says - Bad Request: can't parse entities: unsupported start tag "script"</code>. Що в цей час бачив би користувач?</li>
-<li>Зареєструйте <code>/top</code> <strong>після</strong> <code>router.message(F.text)(unknown)</code>. Які тести впадуть і чому <code>/help</code> при цьому працює?</li>
-<li><code>/top</code> рахує теми серед 50 <strong>останніх</strong> новин, а не за останню добу. Що треба змінити в <code>NewsRepository</code>, щоб рахувати «за 24 години» (<code>scraped_at</code>), і чим це краще для користувача?</li>
-<li>Слова «НБУ» і «Нацбанк» — одна тема, а <code>top_keywords</code> рахує їх окремо. Де таке об'єднання мало б жити: у промпті LLM, у <code>top_keywords</code> чи в окремому словнику синонімів? Що з цього можна покрити тестом без мережі?</li>
+<li>Прибери <code>esc</code> у <code>top_view</code> і запусти <code>pytest tests/integration/test_bot_top.py -k escaped</code>. Що побачив у журналі і
+  що в цей час отримав би користувач?</li>
+<li>Зареєструй <code>Act("top")</code> <strong>після</strong> <code>router.message(F.text)(unknown)</code>. В еталонному прогоні падають 7 тестів: усі
+  сценарії бота, крім меню й <code>/help</code>, а чотири перевірки API лишаються зеленими. Чому, і чому <code>/help</code> при цьому працює?</li>
+<li>Перенеси ендпоінт <strong>нижче</strong> за <code>/api/news/{news_id}</code>. В еталонному прогоні теж 7 червоних, але вже інших: чотири
+  перевірки API і три сценарії бота, які до API звертаються. Чому <code>test_top_bad_argument</code> лишився зеленим?</li>
+<li><code>/top</code> рахує теми серед 50 <strong>останніх</strong> новин, а не за останню добу. Що треба змінити в <code>NewsRepository</code>, щоб рахувати
+  «за 24 години» (<code>scraped_at</code>), і чим це краще для користувача?</li>
+<li><code>/api/news/stats</code> кешується в Redis, а <code>/api/news/keywords</code> — ні. Чи варто кешувати теми? Що тоді має скидати цей кеш?</li>
+<li>Слова «НБУ» і «Нацбанк» — одна тема, а <code>top_keywords</code> рахує їх окремо. Де таке об'єднання мало б жити: у промпті LLM,
+  у <code>top_keywords</code> чи в окремому словнику синонімів? Що з цього можна покрити тестом без мережі?</li>
 </ul>
 
 

@@ -78,7 +78,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#сховище-через-depends-і-lifespan" class="md-skip">
+        <a href="#сховище-через-depends-і-lifespan-залежність" class="md-skip">
           Перейти до змісту
         </a>
       
@@ -1183,10 +1183,27 @@
   <a href="#depends" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Зміна 2: lifespan створює, Depends віддає
+        Зміна 2: одна функція створює, Depends віддає
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Зміна 2: одна функція створює, Depends віддає">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lifespan-function" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Як це робили раніше: on_event і функція lifespan
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -2987,6 +3004,8 @@
       
         
       
+        
+      
     
     
     
@@ -3117,6 +3136,34 @@
     
   
     Підписки і сповіщення
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../09_telegram_bot/scheduled_collector/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Збір новин за розкладом
   
 
     
@@ -4351,10 +4398,27 @@
   <a href="#depends" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Зміна 2: lifespan створює, Depends віддає
+        Зміна 2: одна функція створює, Depends віддає
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Зміна 2: одна функція створює, Depends віддає">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lifespan-function" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Як це робили раніше: on_event і функція lifespan
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -4499,11 +4563,11 @@
   
 
 
-<h1 id="сховище-через-depends-і-lifespan">Сховище через <code>Depends</code> і <code>lifespan</code><a class="headerlink" href="#сховище-через-depends-і-lifespan" title="Permanent link">&para;</a></h1>
+<h1 id="сховище-через-depends-і-lifespan-залежність">Сховище через <code>Depends</code> і lifespan-залежність<a class="headerlink" href="#сховище-через-depends-і-lifespan-залежність" title="Permanent link">&para;</a></h1>
 <blockquote>
 <p>Крок 2 · розділ 2 з 5. Код: <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/02_fastapi_basics/news_hub/store.py"><code>news_hub/store.py</code></a>, <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/02_fastapi_basics/news_hub/api.py"><code>news_hub/api.py</code></a>.
 Теорія: <a href="../../../03_fastapi_core/dependencies/">Залежності: <code>Depends</code> і <code>lifespan</code></a>.</p>
-<p><strong>Що ти винесеш з цього розділу.</strong> Ти зрозумієш, чому ендпоінт не повинен сам створювати сховище чи клієнта бази. Ти побачиш, як <code>lifespan</code> готує ресурси при старті сервера, а <code>Depends</code> роздає їх ендпоінтам. І ти підміниш залежність у тесті одним рядком.</p>
+<p><strong>Що ти винесеш з цього розділу.</strong> Ти зрозумієш, чому ендпоінт не повинен сам створювати сховище чи клієнта бази. Ти побачиш, як одна функція з <code>yield</code> створює сховище при старті сервера і прибирає при зупинці, а <code>Depends</code> роздає його ендпоінтам. І ти підміниш залежність у тесті одним рядком.</p>
 </blockquote>
 <h2 id="task">Задача<a class="headerlink" href="#task" title="Permanent link">&para;</a></h2>
 <p>У попередньому розділі <code>list_news</code> отримав <code>store: StoreDep</code> і просто ним користувався. Звідки взялося сховище? Щоб відповісти, спершу подивимось, як це було в прототипі.</p>
@@ -4519,7 +4583,7 @@
 <p>Тут три окремі ролі:</p>
 <ul>
 <li><strong>що є в коморі</strong> — перелік продуктів, якими можна користуватися. У нас це клас <code>NewsStore</code> з його методами;</li>
-<li><strong>хто відчиняє і зачиняє комору</strong> — один раз на весь робочий день. У нас це <code>lifespan</code>: код при старті й зупинці сервера;</li>
+<li><strong>хто відчиняє і зачиняє комору</strong> — один раз на весь робочий день. У нас це функція <code>get_store</code> з <code>yield</code>: код до <code>yield</code> FastAPI виконує при старті сервера, після <code>yield</code> — при зупинці;</li>
 <li><strong>хто видає на запит</strong> — щоразу, коли кухар просить. У нас це <code>Depends</code>: перед викликом ендпоінта FastAPI дістає йому сховище.</li>
 </ul>
 <p>Найважливіше: кухар <strong>не знає</strong>, звідки продукти в коморі. Сьогодні з ринку, завтра з іншого постачальника — він однаково просить «борошна». Так само ендпоінт однаково просить «сховище», хоч це словник у пам'яті, хоч база.</p>
@@ -4574,39 +4638,55 @@
 <a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="gd">-    cursor = db.news.find(query).sort("scraped_at", -1).skip(skip).limit(limit)</span>
 <a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="gd">-    docs = await cursor.to_list(length=limit)</span>
 <a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="gd">-    return [_doc_to_item(d) for d in docs]</span>
-<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="gi">+async def list_news(store: StoreDep, skip: int = Query(0, ge=0), limit: int = ..., ...) -&gt; list[NewsItem]:</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="gi">+async def list_news(store: StoreDep, skip: Annotated[int, Query(ge=0)] = 0, limit: ..., ...) -&gt; list[NewsItem]:</span>
 <a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="gi">+    return store.find(skip=skip, limit=limit, category=category, source=source, lang=lang or "")</span>
 </code></pre></div>
 <p>Було: ендпоінт сам діставав базу, складав запит MongoDB і перетворював документи на новини. Стало: один рядок «попроси сховище знайти». Усе знання про зберігання переїхало в <code>NewsStore</code>.</p>
-<h2 id="depends">Зміна 2: <code>lifespan</code> створює, <code>Depends</code> віддає<a class="headerlink" href="#depends" title="Permanent link">&para;</a></h2>
-<p>Лишилось два питання: <strong>хто</strong> створює <code>NewsStore</code> і <strong>як</strong> ендпоінт його отримує.</p>
-<div class="highlight"><span class="filename">news_hub/api.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nd">@asynccontextmanager</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">lifespan</span><span class="p">(</span><span class="n">app</span><span class="p">:</span> <span class="n">FastAPI</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AsyncIterator</span><span class="p">[</span><span class="kc">None</span><span class="p">]:</span>
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>    <span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">store</span> <span class="o">=</span> <span class="n">NewsStore</span><span class="p">()</span>        <span class="c1"># до першого запиту</span>
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>    <span class="k">yield</span>                                <span class="c1"># тут сервер працює</span>
-<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    <span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">store</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>              <span class="c1"># після зупинки</span>
+<h2 id="depends">Зміна 2: одна функція створює, <code>Depends</code> віддає<a class="headerlink" href="#depends" title="Permanent link">&para;</a></h2>
+<p>Лишилось два питання: <strong>хто</strong> створює <code>NewsStore</code> і <strong>як</strong> ендпоінт його отримує. Відповідь — у п'яти рядках коду:</p>
+<div class="highlight"><span class="filename">news_hub/api.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_store</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">NewsStore</span><span class="p">]:</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>    <span class="n">store</span> <span class="o">=</span> <span class="n">NewsStore</span><span class="p">()</span>                  <span class="c1"># при старті застосунку, до першого запиту</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>    <span class="k">yield</span> <span class="n">store</span>                          <span class="c1"># тут сервер працює</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>    <span class="n">store</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>                        <span class="c1"># при зупинці</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>
 <a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>
-<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>
-<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_store</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">Request</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">NewsStore</span><span class="p">:</span>
-<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>    <span class="n">store</span><span class="p">:</span> <span class="n">NewsStore</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">store</span>
-<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>    <span class="k">return</span> <span class="n">store</span>
-<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>
-<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>
-<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="n">StoreDep</span> <span class="o">=</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">NewsStore</span><span class="p">,</span> <span class="n">Depends</span><span class="p">(</span><span class="n">get_store</span><span class="p">)]</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="n">StoreDep</span> <span class="o">=</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">NewsStore</span><span class="p">,</span> <span class="n">Depends</span><span class="p">(</span><span class="n">get_store</span><span class="p">,</span> <span class="n">scope</span><span class="o">=</span><span class="s2">"lifespan"</span><span class="p">)]</span>
 </code></pre></div>
-<p>Рядок за рядком:</p>
+<p>Розберемо від простого до складного.</p>
+<p><strong>Крок 1: функція з <code>yield</code>.</strong> <code>get_store</code> не <code>return</code>-ить сховище, а <code>yield</code>-ить його. Такі функції ти бачив у Python — це генератори: вони зупиняються на <code>yield</code> і продовжуються пізніше. FastAPI користується цим так:</p>
 <ul>
-<li><code>lifespan</code> — функція з одним <code>yield</code> посередині. Усе <strong>до</strong> <code>yield</code> виконується при старті сервера, усе <strong>після</strong> — при зупинці. Сам <code>yield</code> — це «тут сервер працює і обслуговує запити», хоч годину, хоч місяць.</li>
-<li><code>@asynccontextmanager</code> перетворює таку функцію на контекстний менеджер (як <code>with open(...)</code>). FastAPI «заходить» у нього при старті й «виходить» при зупинці. Ми передали її в <code>FastAPI(lifespan=lifespan)</code> у <a href="../fastapi_app/#change">розділі 1</a>.</li>
-<li><code>app.state.store = NewsStore()</code> — кладемо сховище в <code>app.state</code>.</li>
-<li><code>get_store(request)</code> — дістає сховище назад: <code>request.app</code> — це наш застосунок, <code>.state.store</code> — те, що ми туди поклали.</li>
-<li><code>StoreDep = Annotated[NewsStore, Depends(get_store)]</code> — тип «сховище, яке треба отримати через <code>get_store</code>».</li>
+<li>усе <strong>до</strong> <code>yield</code> — підготовка: створити сховище;</li>
+<li>сам <code>yield store</code> — «ось сховище, користуйтеся»; тут функція чекає, хоч годину, хоч місяць;</li>
+<li>усе <strong>після</strong> <code>yield</code> — прибирання: очистити сховище.</li>
 </ul>
+<p>Відкрив і закрив — поруч, в одній функції. Не треба шукати по файлу, де ресурс створюється, а де закривається.</p>
+<p><strong>Крок 2: <code>Depends(get_store)</code>.</strong> Це інструкція для FastAPI: «перед викликом ендпоінта виклич <code>get_store</code> і передай результат у параметр». Ендпоінт <code>list_news(store: StoreDep, ...)</code> нічого не створює сам.</p>
 <details class="question">
 <summary>Подумай: <code>get_store</code> ніде в нашому коді не викликається. Хто її викликає і коли?</summary>
-<p>FastAPI. Перед кожним викликом <code>list_news</code> він читає її підпис, бачить <code>store: StoreDep</code>, а в <code>StoreDep</code> — <code>Depends(get_store)</code>. Тоді він сам викликає <code>get_store(request)</code> і передає результат у параметр <code>store</code>.</p>
+<p>FastAPI. Перед викликом <code>list_news</code> він читає її підпис, бачить <code>store: StoreDep</code>, а в <code>StoreDep</code> — <code>Depends(get_store, ...)</code>. Тоді він сам викликає <code>get_store</code> і передає те, що вона віддала через <code>yield</code>, у параметр <code>store</code>.</p>
 <p>Ендпоінт оголошує, <strong>що</strong> йому потрібно, а не <strong>звідки</strong> це взяти. Звідки — знає <code>get_store</code>.</p>
 </details>
+<p><strong>Крок 3: <code>scope="lifespan"</code> — коли саме.</strong> Без цього параметра FastAPI викликав би <code>get_store</code> на <strong>кожен запит</strong>: кожен запит отримав би нове порожнє сховище, і новини, зібрані одним запитом, наступний уже не побачив би. <code>scope="lifespan"</code> каже: «виклич один раз на <strong>весь час життя застосунку</strong> (англ. <em>lifespan</em>)». Код до <code>yield</code> виконується при старті сервера, після <code>yield</code> — при зупинці, а всі запити між ними отримують <strong>той самий</strong> об'єкт.</p>
+<details class="question">
+<summary>Подумай: сервер стартував, прийшло два запити, сервер зупинили. Скільки разів створиться <code>NewsStore</code> і коли?</summary>
+<p>Один раз, і ще <strong>до</strong> першого запиту. Перевіримо: додамо <code>print</code> у створення й очищення сховища і запустимо застосунок через <code>TestClient</code> (він запускає застосунок так само, як сервер, тільки без мережі):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"до with"</span><span class="p">)</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="k">with</span> <span class="n">TestClient</span><span class="p">(</span><span class="n">app</span><span class="p">)</span> <span class="k">as</span> <span class="n">c</span><span class="p">:</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>    <span class="nb">print</span><span class="p">(</span><span class="s2">"сервер працює, запитів ще не було"</span><span class="p">)</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>    <span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/api/news/count"</span><span class="p">);</span> <span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/api/news/count"</span><span class="p">)</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>    <span class="nb">print</span><span class="p">(</span><span class="s2">"два запити"</span><span class="p">)</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"після with"</span><span class="p">)</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>до with
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>старт: NewsStore()
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>сервер працює, запитів ще не було
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>два запити
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>зупинка: store.clear()
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>після with
+</code></pre></div>
+<p><code>NewsStore()</code> створився при старті, ще до запитів. Обидва запити отримали той самий об'єкт. <code>clear()</code> спрацював один раз — при зупинці.</p>
+</details>
+<p><strong>Крок 4: <code>Annotated</code> і псевдонім <code>StoreDep</code>.</strong> <code>Annotated[NewsStore, Depends(...)]</code> тримає дві речі в одному записі: тип для людини й mypy і інструкцію для FastAPI. <code>StoreDep</code> — коротке ім'я, щоб не повторювати цей запис у кожному ендпоінті.</p>
 <p>Повна теорія цих записів:</p>
 <table>
 <thead>
@@ -4617,16 +4697,16 @@
 </thead>
 <tbody>
 <tr>
-<td><code>lifespan</code></td>
-<td>код до <code>yield</code> виконується один раз при старті сервера, після <code>yield</code> — при зупинці. Старий <code>@app.on_event("startup")</code> у FastAPI застарів; <code>lifespan</code> тримає старт і зупинку поруч</td>
-</tr>
-<tr>
-<td><code>app.state</code></td>
-<td>«кишеня» застосунку: тут живуть ресурси на весь час роботи сервера</td>
+<td>функція з <code>yield</code></td>
+<td>залежність з підготовкою і прибиранням: до <code>yield</code> — створити ресурс, <code>yield</code> — віддати, після <code>yield</code> — закрити</td>
 </tr>
 <tr>
 <td><code>Depends(get_store)</code></td>
 <td>«перед викликом ендпоінта виклич <code>get_store</code> і передай результат». Ендпоінт оголошує, <em>що</em> йому потрібно, а не <em>звідки</em> це взяти</td>
+</tr>
+<tr>
+<td><code>scope="lifespan"</code></td>
+<td>залежність живе весь час роботи застосунку: створюється один раз при старті, закривається при зупинці. Без нього — на кожен запит</td>
 </tr>
 <tr>
 <td><code>Annotated[NewsStore, Depends(...)]</code></td>
@@ -4640,15 +4720,35 @@
 </table>
 <details class="question">
 <summary>Подумай: навіщо <code>Annotated[NewsStore, Depends(...)]</code>, а не просто <code>store = Depends(get_store)</code>?</summary>
-<p><code>Annotated</code> тримає дві речі в одному записі. Перша — тип <code>NewsStore</code>: mypy знає, що в <code>store</code> є метод <code>find</code>, і підкаже одруківку. Друга — інструкція <code>Depends(get_store)</code> для FastAPI: Python її ігнорує, а FastAPI читає. А псевдонім <code>StoreDep</code> дає змогу написати цей запис один раз і вживати в усіх п'яти ендпоінтах, яким потрібне сховище.</p>
+<p><code>Annotated</code> тримає дві речі в одному записі. Перша — тип <code>NewsStore</code>: mypy знає, що в <code>store</code> є метод <code>find</code>, і підкаже одруківку. Друга — інструкція <code>Depends(get_store, ...)</code> для FastAPI: Python її ігнорує, а FastAPI читає. А псевдонім <code>StoreDep</code> дає змогу написати цей запис один раз і вживати в усіх п'яти ендпоінтах, яким потрібне сховище. Саме так радить документація FastAPI.</p>
 </details>
+<h3 id="lifespan-function">Як це робили раніше: <code>on_event</code> і функція <code>lifespan</code><a class="headerlink" href="#lifespan-function" title="Permanent link">&para;</a></h3>
+<p>Ресурси «на весь час роботи» FastAPI вміє готувати трьома способами. Ти зустрінеш усі три в чужому коді, тому коротко про кожен — від найстарішого.</p>
+<p><strong>1. <code>@app.on_event("startup")</code></strong> — дві окремі функції, на старт і на зупинку.</p>
 <details class="question">
-<summary>Подумай: старий спосіб — <code>@app.on_event('startup')</code>. Що скаже FastAPI 0.166, якщо ним скористатися?</summary>
+<summary>Подумай: що скаже FastAPI 0.166, якщо скористатися <code>@app.on_event('startup')</code>?</summary>
 <p>Він працює, але видає попередження. Справжній текст:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>on_event is deprecated, use lifespan dependencies instead.
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>on_event is deprecated, use lifespan dependencies instead.
 </code></pre></div>
-<p><code>on_event</code> розділяв старт і зупинку на дві окремі функції, і їх легко було розвести по різних кутках файлу. <code>lifespan</code> тримає їх у одній функції по різні боки <code>yield</code>: що відкрив — те й закрив поруч.</p>
-<p>Зверни увагу на слова «lifespan dependencies». У FastAPI 0.166 з'явився ще новіший спосіб: залежність з <code>Depends(scope="lifespan")</code>, яку FastAPI створює один раз на весь час роботи застосунку. News Hub лишається на <code>lifespan</code> + <code>app.state</code>: цей спосіб працює й у старіших версіях FastAPI, і в ньому видно, де ресурс створюється і де закривається. Як влаштовано новий спосіб — <a href="../../../03_fastapi_core/dependencies/#lifespan-deps">Lifespan-залежності</a>.</p>
+<p><code>on_event</code> розділяв старт і зупинку на дві окремі функції, і їх легко було розвести по різних кутках файлу. FastAPI прямо радить замінити його на «lifespan dependencies» — саме те, що ми щойно написали.</p>
+</details>
+<p><strong>2. Функція <code>lifespan</code>, передана в <code>FastAPI(lifespan=...)</code></strong> — одна функція з <code>yield</code> на весь застосунок, а ресурс кладуть у <code>app.state</code> («кишеню» застосунку):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nd">@asynccontextmanager</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">lifespan</span><span class="p">(</span><span class="n">app</span><span class="p">:</span> <span class="n">FastAPI</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AsyncIterator</span><span class="p">[</span><span class="kc">None</span><span class="p">]:</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>    <span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">store</span> <span class="o">=</span> <span class="n">NewsStore</span><span class="p">()</span>        <span class="c1"># до першого запиту</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>    <span class="k">yield</span>                                <span class="c1"># тут сервер працює</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>    <span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">store</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>              <span class="c1"># після зупинки</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_store</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">Request</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">NewsStore</span><span class="p">:</span>
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>    <span class="k">return</span> <span class="n">request</span><span class="o">.</span><span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">store</span>       <span class="c1"># дістати назад для ендпоінта</span>
+</code></pre></div>
+<p>Це працює, і так написано багато проєктів. Але тут два кроки там, де вистачає одного: спершу покласти ресурс у <code>app.state</code>, потім окрема функція дістає його назад. І mypy не знає, що лежить в <code>app.state</code> — там може бути будь-що.</p>
+<p><strong>3. Lifespan-залежність <code>Depends(..., scope="lifespan")</code></strong> — наш спосіб, з'явився у FastAPI 0.166. Ресурс створюється, віддається і закривається в одній функції, без <code>app.state</code>.</p>
+<details class="question">
+<summary>Подумай: навіщо тоді взагалі знати про функцію <code>lifespan</code> і <code>app.state</code>, якщо є lifespan-залежності?</summary>
+<p>Тому що lifespan-залежність бачать лише ті, кого викликає <code>Depends</code>: ендпоінти та інші залежності. А в кроці 4 з'явиться <strong>middleware</strong> — код, що обгортає кожен запит ще до вибору ендпоінта, і фонові завдання, що працюють без жодного запиту. <code>Depends</code> до них не дістає. Тому ресурси, потрібні і їм (клієнт Redis, клієнт LLM), News Hub створює у функції <code>lifespan</code> і кладе в <code>app.state</code>. Там же з кроку 3 закривається пул з'єднань з базою.</p>
+<p>Правило вибору: ресурс потрібен <strong>лише ендпоінтам</strong> → lifespan-залежність. Потрібен <strong>ще й middleware чи фоновим задачам</strong> → функція <code>lifespan</code> + <code>app.state</code>. Повне порівняння — <a href="../../../03_fastapi_core/dependencies_lifecycle/#lifespan-deps">Lifespan-залежності</a>.</p>
 </details>
 <p>Шлях одного запиту <code>GET /api/news?lang=uk</code>:</p>
 <pre class="mermaid"><code>flowchart TD
@@ -4658,13 +4758,13 @@
     classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
     classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
 
-    subgraph S0 ["старт сервера: lifespan до yield"]
+    subgraph S0 ["старт сервера: get_store до yield"]
         direction LR
-        L1["NewsStore()"] --&gt; L2["app.state.store"]
+        L1["NewsStore()"] --&gt; L2["yield store&lt;br&gt;один раз"]
     end
     subgraph S1 ["запит: FastAPI читає підпис list_news"]
         direction LR
-        Q1["store: StoreDep"] --&gt; Q2["викликає get_store(request)"] --&gt; Q3["app.state.store"]
+        Q1["store: StoreDep"] --&gt; Q2["scope=lifespan"] --&gt; Q3["те саме сховище&lt;br&gt;без нового виклику"]
     end
     subgraph S2 ["параметри рядка запиту"]
         direction LR
@@ -4683,17 +4783,17 @@
 <p>Зверни увагу: блок <code>S0</code> виконується <strong>один раз</strong> при старті, а блоки <code>S1</code>–<code>S3</code> — на <strong>кожен</strong> запит. Сховище одне на всі запити, тому новини, зібрані одним запитом, бачить наступний.</p>
 <h2 id="tests">Результат: підміна в тестах<a class="headerlink" href="#tests" title="Permanent link">&para;</a></h2>
 <p>Тепер виграш, заради якого все це робилось. Живий скрапінг ходить у мережу, а тестам мережа не потрібна: вона повільна, і rbc.ua може бути недоступний. <code>app.dependency_overrides</code> підміняє залежність на час тесту:</p>
-<div class="highlight"><span class="filename">tests/test_api.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">fake_scraper</span><span class="p">(</span><span class="n">pages</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ScrapeOutcome</span><span class="p">:</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>    <span class="n">page</span> <span class="o">=</span> <span class="n">PageResult</span><span class="p">(</span><span class="n">url</span><span class="o">=</span><span class="p">(</span><span class="n">pages</span> <span class="ow">or</span> <span class="p">[</span><span class="s2">"https://www.rbc.ua/ukr/news/"</span><span class="p">])[</span><span class="mi">0</span><span class="p">],</span> <span class="n">start</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="mf">0.1</span><span class="p">,</span> <span class="n">count</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>    <span class="k">return</span> <span class="n">ScrapeOutcome</span><span class="p">(</span><span class="n">pages</span><span class="o">=</span><span class="p">[</span><span class="n">page</span><span class="p">],</span> <span class="n">news</span><span class="o">=</span><span class="n">FAKE_NEWS</span><span class="p">,</span> <span class="n">total_time</span><span class="o">=</span><span class="mf">0.1</span><span class="p">)</span>
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>
-<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="nd">@pytest</span><span class="o">.</span><span class="n">fixture</span>
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="k">def</span><span class="w"> </span><span class="nf">client</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">TestClient</span><span class="p">]:</span>
-<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>    <span class="n">app</span><span class="o">.</span><span class="n">dependency_overrides</span><span class="p">[</span><span class="n">get_scrapers</span><span class="p">]</span> <span class="o">=</span> <span class="k">lambda</span><span class="p">:</span> <span class="p">{</span><span class="s2">"async"</span><span class="p">:</span> <span class="n">fake_scraper</span><span class="p">,</span> <span class="s2">"sequential"</span><span class="p">:</span> <span class="n">fake_scraper</span><span class="p">}</span>
-<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>    <span class="k">with</span> <span class="n">TestClient</span><span class="p">(</span><span class="n">app</span><span class="p">)</span> <span class="k">as</span> <span class="n">c</span><span class="p">:</span>          <span class="c1"># with → спрацює lifespan: нове порожнє сховище</span>
-<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>        <span class="k">yield</span> <span class="n">c</span>
-<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>    <span class="n">app</span><span class="o">.</span><span class="n">dependency_overrides</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
+<div class="highlight"><span class="filename">tests/test_api.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">fake_scraper</span><span class="p">(</span><span class="n">pages</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ScrapeOutcome</span><span class="p">:</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>    <span class="n">page</span> <span class="o">=</span> <span class="n">PageResult</span><span class="p">(</span><span class="n">url</span><span class="o">=</span><span class="p">(</span><span class="n">pages</span> <span class="ow">or</span> <span class="p">[</span><span class="s2">"https://www.rbc.ua/ukr/news/"</span><span class="p">])[</span><span class="mi">0</span><span class="p">],</span> <span class="n">start</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="mf">0.1</span><span class="p">,</span> <span class="n">count</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>    <span class="k">return</span> <span class="n">ScrapeOutcome</span><span class="p">(</span><span class="n">pages</span><span class="o">=</span><span class="p">[</span><span class="n">page</span><span class="p">],</span> <span class="n">news</span><span class="o">=</span><span class="n">FAKE_NEWS</span><span class="p">,</span> <span class="n">total_time</span><span class="o">=</span><span class="mf">0.1</span><span class="p">)</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="nd">@pytest</span><span class="o">.</span><span class="n">fixture</span>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="k">def</span><span class="w"> </span><span class="nf">client</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">TestClient</span><span class="p">]:</span>
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>    <span class="n">app</span><span class="o">.</span><span class="n">dependency_overrides</span><span class="p">[</span><span class="n">get_scrapers</span><span class="p">]</span> <span class="o">=</span> <span class="k">lambda</span><span class="p">:</span> <span class="p">{</span><span class="s2">"async"</span><span class="p">:</span> <span class="n">fake_scraper</span><span class="p">,</span> <span class="s2">"sequential"</span><span class="p">:</span> <span class="n">fake_scraper</span><span class="p">}</span>
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>    <span class="k">with</span> <span class="n">TestClient</span><span class="p">(</span><span class="n">app</span><span class="p">)</span> <span class="k">as</span> <span class="n">c</span><span class="p">:</span>          <span class="c1"># with → спрацює lifespan: нове порожнє сховище</span>
+<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>        <span class="k">yield</span> <span class="n">c</span>
+<a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>    <span class="n">app</span><span class="o">.</span><span class="n">dependency_overrides</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
 </code></pre></div>
 <ul>
 <li>Ключ <code>dependency_overrides</code> — сама функція-залежність (<code>get_scrapers</code>), значення — чим її замінити.</li>
@@ -4702,63 +4802,76 @@
 <li><code>app.dependency_overrides.clear()</code> після тесту повертає справжні залежності, щоб підміна не «протекла» в інші тести.</li>
 </ul>
 <p>Те саме працює і для сховища. Підміняємо <code>get_store</code> на сховище з трьома новинами:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">fake</span> <span class="o">=</span> <span class="n">NewsStore</span><span class="p">()</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">valid</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">validate_news</span><span class="p">(</span><span class="n">load_snapshot</span><span class="p">()[:</span><span class="mi">3</span><span class="p">])</span>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">fake</span><span class="o">.</span><span class="n">add_many</span><span class="p">(</span><span class="n">valid</span><span class="p">)</span>
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="n">app</span><span class="o">.</span><span class="n">dependency_overrides</span><span class="p">[</span><span class="n">get_store</span><span class="p">]</span> <span class="o">=</span> <span class="k">lambda</span><span class="p">:</span> <span class="n">fake</span>
-<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="k">with</span> <span class="n">TestClient</span><span class="p">(</span><span class="n">app</span><span class="p">)</span> <span class="k">as</span> <span class="n">c</span><span class="p">:</span>
-<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>    <span class="nb">print</span><span class="p">(</span><span class="s2">"override:"</span><span class="p">,</span> <span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/api/news/count"</span><span class="p">)</span><span class="o">.</span><span class="n">json</span><span class="p">())</span>
-<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="n">app</span><span class="o">.</span><span class="n">dependency_overrides</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="n">fake</span> <span class="o">=</span> <span class="n">NewsStore</span><span class="p">()</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="n">valid</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">validate_news</span><span class="p">(</span><span class="n">load_snapshot</span><span class="p">()[:</span><span class="mi">3</span><span class="p">])</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="n">fake</span><span class="o">.</span><span class="n">add_many</span><span class="p">(</span><span class="n">valid</span><span class="p">)</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="n">app</span><span class="o">.</span><span class="n">dependency_overrides</span><span class="p">[</span><span class="n">get_store</span><span class="p">]</span> <span class="o">=</span> <span class="k">lambda</span><span class="p">:</span> <span class="n">fake</span>
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="k">with</span> <span class="n">TestClient</span><span class="p">(</span><span class="n">app</span><span class="p">)</span> <span class="k">as</span> <span class="n">c</span><span class="p">:</span>
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>    <span class="nb">print</span><span class="p">(</span><span class="s2">"override:"</span><span class="p">,</span> <span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/api/news/count"</span><span class="p">)</span><span class="o">.</span><span class="n">json</span><span class="p">())</span>
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="n">app</span><span class="o">.</span><span class="n">dependency_overrides</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>override: {'count': 3}
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>override: {'count': 3}
 </code></pre></div>
 <p>Ендпоінт <code>news_count</code> не змінився ані на символ, а відповідає з іншого сховища.</p>
 <details class="question">
 <summary>Подумай: що станеться, якщо створити <code>TestClient(app)</code> без <code>with</code> і одразу надіслати запит?</summary>
-<p><code>with TestClient(app)</code> запускає <code>lifespan</code>. Без <code>with</code> сховища в <code>app.state</code> просто немає:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">c</span> <span class="o">=</span> <span class="n">TestClient</span><span class="p">(</span><span class="n">app</span><span class="p">)</span>          <span class="c1"># без with</span>
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/api/news"</span><span class="p">)</span>
+<p><code>with TestClient(app)</code> — це «старт сервера»: лише тоді FastAPI запускає lifespan-залежності. Без <code>with</code> сховища ще ніхто не створив:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="n">c</span> <span class="o">=</span> <span class="n">TestClient</span><span class="p">(</span><span class="n">app</span><span class="p">)</span>          <span class="c1"># без with</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/api/news/count"</span><span class="p">)</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>AttributeError: 'State' object has no attribute 'store'
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>DependencyScopeError: Lifespan dependency &lt;function get_store at 0x7ce8cf4d1d00&gt; was not initialized. Register it before startup and run the application's lifespan. In tests, use TestClient as a context manager.
 </code></pre></div>
-<p>Комору ніхто не відчинив: код до <code>yield</code> не виконався, а <code>get_store</code> шукає <code>app.state.store</code>, якого немає.</p>
+<p>Комору ніхто не відчинив: код до <code>yield</code> не виконався. FastAPI сам підказує рішення в останньому реченні: «у тестах користуйся <code>TestClient</code> як контекстним менеджером», тобто через <code>with</code>.</p>
 </details>
+<div class="admonition warning">
+<p class="admonition-title">Підміна lifespan-залежності — до <code>with</code></p>
+<p>Lifespan-залежність FastAPI створює <strong>при старті</strong>. Тому <code>app.dependency_overrides[get_store] = ...</code> треба записати <strong>до</strong> <code>with TestClient(app)</code>, як у прикладі вище. Підміна всередині <code>with</code> запрацює лише з наступного старту.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="k">with</span> <span class="n">TestClient</span><span class="p">(</span><span class="n">app</span><span class="p">)</span> <span class="k">as</span> <span class="n">c</span><span class="p">:</span>
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>    <span class="n">app</span><span class="o">.</span><span class="n">dependency_overrides</span><span class="p">[</span><span class="n">get_store</span><span class="p">]</span> <span class="o">=</span> <span class="k">lambda</span><span class="p">:</span> <span class="n">fake</span>      <span class="c1"># запізно: сховище вже створене</span>
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>    <span class="nb">print</span><span class="p">(</span><span class="s2">"підміна всередині with:"</span><span class="p">,</span> <span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/api/news/count"</span><span class="p">)</span><span class="o">.</span><span class="n">json</span><span class="p">())</span>
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="k">with</span> <span class="n">TestClient</span><span class="p">(</span><span class="n">app</span><span class="p">)</span> <span class="k">as</span> <span class="n">c</span><span class="p">:</span>
+<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>    <span class="nb">print</span><span class="p">(</span><span class="s2">"наступний старт:"</span><span class="p">,</span> <span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/api/news/count"</span><span class="p">)</span><span class="o">.</span><span class="n">json</span><span class="p">())</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>підміна всередині with: {'count': 0}
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>наступний старт: {'count': 3}
+</code></pre></div>
+</div>
 <details class="question">
 <summary>Подумай: перший тест зібрав 168 новин. Другий тест відкриває новий <code>with TestClient(app)</code>. Скільки новин він побачить?</summary>
-<p>Нуль. Кожен <code>with</code> — це новий «старт сервера», тобто новий виклик <code>lifespan</code> і нове порожнє <code>NewsStore()</code>. Справжній запуск:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>перший: 168
-<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>другий: {'count': 0}
+<p>Нуль. Кожен <code>with</code> — це новий «старт сервера», тобто новий виклик <code>get_store</code> і нове порожнє <code>NewsStore()</code>. Справжній запуск:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>перший: 168
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>другий: {'count': 0}
 </code></pre></div>
 <p>Тести не бачать даних одне одного. Це саме те, що потрібно: результат тесту не залежить від того, які тести йшли перед ним.</p>
 </details>
 <p>Тестування API повністю — <a href="../../05_api_testing/">крок 5</a>.</p>
 <h2 id="why-not-global">Чому не глобальна змінна<a class="headerlink" href="#why-not-global" title="Permanent link">&para;</a></h2>
-<p>Здавалося б, простіше написати <code>store = NewsStore()</code> на рівні модуля й користуватися ним напряму. Навіщо <code>lifespan</code>, <code>app.state</code> і <code>Depends</code>?</p>
+<p>Здавалося б, простіше написати <code>store = NewsStore()</code> на рівні модуля й користуватися ним напряму. Навіщо функція з <code>yield</code>, <code>scope="lifespan"</code> і <code>Depends</code>?</p>
 <details class="question">
 <summary>Подумай: два тести поспіль з глобальним <code>store = NewsStore()</code>. Перший збирає знімок, другий чекає порожнє сховище. Що побачить другий?</summary>
 <p>168 новин. Ось маленький застосунок з глобальною змінною (його нема в репозиторії, ми написали його лише для цього досліду):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="n">store</span> <span class="o">=</span> <span class="n">NewsStore</span><span class="p">()</span>                      <span class="c1"># глобальна змінна: створюється при імпорті</span>
-<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">()</span>
-<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>
-<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>
-<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="nd">@app</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/api/scrape"</span><span class="p">)</span>
-<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">scrape</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
-<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>    <span class="n">valid</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">validate_news</span><span class="p">(</span><span class="n">load_snapshot</span><span class="p">())</span>
-<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>    <span class="k">return</span> <span class="p">{</span><span class="s2">"news_saved"</span><span class="p">:</span> <span class="n">store</span><span class="o">.</span><span class="n">add_many</span><span class="p">(</span><span class="n">valid</span><span class="p">)}</span>
-<a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>
-<a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a>
-<a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/api/news/count"</span><span class="p">)</span>
-<a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">news_count</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
-<a id="__codelineno-10-13" name="__codelineno-10-13" href="#__codelineno-10-13"></a>    <span class="k">return</span> <span class="p">{</span><span class="s2">"count"</span><span class="p">:</span> <span class="n">store</span><span class="o">.</span><span class="n">count</span><span class="p">()}</span>
-<a id="__codelineno-10-14" name="__codelineno-10-14" href="#__codelineno-10-14"></a>
-<a id="__codelineno-10-15" name="__codelineno-10-15" href="#__codelineno-10-15"></a>
-<a id="__codelineno-10-16" name="__codelineno-10-16" href="#__codelineno-10-16"></a><span class="k">with</span> <span class="n">TestClient</span><span class="p">(</span><span class="n">app</span><span class="p">)</span> <span class="k">as</span> <span class="n">client</span><span class="p">:</span>          <span class="c1"># «тест 1» збирає знімок</span>
-<a id="__codelineno-10-17" name="__codelineno-10-17" href="#__codelineno-10-17"></a>    <span class="nb">print</span><span class="p">(</span><span class="s2">"тест 1:"</span><span class="p">,</span> <span class="n">client</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/api/scrape"</span><span class="p">)</span><span class="o">.</span><span class="n">json</span><span class="p">())</span>
-<a id="__codelineno-10-18" name="__codelineno-10-18" href="#__codelineno-10-18"></a><span class="k">with</span> <span class="n">TestClient</span><span class="p">(</span><span class="n">app</span><span class="p">)</span> <span class="k">as</span> <span class="n">client</span><span class="p">:</span>          <span class="c1"># «тест 2» чекає порожнє сховище</span>
-<a id="__codelineno-10-19" name="__codelineno-10-19" href="#__codelineno-10-19"></a>    <span class="nb">print</span><span class="p">(</span><span class="s2">"тест 2:"</span><span class="p">,</span> <span class="n">client</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/api/news/count"</span><span class="p">)</span><span class="o">.</span><span class="n">json</span><span class="p">())</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="n">store</span> <span class="o">=</span> <span class="n">NewsStore</span><span class="p">()</span>                      <span class="c1"># глобальна змінна: створюється при імпорті</span>
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">()</span>
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>
+<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a>
+<a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a><span class="nd">@app</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/api/scrape"</span><span class="p">)</span>
+<a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">scrape</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
+<a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a>    <span class="n">valid</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">validate_news</span><span class="p">(</span><span class="n">load_snapshot</span><span class="p">())</span>
+<a id="__codelineno-15-8" name="__codelineno-15-8" href="#__codelineno-15-8"></a>    <span class="k">return</span> <span class="p">{</span><span class="s2">"news_saved"</span><span class="p">:</span> <span class="n">store</span><span class="o">.</span><span class="n">add_many</span><span class="p">(</span><span class="n">valid</span><span class="p">)}</span>
+<a id="__codelineno-15-9" name="__codelineno-15-9" href="#__codelineno-15-9"></a>
+<a id="__codelineno-15-10" name="__codelineno-15-10" href="#__codelineno-15-10"></a>
+<a id="__codelineno-15-11" name="__codelineno-15-11" href="#__codelineno-15-11"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/api/news/count"</span><span class="p">)</span>
+<a id="__codelineno-15-12" name="__codelineno-15-12" href="#__codelineno-15-12"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">news_count</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
+<a id="__codelineno-15-13" name="__codelineno-15-13" href="#__codelineno-15-13"></a>    <span class="k">return</span> <span class="p">{</span><span class="s2">"count"</span><span class="p">:</span> <span class="n">store</span><span class="o">.</span><span class="n">count</span><span class="p">()}</span>
+<a id="__codelineno-15-14" name="__codelineno-15-14" href="#__codelineno-15-14"></a>
+<a id="__codelineno-15-15" name="__codelineno-15-15" href="#__codelineno-15-15"></a>
+<a id="__codelineno-15-16" name="__codelineno-15-16" href="#__codelineno-15-16"></a><span class="k">with</span> <span class="n">TestClient</span><span class="p">(</span><span class="n">app</span><span class="p">)</span> <span class="k">as</span> <span class="n">client</span><span class="p">:</span>          <span class="c1"># «тест 1» збирає знімок</span>
+<a id="__codelineno-15-17" name="__codelineno-15-17" href="#__codelineno-15-17"></a>    <span class="nb">print</span><span class="p">(</span><span class="s2">"тест 1:"</span><span class="p">,</span> <span class="n">client</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/api/scrape"</span><span class="p">)</span><span class="o">.</span><span class="n">json</span><span class="p">())</span>
+<a id="__codelineno-15-18" name="__codelineno-15-18" href="#__codelineno-15-18"></a><span class="k">with</span> <span class="n">TestClient</span><span class="p">(</span><span class="n">app</span><span class="p">)</span> <span class="k">as</span> <span class="n">client</span><span class="p">:</span>          <span class="c1"># «тест 2» чекає порожнє сховище</span>
+<a id="__codelineno-15-19" name="__codelineno-15-19" href="#__codelineno-15-19"></a>    <span class="nb">print</span><span class="p">(</span><span class="s2">"тест 2:"</span><span class="p">,</span> <span class="n">client</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/api/news/count"</span><span class="p">)</span><span class="o">.</span><span class="n">json</span><span class="p">())</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>тест 1: {'news_saved': 168}
-<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>тест 2: {'count': 168}
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>тест 1: {'news_saved': 168}
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>тест 2: {'count': 168}
 </code></pre></div>
 <p>Глобальна змінна створюється один раз, при імпорті модуля, і живе, поки живе процес. <code>with TestClient</code> її не скидає. Другий тест бачить новини першого. Якщо поміняти тести місцями, результат зміниться — найгірший вид тестів.</p>
 </details>
@@ -4767,7 +4880,7 @@
 <thead>
 <tr>
 <th>Глобальна змінна</th>
-<th><code>Depends</code> + <code>lifespan</code></th>
+<th>lifespan-залежність <code>Depends(get_store, scope="lifespan")</code></th>
 </tr>
 </thead>
 <tbody>
@@ -4793,28 +4906,28 @@
 <h2 id="rule">Правило<a class="headerlink" href="#rule" title="Permanent link">&para;</a></h2>
 <div class="admonition tip">
 <p class="admonition-title">Правило</p>
-<p>Ресурс, який живе довше за запит (сховище, пул з'єднань, HTTP-клієнт), створюй у <code>lifespan</code> і віддавай ендпоінтам через <code>Depends</code>. Ендпоінт просить ресурс, а не створює його. Тоді тест підмінює ресурс одним рядком.</p>
+<p>Ресурс, який живе довше за запит (сховище, пул з'єднань, HTTP-клієнт), створюй у залежності з <code>yield</code> і <code>scope="lifespan"</code>: до <code>yield</code> — створити, після — закрити. Ендпоінт просить ресурс через <code>Depends</code>, а не створює його. Тоді тест підмінює ресурс одним рядком. Якщо ресурс потрібен ще й middleware чи фоновим задачам — функція <code>lifespan</code> + <code>app.state</code> (<a href="#lifespan-function">нижче</a>).</p>
 </div>
 <h2 id="summary">Підсумок<a class="headerlink" href="#summary" title="Permanent link">&para;</a></h2>
 <ol>
 <li><strong>Контракт сховища — це його методи.</strong> Ендпоінти покладаються лише на них, тому реалізацію можна замінити.</li>
-<li><strong><code>lifespan</code> — код при старті (до <code>yield</code>) і зупинці (після <code>yield</code>) сервера.</strong> Тут створюються ресурси на весь час роботи.</li>
+<li><strong>Залежність з <code>yield</code> і <code>scope="lifespan"</code> — код при старті (до <code>yield</code>) і зупинці (після <code>yield</code>) сервера.</strong> Ресурс створюється один раз, усі запити отримують той самий.</li>
 <li><strong><code>Depends</code> — «перед викликом ендпоінта дістань мені це».</strong> Ендпоінт каже, що йому треба, FastAPI вирішує звідки.</li>
 <li><strong><code>dependency_overrides</code> підміняє залежність у тесті одним рядком</strong>, а <code>with TestClient(app)</code> дає кожному тесту нове сховище.</li>
 <li><strong>Глобальна змінна живе між тестами</strong> і жорстко зв'язує ендпоінт з однією реалізацією.</li>
 </ol>
 <h2 id="check">Перевір себе<a class="headerlink" href="#check" title="Permanent link">&para;</a></h2>
 <ol>
-<li>Ти додав у <code>lifespan</code> рядок <code>print("старт")</code> до <code>yield</code>. Скільки разів він надрукується, якщо до сервера прийде 100 запитів?</li>
-<li>Тест падає з <code>AttributeError: 'State' object has no attribute 'store'</code>. Що перевіриш першим?</li>
+<li>Ти додав у <code>get_store</code> рядок <code>print("старт")</code> до <code>yield</code>. Скільки разів він надрукується, якщо до сервера прийде 100 запитів? А якщо прибрати <code>scope="lifespan"</code>?</li>
+<li>Тест падає з <code>DependencyScopeError: Lifespan dependency ... was not initialized</code>. Що перевіриш першим?</li>
 <li>Як у тесті підмінити скрапер, щоб він не ходив у мережу? Що треба зробити після тесту?</li>
 <li>Чому ендпоінти не зміняться, коли в кроці 3 сховище стане базою?</li>
 </ol>
 <details class="success">
 <summary>Відповіді</summary>
 <ol>
-<li>Один раз: код до <code>yield</code> виконується при старті, а не на кожен запит.</li>
-<li>Чи створено <code>TestClient</code> у <code>with</code>. Без <code>with</code> <code>lifespan</code> не запускається.</li>
+<li>Один раз: з <code>scope="lifespan"</code> код до <code>yield</code> виконується при старті, а не на кожен запит. Без <code>scope="lifespan"</code> — 100 разів, і кожен запит отримає нове порожнє сховище.</li>
+<li>Чи створено <code>TestClient</code> у <code>with</code>. Без <code>with</code> застосунок не стартує і lifespan-залежності не створюються.</li>
 <li><code>app.dependency_overrides[get_scrapers] = lambda: {...}</code> з підробкою; після тесту — <code>app.dependency_overrides.clear()</code>.</li>
 <li>Вони отримують сховище через <code>Depends</code> і користуються лише його методами (<code>find</code>, <code>add_many</code>, <code>count</code>…). Зміниться <code>get_store</code> і клас сховища, а не ендпоінти.</li>
 </ol>
