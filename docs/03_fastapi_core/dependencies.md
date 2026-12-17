@@ -43,6 +43,14 @@ print(" ", list_items_injected(test_conn))
 test_conn.close()
 ```
 
+Щоб запустити цей приклад, збережи блок вище у файл `plain_deps.py` і виконай:
+
+```bash
+python plain_deps.py
+```
+
+Окремо зверни увагу на сам виклик: `list_items_injected(test_conn)`. Тут ти сам передаєш з’єднання. Далі зробимо HTTP-запит і подивимося, хто передасть аргумент замість тебе.
+
 ```text
 1. сама:
   відкрили postgres://прод
@@ -96,6 +104,30 @@ def read_users(commons: CommonsDep) -> dict:
 - `common_parameters` — звичайна функція з параметрами, як у ендпоінта. FastAPI читає її підпис так само, як підпис ендпоінта.
 - `Depends(common_parameters)` — «виклич цю функцію сам». Зверни увагу: **без дужок** після імені. Ми передаємо функцію, а не результат її виклику.
 - `CommonsDep = Annotated[dict, Depends(common_parameters)]` — псевдонім, щоб не повторювати запис у кожному ендпоінті. Тип `dict` бачать Python і mypy, а `Depends(...)` — FastAPI.
+
+### Як самому викликати ці маршрути
+
+Повний приклад уже є в репозиторії. З кореня `news_hub` у середовищі з FastAPI та HTTPX запусти його командою:
+
+```bash
+python examples/fastapi_core/deps_basics_demo.py
+```
+
+А якщо хочеш зробити **один запит самостійно**, створи в корені репозиторію файл `try_depends.py`:
+
+```python title="try_depends.py"
+from fastapi.testclient import TestClient
+
+from examples.fastapi_core.deps_basics_demo import LOG, app
+
+with TestClient(app) as client:
+    LOG.clear()
+    response = client.get("/items", params={"q": "dune", "limit": 5})
+    print(response.status_code, response.json())
+    print("журнал:", LOG)
+```
+
+Запусти `python try_depends.py`. `client.get(...)` робить HTTP-запит до застосунку без запуску окремого сервера. Ти передаєш лише `q` і `limit`. FastAPI сам викликає `common_parameters` і передає результат у `read_items`, тому в твоєму виклику немає аргументу `commons`. Заміни цей рядок на `client.get("/users", params={"limit": "abc"})` і подивися, що зміниться у відповіді та журналі.
 
 ??? question "Подумай: що відповість `GET /users?limit=abc`? Чи встигне виконатися `common_parameters`?"
     ```text
@@ -168,7 +200,7 @@ def me(user: UserDep, token: Annotated[str, Depends(get_token)]) -> dict:
     return {"user": user, "token_len": len(token)}
 ```
 
-Ендпоінт `/me` просить `get_token` **двічі**: напряму і через `get_current_user`.
+Ендпоінт `/me` просить `get_token` **двічі**: напряму і через `get_current_user`. У тому самому `with TestClient(app) as client` виклич `client.get("/me", headers={"X-Token": "secret"})`. Токен іде в заголовку HTTP-запиту, а не як аргумент `me(...)`.
 
 ??? question "Подумай: скільки разів FastAPI викличе `get_token` на один запит?"
     ```text
@@ -195,6 +227,8 @@ def me(user: UserDep, token: Annotated[str, Depends(get_token)]) -> dict:
 def delete_book(book_id: int) -> dict:
     return {"deleted": book_id}
 ```
+
+Виклик через попередній `client`: `client.delete("/books/3", headers={"X-Token": "secret"})`.
 
 ```text
    DELETE /books/3 (secret)       → 200 {'deleted': 3}
@@ -337,6 +371,8 @@ def items(r: Annotated[str, Depends(repo)], page: Page) -> dict:
     log.append("ендпоінт")
     return {"repo": r, "page": page}
 ```
+
+Щоб відтворити цей приклад окремо, збережи попередній блок як `ex_deps.py`. Під імпортами додай `from fastapi.testclient import TestClient`, а в кінці файлу додай блок із викликами нижче. Запусти `python ex_deps.py`.
 
 Чотири запити й журнал викликів після кожного:
 
