@@ -3,6 +3,9 @@
 > Крок 12 · розділ 3 з 4. Код: [`.github/workflows/news_hub.yml`](https://github.com/NikoriakViktor/news_hub/blob/main/.github/workflows/news_hub.yml) — `needs`, `strategy`, `timeout-minutes`.
 > Теорія: [Частина X. Docker, Compose і CI/CD](../../10_docker_and_ci/README.md). Приклади для запуску: [`examples/ci_cd/parallel_jobs.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/ci_cd/parallel_jobs.py), [`examples/ci_cd/waves.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/ci_cd/waves.py).
 
+!!! tip "Інтерактивна схема"
+    [CI/CD: від PR до образу в ghcr.io](../../interactive/ci_cd_flow.html){ target=_blank }
+
 > **Що ти винесеш з цього розділу.** Ти побачиш на моделі з asyncio, скільки часу економить паралельність і чому «все одночасно» теж погано. Ти навчишся будувати граф jobs через `needs`, читати його як хвилі і передбачати, що станеться з рештою прогону, коли один job упаде або зависне.
 
 ## Задача { #task }

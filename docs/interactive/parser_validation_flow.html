@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Від HTML до NewsItem — News Hub</title>
+<link rel="stylesheet" href="_engine/flow.css">
+</head>
+<body>
+<noscript>Ця схема потребує JavaScript.</noscript>
+<script>
+window.FLOW = {
+ "id": "news-hub-parser-validation-flow",
+ "title": "Від HTML до <b>NewsItem</b>: межа довіри",
+ "subtitle": "Як сирі рядки з парсера стають перевіреними новинами або потрапляють у rejected · код кроку 2 (steps/02_typing_pydantic)",
+ "board": {
+  "w": 1080,
+  "h": 1400
+ },
+ "scenes": [
+  {
+   "id": "ok",
+   "label": "① Новина пройшла ✅",
+   "color": "#1aa05a",
+   "seq": [
+    "client",
+    "req",
+    "fetch",
+    "parse",
+    "raw",
+    "loop",
+    "derive",
+    "fields",
+    "dec",
+    "valid",
+    "store",
+    "report",
+    "client"
+   ],
+   "edges": [
+    "p1",
+    "p2",
+    "p3",
+    "p4",
+    "p5",
+    "p6",
+    "p7",
+    "p8",
+    "p9",
+    "p10",
+    "p11",
+    "p12"
+   ]
+  },
+  {
+   "id": "bad",
+   "label": "② Новина відхилена → rejected",
+   "color": "#e0533d",
+   "seq": [
+    "client",
+    "req",
+    "fetch",
+    "parse",
+    "raw",
+    "loop",
+    "derive",
+    "fields",
+    "dec",
+    "rej",
+    "report",
+    "client"
+   ],
+   "edges": [
+    "p1",
+    "p2",
+    "p3",
+    "p4",
+    "p5",
+    "p6",
+    "p7",
+    "p8",
+    "p13",
+    "p14",
+    "p12"
+   ]
+  },
+  {
+   "id": "snap",
+   "label": "③ Знімок без мережі",
+   "color": "#2693ad",
+   "seq": [
+    "client",
+    "req",
+    "snap",
+    "raw",
+    "loop",
+    "derive",
+    "fields",
+    "dec",
+    "valid",
+    "store",
+    "report",
+    "client"
+   ],
+   "edges": [
+    "p1",
+    "p17",
+    "p18",
+    "p5",
+    "p6",
+    "p7",
+    "p8",
+    "p9",
+    "p10",
+    "p11",
+    "p12"
+   ]
+  },
+  {
+   "id": "r422",
+   "label": "④ 422 — поганий запит",
+   "color": "#b83a7d",
+   "seq": [
+    "client",
+    "req",
+    "r422",
+    "client"
+   ],
+   "edges": [
+    "p1",
+    "p15",
+    "p16"
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "id": "client",
+   "x": 540,
+   "y": 58,
+   "w": 380,
+   "h": 84,
+   "cat": "client",
+   "ic": "💻",
+   "title": "Клієнт",
+   "sub": "POST /api/scrape · {\"source\": \"live\"}",
+   "d": {
+    "tag": "Клієнт",
+    "lead": "Клієнт просить зібрати новини: завантажити сторінки rbc.ua (<code>live</code>) або взяти збережений знімок (<code>snapshot</code>).",
+    "code": [
+     "POST /api/scrape",
+     "Content-Type: application/json",
+     "",
+     "{\"source\": \"live\"}",
+     [
+      "c",
+      "# або без мережі:"
+     ],
+     "{\"source\": \"snapshot\"}"
+    ],
+    "note": "Відповідь — звіт: скільки новин знайдено, скільки пройшли перевірку і <b>чому</b> відхилено решту."
+   }
+  },
+  {
+   "id": "req",
+   "x": 540,
+   "y": 175,
+   "w": 300,
+   "h": 70,
+   "cat": "form",
+   "ic": "🛃",
+   "title": "ScrapeRequest",
+   "sub": "тіло запиту → модель",
+   "d": {
+    "tag": "Перевірка тіла запиту",
+    "lead": "Першим перевіряється <b>сам запит</b>. <code>source</code> і <code>mode</code> — лише дозволені значення, <code>pages</code> — лише адреси rbc.ua.",
+    "code": [
+     "class ScrapeRequest(BaseModel):",
+     "    source: Literal[\"live\", \"snapshot\"] = Field(\"live\", …)",
+     "    mode: Literal[\"async\", \"sequential\"] = Field(\"async\", …)",
+     "    pages: list[HttpUrl] | None = Field(None, max_length=20, …)",
+     "",
+     "    @field_validator(\"pages\")",
+     "    @classmethod",
+     "    def only_rbc(cls, pages: list[HttpUrl] | None) -> list[HttpUrl] | None:",
+     "        for url in pages or []:",
+     "            if not (url.host or \"\").endswith(\"rbc.ua\"):",
+     "                raise ValueError(f\"сервер завантажує лише сторінки rbc.ua, а не {url.host}\")",
+     "        return pages"
+    ],
+    "note": "<code>{\"source\": \"rss\"}</code> → 422: <code>Input should be 'live' or 'snapshot'</code>.",
+    "src": "steps/02_typing_pydantic/news_hub/api.py · ScrapeRequest"
+   }
+  },
+  {
+   "id": "r422",
+   "x": 900,
+   "y": 175,
+   "w": 220,
+   "h": 76,
+   "cat": "err",
+   "ic": "❌",
+   "title": "422",
+   "sub": "запит відхилено цілком",
+   "d": {
+    "tag": "Відхилено весь запит",
+    "lead": "Помилка в тілі запиту — ендпоінт <b>не запускається</b>, нічого не завантажується. Клієнт отримує список помилок.",
+    "code": [
+     [
+      "c",
+      "# {\"source\": \"live\", \"pages\": [\"https://example.com/news/\"]}"
+     ],
+     "{\"detail\": [{\"type\": \"value_error\",",
+     "             \"loc\": [\"body\", \"pages\"],",
+     "             \"msg\": \"Value error, сервер завантажує лише сторінки rbc.ua, а не example.com\",",
+     "             \"input\": [\"https://example.com/news/\"],",
+     "             \"ctx\": {\"error\": {}}}]}"
+    ],
+    "note": "Порівняй з відхиленою <b>новиною</b> нижче: там запит успішний, а погана новина просто потрапляє в <code>rejected</code>.",
+    "src": "steps/02_typing_pydantic/news_hub/api.py · ScrapeRequest.only_rbc"
+   }
+  },
+  {
+   "id": "fetch",
+   "x": 540,
+   "y": 290,
+   "w": 380,
+   "h": 70,
+   "cat": "ext",
+   "ic": "🌐",
+   "title": "scrape_all_async → fetch_one",
+   "sub": "сторінки rbc.ua одночасно",
+   "d": {
+    "tag": "Завантаження сторінок",
+    "lead": "Сім сторінок rbc.ua завантажуються <b>одночасно</b> (<code>asyncio.gather</code>). HTML кожної сторінки одразу йде в парсер.",
+    "code": [
+     "async with session.get(url, headers=HEADERS,",
+     "                       timeout=aiohttp.ClientTimeout(total=15)) as resp:",
+     "    resp.raise_for_status()",
+     "    html = await resp.text()",
+     "items = parse_rbc_news(html)",
+     "…",
+     "except (aiohttp.ClientError, asyncio.TimeoutError) as e:",
+     "    error = f\"{type(e).__name__}: {e}\""
+    ],
+    "note": "Сторінка не завантажилась — це <b>не</b> помилка запиту: її помилка буде в <code>pages[].error</code> звіту.",
+    "src": "steps/02_typing_pydantic/news_hub/scraper.py · fetch_one"
+   }
+  },
+  {
+   "id": "snap",
+   "x": 175,
+   "y": 345,
+   "w": 260,
+   "h": 76,
+   "cat": "get",
+   "ic": "🗂️",
+   "title": "load_snapshot()",
+   "sub": "знімок стрічки: 168 новин",
+   "d": {
+    "tag": "Знімок без мережі",
+    "lead": "<code>source=\"snapshot\"</code>: замість сайту — JSON-файл з 168 сирими новинами. Навіть файл перевіряється: <code>TypeAdapter(list[RawNews])</code>.",
+    "code": [
+     "SNAPSHOT = Path(__file__).resolve().parent.parent / \"data\" / \"rbc_news_snapshot.json\"",
+     "_RAW_LIST = TypeAdapter(list[RawNews])",
+     "",
+     "def load_snapshot(path: Path = SNAPSHOT) -> list[RawNews]:",
+     "    return _RAW_LIST.validate_python(json.loads(path.read_text(encoding=\"utf-8\")))"
+    ],
+    "note": "Неправильна структура файлу — <code>ValidationError</code> одразу при завантаженні, а не десь глибше в коді.",
+    "src": "steps/02_typing_pydantic/news_hub/snapshot.py · load_snapshot"
+   }
+  },
+  {
+   "id": "parse",
+   "x": 540,
+   "y": 400,
+   "w": 380,
+   "h": 76,
+   "cat": "service",
+   "ic": "🧩",
+   "title": "parse_rbc_news(html)",
+   "sub": "BeautifulSoup: контейнери або посилання",
+   "d": {
+    "tag": "Парсер",
+    "lead": "Парсер шукає новини у HTML двома способами: спершу контейнери з відомими CSS-класами, а якщо їх немає — посилання з <code>/news/</code>.",
+    "code": [
+     "def parse_rbc_news(html: str) -> list[RawNews]:",
+     "    soup = BeautifulSoup(html, \"html.parser\")",
+     "    seen_urls: set[str] = set()",
+     [
+      "c",
+      "    # Стратегія 2 — якщо контейнерів немає або вони нічого не дали"
+     ],
+     "    return _parse_containers(soup, seen_urls) or _parse_links(soup, seen_urls)"
+    ],
+    "note": "Парсер <b>нічого не гарантує</b>: він повертає те, що знайшов у верстці. Перевірка — окремий крок.",
+    "src": "steps/02_typing_pydantic/news_hub/parser.py · parse_rbc_news"
+   }
+  },
+  {
+   "id": "raw",
+   "x": 540,
+   "y": 515,
+   "w": 380,
+   "h": 76,
+   "cat": "neutral",
+   "ic": "📦",
+   "title": "list[RawNews]",
+   "sub": "сирі рядки: ще не перевірені",
+   "d": {
+    "tag": "Сирі дані",
+    "lead": "<code>RawNews</code> — лише опис форми словника для mypy: <b>усі поля — рядки</b>. Три новини з прикладу: справжня зі знімка і дві зіпсовані.",
+    "code": [
+     "class RawNews(TypedDict):",
+     "    title: str",
+     "    url: str",
+     "    category: str",
+     "    description: str",
+     "    datetime: str",
+     "",
+     "{\"title\": \"У Путіна заявили, що вихід на мирну угоду з Україною \\\"займе багато часу\\\"\",",
+     " \"url\": \"https://www.rbc.ua/rus/news/putina-zayavili-…-1778325455.html\", \"datetime\": \"14:19\", …}",
+     "{\"title\": \"   Коротко   \", \"url\": \"https://www.rbc.ua/ukr/news/short-2.html\", \"datetime\": \"25:99\", …}",
+     "{\"title\": \"Курс гривні на сьогодні: що змінилось\",",
+     " \"url\": \"https://example.com/ukr/news/kurs-1.html\", \"datetime\": \"\", …}"
+    ],
+    "note": "TypedDict під час роботи програми <b>нічого не перевіряє</b> — це звичайний <code>dict</code>.",
+    "src": "steps/02_typing_pydantic/news_hub/parser.py · RawNews"
+   }
+  },
+  {
+   "id": "loop",
+   "x": 540,
+   "y": 630,
+   "w": 380,
+   "h": 70,
+   "cat": "view",
+   "ic": "🔁",
+   "title": "validate_news(raw_items)",
+   "sub": "кожна новина окремо",
+   "d": {
+    "tag": "Межа довіри",
+    "lead": "Цикл по сирих новинах. Кожна або стає <code>NewsItem</code>, або потрапляє у <code>rejected</code> разом з причинами. <b>Нічого не губиться мовчки.</b>",
+    "code": [
+     "def validate_news(raw_items: list[RawNews]) -> tuple[list[NewsItem], list[Rejected]]:",
+     "    valid: list[NewsItem] = []",
+     "    rejected: list[Rejected] = []",
+     "    for raw in raw_items:",
+     "        try:",
+     "            valid.append(NewsItem.from_raw(raw))",
+     "        except ValidationError as error:",
+     "            …"
+    ],
+    "note": "Одна погана новина не зупиняє збір: решта новин збережеться.",
+    "src": "steps/02_typing_pydantic/news_hub/models.py · validate_news"
+   }
+  },
+  {
+   "id": "derive",
+   "x": 540,
+   "y": 745,
+   "w": 380,
+   "h": 76,
+   "cat": "form",
+   "ic": "🧭",
+   "title": "model_validator(mode=\"before\")",
+   "sub": "source, lang, category — з URL",
+   "d": {
+    "tag": "До перевірки полів",
+    "lead": "Полів <code>source</code>, <code>lang</code> і <code>category</code> немає в HTML. Модель виводить їх з <b>розібраного</b> URL ще до перевірки полів.",
+    "code": [
+     "@model_validator(mode=\"before\")",
+     "@classmethod",
+     "def derive_from_url(cls, data: Any) -> Any:",
+     "    parts = urlsplit(data[\"url\"])",
+     "    path = [segment for segment in parts.path.split(\"/\") if segment]",
+     "    derived: dict[str, Any] = {\"source\": (parts.hostname or \"\").removeprefix(\"www.\")}",
+     "    if path and path[0] in LANGS:",
+     "        derived[\"lang\"] = LANGS[path[0]]",
+     "    if len(path) > 1:",
+     "        derived[\"category\"] = CATEGORIES.get(path[1], path[1].capitalize())",
+     "    return derived | {key: value for key, value in data.items() if value not in (None, \"\")}"
+    ],
+    "note": "<code>/rus/news/…</code> → <code>lang=\"ru\"</code>, <code>category=\"Новини\"</code>. У кроці 9 з'ясувалося, що на rbc.ua за <code>/rus/</code> лежать українські тексти — мапу <code>LANGS</code> там змінено.",
+    "src": "steps/02_typing_pydantic/news_hub/models.py · NewsItem.derive_from_url"
+   }
+  },
+  {
+   "id": "fields",
+   "x": 540,
+   "y": 860,
+   "w": 380,
+   "h": 76,
+   "cat": "form",
+   "ic": "🔬",
+   "title": "Перевірка полів NewsItem",
+   "sub": "title · url · published_time",
+   "d": {
+    "tag": "Типи й обмеження",
+    "lead": "Pydantic перевіряє кожне поле: обрізає пробіли, рахує довжину заголовка, розбирає URL і час. Помилки <b>усіх</b> полів збираються разом.",
+    "code": [
+     "class NewsItem(BaseModel):",
+     "    model_config = ConfigDict(str_strip_whitespace=True, frozen=True)",
+     "    title: str = Field(min_length=10, max_length=300)",
+     "    url: HttpUrl",
+     "    source: str",
+     "    lang: Literal[\"uk\", \"ru\"]",
+     "    category: str",
+     "    published_time: time | None = None",
+     "",
+     "    @field_validator(\"url\")",
+     "    @classmethod",
+     "    def only_rbc(cls, url: HttpUrl) -> HttpUrl:",
+     "        if not (url.host or \"\").endswith(\"rbc.ua\"):",
+     "            raise ValueError(\"очікуємо новину з rbc.ua\")",
+     "        return url"
+    ],
+    "note": "Дві діри цього кроку знайшли тести кроку 5: <code>endswith(\"rbc.ua\")</code> пропускає <code>fakerbc.ua</code>, а час з <code>&lt;time datetime=\"2024-05-08T10:30:00\"&gt;</code> відхиляється (<code>invalid time separator, expected `:`</code>).",
+    "danger": true,
+    "src": "steps/02_typing_pydantic/news_hub/models.py · NewsItem"
+   }
+  },
+  {
+   "id": "dec",
+   "x": 540,
+   "y": 985,
+   "w": 240,
+   "h": 104,
+   "cat": "decision",
+   "ic": "❓",
+   "title": "ValidationError?",
+   "shape": "diamond",
+   "d": {
+    "tag": "Розвилка",
+    "lead": "Модель або створилась — значить, <b>усі</b> поля правильні, або кинула <code>ValidationError</code> зі списком помилок.",
+    "code": [
+     "try:",
+     "    valid.append(NewsItem.from_raw(raw))",
+     "except ValidationError as error:",
+     "    messages = [f\"{'.'.join(map(str, e['loc'])) or 'item'}: {e['msg']}\"",
+     "                for e in error.errors()]",
+     "    rejected.append(Rejected(raw=raw, errors=messages))"
+    ],
+    "note": "Напівперевіреної новини не буває: <code>NewsItem</code> або є, або його немає.",
+    "src": "steps/02_typing_pydantic/news_hub/models.py · validate_news"
+   }
+  },
+  {
+   "id": "valid",
+   "x": 540,
+   "y": 1110,
+   "w": 340,
+   "h": 70,
+   "cat": "safe",
+   "ic": "✅",
+   "title": "list[NewsItem]",
+   "sub": "перевірені, незмінні (frozen)",
+   "d": {
+    "tag": "Перевірені дані",
+    "lead": "Новина пройшла. Тепер <code>url</code> — <code>HttpUrl</code>, <code>published_time</code> — <code>time</code>, а не рядок «14:19».",
+    "code": [
+     "NewsItem(title='У Путіна заявили, що вихід на мирну угоду з Україною \"займе багато часу\"',",
+     "         url=HttpUrl('https://www.rbc.ua/rus/news/putina-zayavili-…-1778325455.html'),",
+     "         source='rbc.ua', lang='ru', category='Новини',",
+     "         published_time=datetime.time(14, 19))"
+    ],
+    "note": "Далі в застосунку з новиною працюють як з <b>гарантовано правильною</b>.",
+    "src": "steps/02_typing_pydantic/news_hub/models.py · NewsItem"
+   }
+  },
+  {
+   "id": "rej",
+   "x": 890,
+   "y": 985,
+   "w": 240,
+   "h": 84,
+   "cat": "err",
+   "ic": "🗑️",
+   "title": "Rejected",
+   "sub": "сира новина + причини",
+   "d": {
+    "tag": "Відхилені",
+    "lead": "Погана новина не зникає: <code>Rejected</code> зберігає сирий словник і <b>кожну</b> причину. Два приклади з цієї схеми:",
+    "code": [
+     "class Rejected(BaseModel):",
+     "    raw: RawNews",
+     "    errors: list[str]",
+     "",
+     [
+      "c",
+      "# \"   Коротко   \", 25:99:"
+     ],
+     "['title: String should have at least 10 characters',",
+     " 'published_time: Input should be in a valid time format, hour value is outside expected range of 0-23']",
+     [
+      "c",
+      "# example.com:"
+     ],
+     "['url: Value error, очікуємо новину з rbc.ua']"
+    ],
+    "note": "<code>str_strip_whitespace</code>: від «   Коротко   » лишається 7 символів — менше за 10.",
+    "src": "steps/02_typing_pydantic/news_hub/models.py · Rejected"
+   }
+  },
+  {
+   "id": "store",
+   "x": 540,
+   "y": 1215,
+   "w": 340,
+   "h": 64,
+   "cat": "db",
+   "ic": "🗄️",
+   "title": "store.add_many(valid)",
+   "sub": "сховище в пам'яті: url → NewsItem",
+   "d": {
+    "tag": "Збереження",
+    "lead": "Зберігаються <b>лише перевірені</b> новини. Той самий <code>url</code> удруге не додається.",
+    "code": [
+     "def add_many(self, items: Iterable[NewsItem]) -> int:",
+     "    saved = 0",
+     "    for item in items:",
+     "        key = str(item.url)",
+     "        if key not in self._items:",
+     "            self._items[key] = item",
+     "            saved += 1",
+     "    return saved"
+    ],
+    "note": "У кроці 3 <code>NewsStore</code> замінить база (<code>NewsRepository</code>) — з тими самими методами.",
+    "src": "steps/02_typing_pydantic/news_hub/store.py · NewsStore.add_many"
+   }
+  },
+  {
+   "id": "report",
+   "x": 540,
+   "y": 1325,
+   "w": 400,
+   "h": 84,
+   "cat": "resp",
+   "ic": "📊",
+   "title": "ScrapeReport → 200",
+   "sub": "news_found · news_valid · rejected",
+   "d": {
+    "tag": "Звіт",
+    "lead": "Відповідь показує обидві купки: <code>news_found</code> проти <code>news_valid</code> і перші 5 причин у <code>rejected</code>.",
+    "code": [
+     "valid, rejected = validate_news(outcome.news)",
+     "saved = store.add_many(valid)",
+     "return ScrapeReport(…, news_found=len(outcome.news), news_valid=len(valid),",
+     "    news_saved=saved, news_total=store.count(),",
+     "    rejected=[f\"{r.raw['url']}: {'; '.join(r.errors)}\" for r in rejected[:5]],",
+     ")",
+     "",
+     [
+      "c",
+      "# знімок: {\"source\": \"snapshot\", …, \"news_found\": 168, \"news_valid\": 168,"
+     ],
+     [
+      "c",
+      "#          \"news_saved\": 168, \"news_total\": 168, \"rejected\": []}"
+     ]
+    ],
+    "note": "Сайт змінив верстку — <code>news_valid</code> різко менший за <code>news_found</code>, а причина видна в <code>rejected</code>.",
+    "src": "steps/02_typing_pydantic/news_hub/api.py · scrape"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "p1",
+   "from": "client",
+   "to": "req",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "p2",
+   "from": "req",
+   "to": "fetch",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "p3",
+   "from": "fetch",
+   "to": "parse",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "p4",
+   "from": "parse",
+   "to": "raw",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "p5",
+   "from": "raw",
+   "to": "loop",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "p6",
+   "from": "loop",
+   "to": "derive",
+   "t": "neutral",
+   "kind": "v"
+  },
+  {
+   "id": "p7",
+   "from": "derive",
+   "to": "fields",
+   "t": "neutral",
+   "kind": "v"
+  },
+  {
+   "id": "p8",
+   "from": "fields",
+   "to": "dec",
+   "t": "neutral",
+   "kind": "v"
+  },
+  {
+   "id": "p9",
+   "from": "dec",
+   "to": "valid",
+   "t": "success",
+   "kind": "v"
+  },
+  {
+   "id": "p10",
+   "from": "valid",
+   "to": "store",
+   "t": "success",
+   "kind": "v"
+  },
+  {
+   "id": "p11",
+   "from": "store",
+   "to": "report",
+   "t": "success",
+   "kind": "v"
+  },
+  {
+   "id": "p12",
+   "from": "report",
+   "to": "client",
+   "t": "resp",
+   "kind": "retR",
+   "ch": 1066,
+   "chTop": 112,
+   "entry": 715
+  },
+  {
+   "id": "p13",
+   "from": "dec",
+   "to": "rej",
+   "t": "error",
+   "kind": "hR"
+  },
+  {
+   "id": "p14",
+   "from": "rej",
+   "to": "report",
+   "t": "error",
+   "kind": "curve",
+   "f": [
+    890,
+    1027
+   ],
+   "c1": [
+    890,
+    1200
+   ],
+   "c2": [
+    790,
+    1283
+   ],
+   "t2": [
+    700,
+    1283
+   ]
+  },
+  {
+   "id": "p15",
+   "from": "req",
+   "to": "r422",
+   "t": "error",
+   "kind": "hR"
+  },
+  {
+   "id": "p16",
+   "from": "r422",
+   "to": "client",
+   "t": "resp",
+   "kind": "retR",
+   "ch": 1036,
+   "chTop": 128,
+   "entry": 665
+  },
+  {
+   "id": "p17",
+   "from": "req",
+   "to": "snap",
+   "t": "req",
+   "kind": "curve",
+   "f": [
+    390,
+    175
+   ],
+   "c1": [
+    260,
+    175
+   ],
+   "c2": [
+    175,
+    230
+   ],
+   "t2": [
+    175,
+    307
+   ]
+  },
+  {
+   "id": "p18",
+   "from": "snap",
+   "to": "raw",
+   "t": "req",
+   "kind": "curve",
+   "f": [
+    175,
+    383
+   ],
+   "c1": [
+    175,
+    480
+   ],
+   "c2": [
+    260,
+    515
+   ],
+   "t2": [
+    350,
+    515
+   ]
+  }
+ ],
+ "labels": [
+  {
+   "x": 566,
+   "y": 240,
+   "text": "live",
+   "t": "req",
+   "edges": [
+    "p2"
+   ]
+  },
+  {
+   "x": 230,
+   "y": 160,
+   "text": "snapshot",
+   "t": "req",
+   "edges": [
+    "p17"
+   ]
+  },
+  {
+   "x": 740,
+   "y": 157,
+   "text": "не rbc.ua",
+   "t": "error",
+   "edges": [
+    "p15"
+   ]
+  },
+  {
+   "x": 740,
+   "y": 967,
+   "text": "так",
+   "t": "error",
+   "edges": [
+    "p13"
+   ]
+  },
+  {
+   "x": 566,
+   "y": 1052,
+   "text": "ні",
+   "t": "success",
+   "edges": [
+    "p9"
+   ]
+  },
+  {
+   "x": 1066,
+   "y": 700,
+   "text": "200 + звіт →",
+   "t": "resp",
+   "edges": [
+    "p12"
+   ],
+   "rot": true
+  }
+ ],
+ "intro": {
+  "heading": "Де сирі дані стають надійними?",
+  "hint": "Натисни на <b>будь-який блок</b>, щоб побачити справжній код кроку 2.<br><br>Або обери <b>сценарій угорі</b> й крокуй кнопками <b>‹ ›</b>.",
+  "legend": [
+   {
+    "t": "req",
+    "text": "Сирі дані: ще <b>не</b> перевірені"
+   },
+   {
+    "t": "neutral",
+    "text": "Перевірка всередині моделі"
+   },
+   {
+    "t": "success",
+    "text": "Перевірена новина"
+   },
+   {
+    "t": "error",
+    "text": "Відхилено: запит або окрема новина"
+   },
+   {
+    "t": "resp",
+    "dash": true,
+    "text": "Відповідь <b>повертається</b> клієнту"
+   }
+  ],
+  "example": {
+   "title": "Приклад на схемі",
+   "html": "Клієнт надсилає <code>POST /api/scrape</code>. Серед сирих новин — справжня зі знімка («У Путіна заявили…», <code>14:19</code>) і дві зіпсовані: заголовок «   Коротко   » з часом <code>25:99</code> та адреса з <code>example.com</code>. Простежмо, куди потрапить кожна."
+  }
+ }
+};
+</script>
+<script src="_engine/flow.js"></script>
+</body>
+</html>

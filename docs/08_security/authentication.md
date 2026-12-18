@@ -272,6 +272,9 @@ def get_current_active_user_step3(current_user: Annotated[User, Depends(get_curr
 
     Підручник FastAPI сам каже, що цей крок — лише щоб показати структуру; виправляє його наступний.
 
+!!! tip "Інтерактивна схема"
+    [Вхід адміна: bcrypt → JWT → захищений ендпоінт](../interactive/jwt_admin_flow.html){ target=_blank }
+
 ## Крок 4. JWT і хеш пароля { #step-jwt }
 
 Замінимо обидві «заглушки»: токен — на підписаний JWT, `fakehashed` — на Argon2id через `pwdlib` (саме так тепер робить підручник FastAPI; чому не passlib — [Паролі: бібліотеки](passwords.md#pwdlib)).

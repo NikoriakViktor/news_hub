@@ -26,6 +26,9 @@
 
 ## Зміна 1: сховище тримає `NewsItem`, збір перевіряє { #store }
 
+!!! tip "Інтерактивна схема"
+    [Від HTML до NewsItem: перевірені новини і rejected](../../interactive/parser_validation_flow.html){ target=_blank }
+
 Сховище тепер приймає лише моделі. Вгадувати нічого не треба: мова, джерело й категорія — поля моделі, виведені з розібраного URL ([`derive_from_url`](newsitem_model.md)).
 
 ```diff title="news_hub/store.py: крок 1 → крок 2"

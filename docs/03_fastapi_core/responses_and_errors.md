@@ -231,6 +231,9 @@ FastAPI сам описав `201` з моделлю `BookOut` і `422` для п
 
 ## У News Hub { #news-hub }
 
+!!! tip "Інтерактивна схема"
+    [Шлях одного запиту у FastAPI: middleware, роутер, залежності, Pydantic, 200 / 422 / 404 / 429](../interactive/fastapi_request_flow.html){ target=_blank }
+
 | Прийом | Де |
 |---|---|
 | `response_model=list[NewsItem]`, `ScrapeReport`, `Stats` | [крок 2](../tutorials/02_typing_pydantic/newsitem_in_api.md#docs); у [кроці 1](../tutorials/01_fastapi_basics/pains.md#docs) — `list[dict]` і що з цього виходить |

@@ -4,6 +4,9 @@
 > Приклади: [`examples/telegram_bot/notify_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/telegram_bot/notify_demo.py), [`settings_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/telegram_bot/settings_demo.py).
 > Теорія: [Частина IX. Інтеграції](../../09_integrations/README.md), [Частина VI. Middleware, кеш, фонові задачі](../../06_middleware_cache_jobs/README.md).
 
+!!! tip "Інтерактивна схема"
+    [Telegram-бот: підписка на слово і сповіщення про нову новину](../../interactive/telegram_bot_flow.html){ target=_blank }
+
 > **Що ти винесеш з цього розділу.** Досі бот лише відповідав. Тепер він уперше напише **сам**, без запиту людини. Ти побачиш, де зберігати підписки і хто має право їх читати, як дізнатися, які новини **справді нові**, і як розсилати повідомлення, щоб Telegram не заблокував бота за спам, а заблоковані чати не отримували запитів вічно.
 
 ## Задача { #task }

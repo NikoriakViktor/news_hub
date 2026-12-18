@@ -44,6 +44,9 @@
 
 ## Зміна 1: Alembic бере адресу бази з застосунку { #env }
 
+!!! tip "Інтерактивна схема"
+    [Сесія бази на запит: SELECT, INSERT, COMMIT / ROLLBACK, міграція](../../interactive/db_session_flow.html){ target=_blank }
+
 Alembic — окрема програма. Вона запускається командою `alembic` і сама нічого не знає про наш застосунок. Їй треба сказати дві речі: **яку базу** змінювати і **якою** схема має бути. Це робить файл `migrations/env.py`:
 
 ```python title="migrations/env.py (фрагмент)"

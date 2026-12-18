@@ -273,6 +273,9 @@ FastAPI перехоплює лише `RequestValidationError` — помилк�
 
 ## У News Hub { #news-hub }
 
+!!! tip "Інтерактивна схема"
+    [Від HTML до NewsItem: перевірені новини і rejected](../interactive/parser_validation_flow.html){ target=_blank }
+
 | Де | Що робить |
 |---|---|
 | усі маршрути | стандартний `detail` FastAPI ([Формат помилок](../01_http_and_rest/errors.md#news-hub)) |

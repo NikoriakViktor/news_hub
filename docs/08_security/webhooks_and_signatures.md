@@ -369,6 +369,9 @@ if received is None or not hmac.compare_digest(received.encode(), TELEGRAM_SECRE
 - **повторювати** з паузою, що зростає, і тим самим id;
 - **адреса отримувача — URL від користувача**: SSRF у чистому вигляді. Ті самі перевірки адреси з'єднання, перенаправлень і тайм-аутів ([SSRF і вихідні запити](ssrf_and_outbound.md)).
 
+!!! tip "Інтерактивна схема"
+    [SSRF і підписані webhook: дозволена й приватна адреса, правильний і чужий підпис](../interactive/ssrf_and_webhook_flow.html){ target=_blank }
+
 ## У News Hub { #news-hub }
 
 `POST /api/webhooks/scrape` — зовнішній планувальник запускає збір. Схема — як у Stripe, з власними заголовками й id доставки, як `X-GitHub-Delivery`. Розбір коду й результати — [Крок 8. Підписані webhook](../tutorials/08_security/webhooks.md).

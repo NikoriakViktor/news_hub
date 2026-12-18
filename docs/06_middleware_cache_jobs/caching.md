@@ -135,6 +135,9 @@ HTTP-кеш і `ETag` з `304 Not Modified` розібрано в Частині
 
 ## Cache-aside { #cache-aside }
 
+!!! tip "Інтерактивна схема"
+    [Кеш стрічки в Redis: HIT, MISS, інвалідація, Redis недоступний](../interactive/cache_flow.html){ target=_blank }
+
 **Cache-aside** («кеш збоку») — найпоширеніша схема. Кеш стоїть осторонь бази, і код сам вирішує, коли туди дивитися: спершу запитати кеш, а якщо там порожньо — порахувати в базі й покласти в кеш. Це той самий `lru_cache`, тільки руками й у Redis.
 
 [`examples/cache_jobs/cache_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/cache_jobs/cache_demo.py). «База» в демо — словник, читання якого триває 200 мс і рахується:

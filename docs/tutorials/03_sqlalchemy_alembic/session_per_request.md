@@ -39,6 +39,9 @@
 
 ## Зміна 1: `get_db` — сесія й транзакція на запит { #get-db }
 
+!!! tip "Інтерактивна схема"
+    [Сесія бази на запит: SELECT, INSERT, COMMIT / ROLLBACK, міграція](../../interactive/db_session_flow.html){ target=_blank }
+
 У FastAPI таке місце — це залежність з `yield`:
 
 ```python title="news_hub/db.py"

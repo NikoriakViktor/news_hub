@@ -4,6 +4,9 @@
 > Приклад: [`examples/security_step/webhook_step_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security_step/webhook_step_demo.py).
 > Теорія: [Частина VIII. Безпека API](../../08_security/README.md) — [Webhook і підписи](../../08_security/webhooks_and_signatures.md).
 
+!!! tip "Інтерактивна схема"
+    [SSRF і підписані webhook: дозволена й приватна адреса, правильний і чужий підпис](../../interactive/ssrf_and_webhook_flow.html){ target=_blank }
+
 > **Що ти винесеш з цього розділу.** Ти навчишся приймати запити від іншої системи без JWT і без пароля в URL: відправник **підписує** запит спільним секретом, а сервер перевіряє підпис, час і номер доставки ще до того, як читати тіло. Ти побачиш, чому підпис без часу можна повторити завтра, а ключ повтору «за підписом» запускає збір двічі.
 
 ## Задача { #task }

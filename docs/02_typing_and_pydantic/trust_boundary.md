@@ -101,6 +101,9 @@ flowchart LR
 
 ## HTML → `NewsItem` { #html }
 
+!!! tip "Інтерактивна схема"
+    [Від HTML до NewsItem: перевірені новини і rejected](../interactive/parser_validation_flow.html){ target=_blank }
+
 Парсер нічого не перевіряє: він лише дістає рядки з розмітки. Перевіряє `NewsItem`, і `validate_news` ділить результат на дві купки ([`models.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/02_typing_pydantic/news_hub/models.py), крок 2):
 
 ```python

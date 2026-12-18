@@ -381,6 +381,9 @@ async def generate_with_pool(llm: LLMClient, models: list[str], prompt: str, *, 
 
 Пул Gemini в News Hub і сценарій «429 → 404 → відповідь» без мережі — [крок 7](../tutorials/07_llm_api/gemini_pool.md#result).
 
+!!! tip "Інтерактивна схема"
+    [Аналіз новини LLM: провайдер, перевірка відповіді, circuit breaker](../interactive/llm_analysis_flow.html){ target=_blank }
+
 ## Circuit breaker { #circuit-breaker }
 
 Повтори й пул допомагають від короткого збою. А якщо провайдер лежить хвилинами?

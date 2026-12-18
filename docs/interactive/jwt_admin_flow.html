@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Вхід адміна: bcrypt → JWT → захищений ендпоінт</title>
+<link rel="stylesheet" href="_engine/flow.css">
+</head>
+<body>
+<noscript>Ця схема потребує JavaScript.</noscript>
+<script>
+window.FLOW = {
+ "id": "news-hub-jwt-admin-flow",
+ "title": "Вхід адміна: <b>bcrypt<\/b> → <b>JWT<\/b> → захищений ендпоінт",
+ "subtitle": "Від пароля до запиту з токеном · код кроку 8 (steps/08_security)",
+ "board": {
+  "w": 1080,
+  "h": 1400
+ },
+ "scenes": [
+  {
+   "id": "ok",
+   "label": "① Вхід і запит з токеном ✅",
+   "color": "#1aa05a",
+   "seq": [
+    "client",
+    "mw",
+    "endpoint",
+    "guard",
+    "auth",
+    "create",
+    "rtoken",
+    "client2",
+    "bearer",
+    "decide",
+    "scrape"
+   ],
+   "edges": [
+    "e1",
+    "e2",
+    "e4",
+    "e7",
+    "e10",
+    "e11",
+    "e12",
+    "e13",
+    "e14",
+    "e17",
+    "e18"
+   ]
+  },
+  {
+   "id": "badpw",
+   "label": "② Неправильний пароль → 401",
+   "color": "#e0533d",
+   "seq": [
+    "client",
+    "mw",
+    "endpoint",
+    "guard",
+    "auth",
+    "r401login"
+   ],
+   "edges": [
+    "e1",
+    "e2",
+    "e4",
+    "e7",
+    "e8",
+    "e9"
+   ]
+  },
+  {
+   "id": "limit",
+   "label": "③ Підбір пароля → 429",
+   "color": "#c98e1c",
+   "seq": [
+    "client",
+    "mw",
+    "r429"
+   ],
+   "edges": [
+    "e1",
+    "e3",
+    "e6"
+   ]
+  },
+  {
+   "id": "badtoken",
+   "label": "④ Прострочений токен → 401",
+   "color": "#7a52d8",
+   "seq": [
+    "client2",
+    "bearer",
+    "decide",
+    "r401"
+   ],
+   "edges": [
+    "e13",
+    "e14",
+    "e15",
+    "e16"
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "id": "client",
+   "x": 540,
+   "y": 60,
+   "w": 380,
+   "h": 84,
+   "cat": "client",
+   "ic": "🧑‍💻",
+   "title": "POST /api/admin/token",
+   "sub": "{\"username\": \"admin\", \"password\": \"…\"}",
+   "d": {
+    "tag": "Клієнт",
+    "lead": "Адмін обмінює ім'я й пароль на токен. Пароль їде <b>один раз<\/b>, далі в кожному запиті — лише токен.",
+    "code": [
+     "class TokenRequest(BaseModel):",
+     "    username: str = Field(max_length=100)",
+     "    password: str = Field(max_length=1000)"
+    ],
+    "note": "У <code>/docs<\/code> те саме: <b>Authorize<\/b> → встав <code>access_token<\/code>.",
+    "src": "steps/08_security/news_hub/api.py · TokenRequest"
+   }
+  },
+  {
+   "id": "mw",
+   "x": 540,
+   "y": 185,
+   "w": 360,
+   "h": 60,
+   "cat": "mw",
+   "ic": "🚦",
+   "title": "rate_limit: LIMITS[\"login\"]",
+   "sub": "5 спроб за 300 с з однієї адреси",
+   "d": {
+    "tag": "Middleware",
+    "lead": "Вхід — «дорога» дія: лічильник <code>rate:login:&lt;адреса&gt;<\/code> у Redis. Шоста спроба за 5 хвилин з тієї самої адреси — <b>429<\/b> ще до ендпоінта, bcrypt навіть не запускається.",
+    "code": [
+     "LOGIN_RATE_LIMIT = int(os.getenv(\"LOGIN_RATE_LIMIT\", \"5\"))",
+     "LOGIN_RATE_WINDOW = int(os.getenv(\"LOGIN_RATE_WINDOW\", \"300\"))",
+     "...",
+     "if path == \"/api/admin/token\":",
+     "    return \"login\""
+    ],
+    "src": "steps/08_security/news_hub/middleware.py · LIMITS, limited_action, rate_limit"
+   }
+  },
+  {
+   "id": "endpoint",
+   "x": 540,
+   "y": 305,
+   "w": 360,
+   "h": 84,
+   "cat": "view",
+   "ic": "🧭",
+   "title": "admin_token()",
+   "sub": "AdminSettingsDep · RedisDep",
+   "d": {
+    "tag": "Ендпоінт",
+    "lead": "Ендпоінт отримує налаштування адміна з <code>app.state.admin<\/code>. Не задано <code>JWT_SECRET<\/code> і <code>ADMIN_PASSWORD_HASH<\/code> — <b>503<\/b> «адмін-доступ не налаштовано».",
+    "code": [
+     "async def admin_token(body: TokenRequest, settings: AdminSettingsDep, redis: RedisDep,",
+     "                      response: Response) -> TokenResponse:"
+    ],
+    "note": "У середовищі — <b>хеш<\/b> пароля (<code>$2b$…<\/code>), а не сам пароль. Згенерувати: <code>python -m news_hub.security<\/code>.",
+    "src": "steps/08_security/news_hub/api.py · admin_token; security.py · get_admin_settings"
+   }
+  },
+  {
+   "id": "guard",
+   "x": 540,
+   "y": 425,
+   "w": 320,
+   "h": 76,
+   "cat": "cache",
+   "ic": "🔒",
+   "title": "LoginGuard.retry_after()",
+   "sub": "невдачі на одне ім'я з усіх адрес",
+   "d": {
+    "tag": "Ліміт на ім'я",
+    "lead": "Другий ліміт: <b>20<\/b> невдалих входів під одним іменем за <b>900 с<\/b> — і вхід під цим іменем закрито для всіх адрес. Так атака з тисячі адрес теж упирається в ліміт.",
+    "code": [
+     "guard = LoginGuard(redis)",
+     "wait = await guard.retry_after(body.username)",
+     "if wait:",
+     "    raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, headers={\"Retry-After\": str(wait)},",
+     "                        detail=f\"забагато невдалих входів під цим іменем; спробуй через {wait} с\")"
+    ],
+    "note": "Ім'я в ключі — хешем: <code>\"login:fail:\" + sha256(username.casefold())[:32]<\/code>.",
+    "src": "steps/08_security/news_hub/security.py · LoginGuard; api.py · admin_token"
+   }
+  },
+  {
+   "id": "r429",
+   "x": 895,
+   "y": 425,
+   "w": 270,
+   "h": 84,
+   "cat": "err",
+   "ic": "⏳",
+   "title": "429 + Retry-After",
+   "sub": "забагато спроб входу",
+   "d": {
+    "tag": "Відповідь: ліміт",
+    "lead": "Або з цієї адреси (middleware), або під цим іменем (<code>LoginGuard<\/code>). Скільки секунд чекати — у заголовку <code>Retry-After<\/code>.",
+    "code": [
+     "return JSONResponse(status_code=429, headers={**headers, \"Retry-After\": str(ttl)},",
+     "                    content={\"detail\": f\"забагато запитів: {limiter.limit} за {limiter.window} с; \"",
+     "                                       f\"спробуй через {ttl} с\"})"
+    ],
+    "note": "Тест: 5 невдалих спроб → <code>[401] * 5<\/code>, далі <code>[429, 429]<\/code>.",
+    "src": "steps/08_security/news_hub/middleware.py · rate_limit"
+   }
+  },
+  {
+   "id": "auth",
+   "x": 540,
+   "y": 560,
+   "w": 270,
+   "h": 116,
+   "cat": "decision",
+   "ic": "❓",
+   "title": "authenticate()?",
+   "shape": "diamond",
+   "d": {
+    "tag": "Перевірка пароля",
+    "lead": "Ім'я порівнюється <code>hmac.compare_digest<\/code>, а пароль — <b>bcrypt<\/b> (~0,2 с), і то завжди, навіть для чужого імені: за часом відповіді не видно, чи вгадали ім'я. bcrypt — у пулі потоків, щоб не зупиняти цикл подій.",
+    "code": [
+     "def authenticate(settings: AdminSettings, username: str, password: str) -> bool:",
+     "    name_ok = hmac.compare_digest(username.encode(), settings.username.encode())",
+     [
+      "    password_ok = verify_password(password, settings.password_hash)  ",
+      [
+       "c",
+       "# завжди — однаковий час"
+      ]
+     ],
+     "    return name_ok and password_ok",
+     "...",
+     "if not await run_in_threadpool(authenticate, settings, body.username, body.password):"
+    ],
+    "note": "Пароль довший за 72 байти bcrypt не приймає — <code>verify_password<\/code> повертає <code>False<\/code>, а не 500.",
+    "src": "steps/08_security/news_hub/security.py · authenticate, verify_password"
+   }
+  },
+  {
+   "id": "r401login",
+   "x": 190,
+   "y": 560,
+   "w": 270,
+   "h": 96,
+   "cat": "err",
+   "ic": "🚫",
+   "title": "401 · guard.failed()",
+   "sub": "неправильне ім'я або пароль",
+   "d": {
+    "tag": "Відповідь: не той пароль",
+    "lead": "Невдача рахується на ім'я (<code>INCR<\/code> + <code>EXPIRE NX<\/code>), і клієнт отримує <b>одну й ту саму<\/b> відповідь на чуже ім'я і на чужий пароль.",
+    "code": [
+     "await guard.failed(body.username)",
+     "raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail=\"неправильне ім'я або пароль\")"
+    ],
+    "src": "steps/08_security/news_hub/api.py · admin_token"
+   }
+  },
+  {
+   "id": "create",
+   "x": 540,
+   "y": 700,
+   "w": 380,
+   "h": 84,
+   "cat": "safe",
+   "ic": "🔑",
+   "title": "create_access_token()",
+   "sub": "HS256 · sub · role=\"admin\" · iat · exp",
+   "d": {
+    "tag": "Випуск токена",
+    "lead": "JWT = header.payload.signature. Підпис — HMAC-SHA256 ключем <code>JWT_SECRET<\/code>. Сервер <b>нічого не зберігає<\/b>: перевірити токен можна лише за підписом і <code>exp<\/code>.",
+    "code": [
+     "payload = {\"sub\": subject, \"role\": \"admin\", \"iat\": now,",
+     "           \"exp\": now + timedelta(minutes=settings.expire_minutes)}",
+     "return jwt.encode(payload, settings.jwt_secret, algorithm=JWT_ALGORITHM)"
+    ],
+    "note": "Алгоритм зафіксовано в коді (<code>JWT_ALGORITHM = \"HS256\"<\/code>), секрет коротший за 32 символи — застосунок не стартує.",
+    "danger": true,
+    "src": "steps/08_security/news_hub/security.py · create_access_token"
+   }
+  },
+  {
+   "id": "rtoken",
+   "x": 540,
+   "y": 825,
+   "w": 380,
+   "h": 84,
+   "cat": "resp",
+   "ic": "🎫",
+   "title": "200 TokenResponse",
+   "sub": "Cache-Control: no-store · expires_in 1800",
+   "d": {
+    "tag": "Відповідь з токеном",
+    "lead": "Успіх обнуляє лічильник невдач. Токен не кешують ні браузер, ні проксі. За замовчуванням він живе <b>30 хвилин<\/b> (<code>JWT_EXPIRE_MINUTES<\/code>).",
+    "code": [
+     "await guard.succeeded(body.username)",
+     "response.headers[\"Cache-Control\"] = \"no-store\"",
+     "return TokenResponse(access_token=create_access_token(settings, body.username),",
+     "                     expires_in=settings.expire_minutes * 60)"
+    ],
+    "src": "steps/08_security/news_hub/api.py · admin_token"
+   }
+  },
+  {
+   "id": "client2",
+   "x": 540,
+   "y": 950,
+   "w": 400,
+   "h": 84,
+   "cat": "client",
+   "ic": "🧑‍💻",
+   "title": "POST /api/scrape",
+   "sub": "Authorization: Bearer &lt;access_token&gt;",
+   "d": {
+    "tag": "Запит з токеном",
+    "lead": "Тепер кожен запит запису, збору й аналізу несе токен у заголовку. Тіло — як звичайно, наприклад <code>{\"source\": \"snapshot\"}<\/code>.",
+    "code": [
+     "@app.post(\"/api/scrape\", response_model=ScrapeReport, ...,",
+     "          dependencies=[AdminDep], responses={**ADMIN_ONLY, 413: BODY_TOO_LARGE, 429: SCRAPE_TOO_MANY})"
+    ],
+    "src": "steps/08_security/news_hub/api.py · scrape"
+   }
+  },
+  {
+   "id": "bearer",
+   "x": 540,
+   "y": 1070,
+   "w": 380,
+   "h": 70,
+   "cat": "mw",
+   "ic": "🪪",
+   "title": "bearer_scheme (HTTPBearer)",
+   "sub": "дістає токен із заголовка Authorization",
+   "d": {
+    "tag": "Залежність",
+    "lead": "<code>HTTPBearer(auto_error=False)<\/code> не кидає помилку сам: немає заголовка — <code>credentials is None<\/code>, і рішення приймає <code>require_admin<\/code>.",
+    "code": [
+     "bearer_scheme = HTTPBearer(auto_error=False, description=\"POST /api/admin/token → access_token\")"
+    ],
+    "src": "steps/08_security/news_hub/security.py · bearer_scheme"
+   }
+  },
+  {
+   "id": "decide",
+   "x": 540,
+   "y": 1200,
+   "w": 270,
+   "h": 116,
+   "cat": "decision",
+   "ic": "❓",
+   "title": "require_admin()?",
+   "shape": "diamond",
+   "d": {
+    "tag": "Перевірка токена",
+    "lead": "Підпис, строк дії й обов'язкові поля <code>exp<\/code>, <code>sub<\/code>, <code>role<\/code>. Годинники розходяться — допуск 10 с (<code>CLOCK_SKEW_SECONDS<\/code>). Токен справжній, але роль не <code>admin<\/code> → <b>403<\/b>.",
+    "code": [
+     "if credentials is None:",
+     "    raise _unauthorized(\"потрібен токен: Authorization: Bearer <access_token>\")",
+     "try:",
+     "    payload = decode_token(settings, credentials.credentials)",
+     "except jwt.ExpiredSignatureError as error:",
+     "    raise _unauthorized(\"токен прострочений\") from error",
+     "except jwt.InvalidTokenError as error:",
+     "    raise _unauthorized(\"недійсний токен\") from error",
+     "if payload[\"role\"] != \"admin\":",
+     "    raise HTTPException(status.HTTP_403_FORBIDDEN, detail=\"потрібні права адміністратора\")"
+    ],
+    "src": "steps/08_security/news_hub/security.py · require_admin, decode_token"
+   }
+  },
+  {
+   "id": "r401",
+   "x": 890,
+   "y": 1200,
+   "w": 290,
+   "h": 96,
+   "cat": "err",
+   "ic": "🚫",
+   "title": "401 Unauthorized",
+   "sub": "WWW-Authenticate: Bearer",
+   "d": {
+    "tag": "Відповідь: токен не прийнято",
+    "lead": "Немає токена, він підроблений чи прострочений — <b>401<\/b> із заголовком <code>WWW-Authenticate: Bearer<\/code>: клієнт знає, що треба отримати новий токен.",
+    "code": [
+     "def _unauthorized(detail: str) -> HTTPException:",
+     "    return HTTPException(status.HTTP_401_UNAUTHORIZED, detail=detail, headers={\"WWW-Authenticate\": \"Bearer\"})"
+    ],
+    "note": "Тести: прострочений — <code>\"токен прострочений\"<\/code>, без підпису — <code>\"недійсний токен\"<\/code>, анонім — 401 і <code>WWW-Authenticate == \"Bearer\"<\/code>.",
+    "src": "steps/08_security/news_hub/security.py · _unauthorized"
+   }
+  },
+  {
+   "id": "scrape",
+   "x": 540,
+   "y": 1340,
+   "w": 380,
+   "h": 84,
+   "cat": "resp",
+   "ic": "✅",
+   "title": "scrape() → 200 ScrapeReport",
+   "sub": "require_admin повернув sub = \"admin\"",
+   "d": {
+    "tag": "Захищений ендпоінт",
+    "lead": "Ендпоінт виконується, лише коли всі залежності пройшли. Сам він про токени нічого не знає — захист стоїть у <code>dependencies=[AdminDep]<\/code>.",
+    "code": [
+     "AdminDep = Depends(require_admin)",
+     "...",
+     "subject: str = payload[\"sub\"]",
+     "return subject"
+    ],
+    "src": "steps/08_security/news_hub/security.py · AdminDep; api.py · scrape"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "from": "client",
+   "to": "mw",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "e2",
+   "from": "mw",
+   "to": "endpoint",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "e3",
+   "from": "mw",
+   "to": "r429",
+   "t": "error",
+   "kind": "poly",
+   "pts": [
+    [
+     720,
+     185
+    ],
+    [
+     895,
+     185
+    ],
+    [
+     895,
+     383
+    ]
+   ]
+  },
+  {
+   "id": "e4",
+   "from": "endpoint",
+   "to": "guard",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "e5",
+   "from": "guard",
+   "to": "r429",
+   "t": "error",
+   "kind": "hR"
+  },
+  {
+   "id": "e6",
+   "from": "r429",
+   "to": "client",
+   "t": "resp",
+   "kind": "retR",
+   "ch": 1052,
+   "chTop": 120,
+   "entry": 680
+  },
+  {
+   "id": "e7",
+   "from": "guard",
+   "to": "auth",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "e8",
+   "from": "auth",
+   "to": "r401login",
+   "t": "error",
+   "kind": "hL"
+  },
+  {
+   "id": "e9",
+   "from": "r401login",
+   "to": "client",
+   "t": "resp",
+   "kind": "retL",
+   "ch": 24,
+   "chTop": 120,
+   "entry": 400
+  },
+  {
+   "id": "e10",
+   "from": "auth",
+   "to": "create",
+   "t": "success",
+   "kind": "v"
+  },
+  {
+   "id": "e11",
+   "from": "create",
+   "to": "rtoken",
+   "t": "success",
+   "kind": "v"
+  },
+  {
+   "id": "e12",
+   "from": "rtoken",
+   "to": "client2",
+   "t": "resp",
+   "kind": "v",
+   "dash": true
+  },
+  {
+   "id": "e13",
+   "from": "client2",
+   "to": "bearer",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "e14",
+   "from": "bearer",
+   "to": "decide",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "e15",
+   "from": "decide",
+   "to": "r401",
+   "t": "error",
+   "kind": "hR"
+  },
+  {
+   "id": "e16",
+   "from": "r401",
+   "to": "client2",
+   "t": "resp",
+   "kind": "retR",
+   "ch": 1052,
+   "chTop": 1020,
+   "entry": 700
+  },
+  {
+   "id": "e17",
+   "from": "decide",
+   "to": "scrape",
+   "t": "success",
+   "kind": "v"
+  },
+  {
+   "id": "e18",
+   "from": "scrape",
+   "to": "client2",
+   "t": "resp",
+   "kind": "retL",
+   "ch": 24,
+   "chTop": 1020,
+   "entry": 380
+  }
+ ],
+ "labels": [
+  {
+   "x": 805,
+   "y": 185,
+   "text": "6-та спроба",
+   "t": "error",
+   "edges": [
+    "e3"
+   ]
+  },
+  {
+   "x": 355,
+   "y": 538,
+   "text": "ні ✗",
+   "t": "error",
+   "edges": [
+    "e8"
+   ]
+  },
+  {
+   "x": 566,
+   "y": 640,
+   "text": "так ✓",
+   "t": "success",
+   "edges": [
+    "e10"
+   ]
+  },
+  {
+   "x": 590,
+   "y": 888,
+   "text": "access_token",
+   "t": "resp",
+   "edges": [
+    "e12"
+   ]
+  },
+  {
+   "x": 722,
+   "y": 1178,
+   "text": "✗",
+   "t": "error",
+   "edges": [
+    "e15"
+   ]
+  },
+  {
+   "x": 566,
+   "y": 1270,
+   "text": "role = admin ✓",
+   "t": "success",
+   "edges": [
+    "e17"
+   ]
+  },
+  {
+   "x": 1052,
+   "y": 280,
+   "text": "429 →",
+   "t": "resp",
+   "edges": [
+    "e6"
+   ],
+   "rot": true
+  },
+  {
+   "x": 24,
+   "y": 330,
+   "text": "401 →",
+   "t": "resp",
+   "edges": [
+    "e9"
+   ],
+   "rot": true
+  },
+  {
+   "x": 1052,
+   "y": 1110,
+   "text": "401 →",
+   "t": "resp",
+   "edges": [
+    "e16"
+   ],
+   "rot": true
+  },
+  {
+   "x": 24,
+   "y": 1200,
+   "text": "200 →",
+   "t": "resp",
+   "edges": [
+    "e18"
+   ],
+   "rot": true
+  }
+ ],
+ "intro": {
+  "heading": "Як пароль перетворюється на токен і де токен перевіряють?",
+  "hint": "Натисни на <b>будь-який блок<\/b>, щоб побачити код кроку 8.<br><br>Або обери <b>сценарій угорі<\/b> й крокуй кнопками <b>‹ ›<\/b>.",
+  "legend": [
+   {
+    "t": "req",
+    "text": "Запит іде <b>вглиб<\/b>"
+   },
+   {
+    "t": "success",
+    "text": "Пароль чи токен прийнято"
+   },
+   {
+    "t": "error",
+    "text": "Відмова: 401 чи 429"
+   },
+   {
+    "t": "resp",
+    "dash": true,
+    "text": "Відповідь <b>повертається<\/b> клієнту"
+   }
+  ],
+  "example": {
+   "title": "Приклад на схемі",
+   "html": "Адмін <code>admin<\/code> входить через <code>POST /api/admin/token<\/code>, отримує <code>access_token<\/code> і з ним запускає збір: <code>POST /api/scrape<\/code> з тілом <code>{\"source\": \"snapshot\"}<\/code>."
+  }
+ }
+};
+</script>
+<script src="_engine/flow.js"></script>
+</body>
+</html>

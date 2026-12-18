@@ -3,6 +3,9 @@
 > Крок 11 · розділ 2 з 6. Код: [`nginx/nginx.conf`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/11_compose_deploy/nginx/nginx.conf), [`docker-compose.yml`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/11_compose_deploy/docker-compose.yml) (сервіси `api`, `nginx`, мережі).
 > Попередні кроки: rate limit — [крок 4](../04_middleware_redis/index.md), вхід адміна — [крок 8](../08_security/index.md). Приклад для запуску: [`examples/compose_deploy/forwarded_for.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/compose_deploy/forwarded_for.py).
 
+!!! tip "Інтерактивна схема"
+    [Запит у production: nginx → api → PostgreSQL / Redis, healthcheck і порядок запуску](../../interactive/compose_request_flow.html){ target=_blank }
+
 > **Що ти винесеш з цього розділу.** Ти поставиш nginx перед API і зрозумієш, чому після цього застосунок «бачить» лише одного клієнта — сам nginx. Ти побачиш, як одним заголовком обходять захист від перебору пароля, і закриєш цю дірку двома шарами: перезаписом у nginx і довірою лише nginx в uvicorn. Кожне твердження перевірено на справжньому стеку.
 
 ## Задача { #task }

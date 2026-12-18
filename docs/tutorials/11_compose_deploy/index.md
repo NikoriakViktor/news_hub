@@ -4,6 +4,9 @@
 >
 > **Передумови:** [Крок 10. Docker-образ](../10_docker/index.md) — є образ `news_hub`, `/health` і `/health/ready`, том `/data`, користувач без root.
 
+!!! tip "Інтерактивна схема"
+    [Запит у production: nginx → api → PostgreSQL / Redis, healthcheck і порядок запуску](../../interactive/compose_request_flow.html){ target=_blank }
+
 ## Де ми зараз { #where }
 
 Після кроку 10 News Hub — образ. Але щоб він запрацював, довелося руками створити мережу, запустити Redis, окремим контейнером прогнати міграції, передати десяток змінних через `--env-file` і не переплутати порядок:

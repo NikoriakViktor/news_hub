@@ -24,6 +24,9 @@ python demos/plain_setup.py        # будь-який скрипт «прост
 pytest -q demos/test_scope_leak.py # будь-який навмисно червоний приклад
 ```
 
+!!! tip "Інтерактивна схема"
+    [CI/CD: від PR до образу в ghcr.io](../interactive/ci_cd_flow.html){ target=_blank }
+
 ## На практиці — Zero to Hero
 
 - [Крок 1. Сховище через `Depends` і lifespan-залежність](../tutorials/01_fastapi_basics/depends_and_lifespan.md#tests) — перший `TestClient` і перша підміна залежності.
