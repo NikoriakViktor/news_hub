@@ -5,7 +5,7 @@ Guidance for Claude Code in this repository.
 ## Project
 
 **News Hub** — a FastAPI news aggregator built step by step, and the source of a Ukrainian-language FastAPI book
-(MkDocs + Material for MkDocs + GitHub Pages, `https://nikoriakviktor.github.io/news_hub/`).
+(Zensical, which reads `mkdocs.yml`, + GitHub Pages, `https://nikoriakviktor.github.io/news_hub/`).
 
 It mirrors the Django book `notes_chat_app` (same theme, page templates and rules).
 
@@ -65,11 +65,11 @@ mypy --strict news_hub                     # step 12
 pytest -m docker                           # steps 10–12, needs Docker
 
 pip install -r requirements-docs.txt       # repo root
-mkdocs build --strict
+zensical build --clean --strict         # writes site/; delete site/ and .cache/ afterwards
 ```
 
 CI: `.github/workflows/steps.yml` (pytest in every step and `examples/meteo_api`), `news_hub.yml` (full CI of
-`steps/12_ci_cd`: 2 Pythons, lowest versions, PostgreSQL, mypy, image + smoke, ghcr.io), `docs.yml` (`mkdocs gh-deploy`).
+`steps/12_ci_cd`: 2 Pythons, lowest versions, PostgreSQL, mypy, image + smoke, ghcr.io), `docs.yml` (`zensical build --clean --strict`, then `ghp-import` to `gh-pages` on push to `main`; PRs only build).
 
 Files with the executable bit (`scripts/*.sh`) live on NTFS with `core.filemode=false`: set the mode in the index,
 `git update-index --chmod=+x <file>`, or CI fails with `Permission denied`.
@@ -132,9 +132,9 @@ files of the step → implementation → walkthrough → check → tests of the 
 
 ## English version (i18n)
 
-`mkdocs-static-i18n` with `docs_structure: suffix`. For now only `uk` is enabled. An English page is `page.en.md`
-next to `page.md`, with the same headings, code, Mermaid and tables in the same order; menu labels go to
-`nav_translations`. Translate explanations only, never code, identifiers, commands or paths.
+Not set up yet. Zensical does not support `mkdocs-static-i18n`, so the plugin was removed from `mkdocs.yml`; an English
+version needs Zensical's own multi-language setup. Whatever the setup, an English page keeps the same headings, code,
+Mermaid and tables in the same order, and translates explanations only, never code, identifiers, commands or paths.
 
 ## Mermaid diagram standards
 
@@ -153,7 +153,7 @@ classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
   circuit breaker, JWT check…) gets a step-by-step trace: `flowchart TD`, one `subgraph` per step with
   `direction LR`, subgraphs linked to each other, the same data as the code next to it.
 - Calls over time (client → nginx → FastAPI → DB/Redis) — `sequenceDiagram`; tables — `erDiagram`.
-- Lowercase `так` / `ні` on edges. Check with `mkdocs build --strict` and render in a browser: no «Syntax error in text».
+- Lowercase `так` / `ні` on edges. Check with `zensical build --clean --strict` and render in a browser: no «Syntax error in text».
 
 ## Git
 
