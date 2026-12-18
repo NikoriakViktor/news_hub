@@ -21,8 +21,8 @@
 
 | Команда | Що робить | Крок |
 |---|---|---|
-| `fastapi dev` | API на `http://127.0.0.1:8000`, `/docs`; перезапуск при зміні коду | 2 |
-| `fastapi dev --port 8010` | інший порт, якщо 8000 зайнятий | 2 |
+| `fastapi dev` | API на `http://127.0.0.1:8000`, `/docs`; перезапуск при зміні коду | 1 |
+| `fastapi dev --port 8010` | інший порт, якщо 8000 зайнятий | 1 |
 | `docker compose up -d db` | PostgreSQL для розробки (сервіс `db`) | 3–10 |
 | `docker compose up -d db redis` | PostgreSQL і Redis | 4–10 |
 | `export DATABASE_URL=postgresql+asyncpg://news:news@localhost:5432/news_hub` | API і Alembic — у PostgreSQL (Windows: `set …`) | 3 |
@@ -34,7 +34,7 @@
 | `curl localhost:8081/_twin/sent?chat_id=1001` | що відповів бот | 9 |
 | `curl localhost:8000/health/ready` | `{"status":"ok","checks":{"database":"ok","redis":"ok"}}` | 10 |
 
-Перевірка даних кроку 1 без сервера:
+Перевірка даних кроку 2 без сервера:
 
 ```bash
 python -c "from news_hub.snapshot import load_snapshot; from news_hub.models import validate_news; print([len(x) for x in validate_news(load_snapshot())])"
@@ -70,7 +70,7 @@ curl -X POST localhost:8000/api/scrape -H "Authorization: Bearer $TOKEN" -H 'Con
 | `pytest -m docker` | тести образу: збирає й запускає контейнер (потрібен Docker) | 10 |
 | `pytest --cov=news_hub` | покриття; налаштування — `.coveragerc` (`concurrency = thread,greenlet`) | 5 |
 | `pytest --markers` | список маркерів (одруківку в `-m` pytest не перевіряє) | 5 |
-| `pytest tests/unit/test_models.py -q` | один файл | 1 |
+| `pytest tests/unit/test_models.py -q` | один файл | 2 |
 | `pytest -k breaker` | тести, в імені яких є `breaker` | 1 |
 | `TEST_DATABASE_URL=postgresql+asyncpg://… pytest` | інтеграційні тести на PostgreSQL | 3 |
 | `TEST_REDIS_URL=redis://localhost:6379/15 pytest` | на справжньому Redis (гонки, яких fakeredis не покаже) | 4 |

@@ -467,12 +467,12 @@ Pydantic 1 був дуже поступливим: число `123` ставал
 
 | Що | Де |
 |---|---|
-| `Field(min_length=10, max_length=300)` на заголовку | `NewsItem` у `models.py` ([крок 1](../tutorials/01_typing_pydantic/index.md)) |
+| `Field(min_length=10, max_length=300)` на заголовку | `NewsItem` у `models.py` ([крок 2](../tutorials/02_typing_pydantic/index.md)) |
 | `model_validate` з рядка бази, `from_attributes=True` | `NewsOut`, `SourceOut` в `api.py` ([крок 3](../tutorials/03_sqlalchemy_alembic/index.md)) |
 | `model_dump(exclude_unset=True)` для `PATCH` | `update_news`, модель `NewsPatch` (крок 3) |
 | `model_validate_json` / `model_dump_json` | аналіз LLM: відповідь моделі й кеш у Redis ([крок 7](../tutorials/07_llm_api/index.md)) |
 | `model_dump(exclude_none=True)` | статус фонової задачі в Redis ([крок 4](../tutorials/04_middleware_redis/index.md)) — там `None` означає «ще немає», і не зберігати його правильно |
-| `TypeAdapter(list[RawNews])` | перевірка знімка `rbc_news_snapshot.json` (крок 1) |
+| `TypeAdapter(list[RawNews])` | перевірка знімка `rbc_news_snapshot.json` (крок 2) |
 | `max_length` на кожному рядку з запиту | `TokenRequest.password` (`max_length=1000`), `SourceCreate.url`, `NewsPatch` |
 
 Зверни увагу на `exclude_none` у статусі задачі. Для `PATCH` він поганий, а тут — правильний. Там `None` означає «результату ще немає», і зберігати порожнє поле немає сенсу. Параметр не «добрий» чи «поганий» сам по собі: важить, що означає `None` у твоїх даних.
@@ -671,12 +671,12 @@ print("модель Pydantic:", m2.tags)
 
 | Що | Де |
 |---|---|
-| `Field(min_length=10, max_length=300)` на заголовку | `NewsItem` у `models.py` ([крок 1](../tutorials/01_typing_pydantic/index.md)) |
+| `Field(min_length=10, max_length=300)` на заголовку | `NewsItem` у `models.py` ([крок 2](../tutorials/02_typing_pydantic/index.md)) |
 | `model_validate` з рядка бази, `from_attributes=True` | `NewsOut`, `SourceOut` в `api.py` ([крок 3](../tutorials/03_sqlalchemy_alembic/index.md)) |
 | `model_dump(exclude_unset=True)` для `PATCH` | `update_news`, модель `NewsPatch` (крок 3) |
 | `model_validate_json` / `model_dump_json` | аналіз LLM: відповідь моделі й кеш у Redis ([крок 7](../tutorials/07_llm_api/index.md)) |
 | `model_dump(exclude_none=True)` | статус фонової задачі в Redis ([крок 4](../tutorials/04_middleware_redis/index.md)) — там `None` означає «ще немає», і не зберігати його правильно |
-| `TypeAdapter(list[RawNews])` | перевірка знімка `rbc_news_snapshot.json` (крок 1) |
+| `TypeAdapter(list[RawNews])` | перевірка знімка `rbc_news_snapshot.json` (крок 2) |
 | `max_length` на кожному рядку з запиту | `TokenRequest.password` (`max_length=1000`), `SourceCreate.url`, `NewsPatch` |
 
 Виводи `models_demo.py` і `migration_demo.py` повторно перевірено 2026-12-10 на Pydantic 2.14.4 і 1.10.27: вони збігаються з наведеними в розділі.

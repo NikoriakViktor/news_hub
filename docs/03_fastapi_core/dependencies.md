@@ -746,8 +746,8 @@ flowchart TD
 
 | Залежність | Крок | Що дає |
 |---|---|---|
-| `StoreDep` → `get_store` | [2](../tutorials/02_fastapi_basics/depends_and_lifespan.md) | одне `NewsStore` на весь час роботи: `Depends(get_store, scope="lifespan")` |
-| `get_scrapers` | 2 | словник скраперів; у тестах — фейк без мережі |
+| `StoreDep` → `get_store` | [1](../tutorials/01_fastapi_basics/depends_and_lifespan.md) | одне `NewsStore` на весь час роботи: `Depends(get_store, scope="lifespan")` |
+| `get_scrapers` | 1 | словник скраперів; у тестах — фейк без мережі |
 | `SessionDep` → `get_db` з `yield` | [3](../tutorials/03_sqlalchemy_alembic/index.md) | сесія бази на запит: `commit` після успіху, `rollback` при помилці ([час життя](dependencies_lifecycle.md#yield-timing)) |
 | `RowDep` → `get_news_or_404` | [3](../tutorials/03_sqlalchemy_alembic/endpoint_inputs.md) | новина за `news_id` або `404` — до ендпоінта |
 | `get_llm_client` | [7](../tutorials/07_llm_api/index.md) | клієнт LLM; у тестах — `FakeLLM` |

@@ -257,7 +257,7 @@ class Booking(BaseModel):
 
 ## У News Hub { #news-hub }
 
-`NewsItem` у `models.py` ([крок 1](../tutorials/01_typing_pydantic/index.md)) використовує всі різновиди:
+`NewsItem` у `models.py` ([крок 2](../tutorials/02_typing_pydantic/index.md)) використовує всі різновиди:
 
 | Валідатор | Що робить |
 |---|---|

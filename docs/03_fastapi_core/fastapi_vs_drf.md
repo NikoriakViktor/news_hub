@@ -193,6 +193,6 @@ News Hub — саме третій випадок: окремий сервіс, 
 
 ## Що далі { #next }
 
-[Частина III. Типи і Pydantic](../02_typing_and_pydantic/README.md) — у цій частині Pydantic-модель лише з'явилась у тілі запиту. Далі — як вона влаштована, де перетворює `"5"` на `5`, як читає `.env` і чому дані з бази, парсера чи LLM треба перевіряти так само, як запит. Усе з цієї частини на справжньому проєкті — [Крок 2. Перший API на FastAPI](../tutorials/02_fastapi_basics/index.md).
+[Частина III. Типи і Pydantic](../02_typing_and_pydantic/README.md) — у цій частині Pydantic-модель лише з'явилась у тілі запиту. Далі — як вона влаштована, де перетворює `"5"` на `5`, як читає `.env` і чому дані з бази, парсера чи LLM треба перевіряти так само, як запит. Усе з цієї частини на справжньому проєкті — [Крок 1. Перший API на FastAPI](../tutorials/01_fastapi_basics/index.md).
 
 **Джерела:** [Django REST Framework](https://www.django-rest-framework.org/); [FastAPI — Body: Updates](https://fastapi.tiangolo.com/tutorial/body-updates/).

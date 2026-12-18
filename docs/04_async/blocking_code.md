@@ -123,7 +123,7 @@ sequenceDiagram
     Note over L: з httpx: await client.get — цикл одразу відповідає /health
 ```
 
-На [кроці 2](../tutorials/02_fastapi_basics/async_measurements.md) той самий ефект виміряно на `time.sleep`. Тут — на справжньому мережевому виклику, на процесорі і на `bcrypt`, з датчиком затримки циклу подій.
+На [кроці 1](../tutorials/01_fastapi_basics/async_measurements.md) той самий ефект виміряно на `time.sleep`. Тут — на справжньому мережевому виклику, на процесорі і на `bcrypt`, з датчиком затримки циклу подій.
 
 ## Дослід: мережа { #network }
 
@@ -164,8 +164,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     await app.state.http.aclose()
 ```
 
-??? note "Чому тут `lifespan` і `app.state`, а не lifespan-залежність, як сховище на кроці 2"
-    На [кроці 2](../tutorials/02_fastapi_basics/depends_and_lifespan.md#depends) сховище потрібне лише ендпоінтам, тож його створює lifespan-залежність. Тут у `lifespan` живе ще й **фонова задача** `watch_lag` — її не просить жоден ендпоінт, вона має стартувати разом із процесом і зупинитись разом із ним. Ресурси, спільні з фоновими задачами й middleware, у News Hub з кроку 4 теж живуть у `lifespan` і `app.state` ([крок 4](../tutorials/04_middleware_redis/index.md)). Для механізму блокування різниці немає: важливо лише, що клієнт **один на процес**, а не новий на кожен запит.
+??? note "Чому тут `lifespan` і `app.state`, а не lifespan-залежність, як сховище на кроці 1"
+    На [кроці 1](../tutorials/01_fastapi_basics/depends_and_lifespan.md#depends) сховище потрібне лише ендпоінтам, тож його створює lifespan-залежність. Тут у `lifespan` живе ще й **фонова задача** `watch_lag` — її не просить жоден ендпоінт, вона має стартувати разом із процесом і зупинитись разом із ним. Ресурси, спільні з фоновими задачами й middleware, у News Hub з кроку 4 теж живуть у `lifespan` і `app.state` ([крок 4](../tutorials/04_middleware_redis/index.md)). Для механізму блокування різниці немає: важливо лише, що клієнт **один на процес**, а не новий на кожен запит.
 
 [`blocking_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/blocking_demo.py) надсилає п'ять одночасних запитів до кожного ендпоінта і поруч кожні 50 мс питає `/health` — як Андрій. «Лаг циклу» — найбільше запізнення фонової задачі-пульсу всередині сервера (про неї — [нижче](#lag)).
 
@@ -303,9 +303,9 @@ async def login_in_thread() -> dict:
 
 | Блокуючий виклик в `async def` | Заміна | Перевірено тут |
 |---|---|---|
-| `time.sleep(n)` | `await asyncio.sleep(n)` | [простий Python](#plain-python), [крок 2](../tutorials/02_fastapi_basics/async_measurements.md#results) |
+| `time.sleep(n)` | `await asyncio.sleep(n)` | [простий Python](#plain-python), [крок 1](../tutorials/01_fastapi_basics/async_measurements.md#results) |
 | `requests.get(url)`, `urllib.request` | `await client.get(url)` — `httpx.AsyncClient` або `aiohttp.ClientSession`, **один на застосунок**, створений при старті | [мережа](#network) |
-| синхронний драйвер бази (`psycopg2`, `sqlite3`, синхронна сесія SQLAlchemy) | async-драйвер: `asyncpg`, psycopg 3 в async-режимі, `aiosqlite`; SQLAlchemy `AsyncSession` ([Частина V](../05_databases/README.md)) | [крок 2: `/db-sync-broken`](../tutorials/02_fastapi_basics/async_measurements.md#results) |
+| синхронний драйвер бази (`psycopg2`, `sqlite3`, синхронна сесія SQLAlchemy) | async-драйвер: `asyncpg`, psycopg 3 в async-режимі, `aiosqlite`; SQLAlchemy `AsyncSession` ([Частина V](../05_databases/README.md)) | [крок 1: `/db-sync-broken`](../tutorials/01_fastapi_basics/async_measurements.md#results) |
 | синхронний клієнт Redis (`redis.Redis`) | `redis.asyncio.Redis` | — |
 | SDK без async-клієнта | `def`-ендпоінт або `await run_in_threadpool(...)` | [мережа](#network) (`/requests-def`) |
 | обчислення на чистому Python (сотні мс і більше) | `await loop.run_in_executor(process_pool, f, ...)` | [процесор](#cpu) |

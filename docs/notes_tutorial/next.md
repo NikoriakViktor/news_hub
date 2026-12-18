@@ -22,7 +22,7 @@
 |---|---|---|
 | `Note`, `NoteCreate`, `NoteUpdate` (`schemas.py`) | `NewsItem`, `NewsCreate`, `NewsPatch` | `url` з перевіркою `HttpUrl`, категорії, мова |
 | `routers/notes.py`, `APIRouter(prefix="/notes")` | `api.py`, ендпоінти `/api/news` | пошук, статистика, `POST /api/scrape` — зібрати новини |
-| `NoteStorage` у пам'яті (`api_12_project`) | `NewsStore` ([крок 2](../tutorials/02_fastapi_basics/index.md)) | той самий прийом: сховище — залежність `scope="lifespan"` |
+| `NoteStorage` у пам'яті (`api_12_project`) | `NewsStore` ([крок 1](../tutorials/01_fastapi_basics/index.md)) | той самий прийом: сховище — залежність `scope="lifespan"` |
 | `NoteStorage` над сесією ORM (`db_03_orm`) | `NewsRepository` ([крок 3](../tutorials/03_sqlalchemy_alembic/repository.md)) | загальний `BaseRepository` для CRUD |
 | `NoteRow` (`tables.py`) | `NewsRow` ([крок 3](../tutorials/03_sqlalchemy_alembic/engine_and_table.md)) | `url` з `unique=True`, індекси |
 | `get_engine` + `get_session` (`db.py`) | `make_engine` + `get_db` ([сесія на запит](../tutorials/03_sqlalchemy_alembic/session_per_request.md)) | **async**: `AsyncSession`, `await`; `COMMIT` у залежності з `scope="function"` |
@@ -68,8 +68,8 @@ flowchart LR
 
 ## Як читати новинний агрегатор { #how-to-read }
 
-1. **Почни з [кроку 1](../tutorials/01_typing_pydantic/index.md)**: там модель `NewsItem` і парсер. Це «звідки беруться дані» — єдине, чого не було в нотатках.
-2. **[Крок 2](../tutorials/02_fastapi_basics/index.md)** — FastAPI над новинами. Порівнюй з [розділом 7](07_project.md): `NewsStore` — це твій `NoteStorage`, `get_store` з `scope="lifespan"` — твій `get_storage`.
+1. **Почни з [кроку 1](../tutorials/01_fastapi_basics/index.md)** — FastAPI над новинами. Порівнюй з [розділом 7](07_project.md): `NewsStore` — це твій `NoteStorage`, `get_store` з `scope="lifespan"` — твій `get_storage`. Нове — парсер і збирач сторінок: «звідки беруться дані», чого не було в нотатках.
+2. **[Крок 2](../tutorials/02_typing_pydantic/index.md)** — модель `NewsItem`: дані з чужого сайту перевіряються на вході, а `/docs` знає поля новини. У нотатках це робила модель `Note`; тут даних ніхто не вводить руками, тому межа довіри — одразу після парсера.
 3. **[Крок 3](../tutorials/03_sqlalchemy_alembic/index.md)** — база. Порівнюй з [розділами 9–11](09_engine.md): там та сама пара «engine один раз — сесія на запит», лише з `async`/`await`.
 4. **[Крок 4](../tutorials/04_middleware_redis/index.md)** — middleware, кеш і rate limit. Порівнюй з [розділами 12–14](12_middleware.md): ті самі ідеї, але все async, а скидання кешу й ліміт живуть у middleware. Нове — фонові задачі збору.
 5. **Кроки 5–12** — тести з моками, LLM, безпека, Telegram-бот, Docker, CI/CD. LLM порівнюй з [розділом 19](19_llm.md): той самий інтерфейс і `FakeLLM`, але два провайдери, пул моделей і circuit breaker. Решти в нотатках немає зовсім.

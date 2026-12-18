@@ -383,7 +383,7 @@ flowchart TD
 
 | Прийом | Де |
 |---|---|
-| `Annotated[int, Query(ge=0)] = 0`, `Annotated[int, Query(ge=1, le=1000)] = 50` | `GET /api/news`: `skip`, `limit` ([крок 2](../tutorials/02_fastapi_basics/fastapi_app.md)) |
+| `Annotated[int, Query(ge=0)] = 0`, `Annotated[int, Query(ge=1, le=1000)] = 50` | `GET /api/news`: `skip`, `limit` ([крок 1](../tutorials/01_fastapi_basics/fastapi_app.md)) |
 | <code>Literal["uk", "ru"] &#124; None</code> | `lang` у `GET /api/news` |
 | обов'язковий `q` з `min_length=2, max_length=60` | `GET /api/news/search` ([крок 3](../tutorials/03_sqlalchemy_alembic/endpoint_inputs.md#query)) |
 | параметр шляху `news_id: int` | `GET/PATCH/DELETE /api/news/{news_id}` ([крок 3](../tutorials/03_sqlalchemy_alembic/crud.md)) |

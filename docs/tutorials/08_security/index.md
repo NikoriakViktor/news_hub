@@ -151,7 +151,7 @@ flowchart TD
 
 ### Чому налаштування адміна — в `app.state`, а не в `Depends(scope="lifespan")` { #app-state }
 
-У кроці 2 сховище новин стало залежністю з `scope="lifespan"` ([Залежності з життєвим циклом](../../03_fastapi_core/dependencies_lifecycle.md#lifespan-deps)): FastAPI створює його один раз і віддає ендпоінтам. Чому ж `lifespan` кроку 8 кладе секрети в `app.state.admin` і `app.state.webhook_secret`, а Redis — у `app.state.redis`?
+У кроці 1 сховище новин стало залежністю з `scope="lifespan"` ([Залежності з життєвим циклом](../../03_fastapi_core/dependencies_lifecycle.md#lifespan-deps)): FastAPI створює його один раз і віддає ендпоінтам. Чому ж `lifespan` кроку 8 кладе секрети в `app.state.admin` і `app.state.webhook_secret`, а Redis — у `app.state.redis`?
 
 ```python title="news_hub/api.py (фрагмент)"
 @asynccontextmanager

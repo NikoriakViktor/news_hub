@@ -264,7 +264,7 @@ Python відмовляється порівнювати: він не знає, 
 
 | Тип | Де | Як |
 |---|---|---|
-| `HttpUrl` | `NewsItem.url` ([крок 1](../tutorials/01_typing_pydantic/index.md)), `ScrapeRequest.pages` | валідатори перевіряють `url.host`; у базу — `str(item.url)` у `repository.py` |
+| `HttpUrl` | `NewsItem.url` ([крок 2](../tutorials/02_typing_pydantic/index.md)), `ScrapeRequest.pages` | валідатори перевіряють `url.host`; у базу — `str(item.url)` у `repository.py` |
 | `DateTime(timezone=True)` | `scraped_at`, `analyzed_at`, `created_at` у `tables.py` ([крок 3](../tutorials/03_sqlalchemy_alembic/index.md)) | PostgreSQL `timestamptz`; значення ставить база (`server_default=func.now()`) |
 | `datetime` у відповіді | `NewsOut.scraped_at` | приймає і aware (PostgreSQL), і naive (SQLite у тестах) |
 | `str` + `max_length` для адреси джерела | `SourceCreate.url` ([крок 8](../tutorials/08_security/index.md)) | перевірка — у `safe_fetch.py`: схема, хост, приватні IP після DNS |
@@ -414,7 +414,7 @@ Python відмовляється порівнювати: він не знає, 
 
 | Тип | Де | Як |
 |---|---|---|
-| `HttpUrl` | `NewsItem.url` ([крок 1](../tutorials/01_typing_pydantic/index.md)), `ScrapeRequest.pages` | валідатори перевіряють `url.host`; у базу — `str(item.url)` у `repository.py` |
+| `HttpUrl` | `NewsItem.url` ([крок 2](../tutorials/02_typing_pydantic/index.md)), `ScrapeRequest.pages` | валідатори перевіряють `url.host`; у базу — `str(item.url)` у `repository.py` |
 | `DateTime(timezone=True)` | `scraped_at`, `analyzed_at`, `created_at` у `tables.py` ([крок 3](../tutorials/03_sqlalchemy_alembic/index.md)) | PostgreSQL `timestamptz`; значення ставить база (`server_default=func.now()`) |
 | `datetime` у відповіді | `NewsOut.scraped_at` | приймає і aware (PostgreSQL), і naive (SQLite у тестах) |
 | `str` + `max_length` для адреси джерела | `SourceCreate.url` ([крок 8](../tutorials/08_security/index.md)) | перевірка — у `safe_fetch.py`: схема, хост, приватні IP після DNS |

@@ -450,7 +450,7 @@ flowchart TD
 | потоки | `def`-залежності (`get_repo`, `get_cache`…) — FastAPI виконує їх у пулі потоків; `bcrypt` у вході адміна — `run_in_threadpool` ([крок 8](../tutorials/08_security/admin_jwt.md#threadpool)); DNS у `aiohttp` (`ThreadedResolver`, `safe_fetch.py`) | короткі синхронні виклики, для яких немає `await` |
 | процеси | один процес uvicorn у контейнері; масштаб — кількістю контейнерів (`Dockerfile`, змінна `WEB_CONCURRENCY`) | спільний стан — у PostgreSQL і Redis, а не в пам'яті |
 
-Виміри «async проти blocking» на окремому демо-застосунку — [крок 2: async чи blocking](../tutorials/02_fastapi_basics/async_measurements.md). Що з кожним видом ендпоінта робить FastAPI — [Три типи ендпоінтів](endpoint_types.md).
+Виміри «async проти blocking» на окремому демо-застосунку — [крок 1: async чи blocking](../tutorials/01_fastapi_basics/async_measurements.md). Що з кожним видом ендпоінта робить FastAPI — [Три типи ендпоінтів](endpoint_types.md).
 
 ## Типові помилки { #mistakes }
 

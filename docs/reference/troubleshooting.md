@@ -8,10 +8,10 @@
 
 | Повідомлення | Причина | Що зробити | Де |
 |---|---|---|---|
-| `Could not find a default file to run` (`fastapi dev`) або `Could not import module "news_hub.api"` (`uvicorn`) | сервер запущено не з папки кроку | `cd steps/NN_<тема>`, потім `fastapi dev` | [крок 2](../tutorials/02_fastapi_basics/checkpoint.md#mistakes) |
-| `ModuleNotFoundError: No module named 'news_hub'` | скрипт поза папкою кроку: Python шукає пакети поруч зі скриптом | запускай з папки кроку або `PYTHONPATH=. python шлях/до/скрипт.py` | [крок 1](../tutorials/01_typing_pydantic/checkpoint.md#mistakes), [крок 6](../tutorials/06_ai_dev_tools/checkpoint.md#mistakes) |
+| `Could not find a default file to run` (`fastapi dev`) або `Could not import module "news_hub.api"` (`uvicorn`) | сервер запущено не з папки кроку | `cd steps/NN_<тема>`, потім `fastapi dev` | [крок 1](../tutorials/01_fastapi_basics/checkpoint.md#mistakes) |
+| `ModuleNotFoundError: No module named 'news_hub'` | скрипт поза папкою кроку: Python шукає пакети поруч зі скриптом | запускай з папки кроку або `PYTHONPATH=. python шлях/до/скрипт.py` | [крок 2](../tutorials/02_typing_pydantic/checkpoint.md#mistakes), [крок 6](../tutorials/06_ai_dev_tools/checkpoint.md#mistakes) |
 | `python api.py` нічого не запускає | `app` — лише об'єкт, сервер — uvicorn | `uvicorn модуль:app` | [Що таке FastAPI](../03_fastapi_core/what_is_fastapi.md#mistakes) |
-| `[Errno 98] address already in use` (Windows: `[WinError 10048]`) | порт 8000 зайнятий | `uvicorn … --port 8010` | [крок 2](../tutorials/02_fastapi_basics/checkpoint.md#mistakes) |
+| `[Errno 98] address already in use` (Windows: `[WinError 10048]`) | порт 8000 зайнятий | `uvicorn … --port 8010` | [крок 1](../tutorials/01_fastapi_basics/checkpoint.md#mistakes) |
 | `ValueError: невідомий LLM_PROVIDER: 'gemeni'`, `Application startup failed` | одруківка в назві провайдера | `gemini`, `anthropic` або `fake` | [крок 7](../tutorials/07_llm_api/checkpoint.md#mistakes) |
 | `RuntimeError: ADMIN_PASSWORD_HASH — bcrypt-хеш …` | у змінній пароль, а не хеш; або хеш у подвійних лапках — shell з'їв `$2b`, `$12` | `python -m news_hub.security`; хеш — в одинарних лапках | [крок 8](../tutorials/08_security/checkpoint.md#mistakes) |
 | `RuntimeError: JWT_SECRET має бути не коротшим за 32 символи` | короткий секрет або задано лише хеш | секрет з `python -m news_hub.security` | [крок 8](../tutorials/08_security/checkpoint.md#mistakes) |
@@ -20,14 +20,14 @@
 | `ZoneInfoNotFoundError: 'No time zone found with key Europe/Kyiv'` | у Windows немає бази часових поясів, `tzdata` не встановлено | `pip install -r requirements.txt` (там `tzdata`) | [крок 6](../tutorials/06_ai_dev_tools/checkpoint.md#mistakes) |
 | `PydanticImportError` на `from pydantic import BaseSettings` | у Pydantic 2 налаштування — окремий пакет | `pip install pydantic-settings`; `from pydantic_settings import BaseSettings` | [Налаштування](../02_typing_and_pydantic/settings.md#mistakes) |
 | `extra_forbidden` при старті `Settings()` | у `.env` чужі ключі (`DOCKER_PORT`), а `extra` за замовчуванням `forbid` | `extra="ignore"` або фільтр за префіксом | [Налаштування](../02_typing_and_pydantic/settings.md#extra) |
-| `PydanticUserError: Please use typing_extensions.TypedDict …` | `TypedDict` з `typing` на Python < 3.12 | `from typing_extensions import TypedDict` | [крок 1](../tutorials/01_typing_pydantic/checkpoint.md#mistakes) |
+| `PydanticUserError: Please use typing_extensions.TypedDict …` | `TypedDict` з `typing` на Python < 3.12 | `from typing_extensions import TypedDict` | [крок 2](../tutorials/02_typing_pydantic/checkpoint.md#mistakes) |
 | `AssertionError: A path prefix must not end with '/'` | `APIRouter(prefix="/v1/")` | `prefix="/v1"` | [Версіонування](../01_http_and_rest/versioning.md#mistakes) |
 
 ## `422` і перевірка даних { #validation }
 
 | Повідомлення | Причина | Що зробити | Де |
 |---|---|---|---|
-| `422` на «правильний» запит | параметр не там: модель — у тілі JSON, простий тип — у рядку запиту | дивись `loc`: `["query", …]` чи `["body", …]` | [крок 2](../tutorials/02_fastapi_basics/checkpoint.md#mistakes) |
+| `422` на «правильний» запит | параметр не там: модель — у тілі JSON, простий тип — у рядку запиту | дивись `loc`: `["query", …]` чи `["body", …]` | [крок 1](../tutorials/01_fastapi_basics/checkpoint.md#mistakes) |
 | `422 Field required` для <code>x: str &#124; None</code> | без `= None` поле обов'язкове (може бути лише `null`) | <code>x: str &#124; None = None</code> | [Анотації типів](../02_typing_and_pydantic/type_hints.md#mistakes) |
 | `422` на `/items/stats` | `/items/{id}` оголошено раніше, `"stats"` не `int` | конкретні шляхи першими | [Порядок маршрутів](../03_fastapi_core/path_and_query.md#route-order) |
 | `422` з `loc: ["header", …]` | обов'язковий `Header()` без значення за замовчуванням | `= None`, якщо заголовок необов'язковий | [HTTP-запит і відповідь](../01_http_and_rest/http_anatomy.md#reference) |
@@ -47,7 +47,7 @@
 | `DetachedInstanceError` у відповіді | об'єкт вийшов за межі сесії, а атрибут не завантажено | завантажити до закриття сесії | [`from_attributes`](../02_typing_and_pydantic/config_dict.md#from-attributes) |
 | `500` замість `422` після `model_validate` у маршруті | `ValidationError` у твоєму коді — це помилка сервера | `try` → `HTTPException(422, ...)` або модель у сигнатурі | [`ValidationError`](../02_typing_and_pydantic/validation_error.md#inside-route) |
 | `500` у власному обробнику `422` | `exc.errors()` з `ctx` (`ValueError`) не серіалізується в JSON | `include_context=False` або `jsonable_encoder` | [`ValidationError`](../02_typing_and_pydantic/validation_error.md#mistakes) |
-| `TypeError: Object of type HttpUrl is not JSON serializable` | `json.dumps(item.model_dump())` | `model_dump(mode="json")` або `model_dump_json()` | [крок 1](../tutorials/01_typing_pydantic/checkpoint.md#mistakes) |
+| `TypeError: Object of type HttpUrl is not JSON serializable` | `json.dumps(item.model_dump())` | `model_dump(mode="json")` або `model_dump_json()` | [крок 2](../tutorials/02_typing_pydantic/checkpoint.md#mistakes) |
 | `201`, хоча `COMMIT` упав | `Depends(get_db)` без `scope="function"`: `COMMIT` після відповіді | `Depends(get_db, scope="function")` | [Сесія на запит](../tutorials/03_sqlalchemy_alembic/session_per_request.md#scope) |
 | `TypeError: Depends() got an unexpected keyword argument 'scope'` | FastAPI старіший за 0.121 | підняти нижню межу в `requirements.txt` | [крок 12](../tutorials/12_ci_cd/checkpoint.md#mistakes) |
 | `TypeError: FastAPI.__init__() got an unexpected keyword argument 'max_body_size'` | FastAPI старіший за 0.164 | `fastapi>=0.166` у `requirements.txt` | [крок 12](../tutorials/12_ci_cd/what_to_check.md#min-versions-broken) |
@@ -87,7 +87,7 @@
 
 | Повідомлення | Причина | Що зробити | Де |
 |---|---|---|---|
-| `DependencyScopeError: Lifespan dependency ... was not initialized` | `TestClient(app)` без `with` — застосунок не стартував, lifespan-залежність не створена | `with TestClient(app) as client:` | [крок 2](../tutorials/02_fastapi_basics/checkpoint.md#mistakes) |
+| `DependencyScopeError: Lifespan dependency ... was not initialized` | `TestClient(app)` без `with` — застосунок не стартував, lifespan-залежність не створена | `with TestClient(app) as client:` | [крок 1](../tutorials/01_fastapi_basics/checkpoint.md#mistakes) |
 | `AttributeError: 'State' object has no attribute ...` | те саме для ресурсу в `app.state`: `lifespan` не запустився | `with TestClient(app) as client:` | [крок 4](../tutorials/04_middleware_redis/cache.md#client) |
 | `'State' object has no attribute 'redis'` в async-тесті | `ASGITransport` не запускає `lifespan` | `async with app.router.lifespan_context(app):` | [крок 5](../tutorials/05_api_testing/checkpoint.md#mistakes) |
 | `async def functions are not natively supported` | немає `@pytest.mark.asyncio` або `pytest-asyncio` | маркер; `pip install -r requirements.txt` | [крок 5](../tutorials/05_api_testing/checkpoint.md#mistakes) |

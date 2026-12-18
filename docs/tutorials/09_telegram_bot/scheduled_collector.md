@@ -145,7 +145,7 @@ def scheduled_tasks(app: FastAPI) -> list[Callable[[], Awaitable[object]]]:
 
 ### Чому Redis тут з `app.state`, а не з `Depends` { #app-state }
 
-У [кроці 2](../02_fastapi_basics/depends_and_lifespan.md) сховище переїхало з `app.state` у lifespan-залежність `Depends(get_store, scope="lifespan")`. Чому ж тут `Collector(SessionFactory, app.state.redis, …)` — пряме звернення до `app.state`?
+У [кроці 1](../01_fastapi_basics/depends_and_lifespan.md) сховище переїхало з `app.state` у lifespan-залежність `Depends(get_store, scope="lifespan")`. Чому ж тут `Collector(SessionFactory, app.state.redis, …)` — пряме звернення до `app.state`?
 
 ??? question "Подумай: хто викликає `Collector.__call__`? Чи є там запит, у якому FastAPI міг би розв'язати `Depends`?"
     Ні. `Depends` розв'язує FastAPI, коли **обробляє запит**: бере параметри функції-ендпоінта і для кожного викликає залежність. Цикл розкладу запускає сам `lifespan` через `asyncio.create_task`, поза будь-яким запитом. Ніхто не викликає збирач як ендпоінт, тож `Depends` там просто нікому розв'язувати.

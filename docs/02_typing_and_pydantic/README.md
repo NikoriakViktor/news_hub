@@ -57,4 +57,4 @@
 
 ## На практиці — Zero to Hero { #practice }
 
-- [Крок 1. Типи і Pydantic](../tutorials/01_typing_pydantic/index.md) — `steps/01_typing_pydantic`
+- [Крок 2. Типи і Pydantic](../tutorials/02_typing_pydantic/index.md) — `steps/02_typing_pydantic`

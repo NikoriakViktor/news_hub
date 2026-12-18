@@ -29,6 +29,6 @@ python basics_demo.py           # почни звідси: чекати чи р�
 
 ## На практиці — Zero to Hero { #practice }
 
-- [Крок 2. Перший API на FastAPI](../tutorials/02_fastapi_basics/index.md) — `steps/02_fastapi_basics`: збір сторінок через `asyncio.gather` і [виміри «async чи blocking»](../tutorials/02_fastapi_basics/async_measurements.md) на демо-застосунку.
+- [Крок 2. Перший API на FastAPI](../tutorials/01_fastapi_basics/index.md) — `steps/02_typing_pydantic`: збір сторінок через `asyncio.gather` і [виміри «async чи blocking»](../tutorials/01_fastapi_basics/async_measurements.md) на демо-застосунку.
 - [Крок 4. Middleware, кеш і Redis](../tutorials/04_middleware_redis/index.md) — `steps/04_middleware_redis`: асинхронний Redis, фонові задачі й ресурси, створені в `lifespan`.
 - [Крок 8. Безпека](../tutorials/08_security/index.md) — `steps/08_security`: [`bcrypt` у пулі потоків](../tutorials/08_security/admin_jwt.md#threadpool), щоб вхід адміна не зупиняв цикл подій.

@@ -21,8 +21,8 @@ git diff --no-index steps/04_middleware_redis steps/05_api_testing
 
 | Крок | Папка | Що додається |
 |---|---|---|
-| 1 | [`steps/01_typing_pydantic`](steps/01_typing_pydantic) | парсер з анотаціями типів, `NewsItem` на Pydantic |
-| 2 | [`steps/02_fastapi_basics`](steps/02_fastapi_basics) | FastAPI: `GET /api/news`, `POST /api/scrape`, `/docs`, Postman |
+| 1 | [`steps/01_fastapi_basics`](steps/01_fastapi_basics) | FastAPI над словниками: `GET /api/news`, `POST /api/scrape`, `/docs`, Postman |
+| 2 | [`steps/02_typing_pydantic`](steps/02_typing_pydantic) | типи і Pydantic: `NewsItem`, `validate_news`, модель у відповіді API |
 | 3 | [`steps/03_sqlalchemy_alembic`](steps/03_sqlalchemy_alembic) | SQLAlchemy 2 async, унікальний `url`, CRUD, Alembic |
 | 4 | [`steps/04_middleware_redis`](steps/04_middleware_redis) | middleware, кеш і rate limit на Redis, фоновий збір |
 | 5 | [`steps/05_api_testing`](steps/05_api_testing) | тести: unit / integration, фікстури, моки, httpx, покриття |
@@ -56,12 +56,12 @@ git diff --no-index steps/04_middleware_redis steps/05_api_testing
 
 ```bash
 git clone https://github.com/NikoriakViktor/news_hub.git
-cd news_hub/steps/02_fastapi_basics
+cd news_hub/steps/01_fastapi_basics
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 pytest -q
-uvicorn news_hub.api:app --reload  # → http://127.0.0.1:8000/docs
+fastapi dev                        # → http://127.0.0.1:8000/docs
 ```
 
 Як запускати кожен крок (база, Redis, Docker) — README в папці кроку та розділ «Як користуватися» в книзі.

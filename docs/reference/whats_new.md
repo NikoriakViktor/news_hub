@@ -121,7 +121,7 @@ SQLAlchemy 2.1.10
 радить її замість `app.state`; `@app.on_event` застарів і підказує саме її:
 `DeprecationWarning: on_event is deprecated, use lifespan dependencies instead.`
 
-News Hub лишається на `lifespan` + `app.state` (крок 2): так працює і далі. Розібрано —
+News Hub лишається на `lifespan` + `app.state` (крок 1): так працює і далі. Розібрано —
 [Залежності: lifespan-залежності](../03_fastapi_core/dependencies_lifecycle.md#lifespan-deps).
 
 ## 6. Ліміт одночасності: `Depends(max_concurrency=N)` (FastAPI 0.163) { #max-concurrency }

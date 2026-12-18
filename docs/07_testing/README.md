@@ -26,5 +26,5 @@ pytest -q demos/test_scope_leak.py # будь-який навмисно черв
 
 ## На практиці — Zero to Hero
 
-- [Крок 2. Сховище через `Depends` і lifespan-залежність](../tutorials/02_fastapi_basics/depends_and_lifespan.md#tests) — перший `TestClient` і перша підміна залежності.
+- [Крок 1. Сховище через `Depends` і lifespan-залежність](../tutorials/01_fastapi_basics/depends_and_lifespan.md#tests) — перший `TestClient` і перша підміна залежності.
 - [Крок 5. Тестування API](../tutorials/05_api_testing/index.md) — `steps/05_api_testing`: шари тестів, мок мережі, фейковий сервер, `AsyncClient`, покриття, мінімальні версії.

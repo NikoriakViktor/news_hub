@@ -73,7 +73,7 @@
 
 ## Крок 3. Відсутність стану: що буває без неї { #stateless }
 
-[Крок 2](../tutorials/02_fastapi_basics/index.md) News Hub тримає новини в пам'яті процесу (`NewsStore` в `app.state`). Для одного процесу uvicorn це працює. А ось що Марта запустила в історії — два процеси:
+[Крок 1](../tutorials/01_fastapi_basics/index.md) News Hub тримає новини в пам'яті процесу (`NewsStore` в `app.state`). Для одного процесу uvicorn це працює. А ось що Марта запустила в історії — два процеси:
 
 ```bash
 uvicorn news_hub.api:app --port 8017 --workers 2

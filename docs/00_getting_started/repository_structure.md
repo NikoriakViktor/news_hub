@@ -3,8 +3,8 @@
 ```text
 news_hub/
 ├── steps/                    ← 12 кроків; кожен — повний робочий проєкт
-│   ├── 01_typing_pydantic/
-│   ├── 02_fastapi_basics/
+│   ├── 02_typing_pydantic/
+│   ├── 01_fastapi_basics/
 │   ├── …
 │   └── 12_ci_cd/             ← фінальна версія
 ├── examples/

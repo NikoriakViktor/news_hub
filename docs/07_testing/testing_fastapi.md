@@ -1,6 +1,6 @@
 # Тестування FastAPI: `TestClient`, `AsyncClient`, `dependency_overrides`
 
-> **Що ти винесеш з цього розділу.** Спершу ти протестуєш ендпоінти найпростішим способом — викличеш їх як звичайні функції Python. Побачиш, що такий тест не бачить головного: валідації, кодів відповіді, middleware. Потім `TestClient` пропустить запит крізь увесь застосунок без мережі й без сервера, а `app.dependency_overrides` підмінить базу й пошту, не чіпаючи код ендпоінтів. Окремо — lifespan-залежності (`Depends(..., scope="lifespan")`, як сховище в кроці 2): чому їх підміняють лише **до** старту. І пастки: `lifespan`, що не запустився, виняток замість `500`, підміни, що пережили тест, `httpx.AsyncClient` для одночасних запитів.
+> **Що ти винесеш з цього розділу.** Спершу ти протестуєш ендпоінти найпростішим способом — викличеш їх як звичайні функції Python. Побачиш, що такий тест не бачить головного: валідації, кодів відповіді, middleware. Потім `TestClient` пропустить запит крізь увесь застосунок без мережі й без сервера, а `app.dependency_overrides` підмінить базу й пошту, не чіпаючи код ендпоінтів. Окремо — lifespan-залежності (`Depends(..., scope="lifespan")`, як сховище в кроці 1): чому їх підміняють лише **до** старту. І пастки: `lifespan`, що не запустився, виняток замість `500`, підміни, що пережили тест, `httpx.AsyncClient` для одночасних запитів.
 >
 > Код: [`examples/testing`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/testing) — [`newsapp/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/testing/newsapp/api.py), [`tests/conftest.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/testing/tests/conftest.py), [`tests/test_api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/testing/tests/test_api.py), [`tests/test_async_api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/testing/tests/test_async_api.py); без pytest — [`demos/plain_call_endpoint.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/testing/demos/plain_call_endpoint.py), [`demos/first_test_client.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/testing/demos/first_test_client.py), [`demos/lifespan_deps_override.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/testing/demos/lifespan_deps_override.py); пастки — [`demos/test_client_pitfalls.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/testing/demos/test_client_pitfalls.py). Вивід — справжній; `X-Request-ID`, адреси об'єктів і час залежать від запуску.
 >
@@ -175,7 +175,7 @@ MailerDep = Annotated[Mailer, Depends(get_mailer)]
 
 Ендпоінти: `GET /health`, `POST /articles` (`201`, `409` для дубля, `422` для заголовка без слів), `GET /articles/{slug}` (`404`), `GET /articles?q=` (пошук), `POST /digest` (розсилка через `get_mailer`). Middleware `request_id` повертає `X-Request-ID` клієнта, якщо він безпечний (`[A-Za-z0-9-]{1,64}`), або новий.
 
-Тут ресурси створює функція `lifespan` і кладе їх у `app.state`, а залежності `get_db` і `get_mailer` їх звідти беруть. Це класичний спосіб. Сховище з [кроку 2](../tutorials/02_fastapi_basics/depends_and_lifespan.md) зроблене інакше — lifespan-залежністю `Depends(get_store, scope="lifespan")`. Тестуються обидва способи через `dependency_overrides`, але з різницею в часі підміни — про неї [окремий розділ](#lifespan-deps).
+Тут ресурси створює функція `lifespan` і кладе їх у `app.state`, а залежності `get_db` і `get_mailer` їх звідти беруть. Це класичний спосіб. Сховище з [кроку 1](../tutorials/01_fastapi_basics/depends_and_lifespan.md) зроблене інакше — lifespan-залежністю `Depends(get_store, scope="lifespan")`. Тестуються обидва способи через `dependency_overrides`, але з різницею в часі підміни — про неї [окремий розділ](#lifespan-deps).
 
 ## `TestClient` { #test-client }
 
@@ -295,9 +295,9 @@ def client(db: Session, mailer: FakeMailer) -> Iterator[TestClient]:
 
 ## Lifespan-залежності: підміна лише до старту { #lifespan-deps }
 
-У кроці 2 сховище новин — не `app.state`, а **lifespan-залежність**:
+У кроці 1 сховище новин — не `app.state`, а **lifespan-залежність**:
 
-```python title="steps/02_fastapi_basics/news_hub/api.py (фрагмент)"
+```python title="steps/02_typing_pydantic/news_hub/api.py (фрагмент)"
 def get_store() -> Iterator[NewsStore]:
     store = NewsStore()                  # при старті застосунку, до першого запиту
     yield store                          # тут сервер працює
@@ -307,7 +307,7 @@ def get_store() -> Iterator[NewsStore]:
 StoreDep = Annotated[NewsStore, Depends(get_store, scope="lifespan")]
 ```
 
-`scope="lifespan"` (FastAPI 0.166+) означає: FastAPI викличе `get_store` **один раз при старті** застосунку, усі запити отримають той самий об'єкт, а код після `yield` виконається при зупинці. Побутова аналогія — комора в кав'ярні: її відчиняють уранці, до першого відвідувача, і весь день видають з неї те саме; звичайна залежність — це кава, яку варять заново на кожне замовлення. Як цю залежність зроблено і чому вона краща за глобальну змінну — [крок 2, «Сховище через `Depends` і lifespan-залежність»](../tutorials/02_fastapi_basics/depends_and_lifespan.md#depends).
+`scope="lifespan"` (FastAPI 0.166+) означає: FastAPI викличе `get_store` **один раз при старті** застосунку, усі запити отримають той самий об'єкт, а код після `yield` виконається при зупинці. Побутова аналогія — комора в кав'ярні: її відчиняють уранці, до першого відвідувача, і весь день видають з неї те саме; звичайна залежність — це кава, яку варять заново на кожне замовлення. Як цю залежність зроблено і чому вона краща за глобальну змінну — [крок 1, «Сховище через `Depends` і lifespan-залежність»](../tutorials/01_fastapi_basics/depends_and_lifespan.md#depends).
 
 Для тестів з цього випливає одне правило: **значення lifespan-залежності FastAPI бере при старті**. Отже, і підміну він читає при старті. Перевіримо на маленькому застосунку: пул з'єднань до SMTP — lifespan-залежність, ендпоінт `/pool` каже, який пул він отримав.
 
@@ -397,9 +397,9 @@ with TestClient(app) as client:
 
 FastAPI одразу каже, що сталося і що робити: lifespan-залежність не створено, бо старту не було; «у тестах користуйся `TestClient` як контекстним менеджером».
 
-Звідси — фікстура для lifespan-залежності. Саме так влаштовано тест кроку 2, де підміняється скрапер:
+Звідси — фікстура для lifespan-залежності. Саме так влаштовано тест кроку 1, де підміняється скрапер:
 
-```python title="steps/02_fastapi_basics/tests/test_api.py (фрагмент)"
+```python title="steps/02_typing_pydantic/tests/test_api.py (фрагмент)"
 @pytest.fixture
 def client() -> Iterator[TestClient]:
     app.dependency_overrides[get_scrapers] = lambda: {"async": fake_scraper, "sequential": fake_scraper}
@@ -409,7 +409,7 @@ def client() -> Iterator[TestClient]:
 ```
 
 - **Спершу підміни, потім `with`.** Для звичайних залежностей (як `get_scrapers`) порядок не важливий, для lifespan-залежностей — обов'язковий. Тож простіше завжди ставити всі підміни до `with`.
-- **Кожен `with` — новий старт.** `get_store` викликається знову, і кожен тест отримує нове порожнє сховище — тести не бачать даних одне одного ([крок 2, «підміна в тестах»](../tutorials/02_fastapi_basics/depends_and_lifespan.md#tests)).
+- **Кожен `with` — новий старт.** `get_store` викликається знову, і кожен тест отримує нове порожнє сховище — тести не бачать даних одне одного ([крок 1, «підміна в тестах»](../tutorials/01_fastapi_basics/depends_and_lifespan.md#tests)).
 - **Підміна lifespan-залежності** — `app.dependency_overrides[get_store] = lambda: fake` до `with`. Підміна може бути звичайною функцією без `yield`: прибирати за фейком нічого.
 
 | | звичайна залежність (`get_mailer`, `get_db`) | lifespan-залежність (`Depends(get_store, scope="lifespan")`) |
@@ -589,7 +589,7 @@ $ pytest -q tests/test_api.py tests/test_async_api.py
 
 ## У News Hub { #news-hub }
 
-- **Сховище кроку 2 — lifespan-залежність.** Тести кроку 2 ставлять підміну до `with TestClient(app)`, і кожен `with` дає нове порожнє сховище ([крок 2, «підміна в тестах»](../tutorials/02_fastapi_basics/depends_and_lifespan.md#tests)).
+- **Сховище кроку 1 — lifespan-залежність.** Тести кроку 1 ставлять підміну до `with TestClient(app)`, і кожен `with` дає нове порожнє сховище ([крок 1, «підміна в тестах»](../tutorials/01_fastapi_basics/depends_and_lifespan.md#tests)).
 - **Підміни бази, фонових задач і скрапера** — в одному місці, клас `TestDatabase.install()`: `get_db`, `get_session_factory` (фонові задачі пишуть у тестову базу), `get_scrapers` (заглушка замість мережі) — [`tests/integration/conftest.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/tests/integration/conftest.py), [крок 5](../tutorials/05_api_testing/async_client.md#test-database).
 - **Клієнт адміна і анонім.** `anon` — `TestClient` без токена; `client` — той самий клієнт з `Authorization: Bearer …` у `headers` за замовчуванням ([крок 8](../tutorials/08_security/index.md)).
 - **`raise_server_exceptions=False`** — у тесті, де падає `COMMIT` (`broken_commit_db` кидає виняток після `yield`, у [`tests/integration/test_crud.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/tests/integration/test_crud.py)): клієнт має отримати `500`.

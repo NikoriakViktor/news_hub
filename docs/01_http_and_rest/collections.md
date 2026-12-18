@@ -237,7 +237,7 @@ return Page(items=[PostOut.model_validate(p) for p in items],
 
 ## У News Hub { #news-hub }
 
-`GET /api/news` ([крок 2](../tutorials/02_fastapi_basics/fastapi_app.md), з [кроку 3](../tutorials/03_sqlalchemy_alembic/index.md) — у SQL):
+`GET /api/news` ([крок 1](../tutorials/01_fastapi_basics/fastapi_app.md), з [кроку 3](../tutorials/03_sqlalchemy_alembic/index.md) — у SQL):
 
 ```python
 stmt = select(NewsRow).order_by(NewsRow.id).offset(skip).limit(limit)

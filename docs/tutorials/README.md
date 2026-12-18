@@ -12,7 +12,7 @@ flowchart TD
 
     subgraph A["дані"]
         direction LR
-        S1["1 · типи<br>і Pydantic"] --> S2["2 · FastAPI"] --> S3["3 · SQLAlchemy<br>і Alembic"] --> S4["4 · middleware<br>і Redis"]
+        S1["1 · FastAPI"] --> S2["2 · типи<br>і Pydantic"] --> S3["3 · SQLAlchemy<br>і Alembic"] --> S4["4 · middleware<br>і Redis"]
     end
     subgraph B["якість і можливості"]
         direction LR
@@ -31,8 +31,8 @@ flowchart TD
 | Крок | Що додається | Тестів |
 |---|---|---|
 | [0. Що таке API](00_first_api/index.md) | клієнт і сервер, перший API на 13 рядків, перевірка знань | — |
-| [1. Типи і Pydantic](01_typing_pydantic/index.md) | анотації типів, `NewsItem`, `validate_news` | 12 |
-| [2. Перший API на FastAPI](02_fastapi_basics/index.md) | `GET /api/news`, `POST /api/scrape`, `Depends`, `/docs`, Postman | 23 |
+| [1. Перший API на FastAPI](01_fastapi_basics/index.md) | `GET /api/news`, `POST /api/scrape`, `Depends`, `/docs`, Postman — над словниками; що болить | 15 |
+| [2. Типи і Pydantic](02_typing_pydantic/index.md) | анотації типів, `NewsItem`, `validate_news`, модель у відповіді API | 25 |
 | [3. SQLAlchemy і Alembic](03_sqlalchemy_alembic/index.md) | база, репозиторій, CRUD, міграції | 32 |
 | [4. Middleware, кеш і Redis](04_middleware_redis/index.md) | middleware, кеш, rate limit, фоновий збір | 41 |
 | [5. Тестування API](05_api_testing/index.md) | unit / integration, фікстури, моки, фейки, покриття | 86 |

@@ -8,7 +8,7 @@ flowchart LR
     classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
     classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
 
-    S1["1 · типи<br>і Pydantic"] --> S2["2 · FastAPI"] --> S3["3 · SQLAlchemy<br>і Alembic"] --> S4["4 · middleware<br>і Redis"]
+    S1["1 · FastAPI"] --> S2["2 · типи<br>і Pydantic"] --> S3["3 · SQLAlchemy<br>і Alembic"] --> S4["4 · middleware<br>і Redis"]
     S4 --> S5["5 · тести"] --> S6["6 · AI-інструменти"] --> S7["7 · LLM API"] --> S8["8 · безпека"]
     S8 --> S9["9 · Telegram-бот"] --> S10["10 · Docker"] --> S11["11 · Compose<br>і деплой"] --> S12["12 · CI/CD"]
 

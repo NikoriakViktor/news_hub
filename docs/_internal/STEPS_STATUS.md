@@ -6,8 +6,8 @@
 
 | Папка | Результат |
 |---|---|
-| `steps/01_typing_pydantic` | passed — 12 |
-| `steps/02_fastapi_basics` | passed — 23 |
+| `steps/02_typing_pydantic` | passed — 12 |
+| `steps/02_typing_pydantic` | passed — 23 |
 | `steps/03_sqlalchemy_alembic` | passed — 32 |
 | `steps/04_middleware_redis` | passed — 41 |
 | `steps/05_api_testing` | passed — 86 |

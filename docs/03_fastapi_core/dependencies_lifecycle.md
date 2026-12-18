@@ -169,7 +169,7 @@ DependencyScopeError: Lifespan dependency "request_path" requires "request" to b
 - маршрути з `include_router()` належать головному застосунку: lifespan-залежність ініціалізується при його старті, навіть якщо її використовує лише один маршрут роутера. **Змонтований** підзастосунок (`app.mount`) має власний lifespan, і старт головного його не запускає;
 - кожен робочий процес (`uvicorn --workers 4`) має свій екземпляр ресурсу.
 
-News Hub уживає обидва способи, і в кожного своя причина. Сховище в кроці 2 потрібне лише ендпоінтам, тому воно — lifespan-залежність `Depends(get_store, scope="lifespan")`. Клієнт Redis з кроку 4 і клієнт LLM з кроку 7 потрібні ще й middleware та фоновим задачам, до яких `Depends` не дістає. Тому їх створює функція `lifespan` і кладе в `app.state`, а ендпоінти отримують їх через звичайні залежності (`get_redis`, `get_llm_client`). Функція `lifespan` + `app.state` лишається підтримуваним способом, і він працює в будь-якій версії FastAPI.
+News Hub уживає обидва способи, і в кожного своя причина. Сховище в кроці 1 потрібне лише ендпоінтам, тому воно — lifespan-залежність `Depends(get_store, scope="lifespan")`. Клієнт Redis з кроку 4 і клієнт LLM з кроку 7 потрібні ще й middleware та фоновим задачам, до яких `Depends` не дістає. Тому їх створює функція `lifespan` і кладе в `app.state`, а ендпоінти отримують їх через звичайні залежності (`get_redis`, `get_llm_client`). Функція `lifespan` + `app.state` лишається підтримуваним способом, і він працює в будь-якій версії FastAPI.
 
 ## Ліміт одночасності: `max_concurrency` { #max-concurrency }
 
@@ -218,7 +218,7 @@ max_concurrency=2, один SessionDep на /a і /b — ліміт спільн
 | Що | Де |
 |---|---|
 | `SessionDep` → `get_db` з `yield`, `scope="function"`: `COMMIT` до відповіді | [крок 3](../tutorials/03_sqlalchemy_alembic/session_per_request.md) |
-| `StoreDep = Annotated[NewsStore, Depends(get_store, scope="lifespan")]`: сховище на весь час роботи | [крок 2](../tutorials/02_fastapi_basics/depends_and_lifespan.md) |
+| `StoreDep = Annotated[NewsStore, Depends(get_store, scope="lifespan")]`: сховище на весь час роботи | [крок 1](../tutorials/01_fastapi_basics/depends_and_lifespan.md) |
 | `lifespan` + `app.state`: клієнт Redis (потрібен і middleware), клієнт LLM (потрібен і фоновому збирачу) | [крок 4](../tutorials/04_middleware_redis/cache.md), [крок 7](../tutorials/07_llm_api/index.md) |
 | тест `test_failed_commit_is_500_not_200` | [крок 3](../tutorials/03_sqlalchemy_alembic/session_per_request.md) |
 

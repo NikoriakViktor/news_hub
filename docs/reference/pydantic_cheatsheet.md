@@ -149,7 +149,7 @@ TypeAdapter(list[int])  → [1, 2]
 | `AwareDatetime` | час з поясом | naive з SQLite у відповіді → `500` | [дати](../02_typing_and_pydantic/special_types.md#datetime) |
 | `SecretStr` | секрет | `str()` дає `**********`; значення — `get_secret_value()` | [`SecretStr`](../02_typing_and_pydantic/settings.md#secret) |
 | `StrictInt`, `StrictBool` | без перетворень | — | [strict](../02_typing_and_pydantic/strict_mode.md) |
-| `TypedDict` | словник з ключами | на Python < 3.12 — з `typing_extensions` | [крок 1](../tutorials/01_typing_pydantic/type_hints_typeddict.md) |
+| `TypedDict` | словник з ключами | на Python < 3.12 — з `typing_extensions` | [крок 2](../tutorials/02_typing_pydantic/type_hints_typeddict.md) |
 
 ## Налаштування { #settings }
 

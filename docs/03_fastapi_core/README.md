@@ -55,7 +55,7 @@ flowchart LR
 
 | Розділ | Що там | Де в News Hub |
 |---|---|---|
-| [Що таке FastAPI](what_is_fastapi.md) | Starlette + Pydantic + uvicorn; шлях запиту від сокета до функції | [крок 2](../tutorials/02_fastapi_basics/index.md) |
+| [Що таке FastAPI](what_is_fastapi.md) | Starlette + Pydantic + uvicorn; шлях запиту від сокета до функції | [крок 1](../tutorials/01_fastapi_basics/index.md) |
 | [Параметри шляху і запиту](path_and_query.md) | `Path`, `Query`, `Annotated`, `Literal`, списки, порядок маршрутів, модель параметрів | `GET /api/news`, `GET /api/news/search` |
 | [Тіло запиту і валідація](request_body.md) | Pydantic-модель у тілі, `422` з `loc`, вкладені моделі, `PATCH` з `exclude_unset` | `POST /api/scrape`, `PATCH /api/news/{news_id}` |
 | [Відповідь і помилки](responses_and_errors.md) | `response_model`, `201`/`204`, `HTTPException`, `exception_handler` | `NewsOut`, `409` для дубліката, обробник `LLMError` |
@@ -80,6 +80,6 @@ FastAPI забирає рутину на межі HTTP. Але решту роб
 
 ## На практиці — Zero to Hero { #practice }
 
-- [Крок 2. Перший API на FastAPI](../tutorials/02_fastapi_basics/index.md) — `steps/02_fastapi_basics`
+- [Крок 2. Перший API на FastAPI](../tutorials/01_fastapi_basics/index.md) — `steps/02_typing_pydantic`
 - [Крок 3. База даних](../tutorials/03_sqlalchemy_alembic/index.md) — залежність `get_store` поступається сесії бази
 - [Крок 8. Безпека](../tutorials/08_security/index.md) — залежність `AdminDep` перевіряє JWT

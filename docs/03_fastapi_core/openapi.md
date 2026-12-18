@@ -139,7 +139,7 @@ Read Book {'type': 'integer', 'title': 'Book Id'}
 
 ## У News Hub { #news-hub }
 
-Опис агрегатора на [кроці 2](../tutorials/02_fastapi_basics/openapi_and_postman.md): 6 операцій у трьох групах, 7 схем.
+Опис агрегатора на [кроці 1](../tutorials/01_fastapi_basics/openapi_and_postman.md): 6 операцій у трьох групах, 7 схем.
 
 ```text
 GET    /api/news          ['news'] Список новин

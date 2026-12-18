@@ -1,4 +1,4 @@
-"""HTTP API агрегатора: FastAPI поверх парсера й моделі з кроку 1.
+"""HTTP API агрегатора: FastAPI поверх парсера й моделі з кроку 2.
 
 Крок 2: ядро `app/main.py` прототипу (`/api/news`, `/stats`, `POST /api/scrape`),
 сховище `NewsStore` через `Depends`.

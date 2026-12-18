@@ -313,7 +313,7 @@ async def test_real_http_round_trip(site: TestServer) -> None:
 
 ### Асинхронність, перевірена тестом { #gather }
 
-У [кроці 2](../02_fastapi_basics/async_measurements.md) ми вимірювали `gather` проти черги вручну, на справжньому rbc.ua. Тепер це перевіряє тест, а не людина з секундоміром:
+У [кроці 1](../01_fastapi_basics/async_measurements.md) ми вимірювали `gather` проти черги вручну, на справжньому rbc.ua. Тепер це перевіряє тест, а не людина з секундоміром:
 
 ```python title="tests/integration/test_scraper_server.py (фрагмент)"
 @pytest.mark.asyncio

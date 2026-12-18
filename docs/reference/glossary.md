@@ -64,7 +64,7 @@
 | **`TestClient`** | клієнт HTTPX, що викликає застосунок без мережі; з `with` — запускає `lifespan` | [Шпаргалка FastAPI](fastapi_cheatsheet.md#testing) |
 | **threadpool** | пул потоків (40), де FastAPI виконує `def`-ендпоінти й синхронні залежності | [Архітектура](architecture.md#endpoint-types) |
 | **TTL** | час життя ключа в Redis; після нього ключ зникає сам | [крок 4](../tutorials/04_middleware_redis/cache.md) |
-| **`TypedDict`** | словник з відомими ключами й типами — для mypy і Pydantic | [крок 1](../tutorials/01_typing_pydantic/type_hints_typeddict.md) |
+| **`TypedDict`** | словник з відомими ключами й типами — для mypy і Pydantic | [крок 2](../tutorials/02_typing_pydantic/type_hints_typeddict.md) |
 | **Unit of Work** | усі зміни однієї операції — в одній транзакції: `COMMIT` разом або `ROLLBACK` разом | [Архітектура](architecture.md#uow) |
 | **uvicorn** | ASGI-сервер, що запускає News Hub | [Команди](commands.md#run) |
 | **WSGI** | синхронний інтерфейс сервер ↔ застосунок (Django без async, Flask) | [Архітектура](architecture.md#asgi-wsgi) |
@@ -78,9 +78,9 @@
 | **валідатор** | функція Pydantic, що перевіряє або нормалізує поле чи модель | [Валідатори](../02_typing_and_pydantic/validators.md) |
 | **версія кешу** | число в ключі кешу; запис збільшує його, і старі ключі більше не читаються | [крок 4](../tutorials/04_middleware_redis/cache.md) |
 | **двійник Telegram** | локальний сервер з API Telegram (`tests/telegram_twin.py`) для тестів і розробки без мережі | [крок 9](../tutorials/09_telegram_bot/index.md) |
-| **знімок новин** | збережені новини `data/rbc_news_snapshot.json`; `{"source": "snapshot"}` збирає з нього без мережі | [крок 2](../tutorials/02_fastapi_basics/scrape_endpoint.md) |
+| **знімок новин** | збережені новини `data/rbc_news_snapshot.json`; `{"source": "snapshot"}` збирає з нього без мережі | [крок 1](../tutorials/01_fastapi_basics/scrape_endpoint.md) |
 | **корутина** | функція `async def`, що може призупинитись на `await` і віддати потік іншим | [Архітектура](architecture.md#endpoint-types) |
-| **межа довіри** | місце, де дані ззовні входять у код; тут їх перевіряють | [крок 1](../tutorials/01_typing_pydantic/trust_boundary.md) |
+| **межа довіри** | місце, де дані ззовні входять у код; тут їх перевіряють | [крок 2](../tutorials/02_typing_pydantic/trust_boundary.md) |
 | **міграція** | версійований скрипт зміни схеми бази | [крок 3](../tutorials/03_sqlalchemy_alembic/alembic.md) |
 | **мінімальні версії** | прогін тестів з найнижчими дозволеними версіями залежностей (`--resolution lowest-direct`) | [крок 5](../tutorials/05_api_testing/min_versions.md) |
 | **образ / контейнер** | збірка файлів і налаштувань / запущений з неї процес | [крок 10](../tutorials/10_docker/index.md) |

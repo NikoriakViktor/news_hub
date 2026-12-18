@@ -400,7 +400,7 @@ async def swallows() -> str:
     await asyncio.gather(*background, return_exceptions=True)
 ```
 
-Ці задачі ділять ресурси (Redis, бот, LLM-клієнт) з ендпоінтами й middleware, тому ресурси створює той самий `lifespan` і кладе в `app.state`, а не lifespan-залежність, як сховище на [кроці 2](../tutorials/02_fastapi_basics/depends_and_lifespan.md#depends): залежність доступна ендпоінтам, а фонова задача, що стартує разом із процесом, її не отримує.
+Ці задачі ділять ресурси (Redis, бот, LLM-клієнт) з ендпоінтами й middleware, тому ресурси створює той самий `lifespan` і кладе в `app.state`, а не lifespan-залежність, як сховище на [кроці 1](../tutorials/01_fastapi_basics/depends_and_lifespan.md#depends): залежність доступна ендпоінтам, а фонова задача, що стартує разом із процесом, її не отримує.
 
 У застосунку FastAPI «запустити й не чекати» має три форми, і всі вони — в інших частинах книги:
 
@@ -433,7 +433,7 @@ async def scrape_all_async(pages: list[str] | None = None) -> ScrapeOutcome:
     return _outcome(list(results), t0)
 ```
 
-- **`gather` без `return_exceptions`, але `fetch_one` сам перетворює очікувані збої на результат**: `PageResult(error=...)`. Це той самий підхід «що вдалось», що `return_exceptions=True`, але з типом: звіт показує, яка сторінка і чому впала ([крок 2: живий збір](../tutorials/02_fastapi_basics/scrape_endpoint.md#live)). Саме так `503` однієї сторінки з історії Андрія стає рядком у звіті, а не порожньою стрічкою.
+- **`gather` без `return_exceptions`, але `fetch_one` сам перетворює очікувані збої на результат**: `PageResult(error=...)`. Це той самий підхід «що вдалось», що `return_exceptions=True`, але з типом: звіт показує, яка сторінка і чому впала ([крок 1: живий збір](../tutorials/01_fastapi_basics/scrape_endpoint.md#live)). Саме так `503` однієї сторінки з історії Андрія стає рядком у звіті, а не порожньою стрічкою.
 - **Межа підходу:** виняток, якого `fetch_one` не ловить, валить увесь `gather`. Так і сталося з `UnicodeDecodeError` на сторінці з битим байтом — новини решти сторінок губились, поки тест на фейковому сервері цього не знайшов ([крок 5](../tutorials/05_api_testing/fake_server.md#finding)). Звідси `errors="replace"` у `resp.text`.
 - **Тайм-аут — на кожну сторінку** (`ClientTimeout(total=15)`), а не на весь збір: повільна сторінка не забирає інші.
 - **`gather`, а не `TaskGroup`.** CI перевіряє крок 12 на Python 3.11 і 3.13, тож `TaskGroup` доступний. Але сторінки незалежні, і «все або нічого» тут шкодило б: одна впала сторінка скасовувала б шість здорових. Звідси й `asyncio.TimeoutError` поруч з `aiohttp.ClientError` — на 3.11+ це той самий клас, що `TimeoutError`.

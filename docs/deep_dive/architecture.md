@@ -192,7 +192,7 @@ sequenceDiagram
 Webhook бота при зупинці **не** видаляється (коментар у `api.py:153`): під час перезапуску його вже міг поставити
 новий процес. Engine бази в `app.state` не лежить — це змінна модуля `db.py`, як і `SessionFactory`.
 
-??? question "Подумай: у кроці 2 сховище новин стало lifespan-залежністю — `Depends(get_store, scope=\"lifespan\")`. Чому ж у фінальній версії Redis, клієнт LLM і бот лежать в `app.state`, а не в таких самих залежностях?"
+??? question "Подумай: у кроці 1 сховище новин стало lifespan-залежністю — `Depends(get_store, scope=\"lifespan\")`. Чому ж у фінальній версії Redis, клієнт LLM і бот лежать в `app.state`, а не в таких самих залежностях?"
     Бо `Depends` розв'язує FastAPI лише тоді, коли **обробляє ендпоінт**. А Redis потрібен і тим, хто
     ендпоінтом не є:
 
@@ -444,7 +444,7 @@ flowchart TD
 | `parser.py` | 1 | HTML rbc.ua → `list[RawNews]`, лише рядки, без перевірок | `RawNews`, `parse_rbc_news` | `scraper.py`, `snapshot.py`, `rss.py`, тести |
 | `models.py` | 1 (змінено в 5, 6, 9) | межа довіри: `RawNews` → `NewsItem`; домени — з реєстру `sites.py` | `NewsItem`, `validate_news`, `is_rbc_host`, `is_allowed_host` | `api.py`, `jobs.py`, `collector.py`, `repository.py` |
 | `snapshot.py` | 1 | знімок стрічки: `data/rbc_news_snapshot.json` (168 новин) → `list[RawNews]` | `load_snapshot` | `api.collect` (`source: snapshot`) |
-| `scraper.py` | 2 | сторінки rbc.ua через aiohttp, разом або по черзі | `scrape_all_async`, `scrape_sequential`, `PageResult`, `ScrapeOutcome` | `api.get_scrapers`, `collector.py` |
+| `scraper.py` | 1 | сторінки rbc.ua через aiohttp, разом або по черзі | `scrape_all_async`, `scrape_sequential`, `PageResult`, `ScrapeOutcome` | `api.get_scrapers`, `collector.py` |
 | `api.py` | 2 (росте до 12) | застосунок FastAPI: `lifespan`, middleware, залежності, 48 ендпоінтів і WebSocket | `app`, `SessionDep`, `RepoDep`, `RedisDep`, `LLMDep`, `NewsFanout` | uvicorn, `fastapi dev`, тести |
 | `db.py` | 3 | engine, `SessionFactory`, `Base`, сесія на запит | `make_engine`, `get_db` | `api.py`, `repository.py`, `migrations/env.py` |
 | `tables.py` | 3 (7, 8, 9) | шість таблиць SQLAlchemy | `NewsRow`, `SourceRow`, `SubscriptionRow`, `ChatSettingsRow`, `TopicRow`, `AnalyticsDayRow` | `repository.py`, Alembic |
@@ -491,7 +491,7 @@ flowchart TD
 | `migrations/env.py`, `migrations/versions/0001…0010` | 3, 7, 8, 9 | Alembic; адреса бази — з `news_hub.db.DATABASE_URL` ([Модель даних](data_model.md#migrations)) |
 | `Dockerfile`, `.dockerignore` | 10 (12) | образ: залежності окремим шаром — з `requirements.lock` з `--require-hashes`, користувач `app`, `HEALTHCHECK`, CMD в exec-формі |
 | `requirements.txt`, `requirements.lock`, `requirements-dev.txt` | 1 → 12 | діапазони `>=`, які проєкт підтримує; точні версії з sha256 для образу (69 записів, крок 12); інструменти тестів і `fastapi[standard]` для `fastapi dev` |
-| `pyproject.toml` | 2 | `[tool.fastapi] entrypoint = "news_hub.api:app"` — звідки `fastapi dev` бере застосунок |
+| `pyproject.toml` | 1 | `[tool.fastapi] entrypoint = "news_hub.api:app"` — звідки `fastapi dev` бере застосунок |
 | `docker-compose.yml`, `docker-compose.dev.yml`, `nginx/nginx.conf` | 3 → 11 | файл Compose з'явився в кроці 3 (лише база); уся система — з кроку 11 |
 | `scripts/backup.sh`, `scripts/restore.sh` | 11 | `pg_dump` з контейнера і відновлення |
 | `scripts/make_env.py`, `scripts/smoke.sh` | 12 | `.env` з випадковими секретами; smoke-тест стеку через nginx (12 перевірок, зокрема WebSocket і Mini App) |

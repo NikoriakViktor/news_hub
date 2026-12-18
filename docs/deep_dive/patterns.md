@@ -240,7 +240,7 @@ def install(self) -> None:
 Тест бота передає в диспетчер клієнт з `ASGITransport` над тестовою базою — і handlers навіть не знають, що це
 тест.
 
-??? question "Подумай: чому Redis, LLM і бот не стали `Depends(..., scope=\"lifespan\")`, як сховище в кроці 2? Тоді й `app.state` не знадобився б."
+??? question "Подумай: чому Redis, LLM і бот не стали `Depends(..., scope=\"lifespan\")`, як сховище в кроці 1? Тоді й `app.state` не знадобився б."
     Бо `Depends` існує лише там, де FastAPI обробляє **ендпоінт**. А Redis потрібен і middleware (`rate_limit`,
     `invalidate_cache` — до маршрутизації), і фоновим задачам після відповіді, і циклу розкладу, і слухачу
     `live.listen`, які запускає сам `lifespan`. Їм `Depends` ніхто не розв'яже.
@@ -495,7 +495,7 @@ flowchart TD
 (RSS у кроці 6, світові стрічки в кроці 9) не міг «забути» перевірку доменів. Дані, яким не віримо, — HTML
 чужого сайту, RSS, відповідь моделі, тіло запиту, заголовок новини в промпті (між `<news>` і `</news>`).
 
-**Крок:** 1, [Межа довіри](../tutorials/01_typing_pydantic/trust_boundary.md); LLM — 7,
+**Крок:** 1, [Межа довіри](../tutorials/02_typing_pydantic/trust_boundary.md); LLM — 7,
 [Промпт-ін'єкція](../tutorials/07_llm_api/prompt_injection.md).
 
 ## Fail-fast і вимкнена частина { #fail-fast }

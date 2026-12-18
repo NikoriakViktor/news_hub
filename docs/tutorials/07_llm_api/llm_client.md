@@ -228,7 +228,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     await engine.dispose()               # і пул з'єднань з базою
 ```
 
-Чому не lifespan-залежність, як сховище в кроці 2? Клієнт LLM передається у **фонову задачу** пакетного аналізу, яка працює вже після відповіді й поза `Depends`. Тому він мусить жити весь час роботи застосунку і лежить в `app.state`; ендпоінти дістають його залежністю `get_llm_client` ([розділ 7](endpoints_and_tests.md#deps)). Правило вибору — у [кроці 2](../02_fastapi_basics/depends_and_lifespan.md#lifespan-function).
+Чому не lifespan-залежність, як сховище в кроці 1? Клієнт LLM передається у **фонову задачу** пакетного аналізу, яка працює вже після відповіді й поза `Depends`. Тому він мусить жити весь час роботи застосунку і лежить в `app.state`; ендпоінти дістають його залежністю `get_llm_client` ([розділ 7](endpoints_and_tests.md#deps)). Правило вибору — у [кроці 1](../01_fastapi_basics/depends_and_lifespan.md#lifespan-function).
 
 ## Результат { #result }
 

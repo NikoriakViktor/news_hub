@@ -266,7 +266,7 @@ def patch_book(patch: BookPatch) -> dict:
 
 | Прийом | Де |
 |---|---|
-| тіло — модель з валідатором | `ScrapeRequest` з `@field_validator("pages")` у `POST /api/scrape` ([крок 2](../tutorials/02_fastapi_basics/scrape_endpoint.md)) |
+| тіло — модель з валідатором | `ScrapeRequest` з `@field_validator("pages")` у `POST /api/scrape` ([крок 2](../tutorials/02_typing_pydantic/newsitem_in_api.md#pages); у [кроці 1](../tutorials/01_fastapi_basics/scrape_endpoint.md) — ще ручна перевірка) |
 | обмеження списку | `pages: list[HttpUrl] = Field(max_length=20)` |
 | `PATCH` з `exclude_unset=True` і забороною `null` | `NewsPatch` у `PATCH /api/news/{news_id}` ([крок 3](../tutorials/03_sqlalchemy_alembic/crud.md)) |
 
@@ -289,7 +289,7 @@ def patch_book(patch: BookPatch) -> dict:
 ## Безпека { #security }
 
 - **Обмежуй розміри:** `max_length` для рядків і списків. Обмеження на весь розмір тіла — `max_body_size` ([Middleware](../06_middleware_cache_jobs/middleware.md)).
-- **Валідатор перевіряє не лише формат, а й дозволеність.** `only_rbc` у `ScrapeRequest` не пускає чужі домени — і цю перевірку треба писати точно: [крок 2 → SSRF](../tutorials/02_fastapi_basics/scrape_endpoint.md#ssrf).
+- **Валідатор перевіряє не лише формат, а й дозволеність.** `only_rbc` у `ScrapeRequest` не пускає чужі домени — і цю перевірку треба писати точно: [крок 1 → SSRF](../tutorials/01_fastapi_basics/scrape_endpoint.md#ssrf), [крок 2 → `HttpUrl` у тілі](../tutorials/02_typing_pydantic/newsitem_in_api.md#pages).
 - **Не приймай у тілі те, що клієнт змінювати не має права.** Модель на вхід (`BookIn`) не містить `id` чи ролі користувача — їх задає сервер. Це OWASP API3, mass assignment — [OWASP API Top 10](../08_security/owasp_api_top10.md).
 
 ## Перевір себе { #questions }

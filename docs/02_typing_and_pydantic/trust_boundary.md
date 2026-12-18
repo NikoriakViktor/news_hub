@@ -16,7 +16,7 @@
 
 Якщо перевіряти дані «там, де знадобились», перевірка розмазується по всьому коду, і в кожному місці трохи інша. Типова помилка тоді — `KeyError` через десять викликів від того місця, де дані зайшли. Межа довіри — інший підхід: перевірити **один раз на вході**, перетворити на типізовану модель, а далі всередині вже не сумніватися.
 
-Покрокова реалізація цієї ідеї для новин з парсера — на сторінці [Крок 1 → Межа довіри](../tutorials/01_typing_pydantic/trust_boundary.md). Тут — та сама ідея для всіх дверей News Hub одразу: що на кожній межі перевіряється, чим і що буває з тим, що перевірку не пройшло. Розгадку тижня Оксани отримаєш [наприкінці](#solution).
+Покрокова реалізація цієї ідеї для новин з парсера — на сторінці [Крок 2 → Межа довіри](../tutorials/02_typing_pydantic/trust_boundary.md). Тут — та сама ідея для всіх дверей News Hub одразу: що на кожній межі перевіряється, чим і що буває з тим, що перевірку не пройшло. Розгадку тижня Оксани отримаєш [наприкінці](#solution).
 
 ## Ідея: контроль в аеропорту { #idea }
 
@@ -85,8 +85,8 @@ flowchart LR
 
 | Межа | Хто винен у поганих даних | Реакція | Крок |
 |---|---|---|---|
-| HTML → `NewsItem` | сайт або парсер | відкласти в `Rejected` з причинами, решту зберегти | [1](../tutorials/01_typing_pydantic/index.md) |
-| тіло запиту → модель | клієнт | `422` з `loc` і `msg` | [2](../tutorials/02_fastapi_basics/index.md), [3](../tutorials/03_sqlalchemy_alembic/index.md) |
+| HTML → `NewsItem` | сайт або парсер | відкласти в `Rejected` з причинами, решту зберегти | [2](../tutorials/02_typing_pydantic/index.md) |
+| тіло запиту → модель | клієнт | `422` з `loc` і `msg` | [1](../tutorials/01_fastapi_basics/index.md), [2](../tutorials/02_typing_pydantic/newsitem_in_api.md), [3](../tutorials/03_sqlalchemy_alembic/index.md) |
 | відповідь LLM → `NewsAnalysis` | модель | одна повторна спроба, потім `502` | [7](../tutorials/07_llm_api/index.md) |
 | Redis → `NewsAnalysis`, `JobStatus` | старіша версія нашого ж коду | промах кешу, а не помилка | [4](../tutorials/04_middleware_redis/index.md), [7](../tutorials/07_llm_api/index.md) |
 | середовище → налаштування | той, хто розгортає | падіння при старті з поясненням | [8](../tutorials/08_security/index.md), [9](../tutorials/09_telegram_bot/index.md) |
@@ -101,7 +101,7 @@ flowchart LR
 
 ## HTML → `NewsItem` { #html }
 
-Парсер нічого не перевіряє: він лише дістає рядки з розмітки. Перевіряє `NewsItem`, і `validate_news` ділить результат на дві купки ([`models.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_typing_pydantic/news_hub/models.py), крок 1):
+Парсер нічого не перевіряє: він лише дістає рядки з розмітки. Перевіряє `NewsItem`, і `validate_news` ділить результат на дві купки ([`models.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/02_typing_pydantic/news_hub/models.py), крок 2):
 
 ```python
 from news_hub.models import validate_news
@@ -142,7 +142,7 @@ valid, rejected = validate_news(raw)
 
 Відносна адреса `/ukr/news/2024/1234/` стала повною `https://www.rbc.ua/...`: це зробив парсер. А `HttpUrl` — тип Pydantic для адрес сайтів: він перевіряє, що рядок справді адреса, і розбирає її на частини (`url.host` — домен).
 
-Як це побудовано і як перевіряється файл знімка (`TypeAdapter(list[RawNews])`), розібрано на сторінці [Крок 1 → Межа довіри](../tutorials/01_typing_pydantic/trust_boundary.md#validate-news).
+Як це побудовано і як перевіряється файл знімка (`TypeAdapter(list[RawNews])`), розібрано на сторінці [Крок 2 → Межа довіри](../tutorials/02_typing_pydantic/trust_boundary.md#validate-news).
 
 ## Тіло запиту { #request-body }
 
@@ -544,7 +544,7 @@ Webhook спершу розбирає тіло моделлю, а потім п�
 
 ## Безпека { #security }
 
-- **Межа — це перша лінія, а не вся оборона.** `NewsItem` перевіряє домен, але `endswith("rbc.ua")` пропускає `fakerbc.ua` ([межа ще не ідеальна](../tutorials/01_typing_pydantic/trust_boundary.md#not-yet)). Правило на межі треба тестувати так само, як будь-яку перевірку доступу.
+- **Межа — це перша лінія, а не вся оборона.** `NewsItem` перевіряє домен, але `endswith("rbc.ua")` пропускає `fakerbc.ua` ([межа ще не ідеальна](../tutorials/02_typing_pydantic/trust_boundary.md#not-yet)). Правило на межі треба тестувати так само, як будь-яку перевірку доступу.
 - **Валідація не робить дані безпечними для будь-якого контексту.** Перевірений заголовок усе одно треба екранувати в HTML бота і не вставляти в SQL рядком. Pydantic гарантує форму й тип, а не відсутність `<script>` чи інструкцій для LLM.
 - **Відповідь LLM — недовірене джерело** (OWASP LLM05 — Improper Output Handling): лише перелічені значення, жодних «виконай, що модель сказала».
 - **Дані від чужих API — теж межа** (OWASP API10 — Unsafe Consumption of APIs): RSS, ogimet, Telegram перевіряються так само, як клієнт.
@@ -589,8 +589,8 @@ Webhook спершу розбирає тіло моделлю, а потім п�
 
 | Межа | Хто винен у поганих даних | Реакція | Крок |
 |---|---|---|---|
-| HTML → `NewsItem` | сайт або парсер | відкласти в `Rejected` з причинами, решту зберегти | [1](../tutorials/01_typing_pydantic/index.md) |
-| тіло запиту → модель | клієнт | `422` з `loc` і `msg` | [2](../tutorials/02_fastapi_basics/index.md), [3](../tutorials/03_sqlalchemy_alembic/index.md) |
+| HTML → `NewsItem` | сайт або парсер | відкласти в `Rejected` з причинами, решту зберегти | [2](../tutorials/02_typing_pydantic/index.md) |
+| тіло запиту → модель | клієнт | `422` з `loc` і `msg` | [1](../tutorials/01_fastapi_basics/index.md), [2](../tutorials/02_typing_pydantic/newsitem_in_api.md), [3](../tutorials/03_sqlalchemy_alembic/index.md) |
 | відповідь LLM → `NewsAnalysis` | модель | одна повторна спроба, потім `502` | [7](../tutorials/07_llm_api/index.md) |
 | Redis → `NewsAnalysis`, `JobStatus` | старіша версія нашого ж коду | промах кешу, а не помилка | [4](../tutorials/04_middleware_redis/index.md), [7](../tutorials/07_llm_api/index.md) |
 | середовище → налаштування | той, хто розгортає | падіння при старті з поясненням | [8](../tutorials/08_security/index.md), [9](../tutorials/09_telegram_bot/index.md) |
@@ -630,6 +630,6 @@ Webhook спершу розбирає тіло моделлю, а потім п�
 
 ## Що далі { #next }
 
-[Частина IV. Async і конкурентність](../04_async/README.md) — що робить сервер, поки чекає на мережу й базу. Повернутись до того, як FastAPI перетворює моделі на перевірку запитів, `422` і OpenAPI, — [Частина II. Ядро FastAPI](../03_fastapi_core/README.md). Усе з частини III на справжньому проєкті — [Крок 1. Типи і Pydantic](../tutorials/01_typing_pydantic/index.md).
+[Частина IV. Async і конкурентність](../04_async/README.md) — що робить сервер, поки чекає на мережу й базу. Повернутись до того, як FastAPI перетворює моделі на перевірку запитів, `422` і OpenAPI, — [Частина II. Ядро FastAPI](../03_fastapi_core/README.md). Усе з частини III на справжньому проєкті — [Крок 2. Типи і Pydantic](../tutorials/02_typing_pydantic/index.md).
 
 **Джерела:** Pydantic — [Models — Validating data](https://docs.pydantic.dev/latest/concepts/models/#validating-data), [JSON — JSON parsing](https://docs.pydantic.dev/latest/concepts/json/#json-parsing), [Type Adapter](https://docs.pydantic.dev/latest/concepts/type_adapter/), [Validators](https://docs.pydantic.dev/latest/concepts/validators/), [Configuration — extra](https://docs.pydantic.dev/latest/api/config/#pydantic.config.ConfigDict.extra); FastAPI — [Request Body](https://fastapi.tiangolo.com/tutorial/body/), [Handling Errors](https://fastapi.tiangolo.com/tutorial/handling-errors/), [Response Model](https://fastapi.tiangolo.com/tutorial/response-model/); [OWASP API Security Top 10 — API10:2023 Unsafe Consumption of APIs](https://owasp.org/API-Security/editions/2023/en/0xaa-unsafe-consumption-of-apis/); [OWASP Top 10 for LLM Applications — LLM05:2025 Improper Output Handling](https://genai.owasp.org/llmrisk/llm052025-improper-output-handling/); [The Twelve-Factor App — III. Config](https://12factor.net/config).

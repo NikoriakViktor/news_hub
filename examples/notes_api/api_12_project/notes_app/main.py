@@ -20,7 +20,7 @@
     fastapi dev
 
 Ендпоінти ті самі, що в кроці 9 — відкрий http://127.0.0.1:8000/docs.
-Така сама будова — у новинному агрегаторі книги (steps/02_fastapi_basics): api.py, schemas.py, store.py.
+Така сама будова — у новинному агрегаторі книги (steps/01_fastapi_basics): api.py, store.py; моделі відповіді — з кроку 2 (steps/02_typing_pydantic).
 """
 from fastapi import FastAPI
 

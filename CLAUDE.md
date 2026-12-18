@@ -39,8 +39,8 @@ docs/_internal/           audit, inventory, progress — never in the public nav
 
 | Step | Folder |
 |---|---|
-| 1 | `steps/01_typing_pydantic` |
-| 2 | `steps/02_fastapi_basics` |
+| 1 | `steps/01_fastapi_basics` |
+| 2 | `steps/02_typing_pydantic` |
 | 3 | `steps/03_sqlalchemy_alembic` |
 | 4 | `steps/04_middleware_redis` |
 | 5 | `steps/05_api_testing` |

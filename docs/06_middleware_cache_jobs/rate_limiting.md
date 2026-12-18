@@ -375,7 +375,7 @@ async def hit(self, client: str, action: str) -> tuple[bool, int, int]:
 Фіксованого вікна досить: межа «до 2× ліміту» для захисту від спаму зборами і перебору пароля некритична ([крок 4](../tutorials/04_middleware_redis/rate_limit.md#fixed-window)). Ковзне вікно — вправа в [контрольній точці кроку 4](../tutorials/04_middleware_redis/checkpoint.md#try-yourself).
 
 ??? question "Подумай: `rate_limit` — middleware. Залежностей через `Depends` він не отримує. Звідки він бере клієнт Redis?"
-    З `request.app.state.redis`, через ту саму функцію `get_redis(request)`, якою користується залежність `RedisDep`. Клієнт створює `lifespan` один раз при старті. Тому в кроках 4–12 Redis свідомо лежить в `app.state`, а не лише в залежності з `scope="lifespan"`, як сховище на кроці 2: значення такої залежності бачать тільки ендпоінти, а лічильник ліміту потрібен middleware, ендпоінту пошуку й фоновому збирачу. Усі вони мають рахувати в одному Redis ([Middleware](middleware.md#news-hub), [Життєвий цикл залежностей](../03_fastapi_core/dependencies_lifecycle.md#lifespan-deps)).
+    З `request.app.state.redis`, через ту саму функцію `get_redis(request)`, якою користується залежність `RedisDep`. Клієнт створює `lifespan` один раз при старті. Тому в кроках 4–12 Redis свідомо лежить в `app.state`, а не лише в залежності з `scope="lifespan"`, як сховище на кроці 1: значення такої залежності бачать тільки ендпоінти, а лічильник ліміту потрібен middleware, ендпоінту пошуку й фоновому збирачу. Усі вони мають рахувати в одному Redis ([Middleware](middleware.md#news-hub), [Життєвий цикл залежностей](../03_fastapi_core/dependencies_lifecycle.md#lifespan-deps)).
 
 ## Типові помилки { #mistakes }
 

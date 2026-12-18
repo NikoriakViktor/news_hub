@@ -473,13 +473,13 @@ def get_notifier() -> Notifier:
 
 | Анотація | Де | Для кого |
 |---|---|---|
-| `TypedDict RawNews` | `parser.py`: новина так, як її дає HTML, лише рядки ([крок 1](../tutorials/01_typing_pydantic/index.md)) | mypy в парсері; Pydantic — у `snapshot.py` через `TypeAdapter(list[RawNews])` |
+| `TypedDict RawNews` | `parser.py`: новина так, як її дає HTML, лише рядки ([крок 2](../tutorials/02_typing_pydantic/index.md)) | mypy в парсері; Pydantic — у `snapshot.py` через `TypeAdapter(list[RawNews])` |
 | `Literal` | `ScrapeRequest.source`/`mode`, `NewsItem.lang`, `JobStatus.status`, теми й тональність аналізу LLM | FastAPI (`422` і `enum` у `/docs`), mypy |
 | <code>X &#124; None</code> | <code>published_time: time &#124; None</code> — у 31 зі 168 новин часу немає | mypy змушує перевірити `None` |
 | `Annotated[..., Depends(...)]` | `SessionDep`, `RedisDep`, `LLMDep` у `api.py` | FastAPI |
 | `Protocol LLMClient` | `llm.py`: `GeminiClient`, `AnthropicClient`, `FakeLLM` для тестів — без спільного базового класу | лише mypy; FastAPI бачить його в `Depends` і не перевіряє |
 
-Крок 1 показує різницю на парсері: [`before_dict.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_typing_pydantic/examples/before_dict.py) з `list[dict]` і [`after_typed.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_typing_pydantic/examples/after_typed.py) з `RawNews` і `NewsItem`.
+Крок 2 показує різницю на парсері: [`before_dict.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/02_typing_pydantic/examples/before_dict.py) з `list[dict]` і [`after_typed.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/02_typing_pydantic/examples/after_typed.py) з `RawNews` і `NewsItem`.
 
 ??? question "Подумай: в `after_typed.py` функція `headline` читає `item["titel"]` (одруківка), а `hour` — `item.published_time.hour`. Що з цього знайде `mypy --strict`?"
     Обидві помилки, і ще одну:
@@ -670,7 +670,7 @@ def make_app() -> FastAPI:
 
 | Анотація | Де | Для кого |
 |---|---|---|
-| `TypedDict RawNews` | `parser.py`: новина так, як її дає HTML, лише рядки ([крок 1](../tutorials/01_typing_pydantic/index.md)) | mypy в парсері; Pydantic — у `snapshot.py` через `TypeAdapter(list[RawNews])` |
+| `TypedDict RawNews` | `parser.py`: новина так, як її дає HTML, лише рядки ([крок 2](../tutorials/02_typing_pydantic/index.md)) | mypy в парсері; Pydantic — у `snapshot.py` через `TypeAdapter(list[RawNews])` |
 | `Literal` | `ScrapeRequest.source`/`mode`, `NewsItem.lang`, `JobStatus.status`, теми й тональність аналізу LLM | FastAPI (`422` і `enum` у `/docs`), mypy |
 | <code>X &#124; None</code> | <code>published_time: time &#124; None</code> — у 31 зі 168 новин часу немає | mypy змушує перевірити `None` |
 | `Annotated[..., Depends(...)]` | `SessionDep`, `RedisDep`, `LLMDep` у `api.py` | FastAPI |

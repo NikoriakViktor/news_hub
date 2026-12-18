@@ -2,7 +2,7 @@
 
 > **Код кроку:** [`steps/03_sqlalchemy_alembic`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/03_sqlalchemy_alembic).
 >
-> **Передумови:** [Крок 2. Перший API на FastAPI](../02_fastapi_basics/index.md) — є FastAPI-застосунок і сховище `NewsStore` через `Depends`.
+> **Передумови:** [Крок 1. Перший API на FastAPI](../01_fastapi_basics/index.md) — є FastAPI-застосунок і сховище `NewsStore` через `Depends`.
 
 > **Що ти винесеш з цього кроку.** Ти переселиш новини з пам'яті процесу в базу даних. Ти зрозумієш, що таке engine, сесія і транзакція, навіщо репозиторій і чому COMMIT має статися до відповіді клієнту. Ти додаси повний CRUD окремої новини і навчишся змінювати схему бази міграціями, не втрачаючи даних.
 >
@@ -10,7 +10,7 @@
 
 ## Де ми зараз { #where }
 
-Після кроку 2 агрегатор — HTTP-сервіс. `POST /api/scrape` збирає новини, `GET /api/news` віддає їх з фільтрами, `/docs` описує API. Ендпоінти отримують сховище через `Depends(get_store)` і не знають, як воно влаштоване.
+Після кроку 2 агрегатор — HTTP-сервіс з перевіреними даними. `POST /api/scrape` збирає новини, `GET /api/news` віддає їх з фільтрами, `/docs` описує API. Ендпоінти отримують сховище через `Depends(get_store)` і не знають, як воно влаштоване.
 
 А влаштоване воно просто: `NewsStore` — це словник `url → NewsItem` у пам'яті процесу uvicorn.
 
@@ -215,8 +215,8 @@ news_hub/
 ## Порівняння з кроком 2 { #diff }
 
 ```bash
-git diff --no-index --stat steps/02_fastapi_basics steps/03_sqlalchemy_alembic
-git diff --no-index steps/02_fastapi_basics/news_hub steps/03_sqlalchemy_alembic/news_hub
+git diff --no-index --stat steps/02_typing_pydantic steps/03_sqlalchemy_alembic
+git diff --no-index steps/02_typing_pydantic/news_hub steps/03_sqlalchemy_alembic/news_hub
 ```
 
 Досліди з історії запускали на коді кроку 2: два процеси `uvicorn news_hub.api:app --port 8031` і `--port 8032` (FastAPI 0.166, uvicorn 0.56).

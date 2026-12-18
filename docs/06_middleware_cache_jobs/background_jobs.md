@@ -226,7 +226,7 @@ News Hub використовує саме `scope="function"`: COMMIT має в�
     background.add_task(run_scrape_job, job.job_id, lambda: collect(request, scrapers), redis, session_factory)
     ```
 
-    Сама задача `Depends` не має: FastAPI виконує її після відповіді й нічого в неї не підставляє. Клієнт Redis при цьому той самий, що `lifespan` поклав у `app.state.redis`. Тому в кроках 4–12 Redis свідомо живе в `app.state`, а не лише в залежності з `scope="lifespan"`, як сховище на кроці 2: його ділять ендпоінти, middleware і фонові задачі ([Життєвий цикл залежностей](../03_fastapi_core/dependencies_lifecycle.md#lifespan-deps)).
+    Сама задача `Depends` не має: FastAPI виконує її після відповіді й нічого в неї не підставляє. Клієнт Redis при цьому той самий, що `lifespan` поклав у `app.state.redis`. Тому в кроках 4–12 Redis свідомо живе в `app.state`, а не лише в залежності з `scope="lifespan"`, як сховище на кроці 1: його ділять ендпоінти, middleware і фонові задачі ([Життєвий цикл залежностей](../03_fastapi_core/dependencies_lifecycle.md#lifespan-deps)).
 
 ### Що буде при перезапуску { #restart }
 

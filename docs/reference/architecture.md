@@ -61,7 +61,7 @@ limiter {'tokens': 40}
 | `def` | AnyIO-пул на 40 потоків: 100 запитів — три хвилі | 3 × 0,5 с ≈ 1,5 с |
 
 `def` — безпечно, але з межею 40 одночасних; `async def` з блокуючим кодом — ніколи. Виміри на News Hub —
-[крок 2](../tutorials/02_fastapi_basics/async_measurements.md).
+[крок 1](../tutorials/01_fastapi_basics/async_measurements.md).
 
 ## Блокуючий код і заміни { #blocking }
 

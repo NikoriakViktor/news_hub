@@ -412,8 +412,8 @@ INFO:     127.0.0.1:37780 - "POST /inspect HTTP/1.1" 200 OK
 
 **У News Hub:**
 
-- рядок запиту з перевіркою: `GET /api/news?lang=&limit=` ([крок 2](../tutorials/02_fastapi_basics/fastapi_app.md));
-- тіло → модель: `POST /api/scrape` ([крок 2](../tutorials/02_fastapi_basics/scrape_endpoint.md));
+- рядок запиту з перевіркою: `GET /api/news?lang=&limit=` ([крок 1](../tutorials/01_fastapi_basics/fastapi_app.md));
+- тіло → модель: `POST /api/scrape` ([крок 1](../tutorials/01_fastapi_basics/scrape_endpoint.md));
 - заголовки відповіді `X-Request-ID`, `Retry-After` ([крок 4](../tutorials/04_middleware_redis/index.md));
 - `Authorization: Bearer` ([крок 8](../tutorials/08_security/index.md));
 - `X-Forwarded-For` за nginx ([крок 11](../tutorials/11_compose_deploy/index.md)).

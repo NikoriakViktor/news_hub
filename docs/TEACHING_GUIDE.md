@@ -25,8 +25,8 @@
 |---|---|---|---|---|
 | вступ: [Частина I](01_http_and_rest/README.md), `examples/meteo_api` | 1.5 год | 1 год | — | лише Python |
 | [0. Що таке API](tutorials/00_first_api/index.md) | 0.5 год | 0.5 год | — | для тих, хто не писав API |
-| [1. Типи і Pydantic](tutorials/01_typing_pydantic/index.md) | 1.5 год | 1 год | — | `mypy` |
-| [2. Перший API](tutorials/02_fastapi_basics/index.md) | 2 год | 1 год | — | Postman або `newman` (за бажанням) |
+| [1. Типи і Pydantic](tutorials/02_typing_pydantic/index.md) | 1.5 год | 1 год | — | `mypy` |
+| [2. Перший API](tutorials/01_fastapi_basics/index.md) | 2 год | 1 год | — | Postman або `newman` (за бажанням) |
 | [3. SQLAlchemy і Alembic](tutorials/03_sqlalchemy_alembic/index.md) | 2 год | 1 год | [лаба 2](labs/lab_02_keyset_pagination.md) | Docker для PostgreSQL (SQLite вистачає для тестів) |
 | [4. Middleware і Redis](tutorials/04_middleware_redis/index.md) | 2 год | 1 год | [лаба 3](labs/lab_03_cache_invalidation.md) | Redis — за бажанням, тести на fakeredis |
 | [5. Тестування API](tutorials/05_api_testing/index.md) | 2 год | 1.5 год | — | — |
@@ -62,9 +62,9 @@
 
 | Крок | Демонстрація | Що має запам'ятатися |
 |---|---|---|
-| 1 | `mypy` знаходить помилку в `examples/after_typed.py`, а Pydantic — у даних | типи перевіряють код, Pydantic — дані; потрібні обидва |
-| 2 | `requests.get` в `async def` — сервер не відповідає навіть на `/health` | блокуючий виклик зупиняє весь цикл подій |
-| 2 | `/docs` будується з анотацій; `422` з `detail[].loc` | параметри — це контракт, порушення видно одразу |
+| 1 | `requests.get` в `async def` — сервер не відповідає навіть на `/health` | блокуючий виклик зупиняє весь цикл подій |
+| 1 | `/docs` будується з анотацій; `422` з `detail[].loc` | параметри — це контракт, порушення видно одразу |
+| 2 | `mypy` знаходить помилку в `examples/after_typed.py`, а Pydantic — у даних | типи перевіряють код, Pydantic — дані; потрібні обидва |
 | 3 | `alembic revision --autogenerate` → **прочитати** файл → `upgrade` / `downgrade` | autogenerate — чернетка |
 | 3 | два одночасні збори з «перевір, потім встав» → `IntegrityError` | унікальність гарантує база, а не Python |
 | 4 | `X-Cache: MISS` → `HIT` → запис → знову `MISS`; `redis-cli MONITOR` поруч | інвалідація через версію, без `KEYS` |
@@ -83,7 +83,7 @@
 | Питання | Коротка відповідь | Де в книзі |
 |---|---|---|
 | Навіщо дві моделі на одну новину (`NewsItem` і `NewsRow`)? | одна перевіряє дані на вході, друга — рядок таблиці; їхні причини змінюватися різні | [крок 3](tutorials/03_sqlalchemy_alembic/index.md) |
-| Чому `/api/news/search` повертає `422`, а не результат? | маршрут з параметром `/{news_id}` оголошено раніше — конкретні шляхи йдуть першими | [крок 2](tutorials/02_fastapi_basics/checkpoint.md), [крок 3](tutorials/03_sqlalchemy_alembic/checkpoint.md) |
+| Чому `/api/news/search` повертає `422`, а не результат? | маршрут з параметром `/{news_id}` оголошено раніше — конкретні шляхи йдуть першими | [крок 1](tutorials/01_fastapi_basics/checkpoint.md), [крок 3](tutorials/03_sqlalchemy_alembic/checkpoint.md) |
 | `async def` чи `def`? | `async def` — лише з `await` на неблокуючих викликах; блокуючий код — у `def` | [Частина IV](04_async/README.md) |
 | Чому не можна передати сесію бази у фонову задачу? | задача живе довше за запит: сесія вже закрита, COMMIT ніхто не зробить | [крок 4](tutorials/04_middleware_redis/index.md) |
 | Чому інвалідація кешу в middleware, а не в ендпоінті? | COMMIT робить `get_db` після ендпоінта; інвалідація до COMMIT дає старі дані під новою версією | [крок 4](tutorials/04_middleware_redis/index.md) |
@@ -111,7 +111,7 @@ git diff --no-index --stat steps/NN_<topic>/tests <папка студента>/
 cp test_<лаба>.py <папка студента>/tests/
 cd <папка студента>
 pytest -q                       # усі тести кроку + тести приймання
-mypy --strict news_hub          # там, де крок його проходить (кроки 1–12)
+mypy --strict news_hub          # там, де крок його проходить (кроки 2–12)
 ```
 
 Додатково — за типом лаби:

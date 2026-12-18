@@ -1,11 +1,11 @@
 # news_hub — новинний агрегатор (крок 11: Compose і деплой)
 
-Наскрізний проєкт книги: парсер новин → перевірені моделі → API → база → кеш → підсумки від Gemini → Telegram-бот → Docker. Кожен крок — рефакторинг проєкту попереднього.
+Наскрізний проєкт книги: парсер новин → API → перевірені моделі → база → кеш → підсумки від Gemini → Telegram-бот → Docker. Кожен крок — рефакторинг проєкту попереднього.
 
 | Крок | Що додається |
 |---|---|
-| 1 | стартовий парсер з анотаціями типів; `NewsItem` на Pydantic |
-| 2 | FastAPI: `GET /api/news`, `POST /api/scrape`, `/docs`, Postman |
+| 1 | FastAPI над словниками: `GET /api/news`, `POST /api/scrape`, `/docs`, Postman |
+| 2 | типи і Pydantic: `NewsItem`, `validate_news`, відповіді API — моделі |
 | 3 | SQLAlchemy: новини в базі, унікальний `url`, повний CRUD, Alembic |
 | 4 | middleware, кеш і rate limit на Redis, фоновий збір |
 | 5 | тести: unit / integration, HTML-фікстури, мок і фейк мережі, httpx, покриття |

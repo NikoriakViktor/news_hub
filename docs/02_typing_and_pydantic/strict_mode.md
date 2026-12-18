@@ -276,7 +276,7 @@ name='Ira' is_admin=True
 
 Strict у News Hub немає, і lax там працює на користь:
 
-- `published_time: time | None` приймає `"10:30"` з HTML і перетворює на `time` ([крок 1](../tutorials/01_typing_pydantic/index.md));
+- `published_time: time | None` приймає `"10:30"` з HTML і перетворює на `time` ([крок 2](../tutorials/02_typing_pydantic/index.md));
 - query-параметр `limit` у `GET /api/news` і пошуку — рядок з адреси, які lax перетворює на `int`, а `Query(ge=..., le=...)` обмежує;
 - відповідь LLM перевіряється `model_validate_json` ([крок 7](../tutorials/07_llm_api/index.md)): модель може повернути число рядком, і lax це виправить. Межі задають `Literal` і `Field`, а не strict.
 

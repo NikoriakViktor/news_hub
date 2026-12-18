@@ -102,7 +102,7 @@ flowchart TD
 |---|---|---|---|
 | модель | синхронна: потік чекає відповідь | синхронна (`Client`) і асинхронна (`AsyncClient`), той самий інтерфейс | лише асинхронна (`ClientSession`) |
 | клієнт з пулом | `requests.Session` | `httpx.Client` / `httpx.AsyncClient` | `aiohttp.ClientSession` |
-| у `async def` FastAPI | блокує цикл подій ([виміри](../tutorials/02_fastapi_basics/async_measurements.md)) | `AsyncClient` — так | так |
+| у `async def` FastAPI | блокує цикл подій ([виміри](../tutorials/01_fastapi_basics/async_measurements.md)) | `AsyncClient` — так | так |
 
 Решта відмінностей (тайм-аути, перенаправлення, кодування, винятки) — дрібніші, але саме вони кусаються. Їх ти побачиш на кожному кроці.
 
@@ -350,7 +350,7 @@ async def lifespan(app: FastAPI):
         yield                                 # при зупинці застосунку клієнт закриється
 ```
 
-Lifespan-залежності докладно — у [кроці 2](../tutorials/02_fastapi_basics/depends_and_lifespan.md) і [розділі про час життя залежностей](../03_fastapi_core/dependencies_lifecycle.md#lifespan-deps). Незакритий `aiohttp.ClientSession` виводить попередження `Unclosed client session`, а незакриті з'єднання тримають сокети, доки їх не прибере збирач сміття.
+Lifespan-залежності докладно — у [кроці 1](../tutorials/01_fastapi_basics/depends_and_lifespan.md) і [розділі про час життя залежностей](../03_fastapi_core/dependencies_lifecycle.md#lifespan-deps). Незакритий `aiohttp.ClientSession` виводить попередження `Unclosed client session`, а незакриті з'єднання тримають сокети, доки їх не прибере збирач сміття.
 
 ## Крок 4. Багато сторінок одночасно { #concurrency }
 
@@ -799,7 +799,7 @@ def test_asgi_transport_calls_fastapi_app_in_process() -> None:
 
     - «Візьми `gather`» — так, але **з обмеженням** (`Semaphore` або ліміт пулу) і з помилками як даними, щоб одна сторінка не валила збір.
     - «Додай повтори» — так, але лише для `GET`, лише на `429` / `5xx` / помилки мережі, з backoff, jitter і `Retry-After`.
-    - «Бери `httpx` чи `aiohttp`» — так, якщо збирач працює всередині `async def` FastAPI. Тоді синхронний `requests` заблокує цикл подій ([виміри](../tutorials/02_fastapi_basics/async_measurements.md)).
+    - «Бери `httpx` чи `aiohttp`» — так, якщо збирач працює всередині `async def` FastAPI. Тоді синхронний `requests` заблокує цикл подій ([виміри](../tutorials/01_fastapi_basics/async_measurements.md)).
 
 Ось як Марта обирає бібліотеку:
 
@@ -976,11 +976,11 @@ KeyError: 'title'
 
 ## У News Hub { #news-hub }
 
-Сервер на FastAPI теж буває клієнтом. News Hub завантажує сторінки rbc.ua ([крок 2](../tutorials/02_fastapi_basics/scrape_endpoint.md)), RSS адмінських джерел через `safe_fetch` ([крок 8](../tutorials/08_security/ssrf.md)), звертається до Gemini й Anthropic ([крок 7](../tutorials/07_llm_api/index.md)), а тести ходять в API через `httpx` ([крок 5](../tutorials/05_api_testing/fake_server.md)).
+Сервер на FastAPI теж буває клієнтом. News Hub завантажує сторінки rbc.ua ([крок 1](../tutorials/01_fastapi_basics/scrape_endpoint.md)), RSS адмінських джерел через `safe_fetch` ([крок 8](../tutorials/08_security/ssrf.md)), звертається до Gemini й Anthropic ([крок 7](../tutorials/07_llm_api/index.md)), а тести ходять в API через `httpx` ([крок 5](../tutorials/05_api_testing/fake_server.md)).
 
 | Де | Бібліотека | Що з цієї сторінки | Крок |
 |---|---|---|---|
-| `scraper.py`: 7 сторінок rbc.ua | `aiohttp` | одна `ClientSession` на збір; `gather`; `ClientTimeout(total=15)` на сторінку; `raise_for_status()`; помилка сторінки — у `PageResult.error`, решта сторінок живе; свій `User-Agent` і `Accept-Language` | [2](../tutorials/02_fastapi_basics/scrape_endpoint.md) |
+| `scraper.py`: 7 сторінок rbc.ua | `aiohttp` | одна `ClientSession` на збір; `gather`; `ClientTimeout(total=15)` на сторінку; `raise_for_status()`; помилка сторінки — у `PageResult.error`, решта сторінок живе; свій `User-Agent` і `Accept-Language` | [1](../tutorials/01_fastapi_basics/scrape_endpoint.md) |
 | `scraper.py`: битий байт | `aiohttp` | `resp.text(errors="replace")` замість `UnicodeDecodeError` | [5](../tutorials/05_api_testing/fake_server.md#finding) |
 | тести API | `httpx.AsyncClient` + `ASGITransport` | клієнт без мережі; `lifespan` запускається вручну | [5](../tutorials/05_api_testing/index.md) |
 | тести скрапера | `aiohttp` проти `TestServer` | справжній HTTP, сайт — свій | [5](../tutorials/05_api_testing/fake_server.md) |
@@ -988,7 +988,7 @@ KeyError: 'title'
 | `llm.py`: Gemini, Anthropic | SDK поверх `aiohttp` / `httpx` | `LLM_TIMEOUT=30`; `max_retries=2` в Anthropic; мережеві помилки обох бібліотек — `NETWORK_ERRORS` | [7](../tutorials/07_llm_api/index.md) |
 | Telegram-бот | `aiogram` поверх `aiohttp` (`AiohttpSession`) | | [9](../tutorials/09_telegram_bot/index.md) |
 
-Заголовки скрапера з [`steps/02_fastapi_basics/news_hub/scraper.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/02_fastapi_basics/news_hub/scraper.py):
+Заголовки скрапера з [`steps/02_typing_pydantic/news_hub/scraper.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/02_typing_pydantic/news_hub/scraper.py):
 
 ```python
 HEADERS = {
@@ -1067,7 +1067,7 @@ HEADERS = {
 |---|---|---|---|
 | модель | синхронна: потік чекає відповідь | синхронна (`Client`) і асинхронна (`AsyncClient`), той самий інтерфейс | лише асинхронна (`ClientSession`) |
 | клієнт з пулом | `requests.Session` | `httpx.Client` / `httpx.AsyncClient` | `aiohttp.ClientSession` |
-| у `async def` FastAPI | блокує цикл подій ([виміри](../tutorials/02_fastapi_basics/async_measurements.md)) | `AsyncClient` — так | так |
+| у `async def` FastAPI | блокує цикл подій ([виміри](../tutorials/01_fastapi_basics/async_measurements.md)) | `AsyncClient` — так | так |
 | тайм-аут за замовчуванням | **немає**: чекає, доки ОС не закриє з'єднання, а це можуть бути години | 5 с на кожну фазу: з'єднання, читання, запис, пул | `total=300` (5 хвилин на весь запит), `sock_connect=30` |
 | окремі тайм-аути | `timeout=(3, 10)` | `httpx.Timeout(10, connect=3)` | `aiohttp.ClientTimeout(total=15, sock_connect=3)` |
 

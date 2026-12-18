@@ -383,7 +383,7 @@ print(c.get("/sync").json())
 
 ## У News Hub { #news-hub }
 
-[`steps/02_fastapi_basics/news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/02_fastapi_basics/news_hub/api.py) — той самий механізм у справжньому проєкті:
+[`steps/02_typing_pydantic/news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/02_typing_pydantic/news_hub/api.py) — той самий механізм у справжньому проєкті:
 
 | Шар | У агрегаторі |
 |---|---|
@@ -392,7 +392,7 @@ print(c.get("/sync").json())
 | Pydantic | `NewsItem`, `ScrapeRequest`, `ScrapeReport`, `Query(ge=1, le=1000)` |
 | FastAPI | `@app.get("/api/news")`, `StoreDep`, `response_model`, `/docs` |
 
-Покроковий розбір — [Крок 2. FastAPI над `NewsItem`](../tutorials/02_fastapi_basics/fastapi_app.md).
+Покроковий розбір — [Крок 1. FastAPI над словниками](../tutorials/01_fastapi_basics/fastapi_app.md) і [Крок 2. `NewsItem` в API](../tutorials/02_typing_pydantic/newsitem_in_api.md).
 
 ## Типові помилки { #mistakes }
 
@@ -402,7 +402,7 @@ print(c.get("/sync").json())
 | `fastapi dev` не з тієї папки | `Could not find a default file to run` | запускай з папки кроку, де `pyproject.toml` з `[tool.fastapi] entrypoint` |
 | `limit: int = Query(10, ge=1)` (старий запис) | працює в FastAPI, але виклик функції напряму отримує об'єкт `Query` замість `10` | `limit: Annotated[int, Query(ge=1)] = 10` — [чому](#old-style) |
 | перевірки `if limit < 1: return {"error": ...}` усередині функції | клієнт отримує `200` з помилкою в тілі, `/docs` нічого не знає про обмеження | `limit: Annotated[int, Query(ge=1)] = 10` |
-| блокуючий виклик у `async def` | один запит зупиняє весь сервер | async-бібліотека або `def` — [виміри](../tutorials/02_fastapi_basics/async_measurements.md) |
+| блокуючий виклик у `async def` | один запит зупиняє весь сервер | async-бібліотека або `def` — [виміри](../tutorials/01_fastapi_basics/async_measurements.md) |
 
 ## Налагодження { #debugging }
 

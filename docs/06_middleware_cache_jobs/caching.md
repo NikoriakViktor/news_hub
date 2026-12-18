@@ -426,7 +426,7 @@ return cached_json(payload, "MISS")
     - **middleware** залежностей не має (він працює до маршрутизації), тому викликає `get_redis(request)` напряму;
     - **фонова задача** виконується вже після відповіді, поза `Depends`, тож ендпоінт передає їй клієнт аргументом.
 
-    Саме тому в кроках 4–12 клієнт Redis свідомо живе в `app.state`, а не лише в залежності з `scope="lifespan"`, як сховище на кроці 2: залежність бачать тільки ендпоінти, а кешу потрібні всі троє ([Redis для API](redis_basics.md#client), [Життєвий цикл залежностей](../03_fastapi_core/dependencies_lifecycle.md#lifespan-deps)).
+    Саме тому в кроках 4–12 клієнт Redis свідомо живе в `app.state`, а не лише в залежності з `scope="lifespan"`, як сховище на кроці 1: залежність бачать тільки ендпоінти, а кешу потрібні всі троє ([Redis для API](redis_basics.md#client), [Життєвий цикл залежностей](../03_fastapi_core/dependencies_lifecycle.md#lifespan-deps)).
 
 Що з цієї сторінки стосується News Hub:
 

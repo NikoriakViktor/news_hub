@@ -233,7 +233,7 @@ FastAPI сам описав `201` з моделлю `BookOut` і `422` для п
 
 | Прийом | Де |
 |---|---|
-| `response_model=list[NewsItem]`, `ScrapeReport`, `Stats` | [крок 2](../tutorials/02_fastapi_basics/fastapi_app.md) |
+| `response_model=list[NewsItem]`, `ScrapeReport`, `Stats` | [крок 2](../tutorials/02_typing_pydantic/newsitem_in_api.md#docs); у [кроці 1](../tutorials/01_fastapi_basics/pains.md#docs) — `list[dict]` і що з цього виходить |
 | вхід `NewsCreate`, вихід `NewsOut` (з `id`) | [крок 3](../tutorials/03_sqlalchemy_alembic/crud.md) |
 | `HTTPException(404)` і `409` для дубліката `url` | `GET /api/news/{news_id}`, `POST /api/news` ([крок 3](../tutorials/03_sqlalchemy_alembic/crud.md)) |
 | `status_code=201`, `204` | створення й видалення новини (крок 3) |

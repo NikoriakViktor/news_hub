@@ -204,7 +204,7 @@ async def aclient() -> AsyncIterator[httpx.AsyncClient]:
 
 ### Чому Redis в `app.state`, а не в lifespan-залежності { #why-app-state }
 
-У [кроці 2](../02_fastapi_basics/depends_and_lifespan.md) сховище новин стало залежністю `Depends(get_store, scope="lifespan")`: FastAPI сам створює його при старті і закриває при зупинці, а `app.state` не потрібен. Чому ж клієнт Redis з кроку 4 досі лежить в `app.state`?
+У [кроці 1](../01_fastapi_basics/depends_and_lifespan.md) сховище новин стало залежністю `Depends(get_store, scope="lifespan")`: FastAPI сам створює його при старті і закриває при зупинці, а `app.state` не потрібен. Чому ж клієнт Redis з кроку 4 досі лежить в `app.state`?
 
 ??? question "Подумай: хто, крім ендпоінтів, користується клієнтом Redis у `news_hub`? І чи може він отримати залежність через `Depends`?"
     Middleware `rate_limit`. Він обгортає **кожен** запит і рахує його в Redis ще до того, як FastAPI почне розбирати залежності ендпоінта:
@@ -344,7 +344,7 @@ async with self._redis.pipeline(transaction=True) as pipe:      # MULTI … EXEC
 1. Чому тест не може просто написати `await app.state.redis.get(...)`, коли працює з `TestClient`?
 2. Що робить `httpx.ASGITransport`, якщо не відкриває з'єднання?
 3. Без `lifespan_context` тест падає з `AttributeError: 'State' object has no attribute 'redis'`. Чому саме так?
-4. Чому клієнт Redis не можна зробити `Depends(get_redis, scope="lifespan")`, як сховище в кроці 2?
+4. Чому клієнт Redis не можна зробити `Depends(get_redis, scope="lifespan")`, як сховище в кроці 1?
 5. Чому в тесті rate limit статуси сортуються перед порівнянням?
 
 ??? success "Відповіді"

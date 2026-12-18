@@ -17,7 +17,7 @@ cd news_hub
     ```bash
     python3 -m venv .venv
     source .venv/bin/activate
-    cd steps/02_fastapi_basics
+    cd steps/02_typing_pydantic
     pip install -r requirements.txt
     ```
 
@@ -26,7 +26,7 @@ cd news_hub
     ```bat
     py -m venv .venv
     .venv\Scripts\activate
-    cd steps\02_fastapi_basics
+    cd steps\01_fastapi_basics
     pip install -r requirements.txt
     ```
 

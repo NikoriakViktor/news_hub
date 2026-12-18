@@ -196,7 +196,7 @@ app = FastAPI(title="cheatsheet", lifespan=lifespan)
 
 У маршруті ресурс береться з `request.app.state.store`. Докладно — [`lifespan`](../03_fastapi_core/dependencies_lifecycle.md#lifespan),
 у News Hub — [крок 4](../tutorials/04_middleware_redis/cache.md) (клієнт Redis, потрібен і middleware). Ресурс лише для ендпоінтів — простіше як
-lifespan-залежність `Depends(get_store, scope="lifespan")`: [крок 2](../tutorials/02_fastapi_basics/depends_and_lifespan.md).
+lifespan-залежність `Depends(get_store, scope="lifespan")`: [крок 1](../tutorials/01_fastapi_basics/depends_and_lifespan.md).
 
 ## Middleware { #middleware }
 
@@ -307,7 +307,7 @@ BackgroundTasks                    → 202 {'queued': 0}
 
 | Що | Як | Докладно |
 |---|---|---|
-| синхронний клієнт | `with TestClient(app) as client:` — `with` запускає `lifespan` | [крок 2](../tutorials/02_fastapi_basics/checkpoint.md#mistakes) |
+| синхронний клієнт | `with TestClient(app) as client:` — `with` запускає `lifespan` | [крок 1](../tutorials/01_fastapi_basics/checkpoint.md#mistakes) |
 | асинхронний клієнт | `httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")` | [крок 5](../tutorials/05_api_testing/async_client.md) |
 | `lifespan` для `AsyncClient` | `async with app.router.lifespan_context(app):` | нижче |
 | підміна залежності | `app.dependency_overrides[dep] = fake` → `.clear()` у фікстурі | [Залежності](../03_fastapi_core/dependencies.md#mistakes) |
@@ -336,7 +336,7 @@ AsyncClient                        → 200 {'title': 'перша новина'}
 | `def` | пул потоків (40 за замовчуванням) | блокуючі бібліотеки |
 | `async def` + блокуючий виклик | цикл подій, і він стоїть | ніколи |
 
-Виміри — [Архітектура](architecture.md#endpoint-types) і [крок 2](../tutorials/02_fastapi_basics/async_measurements.md).
+Виміри — [Архітектура](architecture.md#endpoint-types) і [крок 1](../tutorials/01_fastapi_basics/async_measurements.md).
 
 ## Що далі { #next }
 

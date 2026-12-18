@@ -29,7 +29,7 @@
 
 І ще одна вимога, без якої підписки нічого не варті: новини мають з'являтися в базі **самі**, за розкладом, а не лише тоді, коли адмін натиснув «зібрати».
 
-Що знадобиться з попередніх кроків: HTTP-запит і JSON ([Частина I](../../01_http_and_rest/README.md)); `async`/`await` ([Частина IV](../../04_async/README.md)); `Depends` і `lifespan` (крок 2); `BackgroundTasks` і rate limit на Redis (крок 4); тести з локальним aiohttp-сервером (крок 5); `analyze_news` (крок 7); JWT, секрет webhook і `compare_digest` (крок 8).
+Що знадобиться з попередніх кроків: HTTP-запит і JSON ([Частина I](../../01_http_and_rest/README.md)); `async`/`await` ([Частина IV](../../04_async/README.md)); `Depends` і `lifespan` (крок 1); `BackgroundTasks` і rate limit на Redis (крок 4); тести з локальним aiohttp-сервером (крок 5); `analyze_news` (крок 7); JWT, секрет webhook і `compare_digest` (крок 8).
 
 ## Ідея: бот — ще одне віконце тієї самої кухні { #idea }
 

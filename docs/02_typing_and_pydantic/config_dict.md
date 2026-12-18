@@ -364,7 +364,7 @@ class AuthorNoConfig(BaseModel):          # без from_attributes
 
 | Налаштування | Де | Навіщо |
 |---|---|---|
-| `frozen=True, str_strip_whitespace=True` | `NewsItem` у `models.py` ([крок 1](../tutorials/01_typing_pydantic/index.md)) | новина, яку перевірив парсер, не змінюється по дорозі до бази; пробіли з HTML обрізаються |
+| `frozen=True, str_strip_whitespace=True` | `NewsItem` у `models.py` ([крок 2](../tutorials/02_typing_pydantic/index.md)) | новина, яку перевірив парсер, не змінюється по дорозі до бази; пробіли з HTML обрізаються |
 | `from_attributes=True` | `NewsOut`, `SourceOut` в `api.py` ([крок 3](../tutorials/03_sqlalchemy_alembic/index.md)) | відповідь будується з `NewsRow` / `SourceRow` |
 | `extra="forbid"` | `NewsAnalysis` в `analysis.py` ([крок 7](../tutorials/07_llm_api/index.md)) | відповідь LLM із зайвим полем — це не те, що ми просили |
 | `extra` за замовчуванням (`"ignore"`) | `NewsPatch`, `SourceCreate` | `{"id": 5}` у тілі `PATCH` мовчки ігнорується |
@@ -514,7 +514,7 @@ class AuthorNoConfig(BaseModel):          # без from_attributes
 
 | Налаштування | Де | Навіщо |
 |---|---|---|
-| `frozen=True, str_strip_whitespace=True` | `NewsItem` у `models.py` ([крок 1](../tutorials/01_typing_pydantic/index.md)) | новина, яку перевірив парсер, не змінюється по дорозі до бази; пробіли з HTML обрізаються |
+| `frozen=True, str_strip_whitespace=True` | `NewsItem` у `models.py` ([крок 2](../tutorials/02_typing_pydantic/index.md)) | новина, яку перевірив парсер, не змінюється по дорозі до бази; пробіли з HTML обрізаються |
 | `from_attributes=True` | `NewsOut`, `SourceOut` в `api.py` ([крок 3](../tutorials/03_sqlalchemy_alembic/index.md)) | відповідь будується з `NewsRow` / `SourceRow` |
 | `extra="forbid"` | `NewsAnalysis` в `analysis.py` ([крок 7](../tutorials/07_llm_api/index.md)) | відповідь LLM із зайвим полем — це не те, що ми просили |
 | `extra` за замовчуванням (`"ignore"`) | `NewsPatch`, `SourceCreate` | `{"id": 5}` у тілі `PATCH` мовчки ігнорується |
