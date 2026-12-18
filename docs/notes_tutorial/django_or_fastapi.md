@@ -1,6 +1,6 @@
-# 17. Django чи FastAPI: що обрати { #django-or-fastapi }
+# 18. Django чи FastAPI: що обрати { #django-or-fastapi }
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 17 з 18. Коду в цьому розділі немає — лише висновки з усього шляху.
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 18 з 19. Коду в цьому розділі немає — лише висновки з усього шляху.
 > Теорія: [FastAPI, Flask і Django](../03_fastapi_core/fastapi_flask_django.md), [FastAPI і DRF](../03_fastapi_core/fastapi_vs_drf.md), [Від Django до FastAPI](../reference/django_to_fastapi.md).
 
 > **Що ти винесеш з цього розділу.** Ти зможеш пояснити, що Django дає «з коробки», а що в FastAPI ти збираєш сам — і чому це не мінус і не плюс, а **вибір**. Ти навчишся дивитись на задачу і вирішувати, який фреймворк їй підходить, а не «який кращий».

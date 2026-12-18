@@ -1,6 +1,6 @@
 # 15. Хто ти: паролі й токени { #auth }
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 15 з 18 · [← 14. Rate limit](14_rate_limit.md) · [16. Свої нотатки →](16_owner.md)
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 15 з 19 · [← 14. Rate limit](14_rate_limit.md) · [16. Свої нотатки →](16_owner.md)
 > Код: [`auth_01_users`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/auth_01_users) — користувачі й паролі, [`auth_02_token`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/auth_02_token) — вхід і JWT; головне: [`security.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/auth_02_token/notes_app/security.py), [`routers/auth.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/auth_02_token/notes_app/routers/auth.py), [`dependencies.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/auth_02_token/notes_app/dependencies.py).
 > Теорія: [Паролі](../08_security/passwords.md), [Автентифікація](../08_security/authentication.md), [Секрети і заголовки](../08_security/secrets_and_headers.md#secrets).
 

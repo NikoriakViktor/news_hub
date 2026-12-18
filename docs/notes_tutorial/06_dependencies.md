@@ -1,6 +1,6 @@
 # 6. Залежності { #dependencies }
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 6 з 18 · [← 5. Правила і документація](05_rules_docs.md) · [7. Проєкт з файлів →](07_project.md)
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 6 з 19 · [← 5. Правила і документація](05_rules_docs.md) · [7. Проєкт з файлів →](07_project.md)
 > Код: [`api_10_depends/main.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/api_10_depends/main.py), [`api_11_depends_chain/main.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/api_11_depends_chain/main.py), [тести кроку 11](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/api_11_depends_chain/tests/test_main.py).
 > Теорія: [Залежності: `Depends`](../03_fastapi_core/dependencies.md), [підзалежності](../03_fastapi_core/dependencies.md#sub-dependencies), [`yield`](../03_fastapi_core/dependencies.md#yield), [час життя залежностей](../03_fastapi_core/dependencies_lifecycle.md).
 

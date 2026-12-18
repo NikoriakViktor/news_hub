@@ -1,9 +1,9 @@
 # Zero to Hero: нотатки — простий старт { #notes-route }
 
-> Код маршруту: [`examples/notes_api`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api) — 24 кроки, кожен у своїй папці, кожен з тестами, і Django-версія для порівняння (`django_mw`).
+> Код маршруту: [`examples/notes_api`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api) — 28 кроків, кожен у своїй папці, кожен з тестами, і Django-версія для порівняння (`django_mw`).
 > Наступний рівень: [Zero to Hero: новинний агрегатор](../tutorials/README.md).
 
-> **Що ти винесеш з цього маршруту.** Ти збереш API нотаток на FastAPI з нуля: від одного рядка «Привіт» до проєкту з кількох файлів, у якого нотатки лежать у базі даних і переживають перезапуск сервера. По дорозі ти побачиш, як FastAPI бере дані з адреси й тіла запиту, як Pydantic перевіряє їх, як працюють залежності, а потім — як ті самі нотатки переїжджають зі словника в SQLite: спершу на сирому SQL, потім через SQLAlchemy і міграції Alembic. Наприкінці ти чесно порівняєш FastAPI з Django.
+> **Що ти винесеш з цього маршруту.** Ти збереш API нотаток на FastAPI з нуля: від одного рядка «Привіт» до проєкту з кількох файлів, у якого нотатки лежать у базі даних і переживають перезапуск сервера. По дорозі ти побачиш, як FastAPI бере дані з адреси й тіла запиту, як Pydantic перевіряє їх, як працюють залежності, а потім — як ті самі нотатки переїжджають зі словника в SQLite: спершу на сирому SQL, потім через SQLAlchemy і міграції Alembic. Далі — middleware, кеш і вхід за токеном, а все це ти доведеш тестами, що запускаються в CI. Наприкінці ти чесно порівняєш FastAPI з Django.
 
 ## Історія: сайт є, а застосунку нема { #story }
 
@@ -51,12 +51,17 @@ flowchart LR
         direction LR
         u1["auth 1–2<br>паролі, JWT"] --> u3["auth 3–4<br>свої нотатки"]
     end
+    subgraph tst["Частина 5. Перевірено"]
+        direction LR
+        t1["test 1–2<br>шари, підміна"] --> t3["test 3–4<br>покриття, CI"]
+    end
     a12 --> d1
     d4 --> m1
     m4 --> u1
-    u3 --> next["Django чи FastAPI?<br>Далі — новини"]
-    class a1,a3,a6,a9,a12,d1,d2,d3,d4,m1,m3,m4,u1 step;
-    class u3 success;
+    u3 --> t1
+    t3 --> next["Django чи FastAPI?<br>Далі — новини"]
+    class a1,a3,a6,a9,a12,d1,d2,d3,d4,m1,m3,m4,u1,u3,t1 step;
+    class t3 success;
     class next decision;
     classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
     classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
@@ -83,8 +88,9 @@ flowchart LR
 | [14. Rate limit](14_rate_limit.md) | не більше N змін за хвилину, `429`, `Retry-After` | `mw_04_rate_limit` |
 | [15. Хто ти: паролі й токени](15_auth.md) | користувачі, хеш пароля Argon2, вхід `POST /token`, JWT, `401` | `auth_01_users`, `auth_02_token` |
 | [16. Свої нотатки](16_owner.md) | власник нотатки, чужа → `404`, кеш на користувача, ліміт спроб входу | `auth_03_owner`, `auth_04_login_limit` |
-| [17. Django чи FastAPI](django_or_fastapi.md) | що дає кожен, що обрати | — |
-| [18. Далі: новини](next.md) | як читати новинний агрегатор після нотаток | — |
+| [17. Перевірено: тести](17_testing.md) | unit та integration, маркери, `dependency_overrides`, `parametrize`, покриття гілок, справжній Redis, CI | `test_01_layers` … `test_04_ci` |
+| [18. Django чи FastAPI](django_or_fastapi.md) | що дає кожен, що обрати | — |
+| [19. Далі: новини](next.md) | як читати новинний агрегатор після нотаток | — |
 
 ## Як працювати { #how-to-work }
 

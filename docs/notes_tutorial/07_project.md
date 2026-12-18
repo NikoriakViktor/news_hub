@@ -1,6 +1,6 @@
 # 7. Проєкт з файлів { #project }
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 7 з 18 · [← 6. Залежності](06_dependencies.md) · [8. Записник забуває все →](08_raw_sql.md)
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 7 з 19 · [← 6. Залежності](06_dependencies.md) · [8. Записник забуває все →](08_raw_sql.md)
 > Код: [`examples/notes_api/api_12_project`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_12_project) — [`notes_app/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_12_project/notes_app), [тести](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/api_12_project/tests/test_main.py).
 > Теорія: [Роутери](../03_fastapi_core/routers.md), [Lifespan-залежності](../03_fastapi_core/dependencies_lifecycle.md#lifespan-deps), [Модель відповіді](../03_fastapi_core/responses_and_errors.md#response-model).
 

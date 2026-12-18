@@ -1,6 +1,6 @@
 # 16. Свої нотатки: власник, 404 і перебір паролів { #owner }
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 16 з 18 · [← 15. Хто ти: паролі й токени](15_auth.md) · [17. Django чи FastAPI →](django_or_fastapi.md)
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 16 з 19 · [← 15. Хто ти: паролі й токени](15_auth.md) · [17. Перевірено: тести →](17_testing.md)
 > Код: [`auth_03_owner`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/auth_03_owner) — власник нотатки, [`auth_04_login_limit`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/auth_04_login_limit) — ліміт спроб входу; головне: [`storage.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/auth_03_owner/notes_app/storage.py), [`cache.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/auth_03_owner/notes_app/cache.py), [`0004_add_note_owner.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/auth_03_owner/migrations/versions/0004_add_note_owner.py), [`rate_limit.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/auth_04_login_limit/notes_app/rate_limit.py).
 > Теорія: [Авторизація](../08_security/authorization.md), [BOLA: чужий об'єкт](../08_security/authorization.md#bola), [OWASP API Top 10](../08_security/owasp_api_top10.md#api1-api3-api5), [ліміт входу](../08_security/secrets_and_headers.md#login-rate-limit).
 
@@ -269,7 +269,7 @@ retry-after: 60
 Навіть правильний пароль у межах вікна — `429`: ліміт рахує **кожну** спробу, бо сервер не може знати наперед, чи вона вдала, не виконавши дорогої перевірки хешу. Ключ `rate:login:…` окремий від `rate:write:…`: ліміт змін нотаток не заважає входу, і навпаки.
 
 ??? question "Подумай: ліміт — за адресою. Що, якщо зловмисник має тисячу адрес? А якщо Олена й Тарас сидять за одним офісним NAT?"
-    Тисяча адрес обійде ліміт «на адресу» — тому його доповнюють лімітом **на ім'я користувача** за невдалими спробами (так зроблено в новинному агрегаторі книги, див. [розділ 18](next.md)). Офіс за одним NAT — зворотний бік: колеги ділять один ліміт. За проксі треба брати справжню адресу клієнта з `X-Forwarded-For`, але лише від довіреного проксі ([проксі](../08_security/secrets_and_headers.md#proxy)).
+    Тисяча адрес обійде ліміт «на адресу» — тому його доповнюють лімітом **на ім'я користувача** за невдалими спробами (так зроблено в новинному агрегаторі книги, див. [розділ 19](next.md)). Офіс за одним NAT — зворотний бік: колеги ділять один ліміт. За проксі треба брати справжню адресу клієнта з `X-Forwarded-For`, але лише від довіреного проксі ([проксі](../08_security/secrets_and_headers.md#proxy)).
 
 ## Правило { #rule }
 
@@ -339,6 +339,6 @@ $ git diff --no-index --stat auth_03_owner auth_04_login_limit    (без README
 
 ## Що далі { #next }
 
-Нотатки тепер — справжній маленький сервіс з користувачами. Час чесно підсумувати: що з усього цього Django дає сам, а що у FastAPI ти зібрав власноруч, — [розділ 17](django_or_fastapi.md).
+Нотатки тепер — справжній маленький сервіс з користувачами. Але чи справді все це працює — і чи працюватиме після наступної зміни? Розкладемо тести на шари, підмінимо залежності, виміряємо покриття й віддамо все конвеєру — [розділ 17](17_testing.md).
 
 Документація: [OWASP API1:2023 BOLA](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/), [OWASP A01](https://owasp.org/Top10/A01_2021-Broken_Access_Control/), [OWASP A07](https://owasp.org/Top10/A07_2021-Identification_and_Authentication_Failures/), [FastAPI: поточний користувач](https://fastapi.tiangolo.com/uk/tutorial/security/get-current-user/), [DRF: дозволи](https://www.django-rest-framework.org/api-guide/permissions/).
