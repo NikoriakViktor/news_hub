@@ -1,0 +1,2586 @@
+
+<!doctype html>
+<html lang="uk" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="FastAPI від типів і Pydantic до Docker, Compose і CI/CD — на прикладі новинного агрегатора">
+      
+      
+      
+        <link rel="canonical" href="https://nikoriakviktor.github.io/news_hub/notes_tutorial/13_cache/">
+      
+      
+        <link rel="prev" href="../12_middleware/">
+      
+      
+        <link rel="next" href="../14_rate_limit/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>13. Кеш у Redis - News Hub — книга FastAPI</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#cache" class="md-skip">
+          Перейти до змісту
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Хедер">
+    <a href="../.." title="News Hub — книга FastAPI" class="md-header__button md-logo" aria-label="News Hub — книга FastAPI" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            News Hub — книга FastAPI
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              13. Кеш у Redis
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-hidden="true"  type="radio" name="__palette" id="__palette_0">
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Пошук" placeholder="Пошук" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Шукати">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Очистити" aria-label="Очистити" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Пошук розпочато
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/NikoriakViktor/news_hub" title="Перейти до вихідного коду" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    NikoriakViktor/news_hub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Вкладки" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Головна
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../00_getting_started/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Як користуватися
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Zero to Hero: нотатки (простий старт)
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../tutorials/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Zero to Hero: туторіал
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../01_http_and_rest/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Книга FastAPI: теорія
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../deep_dive/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  News Hub Deep Dive
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../labs/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Практика
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../reference/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Довідник
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../TEACHING_GUIDE/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Викладачу
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Навігація" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="News Hub — книга FastAPI" class="md-nav__button md-logo" aria-label="News Hub — книга FastAPI" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    News Hub — книга FastAPI
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/NikoriakViktor/news_hub" title="Перейти до вихідного коду" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    NikoriakViktor/news_hub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Головна
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../00_getting_started/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Як користуватися
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Zero to Hero: нотатки (простий старт)
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Zero to Hero: нотатки (простий старт)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01_first_api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    1. Перший API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02_reading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    2. Читаємо: шлях і запит
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03_writing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    3. Пишемо: POST і тіло
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04_crud/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    4. Змінюємо й видаляємо
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../05_rules_docs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    5. Правила і документація
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../06_dependencies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    6. Залежності
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../07_project/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    7. Проєкт з файлів
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../08_raw_sql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    8. Записник забуває все: сирий SQL
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../09_engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    9. SQLAlchemy: перекладач
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../10_orm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    10. ORM: клас = таблиця
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../11_migrations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    11. Міграції Alembic
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../12_middleware/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    12. Middleware: обгортка кожного запиту
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    13. Кеш у Redis
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    13. Кеш у Redis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Зміст">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Зміст
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#where" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Де ми зараз
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#story" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Історія: «Список відкривається щоразу, як уперше»
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#idea" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ідея: стікер на холодильнику
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#theory-redis" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Теорія: Redis
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Теорія: Redis">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#theory-cache-aside" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Як кешуємо: cache-aside
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#theory-key" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ключ: версія + параметри
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#change-cache" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Зміна в коді: cache.py
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#change-deps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Зміна в коді: dependencies.py
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#result" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Результат
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Результат">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#stale" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Кеш бреше: зміна повз API
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rule" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Правило
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Як це в Django
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#diff" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Порівняння з попереднім кроком
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#try" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Що спробувати
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Перевір себе
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#next" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Що далі
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../14_rate_limit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    14. Rate limit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../15_django_or_fastapi/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    15. Django чи FastAPI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../16_next/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    16. Далі: новинний агрегатор
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../tutorials/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Zero to Hero: туторіал
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    
+  
+  
+  
+    <a href="../../01_http_and_rest/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Книга FastAPI: теорія
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../deep_dive/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    News Hub Deep Dive
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../labs/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Практика
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../reference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Довідник
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../TEACHING_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Викладачу
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Зміст">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Зміст
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#where" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Де ми зараз
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#story" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Історія: «Список відкривається щоразу, як уперше»
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#idea" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ідея: стікер на холодильнику
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#theory-redis" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Теорія: Redis
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Теорія: Redis">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#theory-cache-aside" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Як кешуємо: cache-aside
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#theory-key" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ключ: версія + параметри
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#change-cache" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Зміна в коді: cache.py
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#change-deps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Зміна в коді: dependencies.py
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#result" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Результат
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Результат">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#stale" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Кеш бреше: зміна повз API
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rule" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Правило
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Як це в Django
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#diff" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Порівняння з попереднім кроком
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#try" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Що спробувати
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Перевір себе
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#next" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Що далі
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Навігація" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../.." class="md-path__link">
+        
+  <span class="md-ellipsis">
+    Головна
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      <li class="md-path__item">
+        <a href="../" class="md-path__link">
+          
+  <span class="md-ellipsis">
+    Zero to Hero: нотатки (простий старт)
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="cache">13. Кеш у Redis: той самий список без SQL<a class="headerlink" href="#cache" title="Permanent link">&para;</a></h1>
+<blockquote>
+<p>Маршрут <a href="../">«Zero to Hero: нотатки»</a> · розділ 13 з 16 · <a href="../12_middleware/">← 12. Middleware</a> · <a href="../14_rate_limit/">14. Rate limit →</a>
+Код: <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/mw_03_redis_cache/notes_app/cache.py"><code>mw_03_redis_cache/notes_app/cache.py</code></a>, <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/mw_03_redis_cache/notes_app/dependencies.py"><code>mw_03_redis_cache/notes_app/dependencies.py</code></a>, <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/mw_03_redis_cache/tests/test_main.py">тести кроку</a>; Django для порівняння — <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/django_mw/notes/views.py"><code>django_mw/notes/views.py</code></a>.
+Теорія: <a href="../../06_middleware_cache_jobs/redis_basics/">Redis: основи</a>, <a href="../../06_middleware_cache_jobs/caching/">Кешування</a>, <a href="../../06_middleware_cache_jobs/caching/#invalidation">інвалідація кешу</a>.</p>
+<p><strong>Що ти винесеш з цього розділу.</strong> Ти познайомишся з <strong>Redis</strong> — сховищем «ключ → значення» в пам'яті — і покладеш у нього список нотаток: другий однаковий запит обійдеться без жодного SQL. Ти навчишся складати ключ кешу так, щоб порядок параметрів не мав значення, і скидати застарілий кеш одним <code>INCR</code> замість пошуку й видалення ключів. Ти побачиш «застарілий кеш» наживо — і зрозумієш, чому кешувати можна лише там, де знаєш, коли дані змінюються. І знову: ендпоінти не зміняться жодним символом. Наприкінці — те саме вбудованим кешем Django.</p>
+</blockquote>
+<h2 id="where">Де ми зараз<a class="headerlink" href="#where" title="Permanent link">&para;</a></h2>
+<p>Після <a href="../12_middleware/">розділу 12</a> кожна відповідь має <code>X-Process-Time</code>. Тарас дивиться на ці цифри і помічає:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>$ curl -s -o /dev/null -w "%{http_code} %header{x-process-time}\n" http://127.0.0.1:8444/notes   # 1-й раз
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>200 18.4ms
+</code></pre></div>
+<p>Кожен <code>GET /notes</code> — це <code>SELECT</code> у базі, навіть коли нотатки ніхто не чіпав годину.</p>
+<h2 id="story">Історія: «Список відкривається щоразу, як уперше»<a class="headerlink" href="#story" title="Permanent link">&para;</a></h2>
+<p>— Мій застосунок оновлює список нотаток щоразу, коли користувач повертається на головний екран, — пояснює Тарас. — Це десятки разів за хвилину. І щоразу сервер думає, ніби бачить цей запит уперше.</p>
+<p>Марта: «А якщо запам'ятати відповідь? Перший раз — з бази, і покласти поруч. Наступні — з того, що поклали. А коли нотатку змінили — викинути запам'ятоване».</p>
+<details class="question">
+<summary>Подумай: а чому б не зберігати список просто в змінній Python усередині сервера, як колись словник нотаток?</summary>
+<p>Три причини. Перша: на сервері зазвичай кілька процесів (<code>fastapi run --workers 4</code>), у кожного своя пам'ять — і свій «запам'ятований» список. Процес 1 скинув свій список після зміни, а процес 3 досі віддає старий. Друга: змінна зникає під час перезапуску — так само, як колись зникли нотатки (<a href="../08_raw_sql/">розділ 8</a>). Третя: змінну треба самому чистити за часом, інакше пам'ять росте.</p>
+<p>Потрібне одне <strong>спільне</strong> місце для всіх процесів, швидке і з вбудованим «терміном придатності». Це Redis.</p>
+</details>
+<h2 id="idea">Ідея: стікер на холодильнику<a class="headerlink" href="#idea" title="Permanent link">&para;</a></h2>
+<p>У родині Марти є правило: хто перший дізнався розклад автобусів на сьогодні — пише його на стікер і клеїть на холодильник. Решта не дзвонять у довідкову, а дивляться на стікер. Стікер написаний на сьогодні — завтра він уже нічого не варт, і його викидають.</p>
+<ul>
+<li><strong>Довідкова</strong> — база даних: знає все точно, але кожен дзвінок забирає час.</li>
+<li><strong>Стікер на холодильнику</strong> — кеш: швидко, видно всім у квартирі, але може застаріти.</li>
+<li><strong>«На сьогодні»</strong> — TTL, час життя запису.</li>
+<li><strong>Автобус змінив розклад</strong> — хто дізнався, той зриває стікер. Це інвалідація кешу.</li>
+</ul>
+<details class="question">
+<summary>Подумай: що станеться, якщо розклад змінився, а стікер ніхто не зірвав?</summary>
+<p>Усі весь день їздитимуть за старим розкладом. Кеш <strong>швидкий, але може брехати</strong>. Тому найважче в кешуванні — не покласти і не прочитати, а вчасно викинути. Ми зловимо цю «брехню» наживо в <a href="#stale">результаті</a>.</p>
+</details>
+<h2 id="theory-redis">Теорія: Redis<a class="headerlink" href="#theory-redis" title="Permanent link">&para;</a></h2>
+<p><strong>Redis</strong> — окремий сервер, який тримає дані <strong>в пам'яті</strong> у вигляді «ключ → значення». Ключ — рядок, значення — рядок, число, список, множина. Читання й запис — частки мілісекунди. Кілька процесів API підключаються до одного Redis — і бачать ті самі ключі.</p>
+<p>Команди, які знадобляться:</p>
+<table>
+<thead>
+<tr>
+<th>Команда</th>
+<th>Що робить</th>
+<th>Python (<code>redis-py</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SET key value EX 60</code></td>
+<td>записати і задати час життя 60 с</td>
+<td><code>redis.set(key, value, ex=60)</code></td>
+</tr>
+<tr>
+<td><code>GET key</code></td>
+<td>прочитати; ключа немає — <code>nil</code></td>
+<td><code>redis.get(key)</code> → <code>None</code></td>
+</tr>
+<tr>
+<td><code>INCR key</code></td>
+<td>+1 до числа; ключа немає — створити з 1</td>
+<td><code>redis.incr(key)</code></td>
+</tr>
+<tr>
+<td><code>TTL key</code></td>
+<td>скільки секунд ще житиме ключ</td>
+<td><code>redis.ttl(key)</code></td>
+</tr>
+<tr>
+<td><code>KEYS pattern</code></td>
+<td>які ключі є (лише для навчання й налагодження — на великій базі повільно)</td>
+<td><code>redis.keys(pattern)</code></td>
+</tr>
+</tbody>
+</table>
+<p>Запустити справжній Redis на своєму комп'ютері — одна команда Docker:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>--name<span class="w"> </span>notes-redis<span class="w"> </span>-p<span class="w"> </span><span class="m">6379</span>:6379<span class="w"> </span>redis:7-alpine
+</code></pre></div>
+<p>А якщо Docker немає? Для навчання й тестів є <strong>fakeredis</strong> — бібліотека, яка поводиться як Redis, але живе в пам'яті процесу Python. Зовні — той самий клієнт з тими самими методами. Детальніше — <a href="../../06_middleware_cache_jobs/redis_basics/#fakeredis">Redis: fakeredis</a>.</p>
+<h3 id="theory-cache-aside">Як кешуємо: cache-aside<a class="headerlink" href="#theory-cache-aside" title="Permanent link">&para;</a></h3>
+<p>Найпоширеніша схема — <strong>cache-aside</strong> («кеш збоку»): застосунок сам дивиться в кеш і сам його заповнює.</p>
+<pre class="mermaid"><code>flowchart TD
+    req["GET /notes?..."] --&gt; key["скласти ключ&lt;br&gt;з параметрів"]
+    key --&gt; get{"Redis GET key"}
+    get --&gt;|є — HIT| hit["віддати з кешу&lt;br&gt;без SQL"]
+    get --&gt;|немає — MISS| sql["SELECT у базі"]
+    sql --&gt; set["Redis SET key EX 60"]
+    set --&gt; resp["віддати клієнту"]
+    write["POST / PATCH / DELETE"] --&gt; commit["COMMIT у базі"]
+    commit --&gt; incr["Redis INCR notes:version&lt;br&gt;старі ключі більше не читаються"]
+    class req,key,sql,set,write,commit step;
+    class get decision;
+    class hit,resp success;
+    class incr warning;
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;</code></pre>
+<h3 id="theory-key">Ключ: версія + параметри<a class="headerlink" href="#theory-key" title="Permanent link">&para;</a></h3>
+<p><code>GET /notes</code>, <code>GET /notes?search=мол</code> і <code>GET /notes?done=true</code> — різні списки. Тому ключ містить <strong>усі параметри</strong>, від яких залежить відповідь:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>notes:list:v0:done=None&amp;limit=10&amp;search=&amp;skip=0
+</code></pre></div>
+<p>Параметри відсортовано: <code>?limit=10&amp;skip=0</code> і <code>?skip=0&amp;limit=10</code> дають той самий ключ.</p>
+<p>А <code>v0</code> — <strong>номер версії</strong> кешу. Він лежить окремим ключем <code>notes:version</code>. Коли нотатки змінюються, ми робимо <code>INCR notes:version</code> — і всі нові запити складають ключі з <code>v1</code>. Старі ключі <code>v0</code> ніхто більше не прочитає, а Redis сам видалить їх, коли мине їхній TTL.</p>
+<details class="question">
+<summary>Подумай: а чому не видалити старі ключі одразу — знайти всі <code>notes:list:*</code> і зробити <code>DEL</code>?</summary>
+<p>Щоб видалити, їх треба спершу <strong>знайти</strong>. Різних списків може бути тисячі (кожен пошуковий запит — свій ключ), а пошук ключів за шаблоном (<code>KEYS</code>, <code>SCAN</code>) проходить по всьому Redis — повільно і блокує інших. Один <code>INCR</code> — це одна дія, яка «скидає» всі списки разом, хоч їх десять, хоч мільйон. Ціна — старі ключі ще до 60 секунд займають пам'ять. Інші способи і їхні пастки — у <a href="../../06_middleware_cache_jobs/caching/#invalidation">Кешування: інвалідація</a>.</p>
+</details>
+<h2 id="change-cache">Зміна в коді: <code>cache.py</code><a class="headerlink" href="#change-cache" title="Permanent link">&para;</a></h2>
+<p>Новий файл кроку <a href="https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/mw_03_redis_cache"><code>mw_03_redis_cache</code></a>. Три частини.</p>
+<p><strong>Підключення до Redis</strong> — залежність, яка створюється один раз під час старту (<code>scope="lifespan"</code>), як engine бази в <a href="../09_engine/">розділі 9</a>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_redis</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">Redis</span><span class="p">]:</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">    </span><span class="sd">"""Під час старту: підключення до Redis. Під час зупинки: закрити."""</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>    <span class="n">url</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"REDIS_URL"</span><span class="p">)</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>    <span class="k">if</span> <span class="n">url</span><span class="p">:</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>        <span class="n">client</span> <span class="o">=</span> <span class="n">Redis</span><span class="o">.</span><span class="n">from_url</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">decode_responses</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>    <span class="c1"># decode_responses: str замість bytes</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>        <span class="n">client</span><span class="o">.</span><span class="n">ping</span><span class="p">()</span>                                         <span class="c1"># Redis не запущений → помилка одразу під час старту</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>        <span class="n">log_step</span><span class="p">(</span><span class="s2">"залежність get_redis: підключились до Redis"</span><span class="p">,</span> <span class="n">url</span><span class="o">=</span><span class="n">url</span><span class="p">)</span>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>    <span class="k">else</span><span class="p">:</span>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>        <span class="n">client</span> <span class="o">=</span> <span class="n">fakeredis</span><span class="o">.</span><span class="n">FakeRedis</span><span class="p">(</span><span class="n">server</span><span class="o">=</span><span class="n">fakeredis</span><span class="o">.</span><span class="n">FakeServer</span><span class="p">(),</span> <span class="n">decode_responses</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>        <span class="n">log_step</span><span class="p">(</span><span class="s2">"залежність get_redis: REDIS_URL не задано — Redis у пам'яті процесу (fakeredis)"</span><span class="p">)</span>
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>    <span class="k">try</span><span class="p">:</span>
+<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>        <span class="k">yield</span> <span class="n">client</span>
+<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>    <span class="k">finally</span><span class="p">:</span>
+<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>        <span class="n">client</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+<a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a>        <span class="n">log_step</span><span class="p">(</span><span class="s2">"залежність get_redis: закрили підключення (зупинка сервера)"</span><span class="p">)</span>
+<a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a>
+<a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a>
+<a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a><span class="n">RedisDep</span> <span class="o">=</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">Redis</span><span class="p">,</span> <span class="n">Depends</span><span class="p">(</span><span class="n">get_redis</span><span class="p">,</span> <span class="n">scope</span><span class="o">=</span><span class="s2">"lifespan"</span><span class="p">)]</span>
+</code></pre></div>
+<p><code>REDIS_URL</code> задано — справжній Redis. Не задано — fakeredis: сервер запускається одразу, тести не потребують Docker. <code>FakeServer()</code> — нове порожнє «сховище» на кожен старт, як свіжий Redis.</p>
+<p><strong><code>NoteCache</code></strong> — ключ, прочитати, записати, скинути:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">NoteCache</span><span class="p">:</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">    </span><span class="sd">"""Збережені списки нотаток. Значення в Redis — рядок JSON."""</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>    <span class="n">VERSION_KEY</span> <span class="o">=</span> <span class="s2">"notes:version"</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">redis</span><span class="p">:</span> <span class="n">Redis</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">redis</span> <span class="o">=</span> <span class="n">redis</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">key</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">params</span><span class="p">:</span> <span class="nb">object</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="w">        </span><span class="sd">"""Ключ = версія + параметри запиту. sorted: порядок параметрів не впливає на ключ."""</span>
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>        <span class="n">version</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">redis</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">VERSION_KEY</span><span class="p">)</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">)</span>
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>        <span class="k">return</span> <span class="sa">f</span><span class="s2">"notes:list:v</span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s2">:"</span> <span class="o">+</span> <span class="n">urlencode</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">params</span><span class="o">.</span><span class="n">items</span><span class="p">()))</span>
+<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>
+<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">get</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>        <span class="n">raw</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">redis</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+<a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>        <span class="n">log_step</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Redis  GET </span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2"> → </span><span class="si">{</span><span class="s1">'є (HIT)'</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">raw</span><span class="w"> </span><span class="ow">is</span><span class="w"> </span><span class="ow">not</span><span class="w"> </span><span class="kc">None</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">'немає (MISS)'</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a>        <span class="k">return</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">raw</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">raw</span><span class="p">)</span>
+<a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a>
+<a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">set</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">notes</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">redis</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">notes</span><span class="p">,</span> <span class="n">ensure_ascii</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span> <span class="n">ex</span><span class="o">=</span><span class="n">CACHE_TTL</span><span class="p">)</span>
+<a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a>        <span class="n">log_step</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Redis  SET </span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2"> EX </span><span class="si">{</span><span class="n">CACHE_TTL</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<a id="__codelineno-4-22" name="__codelineno-4-22" href="#__codelineno-4-22"></a>
+<a id="__codelineno-4-23" name="__codelineno-4-23" href="#__codelineno-4-23"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">invalidate</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-4-24" name="__codelineno-4-24" href="#__codelineno-4-24"></a>        <span class="n">version</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">redis</span><span class="o">.</span><span class="n">incr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">VERSION_KEY</span><span class="p">)</span>
+<a id="__codelineno-4-25" name="__codelineno-4-25" href="#__codelineno-4-25"></a>        <span class="n">log_step</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Redis  INCR </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">VERSION_KEY</span><span class="si">}</span><span class="s2"> → </span><span class="si">{</span><span class="n">version</span><span class="si">}</span><span class="s2">   (старі списки більше не читаються)"</span><span class="p">)</span>
+</code></pre></div>
+<p>Redis зберігає рядки, тому список нотаток іде туди як JSON (<code>json.dumps</code>), а назад — <code>json.loads</code>.</p>
+<p><strong><code>CachedNoteStorage</code></strong> — те саме сховище з <a href="../10_orm/">розділу 10</a>, але з кешем:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">CachedNoteStorage</span><span class="p">(</span><span class="n">NoteStorage</span><span class="p">):</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">    </span><span class="sd">"""NoteStorage з кешем. Ендпоінти не знають про кеш: для них це те саме сховище."""</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">session</span><span class="p">:</span> <span class="n">Session</span><span class="p">,</span> <span class="n">cache</span><span class="p">:</span> <span class="n">NoteCache</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">session</span><span class="p">)</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">cache</span> <span class="o">=</span> <span class="n">cache</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">list</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">search</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span> <span class="n">done</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">skip</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="n">limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">10</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Note</span><span class="p">]:</span>
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>        <span class="n">key</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">cache</span><span class="o">.</span><span class="n">key</span><span class="p">(</span><span class="n">search</span><span class="o">=</span><span class="n">search</span><span class="p">,</span> <span class="n">done</span><span class="o">=</span><span class="n">done</span><span class="p">,</span> <span class="n">skip</span><span class="o">=</span><span class="n">skip</span><span class="p">,</span> <span class="n">limit</span><span class="o">=</span><span class="n">limit</span><span class="p">)</span>
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>        <span class="n">cached</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">cache</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>        <span class="k">if</span> <span class="n">cached</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>            <span class="k">return</span> <span class="p">[</span><span class="n">Note</span><span class="p">(</span><span class="o">**</span><span class="n">note</span><span class="p">)</span> <span class="k">for</span> <span class="n">note</span> <span class="ow">in</span> <span class="n">cached</span><span class="p">]</span>              <span class="c1"># без SQL</span>
+<a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>        <span class="n">notes</span> <span class="o">=</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">list</span><span class="p">(</span><span class="n">search</span><span class="o">=</span><span class="n">search</span><span class="p">,</span> <span class="n">done</span><span class="o">=</span><span class="n">done</span><span class="p">,</span> <span class="n">skip</span><span class="o">=</span><span class="n">skip</span><span class="p">,</span> <span class="n">limit</span><span class="o">=</span><span class="n">limit</span><span class="p">)</span>
+<a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">cache</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="p">[</span><span class="n">note</span><span class="o">.</span><span class="n">model_dump</span><span class="p">()</span> <span class="k">for</span> <span class="n">note</span> <span class="ow">in</span> <span class="n">notes</span><span class="p">])</span>
+<a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a>        <span class="k">return</span> <span class="n">notes</span>
+<a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a>
+<a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a>    <span class="c1"># Запис: спершу база (commit усередині методу), потім — скинути кеш.</span>
+<a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">create</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">NoteCreate</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Note</span><span class="p">:</span>
+<a id="__codelineno-5-19" name="__codelineno-5-19" href="#__codelineno-5-19"></a>        <span class="n">note</span> <span class="o">=</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">create</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+<a id="__codelineno-5-20" name="__codelineno-5-20" href="#__codelineno-5-20"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">cache</span><span class="o">.</span><span class="n">invalidate</span><span class="p">()</span>
+<a id="__codelineno-5-21" name="__codelineno-5-21" href="#__codelineno-5-21"></a>        <span class="k">return</span> <span class="n">note</span>
+<a id="__codelineno-5-22" name="__codelineno-5-22" href="#__codelineno-5-22"></a>    <span class="c1"># update і delete — так само: super(), потім invalidate()</span>
+</code></pre></div>
+<p><code>CachedNoteStorage</code> <strong>наслідує</strong> <code>NoteStorage</code>: усе, що не перевизначено (наприклад, <code>get</code> за id), працює як раніше. А <code>list</code>, <code>create</code>, <code>update</code>, <code>delete</code> спершу роблять «нове», а базову роботу передають <code>super()</code>.</p>
+<details class="question">
+<summary>Подумай: чому <code>invalidate()</code> іде ПІСЛЯ <code>super().create(...)</code>, а не перед ним?</summary>
+<p>Якщо скинути кеш <strong>до</strong> запису, між <code>INCR</code> і <code>COMMIT</code> може встигнути інший запит: побачить нову версію, промахнеться (<code>MISS</code>), прочитає з бази <strong>старий</strong> список (нової нотатки ще немає) — і покладе його в кеш з новою версією. Тоді застарілий список проживе всі 60 секунд. Скидаємо <strong>після</strong> <code>COMMIT</code> — і перший промах після скидання гарантовано бачить нові дані. Метод <code>create</code> усередині вже зробив <code>commit()</code> (<a href="../10_orm/">розділ 10</a>), тож <code>invalidate()</code> іде після нього. Детально про таку гонитву — <a href="../../06_middleware_cache_jobs/caching/#race">Кешування: гонитва</a>.</p>
+</details>
+<h2 id="change-deps">Зміна в коді: <code>dependencies.py</code><a class="headerlink" href="#change-deps" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_cached_storage</span><span class="p">(</span><span class="n">session</span><span class="p">:</span> <span class="n">SessionDep</span><span class="p">,</span> <span class="n">redis</span><span class="p">:</span> <span class="n">RedisDep</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">NoteStorage</span><span class="p">:</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">    </span><span class="sd">"""Сховище на один запит: сесія цього запиту + кеш у Redis (один клієнт на весь сервер)."""</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>    <span class="k">return</span> <span class="n">CachedNoteStorage</span><span class="p">(</span><span class="n">session</span><span class="p">,</span> <span class="n">NoteCache</span><span class="p">(</span><span class="n">redis</span><span class="p">))</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="c1"># Ім'я StorageDep те саме, тому routers/notes.py не змінився жодним символом</span>
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="n">StorageDep</span> <span class="o">=</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">NoteStorage</span><span class="p">,</span> <span class="n">Depends</span><span class="p">(</span><span class="n">get_cached_storage</span><span class="p">)]</span>
+</code></pre></div>
+<p>Змінилось одне: яку функцію викликає <code>StorageDep</code>. Роутер, ендпоінти, <code>NoteDep</code> — без змін. Так само, як у розділах 8–11, коли під ендпоінтами словник змінився на SQLite, а SQLite — на ORM.</p>
+<details class="question">
+<summary>Подумай: чому кеш не зробили middleware? Middleware теж бачить кожен <code>GET /notes</code> і міг би запам'ятовувати відповідь.</summary>
+<p>Middleware знає лише HTTP: адресу, заголовки, тіло. Він <strong>не знає</strong>, коли нотатки змінились — скажімо, <code>PATCH /notes/2</code> змінює список, а <code>GET /health</code> — ні; <code>POST /notes</code> з помилкою <code>422</code> теж нічого не змінює. Довелося б у middleware дублювати знання про те, які запити що змінюють. Сховище ж знає точно: щойно <code>create</code> зробив <code>COMMIT</code> — список застарів. Кешуємо там, де відомо <strong>і що читаємо, і коли змінюємо</strong>. (Новинний агрегатор книги таки скидає кеш у middleware — але з умовою «успішний запис у новини», див. <a href="../16_next/">розділ 16</a>.)</p>
+</details>
+<h2 id="result">Результат<a class="headerlink" href="#result" title="Permanent link">&para;</a></h2>
+<p>Запускаємо справжній Redis і сервер:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>--rm<span class="w"> </span>--name<span class="w"> </span>notes-redis<span class="w"> </span>-p<span class="w"> </span><span class="m">6379</span>:6379<span class="w"> </span>redis:7-alpine
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="nv">REDIS_URL</span><span class="o">=</span>redis://localhost:6379/0<span class="w"> </span>fastapi<span class="w"> </span>dev
+</code></pre></div>
+<p>(Нижче Redis був на порту 6392, сервер — на 8444; виводи — з одного запуску.)</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>$ curl -s -o /dev/null -w "%{http_code} %header{x-process-time}\n" http://127.0.0.1:8444/notes   # 1-й раз
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>200 18.4ms
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>$ curl -s -o /dev/null -w "%{http_code} %header{x-process-time}\n" http://127.0.0.1:8444/notes   # 2-й раз
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>200 1.7ms
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>$ curl -s -o /dev/null -w "%{http_code}\n" "http://127.0.0.1:8444/notes?limit=10&amp;skip=0"
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>200
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>$ redis-cli KEYS "*"
+<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>notes:list:v0:done=None&amp;limit=10&amp;search=&amp;skip=0
+<a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>$ redis-cli TTL "notes:list:v0:done=None&amp;limit=10&amp;search=&amp;skip=0"
+<a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>60
+<a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>$ redis-cli GET "notes:list:v0:done=None&amp;limit=10&amp;search=&amp;skip=0"
+<a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>[{"id": 1, "title": "Купити молоко", "done": false, "content": ""}, {"id": 2, "title": "Вивчити FastAPI", "done": false, "content": ""}, {"id": 3, "title": "Подзвонити мамі", "done": true, "content": ""}]
+</code></pre></div>
+<p>(<code>redis-cli</code> — через <code>docker exec notes-redis redis-cli ...</code>.) 18.4 мс → 1.7 мс. У Redis — один ключ: третій запит з явними <code>?limit=10&amp;skip=0</code> потрапив у той самий, бо FastAPI підставив ті самі значення за замовчуванням, а ключ складається з уже перевірених параметрів.</p>
+<p>Консоль сервера:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>    залежність get_redis: підключились до Redis(url='redis://localhost:6392/0')
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>──► GET /notes
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>  middleware add_request_id: ДО — номер запиту 8ece3577
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>  middleware add_process_time: ДО — запускаємо секундомір
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>    залежність get_session: відкрили сесію
+<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>    ендпоінт list_notes(page=Pagination(skip=0, limit=10), search='', done=None)
+<a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>    Redis  GET notes:list:v0:done=None&amp;limit=10&amp;search=&amp;skip=0 → немає (MISS)
+<a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a>    SQL  SELECT notes.id, notes.title, notes.done, notes.content FROM notes WHERE (notes.title LIKE '%' || ? || '%') ORDER BY notes.id LIMIT ? OFFSET ?   параметри: ('', 10, 0)
+<a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a>    Redis  SET notes:list:v0:done=None&amp;limit=10&amp;search=&amp;skip=0 EX 60
+<a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a>  middleware add_process_time: ПІСЛЯ — 18.4 мс, дописали X-Process-Time
+<a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a>  middleware add_request_id: ПІСЛЯ — дописали X-Request-ID
+<a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a>◄── 200 GET /notes · 18.9 мс
+<a id="__codelineno-9-14" name="__codelineno-9-14" href="#__codelineno-9-14"></a>
+<a id="__codelineno-9-15" name="__codelineno-9-15" href="#__codelineno-9-15"></a>──► GET /notes
+<a id="__codelineno-9-16" name="__codelineno-9-16" href="#__codelineno-9-16"></a>  middleware add_request_id: ДО — номер запиту ba82424a
+<a id="__codelineno-9-17" name="__codelineno-9-17" href="#__codelineno-9-17"></a>  middleware add_process_time: ДО — запускаємо секундомір
+<a id="__codelineno-9-18" name="__codelineno-9-18" href="#__codelineno-9-18"></a>    залежність get_session: відкрили сесію
+<a id="__codelineno-9-19" name="__codelineno-9-19" href="#__codelineno-9-19"></a>    ендпоінт list_notes(page=Pagination(skip=0, limit=10), search='', done=None)
+<a id="__codelineno-9-20" name="__codelineno-9-20" href="#__codelineno-9-20"></a>    Redis  GET notes:list:v0:done=None&amp;limit=10&amp;search=&amp;skip=0 → є (HIT)
+<a id="__codelineno-9-21" name="__codelineno-9-21" href="#__codelineno-9-21"></a>  middleware add_process_time: ПІСЛЯ — 1.7 мс, дописали X-Process-Time
+<a id="__codelineno-9-22" name="__codelineno-9-22" href="#__codelineno-9-22"></a>  middleware add_request_id: ПІСЛЯ — дописали X-Request-ID
+<a id="__codelineno-9-23" name="__codelineno-9-23" href="#__codelineno-9-23"></a>◄── 200 GET /notes · 2.0 мс
+</code></pre></div>
+<p>Другий запит — <strong>жодного рядка <code>SQL</code></strong>. Сесія відкривається (залежність <code>get_session</code> не знає про кеш), але сесія SQLAlchemy бере з'єднання з базою лише тоді, коли треба виконати запит. Тут не треба.</p>
+<p>Без <code>REDIS_URL</code> той самий сервер стартує з fakeredis:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>    залежність get_redis: REDIS_URL не задано — Redis у пам'яті процесу (fakeredis)
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>...
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>    Redis  GET notes:list:v0:done=None&amp;limit=10&amp;search=&amp;skip=0 → немає (MISS)
+</code></pre></div>
+<h3 id="stale">Кеш бреше: зміна повз API<a class="headerlink" href="#stale" title="Permanent link">&para;</a></h3>
+<p>Тепер Марта додає нотатку <strong>напряму в базу</strong>, оминаючи API — як це зробив би інший скрипт чи адміністратор:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>$ sqlite3 notes.db "INSERT INTO notes (title, done, content) VALUES ('Повз API', 0, '')"
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>$ curl -s http://127.0.0.1:8444/notes | python -c "import json,sys; print([n[\"title\"] for n in json.load(sys.stdin)])"
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>['Купити молоко', 'Вивчити FastAPI', 'Подзвонити мамі']
+</code></pre></div>
+<p>Нотатка в базі є, а API її не показує: відповідь іде з кешу (у консолі — <code>HIT</code>). Сховище не знало про цю зміну — і не скинуло кеш. Тепер створимо нотатку <strong>через API</strong>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>$ curl -s -X POST http://127.0.0.1:8444/notes -H "Content-Type: application/json" -d '{"title": "Через API"}'
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>{"id":5,"title":"Через API","done":false,"content":""}
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>$ curl -s http://127.0.0.1:8444/notes | python -c "…"
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>['Купити молоко', 'Вивчити FastAPI', 'Подзвонити мамі', 'Повз API', 'Через API']
+<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>$ redis-cli KEYS "*"
+<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>notes:list:v1:done=None&amp;limit=10&amp;search=&amp;skip=0
+<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>notes:version
+<a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a>notes:list:v0:done=None&amp;limit=10&amp;search=&amp;skip=0
+<a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a>$ redis-cli GET notes:version
+<a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a>1
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>──► POST /notes   тіло: {"title": "Через API"}
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>    ...
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>    SQL  INSERT INTO notes (title, done, content) VALUES (?, ?, ?)   параметри: ('Через API', 0, '')
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>    SQL  COMMIT
+<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>    SQL  SELECT notes.id, notes.title, notes.done, notes.content FROM notes WHERE notes.id = ?   параметри: (5,)
+<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>    Redis  INCR notes:version → 1   (старі списки більше не читаються)
+<a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>◄── 201 POST /notes · 19.8 мс
+<a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a>
+<a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a>──► GET /notes
+<a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a>    ...
+<a id="__codelineno-13-11" name="__codelineno-13-11" href="#__codelineno-13-11"></a>    Redis  GET notes:list:v1:done=None&amp;limit=10&amp;search=&amp;skip=0 → немає (MISS)
+<a id="__codelineno-13-12" name="__codelineno-13-12" href="#__codelineno-13-12"></a>    SQL  SELECT notes.id, ...
+<a id="__codelineno-13-13" name="__codelineno-13-13" href="#__codelineno-13-13"></a>    Redis  SET notes:list:v1:done=None&amp;limit=10&amp;search=&amp;skip=0 EX 60
+<a id="__codelineno-13-14" name="__codelineno-13-14" href="#__codelineno-13-14"></a>◄── 200 GET /notes · 4.6 мс
+</code></pre></div>
+<p><code>INCR</code> після <code>COMMIT</code> → нова версія <code>v1</code> → промах → свіжий <code>SELECT</code> — і в списку з'явились <strong>обидві</strong> нотатки, зокрема «Повз API». Старий ключ <code>v0</code> ще лежить, але його ніхто не читає; через хвилину Redis його прибере. Id нової нотатки — 5: четвертий зайняла «Повз API».</p>
+<details class="question">
+<summary>Подумай: «Повз API» була б невидимою до 60 секунд, якби ніхто нічого не створив. Це помилка коду?</summary>
+<p>Це <strong>ціна кешу</strong>, а не помилка: кеш знає лише про зміни, які пройшли через сховище. Тому TTL — страховка «не брехати довше, ніж N секунд», а головне правило — <strong>усі записи йдуть через одне місце</strong>, яке скидає кеш. Тест <code>test_list_is_cached_until_write</code> фіксує саме цю поведінку.</p>
+</details>
+<h2 id="rule">Правило<a class="headerlink" href="#rule" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Кеш — спільний для всіх процесів, тому він в окремому сервері (Redis), а не в змінній Python.</li>
+<li>Ключ містить усе, від чого залежить відповідь; параметри відсортовано.</li>
+<li>Кожен запис у кеш — з TTL (<code>EX 60</code>): навіть забутий кеш колись зникне.</li>
+<li>Скидаємо кеш <strong>після</strong> <code>COMMIT</code>; номер версії в ключі скидає всі списки одним <code>INCR</code>.</li>
+<li>Кеш живе там, де відомо, коли дані змінюються, — у сховищі, а не в ендпоінті й не в middleware.</li>
+</ul>
+<h2 id="django">Як це в Django<a class="headerlink" href="#django" title="Permanent link">&para;</a></h2>
+<p>У Django кеш <strong>вбудований</strong>: <code>from django.core.cache import cache</code>. Бекенд — у <code>settings.CACHES</code>. Ось <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/django_mw/notes_site/settings.py"><code>django_mw/notes_site/settings.py</code></a>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"REDIS_URL"</span><span class="p">):</span>
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>    <span class="n">CACHES</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"default"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"BACKEND"</span><span class="p">:</span> <span class="s2">"django.core.cache.backends.redis.RedisCache"</span><span class="p">,</span>
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>                          <span class="s2">"LOCATION"</span><span class="p">:</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"REDIS_URL"</span><span class="p">]}}</span>
+<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a><span class="k">else</span><span class="p">:</span>
+<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>    <span class="n">CACHES</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"default"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"BACKEND"</span><span class="p">:</span> <span class="s2">"django.core.cache.backends.locmem.LocMemCache"</span><span class="p">}}</span>
+</code></pre></div>
+<p>А view списку робить те саме, що <code>CachedNoteStorage</code>, — і консоль <code>runserver</code> показує той самий <code>MISS → HIT → incr</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>    view notes (GET): cache.get notes:list:v0:limit=10&amp;search= → немає (MISS)
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>    view notes (GET): cache.set notes:list:v0:limit=10&amp;search= timeout=60
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>...
+<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a>    view notes (GET): cache.get notes:list:v0:limit=10&amp;search= → є (HIT)
+<a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a>...
+<a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a>    view notes (POST): створили 4; cache.incr notes:version → 1
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Що</th>
+<th>Django</th>
+<th>FastAPI</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>де кеш</td>
+<td>вбудований: <code>django.core.cache.cache</code></td>
+<td>свій вибір: <code>redis-py</code> (тут), <code>cashews</code>, <code>fastapi-cache2</code>…</td>
+</tr>
+<tr>
+<td>бекенд Redis</td>
+<td><code>RedisCache</code> у <code>CACHES</code> (Django 4+)</td>
+<td><code>Redis.from_url(REDIS_URL)</code> у залежності <code>scope="lifespan"</code></td>
+</tr>
+<tr>
+<td>без Redis</td>
+<td><code>LocMemCache</code> (пам'ять процесу)</td>
+<td>fakeredis</td>
+</tr>
+<tr>
+<td>прочитати / записати</td>
+<td><code>cache.get(key)</code> / <code>cache.set(key, value, timeout=60)</code></td>
+<td><code>redis.get(key)</code> / <code>redis.set(key, json, ex=60)</code></td>
+</tr>
+<tr>
+<td>серіалізація</td>
+<td>Django сам (pickle)</td>
+<td>ми: <code>json.dumps</code> / <code>json.loads</code></td>
+</tr>
+<tr>
+<td>версії ключів</td>
+<td>вбудовано: <code>cache.set(..., version=2)</code>, <code>cache.incr_version(key)</code></td>
+<td>номер версії в ключі руками</td>
+</tr>
+<tr>
+<td>кеш однієї view</td>
+<td>декоратор <code>@cache_page(60)</code></td>
+<td>немає вбудованого</td>
+</tr>
+<tr>
+<td>кеш усього сайту</td>
+<td><strong>middleware</strong>: <code>UpdateCacheMiddleware</code> + <code>FetchFromCacheMiddleware</code></td>
+<td>немає вбудованого</td>
+</tr>
+</tbody>
+</table>
+<p>Цікаво: Django пропонує кеш <strong>цілих відповідей</strong> саме як middleware. Він працює для сторінок, які однакові для всіх, і скидається лише за часом — про нотатки він нічого не знає. Для API з частими змінами Django-розробники теж обирають <code>cache.get/set</code> у коді, як ми.</p>
+<p>Офіційно: <a href="https://docs.djangoproject.com/en/5.2/topics/cache/#redis">Django cache: Redis</a>, <a href="https://docs.djangoproject.com/en/5.2/topics/cache/#basic-usage">низькорівневий API</a>, <a href="https://docs.djangoproject.com/en/5.2/topics/cache/#cache-versioning">версії</a>, <a href="https://docs.djangoproject.com/en/5.2/topics/cache/#the-per-site-cache">кеш усього сайту</a>, <a href="https://docs.djangoproject.com/en/5.2/topics/cache/#the-per-view-cache">кеш однієї view</a>. У Django-книзі: <a href="https://nikoriakviktor.github.io/notes_chat_app/06_application_architecture/django_cache_full/">Кешування в Django</a>.</p>
+<h2 id="diff">Порівняння з попереднім кроком<a class="headerlink" href="#diff" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>git<span class="w"> </span>diff<span class="w"> </span>--no-index<span class="w"> </span>--stat<span class="w"> </span>examples/notes_api/mw_02_builtin/notes_app<span class="w"> </span>examples/notes_api/mw_03_redis_cache/notes_app
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a> .../notes_api/mw_03_redis_cache/notes_app/cache.py | 111 +++++++++++++++++++++
+<a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a> .../notes_app/dependencies.py                      |  40 +++++---
+<a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a> .../notes_app/main.py                              |  34 +++----
+<a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a> 3 files changed, 150 insertions(+), 35 deletions(-)
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Файл</th>
+<th>Зміна</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cache.py</code></td>
+<td><strong>новий</strong>: <code>get_redis</code>, <code>NoteCache</code>, <code>CachedNoteStorage</code></td>
+</tr>
+<tr>
+<td><code>dependencies.py</code></td>
+<td><code>StorageDep</code> → <code>get_cached_storage</code></td>
+</tr>
+<tr>
+<td><code>main.py</code></td>
+<td>лише опис і команди запуску</td>
+</tr>
+<tr>
+<td><code>requirements.txt</code></td>
+<td>+ <code>redis</code>, <code>fakeredis</code></td>
+</tr>
+<tr>
+<td><code>routers/notes.py</code>, <code>storage.py</code>, <code>middleware.py</code></td>
+<td><strong>без змін</strong></td>
+</tr>
+</tbody>
+</table>
+<h2 id="try">Що спробувати<a class="headerlink" href="#try" title="Permanent link">&para;</a></h2>
+<ol>
+<li>Без <code>REDIS_URL</code>: двічі <code>GET /notes</code> — <code>MISS</code>, потім <code>HIT</code>. Перезапусти сервер — знову <code>MISS</code> (fakeredis живе в пам'яті процесу).</li>
+<li>З Docker-Redis: перезапусти лише сервер API — і перший <code>GET /notes</code> уже <code>HIT</code> (кеш пережив перезапуск API, бо живе в іншому процесі).</li>
+<li><code>GET /notes?search=мол</code> і <code>GET /notes?search=Мол</code> — скільки ключів з'явилось у Redis і чому?</li>
+<li>Зміни <code>CACHE_TTL</code> на 5, зроби <code>GET</code>, зачекай 6 секунд, <code>redis-cli KEYS "*"</code>.</li>
+<li>Перенеси <code>self.cache.invalidate()</code> у <code>create</code> <strong>перед</strong> <code>super().create(data)</code> і подумай, яку гонитву це відкриває.</li>
+<li>Зроби <code>PATCH</code> нотатки, якої немає (<code>/notes/99</code>). Чи змінилась <code>notes:version</code>? Чому?</li>
+</ol>
+<h2 id="questions">Перевір себе<a class="headerlink" href="#questions" title="Permanent link">&para;</a></h2>
+<details class="question">
+<summary>Чому кеш — у Redis, а не в словнику Python?</summary>
+<p>Redis — окремий сервер, спільний для всіх процесів API і незалежний від їхніх перезапусків. Словник у кожного процесу свій, і після зміни в одному процесі решта віддавали б старі дані.</p>
+</details>
+<details class="question">
+<summary>Що таке TTL і навіщо він, якщо ми й так скидаємо кеш після запису?</summary>
+<p>TTL — час життя ключа; після нього Redis видаляє ключ сам. Він потрібен як страховка від змін повз сховище (як «Повз API») і щоб старі версії ключів не займали пам'ять вічно.</p>
+</details>
+<details class="question">
+<summary>Як один <code>INCR</code> «видаляє» тисячі збережених списків?</summary>
+<p>Номер версії — частина кожного ключа. Після <code>INCR notes:version</code> нові запити шукають ключі з новим номером і не знаходять старих. Старі ключі нікому не потрібні й зникнуть за TTL.</p>
+</details>
+<details class="question">
+<summary>Чому <code>GET /notes/{id}</code> у цьому кроці кеш не використовує?</summary>
+<p><code>CachedNoteStorage</code> перевизначає лише <code>list</code> і методи запису; <code>get</code> за id успадкований від <code>NoteStorage</code> і щоразу йде в базу. Кешуємо найчастіший і найдорожчий запит — список.</p>
+</details>
+<details class="question">
+<summary>Що в Django роблять <code>UpdateCacheMiddleware</code> і <code>FetchFromCacheMiddleware</code>, і чому ми так не робимо?</summary>
+<p>Вони кешують <strong>цілі HTTP-відповіді</strong> на рівні middleware для всього сайту, на час. Про нотатки й момент їхньої зміни middleware не знає — скинути кеш одразу після <code>PATCH</code> він не вміє. Ми кешуємо в сховищі, яке знає, коли дані змінились.</p>
+</details>
+<h2 id="next">Що далі<a class="headerlink" href="#next" title="Permanent link">&para;</a></h2>
+<p>Кеш захищає базу від частих <strong>читань</strong>. А що, як хтось почне <strong>писати</strong> — скрипт з помилкою, що створює нотатку в нескінченному циклі? Кожен <code>POST</code> — <code>INSERT</code>, <code>COMMIT</code> і скидання кешу. У <a href="../14_rate_limit/">розділі 14</a> Redis знадобиться ще раз: рахувати зміни кожного клієнта і на шостій за хвилину відповідати <code>429</code>.</p>
+<p>Документація: <a href="https://redis.readthedocs.io/en/stable/">redis-py</a>, <a href="https://redis.io/docs/latest/commands/incr/"><code>INCR</code></a>, <a href="https://redis.io/docs/latest/commands/expire/"><code>EXPIRE</code></a>, <a href="https://redis.io/docs/latest/commands/ttl/"><code>TTL</code></a>, <a href="https://fakeredis.readthedocs.io/en/latest/">fakeredis</a>, <a href="https://fastapi.tiangolo.com/uk/tutorial/dependencies/dependencies-with-yield/">залежності з <code>yield</code> і <code>scope</code></a>. Те саме в новинному агрегаторі (async) — <a href="../../tutorials/04_middleware_redis/cache/">Кеш стрічки</a>.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Футер" >
+        
+          
+          <a href="../12_middleware/" class="md-footer__link md-footer__link--prev" aria-label="Назад: 12. Middleware: обгортка кожного запиту">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Назад
+              </span>
+              <div class="md-ellipsis">
+                12. Middleware: обгортка кожного запиту
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../14_rate_limit/" class="md-footer__link md-footer__link--next" aria-label="Вперед: 14. Rate limit">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Вперед
+              </span>
+              <div class="md-ellipsis">
+                14. Rate limit
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "navigation.indexes", "navigation.path", "navigation.prune", "navigation.footer", "toc.follow", "search.highlight", "search.suggest", "content.code.copy", "content.tabs.link"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\u0421\u043a\u043e\u043f\u0456\u0439\u043e\u0432\u0430\u043d\u043e \u0432 \u0431\u0443\u0444\u0435\u0440", "clipboard.copy": "\u0421\u043a\u043e\u043f\u0456\u044e\u0432\u0430\u0442\u0438 \u0432 \u0431\u0443\u0444\u0435\u0440", "search.result.more.one": "\u0429\u0435 1 \u0437\u0431\u0456\u0433 \u043d\u0430 \u0446\u0456\u0439 \u0441\u0442\u043e\u0440\u0456\u043d\u0446\u0456", "search.result.more.other": "\u0429\u0435 # \u0437\u0431\u0456\u0433\u0456\u0432 \u043d\u0430 \u0446\u0456\u0439 \u0441\u0442\u043e\u0440\u0456\u043d\u0446\u0456", "search.result.none": "\u0417\u0431\u0456\u0433\u0456\u0432 \u043d\u0435 \u0437\u043d\u0430\u0439\u0434\u0435\u043d\u043e", "search.result.one": "\u0417\u043d\u0430\u0439\u0434\u0435\u043d\u043e 1 \u0437\u0431\u0456\u0433", "search.result.other": "\u0417\u043d\u0430\u0439\u0434\u0435\u043d\u043e # \u0437\u0431\u0456\u0433\u0456\u0432", "search.result.placeholder": "\u0420\u043e\u0437\u043f\u043e\u0447\u043d\u0456\u0442\u044c \u043f\u0438\u0441\u0430\u0442\u0438 \u0434\u043b\u044f \u043f\u043e\u0448\u0443\u043a\u0443", "search.result.term.missing": "\u041d\u0435 \u0437\u043d\u0430\u0439\u0434\u0435\u043d\u043e \u0437\u0430\u043f\u0438\u0442\u0443", "select.version": "\u041e\u0431\u0440\u0430\u0442\u0438 \u0432\u0435\u0440\u0441\u0456\u044e"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
