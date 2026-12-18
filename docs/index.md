@@ -31,8 +31,9 @@ flowchart LR
 | Хто ти | Маршрут |
 |---|---|
 | Ніколи не писав API | [Крок 0. Що таке API](tutorials/00_first_api/index.md): клієнт і сервер, перший API на 13 рядків, перевірка знань |
+| Починаєш FastAPI, хочеш найпростіший старт | [Zero to Hero: нотатки](notes_tutorial/index.md): API нотаток з нуля — від «Привіт» до бази даних з міграціями, по одній новій ідеї на крок |
 | Починаєш FastAPI | [Як користуватися](00_getting_started/README.md) → [Zero to Hero](tutorials/README.md), крок за кроком; теорію — з частин книги, на які посилається крок |
-| Знаєш Django | [Частина III. Ядро FastAPI](03_fastapi_core/README.md) → [Zero to Hero](tutorials/README.md) з кроку 2 |
+| Знаєш Django | [Zero to Hero: нотатки](notes_tutorial/index.md) — ті самі нотатки, що в Django, з порівнянням на кожному кроці; або [Частина III. Ядро FastAPI](03_fastapi_core/README.md) → [Zero to Hero](tutorials/README.md) з кроку 2 |
 | Шукаєш конкретну тему | [Книга FastAPI](01_http_and_rest/README.md) — частини I–X |
 | Потрібна довідка | [Довідник](reference/README.md) |
 | Викладаєш | [Викладачу](TEACHING_GUIDE.md) |
@@ -42,6 +43,7 @@ flowchart LR
 | Розділ | Що там |
 |---|---|
 | [Як користуватися](00_getting_started/README.md) | передумови, налаштування, структура репозиторію |
+| [Zero to Hero: нотатки](notes_tutorial/index.md) | **простий старт**: 16 кроків API нотаток — 12 у пам'яті, 4 з базою (сирий SQL → SQLAlchemy → Alembic); код — `examples/notes_api` |
 | [Zero to Hero](tutorials/README.md) | **головний маршрут**: покроковий туторіал, 12 кроків — по одному на папку `steps/NN` |
 | Книга FastAPI | теорія до кроків: HTTP і REST → типи → FastAPI → async → бази → middleware і кеш → тести → безпека → інтеграції → Docker і CI. Читай частину, на яку посилається крок |
 | [News Hub Deep Dive](deep_dive/README.md) | фінальна версія: архітектура, модулі, запит від початку до кінця |

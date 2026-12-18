@@ -1,0 +1,46 @@
+"""Моделі: яким має бути вхід, що отримає клієнт і як виглядає сторінка списку.
+
+Моделі NoteCreate, NoteUpdate, Note — ті самі, що в кроці 9.
+Pagination — модель параметрів рядка запиту з кроку 10.
+"""
+from typing import Annotated
+
+from fastapi import Query
+from pydantic import BaseModel, Field, field_validator
+
+
+class NoteCreate(BaseModel):
+    """Вхід для POST /notes."""
+    title: str = Field(min_length=1, max_length=100, description="текст нотатки", examples=["Купити хліб"])
+    done: bool = Field(False, description="чи виконано")
+
+
+class NoteUpdate(BaseModel):
+    """Вхід для PATCH /notes/{id}: надсилаєш лише те, що міняєш."""
+    title: str | None = Field(None, min_length=1, max_length=100)
+    done: bool | None = None
+
+    @field_validator("title", "done")
+    @classmethod
+    def not_null(cls, value):
+        """None означає «поле не надіслали». Явний null у тілі — помилка 422, а не «стерти поле»."""
+        if value is None:
+            raise ValueError("не може бути null; щоб не змінювати поле, просто не надсилай його")
+        return value
+
+
+class Note(BaseModel):
+    """Вихід: нотатка, як її бачить клієнт."""
+    id: int = Field(description="номер нотатки, дає сервер", examples=[1])
+    title: str = Field(description="текст нотатки", examples=["Купити молоко"])
+    done: bool = Field(description="чи виконано", examples=[False])
+
+
+class Pagination(BaseModel):
+    """Сторінка списку: ?skip=&limit=. Лише збирає параметри — тому модель, а не залежність."""
+    skip: int = Field(0, ge=0, description="скільки нотаток пропустити")
+    limit: int = Field(10, ge=1, le=100, description="скільки нотаток віддати (1–100)")
+
+
+# Query(): поля моделі беруться з рядка запиту, а не з тіла
+PageParams = Annotated[Pagination, Query()]

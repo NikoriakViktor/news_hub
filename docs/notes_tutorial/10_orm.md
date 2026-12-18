@@ -1,0 +1,394 @@
+# 10. ORM: таблиця — це клас, рядок — це об'єкт
+
+> Нотатки · частина 2, крок бази 3 з 4. Код: [`examples/notes_api/db_03_orm`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/db_03_orm) — [`notes_app/tables.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_03_orm/notes_app/tables.py), [`notes_app/db.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_03_orm/notes_app/db.py), [`notes_app/storage.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_03_orm/notes_app/storage.py), [`notes_app/schemas.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_03_orm/notes_app/schemas.py).
+> Теорія: [Частина V. Бази даних](../05_databases/README.md#ladder) — «сходи абстракцій» від `sqlite3` до ORM; [SQLAlchemy 2.0 async](../05_databases/sqlalchemy_async.md) — асинхронний варіант для новинного агрегатора.
+
+> **Що ти винесеш з цього розділу.** Ти перестанеш писати SQL руками. Таблиця `notes` стане класом `NoteRow`, рядки — об'єктами з атрибутами, а запити — ланцюжками `select(...).where(...).order_by(...)`. Ти зрозумієш, чому в проєкті тепер два класи нотатки, що таке сесія і чому SQLAlchemy при `PATCH` оновлює лише змінену колонку. Усе це — з прямими паралелями з Django ORM, який Марта вже знає.
+
+## Де ми зараз { #where-we-are }
+
+Після [розділу 9](09_engine.md) нотатки в базі, а SQLAlchemy — «перекладач»: engine з пулом під час старту, з'єднання з пулу на кожен запит, SQL у `text(...)` з параметрами `:name`. Але кожну команду SQL Марта все ще пише сама, а кожен рядок результату руками перетворює на `Note` функцією `row_to_note`.
+
+## Історія: «Додай поле — перепиши все» { #story }
+
+Тарас просить: «Можна, щоб у нотатки був ще й текст, не лише заголовок?» Марта відкриває `storage.py` і рахує, що доведеться змінити: `CREATE TABLE`, `SELECT` у `list`, `SELECT` у `get`, `INSERT ... RETURNING`, `UPDATE`, `row_to_note`. Шість місць на одне поле. І в кожному можна помилитись так, що дізнаєшся лише під час запиту.
+
+??? question "Подумай: у Django Марта додала б поле одним рядком у `models.py`. Як Django обходиться без усіх цих SQL-команд?"
+    Таблиця в Django — це **клас** `class Note(models.Model)`, колонки — його атрибути. Django сам складає з класу і `CREATE TABLE`, і кожен `SELECT`, `INSERT`, `UPDATE`. А результати повертає не рядками, а **об'єктами** `Note` з атрибутами `note.title`, `note.done`.
+
+    Такий підхід зветься **ORM** — Object-Relational Mapping, «відображення між об'єктами і таблицями». SQLAlchemy має свій ORM — і він працює в будь-якому Python-проєкті, не лише в Django.
+
+Саме цей крок — додати поле — чекає нас у [розділі 11](11_migrations.md). А тут спершу переведемо сховище на ORM, щоб поле справді додавалось одним рядком.
+
+## Ідея: картотека з бланками { #idea }
+
+У шафі з картотекою з [розділу 8](08_raw_sql.md#idea) кожна картка заповнюється від руки. ORM — це **бланк**: надрукована форма з полями «Номер», «Заголовок», «Виконано». Описав бланк один раз — і кожна нова картка має ті самі поля, у тому самому порядку. А архіваріус (SQLAlchemy) сам знає, як перенести бланк у шафу і як дістати його назад.
+
+Бланк — це клас. Заповнений бланк — об'єкт. Шухляда — таблиця.
+
+## Теорія: клас = таблиця { #theory-model }
+
+[`tables.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_03_orm/notes_app/tables.py):
+
+```python
+class Base(DeclarativeBase):
+    """Спільний предок усіх таблиць: Base.metadata знає про кожну."""
+
+
+class NoteRow(Base):
+    __tablename__ = "notes"
+
+    id: Mapped[int] = mapped_column(primary_key=True)          # INTEGER PRIMARY KEY — номер дає база
+    title: Mapped[str] = mapped_column(String(100))             # VARCHAR(100) NOT NULL: не Optional → NOT NULL
+    done: Mapped[bool] = mapped_column(default=False)           # BOOLEAN NOT NULL
+```
+
+Поруч — те саме в Django:
+
+```python
+class Note(models.Model):
+    title = models.CharField(max_length=100)
+    done = models.BooleanField(default=False)
+```
+
+| Що | Django | SQLAlchemy |
+|---|---|---|
+| предок | `models.Model` | свій `Base(DeclarativeBase)` |
+| назва таблиці | автоматично: `<app>_note` | явно: `__tablename__ = "notes"` |
+| `id` | додається сам | пишемо явно: `primary_key=True` |
+| рядок до 100 символів | `CharField(max_length=100)` | `Mapped[str]` + `String(100)` |
+| bool з замовчуванням | `BooleanField(default=False)` | `Mapped[bool]` + `default=False` |
+| може бути порожнім | `null=True` | <code>Mapped[str &#124; None]</code> — сам тип вирішує `NULL` / `NOT NULL` |
+
+`Mapped[...]` — анотація типу, як у Pydantic. SQLAlchemy бере з неї тип колонки і чи може вона бути `NULL`, а редактор знає, що `row.title` — це `str`. Детально: [Declaring Mapped Classes](https://docs.sqlalchemy.org/en/20/tutorial/metadata.html#declaring-mapped-classes). Як те саме описано в Django — [Моделі Django](https://nikoriakviktor.github.io/notes_chat_app/03_database_and_orm/django_models/) у Django-книзі.
+
+```mermaid
+erDiagram
+    notes {
+        INTEGER id PK "primary_key=True"
+        VARCHAR title "String(100), NOT NULL"
+        BOOLEAN done "default=False, NOT NULL"
+    }
+```
+
+### `NoteRow` ≠ `Note` { #two-classes }
+
+??? question "Подумай: у `schemas.py` вже є `Note(BaseModel)` з тими самими полями `id`, `title`, `done`. Навіщо ще один клас?"
+    Бо в них різна робота. `NoteRow` описує, як дані **лежать у базі**. `Note` — що клієнт **отримує в JSON**. Сьогодні поля збігаються. Завтра в таблиці з'явиться `user_id` або `password_hash`, якого клієнт бачити не повинен, — і саме межа між двома класами не дасть йому витекти у відповідь.
+
+| | `NoteRow` (`tables.py`) | `Note` (`schemas.py`) |
+|---|---|---|
+| бібліотека | SQLAlchemy | Pydantic |
+| описує | як дані **лежать у базі** | що клієнт **бачить у JSON** |
+| хто створює | сесія, коли читає рядок з бази | сховище з `NoteRow` |
+| аналог у Django | модель `models.Model` | серіалізатор DRF |
+
+У новинному агрегаторі те саме: `NewsRow` і `NewsItem` — розділ [Engine, сесії й таблиця](../tutorials/03_sqlalchemy_alembic/engine_and_table.md).
+
+## Теорія: таблиця з класу — `create_all` { #theory-create-all }
+
+```python
+Base.metadata.create_all(engine)       # CREATE TABLE для кожного класу, якого ще немає в базі
+```
+
+`Base.metadata` — каталог усіх класів-нащадків `Base`. `create_all` проходить по ньому і для кожної **відсутньої** таблиці виконує `CREATE TABLE`.
+
+??? question "Подумай: таблиця вже є, а ти додав у `NoteRow` нове поле. Що зробить `create_all`?"
+    **Нічого.** `create_all` створює лише таблиці, яких немає. Змінювати існуючі він не вміє: нової колонки в базі не буде, і перший же `SELECT` з новою колонкою впаде з помилкою `no such column`. Для змін схеми потрібні **міграції** — [розділ 11](11_migrations.md).
+
+## Теорія: сесія — робоче місце з об'єктами { #theory-session }
+
+[`db.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_03_orm/notes_app/db.py):
+
+```python
+def get_engine() -> Iterator[Engine]:                          # ОДИН раз під час старту
+    engine = create_engine(os.environ.get("DATABASE_URL", "sqlite:///notes.db"))
+    Base.metadata.create_all(engine)
+    with Session(engine) as session:                           # перші нотатки, якщо таблиця порожня
+        if session.scalar(select(func.count()).select_from(NoteRow)) == 0:
+            session.add_all([NoteRow(title=title, done=done) for title, done in FIRST_NOTES])
+            session.commit()
+    try:
+        yield engine
+    finally:
+        engine.dispose()
+
+
+def get_session(engine: EngineDep) -> Iterator[Session]:      # НА КОЖЕН запит
+    with Session(engine) as session:
+        yield session
+
+
+SessionDep = Annotated[Session, Depends(get_session)]
+```
+
+**Сесія** (`Session`) — «робочий стіл» одного запиту. Ти:
+
+- кладеш на нього нові об'єкти — `session.add(row)`;
+- дістаєш з бази існуючі — `session.get(...)`, `session.scalars(select(...))`;
+- змінюєш атрибути завантажених об'єктів — `row.done = True`;
+- позначаєш на видалення — `session.delete(row)`;
+- а `session.commit()` перетворює все це на `INSERT`, `UPDATE`, `DELETE` і зберігає **однією транзакцією**.
+
+Закрив сесію без `commit()` — усе, що було на столі, згрібається в кошик (відкат).
+
+Так само будову показує [офіційний туторіал FastAPI](https://fastapi.tiangolo.com/tutorial/sql-databases/#create-a-session-dependency): engine один, сесія — залежність з `yield` на кожен запит. Туторіал використовує SQLModel — це SQLAlchemy і Pydantic в одному класі; `Session`, `select`, `commit` там ті самі.
+
+## Теорія: запити — методи замість тексту { #theory-select }
+
+| Дія | Розділ 9: SQL | Розділ 10: ORM | Django ORM |
+|---|---|---|---|
+| список з пошуком | `SELECT ... WHERE title LIKE :pattern` | `select(NoteRow).where(NoteRow.title.contains(search))` | `Note.objects.filter(title__contains=search)` |
+| фільтр | `AND done = :done` | `.where(NoteRow.done == done)` | `.filter(done=done)` |
+| порядок, сторінка | `ORDER BY id LIMIT :limit OFFSET :skip` | `.order_by(NoteRow.id).offset(skip).limit(limit)` | `.order_by("id")[skip:skip + limit]` |
+| одна за id | `SELECT ... WHERE id = :id` | `session.get(NoteRow, note_id)` | `Note.objects.get(pk=note_id)` |
+| створити | `INSERT ... RETURNING` | `session.add(NoteRow(...))` + `commit()` | `Note.objects.create(...)` |
+| змінити | `UPDATE notes SET ...` | `row.done = True` + `commit()` | `note.done = True; note.save()` |
+| видалити | `DELETE FROM notes WHERE id = :id` | `session.delete(row)` + `commit()` | `note.delete()` |
+
+??? question "Подумай: `NoteRow.title.contains(search)` — це перевірка в Python, яка поверне `True` чи `False`?"
+    Ні. `NoteRow.title` — не рядок, а **опис колонки**. Оператори над ним (`==`, `.contains()`, `.desc()`) не обчислюють результат, а будують **шматок SQL**. Тому `NoteRow.done == done` не дає `True`/`False`, а дає `notes.done = :done_1`. Запит виконається лише тоді, коли його передадуть сесії: `session.scalars(query)`.
+
+    У Django схоже: `Note.objects.filter(...)` теж не йде в базу одразу — `QuerySet` ледачий.
+
+## Зміна в коді: `storage.py` { #change-storage }
+
+[`storage.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_03_orm/notes_app/storage.py) — той самий клас з тими самими методами, але без жодного рядка SQL:
+
+```python
+class NoteStorage:
+    def __init__(self, session: Session) -> None:
+        self.session = session
+
+    def list(self, search: str = "", done: bool | None = None, skip: int = 0, limit: int = 10) -> list[Note]:
+        query = select(NoteRow).where(NoteRow.title.contains(search))
+        if done is not None:
+            query = query.where(NoteRow.done == done)
+        query = query.order_by(NoteRow.id).offset(skip).limit(limit)
+        return [Note.model_validate(row) for row in self.session.scalars(query)]
+
+    def get(self, note_id: int) -> Note | None:
+        row = self.session.get(NoteRow, note_id)
+        return Note.model_validate(row) if row else None
+
+    def create(self, data: NoteCreate) -> Note:
+        row = NoteRow(**data.model_dump())
+        self.session.add(row)
+        self.session.commit()
+        self.session.refresh(row)
+        return Note.model_validate(row)
+
+    def update(self, note_id: int, changes: dict) -> Note:
+        row = self.session.get(NoteRow, note_id)
+        for field, value in changes.items():          # changes = {"done": True} — лише те, що надіслав клієнт
+            setattr(row, field, value)                # row.done = True
+        self.session.commit()
+        self.session.refresh(row)
+        return Note.model_validate(row)
+
+    def delete(self, note_id: int) -> None:
+        self.session.delete(self.session.get(NoteRow, note_id))
+        self.session.commit()
+```
+
+| Що | Що робить |
+|---|---|
+| `query = query.where(...)` | запит складається по шматку, як рядок SQL у розділах 8–9, але з методів |
+| `session.scalars(query)` | виконати запит і віддати об'єкти `NoteRow` |
+| `session.get(NoteRow, id)` | знайти за первинним ключем; немає — `None` |
+| `NoteRow(**data.model_dump())` | модель Pydantic → об'єкт таблиці; нове поле в обох класах пройде само |
+| `session.refresh(row)` | після `commit()` перечитати рядок з бази (id уже видано) |
+| `setattr(row, field, value)` | змінити атрибут — SQLAlchemy запам'ятає, що саме змінилось |
+
+### `from_attributes`: об'єкт ORM → модель Pydantic { #from-attributes }
+
+Pydantic за замовчуванням читає поля зі **словника** (`data["title"]`). А `NoteRow` — об'єкт з атрибутами (`row.title`). Щоб `Note.model_validate(row)` спрацював, у моделі вмикаємо `from_attributes` — у [`schemas.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_03_orm/notes_app/schemas.py) додався один рядок:
+
+```python
+class Note(BaseModel):
+    model_config = ConfigDict(from_attributes=True)     # читати поля з атрибутів об'єкта: row.id, row.title
+    id: int
+    title: str
+    done: bool
+```
+
+Без нього Pydantic відмовить (перевірено):
+
+```text
+Input should be a valid dictionary or instance of N [type=model_type, input_value=NoteRow(id=1, title='a', done=False), input_type=NoteRow]
+```
+
+Документація: [Arbitrary class instances](https://docs.pydantic.dev/latest/concepts/models/#arbitrary-class-instances). У DRF ту саму роботу робить `ModelSerializer`: читає поля з об'єкта моделі Django.
+
+## Результат: SQL пише SQLAlchemy { #result }
+
+З папки `examples/notes_api/db_03_orm` (бібліотеки ті самі, що в розділі 9):
+
+```bash
+fastapi dev
+```
+
+Справжній лог тих самих запитів:
+
+```text
+INFO:     Waiting for application startup.
+    залежність get_engine: створюємо engine під час старту сервера
+    адреса бази(url='sqlite:///notes.db')
+    SQL  PRAGMA main.table_info("notes")
+    SQL  PRAGMA temp.table_info("notes")
+    SQL  CREATE TABLE notes ( id INTEGER NOT NULL, title VARCHAR(100) NOT NULL, done BOOLEAN NOT NULL, PRIMARY KEY (id) )
+    SQL  COMMIT
+    SQL  SELECT count(*) AS count_1 FROM notes
+    SQL  INSERT INTO notes (title, done) VALUES (?, ?) RETURNING id   параметри: ('Купити молоко', 0)
+    SQL  INSERT INTO notes (title, done) VALUES (?, ?) RETURNING id   параметри: ('Вивчити FastAPI', 0)
+    SQL  INSERT INTO notes (title, done) VALUES (?, ?) RETURNING id   параметри: ('Подзвонити мамі', 1)
+    SQL  COMMIT
+INFO:     Application startup complete.
+
+──► GET /notes?search=мол
+    залежність get_session: відкрили сесію
+    ендпоінт list_notes(page=Pagination(skip=0, limit=10), search='мол', done=None)
+    SQL  SELECT notes.id, notes.title, notes.done FROM notes WHERE (notes.title LIKE '%' || ? || '%') ORDER BY notes.id LIMIT ? OFFSET ?   параметри: ('мол', 10, 0)
+◄── 200 GET /notes?search=мол · 25.0 мс
+    залежність get_session: закриваємо сесію
+
+──► POST /notes   тіло: {"title": "Купити хліб"}
+    залежність get_session: відкрили сесію
+    ендпоінт create_note(note=NoteCreate(title='Купити хліб', done=False))
+    SQL  INSERT INTO notes (title, done) VALUES (?, ?)   параметри: ('Купити хліб', 0)
+    SQL  COMMIT
+    SQL  SELECT notes.id, notes.title, notes.done FROM notes WHERE notes.id = ?   параметри: (4,)
+◄── 201 POST /notes · 53.2 мс
+    залежність get_session: закриваємо сесію
+
+──► PATCH /notes/4   тіло: {"done": true}
+    залежність get_session: відкрили сесію
+    залежність get_note_or_404(note_id=4)
+    SQL  SELECT notes.id, notes.title, notes.done FROM notes WHERE notes.id = ?   параметри: (4,)
+    ендпоінт update_note(changes=NoteUpdate(title=None, done=True), note=Note(id=4, title='Купити хліб', done=False))
+    SQL  SELECT notes.id, notes.title, notes.done FROM notes WHERE notes.id = ?   параметри: (4,)
+    SQL  UPDATE notes SET done=? WHERE notes.id = ?   параметри: (1, 4)
+    SQL  COMMIT
+    SQL  SELECT notes.id, notes.title, notes.done FROM notes WHERE notes.id = ?   параметри: (4,)
+◄── 200 PATCH /notes/4 · 32.1 мс
+    залежність get_session: закриваємо сесію
+
+──► DELETE /notes/4
+    залежність get_session: відкрили сесію
+    залежність get_note_or_404(note_id=4)
+    SQL  SELECT notes.id, notes.title, notes.done FROM notes WHERE notes.id = ?   параметри: (4,)
+    ендпоінт delete_note(note=Note(id=4, title='Купити хліб', done=True))
+    SQL  SELECT notes.id, notes.title, notes.done FROM notes WHERE notes.id = ?   параметри: (4,)
+    SQL  DELETE FROM notes WHERE notes.id = ?   параметри: (4,)
+    SQL  COMMIT
+◄── 204 DELETE /notes/4 · 28.1 мс
+    залежність get_session: закриваємо сесію
+```
+
+Що тут видно:
+
+1. **`create_all` спершу питає**, чи таблиця вже є (`PRAGMA table_info`), і лише тоді виконує `CREATE TABLE` — складений з класу `NoteRow`: `VARCHAR(100)` з `String(100)`, `BOOLEAN` з `Mapped[bool]`, `NOT NULL`, бо типи без `None`.
+2. **`'мол'` пішло параметром**: `LIKE '%' || ? || '%'` — SQLAlchemy склеює `%` з параметром у самому SQL. ORM захищає від ін'єкції сам, як і Django ORM.
+3. **`POST`: `INSERT`, `COMMIT`, а потім `SELECT`** — це `session.refresh(row)` перечитав щойно збережений рядок.
+
+??? question "Подумай: у розділах 8–9 `PATCH` з тілом `{\"done\": true}` давав `UPDATE notes SET title = ?, done = ?`. Що в лозі тепер і чому?"
+    `UPDATE notes SET done=? WHERE notes.id = ?` — лише одна колонка. Сесія стежить за кожним завантаженим об'єктом і пам'ятає, які атрибути змінились після завантаження. Ми змінили тільки `row.done` — і в `UPDATE` потрапила тільки `done`. Ми не писали для цього жодного рядка: ORM сам знає, що змінилось.
+
+### Пастка: id без `AUTOINCREMENT` повторюються { #id-reuse }
+
+Таблиця з розділу 8 мала `INTEGER PRIMARY KEY AUTOINCREMENT`. Таблиця, яку створив `create_all`, — просто `INTEGER NOT NULL ... PRIMARY KEY (id)`. Різниця видна, якщо створити нотатку, видалити її і створити ще одну (справжній вивід на свіжій базі):
+
+```text
+розділ 8, db_01_sqlite_raw (AUTOINCREMENT):     розділ 10, db_03_orm (без AUTOINCREMENT):
+POST   → {"id":4,"title":"Не забути паспорт"}    POST   → {"id":4,"title":"А"}
+DELETE /notes/4 → 204                           DELETE /notes/4 → 204
+POST   → {"id":5,"title":"Знову"}               POST   → {"id":4,"title":"Б"}
+```
+
+Без `AUTOINCREMENT` SQLite видає «найбільший наявний id + 1», тож номер щойно видаленої останньої нотатки повертається. З `AUTOINCREMENT` SQLite пам'ятає всі видані номери ([SQLite Autoincrement](https://www.sqlite.org/autoinc.html)). PostgreSQL номери не повторює ніколи.
+
+??? question "Подумай: чим це небезпечно для API?"
+    Клієнт Тараса закешував «нотатку 4 — Купити хліб». Її видалили, створили іншу — і за адресою `/notes/4` тепер зовсім інша нотатка. Тому id не можна вважати «лічильником створених нотаток» чи гарантією, що це «та сама» нотатка, якщо вона могла бути видалена.
+
+## Підсумок і правило { #rule }
+
+- Таблиця описується класом (`NoteRow(Base)`), колонки — `Mapped[...]` + `mapped_column(...)`.
+- Клас таблиці (`NoteRow`) і модель API (`Note`) — різні класи з різною роботою; міст між ними — `from_attributes=True`.
+- `create_all` створює лише відсутні таблиці.
+- Сесія — одна на запит; зміни зберігає `commit()`, однією транзакцією.
+- Запити — `select(...)` з `.where`, `.order_by`, `.offset`, `.limit`; значення завжди йдуть параметрами.
+- Роутер і цього разу не змінився.
+
+## Як це в Django { #django }
+
+| Що | Django | Тут |
+|---|---|---|
+| опис таблиці | `models.py`, `class Note(models.Model)` | `tables.py`, `class NoteRow(Base)` |
+| хто відкриває сесію | Django сам | `get_session` з `yield` |
+| вибірка | `Note.objects.filter(...)` — ледачий `QuerySet` | `select(NoteRow).where(...)` — запит; виконує `session.scalars(...)` |
+| зберегти | `note.save()` — одразу в базу | `session.add(row)` + `session.commit()` — коли скажеш |
+| змінені поля | `save()` пише всі колонки (або `update_fields=[...]`) | `commit()` пише лише змінені |
+| модель → JSON | `ModelSerializer` (DRF) | `Note.model_validate(row)` (`from_attributes`) |
+| побачити SQL | `print(queryset.query)` | `print(select(...))` |
+| створити таблиці | `migrate` | `create_all` (лише нові таблиці) → міграції в розділі 11 |
+
+Головна різниця в характері: Django ORM **зберігає одразу** (`save()`), SQLAlchemy — **коли скажеш** (`commit()` для всієї сесії). Тому в SQLAlchemy кілька змін легко зробити однією транзакцією, але легко й забути `commit()`. Повний огляд Django ORM — у Django-книзі: [Django ORM](https://nikoriakviktor.github.io/notes_chat_app/03_database_and_orm/django_orm_full/).
+
+## Порівняння з попереднім кроком { #diff }
+
+```bash
+git diff --no-index --stat examples/notes_api/db_02_engine_text/notes_app examples/notes_api/db_03_orm/notes_app
+```
+
+```text
+ .../notes_app/db.py                                |  66 ++++++--------
+ .../notes_app/dependencies.py                      |   8 +-
+ .../notes_app/main.py                              |  19 ++--
+ .../notes_app/schemas.py                           |  10 ++-
+ .../notes_app/storage.py                           | 100 ++++++++++-----------
+ .../notes_api/db_03_orm/notes_app/tables.py        |  32 +++++++
+ 6 files changed, 131 insertions(+), 104 deletions(-)
+```
+
+| Файл | Зміна |
+|---|---|
+| `tables.py` | **новий**: `Base`, `NoteRow` |
+| `db.py` | `create_all`; `get_session` замість `get_connection` |
+| `storage.py` | `select()`, `session.get/add/delete/commit` замість SQL |
+| `schemas.py` | `Note`: `from_attributes=True` |
+| `routers/notes.py` | **без змін** |
+
+## Що спробувати { #try }
+
+1. Порівняй `storage.py` розділів 9 і 10: куди зник SQL? Що стало замість `row_to_note`?
+2. `PATCH` лише `title` — у консолі `UPDATE notes SET title=?`.
+3. Додай у `NoteRow` поле `content: Mapped[str] = mapped_column(default="")`, перезапусти сервер з **тим самим** `notes.db` і відкрий `GET /notes`. Прочитай помилку і поверни як було. Це проблема розділу 11.
+4. У Python-консолі з папки кроку:
+
+    ```python
+    from sqlalchemy import select
+    from notes_app.tables import NoteRow
+    print(select(NoteRow).where(NoteRow.done == False).order_by(NoteRow.id))
+    ```
+
+    `print` запиту показує SQL, який він дасть, — як `print(queryset.query)` у Django.
+
+## Перевір себе { #questions }
+
+??? question "Навіщо два класи — `NoteRow` і `Note`?"
+    `NoteRow` описує таблицю в базі (SQLAlchemy), `Note` — що бачить клієнт (Pydantic). Поки поля однакові, це здається зайвим, але саме ця межа не дасть службовим колонкам потрапити у відповідь.
+
+??? question "Що робить `from_attributes=True`?"
+    Дозволяє Pydantic читати поля з атрибутів об'єкта (`row.title`), а не лише зі словника. Без нього `Note.model_validate(row)` кидає `model_type`.
+
+??? question "Чому `PATCH` тепер оновлює лише одну колонку?"
+    Сесія відстежує зміни атрибутів завантажених об'єктів і в `UPDATE` пише лише змінені. Ми змінили тільки `done`.
+
+??? question "Чому `create_all` не підходить, коли схема змінюється?"
+    Він створює лише відсутні таблиці й не чіпає наявні. Додану в клас колонку він до існуючої таблиці не додасть.
+
+## Що далі { #next }
+
+Тарас усе ще чекає на поле з текстом нотатки. У [розділі 11](11_migrations.md) Марта додасть його — не видаляючи бази і не втрачаючи жодної нотатки — за допомогою міграцій Alembic.
+
+Документація: [SQLAlchemy ORM Quick Start](https://docs.sqlalchemy.org/en/20/orm/quickstart.html), [`select`, `where`, `order_by`](https://docs.sqlalchemy.org/en/20/tutorial/data_select.html), [зміна і видалення через ORM](https://docs.sqlalchemy.org/en/20/tutorial/orm_data_manipulation.html), [FastAPI: SQL (реляційні) бази даних](https://fastapi.tiangolo.com/tutorial/sql-databases/).

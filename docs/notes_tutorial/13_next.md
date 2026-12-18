@@ -1,0 +1,83 @@
+# 13. Далі: від нотаток до новинного агрегатора { #next-news-hub }
+
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 13 з 13.
+> Наступний маршрут: [Zero to Hero: новинний агрегатор](../tutorials/README.md).
+
+> **Що ти винесеш з цього розділу.** Ти побачиш, що великий проєкт книги — новинний агрегатор — побудований з тих самих деталей, які ти щойно зібрав на нотатках. Ти знатимеш, яка деталь нотаток відповідає якій деталі новин і що там з'являється нового, — і зможеш читати складніший проєкт, не гублячись.
+
+## Де ми зараз { #where-we-are }
+
+Марта пройшла 16 кроків. Її API нотаток уміє все, що просив Тарас, а нотатки лежать у базі й переживають перезапуск. Вона розуміє, чому так, а не інакше: кожну деталь вона додала сама, коли з'явилась проблема.
+
+Тепер у неї нова задача: сервіс, який **сам збирає новини** з сайту, зберігає їх у базі й віддає застосунку Тараса. Звучить як зовсім інший проєкт.
+
+??? question "Подумай: що з нотаток знадобиться для новин? Спробуй назвати хоча б три деталі, перш ніж читати далі."
+    Майже все. Новина — це теж запис з id і полями, як нотатка. Їй потрібні ті самі ендпоінти (список, одна, створити, змінити, видалити), моделі Pydantic для входу й виходу, сховище над базою, сесія на запит, міграції.
+
+    Нового — те, звідки беруться дані: новини не пише користувач, їх **збирає** сам сервер зі сторінок сайту. А ще їх багато і вони приходять одночасно, тому там з'являється `async`.
+
+## Та сама будова — інші назви { #same-shape }
+
+| Нотатки | Новини | Що там нового |
+|---|---|---|
+| `Note`, `NoteCreate`, `NoteUpdate` (`schemas.py`) | `NewsItem`, `NewsCreate`, `NewsPatch` | `url` з перевіркою `HttpUrl`, категорії, мова |
+| `routers/notes.py`, `APIRouter(prefix="/notes")` | `api.py`, ендпоінти `/api/news` | пошук, статистика, `POST /api/scrape` — зібрати новини |
+| `NoteStorage` у пам'яті (`api_12_project`) | `NewsStore` ([крок 2](../tutorials/02_fastapi_basics/index.md)) | той самий прийом: сховище — залежність `scope="lifespan"` |
+| `NoteStorage` над сесією ORM (`db_03_orm`) | `NewsRepository` ([крок 3](../tutorials/03_sqlalchemy_alembic/repository.md)) | загальний `BaseRepository` для CRUD |
+| `NoteRow` (`tables.py`) | `NewsRow` ([крок 3](../tutorials/03_sqlalchemy_alembic/engine_and_table.md)) | `url` з `unique=True`, індекси |
+| `get_engine` + `get_session` (`db.py`) | `make_engine` + `get_db` ([сесія на запит](../tutorials/03_sqlalchemy_alembic/session_per_request.md)) | **async**: `AsyncSession`, `await`; `COMMIT` у залежності з `scope="function"` |
+| `INSERT` по одній | `INSERT ... ON CONFLICT DO NOTHING` ([повний CRUD](../tutorials/03_sqlalchemy_alembic/crud.md)) | дублікати відсікає база; повтор — `409 Conflict` |
+| `0001`, `0002` (Alembic) | `0001_news_table.py` ([міграції](../tutorials/03_sqlalchemy_alembic/alembic.md)) | async-підключення в `env.py` |
+| SQLite у файлі | SQLite або PostgreSQL з Docker Compose | справжній сервер бази |
+| пошук `Мол` не знаходить «молоко» ([розділ 8](08_raw_sql.md)) | `_unicode_lower` у `db.py` | SQLite отримує Python-функцію `lower`, яка знає кирилицю |
+| `def`-ендпоінти | `async def`-ендпоінти | збір сторінок паралельно через `aiohttp` |
+
+```mermaid
+flowchart LR
+    subgraph notes["Нотатки"]
+        direction TB
+        nr["routers/notes.py"] --> ns["NoteStorage"] --> nt["NoteRow<br>SQLite"]
+    end
+    subgraph news["Новини"]
+        direction TB
+        hr["api.py"] --> hs["NewsRepository"] --> ht["NewsRow<br>SQLite / PostgreSQL"]
+        sc["scraper.py<br>parser.py"] --> hr
+    end
+    notes -->|та сама будова| news
+    class nr,ns,nt,hr,hs,ht step;
+    class sc warning;
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+```
+
+Жовтим — те, чого в нотатках не було: збирач сторінок і парсер. Решта — знайомі тобі шари.
+
+## Як читати новинний агрегатор { #how-to-read }
+
+1. **Почни з [кроку 1](../tutorials/01_typing_pydantic/index.md)**: там модель `NewsItem` і парсер. Це «звідки беруться дані» — єдине, чого не було в нотатках.
+2. **[Крок 2](../tutorials/02_fastapi_basics/index.md)** — FastAPI над новинами. Порівнюй з [розділом 7](07_project.md): `NewsStore` — це твій `NoteStorage`, `get_store` з `scope="lifespan"` — твій `get_storage`.
+3. **[Крок 3](../tutorials/03_sqlalchemy_alembic/index.md)** — база. Порівнюй з [розділами 9–11](09_engine.md): там та сама пара «engine один раз — сесія на запит», лише з `async`/`await`.
+4. **Кроки 4–12** — те, чого в нотатках немає зовсім: middleware і кеш у Redis, тести з моками, LLM, безпека, Telegram-бот, Docker, CI/CD.
+
+??? question "Подумай: у нотатках `COMMIT` робив кожен метод сховища (`session.commit()`), а в новинах — залежність `get_db`. Що це змінює?"
+    Коли `COMMIT` у залежності, **увесь запит** — одна транзакція: якщо ендпоінт викликав два методи репозиторію і другий упав, не збережеться нічого. У нотатках кожен метод зберігав сам, і цього не було видно, бо кожен ендпоінт робив лише одну зміну.
+
+    У новинах це важливо, а `scope="function"` гарантує, що `COMMIT` відбудеться **до** відповіді: клієнт не отримає `201` за запис, який потім не зберігся. Докладно — [Сесія на запит і COMMIT](../tutorials/03_sqlalchemy_alembic/session_per_request.md).
+
+## Перевір себе { #check }
+
+??? question "Яка деталь новинного агрегатора відповідає твоєму `NoteStorage` з кроку `db_03_orm`?"
+    `NewsRepository` з кроку 3: клас над сесією бази, через який ендпоінти читають і пишуть новини, не знаючи SQL.
+
+??? question "Чому в новинах з'являється `async`, а в нотатках його не було?"
+    Нотатки пише людина, по одній, — звичайних `def` досить: FastAPI виконує їх у пулі потоків. Новини сервер збирає сам з багатьох сторінок одночасно; поки одна сторінка завантажується, можна чекати на інші. `async`/`await` дає це робити в одному потоці. Докладно — [Частина IV. Асинхронність](../04_async/README.md).
+
+??? question "Навіщо `url` з `unique=True`, якщо в нотатках такого обмеження не було?"
+    Сервер збирає новини знову і знову, і та сама новина прийде вдруге. Унікальний `url` на рівні **бази** гарантує, що дубліката не буде, навіть якщо два збори біжать одночасно. Нотатки ж пише людина, і дві однакові нотатки — це нормально.
+
+## Що далі { #next }
+
+[Zero to Hero: новинний агрегатор](../tutorials/README.md) — з кроку 1. Теорія до всього, що ти бачив у нотатках, — у [Книзі FastAPI: теорія](../01_http_and_rest/README.md): HTTP, Pydantic, ядро FastAPI, бази даних.
