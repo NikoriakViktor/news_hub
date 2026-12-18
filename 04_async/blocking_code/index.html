@@ -4675,7 +4675,7 @@
     L--&gt;&gt;A: відповідь
     L--&gt;&gt;H: /health — лише тепер
     Note over L: з httpx: await client.get — цикл одразу відповідає /health</code></pre>
-<p>На <a href="../../tutorials/02_fastapi_basics/async_measurements/">кроці 2</a> той самий ефект виміряно на <code>time.sleep</code>. Тут — на справжньому мережевому виклику, на процесорі і на <code>bcrypt</code>, з датчиком затримки циклу подій.</p>
+<p>На <a href="../../tutorials/01_fastapi_basics/async_measurements/">кроці 1</a> той самий ефект виміряно на <code>time.sleep</code>. Тут — на справжньому мережевому виклику, на процесорі і на <code>bcrypt</code>, з датчиком затримки циклу подій.</p>
 <h2 id="network">Дослід: мережа<a class="headerlink" href="#network" title="Permanent link">&para;</a></h2>
 <p><a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/blocking_app.py"><code>blocking_app.py</code></a> звертається до локального «джерела» <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/upstream_app.py"><code>upstream_app.py</code></a>, яке відповідає через 0.5 с. Ендпоінт з історії Оксани і дві заміни:</p>
 <div class="highlight"><span class="filename">blocking_app.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/requests"</span><span class="p">)</span>
@@ -4710,8 +4710,8 @@
 <a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>    <span class="k">await</span> <span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">http</span><span class="o">.</span><span class="n">aclose</span><span class="p">()</span>
 </code></pre></div>
 <details class="note">
-<summary>Чому тут <code>lifespan</code> і <code>app.state</code>, а не lifespan-залежність, як сховище на кроці 2</summary>
-<p>На <a href="../../tutorials/02_fastapi_basics/depends_and_lifespan/#depends">кроці 2</a> сховище потрібне лише ендпоінтам, тож його створює lifespan-залежність. Тут у <code>lifespan</code> живе ще й <strong>фонова задача</strong> <code>watch_lag</code> — її не просить жоден ендпоінт, вона має стартувати разом із процесом і зупинитись разом із ним. Ресурси, спільні з фоновими задачами й middleware, у News Hub з кроку 4 теж живуть у <code>lifespan</code> і <code>app.state</code> (<a href="../../tutorials/04_middleware_redis/">крок 4</a>). Для механізму блокування різниці немає: важливо лише, що клієнт <strong>один на процес</strong>, а не новий на кожен запит.</p>
+<summary>Чому тут <code>lifespan</code> і <code>app.state</code>, а не lifespan-залежність, як сховище на кроці 1</summary>
+<p>На <a href="../../tutorials/01_fastapi_basics/depends_and_lifespan/#depends">кроці 1</a> сховище потрібне лише ендпоінтам, тож його створює lifespan-залежність. Тут у <code>lifespan</code> живе ще й <strong>фонова задача</strong> <code>watch_lag</code> — її не просить жоден ендпоінт, вона має стартувати разом із процесом і зупинитись разом із ним. Ресурси, спільні з фоновими задачами й middleware, у News Hub з кроку 4 теж живуть у <code>lifespan</code> і <code>app.state</code> (<a href="../../tutorials/04_middleware_redis/">крок 4</a>). Для механізму блокування різниці немає: важливо лише, що клієнт <strong>один на процес</strong>, а не новий на кожен запит.</p>
 </details>
 <p><a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/blocking_demo.py"><code>blocking_demo.py</code></a> надсилає п'ять одночасних запитів до кожного ендпоінта і поруч кожні 50 мс питає <code>/health</code> — як Андрій. «Лаг циклу» — найбільше запізнення фонової задачі-пульсу всередині сервера (про неї — <a href="#lag">нижче</a>).</p>
 <details class="question">
@@ -4837,7 +4837,7 @@
 <tr>
 <td><code>time.sleep(n)</code></td>
 <td><code>await asyncio.sleep(n)</code></td>
-<td><a href="#plain-python">простий Python</a>, <a href="../../tutorials/02_fastapi_basics/async_measurements/#results">крок 2</a></td>
+<td><a href="#plain-python">простий Python</a>, <a href="../../tutorials/01_fastapi_basics/async_measurements/#results">крок 1</a></td>
 </tr>
 <tr>
 <td><code>requests.get(url)</code>, <code>urllib.request</code></td>
@@ -4847,7 +4847,7 @@
 <tr>
 <td>синхронний драйвер бази (<code>psycopg2</code>, <code>sqlite3</code>, синхронна сесія SQLAlchemy)</td>
 <td>async-драйвер: <code>asyncpg</code>, psycopg 3 в async-режимі, <code>aiosqlite</code>; SQLAlchemy <code>AsyncSession</code> (<a href="../../05_databases/">Частина V</a>)</td>
-<td><a href="../../tutorials/02_fastapi_basics/async_measurements/#results">крок 2: <code>/db-sync-broken</code></a></td>
+<td><a href="../../tutorials/01_fastapi_basics/async_measurements/#results">крок 1: <code>/db-sync-broken</code></a></td>
 </tr>
 <tr>
 <td>синхронний клієнт Redis (<code>redis.Redis</code>)</td>

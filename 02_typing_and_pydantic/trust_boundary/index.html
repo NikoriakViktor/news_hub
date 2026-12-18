@@ -4824,7 +4824,7 @@
 </ol>
 <p>У застосунок дані потрапляють багатьма дверима: HTML чужого сайту, тіло запиту від клієнта, JSON від моделі LLM, рядок з Redis, змінна середовища, webhook від планувальника. Жодне з цих джерел не обіцяє, що дані правильні. Сайт міняє розмітку, клієнт помиляється або атакує, модель загортає JSON у Markdown, у кеші лежить запис старого формату, у <code>.env</code> хтось вписав «п'ять» замість <code>5</code>.</p>
 <p>Якщо перевіряти дані «там, де знадобились», перевірка розмазується по всьому коду, і в кожному місці трохи інша. Типова помилка тоді — <code>KeyError</code> через десять викликів від того місця, де дані зайшли. Межа довіри — інший підхід: перевірити <strong>один раз на вході</strong>, перетворити на типізовану модель, а далі всередині вже не сумніватися.</p>
-<p>Покрокова реалізація цієї ідеї для новин з парсера — на сторінці <a href="../../tutorials/01_typing_pydantic/trust_boundary/">Крок 1 → Межа довіри</a>. Тут — та сама ідея для всіх дверей News Hub одразу: що на кожній межі перевіряється, чим і що буває з тим, що перевірку не пройшло. Розгадку тижня Оксани отримаєш <a href="#solution">наприкінці</a>.</p>
+<p>Покрокова реалізація цієї ідеї для новин з парсера — на сторінці <a href="../../tutorials/02_typing_pydantic/trust_boundary/">Крок 2 → Межа довіри</a>. Тут — та сама ідея для всіх дверей News Hub одразу: що на кожній межі перевіряється, чим і що буває з тим, що перевірку не пройшло. Розгадку тижня Оксани отримаєш <a href="#solution">наприкінці</a>.</p>
 <h2 id="idea">Ідея: контроль в аеропорту<a class="headerlink" href="#idea" title="Permanent link">&para;</a></h2>
 <p>В аеропорт можна зайти кількома входами: з парковки, із залізничної станції, з автобусної зупинки. Але на літак усі потрапляють через <strong>одну</strong> точку контролю. Там перевіряють документи й багаж.</p>
 <p>Після контролю ти в «чистій зоні». Кав'ярня, магазин і вихід на посадку тебе вже не перевіряють. Вони довіряють контролю: якщо ти тут, то тебе вже перевірили.</p>
@@ -4895,13 +4895,13 @@
 <td>HTML → <code>NewsItem</code></td>
 <td>сайт або парсер</td>
 <td>відкласти в <code>Rejected</code> з причинами, решту зберегти</td>
-<td><a href="../../tutorials/01_typing_pydantic/">1</a></td>
+<td><a href="../../tutorials/02_typing_pydantic/">2</a></td>
 </tr>
 <tr>
 <td>тіло запиту → модель</td>
 <td>клієнт</td>
 <td><code>422</code> з <code>loc</code> і <code>msg</code></td>
-<td><a href="../../tutorials/02_fastapi_basics/">2</a>, <a href="../../tutorials/03_sqlalchemy_alembic/">3</a></td>
+<td><a href="../../tutorials/01_fastapi_basics/">1</a>, <a href="../../tutorials/02_typing_pydantic/newsitem_in_api/">2</a>, <a href="../../tutorials/03_sqlalchemy_alembic/">3</a></td>
 </tr>
 <tr>
 <td>відповідь LLM → <code>NewsAnalysis</code></td>
@@ -4936,7 +4936,7 @@
 </details>
 <p>Далі пройдемо всіма дверима по черзі.</p>
 <h2 id="html">HTML → <code>NewsItem</code><a class="headerlink" href="#html" title="Permanent link">&para;</a></h2>
-<p>Парсер нічого не перевіряє: він лише дістає рядки з розмітки. Перевіряє <code>NewsItem</code>, і <code>validate_news</code> ділить результат на дві купки (<a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_typing_pydantic/news_hub/models.py"><code>models.py</code></a>, крок 1):</p>
+<p>Парсер нічого не перевіряє: він лише дістає рядки з розмітки. Перевіряє <code>NewsItem</code>, і <code>validate_news</code> ділить результат на дві купки (<a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/02_typing_pydantic/news_hub/models.py"><code>models.py</code></a>, крок 2):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">news_hub.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">validate_news</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">news_hub.parser</span><span class="w"> </span><span class="kn">import</span> <span class="n">parse_rbc_news</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
@@ -4971,7 +4971,7 @@
 <li><strong>Відхилене не зникає.</strong> <code>Rejected</code> зберігає сирий рядок і всі причини. Якщо сайт змінить розмітку, це видно одразу: у звіті збору ростуть відхилені, а не тихо падає кількість новин.</li>
 </ul>
 <p>Відносна адреса <code>/ukr/news/2024/1234/</code> стала повною <code>https://www.rbc.ua/...</code>: це зробив парсер. А <code>HttpUrl</code> — тип Pydantic для адрес сайтів: він перевіряє, що рядок справді адреса, і розбирає її на частини (<code>url.host</code> — домен).</p>
-<p>Як це побудовано і як перевіряється файл знімка (<code>TypeAdapter(list[RawNews])</code>), розібрано на сторінці <a href="../../tutorials/01_typing_pydantic/trust_boundary/#validate-news">Крок 1 → Межа довіри</a>.</p>
+<p>Як це побудовано і як перевіряється файл знімка (<code>TypeAdapter(list[RawNews])</code>), розібрано на сторінці <a href="../../tutorials/02_typing_pydantic/trust_boundary/#validate-news">Крок 2 → Межа довіри</a>.</p>
 <h2 id="request-body">Тіло запиту<a class="headerlink" href="#request-body" title="Permanent link">&para;</a></h2>
 <p>Від клієнта дані перевіряються двома способами. <strong>Модель у сигнатурі маршруту</strong> перевіряє FastAPI ще до виклику функції. <strong>Модель усередині маршруту</strong> перевіряє твій код, коли сире тіло треба пропустити через ту саму модель, що й дані з іншого джерела. Обидва способи — у кроці 7 (<a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/07_llm_api/news_hub/api.py"><code>api.py</code></a>):</p>
 <div class="highlight"><span class="filename">steps/07_llm_api/news_hub/api.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">ScrapeRequest</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>                      <span class="c1"># з кроку 2: модель у сигнатурі POST /api/scrape</span>
@@ -5428,7 +5428,7 @@
 </ul>
 <h2 id="security">Безпека<a class="headerlink" href="#security" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Межа — це перша лінія, а не вся оборона.</strong> <code>NewsItem</code> перевіряє домен, але <code>endswith("rbc.ua")</code> пропускає <code>fakerbc.ua</code> (<a href="../../tutorials/01_typing_pydantic/trust_boundary/#not-yet">межа ще не ідеальна</a>). Правило на межі треба тестувати так само, як будь-яку перевірку доступу.</li>
+<li><strong>Межа — це перша лінія, а не вся оборона.</strong> <code>NewsItem</code> перевіряє домен, але <code>endswith("rbc.ua")</code> пропускає <code>fakerbc.ua</code> (<a href="../../tutorials/02_typing_pydantic/trust_boundary/#not-yet">межа ще не ідеальна</a>). Правило на межі треба тестувати так само, як будь-яку перевірку доступу.</li>
 <li><strong>Валідація не робить дані безпечними для будь-якого контексту.</strong> Перевірений заголовок усе одно треба екранувати в HTML бота і не вставляти в SQL рядком. Pydantic гарантує форму й тип, а не відсутність <code>&lt;script&gt;</code> чи інструкцій для LLM.</li>
 <li><strong>Відповідь LLM — недовірене джерело</strong> (OWASP LLM05 — Improper Output Handling): лише перелічені значення, жодних «виконай, що модель сказала».</li>
 <li><strong>Дані від чужих API — теж межа</strong> (OWASP API10 — Unsafe Consumption of APIs): RSS, ogimet, Telegram перевіряються так само, як клієнт.</li>
@@ -5483,13 +5483,13 @@
 <td>HTML → <code>NewsItem</code></td>
 <td>сайт або парсер</td>
 <td>відкласти в <code>Rejected</code> з причинами, решту зберегти</td>
-<td><a href="../../tutorials/01_typing_pydantic/">1</a></td>
+<td><a href="../../tutorials/02_typing_pydantic/">2</a></td>
 </tr>
 <tr>
 <td>тіло запиту → модель</td>
 <td>клієнт</td>
 <td><code>422</code> з <code>loc</code> і <code>msg</code></td>
-<td><a href="../../tutorials/02_fastapi_basics/">2</a>, <a href="../../tutorials/03_sqlalchemy_alembic/">3</a></td>
+<td><a href="../../tutorials/01_fastapi_basics/">1</a>, <a href="../../tutorials/02_typing_pydantic/newsitem_in_api/">2</a>, <a href="../../tutorials/03_sqlalchemy_alembic/">3</a></td>
 </tr>
 <tr>
 <td>відповідь LLM → <code>NewsAnalysis</code></td>
@@ -5669,7 +5669,7 @@
 </table>
 <p>Вивід прикладів повторно перевірено 2026-12-10 на Pydantic 2.14.4 і FastAPI 0.166 (кроки 1, 7 і 12): він збігається з наведеним у розділі.</p>
 <h2 id="next">Що далі<a class="headerlink" href="#next" title="Permanent link">&para;</a></h2>
-<p><a href="../../04_async/">Частина IV. Async і конкурентність</a> — що робить сервер, поки чекає на мережу й базу. Повернутись до того, як FastAPI перетворює моделі на перевірку запитів, <code>422</code> і OpenAPI, — <a href="../../03_fastapi_core/">Частина II. Ядро FastAPI</a>. Усе з частини III на справжньому проєкті — <a href="../../tutorials/01_typing_pydantic/">Крок 1. Типи і Pydantic</a>.</p>
+<p><a href="../../04_async/">Частина IV. Async і конкурентність</a> — що робить сервер, поки чекає на мережу й базу. Повернутись до того, як FastAPI перетворює моделі на перевірку запитів, <code>422</code> і OpenAPI, — <a href="../../03_fastapi_core/">Частина II. Ядро FastAPI</a>. Усе з частини III на справжньому проєкті — <a href="../../tutorials/02_typing_pydantic/">Крок 2. Типи і Pydantic</a>.</p>
 <p><strong>Джерела:</strong> Pydantic — <a href="https://docs.pydantic.dev/latest/concepts/models/#validating-data">Models — Validating data</a>, <a href="https://docs.pydantic.dev/latest/concepts/json/#json-parsing">JSON — JSON parsing</a>, <a href="https://docs.pydantic.dev/latest/concepts/type_adapter/">Type Adapter</a>, <a href="https://docs.pydantic.dev/latest/concepts/validators/">Validators</a>, <a href="https://docs.pydantic.dev/latest/api/config/#pydantic.config.ConfigDict.extra">Configuration — extra</a>; FastAPI — <a href="https://fastapi.tiangolo.com/tutorial/body/">Request Body</a>, <a href="https://fastapi.tiangolo.com/tutorial/handling-errors/">Handling Errors</a>, <a href="https://fastapi.tiangolo.com/tutorial/response-model/">Response Model</a>; <a href="https://owasp.org/API-Security/editions/2023/en/0xaa-unsafe-consumption-of-apis/">OWASP API Security Top 10 — API10:2023 Unsafe Consumption of APIs</a>; <a href="https://genai.owasp.org/llmrisk/llm052025-improper-output-handling/">OWASP Top 10 for LLM Applications — LLM05:2025 Improper Output Handling</a>; <a href="https://12factor.net/config">The Twelve-Factor App — III. Config</a>.</p>
 
 
