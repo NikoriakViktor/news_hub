@@ -23,7 +23,8 @@ examples/meteo_api/       REST API design example (Part I)
 examples/fastapi_vs_drf/  notes API in FastAPI, compared to DRF (Part III)
 examples/notes_api/       «Zero to Hero: нотатки» (docs/notes_tutorial): api_01…api_12 in memory, db_01…db_04 SQLite
                           (sqlite3 → SQLAlchemy engine → ORM → Alembic), mw_01…mw_04 (middleware, CORS/GZip, Redis cache,
-                          rate limit), django_mw (same middleware in Django), client/requests_notes.py; CI job notes-api
+                          rate limit), auth_01…auth_04 (Argon2, JWT, owner, login limit), django_mw (same middleware
+                          in Django), client/requests_notes.py; CI job notes-api. Final chapters: django_or_fastapi.md, next.md
 docs/                     the book
 docs/_internal/           audit, inventory, progress — never in the public nav
 ```

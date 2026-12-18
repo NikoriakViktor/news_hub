@@ -1,6 +1,6 @@
 # Zero to Hero: нотатки — простий старт { #notes-route }
 
-> Код маршруту: [`examples/notes_api`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api) — 20 кроків, кожен у своїй папці, кожен з тестами, і Django-версія для порівняння (`django_mw`).
+> Код маршруту: [`examples/notes_api`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api) — 24 кроки, кожен у своїй папці, кожен з тестами, і Django-версія для порівняння (`django_mw`).
 > Наступний рівень: [Zero to Hero: новинний агрегатор](../tutorials/README.md).
 
 > **Що ти винесеш з цього маршруту.** Ти збереш API нотаток на FastAPI з нуля: від одного рядка «Привіт» до проєкту з кількох файлів, у якого нотатки лежать у базі даних і переживають перезапуск сервера. По дорозі ти побачиш, як FastAPI бере дані з адреси й тіла запиту, як Pydantic перевіряє їх, як працюють залежності, а потім — як ті самі нотатки переїжджають зі словника в SQLite: спершу на сирому SQL, потім через SQLAlchemy і міграції Alembic. Наприкінці ти чесно порівняєш FastAPI з Django.
@@ -47,11 +47,16 @@ flowchart LR
         direction LR
         m1["mw 1–2<br>middleware"] --> m3["mw 3<br>кеш Redis"] --> m4["mw 4<br>rate limit"]
     end
+    subgraph auth["Частина 4. Хто робить запит"]
+        direction LR
+        u1["auth 1–2<br>паролі, JWT"] --> u3["auth 3–4<br>свої нотатки"]
+    end
     a12 --> d1
     d4 --> m1
-    m4 --> next["Django чи FastAPI?<br>Далі — новини"]
-    class a1,a3,a6,a9,a12,d1,d2,d3,d4,m1,m3 step;
-    class m4 success;
+    m4 --> u1
+    u3 --> next["Django чи FastAPI?<br>Далі — новини"]
+    class a1,a3,a6,a9,a12,d1,d2,d3,d4,m1,m3,m4,u1 step;
+    class u3 success;
     class next decision;
     classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
     classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
@@ -76,8 +81,10 @@ flowchart LR
 | [12. Middleware](12_middleware.md) | код до і після кожного запиту, «цибуля», CORS, GZip; ті самі middleware у Django | `mw_01_middleware`, `mw_02_builtin`, `django_mw` |
 | [13. Кеш у Redis](13_cache.md) | Redis, однаковий запит без SQL, скидання кешу версією | `mw_03_redis_cache` |
 | [14. Rate limit](14_rate_limit.md) | не більше N змін за хвилину, `429`, `Retry-After` | `mw_04_rate_limit` |
-| [15. Django чи FastAPI](15_django_or_fastapi.md) | що дає кожен, що обрати | — |
-| [16. Далі: новини](16_next.md) | як читати новинний агрегатор після нотаток | — |
+| [15. Хто ти: паролі й токени](15_auth.md) | користувачі, хеш пароля Argon2, вхід `POST /token`, JWT, `401` | `auth_01_users`, `auth_02_token` |
+| [16. Свої нотатки](16_owner.md) | власник нотатки, чужа → `404`, кеш на користувача, ліміт спроб входу | `auth_03_owner`, `auth_04_login_limit` |
+| [17. Django чи FastAPI](django_or_fastapi.md) | що дає кожен, що обрати | — |
+| [18. Далі: новини](next.md) | як читати новинний агрегатор після нотаток | — |
 
 ## Як працювати { #how-to-work }
 

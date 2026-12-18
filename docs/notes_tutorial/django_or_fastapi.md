@@ -1,6 +1,6 @@
-# 15. Django чи FastAPI: що обрати { #django-or-fastapi }
+# 17. Django чи FastAPI: що обрати { #django-or-fastapi }
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 15 з 16. Коду в цьому розділі немає — лише висновки з усього шляху.
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 17 з 18. Коду в цьому розділі немає — лише висновки з усього шляху.
 > Теорія: [FastAPI, Flask і Django](../03_fastapi_core/fastapi_flask_django.md), [FastAPI і DRF](../03_fastapi_core/fastapi_vs_drf.md), [Від Django до FastAPI](../reference/django_to_fastapi.md).
 
 > **Що ти винесеш з цього розділу.** Ти зможеш пояснити, що Django дає «з коробки», а що в FastAPI ти збираєш сам — і чому це не мінус і не плюс, а **вибір**. Ти навчишся дивитись на задачу і вирішувати, який фреймворк їй підходить, а не «який кращий».
@@ -10,13 +10,13 @@
 У Марти тепер дві версії одних і тих самих нотаток:
 
 - **сайт на Django** — сторінки, форми, адмінка, вхід;
-- **API на FastAPI** — 20 кроків цього маршруту: від `GET /` до нотаток у SQLite з міграціями, кешем у Redis і rate limit.
+- **API на FastAPI** — 24 кроки цього маршруту: від `GET /` до нотаток у SQLite з міграціями, кешем у Redis, rate limit, користувачами з токенами і правилом «кожен бачить лише своє».
 
 Тарас задоволений: його застосунок отримує JSON. А Марта сідає і чесно рахує, що вона написала руками.
 
 ## Історія: що Марта написала сама { #what-marta-wrote }
 
-Ось файли кроку з базою, [`db_04_alembic`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/db_04_alembic), і три файли, які додались у [`mw_04_rate_limit`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/mw_04_rate_limit), — скільки в них рядків (`wc -l`, разом з коментарями):
+Ось файли кроку з базою, [`db_04_alembic`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/db_04_alembic), три файли, які додались у [`mw_04_rate_limit`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/mw_04_rate_limit), і три файли входу з [`auth_04_login_limit`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/auth_04_login_limit), — скільки в них рядків (`wc -l`, разом з коментарями):
 
 | Файл | Рядків | Що робить | У Django це… |
 |---|---|---|---|
@@ -31,6 +31,9 @@
 | `middleware.py` | 53 | номер запиту, час обробки | клас у `MIDDLEWARE` — так само пишеш сам |
 | `cache.py` | 111 | Redis, кеш списку, скидання кешу | `CACHES` + `cache.get/set` — уже є |
 | `rate_limit.py` | 69 | не більше N змін за хвилину | у Django немає; DRF `throttle_classes` |
+| `security.py` | 58 | хеш пароля (Argon2), видати й перевірити JWT | `make_password` / `check_password` — уже є; JWT — simplejwt |
+| `routers/auth.py` | 35 | `POST /token`: пароль → токен | `LoginView` — уже є; для API — `TokenObtainPairView` у simplejwt |
+| `routers/users.py` | 32 | реєстрація, `GET /users/me` | `UserCreationForm`, `request.user` — уже є |
 
 ??? question "Подумай: Марта дивиться на таблицю і каже: «У Django половину цього писати не треба». Значить, Django кращий?"
     Для **цієї частини роботи** — так, Django економить код: ORM, міграції, налаштування бази вже прийняті за тебе. Але подивись на перші два рядки: ендпоінти і схеми. У Django для API потрібна ще одна бібліотека (DRF), а з нею — серіалізатори, ViewSet, router, окремий опис для документації. У FastAPI ендпоінт — це функція з анотаціями, а перевірка й документація `/docs` виходять із типів самі.
@@ -52,7 +55,8 @@
 |---|---|---|---|
 | HTML-сторінки, шаблони, форми | ✅ вбудовано | ⚠️ можна (Jinja2), але не його сила | — |
 | адмінка | ✅ `admin.site.register(Note)` | ❌ немає; сторонні бібліотеки | — |
-| користувачі, вхід, сесії | ✅ `django.contrib.auth` | ⚠️ збираєш сам: OAuth2, JWT | [Частина VIII](../08_security/README.md) |
+| користувачі, вхід, сесії | ✅ `django.contrib.auth`: модель `User`, хеш паролів, сесії, форми входу, адмінка користувачів | ⚠️ збираєш сам: таблиця `users`, `pwdlib`, PyJWT, `OAuth2PasswordBearer` | [розділ 15](15_auth.md), [Частина VIII](../08_security/README.md) |
+| «кожен бачить лише своє» | ⚠️ `filter(owner=request.user)` пишеш сам; DRF `permission_classes` | ⚠️ фільтр у сховищі пишеш сам; `CurrentUser` у залежностях | [розділ 16](16_owner.md) |
 | база, ORM | ✅ вбудовано, одне рішення | ⚠️ вибираєш сам: `sqlite3`, SQLAlchemy, SQLModel | [розділи 8–10](08_raw_sql.md) |
 | міграції | ✅ `makemigrations` / `migrate` | ⚠️ Alembic підключаєш сам | [розділ 11](11_migrations.md) |
 | JSON API | ⚠️ окрема бібліотека DRF | ✅ головна робота | [розділи 1–7](01_first_api.md) |
@@ -62,7 +66,7 @@
 | структура проєкту | ✅ одна, однакова в усіх | ⚠️ вирішуєш сам | [розділ 7](07_project.md) |
 | middleware | ✅ 7 готових у `settings.MIDDLEWARE` нового проєкту; свій — клас | ⚠️ список порожній; свій — функція, готові CORS і GZip — одним рядком | [розділ 12](12_middleware.md) |
 | кеш | ✅ вбудований `django.core.cache`, бекенд Redis — у `CACHES` | ⚠️ Redis-клієнт і кеш підключаєш сам | [розділ 13](13_cache.md) |
-| rate limit | ❌ немає; ⚠️ у DRF — `throttle_classes` | ❌ немає; ⚠️ залежність з Redis на 70 рядків | [розділ 14](14_rate_limit.md) |
+| rate limit | ❌ немає; ⚠️ у DRF — `throttle_classes`, `ScopedRateThrottle` для входу | ❌ немає; ⚠️ залежність з Redis на 70 рядків, для входу — ще одна на 20 | [розділи 14](14_rate_limit.md), [16](16_owner.md#login-limit) |
 
 ## Ціна свободи і ціна готовності { #trade-offs }
 
@@ -144,4 +148,4 @@ DRF коротший для типового CRUD над моделлю: `ModelV
 
 ## Що далі { #next }
 
-[Розділ 16](16_next.md): як читати великий проєкт книги — новинний агрегатор — після нотаток, і що там з'явиться нового.
+[Розділ 18](next.md): як читати великий проєкт книги — новинний агрегатор — після нотаток, і що там з'явиться нового.

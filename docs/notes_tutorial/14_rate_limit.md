@@ -1,6 +1,6 @@
 # 14. Rate limit: не більше N змін за хвилину { #rate-limit }
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 14 з 16 · [← 13. Кеш у Redis](13_cache.md) · [15. Django чи FastAPI →](15_django_or_fastapi.md)
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 14 з 18 · [← 13. Кеш у Redis](13_cache.md) · [15. Хто ти: паролі й токени →](15_auth.md)
 > Код: [`mw_04_rate_limit/notes_app/rate_limit.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/mw_04_rate_limit/notes_app/rate_limit.py), [`mw_04_rate_limit/notes_app/main.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/mw_04_rate_limit/notes_app/main.py), [тести кроку](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/mw_04_rate_limit/tests/test_main.py).
 > Теорія: [Rate limiting](../06_middleware_cache_jobs/rate_limiting.md), [алгоритми](../06_middleware_cache_jobs/rate_limiting.md#algorithms), [атомарність у Redis](../06_middleware_cache_jobs/rate_limiting.md#atomic), [відповідь `429`](../06_middleware_cache_jobs/rate_limiting.md#response).
 
@@ -344,6 +344,6 @@ git diff --no-index --stat examples/notes_api/mw_03_redis_cache/notes_app exampl
 
 ## Що далі { #next }
 
-Нотатки тепер мають усе, що потрібно маленькому справжньому API: базу з міграціями, журнал і номери запитів, кеш і захист від надто старанних клієнтів. Час підбити підсумки: у [розділі 15](15_django_or_fastapi.md) — що з усього цього Django дає сам, а що у FastAPI ти зібрав власноруч.
+Нотатки тепер мають усе, що потрібно маленькому справжньому API: базу з міграціями, журнал і номери запитів, кеш і захист від надто старанних клієнтів. Лишилась одна велика дірка: API не знає, **хто** робить запит. Будь-хто може прочитати, змінити й видалити будь-яку нотатку. Тарас хоче, щоб його нотатки бачив лише він, — це [розділ 15](15_auth.md): паролі, вхід і токени.
 
 Документація: [`INCR`](https://redis.io/docs/latest/commands/incr/) (там же — патерн rate limiter), [`EXPIRE`](https://redis.io/docs/latest/commands/expire/), [транзакції Redis](https://redis.io/docs/latest/develop/interact/transactions/), [`429` у MDN](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/429), [залежності роутера](https://fastapi.tiangolo.com/uk/tutorial/bigger-applications/#include-an-apirouter-with-a-custom-prefix-tags-responses-and-dependencies).
