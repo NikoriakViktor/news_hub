@@ -1,6 +1,6 @@
-# 20. Далі: від нотаток до новинного агрегатора { #next-news-hub }
+# 21. Далі: від нотаток до новинного агрегатора { #next-news-hub }
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 20 з 20.
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 21 з 21.
 > Наступний маршрут: [Zero to Hero: новинний агрегатор](../tutorials/README.md).
 
 > **Що ти винесеш з цього розділу.** Ти побачиш, що великий проєкт книги — новинний агрегатор — побудований з тих самих деталей, які ти щойно зібрав на нотатках. Ти знатимеш, яка деталь нотаток відповідає якій деталі новин і що там з'являється нового, — і зможеш читати складніший проєкт, не гублячись.
@@ -39,6 +39,8 @@
 | `get_current_user` → `CurrentUser` у залежностях роутера ([розділ 15](15_auth.md#current-user)) | залежність `require_admin` на ендпоінтах запису ([admin-залежність](../tutorials/08_security/admin_jwt.md#admin-dep)) | права не «свої нотатки», а «адмін чи ні» |
 | `limit_login`: 5 спроб за 60 с з адреси ([розділ 16](16_owner.md#login-limit)) | ліміт на адресу + `LoginGuard`: невдалі входи на ім'я ([ліміт входу](../tutorials/08_security/admin_jwt.md#login-limit), [блокування](../tutorials/08_security/admin_jwt.md#login-lockout)) | тисяча адрес уже не допоможе перебрати пароль одного імені |
 | чужа нотатка → `404` ([розділ 16](16_owner.md#why-404)) | SSRF, підписи вебхуків, тести безпеки ([крок 8](../tutorials/08_security/index.md)) | сервер сам ходить у мережу — нові атаки |
+| `LLMClient`, `ClaudeClient`, `FakeLLM`, `get_llm` ([розділ 19](19_llm.md#interface)) | `LLMClient`, `make_llm`, `FakeLLM` ([крок 7: клієнт LLM](../tutorials/07_llm_api/llm_client.md#protocol)) | два провайдери (Gemini і Claude), пул моделей, circuit breaker у Redis ([крок 7](../tutorials/07_llm_api/index.md)) |
+| `NoteDrafts` + `parse_drafts`, `<text>` і «дані, не інструкції» ([розділ 19](19_llm.md#parse)) | `NewsAnalysis`, мітки `<news>` ([JSON-схема](../tutorials/07_llm_api/json_schema.md), [ін'єкція](../tutorials/07_llm_api/prompt_injection.md)) | одна повторна спроба, якщо відповідь не пройшла схему; аналіз зберігається в базі й кешується |
 | `def`-ендпоінти | `async def`-ендпоінти | збір сторінок паралельно через `aiohttp` |
 
 ```mermaid
@@ -70,7 +72,7 @@ flowchart LR
 2. **[Крок 2](../tutorials/02_fastapi_basics/index.md)** — FastAPI над новинами. Порівнюй з [розділом 7](07_project.md): `NewsStore` — це твій `NoteStorage`, `get_store` з `scope="lifespan"` — твій `get_storage`.
 3. **[Крок 3](../tutorials/03_sqlalchemy_alembic/index.md)** — база. Порівнюй з [розділами 9–11](09_engine.md): там та сама пара «engine один раз — сесія на запит», лише з `async`/`await`.
 4. **[Крок 4](../tutorials/04_middleware_redis/index.md)** — middleware, кеш і rate limit. Порівнюй з [розділами 12–14](12_middleware.md): ті самі ідеї, але все async, а скидання кешу й ліміт живуть у middleware. Нове — фонові задачі збору.
-5. **Кроки 5–12** — те, чого в нотатках немає зовсім: тести з моками, LLM, безпека, Telegram-бот, Docker, CI/CD.
+5. **Кроки 5–12** — тести з моками, LLM, безпека, Telegram-бот, Docker, CI/CD. LLM порівнюй з [розділом 19](19_llm.md): той самий інтерфейс і `FakeLLM`, але два провайдери, пул моделей і circuit breaker. Решти в нотатках немає зовсім.
 
 ??? question "Подумай: у нотатках `COMMIT` робив кожен метод сховища (`session.commit()`), а в новинах — залежність `get_db`. Що це змінює?"
     Коли `COMMIT` у залежності, **увесь запит** — одна транзакція: якщо ендпоінт викликав два методи репозиторію і другий упав, не збережеться нічого. У нотатках кожен метод зберігав сам, і цього не було видно, бо кожен ендпоінт робив лише одну зміну.

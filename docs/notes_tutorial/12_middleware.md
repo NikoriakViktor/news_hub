@@ -1,6 +1,6 @@
 # 12. Middleware: обгортка кожного запиту { #middleware }
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 12 з 20 · [← 11. Міграції Alembic](11_migrations.md) · [13. Кеш у Redis →](13_cache.md)
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 12 з 21 · [← 11. Міграції Alembic](11_migrations.md) · [13. Кеш у Redis →](13_cache.md)
 > Код: [`mw_01_middleware/notes_app/middleware.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/mw_01_middleware/notes_app/middleware.py), [`mw_01_middleware/notes_app/main.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/mw_01_middleware/notes_app/main.py), [`mw_02_builtin/notes_app/main.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/mw_02_builtin/notes_app/main.py), Django для порівняння — [`django_mw`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/django_mw).
 > Теорія: [Middleware](../06_middleware_cache_jobs/middleware.md), [порядок middleware](../06_middleware_cache_jobs/middleware.md#order), [CORS](../06_middleware_cache_jobs/cors.md).
 

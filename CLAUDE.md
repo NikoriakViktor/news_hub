@@ -27,9 +27,12 @@ examples/notes_api/       «Zero to Hero: нотатки» (docs/notes_tutorial)
                           markers, dependency_overrides, coverage 100% with branches, real Redis + ci/tests.yml), ai_01_agent_setup (CLAUDE.md,
                           .claude/settings.json allow/ask/deny, PostToolUse hook, skill, tests of the setup), ai_02_spec_review
                           (GET /notes/stats: agent's code verbatim + spec + review tests), ai_experiment (real `claude -p` runs:
-                          diffs and answers verbatim — never edit; do not rerun paid sessions in CI), django_mw (same middleware
+                          diffs and answers verbatim — never edit; do not rerun paid sessions in CI), llm_01_claude_client
+                          (Claude behind LLMClient, FakeLLM, POST /assistant/drafts, limit_llm), llm_02_prompt_variants
+                          (7 prompt variants + evals/: results/*.jsonl are real Claude replies — never edit; tests and CI
+                          never call the model), django_mw (same middleware
                           in Django), client/requests_notes.py; CI job notes-api. Final chapters: django_or_fastapi.md, next.md
-                          (no number in file name; new chapters go before them, e.g. 17_testing.md, 18_ai_agent.md)
+                          (no number in file name; new chapters go before them, e.g. 17_testing.md, 18_ai_agent.md, 19_llm.md)
 docs/                     the book
 docs/_internal/           audit, inventory, progress — never in the public nav
 ```
