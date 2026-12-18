@@ -8,7 +8,7 @@
 
 | Схема | Що показує | Розділ книги |
 |---|---|---|
-| [Шлях одного запиту у FastAPI](fastapi_request_flow.html){ target=_blank } | middleware → роутер → залежності → Pydantic → response_model; 200 / 422 / 404 / 429 | [Ядро FastAPI](../03_fastapi_core/README.md) |
+| [Шлях одного запиту у FastAPI](fastapi_request_flow.html){ target=_blank } | `GET /api/news` з query-фільтрами (`category`, `lang`, `limit`) і `POST /api/news` з JSON-тілом: Pydantic на вході (query → типи, body → `NewsCreate` → `NewsItem`), кеш Redis, SQL, Pydantic на виході (`NewsOut`); 200 MISS / HIT, 422 query, 201, 422 body, 409 | [Ядро FastAPI](../03_fastapi_core/README.md) |
 | [Від HTML до NewsItem](parser_validation_flow.html){ target=_blank } | парсер → RawNews → validate_news → NewsItem або rejected; 422 на тіло запиту | [Межа довіри](../02_typing_and_pydantic/trust_boundary.md) |
 | [Сесія бази на запит](db_session_flow.html){ target=_blank } | get_db → репозиторій → flush → COMMIT / ROLLBACK → пул; міграція Alembic | [Транзакції й Unit of Work](../05_databases/transactions_and_uow.md) |
 | [Кеш стрічки в Redis](cache_flow.html){ target=_blank } | cache-aside: HIT, MISS → SET EX 60, інвалідація версією, Redis недоступний | [Стратегії кешу](../06_middleware_cache_jobs/caching.md) |
