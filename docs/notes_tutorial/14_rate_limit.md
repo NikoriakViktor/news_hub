@@ -1,6 +1,6 @@
 # 14. Rate limit: не більше N змін за хвилину { #rate-limit }
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 14 з 19 · [← 13. Кеш у Redis](13_cache.md) · [15. Хто ти: паролі й токени →](15_auth.md)
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 14 з 20 · [← 13. Кеш у Redis](13_cache.md) · [15. Хто ти: паролі й токени →](15_auth.md)
 > Код: [`mw_04_rate_limit/notes_app/rate_limit.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/mw_04_rate_limit/notes_app/rate_limit.py), [`mw_04_rate_limit/notes_app/main.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/mw_04_rate_limit/notes_app/main.py), [тести кроку](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/mw_04_rate_limit/tests/test_main.py).
 > Теорія: [Rate limiting](../06_middleware_cache_jobs/rate_limiting.md), [алгоритми](../06_middleware_cache_jobs/rate_limiting.md#algorithms), [атомарність у Redis](../06_middleware_cache_jobs/rate_limiting.md#atomic), [відповідь `429`](../06_middleware_cache_jobs/rate_limiting.md#response).
 

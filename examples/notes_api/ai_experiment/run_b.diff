@@ -1,0 +1,75 @@
+diff --git a/notes_app/routers/notes.py b/notes_app/routers/notes.py
+index 32544fb..8468c87 100755
+--- a/notes_app/routers/notes.py
++++ b/notes_app/routers/notes.py
+@@ -14,7 +14,7 @@ from fastapi import APIRouter
+ 
+ from ..dependencies import NoteDep, StorageDep
+ from ..request_log import log_step
+-from ..schemas import Note, NoteCreate, NoteUpdate, PageParams
++from ..schemas import Note, NoteCreate, NoteStats, NoteUpdate, PageParams
+ 
+ router = APIRouter(prefix="/notes", tags=["notes"])
+ 
+@@ -26,6 +26,13 @@ def list_notes(storage: StorageDep, page: PageParams, search: str = "", done: bo
+     return storage.list(search=search, done=done, skip=page.skip, limit=page.limit)
+ 
+ 
++@router.get("/stats", summary="Статистика нотаток")
++def notes_stats(storage: StorageDep) -> NoteStats:
++    """Скільки нотаток у поточного користувача: усього, виконаних, невиконаних. Оголошено ПЕРЕД /{note_id}."""
++    log_step("ендпоінт notes_stats")
++    return storage.stats()
++
++
+ @router.get("/{note_id}", summary="Одна нотатка")
+ def get_note(note: NoteDep) -> Note:
+     """Нотатка за id. Залежить від: get_note_or_404 ← get_storage. Немає — 404."""
+diff --git a/notes_app/schemas.py b/notes_app/schemas.py
+index 90fbe89..e0da8aa 100755
+--- a/notes_app/schemas.py
++++ b/notes_app/schemas.py
+@@ -45,6 +45,13 @@ class Note(BaseModel):
+     content: str = Field(description="текст нотатки", examples=["2,5 %, дві пляшки"])
+ 
+ 
++class NoteStats(BaseModel):
++    """Вихід GET /notes/stats: лічильники нотаток поточного користувача."""
++    total: int = Field(description="усього нотаток", examples=[3])
++    done: int = Field(description="виконаних", examples=[1])
++    open: int = Field(description="невиконаних", examples=[2])
++
++
+ class Pagination(BaseModel):
+     """Сторінка списку: ?skip=&limit=. Лише збирає параметри — тому модель, а не залежність."""
+     skip: int = Field(0, ge=0, description="скільки нотаток пропустити")
+diff --git a/notes_app/storage.py b/notes_app/storage.py
+index 63f1de0..b2db532 100755
+--- a/notes_app/storage.py
++++ b/notes_app/storage.py
+@@ -15,10 +15,10 @@ Django ORM — те саме іншими словами:
+     Note.objects.create(...) / note.save()            session.add(row); session.commit()
+     note.delete()                                     session.delete(row); session.commit()
+ """
+-from sqlalchemy import select
++from sqlalchemy import func, select
+ from sqlalchemy.orm import Session
+ 
+-from .schemas import Note, NoteCreate, User, UserCreate
++from .schemas import Note, NoteCreate, NoteStats, User, UserCreate
+ from .security import hash_password
+ from .tables import NoteRow, UserRow
+ 
+@@ -43,6 +43,12 @@ class NoteStorage:
+         query = query.order_by(NoteRow.id).offset(skip).limit(limit)
+         return [Note.model_validate(row) for row in self.session.scalars(query)]
+ 
++    def stats(self) -> NoteStats:
++        """Скільки нотаток у власника: усього і виконаних — одним запитом COUNT, без читання рядків."""
++        query = select(func.count(), func.count().filter(NoteRow.done)).where(NoteRow.owner_id == self.owner_id)
++        total, done = self.session.execute(query).one()
++        return NoteStats(total=total, done=done, open=total - done)
++
+     def get(self, note_id: int) -> Note | None:
+         """Нотатка за id або None. session.get шукає за первинним ключем."""
+         row = self._own_row(note_id)

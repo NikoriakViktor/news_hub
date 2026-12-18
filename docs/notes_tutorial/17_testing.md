@@ -1,6 +1,6 @@
 # 17. Перевірено: тести { #testing }
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 17 з 19 · [← 16. Свої нотатки](16_owner.md) · [18. Django чи FastAPI →](django_or_fastapi.md)
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 17 з 20 · [← 16. Свої нотатки](16_owner.md) · [18. Помічник: AI-агент →](18_ai_agent.md)
 > Код: [`test_01_layers`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/test_01_layers) — шари тестів, [`test_02_overrides`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/test_02_overrides) — підміна залежностей і `parametrize`, [`test_03_coverage`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/test_03_coverage) — покриття, [`test_04_ci`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/test_04_ci) — справжній Redis і CI; головне: [`tests/conftest.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/test_04_ci/tests/conftest.py), [`.coveragerc`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/test_04_ci/.coveragerc), [`ci/tests.yml`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/test_04_ci/ci/tests.yml).
 > Теорія: [основи pytest](../07_testing/pytest_basics.md), [фікстури](../07_testing/fixtures.md), [тестування FastAPI](../07_testing/testing_fastapi.md), [якість: покриття й мутації](../07_testing/quality.md#coverage), [CI](../10_docker_and_ci/ci_cd.md).
 
@@ -615,6 +615,6 @@ $ git diff --no-index --stat test_03_coverage test_04_ci               (без R
 
 ## Що далі { #next }
 
-Нотатки тепер не лише вміють усе, а й **доводять** це тестами на кожен push. Час чесно підсумувати: що з усього цього Django дає сам, а що у FastAPI ти зібрав власноруч, — [розділ 18](django_or_fastapi.md).
+Нотатки тепер не лише вміють усе, а й **доводять** це тестами на кожен push. А коли кожну зміну можна перевірити однією командою, частину роботи можна доручити помічникові, якому не довіряєш наосліп, — AI-агентові, [розділ 18](18_ai_agent.md).
 
 Документація: [FastAPI: тестування](https://fastapi.tiangolo.com/uk/tutorial/testing/), [FastAPI: тестування з підміною залежностей](https://fastapi.tiangolo.com/uk/advanced/testing-dependencies/), [pytest](https://docs.pytest.org/en/stable/), [pytest: фікстури](https://docs.pytest.org/en/stable/how-to/fixtures.html), [pytest: parametrize](https://docs.pytest.org/en/stable/how-to/parametrize.html), [pytest-cov](https://pytest-cov.readthedocs.io/en/latest/), [coverage.py: гілки](https://coverage.readthedocs.io/en/latest/branch.html), [coverage.py: виключення](https://coverage.readthedocs.io/en/latest/excluding.html).

@@ -1,6 +1,6 @@
 # 4. Змінюємо й видаляємо: `PATCH` і `DELETE` { #crud }
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 4 з 19. Код: [`api_08_crud`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_08_crud), [`client`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/client).
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 4 з 20. Код: [`api_08_crud`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_08_crud), [`client`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/client).
 > Теорія: [Часткове оновлення `PATCH`](../03_fastapi_core/request_body.md#patch), [Методи HTTP](../01_http_and_rest/http_methods.md), [Коди `201` і `204`](../03_fastapi_core/responses_and_errors.md#status-codes).
 
 > **Що ти винесеш з цього розділу.** Ти допишеш останні дві літери **CRUD**: зміну (`PATCH`) і видалення (`DELETE`). Побачиш, чому для зміни потрібна третя модель `NoteUpdate`, у якій усе необов'язкове, і що робить `model_dump(exclude_unset=True)`. Винесеш перевірку «чи є нотатка» в одну функцію `find_note`. І наживо зловиш пастку: `{"title": null}` ламає сервер з `500`.

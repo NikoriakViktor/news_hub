@@ -1,6 +1,6 @@
 # 16. Свої нотатки: власник, 404 і перебір паролів { #owner }
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 16 з 19 · [← 15. Хто ти: паролі й токени](15_auth.md) · [17. Перевірено: тести →](17_testing.md)
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 16 з 20 · [← 15. Хто ти: паролі й токени](15_auth.md) · [17. Перевірено: тести →](17_testing.md)
 > Код: [`auth_03_owner`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/auth_03_owner) — власник нотатки, [`auth_04_login_limit`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/auth_04_login_limit) — ліміт спроб входу; головне: [`storage.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/auth_03_owner/notes_app/storage.py), [`cache.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/auth_03_owner/notes_app/cache.py), [`0004_add_note_owner.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/auth_03_owner/migrations/versions/0004_add_note_owner.py), [`rate_limit.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/auth_04_login_limit/notes_app/rate_limit.py).
 > Теорія: [Авторизація](../08_security/authorization.md), [BOLA: чужий об'єкт](../08_security/authorization.md#bola), [OWASP API Top 10](../08_security/owasp_api_top10.md#api1-api3-api5), [ліміт входу](../08_security/secrets_and_headers.md#login-rate-limit).
 
@@ -269,7 +269,7 @@ retry-after: 60
 Навіть правильний пароль у межах вікна — `429`: ліміт рахує **кожну** спробу, бо сервер не може знати наперед, чи вона вдала, не виконавши дорогої перевірки хешу. Ключ `rate:login:…` окремий від `rate:write:…`: ліміт змін нотаток не заважає входу, і навпаки.
 
 ??? question "Подумай: ліміт — за адресою. Що, якщо зловмисник має тисячу адрес? А якщо Олена й Тарас сидять за одним офісним NAT?"
-    Тисяча адрес обійде ліміт «на адресу» — тому його доповнюють лімітом **на ім'я користувача** за невдалими спробами (так зроблено в новинному агрегаторі книги, див. [розділ 19](next.md)). Офіс за одним NAT — зворотний бік: колеги ділять один ліміт. За проксі треба брати справжню адресу клієнта з `X-Forwarded-For`, але лише від довіреного проксі ([проксі](../08_security/secrets_and_headers.md#proxy)).
+    Тисяча адрес обійде ліміт «на адресу» — тому його доповнюють лімітом **на ім'я користувача** за невдалими спробами (так зроблено в новинному агрегаторі книги, див. [розділ 20](next.md)). Офіс за одним NAT — зворотний бік: колеги ділять один ліміт. За проксі треба брати справжню адресу клієнта з `X-Forwarded-For`, але лише від довіреного проксі ([проксі](../08_security/secrets_and_headers.md#proxy)).
 
 ## Правило { #rule }
 
