@@ -1,0 +1,2659 @@
+
+<!doctype html>
+<html lang="uk" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="FastAPI від типів і Pydantic до Docker, Compose і CI/CD — на прикладі новинного агрегатора">
+      
+      
+      
+        <link rel="canonical" href="https://nikoriakviktor.github.io/news_hub/notes_tutorial/11_migrations/">
+      
+      
+        <link rel="prev" href="../10_orm/">
+      
+      
+        <link rel="next" href="../12_django_or_fastapi/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>11. Міграції Alembic - News Hub — книга FastAPI</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#11-міграції-alembic-журнал-змін-схеми" class="md-skip">
+          Перейти до змісту
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Хедер">
+    <a href="../.." title="News Hub — книга FastAPI" class="md-header__button md-logo" aria-label="News Hub — книга FastAPI" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            News Hub — книга FastAPI
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              11. Міграції Alembic
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-hidden="true"  type="radio" name="__palette" id="__palette_0">
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Пошук" placeholder="Пошук" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Шукати">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Очистити" aria-label="Очистити" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Пошук розпочато
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/NikoriakViktor/news_hub" title="Перейти до вихідного коду" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    NikoriakViktor/news_hub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Вкладки" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Головна
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../00_getting_started/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Як користуватися
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Zero to Hero: нотатки (простий старт)
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../tutorials/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Zero to Hero: туторіал
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../01_http_and_rest/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Книга FastAPI: теорія
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../deep_dive/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  News Hub Deep Dive
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../labs/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Практика
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../reference/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Довідник
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../TEACHING_GUIDE/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Викладачу
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Навігація" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="News Hub — книга FastAPI" class="md-nav__button md-logo" aria-label="News Hub — книга FastAPI" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    News Hub — книга FastAPI
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/NikoriakViktor/news_hub" title="Перейти до вихідного коду" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    NikoriakViktor/news_hub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Головна
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../00_getting_started/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Як користуватися
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Zero to Hero: нотатки (простий старт)
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Zero to Hero: нотатки (простий старт)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01_first_api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    1. Перший API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02_reading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    2. Читаємо: шлях і запит
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03_writing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    3. Пишемо: POST і тіло
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04_crud/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    4. Змінюємо й видаляємо
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../05_rules_docs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    5. Правила і документація
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../06_dependencies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    6. Залежності
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../07_project/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    7. Проєкт з файлів
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../08_raw_sql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    8. Записник забуває все: сирий SQL
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../09_engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    9. SQLAlchemy: перекладач
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../10_orm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    10. ORM: клас = таблиця
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    11. Міграції Alembic
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    11. Міграції Alembic
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Зміст">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Зміст
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#where-we-are" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Де ми зараз
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#story" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Історія: «Додай одне поле — і все впало»
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#idea" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ідея: журнал змін
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#theory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Теорія: як працює Alembic
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#env" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Зміна 1: alembic init і env.py
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#migration-0001" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Зміна 2: перша міграція — таблиця, яка вже була
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#migration-0002" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Зміна 3: друга міграція — поле content
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Зміна 3: друга міграція — поле content">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#server-default" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        default і server_default
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#change-db" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Зміна 4: сервер більше не створює таблиць
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#result" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Результат: справжні команди
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Результат: справжні команди">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#offline" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Подивитися SQL, не виконуючи
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#result-server" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Сервер з новим полем
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Тести і міграції
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rule" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Підсумок і правило
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Як це в Django
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#diff" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Порівняння з попереднім кроком
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#try" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Що спробувати
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Перевір себе
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#next" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Що далі
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../12_django_or_fastapi/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    12. Django чи FastAPI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../13_next/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    13. Далі: новинний агрегатор
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../tutorials/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Zero to Hero: туторіал
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    
+  
+  
+  
+    <a href="../../01_http_and_rest/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Книга FastAPI: теорія
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../deep_dive/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    News Hub Deep Dive
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../labs/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Практика
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../reference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Довідник
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../TEACHING_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Викладачу
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Зміст">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Зміст
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#where-we-are" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Де ми зараз
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#story" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Історія: «Додай одне поле — і все впало»
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#idea" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ідея: журнал змін
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#theory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Теорія: як працює Alembic
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#env" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Зміна 1: alembic init і env.py
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#migration-0001" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Зміна 2: перша міграція — таблиця, яка вже була
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#migration-0002" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Зміна 3: друга міграція — поле content
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Зміна 3: друга міграція — поле content">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#server-default" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        default і server_default
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#change-db" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Зміна 4: сервер більше не створює таблиць
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#result" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Результат: справжні команди
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Результат: справжні команди">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#offline" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Подивитися SQL, не виконуючи
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#result-server" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Сервер з новим полем
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Тести і міграції
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rule" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Підсумок і правило
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Як це в Django
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#diff" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Порівняння з попереднім кроком
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#try" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Що спробувати
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Перевір себе
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#next" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Що далі
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Навігація" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../.." class="md-path__link">
+        
+  <span class="md-ellipsis">
+    Головна
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      <li class="md-path__item">
+        <a href="../" class="md-path__link">
+          
+  <span class="md-ellipsis">
+    Zero to Hero: нотатки (простий старт)
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="11-міграції-alembic-журнал-змін-схеми">11. Міграції Alembic: журнал змін схеми<a class="headerlink" href="#11-міграції-alembic-журнал-змін-схеми" title="Permanent link">&para;</a></h1>
+<blockquote>
+<p>Нотатки · частина 2, крок бази 4 з 4. Код: <a href="https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/db_04_alembic"><code>examples/notes_api/db_04_alembic</code></a> — <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_04_alembic/migrations/env.py"><code>migrations/env.py</code></a>, <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_04_alembic/migrations/versions/0001_create_notes_table.py"><code>migrations/versions/0001_create_notes_table.py</code></a>, <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_04_alembic/migrations/versions/0002_add_note_content.py"><code>migrations/versions/0002_add_note_content.py</code></a>, <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_04_alembic/notes_app/tables.py"><code>notes_app/tables.py</code></a>, <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_04_alembic/notes_app/db.py"><code>notes_app/db.py</code></a>.
+Теорія: <a href="../../05_databases/migrations/">Міграції</a> — там те саме для новинного агрегатора, з PostgreSQL і асинхронним <code>env.py</code>.</p>
+<p><strong>Що ти винесеш з цього розділу.</strong> Ти нарешті додаси нотатці текст (<code>content</code>), не видаляючи бази і не втрачаючи жодної нотатки. Ти налаштуєш Alembic, згенеруєш дві міграції з класів таблиць, прочитаєш їх, накотиш і відкотиш, і зрозумієш, як база «пам'ятає», яку версію схеми вже має. Усе це — з точною відповідністю до <code>makemigrations</code> і <code>migrate</code> у Django.</p>
+</blockquote>
+<h2 id="where-we-are">Де ми зараз<a class="headerlink" href="#where-we-are" title="Permanent link">&para;</a></h2>
+<p>Після <a href="../10_orm/">розділу 10</a> таблиця — це клас <code>NoteRow</code>, сховище працює через ORM-сесію, а таблицю під час старту створює <code>Base.metadata.create_all(engine)</code>. Тарас досі чекає на текст нотатки.</p>
+<h2 id="story">Історія: «Додай одне поле — і все впало»<a class="headerlink" href="#story" title="Permanent link">&para;</a></h2>
+<p>Марта додає в <code>NoteRow</code> один рядок:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">content</span><span class="p">:</span> <span class="n">Mapped</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span><span class="n">Text</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="s2">""</span><span class="p">)</span>
+</code></pre></div>
+<p>Перезапускає сервер — він стартує без помилок. Відкриває <code>GET /notes</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>sqlalchemy.exc.OperationalError: (sqlite3.OperationalError) no such column: notes.content
+</code></pre></div>
+<details class="question">
+<summary>Подумай: чому сервер стартував, а перший запит упав?</summary>
+<p>Під час старту <code>create_all</code> перевірив: таблиця <code>notes</code> є? Є — значить, робити нічого. Він <strong>не порівнює</strong> колонки класу з колонками таблиці і не вміє додати колонку до наявної таблиці.</p>
+<p>А <code>select(NoteRow)</code> тепер просить у бази <code>notes.content</code>, якої немає у файлі <code>notes.db</code>. Клас і база <strong>розійшлися</strong>.</p>
+</details>
+<p>Найпростіший вихід — видалити <code>notes.db</code>, і <code>create_all</code> створить таблицю наново, вже з <code>content</code>. На ноутбуці Марти це секунда. А на сервері, де Тарас і його тестувальники вже мають сотні нотаток?</p>
+<details class="question">
+<summary>Подумай: а чому б не зайти в базу і не виконати руками <code>ALTER TABLE notes ADD COLUMN content TEXT</code>?</summary>
+<p>Можна. Але тоді:</p>
+<ul>
+<li>на ноутбуці Марти, у колеги, у тестах і на сервері цю команду треба не забути виконати <strong>кожному</strong>, і рівно один раз;</li>
+<li>ніхто не знає, які зміни вже виконані на конкретній базі, а які — ще ні;</li>
+<li>через місяць ніхто не пам'ятає, звідки взялась ця колонка;</li>
+<li>відкотити зміну, якщо щось пішло не так, — знову руками.</li>
+</ul>
+<p>Потрібен <strong>журнал змін схеми</strong> у коді, з порядком, і щоб кожна база знала, на якій сторінці журналу вона зупинилась.</p>
+</details>
+<h2 id="idea">Ідея: журнал змін<a class="headerlink" href="#idea" title="Permanent link">&para;</a></h2>
+<p>Уяви бортовий журнал корабля. Кожна зміна в обладнанні — окремий запис з номером: «№1: встановити шафу з картотекою», «№2: додати в кожну картку поле "Текст"». Кожен запис має дві частини: <strong>що зробити</strong> і <strong>як скасувати</strong>. А на кожному кораблі флотилії висить табличка «останній виконаний запис: №1».</p>
+<p>Прийшов новий запис — кожен корабель виконує все, що після його таблички, і переставляє табличку. Новий корабель починає з нуля і проходить усі записи по черзі.</p>
+<table>
+<thead>
+<tr>
+<th>Журнал</th>
+<th>Alembic</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>журнал змін</td>
+<td>папка <code>migrations/versions/</code></td>
+</tr>
+<tr>
+<td>запис з номером</td>
+<td><strong>міграція</strong> — файл <code>0002_add_note_content.py</code></td>
+</tr>
+<tr>
+<td>«що зробити» / «як скасувати»</td>
+<td>функції <code>upgrade()</code> і <code>downgrade()</code></td>
+</tr>
+<tr>
+<td>посилання «після запису №1»</td>
+<td><code>down_revision = '0001'</code></td>
+</tr>
+<tr>
+<td>табличка на кораблі</td>
+<td>таблиця <code>alembic_version</code> у самій базі</td>
+</tr>
+<tr>
+<td>«виконати все нове»</td>
+<td><code>alembic upgrade head</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="theory">Теорія: як працює Alembic<a class="headerlink" href="#theory" title="Permanent link">&para;</a></h2>
+<p><strong>Alembic</strong> — інструмент міграцій для SQLAlchemy, від того самого автора. Сам SQLAlchemy міграцій не має, а <code>create_all</code> лише створює відсутні таблиці.</p>
+<p>Що потрібно знати:</p>
+<ol>
+<li><strong>Міграція</strong> — Python-файл з <code>revision</code> (власний номер), <code>down_revision</code> (номер попередньої) і функціями <code>upgrade()</code> / <code>downgrade()</code>. Номери утворюють <strong>ланцюжок</strong>: <code>&lt;base&gt; → 0001 → 0002</code>. Останній у ланцюжку — <code>head</code>.</li>
+<li><strong><code>alembic_version</code></strong> — таблиця з одним рядком у твоїй базі: номер останньої виконаної міграції. Її створює й оновлює сам Alembic.</li>
+<li><strong><code>alembic upgrade head</code></strong> читає <code>alembic_version</code>, знаходить у ланцюжку всі міграції після неї і виконує їхні <code>upgrade()</code> по черзі. Порожня база проходить увесь ланцюжок.</li>
+<li><strong><code>--autogenerate</code></strong> порівнює класи таблиць (<code>Base.metadata</code>) з реальною базою і пише <strong>чернетку</strong> міграції з різниці. Чернетку завжди треба прочитати: autogenerate не бачить, наприклад, перейменування колонки (він побачить «видалити стару, додати нову») і не пише даних. Повний список — <a href="https://alembic.sqlalchemy.org/en/latest/autogenerate.html#what-does-autogenerate-detect-and-what-does-it-not-detect">What does Autogenerate Detect</a>.</li>
+<li><strong>Хто створює таблиці.</strong> З міграціями — <strong>тільки</strong> Alembic. <code>create_all</code> зі старту сервера прибираємо: два джерела правди про схему розійдуться.</li>
+</ol>
+<pre class="mermaid"><code>flowchart TD
+    subgraph dev["Розробник змінює схему"]
+        direction LR
+        cls["змінити клас&lt;br&gt;tables.py"] --&gt; gen["alembic revision&lt;br&gt;--autogenerate"] --&gt; read["прочитати&lt;br&gt;і виправити чернетку"]
+    end
+    subgraph apply["Кожна база: твій комп'ютер, тести, сервер"]
+        direction LR
+        ver{"alembic_version&lt;br&gt;= ?"} --&gt; up["upgrade() кожної&lt;br&gt;новішої міграції"] --&gt; set["alembic_version&lt;br&gt;= head"]
+    end
+    subgraph run["Сервер"]
+        direction LR
+        check{"таблиця notes&lt;br&gt;є?"} --&gt;|так| ok["старт"]
+        check --&gt;|ні| fail["RuntimeError:&lt;br&gt;alembic upgrade head"]
+    end
+    dev --&gt; apply --&gt; run
+    class cls,gen,up,set step;
+    class read warning;
+    class ver,check decision;
+    class ok success;
+    class fail error;
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;</code></pre>
+<h2 id="env">Зміна 1: <code>alembic init</code> і <code>env.py</code><a class="headerlink" href="#env" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>pip<span class="w"> </span>install<span class="w"> </span>alembic
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>alembic<span class="w"> </span>init<span class="w"> </span>migrations
+</code></pre></div>
+<p>Команда створює <code>alembic.ini</code> (налаштування) і папку <code>migrations/</code> з <code>env.py</code> (як підключатись до бази), <code>script.py.mako</code> (шаблон нових міграцій) і порожньою <code>versions/</code>.</p>
+<p>У згенерованому <code>env.py</code> Марта міняє три речі — у <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_04_alembic/migrations/env.py">коді кроку</a> вони позначені ★:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">alembic</span><span class="w"> </span><span class="kn">import</span> <span class="n">context</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">sqlalchemy</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_engine</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">notes_app.tables</span><span class="w"> </span><span class="kn">import</span> <span class="n">Base</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="n">DATABASE_URL</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"DATABASE_URL"</span><span class="p">,</span> <span class="s2">"sqlite:///notes.db"</span><span class="p">)</span>     <span class="c1"># ★ 1</span>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="n">target_metadata</span> <span class="o">=</span> <span class="n">Base</span><span class="o">.</span><span class="n">metadata</span>                                         <span class="c1"># ★ 2</span>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="k">def</span><span class="w"> </span><span class="nf">run_migrations_online</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>    <span class="n">engine</span> <span class="o">=</span> <span class="n">create_engine</span><span class="p">(</span><span class="n">DATABASE_URL</span><span class="p">)</span>
+<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>    <span class="k">with</span> <span class="n">engine</span><span class="o">.</span><span class="n">connect</span><span class="p">()</span> <span class="k">as</span> <span class="n">connection</span><span class="p">:</span>
+<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>        <span class="n">context</span><span class="o">.</span><span class="n">configure</span><span class="p">(</span><span class="n">connection</span><span class="o">=</span><span class="n">connection</span><span class="p">,</span> <span class="n">target_metadata</span><span class="o">=</span><span class="n">target_metadata</span><span class="p">,</span>
+<a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a>                          <span class="n">render_as_batch</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>                         <span class="c1"># ★ 3</span>
+<a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a>        <span class="k">with</span> <span class="n">context</span><span class="o">.</span><span class="n">begin_transaction</span><span class="p">():</span>
+<a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a>            <span class="n">context</span><span class="o">.</span><span class="n">run_migrations</span><span class="p">()</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>★</th>
+<th>Навіщо</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. <code>DATABASE_URL</code> зі змінної середовища</td>
+<td>та сама адреса, що в <code>notes_app/db.py</code>. Інакше Alembic мігрує одну базу (з <code>alembic.ini</code>), а сервер читає іншу</td>
+</tr>
+<tr>
+<td>2. <code>target_metadata = Base.metadata</code></td>
+<td>без цього <code>--autogenerate</code> не бачить класів і генерує порожню міграцію</td>
+</tr>
+<tr>
+<td>3. <code>render_as_batch=True</code></td>
+<td>SQLite вміє лише кілька видів <code>ALTER TABLE</code>. Batch-режим для решти перебудовує таблицю: створює нову, копіює дані, міняє місцями (<a href="https://alembic.sqlalchemy.org/en/latest/batch.html">Running "Batch" Migrations for SQLite</a>)</td>
+</tr>
+</tbody>
+</table>
+<details class="question">
+<summary>Подумай: <code>env.py</code> імпортує <code>notes_app.tables</code>. Звідки треба запускати команди <code>alembic</code>, щоб цей імпорт спрацював?</summary>
+<p>З папки <code>db_04_alembic</code>, де лежать <code>alembic.ini</code> і пакет <code>notes_app/</code>. Alembic додає цю папку до шляхів імпорту (налаштування <code>prepend_sys_path = .</code> в <code>alembic.ini</code>). З іншої папки буде <code>No config file 'alembic.ini' found</code> або <code>ModuleNotFoundError: notes_app</code>.</p>
+</details>
+<h2 id="migration-0001">Зміна 2: перша міграція — таблиця, яка вже була<a class="headerlink" href="#migration-0001" title="Permanent link">&para;</a></h2>
+<p>Таблиця з розділу 10 тепер теж має з'явитися через міграцію — щоб у журналі була історія з самого початку. На порожній базі, з класом <code>NoteRow</code> <strong>без</strong> <code>content</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>alembic<span class="w"> </span>revision<span class="w"> </span>--autogenerate<span class="w"> </span>-m<span class="w"> </span><span class="s2">"create notes table"</span><span class="w"> </span>--rev-id<span class="w"> </span><span class="m">0001</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>INFO  [alembic.autogenerate.compare] Detected added table 'notes'
+</code></pre></div>
+<p><code>--rev-id 0001</code> — номер замість випадкового (на кшталт <code>3f2a9c1b7d04</code>), щоб у книзі його було легко читати. Згенерований файл — з одним дописаним руками блоком:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">revision</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">'0001'</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">down_revision</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>       <span class="c1"># перша в ланцюжку</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="k">def</span><span class="w"> </span><span class="nf">upgrade</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>    <span class="c1"># ### commands auto generated by Alembic - please adjust! ###</span>
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>    <span class="n">op</span><span class="o">.</span><span class="n">create_table</span><span class="p">(</span><span class="s1">'notes'</span><span class="p">,</span>
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>    <span class="n">sa</span><span class="o">.</span><span class="n">Column</span><span class="p">(</span><span class="s1">'id'</span><span class="p">,</span> <span class="n">sa</span><span class="o">.</span><span class="n">Integer</span><span class="p">(),</span> <span class="n">nullable</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>    <span class="n">sa</span><span class="o">.</span><span class="n">Column</span><span class="p">(</span><span class="s1">'title'</span><span class="p">,</span> <span class="n">sa</span><span class="o">.</span><span class="n">String</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="mi">100</span><span class="p">),</span> <span class="n">nullable</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
+<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>    <span class="n">sa</span><span class="o">.</span><span class="n">Column</span><span class="p">(</span><span class="s1">'done'</span><span class="p">,</span> <span class="n">sa</span><span class="o">.</span><span class="n">Boolean</span><span class="p">(),</span> <span class="n">nullable</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
+<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>    <span class="n">sa</span><span class="o">.</span><span class="n">PrimaryKeyConstraint</span><span class="p">(</span><span class="s1">'id'</span><span class="p">)</span>
+<a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>    <span class="p">)</span>
+<a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>    <span class="c1"># ### end Alembic commands ###</span>
+<a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a>
+<a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a>    <span class="c1"># Дописано руками: перші нотатки (autogenerate бачить лише схему, дані він не пише)</span>
+<a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a>    <span class="n">notes</span> <span class="o">=</span> <span class="n">sa</span><span class="o">.</span><span class="n">table</span><span class="p">(</span><span class="s1">'notes'</span><span class="p">,</span> <span class="n">sa</span><span class="o">.</span><span class="n">column</span><span class="p">(</span><span class="s1">'title'</span><span class="p">,</span> <span class="n">sa</span><span class="o">.</span><span class="n">String</span><span class="p">),</span> <span class="n">sa</span><span class="o">.</span><span class="n">column</span><span class="p">(</span><span class="s1">'done'</span><span class="p">,</span> <span class="n">sa</span><span class="o">.</span><span class="n">Boolean</span><span class="p">))</span>
+<a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a>    <span class="n">op</span><span class="o">.</span><span class="n">bulk_insert</span><span class="p">(</span><span class="n">notes</span><span class="p">,</span> <span class="p">[</span>
+<a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a>        <span class="p">{</span><span class="s2">"title"</span><span class="p">:</span> <span class="s2">"Купити молоко"</span><span class="p">,</span> <span class="s2">"done"</span><span class="p">:</span> <span class="kc">False</span><span class="p">},</span>
+<a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a>        <span class="p">{</span><span class="s2">"title"</span><span class="p">:</span> <span class="s2">"Вивчити FastAPI"</span><span class="p">,</span> <span class="s2">"done"</span><span class="p">:</span> <span class="kc">False</span><span class="p">},</span>
+<a id="__codelineno-6-20" name="__codelineno-6-20" href="#__codelineno-6-20"></a>        <span class="p">{</span><span class="s2">"title"</span><span class="p">:</span> <span class="s2">"Подзвонити мамі"</span><span class="p">,</span> <span class="s2">"done"</span><span class="p">:</span> <span class="kc">True</span><span class="p">},</span>
+<a id="__codelineno-6-21" name="__codelineno-6-21" href="#__codelineno-6-21"></a>    <span class="p">])</span>
+<a id="__codelineno-6-22" name="__codelineno-6-22" href="#__codelineno-6-22"></a>
+<a id="__codelineno-6-23" name="__codelineno-6-23" href="#__codelineno-6-23"></a>
+<a id="__codelineno-6-24" name="__codelineno-6-24" href="#__codelineno-6-24"></a><span class="k">def</span><span class="w"> </span><span class="nf">downgrade</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-6-25" name="__codelineno-6-25" href="#__codelineno-6-25"></a>    <span class="n">op</span><span class="o">.</span><span class="n">drop_table</span><span class="p">(</span><span class="s1">'notes'</span><span class="p">)</span>
+</code></pre></div>
+<p>Колонки в <code>create_table</code> — ті самі, що <code>create_all</code> створював з <code>NoteRow</code>. Перші нотатки, які в розділах 8–10 додавав старт сервера, тепер — частина міграції 0001: так будь-яка нова база отримує їх рівно один раз.</p>
+<details class="question">
+<summary>Подумай: чому в <code>bulk_insert</code> описано окрему <code>sa.table('notes', ...)</code>, а не імпортовано <code>NoteRow</code>?</summary>
+<p>Міграція — запис у журналі, який має працювати <strong>завжди так само</strong>. <code>NoteRow</code> змінюватиметься (вже в наступній міграції з'явиться <code>content</code>), а міграція 0001 описує таблицю такою, якою вона була <strong>в момент 0001</strong>. Якби вона імпортувала <code>NoteRow</code>, то через рік вставляла б колонки, яких на кроці 0001 ще немає.</p>
+</details>
+<h2 id="migration-0002">Зміна 3: друга міграція — поле <code>content</code><a class="headerlink" href="#migration-0002" title="Permanent link">&para;</a></h2>
+<p>Тепер — та сама зміна, що зламала сервер в історії. У <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_04_alembic/notes_app/tables.py"><code>tables.py</code></a>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">NoteRow</span><span class="p">(</span><span class="n">Base</span><span class="p">):</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>    <span class="n">__tablename__</span> <span class="o">=</span> <span class="s2">"notes"</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>    <span class="nb">id</span><span class="p">:</span> <span class="n">Mapped</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span><span class="n">primary_key</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>    <span class="n">title</span><span class="p">:</span> <span class="n">Mapped</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span><span class="n">String</span><span class="p">(</span><span class="mi">100</span><span class="p">))</span>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>    <span class="n">done</span><span class="p">:</span> <span class="n">Mapped</span><span class="p">[</span><span class="nb">bool</span><span class="p">]</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>    <span class="n">content</span><span class="p">:</span> <span class="n">Mapped</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span><span class="n">Text</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">server_default</span><span class="o">=</span><span class="s2">""</span><span class="p">)</span>    <span class="c1"># нове поле</span>
+</code></pre></div>
+<p>і в <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_04_alembic/notes_app/schemas.py"><code>schemas.py</code></a> — <code>content</code> у <code>NoteCreate</code> (<code>Field("", max_length=1000)</code>), <code>NoteUpdate</code> (<code>str &#124; None = None</code>) і <code>Note</code>. На базі з міграцією 0001:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>alembic<span class="w"> </span>revision<span class="w"> </span>--autogenerate<span class="w"> </span>-m<span class="w"> </span><span class="s2">"add note content"</span><span class="w"> </span>--rev-id<span class="w"> </span><span class="m">0002</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>INFO  [alembic.autogenerate.compare] Detected added column 'notes.content'
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="n">revision</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">'0002'</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="n">down_revision</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="s1">'0001'</span>     <span class="c1"># після 0001</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="k">def</span><span class="w"> </span><span class="nf">upgrade</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>    <span class="k">with</span> <span class="n">op</span><span class="o">.</span><span class="n">batch_alter_table</span><span class="p">(</span><span class="s1">'notes'</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="k">as</span> <span class="n">batch_op</span><span class="p">:</span>
+<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>        <span class="n">batch_op</span><span class="o">.</span><span class="n">add_column</span><span class="p">(</span><span class="n">sa</span><span class="o">.</span><span class="n">Column</span><span class="p">(</span><span class="s1">'content'</span><span class="p">,</span> <span class="n">sa</span><span class="o">.</span><span class="n">Text</span><span class="p">(),</span> <span class="n">server_default</span><span class="o">=</span><span class="s1">''</span><span class="p">,</span> <span class="n">nullable</span><span class="o">=</span><span class="kc">False</span><span class="p">))</span>
+<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>
+<a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>
+<a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a><span class="k">def</span><span class="w"> </span><span class="nf">downgrade</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a>    <span class="k">with</span> <span class="n">op</span><span class="o">.</span><span class="n">batch_alter_table</span><span class="p">(</span><span class="s1">'notes'</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="k">as</span> <span class="n">batch_op</span><span class="p">:</span>
+<a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a>        <span class="n">batch_op</span><span class="o">.</span><span class="n">drop_column</span><span class="p">(</span><span class="s1">'content'</span><span class="p">)</span>
+</code></pre></div>
+<p><code>batch_alter_table</code> з'явився завдяки ★ 3. Для простого додавання колонки SQLite обійдеться звичайним <code>ALTER TABLE</code>, а для видалення в <code>downgrade</code> batch-режим перебудує таблицю.</p>
+<h3 id="server-default"><code>default</code> і <code>server_default</code><a class="headerlink" href="#server-default" title="Permanent link">&para;</a></h3>
+<details class="question">
+<summary>Подумай: у таблиці вже три нотатки. Колонка <code>content</code> — <code>NOT NULL</code>. Що база запише в цю колонку для трьох старих рядків?</summary>
+<p>Без <code>server_default</code> — нічого: SQLite відмовить ще на <code>ALTER TABLE</code>. Перевірено:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>Cannot add a NOT NULL column with default value NULL
+</code></pre></div>
+<p><code>server_default=""</code> додає в саму схему <code>DEFAULT ''</code> — і база заповнить старі рядки порожнім рядком.</p>
+</details>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>default=""</code></th>
+<th><code>server_default=""</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>де живе</td>
+<td>у Python, в SQLAlchemy</td>
+<td>у схемі бази: <code>DEFAULT ''</code></td>
+</tr>
+<tr>
+<td>коли спрацьовує</td>
+<td><code>INSERT</code> через ORM без значення</td>
+<td>будь-який <code>INSERT</code> без значення, і для <strong>наявних</strong> рядків під час <code>ADD COLUMN</code></td>
+</tr>
+<tr>
+<td>бачить autogenerate</td>
+<td>ні</td>
+<td>так — потрапляє в міграцію</td>
+</tr>
+</tbody>
+</table>
+<p>Детально: <a href="https://docs.sqlalchemy.org/en/20/core/defaults.html#server-invoked-ddl-explicit-default-expressions">Server-invoked DDL-Explicit Default Expressions</a>. У Django те саме питання <code>makemigrations</code> ставить інтерактивно: «It is impossible to add a non-nullable field 'content' to note without specifying a default».</p>
+<h2 id="change-db">Зміна 4: сервер більше не створює таблиць<a class="headerlink" href="#change-db" title="Permanent link">&para;</a></h2>
+<p>У <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_04_alembic/notes_app/db.py"><code>db.py</code></a> немає ні <code>create_all</code>, ні перших нотаток. Замість них — перевірка з підказкою:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_engine</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">Engine</span><span class="p">]:</span>
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>    <span class="n">engine</span> <span class="o">=</span> <span class="n">create_engine</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"DATABASE_URL"</span><span class="p">,</span> <span class="s2">"sqlite:///notes.db"</span><span class="p">))</span>
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="n">inspect</span><span class="p">(</span><span class="n">engine</span><span class="p">)</span><span class="o">.</span><span class="n">has_table</span><span class="p">(</span><span class="s2">"notes"</span><span class="p">):</span>
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">"У базі немає таблиці notes. Спершу виконай з папки db_04_alembic: alembic upgrade head"</span><span class="p">)</span>
+<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>    <span class="k">try</span><span class="p">:</span>
+<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>        <span class="k">yield</span> <span class="n">engine</span>
+<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>    <span class="k">finally</span><span class="p">:</span>
+<a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a>        <span class="n">engine</span><span class="o">.</span><span class="n">dispose</span><span class="p">()</span>
+</code></pre></div>
+<p><code>storage.py</code> і <code>routers/notes.py</code> — без змін з розділу 10: <code>NoteRow(**data.model_dump())</code> і <code>setattr</code> уже вміють нове поле, бо воно є і в <code>NoteCreate</code>, і в <code>NoteRow</code>.</p>
+<h2 id="result">Результат: справжні команди<a class="headerlink" href="#result" title="Permanent link">&para;</a></h2>
+<p>З папки <code>examples/notes_api/db_04_alembic</code>, без файлу <code>notes.db</code>. Спершу — сервер без міграцій:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>fastapi<span class="w"> </span>dev
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>RuntimeError: У базі немає таблиці notes. Спершу виконай з папки db_04_alembic: alembic upgrade head
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>ERROR:    Application startup failed. Exiting.
+</code></pre></div>
+<p>Сервер відмовився стартувати — і сказав, що робити. Краще так, ніж «стартував, а перший запит упав» з історії.</p>
+<p>Тепер — журнал крок за кроком (справжній вивід; службові рядки <code>INFO  [alembic.runtime.migration] Context impl SQLiteImpl.</code> і <code>Will assume non-transactional DDL.</code> прибрано):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>$ alembic current
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>$ alembic upgrade 0001
+<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a>INFO  [alembic.runtime.migration] Running upgrade  -&gt; 0001, create notes table
+<a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a>$ alembic current
+<a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a>0001
+<a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a>$ alembic upgrade head
+<a id="__codelineno-15-8" name="__codelineno-15-8" href="#__codelineno-15-8"></a>INFO  [alembic.runtime.migration] Running upgrade 0001 -&gt; 0002, add note content
+<a id="__codelineno-15-9" name="__codelineno-15-9" href="#__codelineno-15-9"></a>$ alembic history
+<a id="__codelineno-15-10" name="__codelineno-15-10" href="#__codelineno-15-10"></a>0001 -&gt; 0002 (head), add note content
+<a id="__codelineno-15-11" name="__codelineno-15-11" href="#__codelineno-15-11"></a>&lt;base&gt; -&gt; 0001, create notes table
+<a id="__codelineno-15-12" name="__codelineno-15-12" href="#__codelineno-15-12"></a>$ alembic current
+<a id="__codelineno-15-13" name="__codelineno-15-13" href="#__codelineno-15-13"></a>0002 (head)
+<a id="__codelineno-15-14" name="__codelineno-15-14" href="#__codelineno-15-14"></a>$ alembic downgrade -1
+<a id="__codelineno-15-15" name="__codelineno-15-15" href="#__codelineno-15-15"></a>INFO  [alembic.runtime.migration] Running downgrade 0002 -&gt; 0001, add note content
+<a id="__codelineno-15-16" name="__codelineno-15-16" href="#__codelineno-15-16"></a>$ alembic current
+<a id="__codelineno-15-17" name="__codelineno-15-17" href="#__codelineno-15-17"></a>0001
+<a id="__codelineno-15-18" name="__codelineno-15-18" href="#__codelineno-15-18"></a>$ alembic upgrade head
+<a id="__codelineno-15-19" name="__codelineno-15-19" href="#__codelineno-15-19"></a>INFO  [alembic.runtime.migration] Running upgrade 0001 -&gt; 0002, add note content
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Команда</th>
+<th>Що зробила</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>current</code> (порожньо)</td>
+<td>бази ще немає або в ній немає <code>alembic_version</code></td>
+</tr>
+<tr>
+<td><code>upgrade 0001</code></td>
+<td>лише перша міграція: таблиця + 3 нотатки</td>
+</tr>
+<tr>
+<td><code>upgrade head</code></td>
+<td>усе, що після поточної: <code>0001 → 0002</code></td>
+</tr>
+<tr>
+<td><code>history</code></td>
+<td>ланцюжок від найновішої до <code>&lt;base&gt;</code></td>
+</tr>
+<tr>
+<td><code>downgrade -1</code></td>
+<td>на одну назад: <code>downgrade()</code> міграції 0002 прибрав <code>content</code></td>
+</tr>
+</tbody>
+</table>
+<p>Що лежить у базі після <code>upgrade head</code> (прочитано з <code>notes.db</code> через <code>sqlite3</code>):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>alembic_version: [('0002',)]
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>
+<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>CREATE TABLE "notes" (
+<a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>    id INTEGER NOT NULL, 
+<a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a>    title VARCHAR(100) NOT NULL, 
+<a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a>    done BOOLEAN NOT NULL, content TEXT DEFAULT '' NOT NULL, 
+<a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a>    PRIMARY KEY (id)
+<a id="__codelineno-16-8" name="__codelineno-16-8" href="#__codelineno-16-8"></a>)
+<a id="__codelineno-16-9" name="__codelineno-16-9" href="#__codelineno-16-9"></a>
+<a id="__codelineno-16-10" name="__codelineno-16-10" href="#__codelineno-16-10"></a>notes: [(1, 'Купити молоко', 0, ''), (2, 'Вивчити FastAPI', 0, ''), (3, 'Подзвонити мамі', 1, '')]
+</code></pre></div>
+<p>Табличка <code>alembic_version</code> = <code>0002</code>. Колонка <code>content</code> дописана в кінець з <code>DEFAULT ''</code>, і три старі нотатки отримали <code>''</code> — жодна не загубилась.</p>
+<h3 id="offline">Подивитися SQL, не виконуючи<a class="headerlink" href="#offline" title="Permanent link">&para;</a></h3>
+<p>Перед тим як мігрувати базу на сервері, корисно побачити, що саме буде виконано:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>alembic<span class="w"> </span>upgrade<span class="w"> </span><span class="m">0001</span>:0002<span class="w"> </span>--sql
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>-- Running upgrade 0001 -&gt; 0002
+<a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>
+<a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a>ALTER TABLE notes ADD COLUMN content TEXT DEFAULT '' NOT NULL;
+<a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a>
+<a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a>UPDATE alembic_version SET version_num='0002' WHERE alembic_version.version_num = '0001';
+</code></pre></div>
+<p>Це <strong>офлайн-режим</strong>: Alembic друкує SQL, а не виконує його (<a href="https://alembic.sqlalchemy.org/en/latest/offline.html">Generating SQL Scripts</a>). Видно і саму зміну, і як переставляється «табличка». Аналог у Django — <code>python manage.py sqlmigrate notes 0002</code>.</p>
+<h3 id="result-server">Сервер з новим полем<a class="headerlink" href="#result-server" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>fastapi<span class="w"> </span>dev
+</code></pre></div>
+<p>Справжній лог: <code>GET /notes/1</code>, <code>POST</code> з текстом, <code>PATCH</code> лише тексту:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>──► GET /notes/1
+<a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a>    SQL  SELECT notes.id, notes.title, notes.done, notes.content FROM notes WHERE notes.id = ?   параметри: (1,)
+<a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a>    ендпоінт get_note(note=Note(id=1, title='Купити молоко', done=False, content=''))
+<a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a>◄── 200 GET /notes/1 · 36.6 мс
+<a id="__codelineno-20-5" name="__codelineno-20-5" href="#__codelineno-20-5"></a>──► POST /notes   тіло: {"title": "Купити хліб", "content": "Житній, половинку"}
+<a id="__codelineno-20-6" name="__codelineno-20-6" href="#__codelineno-20-6"></a>    ендпоінт create_note(note=NoteCreate(title='Купити хліб', done=False, content='Житній, половинку'))
+<a id="__codelineno-20-7" name="__codelineno-20-7" href="#__codelineno-20-7"></a>    SQL  INSERT INTO notes (title, done, content) VALUES (?, ?, ?)   параметри: ('Купити хліб', 0, 'Житній, половинку')
+<a id="__codelineno-20-8" name="__codelineno-20-8" href="#__codelineno-20-8"></a>    SQL  COMMIT
+<a id="__codelineno-20-9" name="__codelineno-20-9" href="#__codelineno-20-9"></a>    SQL  SELECT notes.id, notes.title, notes.done, notes.content FROM notes WHERE notes.id = ?   параметри: (4,)
+<a id="__codelineno-20-10" name="__codelineno-20-10" href="#__codelineno-20-10"></a>◄── 201 POST /notes · 70.7 мс
+<a id="__codelineno-20-11" name="__codelineno-20-11" href="#__codelineno-20-11"></a>──► PATCH /notes/4   тіло: {"content": "Житній, цілий"}
+<a id="__codelineno-20-12" name="__codelineno-20-12" href="#__codelineno-20-12"></a>    SQL  SELECT notes.id, notes.title, notes.done, notes.content FROM notes WHERE notes.id = ?   параметри: (4,)
+<a id="__codelineno-20-13" name="__codelineno-20-13" href="#__codelineno-20-13"></a>    ендпоінт update_note(changes=NoteUpdate(title=None, done=None, content='Житній, цілий'), note=Note(id=4, title='Купити хліб', done=False, content='Житній, половинку'))
+<a id="__codelineno-20-14" name="__codelineno-20-14" href="#__codelineno-20-14"></a>    SQL  SELECT notes.id, notes.title, notes.done, notes.content FROM notes WHERE notes.id = ?   параметри: (4,)
+<a id="__codelineno-20-15" name="__codelineno-20-15" href="#__codelineno-20-15"></a>    SQL  UPDATE notes SET content=? WHERE notes.id = ?   параметри: ('Житній, цілий', 4)
+<a id="__codelineno-20-16" name="__codelineno-20-16" href="#__codelineno-20-16"></a>    SQL  COMMIT
+<a id="__codelineno-20-17" name="__codelineno-20-17" href="#__codelineno-20-17"></a>    SQL  SELECT notes.id, notes.title, notes.done, notes.content FROM notes WHERE notes.id = ?   параметри: (4,)
+<a id="__codelineno-20-18" name="__codelineno-20-18" href="#__codelineno-20-18"></a>◄── 200 PATCH /notes/4 · 48.0 мс
+</code></pre></div>
+<p>(рядки про сесію прибрано). Відповіді:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>{"id":1,"title":"Купити молоко","done":false,"content":""}
+<a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a>{"id":4,"title":"Купити хліб","done":false,"content":"Житній, половинку"}
+<a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a>{"id":4,"title":"Купити хліб","done":false,"content":"Житній, цілий"}
+</code></pre></div>
+<p>Нове поле пройшло через увесь шлях — Pydantic, ORM, SQL, — а в <code>storage.py</code> і роутері не змінилося жодного рядка. Тарас отримав свій текст нотатки.</p>
+<h3 id="tests">Тести і міграції<a class="headerlink" href="#tests" title="Permanent link">&para;</a></h3>
+<p>Тести кроку (<a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_04_alembic/tests/conftest.py"><code>tests/conftest.py</code></a>) готують тимчасову базу <strong>тими самими міграціями</strong>: виставляють <code>DATABASE_URL</code> на тимчасовий файл і викликають <code>alembic upgrade head</code> з Python (<code>command.upgrade(config, "head")</code>). Так тести перевіряють і код, і журнал змін: зламана міграція — червоні тести.</p>
+<h2 id="rule">Підсумок і правило<a class="headerlink" href="#rule" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Схему бази змінюють <strong>лише міграції</strong>; <code>create_all</code> у застосунку з міграціями не використовують.</li>
+<li>Змінив клас таблиці → <code>alembic revision --autogenerate -m "..."</code> → <strong>прочитай</strong> чернетку → <code>alembic upgrade head</code>.</li>
+<li>Нова <code>NOT NULL</code> колонка в таблиці з даними — тільки з <code>server_default</code>.</li>
+<li>База пам'ятає свою версію в <code>alembic_version</code>; <code>upgrade head</code> виконує лише те, чого там ще немає.</li>
+<li><code>env.py</code> бере адресу бази з того самого <code>DATABASE_URL</code>, що й застосунок.</li>
+<li>Перед міграцією сервера — <code>--sql</code>, щоб побачити, що буде виконано.</li>
+</ul>
+<h2 id="django">Як це в Django<a class="headerlink" href="#django" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Що</th>
+<th>Django</th>
+<th>Alembic</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>підготувати інструмент</td>
+<td>вбудовано</td>
+<td><code>alembic init migrations</code> + три ★ в <code>env.py</code></td>
+</tr>
+<tr>
+<td>де міграції</td>
+<td><code>notes/migrations/0001_initial.py</code></td>
+<td><code>migrations/versions/0001_create_notes_table.py</code></td>
+</tr>
+<tr>
+<td>створити міграцію з моделей</td>
+<td><code>python manage.py makemigrations</code></td>
+<td><code>alembic revision --autogenerate -m "..."</code></td>
+</tr>
+<tr>
+<td>застосувати</td>
+<td><code>python manage.py migrate</code></td>
+<td><code>alembic upgrade head</code></td>
+</tr>
+<tr>
+<td>відкотити</td>
+<td><code>python manage.py migrate notes 0001</code></td>
+<td><code>alembic downgrade 0001</code> або <code>downgrade -1</code></td>
+</tr>
+<tr>
+<td>що застосовано</td>
+<td><code>python manage.py showmigrations</code></td>
+<td><code>alembic current</code>, <code>alembic history</code></td>
+</tr>
+<tr>
+<td>показати SQL</td>
+<td><code>python manage.py sqlmigrate notes 0002</code></td>
+<td><code>alembic upgrade 0001:0002 --sql</code></td>
+</tr>
+<tr>
+<td>де база пам'ятає версію</td>
+<td>таблиця <code>django_migrations</code> (усі застосовані)</td>
+<td>таблиця <code>alembic_version</code> (лише остання)</td>
+</tr>
+<tr>
+<td>посилання на попередню</td>
+<td><code>dependencies = [("notes", "0001_initial")]</code></td>
+<td><code>down_revision = '0001'</code></td>
+</tr>
+<tr>
+<td>дані в міграції</td>
+<td><code>migrations.RunPython(...)</code></td>
+<td><code>op.bulk_insert(...)</code>, <code>op.execute(...)</code></td>
+</tr>
+<tr>
+<td>нова колонка без default</td>
+<td><code>makemigrations</code> питає інтерактивно</td>
+<td>чернетка без <code>server_default</code> впаде на <code>upgrade</code></td>
+</tr>
+</tbody>
+</table>
+<p>Ідея однакова: моделі → чернетка міграції → застосувати. Різниця в тому, що Django сам знає, де моделі й база, а Alembic про це треба сказати в <code>env.py</code>. Як міграції влаштовані в Django — у Django-книзі: <a href="https://nikoriakviktor.github.io/notes_chat_app/03_database_and_orm/django_migrations_full/">Міграції Django</a>; офіційно — <a href="https://docs.djangoproject.com/en/5.2/topics/migrations/">Migrations</a>.</p>
+<h2 id="diff">Порівняння з попереднім кроком<a class="headerlink" href="#diff" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>git<span class="w"> </span>diff<span class="w"> </span>--no-index<span class="w"> </span>--stat<span class="w"> </span>examples/notes_api/db_03_orm/notes_app<span class="w"> </span>examples/notes_api/db_04_alembic/notes_app
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a> .../{db_03_orm =&gt; db_04_alembic}/notes_app/db.py   | 29 ++++++++--------------
+<a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a> .../{db_03_orm =&gt; db_04_alembic}/notes_app/main.py | 19 +++++++-------
+<a id="__codelineno-23-3" name="__codelineno-23-3" href="#__codelineno-23-3"></a> .../notes_app/schemas.py                           |  6 ++++-
+<a id="__codelineno-23-4" name="__codelineno-23-4" href="#__codelineno-23-4"></a> .../notes_app/tables.py                            |  9 +++++--
+<a id="__codelineno-23-5" name="__codelineno-23-5" href="#__codelineno-23-5"></a> 4 files changed, 33 insertions(+), 30 deletions(-)
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Файл</th>
+<th>Зміна</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>alembic.ini</code>, <code>migrations/</code></td>
+<td><strong>нові</strong>: налаштування, <code>env.py</code> (★×3), міграції 0001 і 0002</td>
+</tr>
+<tr>
+<td><code>tables.py</code></td>
+<td>+ <code>content</code> з <code>server_default=""</code></td>
+</tr>
+<tr>
+<td><code>schemas.py</code></td>
+<td>+ <code>content</code> у трьох моделях</td>
+</tr>
+<tr>
+<td><code>db.py</code></td>
+<td>без <code>create_all</code> і перших нотаток; перевірка таблиці з підказкою</td>
+</tr>
+<tr>
+<td><code>tests/conftest.py</code></td>
+<td>тимчасова база через <code>alembic upgrade head</code></td>
+</tr>
+<tr>
+<td><code>storage.py</code>, <code>routers/notes.py</code></td>
+<td><strong>без змін</strong></td>
+</tr>
+</tbody>
+</table>
+<h2 id="try">Що спробувати<a class="headerlink" href="#try" title="Permanent link">&para;</a></h2>
+<ol>
+<li><code>alembic downgrade base</code> — і <code>alembic current</code> стане порожнім, а таблиці <code>notes</code> не буде. Знову <code>upgrade head</code>.</li>
+<li>Додай у <code>NoteRow</code> поле <code>pinned: Mapped[bool] = mapped_column(default=False, server_default=sa.false())</code> і згенеруй <code>0003</code>. Прочитай чернетку перед <code>upgrade</code>.</li>
+<li>Прибери <code>server_default</code> у чернетці <code>0003</code> і виконай <code>upgrade</code> — прочитай помилку SQLite.</li>
+<li>Перейменуй колонку в класі (<code>title</code> → <code>name</code>) і подивись, що запропонує autogenerate. Чому цю чернетку не можна застосовувати як є?</li>
+<li><code>alembic upgrade head --sql</code> на порожній базі — увесь SQL журналу одним скриптом.</li>
+</ol>
+<h2 id="questions">Перевір себе<a class="headerlink" href="#questions" title="Permanent link">&para;</a></h2>
+<details class="question">
+<summary>Чому після додавання поля в клас сервер стартував, але запити падали?</summary>
+<p><code>create_all</code> створює лише відсутні таблиці й не змінює наявних. У класі <code>content</code> уже є, у файлі бази — ні, і кожен <code>SELECT</code> просить колонку, якої немає.</p>
+</details>
+<details class="question">
+<summary>Звідки <code>alembic upgrade head</code> знає, що виконувати?</summary>
+<p>З таблиці <code>alembic_version</code> у базі: там номер останньої виконаної міграції. Alembic проходить ланцюжок <code>down_revision</code> і виконує все після нього.</p>
+</details>
+<details class="question">
+<summary>Навіщо <code>server_default</code>, якщо вже є <code>default</code>?</summary>
+<p><code>default</code> живе в Python і спрацьовує лише для нових <code>INSERT</code> через ORM. <code>server_default</code> стає частиною схеми, і саме ним база заповнює наявні рядки, коли додається <code>NOT NULL</code> колонка.</p>
+</details>
+<details class="question">
+<summary>Які три речі треба змінити в <code>env.py</code> після <code>alembic init</code>?</summary>
+<p>Адресу бази — з того самого <code>DATABASE_URL</code>, що в застосунку; <code>target_metadata = Base.metadata</code>, щоб autogenerate бачив класи; <code>render_as_batch=True</code> для SQLite.</p>
+</details>
+<details class="question">
+<summary>Чому міграцію з autogenerate треба читати?</summary>
+<p>Це чернетка з різниці між класами і базою. Вона не бачить перейменувань (запропонує видалити колонку разом з даними), не пише даних і не знає, чим заповнити наявні рядки.</p>
+</details>
+<h2 id="next">Що далі<a class="headerlink" href="#next" title="Permanent link">&para;</a></h2>
+<p>Нотатки пройшли весь шлях: словник у пам'яті → SQL руками → SQLAlchemy Core → ORM → міграції. Кожен крок Марта порівнювала з Django. Тепер можна чесно відповісти на питання, з якого вона почала: <a href="../12_django_or_fastapi/">розділ 12 — Django чи FastAPI</a>.</p>
+<p>Документація: <a href="https://alembic.sqlalchemy.org/en/latest/tutorial.html">Alembic Tutorial</a>, <a href="https://alembic.sqlalchemy.org/en/latest/autogenerate.html">Autogenerate</a>, <a href="https://alembic.sqlalchemy.org/en/latest/batch.html">Batch-міграції для SQLite</a>. Міграції для PostgreSQL, з асинхронним <code>env.py</code> і пасткою «міграція пройшла, а сервер не бачить таблиці» — у <a href="../../05_databases/migrations/">Міграціях</a> і розділі новинного агрегатора <a href="../../tutorials/03_sqlalchemy_alembic/alembic/">Alembic</a>.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Футер" >
+        
+          
+          <a href="../10_orm/" class="md-footer__link md-footer__link--prev" aria-label="Назад: 10. ORM: клас = таблиця">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Назад
+              </span>
+              <div class="md-ellipsis">
+                10. ORM: клас = таблиця
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../12_django_or_fastapi/" class="md-footer__link md-footer__link--next" aria-label="Вперед: 12. Django чи FastAPI">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Вперед
+              </span>
+              <div class="md-ellipsis">
+                12. Django чи FastAPI
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "navigation.indexes", "navigation.path", "navigation.prune", "navigation.footer", "toc.follow", "search.highlight", "search.suggest", "content.code.copy", "content.tabs.link"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\u0421\u043a\u043e\u043f\u0456\u0439\u043e\u0432\u0430\u043d\u043e \u0432 \u0431\u0443\u0444\u0435\u0440", "clipboard.copy": "\u0421\u043a\u043e\u043f\u0456\u044e\u0432\u0430\u0442\u0438 \u0432 \u0431\u0443\u0444\u0435\u0440", "search.result.more.one": "\u0429\u0435 1 \u0437\u0431\u0456\u0433 \u043d\u0430 \u0446\u0456\u0439 \u0441\u0442\u043e\u0440\u0456\u043d\u0446\u0456", "search.result.more.other": "\u0429\u0435 # \u0437\u0431\u0456\u0433\u0456\u0432 \u043d\u0430 \u0446\u0456\u0439 \u0441\u0442\u043e\u0440\u0456\u043d\u0446\u0456", "search.result.none": "\u0417\u0431\u0456\u0433\u0456\u0432 \u043d\u0435 \u0437\u043d\u0430\u0439\u0434\u0435\u043d\u043e", "search.result.one": "\u0417\u043d\u0430\u0439\u0434\u0435\u043d\u043e 1 \u0437\u0431\u0456\u0433", "search.result.other": "\u0417\u043d\u0430\u0439\u0434\u0435\u043d\u043e # \u0437\u0431\u0456\u0433\u0456\u0432", "search.result.placeholder": "\u0420\u043e\u0437\u043f\u043e\u0447\u043d\u0456\u0442\u044c \u043f\u0438\u0441\u0430\u0442\u0438 \u0434\u043b\u044f \u043f\u043e\u0448\u0443\u043a\u0443", "search.result.term.missing": "\u041d\u0435 \u0437\u043d\u0430\u0439\u0434\u0435\u043d\u043e \u0437\u0430\u043f\u0438\u0442\u0443", "select.version": "\u041e\u0431\u0440\u0430\u0442\u0438 \u0432\u0435\u0440\u0441\u0456\u044e"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
