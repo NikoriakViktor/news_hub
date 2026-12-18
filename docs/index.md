@@ -1,5 +1,7 @@
 # News Hub — книга про FastAPI
 
+**Автор:** Viktor Nikoriak · текст — [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.uk), код — MIT
+
 Новинний агрегатор на FastAPI, зібраний за 12 кроків: від парсера з анотаціями типів до стеку
 nginx → API → PostgreSQL + Redis у Docker Compose і CI/CD на GitHub Actions.
 
@@ -52,3 +54,11 @@ flowchart LR
 
 Код — у репозиторії [NikoriakViktor/news_hub](https://github.com/NikoriakViktor/news_hub).
 Django-версія тієї самої ідеї — книга [Notes Chat App](https://nikoriakviktor.github.io/notes_chat_app/).
+
+## Ліцензія і цитування
+
+Текст — за ліцензією [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.uk): можна використовувати з посиланням на автора (Viktor Nikoriak) і книгу. Код — MIT.
+
+```text
+Nikoriak, V. (2026). News Hub — книга про FastAPI. https://nikoriakviktor.github.io/news_hub/
+```
