@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Шлях одного запиту у FastAPI — News Hub</title>
+<link rel="stylesheet" href="_engine/flow.css">
+</head>
+<body>
+<noscript>Ця схема потребує JavaScript.</noscript>
+<script>
+window.FLOW = {
+ "id": "news-hub-fastapi-request-flow",
+ "title": "Шлях одного запиту у <b>FastAPI</b>",
+ "subtitle": "GET з query-фільтрами і POST з JSON-тілом: Pydantic на вході, база й кеш, Pydantic на виході · код кроку 4 (steps/04_middleware_redis)",
+ "board": {
+  "w": 1080,
+  "h": 1060
+ },
+ "scenes": [
+  {
+   "id": "get",
+   "label": "① GET ?query → 200",
+   "color": "#2f6df0",
+   "seq": [
+    "client",
+    "mw",
+    "router",
+    "deps",
+    "gin",
+    "gcache",
+    "gsql",
+    "gout",
+    "gresp",
+    "client"
+   ],
+   "edges": [
+    "e1",
+    "e2",
+    "e3",
+    "g1",
+    "g2",
+    "g3",
+    "g4",
+    "g5",
+    "g6"
+   ]
+  },
+  {
+   "id": "hit",
+   "label": "② GET ще раз → HIT",
+   "color": "#2f7fc4",
+   "seq": [
+    "client",
+    "mw",
+    "router",
+    "deps",
+    "gin",
+    "gcache",
+    "ghit",
+    "client"
+   ],
+   "edges": [
+    "e1",
+    "e2",
+    "e3",
+    "g1",
+    "g2",
+    "g9",
+    "g10"
+   ]
+  },
+  {
+   "id": "q422",
+   "label": "③ GET ?limit=0 → 422",
+   "color": "#e0533d",
+   "seq": [
+    "client",
+    "mw",
+    "router",
+    "deps",
+    "gin",
+    "g422",
+    "client"
+   ],
+   "edges": [
+    "e1",
+    "e2",
+    "e3",
+    "g1",
+    "g7",
+    "g8"
+   ]
+  },
+  {
+   "id": "post",
+   "label": "④ POST тіло → 201",
+   "color": "#1aa05a",
+   "seq": [
+    "client",
+    "mw",
+    "router",
+    "deps",
+    "pin",
+    "pitem",
+    "pins",
+    "pout",
+    "presp",
+    "client"
+   ],
+   "edges": [
+    "e1",
+    "e2",
+    "e3",
+    "p1",
+    "p2",
+    "p3",
+    "p4",
+    "p5",
+    "p6"
+   ]
+  },
+  {
+   "id": "b422",
+   "label": "⑤ POST без title → 422",
+   "color": "#cf4631",
+   "seq": [
+    "client",
+    "mw",
+    "router",
+    "deps",
+    "pin",
+    "p422",
+    "client"
+   ],
+   "edges": [
+    "e1",
+    "e2",
+    "e3",
+    "p1",
+    "p7",
+    "p8"
+   ]
+  },
+  {
+   "id": "dup409",
+   "label": "⑥ POST удруге → 409",
+   "color": "#c98e1c",
+   "seq": [
+    "client",
+    "mw",
+    "router",
+    "deps",
+    "pin",
+    "pitem",
+    "pins",
+    "p409",
+    "client"
+   ],
+   "edges": [
+    "e1",
+    "e2",
+    "e3",
+    "p1",
+    "p2",
+    "p3",
+    "p10",
+    "p11"
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "id": "client",
+   "x": 540,
+   "y": 60,
+   "w": 400,
+   "h": 84,
+   "cat": "client",
+   "ic": "💻",
+   "title": "Клієнт",
+   "sub": "GET з query · POST з JSON-тілом",
+   "d": {
+    "tag": "Клієнт",
+    "lead": "Два запити до однієї адреси <code>/api/news</code>. <b>GET</b> несе дані в рядку запиту (<code>?…</code>), <b>POST</b> — у тілі JSON. Шлях однаковий, а функції FastAPI обере різні — за методом.",
+    "code": [
+     "GET /api/news?category=Новини&lang=uk&limit=2 HTTP/1.1",
+     "",
+     "POST /api/news HTTP/1.1",
+     "Content-Type: application/json",
+     "",
+     "{\"title\": \"Курс гривні на сьогодні: що змінилось\",",
+     " \"url\": \"https://www.rbc.ua/ukr/news/kurs-1.html\",",
+     " \"published_time\": \"14:19\"}"
+    ],
+    "note": "Усе, що приходить ззовні, — <b>рядки</b>: <code>limit=2</code> у query — це <code>\"2\"</code>, <code>\"14:19\"</code> у тілі — теж рядок. Типи з них зробить Pydantic."
+   }
+  },
+  {
+   "id": "mw",
+   "x": 540,
+   "y": 175,
+   "w": 460,
+   "h": 70,
+   "cat": "mw",
+   "ic": "🧅",
+   "title": "middleware ×3",
+   "sub": "request_context → rate_limit → invalidate_cache",
+   "d": {
+    "tag": "Middleware",
+    "lead": "Запит проходить три шари: <code>request_context</code> дає <code>X-Request-ID</code> і вмикає таймер, <code>rate_limit</code> рахує лише <code>POST /api/scrape*</code>, <code>invalidate_cache</code> чекає відповідь.",
+    "code": [
+     "app.middleware(\"http\")(invalidate_cache)",
+     "app.middleware(\"http\")(rate_limit)",
+     "app.middleware(\"http\")(request_context)",
+     "",
+     [
+      "c",
+      "# rate_limit: наші запити його не зачіпають"
+     ],
+     "if request.method != \"POST\" or not request.url.path.startswith(\"/api/scrape\"):",
+     "    return await call_next(request)",
+     "",
+     [
+      "c",
+      "# invalidate_cache: після відповіді"
+     ],
+     "if (request.method in WRITE_METHODS and response.status_code < 400",
+     "        and (path.startswith(\"/api/news\") or path == \"/api/scrape\")):",
+     "    await NewsCache(get_redis(request)).invalidate()"
+    ],
+    "note": "Останній зареєстрований — <b>зовнішній</b>. Шостий за 60 с <code>POST /api/scrape</code> отримав би тут <code>429</code> з <code>Retry-After: 60</code>, і до роутера не дійшов би. Успішний POST /api/news робить <code>INCR news:version</code> — старі ключі кешу більше не читаються.",
+    "src": "steps/04_middleware_redis/news_hub/api.py · app.middleware; middleware.py"
+   }
+  },
+  {
+   "id": "router",
+   "x": 540,
+   "y": 285,
+   "w": 460,
+   "h": 76,
+   "cat": "url",
+   "ic": "🗺️",
+   "title": "Роутер: метод + шлях → функція",
+   "sub": "GET → list_news · POST → create_news",
+   "d": {
+    "tag": "Маршрутизація",
+    "lead": "Шлях <code>/api/news</code> один, функцій дві. Сигнатура функції — це <b>опис вхідних даних</b>: з неї FastAPI знає, що брати з query, що з тіла, а що дадуть залежності.",
+    "code": [
+     "@app.get(\"/api/news\", response_model=list[NewsOut], tags=[\"news\"], …)",
+     "async def list_news(repo: RepoDep, cache: CacheDep, skip: …, limit: …,",
+     "                    category: …, source: …, lang: …) -> Response:",
+     "",
+     "@app.post(\"/api/news\", response_model=NewsOut, status_code=status.HTTP_201_CREATED,",
+     "          tags=[\"news\"], …, responses={409: NEWS_EXISTS})",
+     "async def create_news(body: NewsCreate, repo: RepoDep) -> NewsRow:"
+    ],
+    "note": "Правило FastAPI: простий тип (<code>int</code>, <code>str</code>, <code>Literal</code>) — параметр <b>query</b>; модель Pydantic (<code>NewsCreate</code>) — <b>тіло</b>; ім'я з <code>{…}</code> у шляху — параметр <b>path</b>.",
+    "src": "steps/04_middleware_redis/news_hub/api.py · list_news, create_news"
+   }
+  },
+  {
+   "id": "deps",
+   "x": 540,
+   "y": 395,
+   "w": 460,
+   "h": 70,
+   "cat": "orm",
+   "ic": "🔌",
+   "title": "Depends: get_db → сесія → repo",
+   "sub": "SessionDep · RepoDep · CacheDep",
+   "d": {
+    "tag": "Залежності",
+    "lead": "Ще до перевірки query й тіла FastAPI розв'язує залежності: відкриває сесію бази, будує репозиторій, а для GET — ще й кеш над Redis.",
+    "code": [
+     "SessionDep = Annotated[AsyncSession, Depends(get_db, scope=\"function\")]",
+     "",
+     "def get_repo(session: SessionDep) -> NewsRepository:",
+     "    return NewsRepository(session)",
+     "",
+     "RepoDep = Annotated[NewsRepository, Depends(get_repo)]",
+     "RedisDep = Annotated[Redis, Depends(get_redis)]",
+     "",
+     "def get_cache(redis: RedisDep) -> NewsCache:",
+     "    return NewsCache(redis)"
+    ],
+    "note": "<code>get_db</code> — генератор з <code>yield</code>: COMMIT або ROLLBACK буде <b>після</b> ендпоінта й серіалізації відповіді, але до відправлення (<code>scope=\"function\"</code>).",
+    "src": "steps/04_middleware_redis/news_hub/api.py · SessionDep, get_repo, get_cache"
+   }
+  },
+  {
+   "id": "gin",
+   "x": 370,
+   "y": 515,
+   "w": 270,
+   "h": 84,
+   "cat": "form",
+   "ic": "🛃",
+   "title": "Pydantic: вхід",
+   "sub": "query: \"2\" → int · \"uk\" → Literal",
+   "d": {
+    "tag": "Pydantic · вхід GET",
+    "lead": "FastAPI бере параметри з рядка запиту й перевіряє їх <b>за анотаціями</b> сигнатури — тим самим Pydantic. Чого немає в URL, отримує значення за замовчуванням.",
+    "code": [
+     "skip: Annotated[int, Query(ge=0, …)] = 0",
+     "limit: Annotated[int, Query(ge=1, le=1000, …)] = 50",
+     "category: Annotated[str, Query(…)] = \"\"",
+     "source: Annotated[str, Query(…)] = \"\"",
+     "lang: Annotated[Literal[\"uk\", \"ru\"] | None, Query(…)] = None",
+     "",
+     [
+      "c",
+      "# ?category=Новини&lang=uk&limit=2  →"
+     ],
+     [
+      "c",
+      "# skip=0, limit=2, category=\"Новини\", source=\"\", lang=\"uk\""
+     ]
+    ],
+    "note": "Усі помилки query збираються <b>разом</b>: <code>?limit=abc&amp;lang=en</code> дає дві помилки в одному <code>detail</code>.",
+    "src": "steps/04_middleware_redis/news_hub/api.py · list_news"
+   }
+  },
+  {
+   "id": "g422",
+   "x": 125,
+   "y": 515,
+   "w": 150,
+   "h": 84,
+   "cat": "err",
+   "ic": "📋",
+   "title": "422",
+   "sub": "query · limit=0",
+   "d": {
+    "tag": "Помилка валідації query",
+    "lead": "<code>?limit=0</code> не пройшов <code>ge=1</code>. Функція <code>list_news</code> не викликається, ні Redis, ні база не питаються.",
+    "code": [
+     "GET /api/news?limit=0  →  422",
+     "{\"detail\": [{\"type\": \"greater_than_equal\",",
+     "             \"loc\": [\"query\", \"limit\"],",
+     "             \"msg\": \"Input should be greater than or equal to 1\",",
+     "             \"input\": \"0\", \"ctx\": {\"ge\": 1}}]}",
+     "",
+     [
+      "c",
+      "# ?limit=abc → \"type\": \"int_parsing\""
+     ],
+     [
+      "c",
+      "# ?lang=en   → \"type\": \"literal_error\", \"loc\": [\"query\", \"lang\"]"
+     ]
+    ],
+    "note": "<code>\"input\": \"0\"</code> — рядок: так значення прийшло з URL, до перетворення на <code>int</code>.",
+    "src": "steps/04_middleware_redis/news_hub/api.py · list_news"
+   }
+  },
+  {
+   "id": "gcache",
+   "x": 370,
+   "y": 635,
+   "w": 270,
+   "h": 84,
+   "cat": "cache",
+   "ic": "⚡",
+   "title": "Кеш: cache.get",
+   "sub": "news:v1:list:a3b37c5cfe25",
+   "d": {
+    "tag": "Кеш у Redis",
+    "lead": "Уже типізовані параметри стають ключем кешу: версія + хеш параметрів. Є такий ключ — база не потрібна.",
+    "code": [
+     "key = await cache.key(\"list\", {\"skip\": skip, \"limit\": limit, \"category\": category,",
+     "                               \"source\": source, \"lang\": lang or \"\"})",
+     "if (cached := await cache.get(key)) is not None:",
+     "    return cached_json(cached, \"HIT\")                       # база не потрібна",
+     "",
+     [
+      "c",
+      "# key = \"news:v1:list:a3b37c5cfe25\""
+     ]
+    ],
+    "note": "Інші фільтри — інший хеш, отже інший ключ. <code>v1</code> — номер версії: після POST стане <code>v2</code>, і старий ключ просто перестане читатися.",
+    "src": "steps/04_middleware_redis/news_hub/api.py · list_news; cache.py · NewsCache.key"
+   }
+  },
+  {
+   "id": "ghit",
+   "x": 125,
+   "y": 635,
+   "w": 150,
+   "h": 84,
+   "cat": "cache",
+   "ic": "🎯",
+   "title": "200 HIT",
+   "sub": "X-Cache · з Redis",
+   "d": {
+    "tag": "Кеш влучив",
+    "lead": "Той самий запит протягом 60 с: готовий JSON-рядок береться з Redis і йде клієнту. Ні SQL, ні Pydantic на виході.",
+    "code": [
+     "def cached_json(payload: str | bytes, state: str) -> Response:",
+     "    return Response(content=payload, media_type=\"application/json\",",
+     "                    headers={\"X-Cache\": state})",
+     "",
+     [
+      "c",
+      "# 200, X-Cache: HIT — тіло те саме, що й при MISS"
+     ]
+    ],
+    "note": "У кеші лежить уже <b>серіалізований</b> JSON — тому Pydantic вдруге не працює.",
+    "src": "steps/04_middleware_redis/news_hub/api.py · cached_json"
+   }
+  },
+  {
+   "id": "gsql",
+   "x": 370,
+   "y": 755,
+   "w": 270,
+   "h": 84,
+   "cat": "db",
+   "ic": "🗄️",
+   "title": "SELECT з WHERE",
+   "sub": "repo.find · фільтри → SQL",
+   "d": {
+    "tag": "Фільтри → SQL",
+    "lead": "Кожен непорожній фільтр додає умову <code>WHERE</code>; порожній рядок (<code>source=\"\"</code>) умови не додає. Значення йдуть у SQL <b>параметрами</b>, не склеюються з текстом.",
+    "code": [
+     "stmt = select(NewsRow).order_by(NewsRow.id).offset(skip).limit(limit)",
+     "if category:",
+     "    stmt = stmt.where(NewsRow.category == category)",
+     "if source:",
+     "    stmt = stmt.where(NewsRow.source == source)",
+     "if lang:",
+     "    stmt = stmt.where(NewsRow.lang == lang)",
+     "",
+     [
+      "c",
+      "# SELECT news.id, news.url, news.title, … FROM news"
+     ],
+     [
+      "c",
+      "# WHERE news.category = ? AND news.lang = ? ORDER BY news.id"
+     ],
+     [
+      "c",
+      "# LIMIT ? OFFSET ?     ('Новини', 'uk', 2, 0)"
+     ]
+    ],
+    "note": "Порядок — за <code>id</code>, тож сторінки стабільні: друга сторінка — <code>?skip=2&amp;limit=2</code>.",
+    "src": "steps/04_middleware_redis/news_hub/repository.py · NewsRepository.find"
+   }
+  },
+  {
+   "id": "gout",
+   "x": 370,
+   "y": 875,
+   "w": 270,
+   "h": 84,
+   "cat": "form",
+   "ic": "📦",
+   "title": "Pydantic: відповідь",
+   "sub": "NewsRow → NewsOut → JSON",
+   "d": {
+    "tag": "Pydantic · вихід GET",
+    "lead": "Рядки SQLAlchemy перетворюються на <code>NewsOut</code> (<code>from_attributes=True</code> читає атрибути об'єкта), і <code>TypeAdapter</code> одразу пише JSON. Цей рядок кладеться в кеш на 60 с.",
+    "code": [
+     "NEWS_LIST = TypeAdapter(list[NewsOut])",
+     "",
+     "rows = await repo.find(skip=skip, limit=limit, category=category, source=source, lang=lang or \"\")",
+     "payload = NEWS_LIST.dump_json([NewsOut.model_validate(row) for row in rows]).decode()",
+     "await cache.set(key, payload)",
+     "return cached_json(payload, \"MISS\")"
+    ],
+    "note": "<code>list_news</code> повертає готовий <code>Response</code> — тому <code>response_model=list[NewsOut]</code> тут <b>не валідує</b>, він лише описує відповідь у <code>/docs</code>. Pydantic працює в рядку з <code>model_validate</code>.",
+    "src": "steps/04_middleware_redis/news_hub/api.py · list_news, NEWS_LIST"
+   }
+  },
+  {
+   "id": "gresp",
+   "x": 370,
+   "y": 995,
+   "w": 270,
+   "h": 84,
+   "cat": "resp",
+   "ic": "📤",
+   "title": "200 · X-Cache: MISS",
+   "sub": "list[NewsOut] у JSON",
+   "d": {
+    "tag": "Відповідь GET",
+    "lead": "Дві новини українською з розділу «Новини». <code>get_db</code> робить COMMIT (запис нічого не змінив), <code>request_context</code> додає свої заголовки.",
+    "code": [
+     "HTTP/1.1 200 OK",
+     "X-Cache: MISS",
+     "",
+     "[{\"title\": \"Реформа ВСУ\",",
+     "  \"url\": \"https://www.rbc.ua/ukr/news/reforma-zsu-kih-zmin-armiyi-chekati-vzhe-1777644218.html\",",
+     "  \"source\": \"rbc.ua\", \"lang\": \"uk\", \"category\": \"Новини\",",
+     "  \"published_time\": null, \"id\": 139, \"scraped_at\": \"…\"},",
+     " {… \"id\": 140 …}]"
+    ],
+    "note": "Нічого не знайшлося — це <code>200</code> з <code>[]</code>, а не 404.",
+    "src": "steps/04_middleware_redis/news_hub/api.py · list_news"
+   }
+  },
+  {
+   "id": "pin",
+   "x": 710,
+   "y": 515,
+   "w": 270,
+   "h": 84,
+   "cat": "form",
+   "ic": "🛃",
+   "title": "Pydantic: вхід",
+   "sub": "body: JSON → NewsCreate",
+   "d": {
+    "tag": "Pydantic · вхід POST",
+    "lead": "Параметр <code>body: NewsCreate</code> — модель, тож FastAPI читає <b>тіло</b>, розбирає JSON і викликає валідацію моделі. У функцію приходить уже об'єкт <code>NewsCreate</code>, не словник.",
+    "code": [
+     "class NewsCreate(BaseModel):",
+     "    \"\"\"Тіло POST /api/news — як сирий рядок парсера; перевіряє NewsItem.\"\"\"",
+     "    title: str",
+     "    url: str",
+     "    published_time: str = \"\"",
+     "",
+     "async def create_news(body: NewsCreate, repo: RepoDep) -> NewsRow:"
+    ],
+    "note": "<code>NewsCreate</code> перевіряє лише <b>форму</b> тіла: чи є <code>title</code> і <code>url</code>, чи це рядки. Правила новини (довжина, rbc.ua) — на наступному кроці.",
+    "src": "steps/04_middleware_redis/news_hub/api.py · NewsCreate"
+   }
+  },
+  {
+   "id": "p422",
+   "x": 955,
+   "y": 515,
+   "w": 150,
+   "h": 84,
+   "cat": "err",
+   "ic": "📋",
+   "title": "422",
+   "sub": "body · без title",
+   "d": {
+    "tag": "Помилка валідації тіла",
+    "lead": "Тіло без <code>title</code>. <code>create_news</code> не викликається, INSERT не йде.",
+    "code": [
+     "POST /api/news  {\"url\": \"https://www.rbc.ua/ukr/news/x.html\"}  →  422",
+     "{\"detail\": [{\"type\": \"missing\",",
+     "             \"loc\": [\"body\", \"title\"],",
+     "             \"msg\": \"Field required\",",
+     "             \"input\": {\"url\": \"https://www.rbc.ua/ukr/news/x.html\"}}]}",
+     "",
+     [
+      "c",
+      "# з NewsItem.from_raw (другий рівень) — без \"body\" у loc:"
+     ],
+     [
+      "c",
+      "# {\"title\": \"Коротко\", \"url\": \"https://example.com/a\"}  →  422"
+     ],
+     [
+      "c",
+      "# [{\"type\": \"string_too_short\", \"loc\": [\"title\"], …},"
+     ],
+     [
+      "c",
+      "#  {\"type\": \"value_error\", \"loc\": [\"url\"],"
+     ],
+     [
+      "c",
+      "#   \"msg\": \"Value error, очікуємо новину з rbc.ua\", …}, …]"
+     ]
+    ],
+    "note": "Дві різні 422: від FastAPI (<code>loc</code> починається з <code>\"body\"</code>) і від <code>HTTPException(422, detail=error.errors(…))</code> у самій функції — там <code>loc</code> — поля <code>NewsItem</code>.",
+    "src": "steps/04_middleware_redis/news_hub/api.py · NewsCreate, create_news"
+   }
+  },
+  {
+   "id": "pitem",
+   "x": 710,
+   "y": 635,
+   "w": 270,
+   "h": 84,
+   "cat": "safe",
+   "ic": "🧪",
+   "title": "NewsItem.from_raw",
+   "sub": "правила новини · source/lang/category з url",
+   "d": {
+    "tag": "Pydantic · правила",
+    "lead": "У функції тіло ще раз проходить Pydantic — модель <code>NewsItem</code>, та сама, що для новин з парсера. Вона виводить <code>source</code>, <code>lang</code>, <code>category</code> з <code>url</code> і перевіряє поля.",
+    "code": [
+     "class NewsItem(BaseModel):",
+     "    model_config = ConfigDict(str_strip_whitespace=True, frozen=True)",
+     "    title: str = Field(min_length=10, max_length=300)",
+     "    url: HttpUrl",
+     "    source: str",
+     "    lang: Literal[\"uk\", \"ru\"]",
+     "    category: str",
+     "    published_time: time | None = None",
+     "",
+     "try:",
+     "    item = NewsItem.from_raw({\"title\": body.title, \"url\": body.url, \"category\": \"\",",
+     "                              \"description\": \"\", \"datetime\": body.published_time})",
+     "except ValidationError as error:",
+     "    raise HTTPException(422,",
+     "                        detail=error.errors(include_url=False, include_context=False)) from error"
+    ],
+    "note": "<code>https://www.rbc.ua/ukr/news/kurs-1.html</code> → <code>source=\"rbc.ua\"</code>, <code>lang=\"uk\"</code>, <code>category=\"Новини\"</code>; <code>\"14:19\"</code> → <code>time(14, 19)</code>.",
+    "src": "steps/04_middleware_redis/news_hub/api.py · create_news; models.py · NewsItem"
+   }
+  },
+  {
+   "id": "pins",
+   "x": 710,
+   "y": 755,
+   "w": 270,
+   "h": 84,
+   "cat": "db",
+   "ic": "💾",
+   "title": "INSERT у news",
+   "sub": "repo.create · flush → id",
+   "d": {
+    "tag": "Запис у базу",
+    "lead": "Перевірений <code>NewsItem</code> стає рядком таблиці. <code>flush()</code> виконує INSERT <b>зараз</b> — щоб отримати <code>id</code> і помилку унікальності; COMMIT зробить <code>get_db</code>.",
+    "code": [
+     "async def create(self, item: NewsItem) -> NewsRow:",
+     "    return await self.add(NewsRow(**news_values(item)))",
+     "",
+     "async def add(self, obj: ModelT) -> ModelT:",
+     "    self._session.add(obj)",
+     "    await self._session.flush()",
+     "    return obj",
+     "",
+     [
+      "c",
+      "# INSERT INTO news (url, title, source, lang, category, published_time)"
+     ],
+     [
+      "c",
+      "# VALUES (?, ?, ?, ?, ?, ?) RETURNING id, scraped_at"
+     ]
+    ],
+    "note": "<code>id</code> і <code>scraped_at</code> у тілі запиту немає — їх дає база (<code>RETURNING</code>).",
+    "src": "steps/04_middleware_redis/news_hub/repository.py · NewsRepository.create, BaseRepository.add"
+   }
+  },
+  {
+   "id": "p409",
+   "x": 955,
+   "y": 755,
+   "w": 150,
+   "h": 84,
+   "cat": "err",
+   "ic": "♊",
+   "title": "409",
+   "sub": "такий url уже є",
+   "d": {
+    "tag": "Дублікат",
+    "lead": "Той самий запит удруге: <code>url</code> у таблиці унікальний, база відмовляє на INSERT. Функція ловить <code>IntegrityError</code>, <code>get_db</code> робить ROLLBACK.",
+    "code": [
+     "try:",
+     "    return await repo.create(item)",
+     "except IntegrityError as error:",
+     "    raise HTTPException(status.HTTP_409_CONFLICT,",
+     "                        detail=f\"новина з url {item.url} уже є\") from error",
+     "",
+     [
+      "c",
+      "# 409 {\"detail\": \"новина з url https://www.rbc.ua/ukr/news/kurs-1.html уже є\"}"
+     ]
+    ],
+    "note": "Унікальність гарантує <b>база</b> (<code>unique=True</code>), а не перевірка «чи є такий url» у коді — так немає гонки між двома одночасними запитами.",
+    "src": "steps/04_middleware_redis/news_hub/api.py · create_news; tables.py · NewsRow.url"
+   }
+  },
+  {
+   "id": "pout",
+   "x": 710,
+   "y": 875,
+   "w": 270,
+   "h": 84,
+   "cat": "form",
+   "ic": "📦",
+   "title": "Pydantic: відповідь",
+   "sub": "response_model=NewsOut",
+   "d": {
+    "tag": "Pydantic · вихід POST",
+    "lead": "<code>create_news</code> повертає об'єкт SQLAlchemy <code>NewsRow</code>. FastAPI пропускає його крізь <code>response_model=NewsOut</code>: читає атрибути (<code>from_attributes</code>), перевіряє типи й пише JSON.",
+    "code": [
+     "class NewsOut(NewsItem):",
+     "    \"\"\"NewsItem + те, що дає база. from_attributes — будується з об'єкта NewsRow.\"\"\"",
+     "    model_config = ConfigDict(from_attributes=True)",
+     "",
+     "    id: int = Field(description=\"номер новини в базі: …\", examples=[42])",
+     "    scraped_at: datetime = Field(description=\"коли новину збережено в базу\")"
+    ],
+    "note": "У JSON потрапляють <b>лише поля NewsOut</b>. Тут це всі 8 стовпців <code>NewsRow</code>, але новий стовпець у таблиці без поля в <code>NewsOut</code> назовні не вийде. <code>time(14, 19)</code> → <code>\"14:19:00\"</code>.",
+    "src": "steps/04_middleware_redis/news_hub/api.py · NewsOut, create_news"
+   }
+  },
+  {
+   "id": "presp",
+   "x": 710,
+   "y": 995,
+   "w": 270,
+   "h": 84,
+   "cat": "resp",
+   "ic": "📤",
+   "title": "201 Created",
+   "sub": "COMMIT → кеш v1 → v2",
+   "d": {
+    "tag": "Відповідь POST",
+    "lead": "Після серіалізації <code>get_db</code> робить COMMIT. Дорогою назад <code>invalidate_cache</code> бачить <code>201</code> і збільшує <code>news:version</code>: наступний GET — знову MISS.",
+    "code": [
+     "HTTP/1.1 201 Created",
+     "",
+     "{\"title\": \"Курс гривні на сьогодні: що змінилось\",",
+     " \"url\": \"https://www.rbc.ua/ukr/news/kurs-1.html\",",
+     " \"source\": \"rbc.ua\", \"lang\": \"uk\", \"category\": \"Новини\",",
+     " \"published_time\": \"14:19:00\", \"id\": 169, \"scraped_at\": \"…\"}"
+    ],
+    "note": "<code>201</code> задає <code>status_code=status.HTTP_201_CREATED</code> у декораторі — сама функція статус не знає.",
+    "src": "steps/04_middleware_redis/news_hub/api.py · create_news; db.py · get_db"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "from": "client",
+   "to": "mw",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "e2",
+   "from": "mw",
+   "to": "router",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "e3",
+   "from": "router",
+   "to": "deps",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "g1",
+   "from": "deps",
+   "to": "gin",
+   "t": "req",
+   "kind": "v",
+   "fx": 440
+  },
+  {
+   "id": "g2",
+   "from": "gin",
+   "to": "gcache",
+   "t": "success",
+   "kind": "v"
+  },
+  {
+   "id": "g3",
+   "from": "gcache",
+   "to": "gsql",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "g4",
+   "from": "gsql",
+   "to": "gout",
+   "t": "success",
+   "kind": "v"
+  },
+  {
+   "id": "g5",
+   "from": "gout",
+   "to": "gresp",
+   "t": "success",
+   "kind": "v"
+  },
+  {
+   "id": "g6",
+   "from": "gresp",
+   "to": "client",
+   "t": "resp",
+   "kind": "retL",
+   "ch": 14,
+   "chTop": 110,
+   "entry": 360
+  },
+  {
+   "id": "g7",
+   "from": "gin",
+   "to": "g422",
+   "t": "error",
+   "kind": "hL"
+  },
+  {
+   "id": "g8",
+   "from": "g422",
+   "to": "client",
+   "t": "resp",
+   "kind": "retL",
+   "ch": 30,
+   "chTop": 126,
+   "entry": 400
+  },
+  {
+   "id": "g9",
+   "from": "gcache",
+   "to": "ghit",
+   "t": "success",
+   "kind": "hL"
+  },
+  {
+   "id": "g10",
+   "from": "ghit",
+   "to": "client",
+   "t": "resp",
+   "kind": "retL",
+   "ch": 22,
+   "chTop": 118,
+   "entry": 380
+  },
+  {
+   "id": "p1",
+   "from": "deps",
+   "to": "pin",
+   "t": "req",
+   "kind": "v",
+   "fx": 640
+  },
+  {
+   "id": "p2",
+   "from": "pin",
+   "to": "pitem",
+   "t": "success",
+   "kind": "v"
+  },
+  {
+   "id": "p3",
+   "from": "pitem",
+   "to": "pins",
+   "t": "success",
+   "kind": "v"
+  },
+  {
+   "id": "p4",
+   "from": "pins",
+   "to": "pout",
+   "t": "success",
+   "kind": "v"
+  },
+  {
+   "id": "p5",
+   "from": "pout",
+   "to": "presp",
+   "t": "success",
+   "kind": "v"
+  },
+  {
+   "id": "p6",
+   "from": "presp",
+   "to": "client",
+   "t": "resp",
+   "kind": "retR",
+   "ch": 1066,
+   "chTop": 110,
+   "entry": 720
+  },
+  {
+   "id": "p7",
+   "from": "pin",
+   "to": "p422",
+   "t": "error",
+   "kind": "hR"
+  },
+  {
+   "id": "p8",
+   "from": "p422",
+   "to": "client",
+   "t": "resp",
+   "kind": "retR",
+   "ch": 1042,
+   "chTop": 128,
+   "entry": 660
+  },
+  {
+   "id": "p9",
+   "from": "pitem",
+   "to": "p422",
+   "t": "error",
+   "kind": "curve",
+   "f": [
+    845,
+    622
+   ],
+   "c1": [
+    925,
+    622
+   ],
+   "c2": [
+    955,
+    600
+   ],
+   "t2": [
+    955,
+    559
+   ]
+  },
+  {
+   "id": "p10",
+   "from": "pins",
+   "to": "p409",
+   "t": "error",
+   "kind": "hR"
+  },
+  {
+   "id": "p11",
+   "from": "p409",
+   "to": "client",
+   "t": "resp",
+   "kind": "retR",
+   "ch": 1054,
+   "chTop": 119,
+   "entry": 690
+  }
+ ],
+ "labels": [
+  {
+   "x": 300,
+   "y": 455,
+   "text": "GET",
+   "t": "req",
+   "edges": [
+    "g1"
+   ]
+  },
+  {
+   "x": 780,
+   "y": 455,
+   "text": "POST",
+   "t": "req",
+   "edges": [
+    "p1"
+   ]
+  },
+  {
+   "x": 410,
+   "y": 695,
+   "text": "MISS",
+   "t": "req",
+   "edges": [
+    "g3"
+   ]
+  },
+  {
+   "x": 14,
+   "y": 600,
+   "text": "200 JSON →",
+   "t": "resp",
+   "edges": [
+    "g6"
+   ],
+   "rot": true
+  },
+  {
+   "x": 22,
+   "y": 400,
+   "text": "HIT →",
+   "t": "resp",
+   "edges": [
+    "g10"
+   ],
+   "rot": true
+  },
+  {
+   "x": 30,
+   "y": 260,
+   "text": "422 →",
+   "t": "resp",
+   "edges": [
+    "g8"
+   ],
+   "rot": true
+  },
+  {
+   "x": 1066,
+   "y": 600,
+   "text": "201 JSON →",
+   "t": "resp",
+   "edges": [
+    "p6"
+   ],
+   "rot": true
+  },
+  {
+   "x": 1054,
+   "y": 400,
+   "text": "409 →",
+   "t": "resp",
+   "edges": [
+    "p11"
+   ],
+   "rot": true
+  },
+  {
+   "x": 1042,
+   "y": 260,
+   "text": "422 →",
+   "t": "resp",
+   "edges": [
+    "p8"
+   ],
+   "rot": true
+  }
+ ],
+ "intro": {
+  "heading": "Звідки FastAPI бере дані і куди їх віддає?",
+  "hint": "Ліва колонка — <b>GET</b> (дані в query), права — <b>POST</b> (дані в тілі). Зелені блоки <b>«Pydantic: вхід»</b> і <b>«Pydantic: відповідь»</b> — де саме модель перевіряє дані.<br><br>Натисни на блок, щоб побачити справжній код, або обери <b>сценарій угорі</b> й крокуй <b>‹ ›</b>.",
+  "legend": [
+   {
+    "t": "req",
+    "text": "Запит іде <b>вглиб</b> застосунку"
+   },
+   {
+    "t": "success",
+    "text": "Перевірку пройдено"
+   },
+   {
+    "t": "error",
+    "text": "Помилка: далі запит не йде"
+   },
+   {
+    "t": "resp",
+    "dash": true,
+    "text": "Відповідь <b>повертається</b> клієнту"
+   }
+  ],
+  "example": {
+   "title": "Приклад на схемі",
+   "html": "У базі 168 новин зі знімка стрічки. Читач просить дві українські новини з розділу «Новини»: <code>GET /api/news?category=Новини&amp;lang=uk&amp;limit=2</code> → <code>200</code>, <code>X-Cache: MISS</code>, новини <code>id</code> 139 і 140; той самий запит удруге — <code>HIT</code>; <code>?limit=0</code> → <code>422</code>. Редактор додає новину <code>POST /api/news</code> з тілом <code>{\"title\": \"Курс гривні на сьогодні: що змінилось\", \"url\": \"https://www.rbc.ua/ukr/news/kurs-1.html\", \"published_time\": \"14:19\"}</code> → <code>201</code>, <code>id</code> 169; без <code>title</code> → <code>422</code>; удруге → <code>409</code>."
+  }
+ }
+};
+</script>
+<script src="_engine/flow.js"></script>
+</body>
+</html>

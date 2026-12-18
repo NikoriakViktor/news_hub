@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сесія бази на запит — News Hub</title>
+<link rel="stylesheet" href="_engine/flow.css">
+</head>
+<body>
+<noscript>Ця схема потребує JavaScript.</noscript>
+<script>
+window.FLOW = {
+ "id": "news-hub-db-session-flow",
+ "title": "Сесія бази на один запит: <b>async SQLAlchemy</b>",
+ "subtitle": "get_db → репозиторій → flush → COMMIT або ROLLBACK → сесію закрито · код кроку 3 (steps/03_sqlalchemy_alembic)",
+ "board": {
+  "w": 1080,
+  "h": 1110
+ },
+ "scenes": [
+  {
+   "id": "read",
+   "label": "① Читання: GET /api/news/1",
+   "color": "#2693ad",
+   "seq": [
+    "client",
+    "getdb",
+    "read",
+    "select",
+    "db",
+    "dec",
+    "commit",
+    "close",
+    "ok",
+    "client"
+   ],
+   "edges": [
+    "d1",
+    "d2",
+    "d4",
+    "d6",
+    "d8",
+    "d9",
+    "d10",
+    "d11",
+    "d12"
+   ]
+  },
+  {
+   "id": "create",
+   "label": "② Створення: POST → 201 ✅",
+   "color": "#1aa05a",
+   "seq": [
+    "client",
+    "getdb",
+    "write",
+    "flush",
+    "db",
+    "dec",
+    "commit",
+    "close",
+    "ok",
+    "client"
+   ],
+   "edges": [
+    "d1",
+    "d3",
+    "d5",
+    "d7",
+    "d8",
+    "d9",
+    "d10",
+    "d11",
+    "d12"
+   ]
+  },
+  {
+   "id": "dup",
+   "label": "③ Дублікат url → ROLLBACK ❌",
+   "color": "#e0533d",
+   "seq": [
+    "client",
+    "getdb",
+    "write",
+    "flush",
+    "db",
+    "dec",
+    "exc",
+    "rollback",
+    "close",
+    "err",
+    "client"
+   ],
+   "edges": [
+    "d1",
+    "d3",
+    "d5",
+    "d7",
+    "d8",
+    "d13",
+    "d14",
+    "d15",
+    "d16",
+    "d17"
+   ]
+  },
+  {
+   "id": "migrate",
+   "label": "④ Міграція: alembic upgrade head",
+   "color": "#5d6679",
+   "seq": [
+    "alembic",
+    "mig",
+    "db"
+   ],
+   "edges": [
+    "d18",
+    "d19"
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "id": "client",
+   "x": 540,
+   "y": 58,
+   "w": 380,
+   "h": 84,
+   "cat": "client",
+   "ic": "💻",
+   "title": "Клієнт",
+   "sub": "GET /api/news/1 · POST /api/news",
+   "d": {
+    "tag": "Клієнт",
+    "lead": "Два запити до бази: <b>прочитати</b> новину за <code>id</code> і <b>створити</b> нову.",
+    "code": [
+     "GET /api/news/1",
+     "",
+     "POST /api/news",
+     "{\"title\": \"Курс гривні на сьогодні: що змінилось\",",
+     " \"url\": \"https://www.rbc.ua/ukr/news/kurs-1.html\",",
+     " \"published_time\": \"14:19\"}"
+    ],
+    "note": "Другий такий самий POST — той самий <code>url</code> — база не прийме."
+   }
+  },
+  {
+   "id": "getdb",
+   "x": 540,
+   "y": 180,
+   "w": 400,
+   "h": 76,
+   "cat": "orm",
+   "ic": "🔌",
+   "title": "get_db: SessionFactory()",
+   "sub": "одна сесія й одна транзакція на запит",
+   "d": {
+    "tag": "Сесія на запит",
+    "lead": "Залежність <code>get_db</code> відкриває сесію і віддає її ендпоінту через <code>yield</code>. З'єднання бере з <b>пулу</b> engine — не відкриває нове щоразу.",
+    "code": [
+     "engine = make_engine()",
+     "SessionFactory = async_sessionmaker(engine, expire_on_commit=False, autoflush=False)",
+     "",
+     "async def get_db() -> AsyncIterator[AsyncSession]:",
+     "    async with SessionFactory() as session:",
+     "        try:",
+     "            yield session",
+     "            …",
+     "",
+     [
+      "c",
+      "# api.py"
+     ],
+     "SessionDep = Annotated[AsyncSession, Depends(get_db, scope=\"function\")]"
+    ],
+    "note": "<code>expire_on_commit=False</code>: після COMMIT поля об'єкта доступні без нового SELECT — відповідь будується з того самого <code>NewsRow</code>.",
+    "src": "steps/03_sqlalchemy_alembic/news_hub/db.py · get_db"
+   }
+  },
+  {
+   "id": "read",
+   "x": 185,
+   "y": 300,
+   "w": 280,
+   "h": 76,
+   "cat": "get",
+   "ic": "🔎",
+   "title": "repo.get(news_id)",
+   "sub": "GET · get_news_or_404",
+   "d": {
+    "tag": "Читання",
+    "lead": "Залежність <code>get_news_or_404</code> просить репозиторій знайти рядок. Репозиторій — єдине місце, де живе SQL.",
+    "code": [
+     "async def get_news_or_404(news_id: Annotated[int, Path(…)], repo: RepoDep) -> NewsRow:",
+     "    row = await repo.get(news_id)",
+     "    if row is None:",
+     "        raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f\"новини {news_id} немає\")",
+     "    return row",
+     "",
+     [
+      "c",
+      "# repository.py · BaseRepository"
+     ],
+     "async def get(self, obj_id: int) -> ModelT | None:",
+     "    return await self._session.get(self.model, obj_id)"
+    ],
+    "note": "Немає рядка → <code>HTTPException</code> — це теж виняток, тож <code>get_db</code> зробить ROLLBACK.",
+    "src": "steps/03_sqlalchemy_alembic/news_hub/api.py · get_news_or_404"
+   }
+  },
+  {
+   "id": "write",
+   "x": 540,
+   "y": 300,
+   "w": 360,
+   "h": 76,
+   "cat": "service",
+   "ic": "📝",
+   "title": "repo.create(item)",
+   "sub": "POST · create_news",
+   "d": {
+    "tag": "Створення",
+    "lead": "Ендпоінт перевіряє тіло моделлю <code>NewsItem</code> і передає репозиторію. Дублікат <code>url</code> ловить як <code>IntegrityError</code>.",
+    "code": [
+     "item = NewsItem.from_raw({\"title\": body.title, \"url\": body.url, \"category\": \"\",",
+     "                          \"description\": \"\", \"datetime\": body.published_time})",
+     "…",
+     "try:",
+     "    return await repo.create(item)",
+     "except IntegrityError as error:",
+     "    raise HTTPException(status.HTTP_409_CONFLICT,",
+     "                        detail=f\"новина з url {item.url} уже є\") from error"
+    ],
+    "note": "Чи є вже такий <code>url</code>, код <b>не перевіряє</b> окремим SELECT: це гарантує обмеження <code>UNIQUE</code> у базі.",
+    "src": "steps/03_sqlalchemy_alembic/news_hub/api.py · create_news"
+   }
+  },
+  {
+   "id": "select",
+   "x": 185,
+   "y": 420,
+   "w": 280,
+   "h": 70,
+   "cat": "orm",
+   "ic": "📖",
+   "title": "session.get → SELECT",
+   "sub": "BEGIN (implicit)",
+   "d": {
+    "tag": "SQL читання",
+    "lead": "Перший SQL у сесії неявно починає транзакцію. <code>session.get</code> шукає за первинним ключем.",
+    "code": [
+     "BEGIN (implicit)",
+     "SELECT news.id, news.url, news.title, news.source, news.lang,",
+     "       news.category, news.published_time, news.scraped_at",
+     "FROM news",
+     "WHERE news.id = ?"
+    ],
+    "note": "Журнал SQL — з тестового прогону кроку 3 (SQLite). У PostgreSQL замість <code>?</code> буде <code>$1</code>.",
+    "src": "steps/03_sqlalchemy_alembic/news_hub/repository.py · BaseRepository.get"
+   }
+  },
+  {
+   "id": "flush",
+   "x": 540,
+   "y": 420,
+   "w": 360,
+   "h": 70,
+   "cat": "orm",
+   "ic": "⚡",
+   "title": "session.add + flush()",
+   "sub": "INSERT зараз, COMMIT потім",
+   "d": {
+    "tag": "SQL запису",
+    "lead": "<code>flush()</code> надсилає INSERT <b>одразу</b>: так рядок отримує <code>id</code>, а порушення <code>UNIQUE</code> видно вже тут. Але транзакція ще не закінчена.",
+    "code": [
+     "async def add(self, obj: ModelT) -> ModelT:",
+     "    self._session.add(obj)",
+     "    await self._session.flush()",
+     "    return obj",
+     "",
+     [
+      "c",
+      "# SQL:"
+     ],
+     "INSERT INTO news (url, title, source, lang, category, published_time)",
+     "VALUES (?, ?, ?, ?, ?, ?) RETURNING id, scraped_at"
+    ],
+    "note": "<code>RETURNING id, scraped_at</code>: <code>scraped_at</code> ставить сама база (<code>server_default=func.now()</code>).",
+    "src": "steps/03_sqlalchemy_alembic/news_hub/repository.py · BaseRepository.add"
+   }
+  },
+  {
+   "id": "db",
+   "x": 540,
+   "y": 545,
+   "w": 360,
+   "h": 84,
+   "cat": "db",
+   "ic": "💾",
+   "title": "Таблиця news",
+   "sub": "PostgreSQL або SQLite · url UNIQUE",
+   "d": {
+    "tag": "База даних",
+    "lead": "Адреса бази — <code>DATABASE_URL</code>; без неї — файл SQLite поруч із проєктом. Таблиця має <b>унікальний</b> <code>url</code>.",
+    "code": [
+     "DATABASE_URL = os.getenv(\"DATABASE_URL\", \"sqlite+aiosqlite:///news_hub.db\")",
+     "",
+     "class NewsRow(Base):",
+     "    __tablename__ = \"news\"",
+     "    id: Mapped[int] = mapped_column(primary_key=True)",
+     "    url: Mapped[str] = mapped_column(String(500), unique=True)",
+     "    title: Mapped[str] = mapped_column(String(300))",
+     "    …",
+     "    scraped_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())"
+    ],
+    "note": "PostgreSQL: <code>postgresql+asyncpg://news:news@localhost:5432/news_hub</code> (<code>docker compose up -d db</code>).",
+    "src": "steps/03_sqlalchemy_alembic/news_hub/tables.py · NewsRow"
+   }
+  },
+  {
+   "id": "mig",
+   "x": 185,
+   "y": 660,
+   "w": 280,
+   "h": 76,
+   "cat": "neutral",
+   "ic": "🧱",
+   "title": "0001_news_table",
+   "sub": "op.create_table('news', …)",
+   "d": {
+    "tag": "Міграція",
+    "lead": "Таблицю створює не застосунок, а <b>міграція</b>. Перша ревізія описує таблицю й індекси; <code>downgrade()</code> прибирає їх.",
+    "code": [
+     "def upgrade() -> None:",
+     "    op.create_table('news',",
+     "    sa.Column('id', sa.Integer(), nullable=False),",
+     "    sa.Column('url', sa.String(length=500), nullable=False),",
+     "    …",
+     "    sa.Column('scraped_at', sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),",
+     "    sa.PrimaryKeyConstraint('id'),",
+     "    sa.UniqueConstraint('url')",
+     "    )",
+     "    op.create_index(op.f('ix_news_category'), 'news', ['category'], unique=False)",
+     "    …"
+    ],
+    "note": "Згенеровано <code>alembic revision --autogenerate</code> і виправлено вручну: <code>sa.text('now()')</code> працює лише в PostgreSQL → <code>sa.func.now()</code>.",
+    "src": "steps/03_sqlalchemy_alembic/migrations/versions/0001_news_table.py · upgrade"
+   }
+  },
+  {
+   "id": "alembic",
+   "x": 185,
+   "y": 790,
+   "w": 280,
+   "h": 76,
+   "cat": "neutral",
+   "ic": "🛠️",
+   "title": "alembic upgrade head",
+   "sub": "env.py: та сама DATABASE_URL",
+   "d": {
+    "tag": "Перед запуском сервера",
+    "lead": "Перед першим запуском: <code>alembic upgrade head</code>. <code>env.py</code> бере адресу бази з застосунку — міграції й сервер дивляться в одну базу.",
+    "code": [
+     "alembic upgrade head && uvicorn news_hub.api:app --reload",
+     "",
+     [
+      "c",
+      "# migrations/env.py"
+     ],
+     "from news_hub.db import DATABASE_URL, Base",
+     "target_metadata = Base.metadata",
+     "",
+     "async def run_async_migrations() -> None:",
+     "    connectable = create_async_engine(DATABASE_URL, poolclass=pool.NullPool)",
+     "    async with connectable.connect() as connection:",
+     "        await connection.run_sync(do_run_migrations)"
+    ],
+    "note": "<code>render_as_batch</code> для SQLite: він не вміє <code>ALTER COLUMN</code>.",
+    "src": "steps/03_sqlalchemy_alembic/migrations/env.py · run_async_migrations"
+   }
+  },
+  {
+   "id": "dec",
+   "x": 540,
+   "y": 670,
+   "w": 250,
+   "h": 104,
+   "cat": "decision",
+   "ic": "❓",
+   "title": "Виняток?",
+   "shape": "diamond",
+   "d": {
+    "tag": "get_db: try / except",
+    "lead": "Ендпоінт закінчився. <code>get_db</code> продовжує роботу після <code>yield</code>: якщо винятку не було — COMMIT, якщо був — ROLLBACK.",
+    "code": [
+     "try:",
+     "    yield session",
+     "    await session.commit()",
+     "except Exception:",
+     "    await session.rollback()",
+     "    raise"
+    ],
+    "note": "<code>HTTPException</code> (404, 409) — теж виняток: зміни такого запиту відкочуються.",
+    "src": "steps/03_sqlalchemy_alembic/news_hub/db.py · get_db"
+   }
+  },
+  {
+   "id": "commit",
+   "x": 540,
+   "y": 800,
+   "w": 360,
+   "h": 70,
+   "cat": "db",
+   "ic": "✅",
+   "title": "COMMIT",
+   "sub": "зміни збережено назавжди",
+   "d": {
+    "tag": "Фіксація",
+    "lead": "COMMIT робить зміни видимими для інших з'єднань. Для читання COMMIT теж є — транзакція просто закривається.",
+    "code": [
+     "await session.commit()",
+     "",
+     [
+      "c",
+      "# SQL:"
+     ],
+     "COMMIT"
+    ],
+    "note": "<code>scope=\"function\"</code>: COMMIT — <b>до</b> відправлення відповіді. Інакше (FastAPI ≥ 0.118) код після <code>yield</code> ішов би вже після відповіді, і клієнт отримав би 201 навіть при невдалому COMMIT.",
+    "src": "steps/03_sqlalchemy_alembic/news_hub/api.py · SessionDep"
+   }
+  },
+  {
+   "id": "close",
+   "x": 540,
+   "y": 915,
+   "w": 360,
+   "h": 70,
+   "cat": "orm",
+   "ic": "🔒",
+   "title": "Сесію закрито",
+   "sub": "з'єднання повертається в пул",
+   "d": {
+    "tag": "Кінець запиту",
+    "lead": "Вихід з <code>async with SessionFactory()</code> закриває сесію. З'єднання не рветься, а повертається в <b>пул</b> engine для наступного запиту.",
+    "code": [
+     "if url.startswith(\"postgresql\"):",
+     "    return create_async_engine(url, pool_size=10, max_overflow=20,",
+     "                               pool_pre_ping=True, echo=echo, **options)",
+     "",
+     [
+      "c",
+      "# lifespan, після зупинки сервера:"
+     ],
+     "await engine.dispose()"
+    ],
+    "note": "Сесія живе рівно один запит. Ділити одну сесію між запитами не можна.",
+    "src": "steps/03_sqlalchemy_alembic/news_hub/db.py · make_engine"
+   }
+  },
+  {
+   "id": "ok",
+   "x": 540,
+   "y": 1030,
+   "w": 380,
+   "h": 84,
+   "cat": "resp",
+   "ic": "📤",
+   "title": "200 / 201 + NewsOut",
+   "sub": "рядок → JSON",
+   "d": {
+    "tag": "Відповідь",
+    "lead": "<code>response_model=NewsOut</code> будує JSON з об'єкта <code>NewsRow</code> (<code>from_attributes=True</code>). <code>id</code> і <code>scraped_at</code> дала база.",
+    "code": [
+     [
+      "c",
+      "# POST /api/news → 201"
+     ],
+     "{\"title\": \"Курс гривні на сьогодні: що змінилось\",",
+     " \"url\": \"https://www.rbc.ua/ukr/news/kurs-1.html\",",
+     " \"source\": \"rbc.ua\", \"lang\": \"uk\", \"category\": \"Новини\",",
+     " \"published_time\": \"14:19:00\", \"id\": 1, \"scraped_at\": \"…\"}"
+    ],
+    "note": "<code>GET /api/news/1</code> повертає той самий JSON зі статусом 200.",
+    "src": "steps/03_sqlalchemy_alembic/news_hub/api.py · NewsOut"
+   }
+  },
+  {
+   "id": "exc",
+   "x": 890,
+   "y": 670,
+   "w": 240,
+   "h": 84,
+   "cat": "err",
+   "ic": "💥",
+   "title": "IntegrityError",
+   "sub": "→ HTTPException(409)",
+   "d": {
+    "tag": "Порушено UNIQUE",
+    "lead": "Другий POST з тим самим <code>url</code>: INSERT під час <code>flush()</code> падає з <code>IntegrityError</code>. Ендпоінт перетворює її на <code>HTTPException(409)</code>.",
+    "code": [
+     "except IntegrityError as error:",
+     "    raise HTTPException(status.HTTP_409_CONFLICT,",
+     "                        detail=f\"новина з url {item.url} уже є\") from error"
+    ],
+    "note": "Без <code>try/except</code> клієнт отримав би 500 замість зрозумілого 409.",
+    "src": "steps/03_sqlalchemy_alembic/news_hub/api.py · create_news"
+   }
+  },
+  {
+   "id": "rollback",
+   "x": 890,
+   "y": 800,
+   "w": 240,
+   "h": 70,
+   "cat": "err",
+   "ic": "↩️",
+   "title": "ROLLBACK",
+   "sub": "транзакцію скасовано",
+   "d": {
+    "tag": "Відкат",
+    "lead": "<code>get_db</code> бачить виняток, відкочує транзакцію і <b>прокидає</b> виняток далі — FastAPI зробить з нього відповідь 409.",
+    "code": [
+     "except Exception:",
+     "    await session.rollback()",
+     "    raise",
+     "",
+     [
+      "c",
+      "# SQL:"
+     ],
+     "ROLLBACK"
+    ],
+    "note": "Після помилки сесію без ROLLBACK використовувати не можна: SQLAlchemy кидатиме <code>PendingRollbackError</code>.",
+    "danger": true,
+    "src": "steps/03_sqlalchemy_alembic/news_hub/db.py · get_db"
+   }
+  },
+  {
+   "id": "err",
+   "x": 890,
+   "y": 1030,
+   "w": 240,
+   "h": 84,
+   "cat": "err",
+   "ic": "🚫",
+   "title": "409 Conflict",
+   "sub": "{\"detail\": …}",
+   "d": {
+    "tag": "Відповідь з помилкою",
+    "lead": "Клієнт отримує причину: новина з таким <code>url</code> уже є. У базі нічого не змінилось.",
+    "code": [
+     "HTTP/1.1 409 Conflict",
+     "",
+     "{\"detail\": \"новина з url https://www.rbc.ua/ukr/news/kurs-1.html уже є\"}"
+    ],
+    "src": "steps/03_sqlalchemy_alembic/news_hub/api.py · create_news"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "d1",
+   "from": "client",
+   "to": "getdb",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "d2",
+   "from": "getdb",
+   "to": "read",
+   "t": "req",
+   "kind": "v",
+   "fx": 440
+  },
+  {
+   "id": "d3",
+   "from": "getdb",
+   "to": "write",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "d4",
+   "from": "read",
+   "to": "select",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "d5",
+   "from": "write",
+   "to": "flush",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "d6",
+   "from": "select",
+   "to": "db",
+   "t": "req",
+   "kind": "curve",
+   "f": [
+    185,
+    455
+   ],
+   "c1": [
+    185,
+    530
+   ],
+   "c2": [
+    280,
+    530
+   ],
+   "t2": [
+    360,
+    530
+   ]
+  },
+  {
+   "id": "d7",
+   "from": "flush",
+   "to": "db",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "d8",
+   "from": "db",
+   "to": "dec",
+   "t": "neutral",
+   "kind": "v"
+  },
+  {
+   "id": "d9",
+   "from": "dec",
+   "to": "commit",
+   "t": "success",
+   "kind": "v"
+  },
+  {
+   "id": "d10",
+   "from": "commit",
+   "to": "close",
+   "t": "success",
+   "kind": "v"
+  },
+  {
+   "id": "d11",
+   "from": "close",
+   "to": "ok",
+   "t": "success",
+   "kind": "v"
+  },
+  {
+   "id": "d12",
+   "from": "ok",
+   "to": "client",
+   "t": "resp",
+   "kind": "retL",
+   "ch": 20,
+   "chTop": 120,
+   "entry": 392
+  },
+  {
+   "id": "d13",
+   "from": "dec",
+   "to": "exc",
+   "t": "error",
+   "kind": "hR"
+  },
+  {
+   "id": "d14",
+   "from": "exc",
+   "to": "rollback",
+   "t": "error",
+   "kind": "v"
+  },
+  {
+   "id": "d15",
+   "from": "rollback",
+   "to": "close",
+   "t": "error",
+   "kind": "curve",
+   "f": [
+    890,
+    835
+   ],
+   "c1": [
+    890,
+    905
+   ],
+   "c2": [
+    800,
+    905
+   ],
+   "t2": [
+    722,
+    905
+   ]
+  },
+  {
+   "id": "d16",
+   "from": "close",
+   "to": "err",
+   "t": "error",
+   "kind": "curve",
+   "f": [
+    722,
+    928
+   ],
+   "c1": [
+    800,
+    928
+   ],
+   "c2": [
+    890,
+    950
+   ],
+   "t2": [
+    890,
+    988
+   ]
+  },
+  {
+   "id": "d17",
+   "from": "err",
+   "to": "client",
+   "t": "resp",
+   "kind": "retR",
+   "ch": 1050,
+   "chTop": 120,
+   "entry": 690
+  },
+  {
+   "id": "d18",
+   "from": "alembic",
+   "to": "mig",
+   "t": "neutral",
+   "kind": "vUp"
+  },
+  {
+   "id": "d19",
+   "from": "mig",
+   "to": "db",
+   "t": "neutral",
+   "kind": "curve",
+   "f": [
+    185,
+    622
+   ],
+   "c1": [
+    185,
+    565
+   ],
+   "c2": [
+    280,
+    562
+   ],
+   "t2": [
+    360,
+    562
+   ]
+  }
+ ],
+ "labels": [
+  {
+   "x": 300,
+   "y": 236,
+   "text": "GET",
+   "t": "req",
+   "edges": [
+    "d2"
+   ]
+  },
+  {
+   "x": 566,
+   "y": 245,
+   "text": "POST",
+   "t": "req",
+   "edges": [
+    "d3"
+   ]
+  },
+  {
+   "x": 566,
+   "y": 738,
+   "text": "ні",
+   "t": "success",
+   "edges": [
+    "d9"
+   ]
+  },
+  {
+   "x": 722,
+   "y": 652,
+   "text": "так",
+   "t": "error",
+   "edges": [
+    "d13"
+   ]
+  },
+  {
+   "x": 20,
+   "y": 800,
+   "text": "200 / 201 →",
+   "t": "resp",
+   "edges": [
+    "d12"
+   ],
+   "rot": true
+  },
+  {
+   "x": 1050,
+   "y": 420,
+   "text": "409 →",
+   "t": "resp",
+   "edges": [
+    "d17"
+   ],
+   "rot": true
+  }
+ ],
+ "intro": {
+  "heading": "Коли дані справді потрапляють у базу?",
+  "hint": "Натисни на <b>будь-який блок</b>, щоб побачити код кроку 3 і справжній SQL з журналу.<br><br>Або обери <b>сценарій угорі</b> й крокуй кнопками <b>‹ ›</b>.",
+  "legend": [
+   {
+    "t": "req",
+    "text": "Запит іде до бази"
+   },
+   {
+    "t": "success",
+    "text": "Без винятку → COMMIT"
+   },
+   {
+    "t": "error",
+    "text": "Виняток → ROLLBACK"
+   },
+   {
+    "t": "neutral",
+    "text": "Рішення в <code>get_db</code> · міграція"
+   },
+   {
+    "t": "resp",
+    "dash": true,
+    "text": "Відповідь <b>повертається</b> клієнту"
+   }
+  ],
+  "example": {
+   "title": "Приклад на схемі",
+   "html": "Клієнт створює новину «Курс гривні на сьогодні: що змінилось» (<code>POST /api/news</code> → <code>id = 1</code>), читає її (<code>GET /api/news/1</code>) і ще раз надсилає той самий POST. Таблицю <code>news</code> перед цим створила міграція <code>0001</code>."
+  }
+ }
+};
+</script>
+<script src="_engine/flow.js"></script>
+</body>
+</html>

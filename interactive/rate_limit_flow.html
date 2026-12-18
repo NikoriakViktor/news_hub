@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rate limit у middleware — News Hub</title>
+<link rel="stylesheet" href="_engine/flow.css">
+</head>
+<body>
+<noscript>Ця схема потребує JavaScript.</noscript>
+<script>
+window.FLOW = {
+ "id": "news-hub-rate-limit-flow",
+ "title": "Rate limit у middleware: <b>200</b> чи <b>429</b>",
+ "subtitle": "Лічильник у Redis, фіксоване вікно, заголовки X-RateLimit-* і Retry-After · код кроку 4 (steps/04_middleware_redis)",
+ "board": {
+  "w": 1080,
+  "h": 1090
+ },
+ "scenes": [
+  {
+   "id": "ok",
+   "label": "① 1-й запит — дозволено ✅",
+   "color": "#1aa05a",
+   "seq": [
+    "client",
+    "rcin",
+    "path",
+    "hit",
+    "cnt",
+    "scrape",
+    "hdr",
+    "rcout",
+    "ok",
+    "client"
+   ],
+   "edges": [
+    "r1",
+    "r2",
+    "r3",
+    "r4",
+    "r5",
+    "r6",
+    "r7",
+    "r8",
+    "r9"
+   ]
+  },
+  {
+   "id": "deny",
+   "label": "② 6-й запит — 429 ⛔",
+   "color": "#e0533d",
+   "seq": [
+    "client",
+    "rcin",
+    "path",
+    "hit",
+    "cnt",
+    "r429",
+    "rcout",
+    "resp429",
+    "client"
+   ],
+   "edges": [
+    "r1",
+    "r2",
+    "r3",
+    "r4",
+    "r12",
+    "r13",
+    "r14",
+    "r15"
+   ]
+  },
+  {
+   "id": "bypass",
+   "label": "③ GET /api/news — без ліміту",
+   "color": "#5d6679",
+   "seq": [
+    "client",
+    "rcin",
+    "path",
+    "bypass",
+    "rcout",
+    "ok",
+    "client"
+   ],
+   "edges": [
+    "r1",
+    "r2",
+    "r10",
+    "r11",
+    "r8",
+    "r9"
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "id": "client",
+   "x": 540,
+   "y": 58,
+   "w": 380,
+   "h": 84,
+   "cat": "client",
+   "ic": "🤖",
+   "title": "Клієнт (скрипт)",
+   "sub": "POST /api/scrape · 6 разів за хвилину",
+   "d": {
+    "tag": "Клієнт",
+    "lead": "Скрипт раз у раз смикає збір новин. Кожен збір — це запити до rbc.ua і запис у базу, тож частоту треба обмежити.",
+    "code": [
+     "POST /api/scrape  {\"source\": \"snapshot\"}   # 1-й … 5-й — 200",
+     "POST /api/scrape  {\"source\": \"snapshot\"}   # 6-й за 60 с — 429",
+     "",
+     "GET /api/news?limit=5                      # ліміт не діє"
+    ],
+    "note": "<code>POST /api/scrape/jobs</code> рахується в той самий ліміт: обидва шляхи починаються з <code>/api/scrape</code>."
+   }
+  },
+  {
+   "id": "rcin",
+   "x": 540,
+   "y": 175,
+   "w": 400,
+   "h": 64,
+   "cat": "mw",
+   "ic": "🏷️",
+   "title": "request_context",
+   "sub": "X-Request-ID · старт таймера",
+   "d": {
+    "tag": "Middleware · зовнішній шар",
+    "lead": "Найзовнішній шар. Він обгортає і <code>rate_limit</code>, тому навіть відповідь 429 отримає <code>X-Request-ID</code>.",
+    "code": [
+     "request_id = request.headers.get(\"X-Request-ID\") or uuid.uuid4().hex[:8]",
+     "start = time.perf_counter()",
+     "response = await call_next(request)"
+    ],
+    "src": "steps/04_middleware_redis/news_hub/middleware.py · request_context"
+   }
+  },
+  {
+   "id": "path",
+   "x": 540,
+   "y": 300,
+   "w": 270,
+   "h": 104,
+   "cat": "decision",
+   "ic": "❓",
+   "title": "POST /api/scrape*?",
+   "shape": "diamond",
+   "d": {
+    "tag": "Кого рахувати",
+    "lead": "Ліміт стоїть лише на дорогих діях — запитах на збір. Решта запитів іде далі без звернення до Redis.",
+    "code": [
+     "async def rate_limit(request: Request, call_next: CallNext) -> Response:",
+     "    if request.method != \"POST\" or not request.url.path.startswith(\"/api/scrape\"):",
+     "        return await call_next(request)"
+    ],
+    "src": "steps/04_middleware_redis/news_hub/middleware.py · rate_limit"
+   }
+  },
+  {
+   "id": "bypass",
+   "x": 890,
+   "y": 300,
+   "w": 240,
+   "h": 84,
+   "cat": "view",
+   "ic": "➡️",
+   "title": "Інші запити",
+   "sub": "call_next без ліміту",
+   "d": {
+    "tag": "Без ліміту",
+    "lead": "<code>GET /api/news</code> не рахується: middleware одразу викликає <code>call_next</code>. У відповіді немає заголовків <code>X-RateLimit-*</code>.",
+    "code": [
+     "return await call_next(request)"
+    ],
+    "src": "steps/04_middleware_redis/news_hub/middleware.py · rate_limit"
+   }
+  },
+  {
+   "id": "hit",
+   "x": 540,
+   "y": 425,
+   "w": 400,
+   "h": 76,
+   "cat": "cache",
+   "ic": "🧮",
+   "title": "RateLimiter.hit(client, \"scrape\")",
+   "sub": "MULTI: INCR · EXPIRE NX · TTL",
+   "d": {
+    "tag": "Лічильник у Redis",
+    "lead": "Ключ — дія + адреса клієнта: <code>rate:scrape:&lt;host&gt;</code>. Три команди в <b>одній транзакції</b>: +1, TTL лише новому ключу, скільки секунд лишилось.",
+    "code": [
+     "limiter = RateLimiter(get_redis(request))",
+     "client = request.client.host if request.client else \"unknown\"",
+     "allowed, count, ttl = await limiter.hit(client, \"scrape\")",
+     "",
+     "async def hit(self, client: str, action: str) -> tuple[bool, int, int]:",
+     "    key = f\"rate:{action}:{client}\"",
+     "    async with self._redis.pipeline(transaction=True) as pipe:",
+     "        pipe.incr(key)",
+     "        pipe.expire(key, self.window, nx=True)",
+     "        pipe.ttl(key)",
+     "        count, _, ttl = await pipe.execute()",
+     "    return count <= self.limit, count, max(ttl, 0)"
+    ],
+    "note": "<code>INCR</code> і окремий <code>EXPIRE</code> небезпечні: процес упаде між ними — ключ без TTL заблокує клієнта <b>назавжди</b>. Тому <code>MULTI … EXEC</code>.",
+    "src": "steps/04_middleware_redis/news_hub/middleware.py · RateLimiter.hit"
+   }
+  },
+  {
+   "id": "cnt",
+   "x": 540,
+   "y": 550,
+   "w": 250,
+   "h": 104,
+   "cat": "decision",
+   "ic": "❓",
+   "title": "count ≤ 5?",
+   "shape": "diamond",
+   "d": {
+    "tag": "Фіксоване вікно",
+    "lead": "Ліміт — <code>RATE_LIMIT_REQUESTS</code> (5) за <code>RATE_LIMIT_WINDOW</code> (60 с). Лічильник обнуляється разом із ключем, коли мине TTL.",
+    "code": [
+     "RATE_LIMIT_REQUESTS = int(os.getenv(\"RATE_LIMIT_REQUESTS\", \"5\"))",
+     "RATE_LIMIT_WINDOW = int(os.getenv(\"RATE_LIMIT_WINDOW\", \"60\"))      # секунд",
+     "",
+     "headers = {\"X-RateLimit-Limit\": str(limiter.limit),",
+     "           \"X-RateLimit-Remaining\": str(max(limiter.limit - count, 0))}"
+    ],
+    "note": "Це <b>фіксоване</b> вікно, а не ковзне: 5 запитів у кінці вікна і 5 на початку наступного пройдуть майже поспіль.",
+    "src": "steps/04_middleware_redis/news_hub/middleware.py · rate_limit"
+   }
+  },
+  {
+   "id": "scrape",
+   "x": 540,
+   "y": 675,
+   "w": 380,
+   "h": 70,
+   "cat": "view",
+   "ic": "⚙️",
+   "title": "call_next → scrape()",
+   "sub": "ендпоінт збору виконується",
+   "d": {
+    "tag": "Дозволено",
+    "lead": "Запит пройшов. Далі — <code>invalidate_cache</code>, роутер, залежності й сам ендпоінт <code>scrape</code>.",
+    "code": [
+     "response = await call_next(request)",
+     "",
+     "@app.post(\"/api/scrape\", response_model=ScrapeReport, …, responses={429: SCRAPE_TOO_MANY})",
+     "async def scrape(request: ScrapeRequest, repo: RepoDep, scrapers: ScrapersDep) -> ScrapeReport:"
+    ],
+    "src": "steps/04_middleware_redis/news_hub/api.py · scrape"
+   }
+  },
+  {
+   "id": "hdr",
+   "x": 540,
+   "y": 785,
+   "w": 400,
+   "h": 70,
+   "cat": "mw",
+   "ic": "🔢",
+   "title": "X-RateLimit-Limit / Remaining",
+   "sub": "скільки ще можна",
+   "d": {
+    "tag": "Заголовки ліміту",
+    "lead": "Відповідь ендпоінта повертається в <code>rate_limit</code>, і той дописує, скільки запитів лишилось у вікні.",
+    "code": [
+     "response.headers.update(headers)",
+     "return response",
+     "",
+     [
+      "c",
+      "# 1-й запит:"
+     ],
+     "X-RateLimit-Limit: 5",
+     "X-RateLimit-Remaining: 4"
+    ],
+    "src": "steps/04_middleware_redis/news_hub/middleware.py · rate_limit"
+   }
+  },
+  {
+   "id": "rcout",
+   "x": 540,
+   "y": 895,
+   "w": 400,
+   "h": 70,
+   "cat": "mw",
+   "ic": "⏱️",
+   "title": "request_context: дорогою назад",
+   "sub": "X-Request-ID · X-Process-Time · журнал",
+   "d": {
+    "tag": "Middleware · дорогою назад",
+    "lead": "Усі відповіді — і 200, і 429 — проходять тут. Шар додає id запиту, час обробки і пише рядок у журнал.",
+    "code": [
+     "response.headers[\"X-Request-ID\"] = request_id",
+     "response.headers[\"X-Process-Time\"] = f\"{elapsed_ms:.1f}ms\"",
+     "logger.info(\"%s %s %s → %s %.1f ms\", request_id, request.method, request.url.path,",
+     "            response.status_code, elapsed_ms)",
+     "",
+     [
+      "c",
+      "# журнал тестового прогону:"
+     ],
+     [
+      "c",
+      "# b1f1ea9f POST /api/scrape → 200 9.9 ms"
+     ]
+    ],
+    "src": "steps/04_middleware_redis/news_hub/middleware.py · request_context"
+   }
+  },
+  {
+   "id": "ok",
+   "x": 540,
+   "y": 1005,
+   "w": 380,
+   "h": 84,
+   "cat": "resp",
+   "ic": "📤",
+   "title": "200 → клієнту",
+   "sub": "звіт збору або стрічка",
+   "d": {
+    "tag": "Відповідь",
+    "lead": "Дозволений збір повертає звіт <code>ScrapeReport</code> із заголовками ліміту. <code>GET /api/news</code> — без них.",
+    "code": [
+     "HTTP/1.1 200 OK",
+     "x-ratelimit-limit: 5",
+     "x-ratelimit-remaining: 4",
+     "x-request-id: b1f1ea9f",
+     "x-process-time: 9.9ms"
+    ],
+    "src": "steps/04_middleware_redis/news_hub/api.py · scrape"
+   }
+  },
+  {
+   "id": "r429",
+   "x": 180,
+   "y": 550,
+   "w": 250,
+   "h": 84,
+   "cat": "err",
+   "ic": "⛔",
+   "title": "JSONResponse 429",
+   "sub": "ендпоінт не викликано",
+   "d": {
+    "tag": "Відмова",
+    "lead": "Шостий запит: <code>rate_limit</code> не викликає <code>call_next</code> — база й rbc.ua не потрібні. <code>Retry-After</code> — це TTL ключа.",
+    "code": [
+     "if not allowed:",
+     "    logger.warning(\"rate limit: %s count=%s\", client, count)",
+     "    return JSONResponse(status_code=429, headers={**headers, \"Retry-After\": str(ttl)},",
+     "                        content={\"detail\": f\"забагато запитів: {limiter.limit} за {limiter.window} с; \"",
+     "                                           f\"спробуй через {ttl} с\"})"
+    ],
+    "note": "Відхилені запити теж збільшують лічильник (у журналі <code>count=7</code>), але вікно не подовжують: <code>nx=True</code> ставить TTL лише новому ключу. За проксі всі клієнти мають одну адресу — ліміт стане спільним.",
+    "danger": true,
+    "src": "steps/04_middleware_redis/news_hub/middleware.py · rate_limit"
+   }
+  },
+  {
+   "id": "resp429",
+   "x": 180,
+   "y": 1005,
+   "w": 250,
+   "h": 84,
+   "cat": "err",
+   "ic": "🚫",
+   "title": "429 → клієнту",
+   "sub": "Retry-After: 60",
+   "d": {
+    "tag": "Відповідь клієнту",
+    "lead": "Клієнт знає, <b>скільки чекати</b>. Чемний скрипт читає <code>Retry-After</code>, а не повторює запит одразу.",
+    "code": [
+     "HTTP/1.1 429 Too Many Requests",
+     "x-ratelimit-limit: 5",
+     "x-ratelimit-remaining: 0",
+     "retry-after: 60",
+     "x-request-id: …",
+     "",
+     "{\"detail\": \"забагато запитів: 5 за 60 с; спробуй через 60 с\"}"
+    ],
+    "note": "Redis недоступний — <code>hit</code> кидає виняток, і збір відповідає 500. Ліміт тут не «пропускає всіх», а ламає запит.",
+    "src": "steps/04_middleware_redis/news_hub/middleware.py · rate_limit"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "r1",
+   "from": "client",
+   "to": "rcin",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "r2",
+   "from": "rcin",
+   "to": "path",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "r3",
+   "from": "path",
+   "to": "hit",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "r4",
+   "from": "hit",
+   "to": "cnt",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "r5",
+   "from": "cnt",
+   "to": "scrape",
+   "t": "success",
+   "kind": "v"
+  },
+  {
+   "id": "r6",
+   "from": "scrape",
+   "to": "hdr",
+   "t": "success",
+   "kind": "v"
+  },
+  {
+   "id": "r7",
+   "from": "hdr",
+   "to": "rcout",
+   "t": "success",
+   "kind": "v"
+  },
+  {
+   "id": "r8",
+   "from": "rcout",
+   "to": "ok",
+   "t": "success",
+   "kind": "v"
+  },
+  {
+   "id": "r9",
+   "from": "ok",
+   "to": "client",
+   "t": "resp",
+   "kind": "retR",
+   "ch": 1060,
+   "chTop": 116,
+   "entry": 700
+  },
+  {
+   "id": "r10",
+   "from": "path",
+   "to": "bypass",
+   "t": "neutral",
+   "kind": "hR"
+  },
+  {
+   "id": "r11",
+   "from": "bypass",
+   "to": "rcout",
+   "t": "neutral",
+   "kind": "poly",
+   "pts": [
+    [
+     890,
+     342
+    ],
+    [
+     890,
+     895
+    ],
+    [
+     740,
+     895
+    ]
+   ]
+  },
+  {
+   "id": "r12",
+   "from": "cnt",
+   "to": "r429",
+   "t": "error",
+   "kind": "hL"
+  },
+  {
+   "id": "r13",
+   "from": "r429",
+   "to": "rcout",
+   "t": "error",
+   "kind": "curve",
+   "f": [
+    180,
+    592
+   ],
+   "c1": [
+    180,
+    860
+   ],
+   "c2": [
+    250,
+    888
+   ],
+   "t2": [
+    340,
+    888
+   ]
+  },
+  {
+   "id": "r14",
+   "from": "rcout",
+   "to": "resp429",
+   "t": "error",
+   "kind": "curve",
+   "f": [
+    340,
+    908
+   ],
+   "c1": [
+    260,
+    908
+   ],
+   "c2": [
+    180,
+    930
+   ],
+   "t2": [
+    180,
+    963
+   ]
+  },
+  {
+   "id": "r15",
+   "from": "resp429",
+   "to": "client",
+   "t": "resp",
+   "kind": "retL",
+   "ch": 20,
+   "chTop": 120,
+   "entry": 392
+  }
+ ],
+ "labels": [
+  {
+   "x": 566,
+   "y": 368,
+   "text": "так",
+   "t": "req",
+   "edges": [
+    "r3"
+   ]
+  },
+  {
+   "x": 722,
+   "y": 282,
+   "text": "ні",
+   "t": "neutral",
+   "edges": [
+    "r10"
+   ]
+  },
+  {
+   "x": 566,
+   "y": 618,
+   "text": "так",
+   "t": "success",
+   "edges": [
+    "r5"
+   ]
+  },
+  {
+   "x": 358,
+   "y": 532,
+   "text": "ні",
+   "t": "error",
+   "edges": [
+    "r12"
+   ]
+  },
+  {
+   "x": 1060,
+   "y": 600,
+   "text": "200 →",
+   "t": "resp",
+   "edges": [
+    "r9"
+   ],
+   "rot": true
+  },
+  {
+   "x": 20,
+   "y": 760,
+   "text": "429 →",
+   "t": "resp",
+   "edges": [
+    "r15"
+   ],
+   "rot": true
+  }
+ ],
+ "intro": {
+  "heading": "Хто вирішує, чи пустити запит на збір?",
+  "hint": "Натисни на <b>будь-який блок</b>, щоб побачити код кроку 4.<br><br>Або обери <b>сценарій угорі</b> й крокуй кнопками <b>‹ ›</b>.",
+  "legend": [
+   {
+    "t": "req",
+    "text": "Запит іде крізь middleware"
+   },
+   {
+    "t": "success",
+    "text": "Ліміт не вичерпано"
+   },
+   {
+    "t": "error",
+    "text": "Ліміт вичерпано"
+   },
+   {
+    "t": "neutral",
+    "text": "Запит, якого ліміт не стосується"
+   },
+   {
+    "t": "resp",
+    "dash": true,
+    "text": "Відповідь <b>повертається</b> клієнту"
+   }
+  ],
+  "example": {
+   "title": "Приклад на схемі",
+   "html": "Скрипт з однієї адреси шість разів за хвилину надсилає <code>POST /api/scrape</code> з <code>{\"source\": \"snapshot\"}</code>. Перші п'ять проходять, шостий отримує <code>429</code>. <code>GET /api/news</code> тим часом працює без обмежень."
+  }
+ }
+};
+</script>
+<script src="_engine/flow.js"></script>
+</body>
+</html>

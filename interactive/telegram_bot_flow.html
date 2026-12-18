@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telegram-бот: підписка на слово і сповіщення</title>
+<link rel="stylesheet" href="_engine/flow.css">
+</head>
+<body>
+<noscript>Ця схема потребує JavaScript.</noscript>
+<script>
+window.FLOW = {
+ "id": "news-hub-telegram-bot-flow",
+ "title": "<b>Telegram-бот<\/b>: підписка на слово і сповіщення",
+ "subtitle": "Команда → API → база, і назад: збір → нові новини → чат · код кроку 9 (steps/09_telegram_bot)",
+ "board": {
+  "w": 1080,
+  "h": 1430
+ },
+ "scenes": [
+  {
+   "id": "sub",
+   "label": "① /subscribe бюджет",
+   "color": "#2f6df0",
+   "seq": [
+    "olena",
+    "telegram",
+    "webhook",
+    "dispatcher",
+    "handler",
+    "userapi",
+    "endpoint",
+    "subs",
+    "reply"
+   ],
+   "edges": [
+    "a1",
+    "a2",
+    "a5",
+    "a6",
+    "a7",
+    "a8",
+    "a9",
+    "a10",
+    "a11"
+   ]
+  },
+  {
+   "id": "notify",
+   "label": "② Нова новина → 🔔",
+   "color": "#1aa05a",
+   "seq": [
+    "collector",
+    "insert",
+    "notifier",
+    "match",
+    "send",
+    "olena"
+   ],
+   "edges": [
+    "n1",
+    "n2",
+    "n4",
+    "n5",
+    "n6"
+   ]
+  },
+  {
+   "id": "blocked",
+   "label": "③ Чат заблокував бота",
+   "color": "#e0533d",
+   "seq": [
+    "collector",
+    "insert",
+    "notifier",
+    "match",
+    "send",
+    "blocked"
+   ],
+   "edges": [
+    "n1",
+    "n2",
+    "n4",
+    "n5",
+    "n7"
+   ]
+  },
+  {
+   "id": "forged",
+   "label": "④ Чужий update → 401",
+   "color": "#7a52d8",
+   "seq": [
+    "telegram",
+    "webhook",
+    "r401"
+   ],
+   "edges": [
+    "a2",
+    "a3",
+    "a4"
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "id": "olena",
+   "x": 540,
+   "y": 60,
+   "w": 380,
+   "h": 84,
+   "cat": "client",
+   "ic": "👩",
+   "title": "Олена в Telegram",
+   "sub": "пише /subscribe бюджет · чекає новин",
+   "d": {
+    "tag": "Людина",
+    "lead": "Олена стежить за новинами про бюджет. Вона пише боту <code>/subscribe бюджет<\/code> — і хоче, щоб нова новина з цим словом прийшла <b>сама<\/b>.",
+    "code": [
+     "\"/subscribe\": (\"subscribe\", True), \"/unsubscribe\": (\"unsubscribe\", True),"
+    ],
+    "note": "Бот — лише <b>ще один клієнт<\/b> HTTP API: свого SQL і своєї логіки в нього немає.",
+    "src": "steps/09_telegram_bot/news_hub/bot/parsing.py · parse_input"
+   }
+  },
+  {
+   "id": "telegram",
+   "x": 540,
+   "y": 190,
+   "w": 400,
+   "h": 84,
+   "cat": "ext",
+   "ic": "✈️",
+   "title": "Telegram Bot API",
+   "sub": "POST /api/telegram/webhook + секрет у заголовку",
+   "d": {
+    "tag": "Telegram",
+    "lead": "У режимі webhook Telegram сам надсилає update на наш сервер із секретом у заголовку — тим, що сервер передав у <code>setWebhook<\/code>.",
+    "code": [
+     "if settings.webhook_url:",
+     "    await bot.set_webhook(settings.webhook_url, secret_token=settings.webhook_secret,",
+     "                          allowed_updates=allowed_updates(dp))"
+    ],
+    "note": "У розробці бот працює через polling (<code>python -m news_hub.bot<\/code>): сам питає Telegram і ходить в API по HTTP (<code>API_URL<\/code>).",
+    "src": "steps/09_telegram_bot/news_hub/api.py · bot lifespan"
+   }
+  },
+  {
+   "id": "webhook",
+   "x": 540,
+   "y": 320,
+   "w": 320,
+   "h": 84,
+   "cat": "view",
+   "ic": "🧭",
+   "title": "telegram_webhook()",
+   "sub": "секрет → Update → фонова обробка",
+   "d": {
+    "tag": "Ендпоінт",
+    "lead": "Порядок — як у webhook кроку 8: спершу <b>секрет<\/b> (<code>compare_digest<\/code>), потім розбір тіла. Відповідь <code>{\"ok\": true}<\/code> — одразу, обробка — фоновою задачею: Telegram, не дочекавшись, надіслав би update ще раз.",
+    "code": [
+     "if not verify_secret_token(settings.webhook_secret.encode(), request.headers.get(TELEGRAM_SECRET_HEADER)):",
+     "    raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail=\"неправильний секрет webhook\")",
+     "try:",
+     "    update = Update.model_validate(await request.json(), context={\"bot\": bot})",
+     "except (ValueError, ValidationError) as error:",
+     "    raise HTTPException(status.HTTP_400_BAD_REQUEST, detail=\"це не update Telegram\") from error",
+     "background.add_task(dispatcher.feed_update, bot, update)",
+     "return {\"ok\": True}"
+    ],
+    "src": "steps/09_telegram_bot/news_hub/api.py · telegram_webhook"
+   }
+  },
+  {
+   "id": "r401",
+   "x": 900,
+   "y": 320,
+   "w": 250,
+   "h": 84,
+   "cat": "err",
+   "ic": "🚫",
+   "title": "401 Unauthorized",
+   "sub": "неправильний секрет webhook",
+   "d": {
+    "tag": "Відповідь: чужий update",
+    "lead": "Хтось, хто знає адресу, але не секрет, не змусить бота нічого зробити: update навіть не розбирається.",
+    "code": [
+     "def verify_secret_token(expected: bytes, received: str | None) -> bool:",
+     "    return received is not None and hmac.compare_digest(received.encode(), expected)"
+    ],
+    "src": "steps/09_telegram_bot/news_hub/webhooks.py · verify_secret_token"
+   }
+  },
+  {
+   "id": "dispatcher",
+   "x": 540,
+   "y": 450,
+   "w": 320,
+   "h": 84,
+   "cat": "mw",
+   "ic": "🚦",
+   "title": "Dispatcher",
+   "sub": "RateLimit → Act(\"subscribe\") → Inject",
+   "d": {
+    "tag": "aiogram",
+    "lead": "Update проходить middleware: <b>outer<\/b> <code>RateLimitMiddleware<\/code> (20 повідомлень за 60 с від людини), роутер знаходить handler за фільтром <code>Act<\/code>, <b>inner<\/b> <code>InjectMiddleware<\/code> дає handler-у <code>api<\/code> від імені Олени.",
+    "code": [
+     "for observer in (dp.message, dp.callback_query):",
+     "    observer.outer_middleware(limiter)",
+     "    observer.middleware(inject)",
+     "...",
+     "router.message(Act(\"subscribe\"))(cmd_subscribe)"
+    ],
+    "src": "steps/09_telegram_bot/news_hub/bot/factory.py · create_dispatcher; bot/handlers.py · build_router"
+   }
+  },
+  {
+   "id": "handler",
+   "x": 540,
+   "y": 580,
+   "w": 320,
+   "h": 84,
+   "cat": "view",
+   "ic": "💬",
+   "title": "cmd_subscribe()",
+   "sub": "normalize_keyword(\"бюджет\")",
+   "d": {
+    "tag": "Handler",
+    "lead": "Слово — одне, 2–40 символів, без регістру. Інакше — підказка, і в API нічого не йде.",
+    "code": [
+     "keyword = normalize_keyword(args)",
+     "if keyword is None:",
+     "    await message.answer(\"Використання: /subscribe &lt;слово&gt; — одне слово, 2–40 літер\")",
+     "    return",
+     "await message.answer(await subscribe(api, message.chat.id, keyword))"
+    ],
+    "src": "steps/09_telegram_bot/news_hub/bot/handlers.py · cmd_subscribe"
+   }
+  },
+  {
+   "id": "userapi",
+   "x": 540,
+   "y": 710,
+   "w": 320,
+   "h": 84,
+   "cat": "service",
+   "ic": "📡",
+   "title": "UserApi.subscribe()",
+   "sub": "Bearer &lt;токен ролі bot&gt; · X-Bot-User",
+   "d": {
+    "tag": "Клієнт API",
+    "lead": "Бот сам підписує короткий JWT (10 хв) ключем <code>JWT_SECRET<\/code> з роллю <code>bot<\/code> — пароля адміна він не знає. У режимі webhook запит іде в той самий застосунок через <code>httpx.ASGITransport(app)<\/code>, з усіма middleware, без мережі.",
+    "code": [
+     "async def subscribe(self, chat_id: int, keyword: str) -> SubscribeOut:",
+     "    data = await self._call(\"POST\", f\"/api/subscriptions/{chat_id}\", \"bot\", json={\"keyword\": keyword})",
+     "    return SubscribeOut.model_validate(data)",
+     "...",
+     "return {\"Authorization\": f\"Bearer {self._signer.token(subject, role)}\", BOT_USER_HEADER: str(user_id)}"
+    ],
+    "src": "steps/09_telegram_bot/news_hub/bot/client.py · UserApi.subscribe, NewsHubClient._headers"
+   }
+  },
+  {
+   "id": "endpoint",
+   "x": 540,
+   "y": 840,
+   "w": 320,
+   "h": 84,
+   "cat": "view",
+   "ic": "🧭",
+   "title": "subscribe_chat()",
+   "sub": "require_bot · не більше 10 підписок",
+   "d": {
+    "tag": "Ендпоінт API",
+    "lead": "<code>dependencies=[BotDep]<\/code>: лише токен ролі <code>bot<\/code>, токен адміна — <b>403<\/b>. Така підписка вже є — <b>200<\/b>, 10 підписок — <b>409<\/b>, нова — <b>201<\/b>.",
+    "code": [
+     "if existing:",
+     "    response.status_code = status.HTTP_200_OK",
+     "    return SubscribeOut(id=existing[0].id, keyword=keyword, created=False)",
+     "if len(current) >= MAX_SUBSCRIPTIONS:",
+     "    raise HTTPException(status.HTTP_409_CONFLICT, detail=f\"не більше {MAX_SUBSCRIPTIONS} підписок\")",
+     "await subscriptions.subscribe(chat_id, keyword)"
+    ],
+    "src": "steps/09_telegram_bot/news_hub/api.py · subscribe_chat; security.py · require_bot"
+   }
+  },
+  {
+   "id": "subs",
+   "x": 540,
+   "y": 970,
+   "w": 320,
+   "h": 84,
+   "cat": "db",
+   "ic": "💾",
+   "title": "subscriptions",
+   "sub": "INSERT … ON CONFLICT DO NOTHING",
+   "d": {
+    "tag": "База",
+    "lead": "Рядок <code>(chat_id, keyword)<\/code> у таблиці <code>subscriptions<\/code>. Унікальність пари тримає база.",
+    "code": [
+     "stmt = insert(SubscriptionRow).values(chat_id=chat_id, keyword=keyword) \\",
+     "    .on_conflict_do_nothing(index_elements=[\"chat_id\", \"keyword\"]).returning(SubscriptionRow.id)"
+    ],
+    "src": "steps/09_telegram_bot/news_hub/repository.py · SubscriptionRepository.subscribe"
+   }
+  },
+  {
+   "id": "reply",
+   "x": 190,
+   "y": 970,
+   "w": 270,
+   "h": 84,
+   "cat": "resp",
+   "ic": "✅",
+   "title": "message.answer()",
+   "sub": "«✅ Підписка на «бюджет»»",
+   "d": {
+    "tag": "Відповідь Олені",
+    "lead": "API відповів <b>201<\/b> <code>{\"created\": true}<\/code> — handler пише Олені. Чуже слово в HTML — лише через <code>esc<\/code>.",
+    "code": [
+     "return f\"✅ Підписка на «{esc(keyword)}»\" if result.created else f\"Підписка на «{esc(keyword)}» уже є\""
+    ],
+    "note": "409 від API → «Не більше 10 підписок. Скасуй якусь: /unsubscribe &lt;слово&gt;».",
+    "src": "steps/09_telegram_bot/news_hub/bot/handlers.py · subscribe"
+   }
+  },
+  {
+   "id": "collector",
+   "x": 900,
+   "y": 710,
+   "w": 250,
+   "h": 96,
+   "cat": "queue",
+   "ic": "⏰",
+   "title": "Collector()",
+   "sub": "SET collector:slot NX",
+   "d": {
+    "tag": "Збирач за розкладом",
+    "lead": "Цикл розкладу в <code>lifespan<\/code> API раз на <code>SCRAPE_INTERVAL_MINUTES<\/code> збирає rbc.ua і RSS-джерела. Слот у Redis пускає <b>один<\/b> збір на інтервал, скільки б процесів API не було.",
+    "code": [
+     "if not await self.redis.set(SLOT_KEY, \"1\", nx=True, ex=self.interval_minutes * 60):",
+     "    return None",
+     "...",
+     "valid, rejected = validate_news(raw)"
+    ],
+    "src": "steps/09_telegram_bot/news_hub/collector.py · Collector.__call__"
+   }
+  },
+  {
+   "id": "insert",
+   "x": 900,
+   "y": 840,
+   "w": 250,
+   "h": 84,
+   "cat": "db",
+   "ic": "🗞️",
+   "title": "insert_new()",
+   "sub": "RETURNING нових · COMMIT",
+   "d": {
+    "tag": "Нові новини",
+    "lead": "Сповіщаємо лише про новини, яких у базі <b>ще не було<\/b>: повторний збір тих самих новин нікого не турбує вдруге.",
+    "code": [
+     ".values(rows).on_conflict_do_nothing(index_elements=[\"url\"]) \\",
+     ".returning(NewsRow.id, NewsRow.title, NewsRow.url, ...)",
+     "...",
+     "new = await repo.insert_new(fresh)",
+     "...",
+     "await session.commit()"
+    ],
+    "note": "Сповіщення — <b>після<\/b> COMMIT: інакше бот надіслав би посилання на новину, якої ще немає в базі.",
+    "src": "steps/09_telegram_bot/news_hub/repository.py · insert_new; collector.py · Collector.__call__"
+   }
+  },
+  {
+   "id": "notifier",
+   "x": 540,
+   "y": 1110,
+   "w": 320,
+   "h": 84,
+   "cat": "service",
+   "ic": "📣",
+   "title": "notify_subscribers()",
+   "sub": "subscriptions.by_chat(): чат → слова",
+   "d": {
+    "tag": "Розсилка",
+    "lead": "<code>NewsFanout<\/code> віддає нові новини <code>Notifier<\/code>-у. Той бере всі підписки одним запитом: <b>чат → список слів<\/b>.",
+    "code": [
+     "if self.notify is not None and new:",
+     "    result = await self.notify(new)",
+     "...",
+     "for chat_id, keywords in (await subscriptions.by_chat()).items():",
+     "    messages = build_messages(keywords, news)"
+    ],
+    "src": "steps/09_telegram_bot/news_hub/notify.py · notify_subscribers; collector.py · Collector.__call__"
+   }
+  },
+  {
+   "id": "match",
+   "x": 540,
+   "y": 1240,
+   "w": 320,
+   "h": 84,
+   "cat": "decision",
+   "ic": "🔎",
+   "title": "build_messages()",
+   "sub": "matches(\"бюджет\", заголовок)",
+   "d": {
+    "tag": "Збіг слова",
+    "lead": "Слово заголовка має <b>починатися<\/b> з ключового: «бюджет» знаходить «бюджету», але не «наддбюджет». Одне повідомлення на чат з усіма збігами.",
+    "code": [
+     "def matches(keyword: str, title: str) -> bool:",
+     "    return any(word.startswith(keyword) for word in WORD.findall(title.casefold()))"
+    ],
+    "src": "steps/09_telegram_bot/news_hub/bot/formatting.py · matches; notify.py · build_messages"
+   }
+  },
+  {
+   "id": "send",
+   "x": 540,
+   "y": 1370,
+   "w": 320,
+   "h": 84,
+   "cat": "ext",
+   "ic": "✈️",
+   "title": "_send()",
+   "sub": "bot.send_message · 429 → чекати",
+   "d": {
+    "tag": "Надсилання",
+    "lead": "Ліміти Telegram поважаємо: пауза <code>SEND_PAUSE<\/code> між повідомленнями, на <b>429<\/b> — чекаємо <code>retry_after<\/code> і пробуємо ще раз.",
+    "code": [
+     "try:",
+     "    await bot.send_message(chat_id, text, disable_web_page_preview=True)",
+     [
+      "except TelegramRetryAfter as error:  ",
+      [
+       "c",
+       "# 429: Telegram каже, скільки чекати"
+      ]
+     ],
+     "    await asyncio.sleep(error.retry_after)",
+     "    await bot.send_message(chat_id, text, disable_web_page_preview=True)"
+    ],
+    "note": "Олена отримує «🔔 Нові новини за підписками (бюджет):» і посилання на новину.",
+    "src": "steps/09_telegram_bot/news_hub/notify.py · _send"
+   }
+  },
+  {
+   "id": "blocked",
+   "x": 190,
+   "y": 1370,
+   "w": 270,
+   "h": 96,
+   "cat": "err",
+   "ic": "🚫",
+   "title": "403 → remove_chat()",
+   "sub": "чат заблокував бота",
+   "d": {
+    "tag": "Чат заблокував бота",
+    "lead": "Олена заблокувала бота — Telegram відповідає <b>403<\/b>. Її підписки видаляються: інакше кожен збір стукав би в чат, який ніколи не відповість. Розсилка іншим чатам триває.",
+    "code": [
+     "except TelegramForbiddenError:",
+     "    await subscriptions.remove_chat(chat_id)",
+     "    report.blocked.append(chat_id)"
+    ],
+    "note": "COMMIT видалення робить <code>Notifier<\/code> після розсилки.",
+    "src": "steps/09_telegram_bot/news_hub/notify.py · notify_subscribers, Notifier"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "a1",
+   "from": "olena",
+   "to": "telegram",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "a2",
+   "from": "telegram",
+   "to": "webhook",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "a3",
+   "from": "webhook",
+   "to": "r401",
+   "t": "error",
+   "kind": "hR"
+  },
+  {
+   "id": "a4",
+   "from": "r401",
+   "to": "telegram",
+   "t": "resp",
+   "kind": "retR",
+   "ch": 1052,
+   "chTop": 262,
+   "entry": 700
+  },
+  {
+   "id": "a5",
+   "from": "webhook",
+   "to": "dispatcher",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "a6",
+   "from": "dispatcher",
+   "to": "handler",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "a7",
+   "from": "handler",
+   "to": "userapi",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "a8",
+   "from": "userapi",
+   "to": "endpoint",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "a9",
+   "from": "endpoint",
+   "to": "subs",
+   "t": "success",
+   "kind": "v"
+  },
+  {
+   "id": "a10",
+   "from": "subs",
+   "to": "reply",
+   "t": "resp",
+   "kind": "hL"
+  },
+  {
+   "id": "a11",
+   "from": "reply",
+   "to": "olena",
+   "t": "resp",
+   "kind": "retL",
+   "ch": 24,
+   "chTop": 120,
+   "entry": 390
+  },
+  {
+   "id": "n1",
+   "from": "collector",
+   "to": "insert",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "n2",
+   "from": "insert",
+   "to": "notifier",
+   "t": "success",
+   "kind": "poly",
+   "pts": [
+    [
+     900,
+     882
+    ],
+    [
+     900,
+     1110
+    ],
+    [
+     700,
+     1110
+    ]
+   ]
+  },
+  {
+   "id": "n3",
+   "from": "subs",
+   "to": "notifier",
+   "t": "neutral",
+   "kind": "v"
+  },
+  {
+   "id": "n4",
+   "from": "notifier",
+   "to": "match",
+   "t": "success",
+   "kind": "v"
+  },
+  {
+   "id": "n5",
+   "from": "match",
+   "to": "send",
+   "t": "success",
+   "kind": "v"
+  },
+  {
+   "id": "n6",
+   "from": "send",
+   "to": "olena",
+   "t": "resp",
+   "kind": "retR",
+   "ch": 1066,
+   "chTop": 134,
+   "entry": 680
+  },
+  {
+   "id": "n7",
+   "from": "send",
+   "to": "blocked",
+   "t": "error",
+   "kind": "hL"
+  }
+ ],
+ "labels": [
+  {
+   "x": 738,
+   "y": 300,
+   "text": "✗",
+   "t": "error",
+   "edges": [
+    "a3"
+   ]
+  },
+  {
+   "x": 580,
+   "y": 1040,
+   "text": "by_chat()",
+   "t": "neutral",
+   "edges": [
+    "n3"
+   ]
+  },
+  {
+   "x": 900,
+   "y": 1000,
+   "text": "NewNews",
+   "t": "success",
+   "edges": [
+    "n2"
+   ]
+  },
+  {
+   "x": 352,
+   "y": 948,
+   "text": "201",
+   "t": "resp",
+   "edges": [
+    "a10"
+   ]
+  },
+  {
+   "x": 566,
+   "y": 1305,
+   "text": "є збіг",
+   "t": "success",
+   "edges": [
+    "n5"
+   ]
+  },
+  {
+   "x": 1066,
+   "y": 1250,
+   "text": "сповіщення →",
+   "t": "resp",
+   "edges": [
+    "n6"
+   ],
+   "rot": true
+  },
+  {
+   "x": 24,
+   "y": 560,
+   "text": "відповідь →",
+   "t": "resp",
+   "edges": [
+    "a11"
+   ],
+   "rot": true
+  }
+ ],
+ "intro": {
+  "heading": "Як слово з чату стає сповіщенням?",
+  "hint": "Зверху вниз — шлях команди <code>/subscribe<\/code>: Telegram → webhook → aiogram → HTTP API → база. Праворуч — збирач за розкладом, який знаходить нову новину й розсилає її підписникам.<br><br>Натисни на блок або обери <b>сценарій<\/b> і крокуй кнопками <b>‹ ›<\/b>.",
+  "legend": [
+   {
+    "t": "req",
+    "text": "Запит іде <b>вглиб<\/b>"
+   },
+   {
+    "t": "success",
+    "text": "Дані збережено / є збіг"
+   },
+   {
+    "t": "error",
+    "text": "Відмова: 401, 403"
+   },
+   {
+    "t": "neutral",
+    "text": "Читання підписок"
+   },
+   {
+    "t": "resp",
+    "dash": true,
+    "text": "Повідомлення <b>повертається<\/b> в чат"
+   }
+  ],
+  "example": {
+   "title": "Приклад на схемі",
+   "html": "Олена пише боту <code>/subscribe бюджет<\/code>. Бот працює в режимі webhook усередині API. Пізніше збирач за розкладом зберігає новину, у заголовку якої є «бюджету», — і Олені приходить 🔔."
+  }
+ }
+};
+</script>
+<script src="_engine/flow.js"></script>
+</body>
+</html>
