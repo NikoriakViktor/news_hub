@@ -473,7 +473,7 @@ Python 3.10.19
 | Що | Рівень | Як | Сторінка |
 |---|---|---|---|
 | чисті функції: `reading_time`, `slugify`, `shorten` | unit | `parametrize` по межах, `pytest.raises`, властивості | [Основи pytest](pytest_basics.md) |
-| моделі Pydantic, валідатори | unit | правильні й неправильні дані, `loc` помилки | [Частина II](../02_typing_and_pydantic/README.md) |
+| моделі Pydantic, валідатори | unit | правильні й неправильні дані, `loc` помилки | [Частина III](../02_typing_and_pydantic/README.md) |
 | пошта, мережа, LLM, час | межа системи | фейк або мок через параметр; `patch` там, де використовується | [Підміни](test_doubles.md) |
 | репозиторій і обмеження бази | integration | справжня база, транзакція на тест, PostgreSQL у CI | [Тести з базою даних](test_databases.md) |
 | ендпоінти, middleware, помилки | integration | `TestClient`, `dependency_overrides`, `422`/`404`/`409`/`500` | [Тестування FastAPI](testing_fastapi.md) |

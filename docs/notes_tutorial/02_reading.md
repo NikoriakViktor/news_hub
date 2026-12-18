@@ -265,7 +265,7 @@ done=     -> 422 {"detail":[{"type":"bool_parsing","loc":["query","done"],...,"i
 |---|---|---|
 | `true`, `1`, `yes`, `on`, `t`, `y` | `false`, `0`, `no`, `off`, `f`, `n` | усе інше: `так`, порожньо, `2` |
 
-Регістр не важливий: `True`, `TRUE` теж підходять. Повна таблиця — у [Частині II](../02_typing_and_pydantic/pydantic_models.md).
+Регістр не важливий: `True`, `TRUE` теж підходять. Повна таблиця — у [Частині III](../02_typing_and_pydantic/pydantic_models.md).
 
 ### Пастка: від'ємний `limit` { #negative-limit }
 

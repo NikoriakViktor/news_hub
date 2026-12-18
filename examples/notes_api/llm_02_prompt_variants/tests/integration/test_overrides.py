@@ -26,7 +26,7 @@ def test_twenty_notes_without_429(client, make_note) -> None:
 
 # redis — ПЕРЕД client: get_redis має scope="lifespan", його викликають один раз, коли TestClient стартує.
 # Підміна, поставлена після старту, вже нічого не змінить (поміняй місцями — тест упаде).
-def test_cache_keys_visible(redis, client) -> None:
+def test_cache_keys_visible(frozen_clock, redis, client) -> None:
     client.get("/notes?limit=5")
     keys = sorted(redis.keys("notes:*"))
     assert keys == ["notes:1:list:v0:done=None&limit=5&search=&skip=0"]

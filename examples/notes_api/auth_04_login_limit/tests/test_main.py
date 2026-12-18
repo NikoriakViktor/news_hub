@@ -131,7 +131,7 @@ def test_cache_does_not_mix_users(db_path) -> None:
 
 # ── Крок 4 auth: ліміт спроб входу ────────────────────────────────────────────
 
-def test_login_attempts_limited(db_path) -> None:
+def test_login_attempts_limited(frozen_clock, db_path) -> None:
     with TestClient(app) as c:
         statuses = [c.post("/token", data={"username": "olena", "password": f"guess-{i}"}).status_code
                     for i in range(6)]

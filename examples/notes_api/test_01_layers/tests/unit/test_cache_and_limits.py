@@ -25,7 +25,7 @@ def test_invalidate_only_own_version(redis) -> None:
     assert taras.key(limit=10).startswith("notes:2:list:v0:")
 
 
-def test_cache_set_get_and_ttl(redis) -> None:
+def test_cache_set_get_and_ttl(frozen_clock, redis) -> None:
     cache = NoteCache(redis, 1)
     key = cache.key(limit=10)
     assert cache.get(key) is None
@@ -34,7 +34,7 @@ def test_cache_set_get_and_ttl(redis) -> None:
     assert 0 < redis.ttl(key) <= CACHE_TTL
 
 
-def test_rate_limiter_window(redis) -> None:
+def test_rate_limiter_window(frozen_clock, redis) -> None:
     limiter = RateLimiter(redis, limit=2, window=30)
     assert [limiter.hit("1.2.3.4", "write")[0] for _ in range(3)] == [True, True, False]
     assert limiter.hit("5.6.7.8", "write")[0] is True               # інша адреса — свій лічильник

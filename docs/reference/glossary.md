@@ -49,7 +49,7 @@
 | **preflight** | запит `OPTIONS`, яким браузер питає дозволу CORS перед «непростим» запитом | [CORS](../06_middleware_cache_jobs/cors.md#preflight) |
 | **prompt injection** | текст з даних (новини), що намагається керувати моделлю як інструкція | [крок 7](../tutorials/07_llm_api/prompt_injection.md) |
 | **`Protocol`** | інтерфейс для mypy за структурою: «має методи X» без спільного базового класу | [Анотації типів](../02_typing_and_pydantic/type_hints.md#protocol) |
-| **Pydantic** | бібліотека перевірки й серіалізації даних за анотаціями типів | [Частина II](../02_typing_and_pydantic/README.md) |
+| **Pydantic** | бібліотека перевірки й серіалізації даних за анотаціями типів | [Частина III](../02_typing_and_pydantic/README.md) |
 | **rate limit** | обмеження кількості запитів за вікно часу; перевищення — `429` + `Retry-After` | [крок 4](../tutorials/04_middleware_redis/rate_limit.md) |
 | **replay** | повторне надсилання перехопленого підписаного запиту; захист — час у підписі й журнал підписів | [крок 8](../tutorials/08_security/webhooks.md) |
 | **Repository** | клас, у якому живуть усі запити до однієї таблиці; ендпоінт кличе його методи | [крок 3](../tutorials/03_sqlalchemy_alembic/repository.md) |

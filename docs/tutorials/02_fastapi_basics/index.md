@@ -130,7 +130,7 @@ flowchart TD
 5. [Async чи blocking: виміри](async_measurements.md) — що блокує сервер і як це довести.
 6. [Контрольна точка](checkpoint.md) — тести, практика, самоперевірка.
 
-Теорія до кроку — [Частина III. Ядро FastAPI](../../03_fastapi_core/README.md) і [Частина IV. Async](../../04_async/README.md).
+Теорія до кроку — [Частина II. Ядро FastAPI](../../03_fastapi_core/README.md) і [Частина IV. Async](../../04_async/README.md).
 
 ## Запуск { #run }
 

@@ -34,6 +34,8 @@ def test_settings_deny_wins() -> None:
     assert "Bash(git push *)" in rules["deny"]
     assert "Edit(./tests/**)" in rules["ask"]               # правка тестів — лише з дозволу людини
     assert not set(rules["allow"]) & set(rules["deny"])
+
+
 def test_hook_shows_import_error(tmp_path) -> None:
     """Помилка імпорту в conftest.py: pytest пише її в stderr. Hook мусить переслати і її, інакше агент бачить порожнечу."""
     (tmp_path / "pytest.ini").write_text("[pytest]\nmarkers =\n    unit: швидкі\n", encoding="utf-8")

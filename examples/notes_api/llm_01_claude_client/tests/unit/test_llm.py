@@ -46,7 +46,8 @@ def test_claude_request_shape(claude) -> None:
 def test_claude_minimal_request(claude) -> None:
     client, sent = claude
     client.complete(messages=[{"role": "user", "content": "привіт"}])
-    assert "system" not in sent[0] and "output_config" not in sent[0]
+    assert "system" not in sent[0]
+    assert sent[0]["output_config"] == {"effort": "medium"}        # effort завжди явно: LLM_EFFORT, за замовчуванням medium
 
 
 @pytest.mark.parametrize(("stop_reason", "message"), [("refusal", "відмовився"), ("max_tokens", "обрізано")])

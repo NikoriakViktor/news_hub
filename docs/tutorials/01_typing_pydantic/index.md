@@ -135,7 +135,7 @@ flowchart TD
 3. [Межа довіри](trust_boundary.md) — `validate_news`, `Rejected`, знімок через `TypeAdapter`, тести.
 4. [Контрольна точка](checkpoint.md) — перевірка, практика, самоперевірка.
 
-Теорія до кроку — [Частина II. Типи і Pydantic](../../02_typing_and_pydantic/README.md).
+Теорія до кроку — [Частина III. Типи і Pydantic](../../02_typing_and_pydantic/README.md).
 
 ## Запуск { #run }
 

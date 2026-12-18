@@ -215,26 +215,28 @@ def test_twenty_notes_without_429(client, make_note) -> None:
 ```python title="test_02_overrides/tests/integration/test_overrides.py (фрагмент)"
 # redis — ПЕРЕД client: get_redis має scope="lifespan", його викликають один раз, коли TestClient стартує.
 # Підміна, поставлена після старту, вже нічого не змінить (поміняй місцями — тест упаде).
-def test_cache_keys_visible(redis, client) -> None:
+def test_cache_keys_visible(frozen_clock, redis, client) -> None:
     client.get("/notes?limit=5")
     keys = sorted(redis.keys("notes:*"))
     assert keys == ["notes:1:list:v0:done=None&limit=5&search=&skip=0"]
     assert 0 < redis.ttl(keys[0]) <= 60
 ```
 
-Поміняємо `(redis, client)` на `(client, redis)` у тимчасовій копії. Справжній запуск:
+`frozen_clock` — фікстура з `conftest.py`, яка зупиняє годинник (`time.time`) на час тесту. fakeredis рахує TTL від годинника машини. Якщо той стрибне між записом ключа й перевіркою (у WSL і віртуальних машинах таке буває), TTL «виросте» до `211`, і тест упаде без вини коду. Порядок `redis` і `client` вона не змінює.
+
+Поміняємо `redis, client` на `client, redis` у тимчасовій копії. Справжній запуск:
 
 ```text
 $ pytest -q tests/integration/test_overrides.py
 ...F..                                                                   [100%]
 ___________________________ test_cache_keys_visible ____________________________
-    def test_cache_keys_visible(client, redis) -> None:
+    def test_cache_keys_visible(frozen_clock, client, redis) -> None:
         client.get("/notes?limit=5")
         keys = sorted(redis.keys("notes:*"))
 >       assert keys == ["notes:1:list:v0:done=None&limit=5&search=&skip=0"]
 E       AssertionError: assert [] == ['notes:1:lis...arch=&skip=0']
 FAILED tests/integration/test_overrides.py::test_cache_keys_visible - Asserti...
-1 failed, 5 passed in 2.58s
+1 failed, 5 passed in 1.66s
 ```
 
 Ключів `[]`: застосунок уже стартував зі своїм Redis, і кеш пішов туди, а не в наш. Підміна залежності з `scope="lifespan"` діє лише до старту застосунку ([докладно](../07_testing/testing_fastapi.md#lifespan-deps)). Для залежностей на кожен запит (`get_current_user`) порядок не важливий: їх викликають заново для кожного запиту.

@@ -100,7 +100,7 @@ def test_cache_keys_and_version(db_path) -> None:
     assert cache.key(limit=10).startswith("notes:list:v1:")
 
 
-def test_cache_has_ttl() -> None:
+def test_cache_has_ttl(frozen_clock) -> None:
     """Кожен збережений список живе CACHE_TTL секунд — Redis видалить його сам."""
     import fakeredis
     from notes_app.cache import CACHE_TTL, NoteCache
@@ -112,7 +112,7 @@ def test_cache_has_ttl() -> None:
     assert 0 < redis.ttl(key) <= CACHE_TTL == 60
 
 
-def test_rate_limit_on_writes(db_path) -> None:
+def test_rate_limit_on_writes(frozen_clock, db_path) -> None:
     with TestClient(app) as c:
         statuses = [c.post("/notes", json={"title": f"№{i}"}).status_code for i in range(6)]
         assert statuses == [201, 201, 201, 201, 201, 429]
@@ -132,7 +132,7 @@ def test_rate_limit_headers_count_down(db_path) -> None:
         assert "X-RateLimit-Remaining" not in c.get("/notes").headers
 
 
-def test_window_key_always_has_ttl() -> None:
+def test_window_key_always_has_ttl(frozen_clock) -> None:
     """INCR і EXPIRE NX однією транзакцією: у ключа завжди є TTL."""
     import fakeredis
     from notes_app.rate_limit import RateLimiter

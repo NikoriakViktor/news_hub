@@ -100,7 +100,7 @@ def test_cache_keys_and_version(db_path) -> None:
     assert cache.key(limit=10).startswith("notes:list:v1:")
 
 
-def test_cache_has_ttl() -> None:
+def test_cache_has_ttl(frozen_clock) -> None:
     """Кожен збережений список живе CACHE_TTL секунд — Redis видалить його сам."""
     import fakeredis
     from notes_app.cache import CACHE_TTL, NoteCache

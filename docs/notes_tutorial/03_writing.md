@@ -153,7 +153,7 @@ $ curl -X POST http://127.0.0.1:8000/notes -H 'Content-Type: application/json' -
 ??? question "Подумай: `\"yes\"` став `True`, а зайве поле `color` зникло без помилки. Це добре чи погано?"
     Залежить від API. Типовий режим Pydantic — **поблажливий** (lax): перетворює, що може, і не скаржиться на зайве. Клієнтам так простіше.
 
-    Але Тарас може роками надсилати `"colour"` з помилкою в слові й не знати, що сервер його ігнорує. Модель можна зробити суворою: `model_config = ConfigDict(extra="forbid")` — зайве поле дасть `422`. Про суворий режим — [Частина II: суворий режим](../02_typing_and_pydantic/strict_mode.md) і [`ConfigDict`](../02_typing_and_pydantic/config_dict.md).
+    Але Тарас може роками надсилати `"colour"` з помилкою в слові й не знати, що сервер його ігнорує. Модель можна зробити суворою: `model_config = ConfigDict(extra="forbid")` — зайве поле дасть `422`. Про суворий режим — [Частина III: суворий режим](../02_typing_and_pydantic/strict_mode.md) і [`ConfigDict`](../02_typing_and_pydantic/config_dict.md).
 
 ## Крок 7. Модель відповіді: що бачить клієнт { #response-model }
 

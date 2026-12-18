@@ -13,7 +13,7 @@ Django + DRF: simplejwt, POST /api/token/; без токена — 401 з WWW-Au
 Запуск (з папки auth_02_token):
     alembic upgrade head
     fastapi dev
-    SECRET_KEY=... uvicorn notes_app.main:app      у production — свій ключ: python -c "import secrets; print(secrets.token_hex(32))"
+    SECRET_KEY=... fastapi run      у production — свій ключ: python -c "import secrets; print(secrets.token_hex(32))"
 """
 import os
 

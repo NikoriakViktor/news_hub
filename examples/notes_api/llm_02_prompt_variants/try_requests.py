@@ -1,6 +1,6 @@
 """Помічник через HTTP: шість запитів до запущеного сервера (LLM_PROVIDER=claude). Модель викликається 4 рази.
 
-    LLM_PROVIDER=claude fastapi dev                     # у першому терміналі
+    LLM_PROVIDER=claude fastapi run                      # у першому терміналі
     python try_requests.py                              # у другому
 """
 import os

@@ -2,11 +2,22 @@
 
 login(client, "olena") — отримати токен і додати заголовок Authorization до всіх запитів цього клієнта.
 """
+import time
+
 import pytest
 from alembic import command
 from alembic.config import Config
 
 PASSWORD = "Sup3r-secret!"          # пароль olena і taras з міграції 0003
+
+
+@pytest.fixture
+def frozen_clock(monkeypatch: pytest.MonkeyPatch) -> float:
+    """Годинник стоїть. fakeredis рахує TTL від time.time(); якщо годинник машини стрибне
+    між SET і TTL (буває у WSL і віртуалках), TTL «виросте» й тест впаде без вини коду."""
+    now = time.time()
+    monkeypatch.setattr(time, "time", lambda: now)
+    return now
 
 
 @pytest.fixture

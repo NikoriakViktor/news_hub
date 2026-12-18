@@ -8,6 +8,7 @@
     ANTHROPIC_MODEL               за замовчуванням claude-opus-5-5
     ANTHROPIC_API_KEY             або вхід `ant auth login` — SDK знайде облікові дані сам
     LLM_TIMEOUT=60  LLM_MAX_TOKENS=4000
+    LLM_EFFORT=medium             low | medium | high: глибина міркувань, якщо промпт не задав свій
 
 Django: те саме — SDK anthropic не залежить від фреймворку; клієнт створюють один раз (модуль або AppConfig.ready),
 а не на кожен запит.
@@ -27,6 +28,9 @@ from .request_log import log_step
 DEFAULT_MODEL = "claude-opus-5-5"
 LLM_TIMEOUT = float(os.environ.get("LLM_TIMEOUT", "60"))
 LLM_MAX_TOKENS = int(os.environ.get("LLM_MAX_TOKENS", "4000"))
+# Для claude-opus-5-5 за замовчуванням API бере medium, але покладатися на це не варто:
+# у різних моделей типове значення різне. Тому effort задаємо завжди, явно.
+LLM_EFFORT = os.environ.get("LLM_EFFORT", "medium")
 
 
 class LLMError(Exception):
@@ -53,24 +57,24 @@ class LLMClient(Protocol):
 class ClaudeClient:
     """Claude через офіційний SDK anthropic (Messages API)."""
 
-    def __init__(self, model: str = DEFAULT_MODEL, timeout: float = LLM_TIMEOUT, max_tokens: int = LLM_MAX_TOKENS) -> None:
+    def __init__(self, model: str = DEFAULT_MODEL, timeout: float = LLM_TIMEOUT, max_tokens: int = LLM_MAX_TOKENS,
+                 effort: str = LLM_EFFORT) -> None:
         self.model = model
         self.max_tokens = max_tokens
+        self.effort = effort
         # Облікові дані SDK шукає сам: ANTHROPIC_API_KEY або профіль `ant auth login`.
         # max_retries: SDK сам повторює запит при 429 і 5xx — свій цикл повторів не потрібен.
         self._client = anthropic.Anthropic(timeout=timeout, max_retries=2)
 
     def complete(self, *, messages: list[dict], system: str | None = None,
                  schema: type[BaseModel] | None = None, effort: str | None = None) -> LLMReply:
-        output_config: dict = {}
+        output_config: dict = {"effort": effort or self.effort}   # low | medium | high: глибина міркувань і токени
         if schema is not None:
             # structured outputs: відповідь гарантовано відповідає JSON-схемі (transform_schema пристосовує схему Pydantic)
             output_config["format"] = {"type": "json_schema", "schema": anthropic.transform_schema(schema)}
-        if effort is not None:
-            output_config["effort"] = effort          # low | medium | high: глибина міркувань і кількість токенів
-        extra: dict = {"system": system} if system else {}
-        if output_config:
-            extra["output_config"] = output_config
+        extra: dict = {"output_config": output_config}
+        if system:
+            extra["system"] = system
         start = time.perf_counter()
         try:
             # fallbacks="default": якщо модель відмовить (stop_reason "refusal"), API сам спробує запасну модель

@@ -341,4 +341,4 @@ AsyncClient                        → 200 {'title': 'перша новина'}
 ## Що далі { #next }
 
 - [Шпаргалка Pydantic](pydantic_cheatsheet.md) — моделі, що стоять за параметрами й відповідями.
-- [Частина III. Ядро FastAPI](../03_fastapi_core/README.md) — те саме з поясненнями.
+- [Частина II. Ядро FastAPI](../03_fastapi_core/README.md) — те саме з поясненнями.

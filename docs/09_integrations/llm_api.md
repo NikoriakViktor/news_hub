@@ -236,7 +236,7 @@ analysis = NewsAnalysis.model_validate_json(reply.content[0].text)
 - **`model_validate_json`, а не `json.loads` + `model_validate`.** Один крок, і невалідний JSON — це той самий `ValidationError` типу `json_invalid`, а не окремий `JSONDecodeError`.
 - **Не «лагодь» відповідь регулярними виразами** (вирізати `` ``` ``, шукати перший `{`). Схема в запиті прибирає ці випадки; якщо вони все одно трапились — це невалідна відповідь, і чесніше її відкинути.
 - **Що робити з невалідною:** один повтор з текстом помилки («поле `category`: Input should be …») — модель часто виправляється. Другий раз невалідна — виняток, а не мовчазне збереження. Так робить News Hub — [крок 7](../tutorials/07_llm_api/json_schema.md#retry).
-- Структура `ValidationError` — `type`, `loc`, `msg` — у [Частині II](../02_typing_and_pydantic/validation_error.md).
+- Структура `ValidationError` — `type`, `loc`, `msg` — у [Частині III](../02_typing_and_pydantic/validation_error.md).
 
 Увесь шлях відповіді від провайдера до даних, на прикладах з виводу цієї сторінки:
 

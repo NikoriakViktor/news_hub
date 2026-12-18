@@ -7,6 +7,7 @@
        client    TestClient із запущеним застосунком (lifespan: engine, Redis)
        olena     заголовки з токеном Олени: client.get("/notes", headers=olena)
        taras     те саме для Тараса
+       frozen_clock  годинник стоїть: TTL у fakeredis не «росте», коли годинник машини стрибає
 
 Django: TestCase сам створює тестову базу й обгортає кожен тест транзакцією; Client / APIClient — як client;
 force_login / force_authenticate — як olena/taras, але без справжнього входу (у FastAPI — dependency_overrides, крок 2).
@@ -14,6 +15,7 @@ force_login / force_authenticate — як olena/taras, але без справ�
 import os
 from collections.abc import Iterator
 from pathlib import Path
+import time
 
 import pytest
 from alembic import command
@@ -21,6 +23,15 @@ from alembic.config import Config
 from fastapi.testclient import TestClient
 
 PASSWORD = "Sup3r-secret!"          # пароль olena і taras з міграції 0003
+
+
+@pytest.fixture
+def frozen_clock(monkeypatch: pytest.MonkeyPatch) -> float:
+    """Годинник стоїть. fakeredis рахує TTL від time.time(); якщо годинник машини стрибне
+    між SET і TTL (буває у WSL і віртуалках), TTL «виросте» й тест впаде без вини коду."""
+    now = time.time()
+    monkeypatch.setattr(time, "time", lambda: now)
+    return now
 
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
