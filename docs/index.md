@@ -43,7 +43,7 @@ flowchart LR
 | Розділ | Що там |
 |---|---|
 | [Як користуватися](00_getting_started/README.md) | передумови, налаштування, структура репозиторію |
-| [Zero to Hero: нотатки](notes_tutorial/index.md) | **простий старт**: 16 кроків API нотаток — 12 у пам'яті, 4 з базою (сирий SQL → SQLAlchemy → Alembic); код — `examples/notes_api` |
+| [Zero to Hero: нотатки](notes_tutorial/index.md) | **простий старт**: 20 кроків API нотаток — 12 у пам'яті, 4 з базою (сирий SQL → SQLAlchemy → Alembic), 4 навколо запиту (middleware, кеш Redis, rate limit); код — `examples/notes_api` |
 | [Zero to Hero](tutorials/README.md) | **головний маршрут**: покроковий туторіал, 12 кроків — по одному на папку `steps/NN` |
 | Книга FastAPI | теорія до кроків: HTTP і REST → типи → FastAPI → async → бази → middleware і кеш → тести → безпека → інтеграції → Docker і CI. Читай частину, на яку посилається крок |
 | [News Hub Deep Dive](deep_dive/README.md) | фінальна версія: архітектура, модулі, запит від початку до кінця |

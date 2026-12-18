@@ -1,0 +1,54 @@
+"""Моделі: яким має бути вхід, що отримає клієнт і як виглядає сторінка списку.
+
+Крок 4: у NoteCreate, NoteUpdate і Note нове поле content — разом з колонкою в tables.py і міграцією 0002.
+Pagination — та сама, що в api_12_project.
+Note — та сама, лише з from_attributes=True: Pydantic уміє читати поля з атрибутів об'єкта NoteRow
+(row.title), а не лише зі словника (row["title"]). Так Note.model_validate(row) перетворює рядок ORM на модель.
+
+Django REST framework: це робить ModelSerializer — серіалізатор, який читає поля з об'єкта моделі.
+"""
+from typing import Annotated
+
+from fastapi import Query
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+
+class NoteCreate(BaseModel):
+    """Вхід для POST /notes."""
+    title: str = Field(min_length=1, max_length=100, description="текст нотатки", examples=["Купити хліб"])
+    done: bool = Field(False, description="чи виконано")
+    content: str = Field("", max_length=1000, description="текст нотатки, необов'язковий", examples=["Житній, половинку"])
+
+
+class NoteUpdate(BaseModel):
+    """Вхід для PATCH /notes/{id}: надсилаєш лише те, що міняєш."""
+    title: str | None = Field(None, min_length=1, max_length=100)
+    done: bool | None = None
+    content: str | None = Field(None, max_length=1000)
+
+    @field_validator("title", "done", "content")
+    @classmethod
+    def not_null(cls, value):
+        """None означає «поле не надіслали». Явний null у тілі — помилка 422, а не «стерти поле»."""
+        if value is None:
+            raise ValueError("не може бути null; щоб не змінювати поле, просто не надсилай його")
+        return value
+
+
+class Note(BaseModel):
+    """Вихід: нотатка, як її бачить клієнт."""
+    model_config = ConfigDict(from_attributes=True)     # читати поля з атрибутів об'єкта: row.id, row.title
+    id: int = Field(description="номер нотатки, дає сервер", examples=[1])
+    title: str = Field(description="текст нотатки", examples=["Купити молоко"])
+    done: bool = Field(description="чи виконано", examples=[False])
+    content: str = Field(description="текст нотатки", examples=["2,5 %, дві пляшки"])
+
+
+class Pagination(BaseModel):
+    """Сторінка списку: ?skip=&limit=. Лише збирає параметри — тому модель, а не залежність."""
+    skip: int = Field(0, ge=0, description="скільки нотаток пропустити")
+    limit: int = Field(10, ge=1, le=100, description="скільки нотаток віддати (1–100)")
+
+
+# Query(): поля моделі беруться з рядка запиту, а не з тіла
+PageParams = Annotated[Pagination, Query()]

@@ -461,6 +461,6 @@ git diff --no-index --stat examples/notes_api/db_03_orm/notes_app examples/notes
 
 ## Що далі { #next }
 
-Нотатки пройшли весь шлях: словник у пам'яті → SQL руками → SQLAlchemy Core → ORM → міграції. Кожен крок Марта порівнювала з Django. Тепер можна чесно відповісти на питання, з якого вона почала: [розділ 12 — Django чи FastAPI](12_django_or_fastapi.md).
+Нотатки пройшли весь шлях: словник у пам'яті → SQL руками → SQLAlchemy Core → ORM → міграції. Кожен крок Марта порівнювала з Django. Тепер можна чесно відповісти на питання, з якого вона почала: [розділ 15 — Django чи FastAPI](15_django_or_fastapi.md); а перед тим — три розділи про те, що обгортає кожен запит: middleware, кеш і rate limit, [розділ 12](12_middleware.md).
 
 Документація: [Alembic Tutorial](https://alembic.sqlalchemy.org/en/latest/tutorial.html), [Autogenerate](https://alembic.sqlalchemy.org/en/latest/autogenerate.html), [Batch-міграції для SQLite](https://alembic.sqlalchemy.org/en/latest/batch.html). Міграції для PostgreSQL, з асинхронним `env.py` і пасткою «міграція пройшла, а сервер не бачить таблиці» — у [Міграціях](../05_databases/migrations.md) і розділі новинного агрегатора [Alembic](../tutorials/03_sqlalchemy_alembic/alembic.md).

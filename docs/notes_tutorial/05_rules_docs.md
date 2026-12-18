@@ -1,6 +1,6 @@
 # 5. Правила і документація { #rules-docs }
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 5 з 13 · [← 4. Змінюємо й видаляємо](04_crud.md) · [6. Залежності →](06_dependencies.md)
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 5 з 16 · [← 4. Змінюємо й видаляємо](04_crud.md) · [6. Залежності →](06_dependencies.md)
 > Код: [`examples/notes_api/api_09_validation_docs`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_09_validation_docs) — [`main.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/api_09_validation_docs/main.py).
 > Теорія: [Параметри шляху і запиту: правила `Query`](../03_fastapi_core/path_and_query.md#query-validation), [OpenAPI і `/docs`](../03_fastapi_core/openapi.md).
 
