@@ -5,7 +5,7 @@
 > [`.github/workflows/news_hub.yml`](https://github.com/NikoriakViktor/news_hub/blob/main/.github/workflows/news_hub.yml).
 > Теорія: [Частина VII. Тестування API](../07_testing/README.md), [крок 5](../tutorials/05_api_testing/index.md).
 
-> **Що ти винесеш з цієї сторінки.** Ти знатимеш, що в 608 тестах справжнє, а що підмінене, і тому — чого тести
+> **Що ти винесеш з цієї сторінки.** Ти знатимеш, що в 617 тестах справжнє, а що підмінене, і тому — чого тести
 > **не бачать**; що ловить кожен з 39 тестових файлів; якими двійниками замінено мережу, модель і Telegram; які
 > тести варто знати на ім'я; і де саме тести запускаються — локально і в кожному з семи jobs CI.
 
@@ -15,7 +15,7 @@
 зараз». Локально `pytest` зелений. Але Андрій хоче знати: чи справді його зміну перевірив **хоч один** тест? І
 чи не зламав він бот, який показує ці самі події?
 
-608 тестів у 39 файлах — забагато, щоб тримати в голові. Ця сторінка відповідає на три питання:
+617 тестів у 39 файлах — забагато, щоб тримати в голові. Ця сторінка відповідає на три питання:
 
 1. **Що в тестах справжнє, а що підмінене** — і чого тому тести не бачать.
 2. **Що ловить кожен файл** і які модулі він покриває.
@@ -37,17 +37,17 @@
 
 | Команда | Результат |
 |---|---|
-| `pytest --collect-only -m ""` | 608 тестів: unit 321, integration 279, docker 6, llm 2 |
-| `pytest -q` | `600 passed, 8 deselected in 47.22s` |
-| `pytest -m unit -q` | `321 passed, 287 deselected in 8.27s` |
-| `pytest -m integration -q` | `279 passed, 329 deselected in 42.88s` |
+| `pytest --collect-only -m ""` | 617 тестів: unit 321, integration 288, docker 6, llm 2 |
+| `pytest -q` | `609 passed, 8 deselected in 42.24s` |
+| `pytest -m unit -q` | `321 passed, 296 deselected in 4.43s` |
+| `pytest -m integration -q` | `288 passed, 329 deselected in 40.13s` |
 | `mypy --strict news_hub` | `Success: no issues found in 43 source files` |
 | `pytest -m docker`, `pytest -m llm`, PostgreSQL, `supply-chain` | для цієї сторінки **не перезапускались** — що вони перевіряють, описано [нижче](#ci) |
 
 `8 deselected` у звичайному запуску — це 6 тестів образу і 2 справжні виклики LLM: `pytest.ini` вимикає їх
 за замовчуванням (`addopts = -m "not llm and not docker"`).
 
-??? question "Подумай: unit-тестів більше, ніж інтеграційних (321 проти 279), але unit проходять за 8 с, а інтеграційні — за 43. Звідки така різниця?"
+??? question "Подумай: unit-тестів більше, ніж інтеграційних (321 проти 288), але unit проходять за 4 с, а інтеграційні — за 40. Звідки така різниця?"
     Unit-тест викликає одну функцію: без застосунку, без бази, без HTTP. Інтеграційний — піднімає FastAPI з
     `lifespan`, створює таблиці, шле запит через усі middleware, пише й читає SQLite, а тести бота ще й ганяють
     aiogram через двійника Telegram і справжній API. Кожен такий тест у середньому в шість разів дорожчий.
@@ -176,14 +176,14 @@ fakeredis теж пройде — ловить його лише справжн�
 | `test_lead.py` | 12 | 9 | лід зі стрічки сайту чи сторінки статті — чисті функції, без мережі |
 | `test_event_rank.py` | 3 | 9 | «Головне зараз»: вага події (`events.score`, `events.rank`) на рядках `NewsRow` у пам'яті, без бази |
 
-### `tests/integration/` — 279 { #integration }
+### `tests/integration/` — 288 { #integration }
 
 | Файл | Тестів | Крок | Що ловить |
 |---|---|---|---|
 | `test_api.py` | 18 | 5 | список і фільтри, `422`, збір знімка, повторний збір нічого не додає, OpenAPI; завелике тіло → `413` (крок 8) |
 | `test_crud.py` | 9 | 5 | `201` з полями з URL, `409` на той самий url, `PATCH` лише переданих полів, пошук без регістру й буквальний, `GROUP BY`, **невдалий COMMIT — `500`, а не `200`** |
 | `test_db.py` | 4 | 5 | **справжній** `get_db` (не копія з conftest): COMMIT, ROLLBACK; гілка PostgreSQL у `make_engine` |
-| `test_redis.py` | 9 | 5 | `X-Request-ID`, MISS → HIT, запис скидає кеш, `409` не скидає, `429` з `Retry-After`, ключ ліміту без TTL «лікується», фонова задача done / failed |
+| `test_redis.py` | 17 | 5 | `X-Request-ID`, MISS → HIT, запис скидає кеш, `409` не скидає, `429` з `Retry-After`, ключ ліміту без TTL «лікується», фонова задача done / failed; Redis недоступний — стрічка й запис з бази, ліміт збору fail-open, вхід адміна `503`, `/health/ready` `503`; `500` з `X-Request-ID` |
 | `test_async_api.py` | 3 | 5 | той самий API через `httpx.AsyncClient`, одночасні запити й rate limit |
 | `test_scraper_server.py` | 5 | 5 | справжній aiohttp проти локального сервера: `gather` паралельний, черга — ні, `403`, тайм-аут, битий байт |
 | `test_analyze_api.py` | 16 | 7 | аналіз через API: `db` / `cache` / `llm`, `force`, `502`, `503` без ключа, breaker `503` з `Retry-After`, пакетна задача, ліміт аналізу |
@@ -196,7 +196,7 @@ fakeredis теж пройде — ловить його лише справжн�
 | `test_telegram_webhook.py` | 10 | 9 | `lifespan` ставить webhook і не видаляє його, неправильний секрет `401`, не update `400`, **API стартує, коли Telegram лежить** |
 | `test_topics_events.py` | 13 | 9 | «Тиша замість потоку» (теми своїми словами) і «Одна подія — одна картка»: `insert_new` → COMMIT → `fanout_for` — той самий шлях, що в зборі |
 | `test_events_top.py` | 13 | 9 | Mini App: «Головне зараз», хронологія події, «🔍 Що кажуть джерела» |
-| `test_search_world.py` | 21 | 9 | пошук («біткоїн» → «Біткоїну», bitcoin, мережа) і світові стрічки з перекладом — на збережених відповідях |
+| `test_search_world.py` | 22 | 9 | пошук («біткоїн» → «Біткоїну», bitcoin, мережа) і світові стрічки з перекладом — на збережених відповідях; веб-пошук без Redis — без ліміту |
 | `test_descriptions.py` | 8 | 9 | короткий опис у стрічці: лід, опис від моделі під час збору, дозаповнення старих новин, показ у боті |
 | `test_analytics.py` | 9 | 9 | «📊 Аналітика»: фіксовані дані → точні числа, ендпоінт, кеш, знімки днів, перевірка чисел у тексті моделі |
 | `test_live.py` | 7 | 9 | WebSocket `/ws/news`: після збору клієнти отримують новини, відключений клієнт не ламає розсилку, нічого нового — нічого не надіслано, чужий `Origin` відхилено, ліміт з'єднань |
@@ -356,15 +356,15 @@ flowchart LR
 
 | Job | Що запускає | Які тести | Що ловить, чого не ловлять інші |
 |---|---|---|---|
-| `tests` (матриця 3.11, 3.13) | `pytest -m unit -q`, потім `pytest -q` | 321, потім 600 | синтаксис і поведінка на найстарішому й найновішому Python |
-| `min-versions` | `uv pip install --resolution lowest-direct -r requirements-dev.txt`, `pytest -q` | 600 | нижні межі в `requirements.txt` неправдиві (так у кроці 5 знайшлась вада `parser.py` з `beautifulsoup4 4.12`) |
-| `postgres` | `alembic upgrade head`, `alembic check`, `pytest -q` з `TEST_DATABASE_URL` / `TEST_REDIS_URL` | 600 | міграції, SQL PostgreSQL, гонки на справжньому Redis |
+| `tests` (матриця 3.11, 3.13) | `pytest -m unit -q`, потім `pytest -q` | 321, потім 609 | синтаксис і поведінка на найстарішому й найновішому Python |
+| `min-versions` | `uv pip install --resolution lowest-direct -r requirements-dev.txt`, `pytest -q` | 609 | нижні межі в `requirements.txt` неправдиві (так у кроці 5 знайшлась вада `parser.py` з `beautifulsoup4 4.12`) |
+| `postgres` | `alembic upgrade head`, `alembic check`, `pytest -q` з `TEST_DATABASE_URL` / `TEST_REDIS_URL` | 609 | міграції, SQL PostgreSQL, гонки на справжньому Redis |
 | `types` | `mypy --strict news_hub` | — | типи (43 файли) |
 | `supply-chain` («залежності й секрети») | `uv pip compile … --generate-hashes` + перевірка, що `requirements.lock` не змінився; `uvx pip-audit==2.10.1 -r requirements.lock --require-hashes`; gitleaks v8.30.1 (у Docker) по **всій** історії git з `.gitleaks.toml` | — | `requirements.lock` розійшовся з `requirements.txt`; відома вразливість у будь-якому з 69 пакетів образу; секрет у будь-якому коміті — навіть видалений наступним |
 | `docker` (`needs: tests`) | `pytest -m docker -q`, `scripts/make_env.py`, `scripts/smoke.sh` | 6 + smoke | образ, Compose, nginx, `migrate`, порти назовні, WebSocket через nginx |
 | `publish` (`needs:` усі шість, лише push у `main`) | `docker/build-push-action` → `ghcr.io/<власник>/<репозиторій>/news_hub` | — | — |
 
-??? question "Подумай: `tests` і `postgres` запускають ті самі 600 тестів. Хіба це не подвійна робота?"
+??? question "Подумай: `tests` і `postgres` запускають ті самі 609 тестів. Хіба це не подвійна робота?"
     Тести ті самі, а **світ** різний. `tests` — SQLite у пам'яті й fakeredis: швидко, і перевіряє логіку на двох
     версіях Python. `postgres` — справжній PostgreSQL 16 і Redis 7: ловить те, чого SQLite не бачить (інший
     діалект `ON CONFLICT`, типи часу з поясом, гонку лічильника, яку fakeredis не відтворює), і перед тестами
@@ -384,7 +384,7 @@ flowchart LR
 
 | Питання | Відповідь |
 |---|---|
-| скільки тестів | 608: unit 321, integration 279, docker 6, llm 2; звичайний запуск — `600 passed, 8 deselected` |
+| скільки тестів | 617: unit 321, integration 288, docker 6, llm 2; звичайний запуск — `609 passed, 8 deselected` |
 | що підмінено в інтеграційних | SQLite у пам'яті, fakeredis, `FakeLLM`, двійник Telegram, `fake_scraper`, збережені стрічки |
 | чого тести не бачать | міграцій (їх ловить CI), nginx, справжніх провайдерів |
 | хто тестує бота | `test_bot.py` через `BotHarness`: aiogram + двійник + справжній API |

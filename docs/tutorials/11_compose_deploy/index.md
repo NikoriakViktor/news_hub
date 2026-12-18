@@ -142,7 +142,7 @@ flowchart TD
 
 ```bash
 pip install -r requirements-dev.txt
-pytest -q                             # 600 passed, 8 deselected
+pytest -q                             # 609 passed, 8 deselected
 mypy --strict news_hub                # Success: no issues found in 43 source files
 
 cp .env.example .env                  # заповнити: POSTGRES_PASSWORD, рядки з python -m news_hub.security

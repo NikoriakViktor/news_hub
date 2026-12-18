@@ -98,7 +98,7 @@ flowchart TD
 - **збирач за розкладом** читає `FOREIGN_FEEDS` (усі `feed` з реєстру, крім групи `ua`) загальним
   `parse_feed` (`rss.py:98`: RSS 2.0, RSS 1.0, Atom), а українські RSS-джерела з таблиці `sources` —
   `parse_pravda_rss` (`rss.py:125`);
-- **адмін через API** — `POST /api/sources` + `POST /api/sources/{id}/fetch` (`api.py:1323`): завантаження через
+- **адмін через API** — `POST /api/sources` + `POST /api/sources/{id}/fetch` (`api.py:1325`): завантаження через
   `safe_fetch`, розбір `parse_pravda_rss`.
 
 Новина з нового домену не пройде `NewsItem`: `only_allowed` (`models.py:136`) відхилить її з причиною
@@ -139,7 +139,7 @@ flowchart TD
 
 | Куди підключити | Що змінюється | Чому обережно |
 |---|---|---|
-| `POST /api/scrape` | `ScrapeRequest.source` (`api.py:499`) — новий `Literal`; `collect()` (`api.py:772`) — нова гілка; валідатор `only_rbc` (`api.py:505`) | `only_rbc` — захист від SSRF: сервер завантажує лише rbc.ua. Новий сайт тут — новий домен, куди сервер піде на прохання адміна; `test_scrape_request_still_accepts_only_rbc_pages` стане неправдою, а змінювати тести, щоб вони пройшли, правила проєкту забороняють — спершу пояснити рішення |
+| `POST /api/scrape` | `ScrapeRequest.source` (`api.py:501`) — новий `Literal`; `collect()` (`api.py:774`) — нова гілка; валідатор `only_rbc` (`api.py:507`) | `only_rbc` — захист від SSRF: сервер завантажує лише rbc.ua. Новий сайт тут — новий домен, куди сервер піде на прохання адміна; `test_scrape_request_still_accepts_only_rbc_pages` стане неправдою, а змінювати тести, щоб вони пройшли, правила проєкту забороняють — спершу пояснити рішення |
 | збирач за розкладом | `Collector.__call__` (`collector.py:129`) — ще одне джерело до `raw` | збій джерела має потрапити в `report.errors`, а не зупинити збір решти: `except (FetchError, UnsafeURL, ValueError)`, як для стрічок |
 | фонова задача | нічого: `run_scrape_job` отримує `collect` ззовні | — |
 | бот `/scrape` | нічого: бот викликає `POST /api/scrape` через клієнт API | раніше бот викликав збирач напряму — і це було друге місце, яке легко забути |
@@ -159,13 +159,13 @@ flowchart TD
 |---|---|---|---|
 | 1 | тест | `tests/integration/test_<тема>.py` з фікстурою `client` (адмін) і `anon` | спершу червоний: `201` адміну, `401` аноніму, `404` неіснуючій новині |
 | 2 | SQL | метод у `NewsRepository` (`repository.py:107`) | ендпоінт SQL не пише; `flush()` — так, `commit()` — ні (COMMIT робить `get_db`) |
-| 3 | моделі | Pydantic-класи тіла й відповіді в `api.py` (як `NewsPatch`, `NewsOut` — `api.py:451`); параметри — `Annotated[T, Query(...)] = default` | `422` — від FastAPI, без ручних `if` |
+| 3 | моделі | Pydantic-класи тіла й відповіді в `api.py` (як `NewsPatch`, `NewsOut` — `api.py:453`); параметри — `Annotated[T, Query(...)] = default` | `422` — від FastAPI, без ручних `if` |
 | 4 | ендпоінт | `api.py`: `@app.post(..., dependencies=[AdminDep], responses={404: …}, summary=…, description=…)`, параметри — `RowDep`, `RepoDep` | хто може: `AdminDep` (адмін), `BotDep` (лише бот), `ReaderDep` (людина через бот чи Mini App) |
-| 5 | порядок маршрутів | статичні шляхи (`/api/news/search` — `api.py:726`) — **до** `/api/news/{news_id}` (`api.py:951`) | інакше `search` потрапить у `news_id` і отримає `422` |
-| 6 | кеш | `invalidate_cache` (`middleware.py:198`) | скидає кеш лише для шляхів `/api/news…`, `/api/scrape` і `/api/sources/…/fetch`; запис деінде (наприклад, `/api/pins`) кеш стрічки **не** скине |
-| 7 | rate limit | `limited_action` (`middleware.py:138`) і таблиця `LIMITS` (`middleware.py:60`) | дорога дія (мережа, LLM) — нова дія в `limited_action` і її ліміт у `LIMITS`; бот і Mini App отримають ліміт на людину самі — через `rate_client` |
-| 8 | помилки LLM | нічого: `llm_error_handler` (`api.py:427`) спільний | — |
-| 9 | заголовки безпеки | нічого: `SecurityHeadersMiddleware` дописує їх до **кожної** відповіді | ендпоінт, що віддає HTML-сторінку зі своїми скриптами, CSP `default-src 'none'` зламає — такий шлях треба додати до `DOCS_PATHS` чи `FRAMEABLE_PATHS` (`middleware.py:70–71`), як `/docs` і `/app` |
+| 5 | порядок маршрутів | статичні шляхи (`/api/news/search` — `api.py:728`) — **до** `/api/news/{news_id}` (`api.py:953`) | інакше `search` потрапить у `news_id` і отримає `422` |
+| 6 | кеш | `invalidate_cache` (`middleware.py:232`) | скидає кеш лише для шляхів `/api/news…`, `/api/scrape` і `/api/sources/…/fetch`; запис деінде (наприклад, `/api/pins`) кеш стрічки **не** скине |
+| 7 | rate limit | `limited_action` (`middleware.py:159`) і таблиця `LIMITS` (`middleware.py:61`) | дорога дія (мережа, LLM) — нова дія в `limited_action` і її ліміт у `LIMITS`; бот і Mini App отримають ліміт на людину самі — через `rate_client` |
+| 8 | помилки LLM | нічого: `llm_error_handler` (`api.py:429`) спільний | — |
+| 9 | заголовки безпеки | нічого: `SecurityHeadersMiddleware` дописує їх до **кожної** відповіді | ендпоінт, що віддає HTML-сторінку зі своїми скриптами, CSP `default-src 'none'` зламає — такий шлях треба додати до `DOCS_PATHS` чи `FRAMEABLE_PATHS` (`middleware.py:74–75`), як `/docs` і `/app` |
 | 10 | Postman і smoke | `postman/news_hub.postman_collection.json`; `scripts/smoke.sh`, якщо це шлях користувача | `CLAUDE.md`: нова перевірка — і в CI, і в `smoke.sh` |
 
 Ендпоінт **без** токена — свідоме рішення: додати `("POST", "/api/…")` у `PUBLIC`
@@ -356,7 +356,7 @@ INFO  [alembic.runtime.migration] Running upgrade 0010 -> 0011, news image_url
     Цикл «upgrade → downgrade → upgrade» за секунди доводить дві речі: що відкат справді відкочує, і що після
     відкату міграцію можна застосувати знову (вона не лишила по собі «сміття» — індекс, таблицю, тип).
 
-**7. Далі по шарах:** поле в `NewsOut` (`api.py:451`), якщо його має бачити клієнт; поле в `NewNews` і `RETURNING`
+**7. Далі по шарах:** поле в `NewsOut` (`api.py:453`), якщо його має бачити клієнт; поле в `NewNews` і `RETURNING`
 `insert_new`, якщо воно потрібне розсилці чи WebSocket; модель у `bot/client.py`, якщо його показує бот; тест в
 `test_crud.py`.
 
@@ -366,13 +366,13 @@ INFO  [alembic.runtime.migration] Running upgrade 0010 -> 0011, news image_url
 |---|---|---|
 | 1 | рішення: необов'язкова (немає → частина вимкнена, `503` чи `analysis: false`) чи обов'язкова з перевіркою (погано → `RuntimeError` при старті) | [Каталог патернів → Fail-fast](patterns.md#fail-fast) |
 | 2 | читання — у функції `load_…(env: Mapping[str, str] = os.environ)`, як `load_admin_settings` (`security.py:79`), `load_collect_interval` (`collector.py:77`) | тест передає словник, а не змінює `os.environ` (`test_security.py::test_settings_from_env`) |
-| 3 | виклик — у `lifespan` (`api.py:130`), результат — у `app.state`, доступ — через залежність | так її підмінить тест; чому `app.state`, а не `Depends(..., scope="lifespan")`, коли значення потрібне й middleware чи фоновим задачам, — [Архітектура](architecture.md#inside-api) |
+| 3 | виклик — у `lifespan` (`api.py:131`), результат — у `app.state`, доступ — через залежність | так її підмінить тест; чому `app.state`, а не `Depends(..., scope="lifespan")`, коли значення потрібне й middleware чи фоновим задачам, — [Архітектура](architecture.md#inside-api) |
 | 4 | `.env.example` | обов'язково для Compose; значення з `$` — в одинарних лапках |
 | 5 | `docker-compose.yml` | нічого, якщо змінна в `.env`: `env_file: .env` (якір `x-app`) передає її сервісам, що беруть `<<: *app`; адреси сервісів — за іменами (`postgres`, `redis`, `api`), не `localhost`. Інше значення за замовчуванням на сервері — в `environment:` сервісу, як `DOCS_ENABLED: ${DOCS_ENABLED:-false}` у `api` |
 | 6 | `tests/integration/conftest.py` | явне тестове значення **до** імпорту `news_hub`, якщо змінна потрібна інтеграційним тестам |
 | 7 | таблиця змінних | README кроку і [Архітектура → конфігурація](architecture.md#config) |
 
-Константи, які читаються під час імпорту (`RATE_LIMIT_REQUESTS` у `middleware.py:50`, `LLM_TIMEOUT` у `llm.py:50`),
+Константи, які читаються під час імпорту (`RATE_LIMIT_REQUESTS` у `middleware.py:51`, `LLM_TIMEOUT` у `llm.py:50`),
 простіші, але тест їх уже не змінить без перезапуску інтерпретатора — для нових налаштувань краще `load_…`.
 
 ## Тест на шари { #architecture-test }

@@ -2,13 +2,13 @@
 
 > **Код кроку:** [`steps/06_ai_dev_tools`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/06_ai_dev_tools).
 >
-> **Передумови:** [Крок 5. Тестування API](../05_api_testing/index.md) — 86 тестів, маркери `unit` / `integration`, тест конвеєра «парсер → модель», `is_rbc_host` замість `endswith("rbc.ua")`.
+> **Передумови:** [Крок 5. Тестування API](../05_api_testing/index.md) — 92 тести, маркери `unit` / `integration`, тест конвеєра «парсер → модель», `is_rbc_host` замість `endswith("rbc.ua")`.
 
 > **Що ти винесеш з цього кроку.** Ти налаштуєш `news_hub` для роботи з AI-агентом (Claude Code): правила проєкту, дозволи, автоматичні тести після кожної правки й команду для повторюваної роботи. Потім подивишся на справжній експеримент — агент двічі додає друге джерело новин, з голим запитом і зі специфікацією, — і навчишся рецензувати його код тестами, навіть коли всі його тести зелені. Сам Claude Code для кроку не обов'язковий: увесь код, тести й налаштування вже в папці кроку, а hook можна запустити руками.
 
 ## Де ми зараз { #where }
 
-Після кроку 5 агрегатор має 86 тестів: `pytest -m unit` перевіряє парсер, модель і скрапер без бази та мережі, інтеграційні тести — API разом з базою й Redis. Тест конвеєра на збереженій розмітці знайшов, що модель відхиляла новини з контейнерів, а покриття гілок — що `endswith("rbc.ua")` пропускав `fakerbc.ua`.
+Після кроку 5 агрегатор має 92 тести: `pytest -m unit` перевіряє парсер, модель і скрапер без бази та мережі, інтеграційні тести — API разом з базою й Redis. Тест конвеєра на збереженій розмітці знайшов, що модель відхиляла новини з контейнерів, а покриття гілок — що `endswith("rbc.ua")` пропускав `fakerbc.ua`.
 
 Але джерело новин досі одне — rbc.ua. І весь код проєкту написала людина.
 
@@ -122,8 +122,8 @@ flowchart TD
 
 ```bash
 pip install -r requirements.txt
-pytest -q                                   # 107 passed
-pytest -m unit -q                           # 60 passed, 47 deselected
+pytest -q                                   # 113 passed
+pytest -m unit -q                           # 60 passed, 53 deselected
 pytest -q tests/unit/test_pravda.py tests/unit/test_pravda_review.py   # 21 passed
 mypy --strict news_hub                      # Success: no issues found in 13 source files
 ```
@@ -132,11 +132,11 @@ mypy --strict news_hub                      # Success: no issues found in 13 sou
 
 ```text
 $ pytest -q -p no:cacheprovider
-........................................................................ [ 67%]
-...................................                                      [100%]
-107 passed in 3.66s
+........................................................................ [ 63%]
+.........................................                                [100%]
+113 passed in 3.19s
 $ pytest -q -p no:cacheprovider -m unit
-60 passed, 47 deselected in 0.85s
+60 passed, 53 deselected in 0.79s
 $ mypy --strict news_hub
 Success: no issues found in 13 source files
 ```

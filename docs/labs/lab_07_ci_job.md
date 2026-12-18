@@ -50,7 +50,7 @@ pytest -q
 ```
 
 ```text
-600 passed, 8 deselected in 41.94s
+609 passed, 8 deselected in 42.24s
 ```
 
 ## Вимоги { #requirements }

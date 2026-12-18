@@ -63,6 +63,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl, TypeAdapter, ValidationError, field_validator
 from redis.asyncio import Redis
+from redis.exceptions import RedisError
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -80,8 +81,8 @@ from . import analytics, events
 from .events import EventGrouper
 from .jobs import JobStatus, JobStore, new_job_id, run_analyze_job, run_scrape_job
 from .llm import ANALYSIS_OFF, CircuitBreaker, CircuitOpen, GuardedLLM, LLMClient, LLMError, is_real_llm, make_llm
-from .middleware import (LIMITS, RateLimiter, SecurityHeadersMiddleware, invalidate_cache, rate_client, rate_limit,
-                         request_context)
+from .middleware import (LIMITS, RateLimiter, SecurityHeadersMiddleware, internal_error, invalidate_cache, rate_client,
+                         rate_limit, request_context)
 from .lead import article_fetcher
 from .models import NewsItem, is_rbc_host, validate_news
 from .notify import MorningDigest, Notifier, NotifyReport
@@ -277,6 +278,7 @@ app.middleware("http")(invalidate_cache)
 app.middleware("http")(rate_limit)
 app.add_middleware(SecurityHeadersMiddleware)
 app.middleware("http")(request_context)
+app.add_exception_handler(Exception, internal_error)   # 500 теж з X-Request-ID (див. internal_error)
 
 
 # ---------------------------------------------------------------------------
@@ -1528,7 +1530,11 @@ async def web_lookup(request: Request, redis: Redis, q: str) -> WebResult:
     if fetch is None:
         return WebResult(status="off")
     limit, window = LIMITS["web"]
-    allowed, _, _ = await RateLimiter(redis, limit=limit, window=window).hit(rate_client(request), "web")
+    try:
+        allowed, _, _ = await RateLimiter(redis, limit=limit, window=window).hit(rate_client(request), "web")
+    except RedisError as error:                  # та сама політика, що в rate_limit: fail-open з попередженням
+        logger.warning("rate limit web: Redis недоступний (%s) — пошук без ліміту", error)
+        allowed = True
     if not allowed:
         return WebResult(status="limited")
     return await web_search(q, redis, fetch)

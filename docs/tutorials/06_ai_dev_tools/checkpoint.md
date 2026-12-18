@@ -8,24 +8,24 @@
 
 ```text
 $ pytest -q -p no:cacheprovider
-........................................................................ [ 67%]
-...................................                                      [100%]
-107 passed in 3.66s
+........................................................................ [ 63%]
+.........................................                                [100%]
+113 passed in 3.19s
 $ pytest -m unit -q -p no:cacheprovider
 ............................................................             [100%]
-60 passed, 47 deselected in 0.85s
+60 passed, 53 deselected in 0.79s
 $ mypy --strict news_hub
 Success: no issues found in 13 source files
 ```
 
-Порівняно з кроком 5 (86 тестів) додалось 21: 18 тестів специфікації `test_pravda.py` (порядок і дублікати, чисті поля, київський час, конвеєр «RSS → модель», 11 доменів, `POST /api/scrape` лише для rbc.ua, заборона мережі, битий XML) і 3 тести рецензента `test_pravda_review.py` (немає `<category>`, немає чи битий `<pubDate>`, немає системної бази поясів). Усі 21 — `unit`: hook запускає їх після кожної правки `.py`.
+Порівняно з кроком 5 (92 тести) додалось 21: 18 тестів специфікації `test_pravda.py` (порядок і дублікати, чисті поля, київський час, конвеєр «RSS → модель», 11 доменів, `POST /api/scrape` лише для rbc.ua, заборона мережі, битий XML) і 3 тести рецензента `test_pravda_review.py` (немає `<category>`, немає чи битий `<pubDate>`, немає системної бази поясів). Усі 21 — `unit`: hook запускає їх після кожної правки `.py`.
 
 ??? question "Подумай: чому всі 21 нові тести — `unit`, а жодного `integration`?"
     Бо `parse_pravda_rss` працює з рядком, а не з мережею, і повертає звичайні словники `RawNews`; `NewsItem` — звичайна модель Pydantic. Ні бази, ні Redis, ні HTTP для їх перевірки не треба. Тому вони потрапили в `tests/unit/`, отримали маркер від папки ([крок 5](../05_api_testing/test_layers.md)) і запускаються hook'ом після кожної правки — саме там, де агент працює найчастіше. Один тест навіть **доводить**, що мережі немає: `test_parser_does_not_touch_network` забороняє `socket.create_connection`.
 
 ## Чекліст { #checklist }
 
-- [ ] `pytest -q` — `107 passed`; `pytest -m unit` — `60 passed, 47 deselected`; `mypy --strict news_hub` чистий.
+- [ ] `pytest -q` — `113 passed`; `pytest -m unit` — `60 passed, 53 deselected`; `mypy --strict news_hub` чистий.
 - [ ] Hook, запущений руками з подією для `news_hub/rss.py`, завершується з кодом `0`; для `README.md` — `0` без прогону тестів.
 - [ ] Можеш пояснити кожен рядок `.claude/settings.json`: чому `pytest` — в `allow`, правка `tests/` — в `ask`, а `pip install` і `WebFetch` — в `deny`.
 - [ ] Можеш пояснити, чому `allow` з репозиторію не діє в недовіреній папці, а `deny` і hook — діють.
@@ -37,7 +37,7 @@ Success: no issues found in 13 source files
 | Симптом | Причина | Що зробити |
 |---|---|---|
 | `ZoneInfoNotFoundError: 'No time zone found with key Europe/Kyiv'` при `import news_hub.rss` (Windows) | у Windows немає системної бази часових поясів, а `tzdata` не встановлено | `pip install -r requirements.txt` — там `tzdata>=2024.1` |
-| падає лише `test_rss_module_imports_without_system_tz_database` (`1 failed, 106 passed`) | у віртуальному оточенні немає `tzdata` — на Linux теж | те саме: `pip install -r requirements.txt` |
+| падає лише `test_rss_module_imports_without_system_tz_database` (`1 failed, 112 passed`) | у віртуальному оточенні немає `tzdata` — на Linux теж | те саме: `pip install -r requirements.txt` |
 | `ModuleNotFoundError: No module named 'news_hub'` у власному скрипті | скрипт лежить поза папкою кроку: `python скрипт.py` шукає пакети поруч зі скриптом, а `pytest` — завдяки `pythonpath = .` у `pytest.ini` | поклади скрипт у `steps/06_ai_dev_tools` або запусти звідти `PYTHONPATH=. python шлях/до/скрипт.py` |
 | агент щоразу питає дозволу на `pytest`, хоча `Bash(pytest *)` в `allow` | папку не довірено: `allow` з `.claude/settings.json` ігнорується | один раз запусти `claude` інтерактивно в папці й прийми діалог довіри; у `claude -p` — `--allowedTools` |
 | hook не запускає тести | команда hook — `python …`, а в `PATH` оболонки немає `python` (лише `python3`) або не активовано оточення з `pytest` | перевір `python -m pytest --version` у тій самій оболонці; запусти hook руками, як у [розділі 1](ai_ready_project.md#hook-result) |

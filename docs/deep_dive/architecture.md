@@ -153,9 +153,9 @@ flowchart LR
 |---|---|---|
 | ендпоінти HTTP і WebSocket | `news_hub/api.py` | на кожен запит |
 | фоновий збір і аналіз | `jobs.py` — `run_scrape_job`, `run_analyze_job` через `BackgroundTasks` | **після** відповіді клієнту |
-| що робити з новими новинами | `NewsFanout` (`api.py:362`): події → канал Redis → підписники на слова → підписники на теми | після COMMIT збору — фоновою задачею запиту, з фонового збору або зі збирача |
-| бот (режим webhook) | `POST /api/telegram/webhook` → `dispatcher.feed_update` через `BackgroundTasks` (`api.py:1462`) | після відповіді Telegram `{"ok": true}` |
-| реєстрація бота в Telegram | `register_bot` (`api.py:184`) — `asyncio.create_task` | у фоні від старту, з повторами 1, 2, 5, 10, 30 с |
+| що робити з новими новинами | `NewsFanout` (`api.py:364`): події → канал Redis → підписники на слова → підписники на теми | після COMMIT збору — фоновою задачею запиту, з фонового збору або зі збирача |
+| бот (режим webhook) | `POST /api/telegram/webhook` → `dispatcher.feed_update` через `BackgroundTasks` (`api.py:1464`) | після відповіді Telegram `{"ok": true}` |
+| реєстрація бота в Telegram | `register_bot` (`api.py:185`) — `asyncio.create_task` | у фоні від старту, з повторами 1, 2, 5, 10, 30 с |
 | слухач каналу живого оновлення | `live.listen` (`live.py:96`) — `asyncio.create_task` у `lifespan` | увесь час роботи процесу |
 | цикл розкладу | `run_schedule` (`collector.py:294`): `Collector` (якщо `SCRAPE_INTERVAL_MINUTES`) і `MorningDigest` (якщо є бот) | щохвилини (`TICK = 60`); задача сама вирішує, чи пора |
 
@@ -165,7 +165,7 @@ flowchart LR
 за чергу задач; коли задач стане багато або вони стануть довгими — це перше місце для окремого worker
 ([черги задач](../06_middleware_cache_jobs/background_jobs.md#queue)).
 
-`lifespan` (`api.py:130`) збирає все, що потрібне на весь час роботи процесу, і кладе в `app.state`:
+`lifespan` (`api.py:131`) збирає все, що потрібне на весь час роботи процесу, і кладе в `app.state`:
 
 ```mermaid
 sequenceDiagram
@@ -189,7 +189,7 @@ sequenceDiagram
     L->>L: llm.aclose(), redis.aclose(), engine.dispose()
 ```
 
-Webhook бота при зупинці **не** видаляється (коментар у `api.py:153`): під час перезапуску його вже міг поставити
+Webhook бота при зупинці **не** видаляється (коментар у `api.py:154`): під час перезапуску його вже міг поставити
 новий процес. Engine бази в `app.state` не лежить — це змінна модуля `db.py`, як і `SessionFactory`.
 
 ??? question "Подумай: у кроці 1 сховище новин стало lifespan-залежністю — `Depends(get_store, scope=\"lifespan\")`. Чому ж у фінальній версії Redis, клієнт LLM і бот лежать в `app.state`, а не в таких самих залежностях?"
@@ -211,7 +211,7 @@ Webhook бота при зупинці **не** видаляється (коме
 А тепер відповідь для Тараса. Розсилку робить `NewsFanout`, а він існує **лише в процесі `api`**: і в режимі
 webhook, і в режимі polling. Бот у polling — окремий клієнт без розсилки. Тож «бот відповідає, а сповіщень
 немає» найчастіше означає, що `BOT_TOKEN` задано сервісу `bot`, але не сервісу `api` — і `notifier_for`
-(`api.py:355`) повертає `None`, бо `app.state.bot` у `api` порожній. Саме про це попереджає коментар у
+(`api.py:357`) повертає `None`, бо `app.state.bot` у `api` порожній. Саме про це попереджає коментар у
 `bot/__main__.py`: «сповіщення підписникам, збір за розкладом і ранковий дайджест робить API — їм теж потрібен
 `BOT_TOKEN` у середовищі API».
 
@@ -222,7 +222,7 @@ Postman і Mini App (`bot/client.py`). Різниця між режимами �
 
 | Режим | Де живе бот | Як доходить запит | `transport` у `NewsHubClient` |
 |---|---|---|---|
-| webhook (`TELEGRAM_WEBHOOK_URL`) | у процесі `api` (`start_bot`, `api.py:161`) | `httpx.ASGITransport(app)` — у той самий застосунок, через усі middleware, **без мережі** | `ASGITransport` |
+| webhook (`TELEGRAM_WEBHOOK_URL`) | у процесі `api` (`start_bot`, `api.py:162`) | `httpx.ASGITransport(app)` — у той самий застосунок, через усі middleware, **без мережі** | `ASGITransport` |
 | polling (`python -m news_hub.bot`) | окремий процес (сервіс `bot`) | справжній HTTP до `API_URL` | звичайний |
 | тести | у процесі тесту | `ASGITransport` над тестовою базою (фікстура `telegram`) | `ASGITransport` |
 
@@ -517,7 +517,7 @@ flowchart TD
 | Змінна | Де читається | За замовчуванням | Немає | Погане значення |
 |---|---|---|---|---|
 | `DATABASE_URL` | `db.py:21` (під час імпорту) | `sqlite+aiosqlite:///news_hub.db`; в образі — `sqlite+aiosqlite:////data/news_hub.db` (`Dockerfile`) | SQLite-файл | помилка з'єднання → `/health/ready` = 503 |
-| `REDIS_URL` | `cache.py:21` | `redis://localhost:6379/0`; `fakeredis://` — у пам'яті | — | `/health/ready` = 503, стрічка — 500 ([Модель даних](data_model.md#redis-down)) |
+| `REDIS_URL` | `cache.py:30` | `redis://localhost:6379/0`; `fakeredis://` — у пам'яті | — | `/health/ready` = 503, стрічка — 500 ([Модель даних](data_model.md#redis-down)) |
 | `JWT_SECRET`, `ADMIN_PASSWORD_HASH` | `security.py:79` `load_admin_settings` (`lifespan`) | — | обидві порожні → запис, бот і дії з моделлю — `503` | секрет < 32 символів чи не bcrypt-хеш → `RuntimeError`, старт зупиняється |
 | `ADMIN_USERNAME`, `JWT_EXPIRE_MINUTES` | там само | `admin`, `30` | — | — |
 | `BOT_ADMIN_IDS` | там само (`parse_telegram_ids`) | порожньо | адмін-дій у боті — нікому | не числа через кому → `RuntimeError`; задано без `JWT_SECRET` і хешу → `RuntimeError` |
@@ -528,9 +528,9 @@ flowchart TD
 | `ANTHROPIC_API_KEY`, `CLAUDE_MODEL`, `CLAUDE_EFFORT` | там само (`LLM_PROVIDER=claude`) | `claude-haiku-5-5` | `None`, як вище | `CLAUDE_EFFORT` не з дозволених → `ValueError` |
 | `ANTHROPIC_MODEL` | там само (`LLM_PROVIDER=anthropic`, як у кроці 7) | — | `None` | — |
 | `LLM_TIMEOUT`, `LLM_MAX_TOKENS` | `llm.py:50` (імпорт) | `30`, `2048` | — | не число → помилка імпорту |
-| `RATE_LIMIT_REQUESTS`, `RATE_LIMIT_WINDOW` | `middleware.py:50` (імпорт) | `5`, `60` | — | не число → помилка імпорту |
-| `ANALYZE_RATE_LIMIT`, `WEB_RATE_LIMIT` | `middleware.py:52`, `:56` | `10`, `10` | — | те саме |
-| `LOGIN_RATE_LIMIT`, `LOGIN_RATE_WINDOW` | `middleware.py:53` | `5`, `300` | — | те саме |
+| `RATE_LIMIT_REQUESTS`, `RATE_LIMIT_WINDOW` | `middleware.py:51` (імпорт) | `5`, `60` | — | не число → помилка імпорту |
+| `ANALYZE_RATE_LIMIT`, `WEB_RATE_LIMIT` | `middleware.py:53`, `:57` | `10`, `10` | — | те саме |
+| `LOGIN_RATE_LIMIT`, `LOGIN_RATE_WINDOW` | `middleware.py:54` | `5`, `300` | — | те саме |
 | `BOT_TOKEN` | `bot/settings.py:31` `load_bot_settings` (`lifespan`) | — | бота, розсилки й ранкового дайджесту немає, API працює як раніше | неправильний токен → у журналі `401`, API працює |
 | `TELEGRAM_WEBHOOK_URL`, `TELEGRAM_WEBHOOK_SECRET` | там само | — | бот лише через polling, `POST /api/telegram/webhook` → `503` | URL не `https://` (без `TELEGRAM_API_URL`) чи секрет не 32–256 символів `A-Z a-z 0-9 _ -` → `RuntimeError` |
 | `TELEGRAM_API_URL` | там само | api.telegram.org | — | — |
@@ -538,9 +538,9 @@ flowchart TD
 | `WEBAPP_URL` | `bot/settings.py:24` `load_webapp_url` | — | кнопки Mini App немає | не `https://` → `RuntimeError` |
 | `SCRAPE_INTERVAL_MINUTES` | `collector.py:77` (`lifespan`) | вимкнено (у Compose `0`) | збирача немає | не ціле число чи менше 5 → `RuntimeError` |
 | `FOREIGN_FEEDS` | `collector.py:89` | `on` | — | не `on` / `off` → `RuntimeError` |
-| `WEB_SEARCH` | `api.py:220` | `on` | — | `0` / `false` / `no` / `off` → пошук лише в базі |
+| `WEB_SEARCH` | `api.py:221` | `on` | — | `0` / `false` / `no` / `off` → пошук лише в базі |
 | `LIVE_ALLOWED_ORIGINS`, `LIVE_MAX_CONNECTIONS` | `live.py:36`, `:33` | свій хост; `200` | браузер з чужого сайту не підключиться до `/ws/news` | — |
-| `DOCS_ENABLED` | `api.py:226` (імпорт) | `true`; у Compose — `${DOCS_ENABLED:-false}` | — | `0` / `false` / `no` / `off` → `/docs`, `/redoc`, `/openapi.json` віддають `404` |
+| `DOCS_ENABLED` | `api.py:227` (імпорт) | `true`; у Compose — `${DOCS_ENABLED:-false}` | — | `0` / `false` / `no` / `off` → `/docs`, `/redoc`, `/openapi.json` віддають `404` |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | `docker-compose.yml` | `news_hub`, `news`, — | `POSTGRES_PASSWORD` — `:?`, Compose не стартує | — |
 | `HTTP_PORT` | `docker-compose.yml` | `80` | — | — |
 | `FORWARDED_ALLOW_IPS` | uvicorn (задано в `docker-compose.yml`) | `${NGINX_IP:-172.28.0.10}` — адреса nginx | — | — |

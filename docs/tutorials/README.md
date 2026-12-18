@@ -34,15 +34,15 @@ flowchart TD
 | [1. Перший API на FastAPI](01_fastapi_basics/index.md) | `GET /api/news`, `POST /api/scrape`, `Depends`, `/docs`, Postman — над словниками; що болить | 15 |
 | [2. Типи і Pydantic](02_typing_pydantic/index.md) | анотації типів, `NewsItem`, `validate_news`, модель у відповіді API | 25 |
 | [3. SQLAlchemy і Alembic](03_sqlalchemy_alembic/index.md) | база, репозиторій, CRUD, міграції | 32 |
-| [4. Middleware, кеш і Redis](04_middleware_redis/index.md) | middleware, кеш, rate limit, фоновий збір | 41 |
-| [5. Тестування API](05_api_testing/index.md) | unit / integration, фікстури, моки, фейки, покриття | 86 |
-| [6. AI-інструменти](06_ai_dev_tools/index.md) | Claude Code, RSS-джерело, написане AI за тестами | 107 |
-| [7. LLM API](07_llm_api/index.md) | аналіз новин Gemini / Anthropic, circuit breaker | 168 |
-| [8. Безпека](08_security/index.md) | JWT адміна, SSRF, підписані webhook | 279 |
-| [9. Telegram-бот](09_telegram_bot/index.md) | aiogram, підписки, polling і webhook | 335 |
-| [10. Docker](10_docker/index.md) | образ, HEALTHCHECK, `/health/ready` | 340 |
-| [11. Compose і деплой](11_compose_deploy/index.md) | nginx, PostgreSQL, Redis, міграції, бекап | 343 |
-| [12. CI/CD](12_ci_cd/index.md) | GitHub Actions, mypy, smoke, ghcr.io | 343 |
+| [4. Middleware, кеш і Redis](04_middleware_redis/index.md) | middleware, кеш, rate limit, фоновий збір | 47 |
+| [5. Тестування API](05_api_testing/index.md) | unit / integration, фікстури, моки, фейки, покриття | 92 |
+| [6. AI-інструменти](06_ai_dev_tools/index.md) | Claude Code, RSS-джерело, написане AI за тестами | 113 |
+| [7. LLM API](07_llm_api/index.md) | аналіз новин Gemini / Anthropic, circuit breaker | 193 |
+| [8. Безпека](08_security/index.md) | JWT адміна, SSRF, підписані webhook | 322 |
+| [9. Telegram-бот](09_telegram_bot/index.md) | aiogram, підписки, polling і webhook | 600 |
+| [10. Docker](10_docker/index.md) | образ, HEALTHCHECK, `/health/ready` | 606 |
+| [11. Compose і деплой](11_compose_deploy/index.md) | nginx, PostgreSQL, Redis, міграції, бекап | 609 |
+| [12. CI/CD](12_ci_cd/index.md) | GitHub Actions, mypy, smoke, ghcr.io | 609 |
 
 «Тестів» — скільки проходить `pytest -q` у папці кроку (без тестів, що потребують Docker або справжнього LLM).
 

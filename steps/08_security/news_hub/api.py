@@ -49,7 +49,8 @@ from .cache import NewsCache, get_redis, make_redis
 from .db import SessionFactory, engine, get_db
 from .jobs import JobStatus, JobStore, new_job_id, run_analyze_job, run_scrape_job
 from .llm import CircuitBreaker, CircuitOpen, GuardedLLM, LLMClient, LLMError, make_llm
-from .middleware import SecurityHeadersMiddleware, invalidate_cache, rate_limit, request_context
+from .middleware import (SecurityHeadersMiddleware, internal_error, invalidate_cache, rate_limit,
+                         request_context)
 from .models import NewsItem, is_rbc_host, validate_news
 from .repository import NewsRepository, SourceRepository
 from .rss import parse_pravda_rss
@@ -163,6 +164,7 @@ app.middleware("http")(invalidate_cache)
 app.middleware("http")(rate_limit)
 app.add_middleware(SecurityHeadersMiddleware)
 app.middleware("http")(request_context)
+app.add_exception_handler(Exception, internal_error)   # 500 теж з X-Request-ID (див. internal_error)
 
 
 # ---------------------------------------------------------------------------

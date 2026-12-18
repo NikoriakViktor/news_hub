@@ -10,15 +10,15 @@
 
 ```text
 $ pytest -q -p no:cacheprovider
-.........................................                                [100%]
-41 passed in 2.41s
+...............................................                          [100%]
+47 passed in 1.29s
 $ mypy --strict news_hub
 Success: no issues found in 12 source files
 ```
 
-Час залежить від машини: повторний запуск дав `41 passed in 1.59s`.
+Час залежить від машини: повторний запуск дав `47 passed in 1.16s`.
 
-Порівняно з кроком 3 (32 тести) додалось 9 тестів у `tests/test_redis.py`:
+Порівняно з кроком 3 (32 тести) додалось 15 тестів у `tests/test_redis.py`:
 
 | Тест | Що перевіряє |
 |---|---|
@@ -31,13 +31,19 @@ Success: no issues found in 12 source files
 | `test_background_job_done` | `202` + `queued`, потім `done`, 168 знайдено й збережено |
 | `test_background_job_failure_is_recorded` | скрапер падає → `failed` з текстом помилки |
 | `test_job_invalidates_cache_and_unknown_job_404` | після фонового збору статистика не застаріла; невідома задача — `404` |
+| `test_redis_down_feed_comes_from_db` | Redis недоступний: збір `200`, стрічка `200` з бази (`X-Cache: MISS`), у журналі — попередження |
+| `test_redis_down_write_succeeds` | Redis недоступний: `POST /api/news` → `201`, рядок у базі є |
+| `test_redis_down_rate_limit_fails_open` | Redis недоступний: збори проходять без ліміту й без `X-RateLimit-*` |
+| `test_cache_works_again_when_redis_is_back` | Redis повернувся — знову `MISS` → `HIT` |
+| `test_news_cache_each_call_degrades_to_miss` | кожен метод `NewsCache` без Redis — промах, а не виняток |
+| `test_unhandled_error_is_500_with_request_id` | неперехоплений виняток → `500` з `X-Request-ID` |
 
-Кожен тест перевіряє одну обіцянку кроку. Перші три — кеш: він спрацьовує, скидається після успішного запису й **не** скидається після невдалого. Четвертий — middleware з [першого розділу](middleware.md). Два наступні — rate limit. Останні три — фоновий збір, зокрема його помилки.
+Кожен тест перевіряє одну обіцянку кроку. Перші три — кеш: він спрацьовує, скидається після успішного запису й **не** скидається після невдалого. Четвертий — middleware з [першого розділу](middleware.md). Два наступні — rate limit. Ще три — фоновий збір, зокрема його помилки. Останні шість — що буде, коли Redis недоступний (кеш і ліміт пропускаються, запит обслуговує база), і що навіть `500` має `X-Request-ID`.
 
-Redis у тестах — `fakeredis`. На справжньому Redis 7 (`TEST_REDIS_URL=redis://localhost:6379/15 pytest`) — теж `41 passed`.
+Redis у тестах — `fakeredis`. На справжньому Redis 7 (`TEST_REDIS_URL=redis://localhost:6379/15 pytest`) — теж `47 passed`.
 
 ??? question "Подумай: навіщо запускати ті самі тести ще й на справжньому Redis, якщо на `fakeredis` вони вже проходять?"
-    `fakeredis` — імітація. Вона дуже схожа на Redis, але її написали інші люди, і в деталях вона може поводитися інакше. Наприклад, підтримувати не всі параметри команд. Тести на справжньому сервері перевіряють, що код працює з тим Redis, який стоятиме в робочому середовищі. Повторний запуск на Redis 7 у Docker: `41 passed in 2.02s`.
+    `fakeredis` — імітація. Вона дуже схожа на Redis, але її написали інші люди, і в деталях вона може поводитися інакше. Наприклад, підтримувати не всі параметри команд. Тести на справжньому сервері перевіряють, що код працює з тим Redis, який стоятиме в робочому середовищі. Повторний запуск на Redis 7 у Docker: `47 passed in 1.26s`.
 
 ## Розгадка історії { #solution }
 
@@ -71,14 +77,14 @@ Redis у тестах — `fakeredis`. На справжньому Redis 7 (`TES
 
 | Симптом | Причина | Що зробити |
 |---|---|---|
-| `/health` → `200`, а `GET /api/news` → `500`; у консолі `redis.exceptions.ConnectionError: Error 111 connecting to localhost:6379` | Redis не запущений: клієнт підключається лише з першою командою, тому старт і `/health` проходять | `docker compose up -d redis` або `REDIS_URL=fakeredis://` для пробного запуску |
+| усе `200`, але `X-Cache` завжди `MISS`, ліміт зборів не спрацьовує; у консолі `WARNING … Redis недоступний … Error 111 connecting to localhost:6379` | Redis не запущений: клієнт підключається лише з першою командою, а кеш і ліміт без Redis пропускаються — запити обслуговує база | `docker compose up -d redis` або `REDIS_URL=fakeredis://` для пробного запуску |
 | `429` у Swagger після кількох експериментів | вичерпано 5 зборів за 60 с з твоєї адреси | дочекайся `Retry-After` секунд або видали ключ: `redis-cli DEL rate:scrape:127.0.0.1` |
 | змінив новину напряму в базі (SQL-клієнт), а API ще хвилину показує стару | кеш не знає про записи в обхід API | дочекайся TTL (60 с) або `redis-cli INCR news:version` |
 | `X-Cache` у відповіді немає | відповідь — помилка (`422`) або інший ендпоінт: кешуються лише `GET /api/news` і `/api/news/stats` | дивись статус і шлях |
 | у тестах статус задачі одразу `done`, а на сервері — `queued`/`running` | `TestClient` чекає на фонові задачі, сервер — ні | на сервері опитуй статус, поки `queued`/`running` |
 | рядків `news_hub` у журналі немає | новий обробник журналу додає `setup_logging()` у `lifespan`; без `lifespan` (свій скрипт без `with TestClient`) його нема | `with TestClient(app)` або `logging.basicConfig(level=logging.INFO)` |
 
-Перший рядок перевірено наживо: з `REDIS_URL`, що вказує на порт, де нічого не слухає, `/health` відповів `200`, `GET /api/news` — `500`, а в журналі uvicorn було `redis.exceptions.ConnectionError: Error 111 connecting to localhost:6397. Connection refused.` (порт `6397` — той, що вказали для досліду).
+Перший рядок перевірено наживо: з `REDIS_URL`, що вказує на порт, де нічого не слухає, `/health` відповів `200`, `GET /api/news` — `200` з `X-Cache: MISS`, а в журналі uvicorn на кожен запит до стрічки було `WARNING news_hub: кеш: Redis недоступний (версія), працюємо без кешу: Error 111 connecting to localhost:6397. Connection refused.` (порт `6397` — той, що вказали для досліду).
 
 ## Практика { #practice }
 

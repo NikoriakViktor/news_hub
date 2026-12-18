@@ -5,7 +5,7 @@
 
 > **Що ти винесеш з цього розділу.** Ти побачиш News Hub не як дванадцять окремих кроків, а як одну систему:
 > які процеси працюють, що відбувається з одним запитом від nginx до бази, що лежить у таблицях і в Redis, як
-> називаються рішення, які ми приймали по дорозі, і що перевіряє кожен з 608 тестів. А головне — ти знатимеш,
+> називаються рішення, які ми приймали по дорозі, і що перевіряє кожен з 617 тестів. А головне — ти знатимеш,
 > куди дописати новий код, щоб нічого не зламати.
 
 ## Навіщо цей розділ { #why }
@@ -57,7 +57,7 @@ Deep Dive — та сама фінальна версія, але розібра
 | хто має доступ | 21 без токена, 13 лише адміну, 8 лише боту, 6 «читачеві» (адмін, бот від імені людини чи людина з Mini App) | залежності `require_admin`, `require_bot`, `require_reader`; список `PUBLIC` у `tests/integration/test_admin_api.py` |
 | таблиць / міграцій | 6 (`news`, `sources`, `subscriptions`, `chat_settings`, `topics`, `analytics_days`) / 10 (`0001`…`0010`) | `alembic history` |
 | сервісів Compose | 5 + 2 у профілях (`bot` — профіль `polling`, `twin`) | `docker-compose.yml` |
-| тестів | 608: 600 за замовчуванням (321 unit + 279 integration) + 6 `docker` + 2 `llm` | `pytest --collect-only -m ""`; `pytest -q` → `600 passed, 8 deselected` |
+| тестів | 617: 609 за замовчуванням (321 unit + 288 integration) + 6 `docker` + 2 `llm` | `pytest --collect-only -m ""`; `pytest -q` → `609 passed, 8 deselected` |
 | jobs CI | 7 (`tests` — матриця з двох версій Python) | `.github/workflows/news_hub.yml` |
 
 ## Карта системи { #map }

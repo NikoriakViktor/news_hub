@@ -97,7 +97,7 @@ pytest -q
 ```
 
 ```text
-592 passed, 2 deselected in 40.34s
+600 passed, 2 deselected in 41.87s
 ```
 
 Перечитай, як влаштований бот кроку 9:
