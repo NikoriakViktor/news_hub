@@ -4,6 +4,9 @@
 > Приклади: [`examples/security_step/plain_auth_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security_step/plain_auth_demo.py), [`examples/security_step/admin_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security_step/admin_demo.py).
 > Теорія: [Частина VIII. Безпека API](../../08_security/README.md) — [паролі](../../08_security/passwords.md), [автентифікація](../../08_security/authentication.md); секрети в середовищі — [Налаштування з середовища](../../02_typing_and_pydantic/settings.md).
 
+!!! tip "Інтерактивна схема"
+    [Вхід адміна: bcrypt → JWT → захищений ендпоінт](../../interactive/jwt_admin_flow.html){ target=_blank }
+
 > **Що ти винесеш з цього розділу.** Ти перенесеш вхід адміна зі стартового шаблону в `news_hub` і виправиш у ньому все, що ламається чи пропускає атаку: хеш пароля, секрет за замовчуванням, перевірку токена, однакову відповідь на чуже ім'я і чужий пароль, два ліміти на перебір, bcrypt поза циклом подій, заголовки безпеки. Кожна зміна — з виводом «до» і «після».
 
 ## Задача { #task }

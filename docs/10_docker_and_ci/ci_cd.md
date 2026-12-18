@@ -521,6 +521,9 @@ GitHub відхилить лише дві з чотирьох: невідоми�
 
 Встановити: `pip install actionlint-py` (готовий бінарний файл) або завантажити з релізів. YAML-синтаксис без правил Actions перевіряє і `python -c "import yaml; yaml.safe_load(open('ci.yml'))"`, але змістових помилок він не бачить.
 
+!!! tip "Інтерактивна схема"
+    [CI/CD: від PR до образу в ghcr.io](../interactive/ci_cd_flow.html){ target=_blank }
+
 ## У News Hub { #news-hub }
 
 | Механізм | У workflows репозиторію | Де розібрано |

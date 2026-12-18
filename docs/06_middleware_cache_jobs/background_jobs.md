@@ -439,6 +439,9 @@ job = await pool.enqueue_job("scrape", "rbc", _job_id="scrape:rbc")     # у API
 
 ## У News Hub { #news-hub }
 
+!!! tip "Інтерактивна схема"
+    [Фоновий збір: 202, статус задачі в Redis, done / failed](../interactive/background_jobs_flow.html){ target=_blank }
+
 News Hub використовує `BackgroundTasks`: `POST /api/scrape/jobs` → `202` + `job_id`, статус — hash `job:<id>` у Redis з TTL доба ([`jobs.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/news_hub/jobs.py)). Задача на кроці 4:
 
 ```python title="steps/04_middleware_redis/news_hub/jobs.py (фрагмент)"

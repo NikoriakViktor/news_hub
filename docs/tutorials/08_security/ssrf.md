@@ -4,6 +4,9 @@
 > Приклад: [`examples/security_step/ssrf_step_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security_step/ssrf_step_demo.py) — усі сервери на `127.0.0.1`, в інтернет не ходить.
 > Теорія: [Частина VIII. Безпека API](../../08_security/README.md) — [SSRF і вихідні запити](../../08_security/ssrf_and_outbound.md).
 
+!!! tip "Інтерактивна схема"
+    [SSRF і підписані webhook: дозволена й приватна адреса, правильний і чужий підпис](../../interactive/ssrf_and_webhook_flow.html){ target=_blank }
+
 > **Що ти винесеш з цього розділу.** Ти побачиш, як «захист рядком URL» обходиться одним перенаправленням, і збудуєш вихід у мережу, що перевіряє не рядок, а **IP, до якого справді йде з'єднання**: до DNS, після DNS і на кожному перенаправленні. А ще — чому `400` у тесті ще нічого не доводить, а порожній лічильник запитів — доводить.
 
 ## Задача { #task }

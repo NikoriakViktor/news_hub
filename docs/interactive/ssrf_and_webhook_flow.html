@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SSRF і підписані webhook</title>
+<link rel="stylesheet" href="_engine/flow.css">
+</head>
+<body>
+<noscript>Ця схема потребує JavaScript.</noscript>
+<script>
+window.FLOW = {
+ "id": "news-hub-ssrf-webhook-flow",
+ "title": "<b>SSRF<\/b> і підписані <b>webhook<\/b>",
+ "subtitle": "Чужий URL, який завантажує сервер, і чужий запит до сервера · код кроку 8 (steps/08_security)",
+ "board": {
+  "w": 1080,
+  "h": 1650
+ },
+ "scenes": [
+  {
+   "id": "ok",
+   "label": "① Дозволений URL ✅",
+   "color": "#1aa05a",
+   "seq": [
+    "admin",
+    "check",
+    "saved",
+    "fetch",
+    "resolver",
+    "read",
+    "report"
+   ],
+   "edges": [
+    "s1",
+    "s3",
+    "s4",
+    "s5",
+    "s7",
+    "s8",
+    "s10"
+   ]
+  },
+  {
+   "id": "private",
+   "label": "② Приватна IP → 400",
+   "color": "#e0533d",
+   "seq": [
+    "admin",
+    "check",
+    "r400"
+   ],
+   "edges": [
+    "s1",
+    "s2",
+    "s9"
+   ]
+  },
+  {
+   "id": "signed",
+   "label": "③ Правильний підпис → 202",
+   "color": "#2f6df0",
+   "seq": [
+    "sender",
+    "wh",
+    "verify",
+    "claim",
+    "r202"
+   ],
+   "edges": [
+    "w1",
+    "w2",
+    "w5",
+    "w6",
+    "w7"
+   ]
+  },
+  {
+   "id": "badsig",
+   "label": "④ Чужий підпис → 401",
+   "color": "#7a52d8",
+   "seq": [
+    "sender",
+    "wh",
+    "verify",
+    "r401"
+   ],
+   "edges": [
+    "w1",
+    "w2",
+    "w3",
+    "w4"
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "id": "admin",
+   "x": 540,
+   "y": 70,
+   "w": 400,
+   "h": 84,
+   "cat": "client",
+   "ic": "🧑‍💻",
+   "title": "POST /api/sources",
+   "sub": "адмін додає RSS-джерело за адресою",
+   "d": {
+    "tag": "Клієнт · адмін",
+    "lead": "Адмін (з JWT, <code>dependencies=[AdminDep]<\/code>) додає джерело. Адресу вводить <b>людина<\/b>, а завантажуватиме її <b>сервер<\/b> — зсередини мережі, звідки видно localhost, Redis і метадані хмари.",
+    "code": [
+     "{\"url\": \"https://www.pravda.com.ua/rss/view_news/\", \"name\": \"Українська правда\"}"
+    ],
+    "note": "Сервер — не браузер: URL «http://169.254.169.254/latest/meta-data/» — це прохання сходити туди <b>від імені сервера<\/b> (OWASP A10).",
+    "danger": true,
+    "src": "steps/08_security/news_hub/api.py · create_source"
+   }
+  },
+  {
+   "id": "check",
+   "x": 540,
+   "y": 215,
+   "w": 270,
+   "h": 116,
+   "cat": "decision",
+   "ic": "❓",
+   "title": "check_url()?",
+   "shape": "diamond",
+   "d": {
+    "tag": "Перевірка без DNS",
+    "lead": "Ще до мережі: схема лише <b>http/https<\/b>, порт лише <b>80/443<\/b>, без логіна й пароля в адресі. Якщо хост — IP-адреса, вона має бути <b>публічною<\/b>.",
+    "code": [
+     "if parsed.scheme not in (\"http\", \"https\"):",
+     "    raise UnsafeURL(f\"схема {parsed.scheme or '(немає)'}: дозволено лише http і https\")",
+     "...",
+     "if parsed.port not in policy.allowed_ports:",
+     "    raise UnsafeURL(f\"порт {parsed.port}: дозволено {sorted(policy.allowed_ports)}\")",
+     "try:",
+     "    literal = ipaddress.ip_address(parsed.host)",
+     "except ValueError:",
+     [
+      "    return parsed  ",
+      [
+       "c",
+       "# ім'я хоста — перевірить resolver після DNS"
+      ]
+     ],
+     [
+      "check_ip(str(literal), policy)  ",
+      [
+       "c",
+       "# IP в адресі aiohttp не резолвить — перевіряємо тут"
+      ]
+     ]
+    ],
+    "src": "steps/08_security/news_hub/safe_fetch.py · check_url"
+   }
+  },
+  {
+   "id": "r400",
+   "x": 900,
+   "y": 418,
+   "w": 250,
+   "h": 84,
+   "cat": "err",
+   "ic": "⛔",
+   "title": "400 Bad Request",
+   "sub": "UnsafeURL → unsafe()",
+   "d": {
+    "tag": "Відповідь: адреса заборонена",
+    "lead": "Сервер туди <b>не звертається<\/b> і джерело не зберігає. Причина — у <code>detail<\/code>.",
+    "code": [
+     "def unsafe(error: UnsafeURL) -> HTTPException:",
+     "    return HTTPException(status.HTTP_400_BAD_REQUEST, detail=f\"заборонена адреса: {error}\")"
+    ],
+    "note": "Для <code>http://169.254.169.254/latest/meta-data/<\/code>: «заборонена адреса: адреса 169.254.169.254 — link-local: сервер туди не звертається».",
+    "src": "steps/08_security/news_hub/api.py · unsafe; safe_fetch.py · check_ip"
+   }
+  },
+  {
+   "id": "saved",
+   "x": 540,
+   "y": 355,
+   "w": 340,
+   "h": 76,
+   "cat": "db",
+   "ic": "💾",
+   "title": "sources.create() → 201",
+   "sub": "SourceRepository · таблиця sources",
+   "d": {
+    "tag": "Збереження",
+    "lead": "Адреса пройшла перевірку рядка — джерело в базі. <b>Куди вона веде насправді<\/b> (DNS, перенаправлення), сервер перевіряє під час кожного збору.",
+    "code": [
+     "try:",
+     "    return await sources.create(url, body.name)",
+     "except IntegrityError as error:",
+     "    raise HTTPException(status.HTTP_409_CONFLICT, detail=f\"джерело {url} уже є\") from error"
+    ],
+    "src": "steps/08_security/news_hub/api.py · create_source"
+   }
+  },
+  {
+   "id": "fetch",
+   "x": 540,
+   "y": 480,
+   "w": 380,
+   "h": 84,
+   "cat": "service",
+   "ic": "📥",
+   "title": "fetch_source() → safe_fetch()",
+   "sub": "POST /api/sources/{source_id}/fetch",
+   "d": {
+    "tag": "Збір з джерела",
+    "lead": "Адмін запускає збір. <code>safe_fetch<\/code> ходить чужою адресою з усіма перевірками: свій resolver, без проксі із середовища, тайм-аут 10 с, перенаправлення — вручну.",
+    "code": [
+     "connector = aiohttp.TCPConnector(resolver=PolicyResolver(policy), use_dns_cache=False)",
+     "timeout = aiohttp.ClientTimeout(total=policy.timeout)",
+     "async with aiohttp.ClientSession(connector=connector, timeout=timeout, trust_env=False) as session:"
+    ],
+    "note": "<code>trust_env=False<\/code>: інакше з'єднання йшло б через <code>HTTP_PROXY<\/code> повз наш resolver.",
+    "src": "steps/08_security/news_hub/safe_fetch.py · safe_fetch"
+   }
+  },
+  {
+   "id": "resolver",
+   "x": 540,
+   "y": 620,
+   "w": 270,
+   "h": 116,
+   "cat": "decision",
+   "ic": "❓",
+   "title": "PolicyResolver: IP?",
+   "shape": "diamond",
+   "d": {
+    "tag": "DNS + перевірка",
+    "lead": "Перевіряється не рядок URL, а <b>адреса, куди йде з'єднання<\/b>. Будь-яка з IP, які повернув DNS, не публічна → відмова. aiohttp під'єднується саме до перевіреної адреси, тож DNS не встигне «передумати» (DNS rebinding).",
+    "code": [
+     "results = await super().resolve(host, port, family)",
+     [
+      "for result in results:  ",
+      [
+       "c",
+       "# «2130706433», «0x7f.1», «localhost» — getaddrinfo дає 127.0.0.1"
+      ]
+     ],
+     "    check_ip(result[\"host\"], self._policy)",
+     "return results"
+    ],
+    "note": "<code>http://localhost/admin<\/code> проходить <code>check_url<\/code> (ім'я, порт 80), але тут DNS дає 127.0.0.1 → <b>400<\/b> «loopback».",
+    "src": "steps/08_security/news_hub/safe_fetch.py · PolicyResolver.resolve"
+   }
+  },
+  {
+   "id": "read",
+   "x": 540,
+   "y": 760,
+   "w": 380,
+   "h": 84,
+   "cat": "ext",
+   "ic": "🌐",
+   "title": "GET без автоперенаправлень",
+   "sub": "3xx → check_url знову · 200 + XML ≤ 2 МБ",
+   "d": {
+    "tag": "Відповідь сайту",
+    "lead": "Кожне перенаправлення — знову через ті самі перевірки, не більше трьох. Далі: лише статус 200, лише XML-типи вмісту, читаємо частинами до 2 000 000 байт.",
+    "code": [
+     "if resp.status in REDIRECT_STATUSES:",
+     "    location = resp.headers.get(\"Location\")",
+     "    ...",
+     "    current = check_url(current.join(URL(location)), policy)",
+     "    chain.append(str(current))",
+     "    continue",
+     "if resp.status != 200:",
+     "    raise FetchError(f\"HTTP {resp.status}\")"
+    ],
+    "note": "Сайт не відповів, відповідь завелика чи не того типу — <code>FetchError<\/code> → <b>502<\/b> «джерело недоступне».",
+    "src": "steps/08_security/news_hub/safe_fetch.py · safe_fetch"
+   }
+  },
+  {
+   "id": "report",
+   "x": 540,
+   "y": 885,
+   "w": 340,
+   "h": 76,
+   "cat": "resp",
+   "ic": "✅",
+   "title": "200 SourceFetchReport",
+   "sub": "final_url · redirects · news_saved",
+   "d": {
+    "tag": "Відповідь",
+    "lead": "RSS → <code>parse_pravda_rss<\/code> → <code>NewsItem<\/code> → база. Назовні — лише підсумок, вміст чужої відповіді не віддаємо.",
+    "code": [
+     "return SourceFetchReport(source_id=row.id, final_url=result.url, redirects=result.redirects,",
+     "                         news_found=len(raw), news_valid=len(valid), news_saved=saved, ...)"
+    ],
+    "src": "steps/08_security/news_hub/api.py · fetch_source"
+   }
+  },
+  {
+   "id": "sender",
+   "x": 540,
+   "y": 1060,
+   "w": 420,
+   "h": 84,
+   "cat": "client",
+   "ic": "⏰",
+   "title": "POST /api/webhooks/scrape",
+   "sub": "cron / GitHub Actions підписує тіло секретом",
+   "d": {
+    "tag": "Відправник webhook",
+    "lead": "Зовнішній планувальник запускає збір без JWT. Секрет <b>не передається<\/b> — лише підпис HMAC-SHA256 від часу, id доставки й <b>сирих байтів<\/b> тіла.",
+    "code": [
+     "message = f\"{ts}.{delivery}.\".encode() + body",
+     "signature = \"sha256=\" + hmac.new(secret, message, hashlib.sha256).hexdigest()",
+     "return {\"X-Webhook-Signature\": signature, \"X-Webhook-Timestamp\": str(ts),",
+     "        \"X-Webhook-Delivery\": delivery, \"Content-Type\": \"application/json\"}"
+    ],
+    "note": "Тіло <code>{\"source\": \"snapshot\"}<\/code>. Підписують рівно ті байти, які надсилають: інший порядок пробілів — інший підпис.",
+    "src": "examples/security_step/webhook_step_demo.py · signed"
+   }
+  },
+  {
+   "id": "wh",
+   "x": 540,
+   "y": 1190,
+   "w": 380,
+   "h": 84,
+   "cat": "view",
+   "ic": "🧭",
+   "title": "scrape_webhook()",
+   "sub": "спершу request.body(), потім JSON",
+   "d": {
+    "tag": "Ендпоінт",
+    "lead": "Спершу <b>підпис сирих байтів<\/b>, лише потім розбір JSON. <code>WEBHOOK_SECRET<\/code> не задано → <b>503<\/b> «webhook вимкнено».",
+    "code": [
+     "body = await request.body()",
+     "try:",
+     "    delivery = verify_signature(secret, request.headers, body)",
+     "except WebhookRejected as error:",
+     "    raise HTTPException(error.status_code, detail=str(error)) from error"
+    ],
+    "src": "steps/08_security/news_hub/api.py · scrape_webhook"
+   }
+  },
+  {
+   "id": "verify",
+   "x": 540,
+   "y": 1330,
+   "w": 270,
+   "h": 116,
+   "cat": "decision",
+   "ic": "❓",
+   "title": "verify_signature()?",
+   "shape": "diamond",
+   "d": {
+    "tag": "Перевірка підпису",
+    "lead": "Заголовки на місці → id доставки 8–64 символи → час не старший за <b>300 с<\/b> → підпис збігається. Порівняння — <code>hmac.compare_digest<\/code>: час не залежить від того, скільки перших символів збіглося.",
+    "code": [
+     "if not DELIVERY_ID.fullmatch(delivery):",
+     "    raise WebhookRejected(f\"{DELIVERY_HEADER}: 8–64 символи A-Z a-z 0-9 _ -\")",
+     "...",
+     "if abs(now - int(timestamp)) > TOLERANCE_SECONDS:",
+     "    raise WebhookRejected(f\"запит старший за {TOLERANCE_SECONDS} с (або годинник відправника не той)\")",
+     "if not hmac.compare_digest(signature.encode(), sign(secret, int(timestamp), delivery, body).encode()):",
+     "    raise WebhookRejected(\"підпис не збігається\")"
+    ],
+    "src": "steps/08_security/news_hub/webhooks.py · verify_signature"
+   }
+  },
+  {
+   "id": "r401",
+   "x": 900,
+   "y": 1330,
+   "w": 250,
+   "h": 84,
+   "cat": "err",
+   "ic": "🚫",
+   "title": "401 Unauthorized",
+   "sub": "підпис не збігається",
+   "d": {
+    "tag": "Відповідь: чужий запит",
+    "lead": "Змінене тіло, змінений <code>X-Webhook-Delivery<\/code>, чужий секрет — однаково <b>401<\/b>. Непідписане сміття не доходить навіть до розбору JSON.",
+    "code": [
+     "змінене тіло                 → 401 підпис не збігається",
+     "змінений id доставки         → 401 підпис не збігається",
+     "годину тому                  → 401 запит старший за 300 с (або годинник відправника не той)"
+    ],
+    "note": "Вивід справжнього прогону з розділу «Підписані webhook».",
+    "src": "steps/08_security/news_hub/webhooks.py · WebhookRejected"
+   }
+  },
+  {
+   "id": "claim",
+   "x": 540,
+   "y": 1470,
+   "w": 380,
+   "h": 84,
+   "cat": "cache",
+   "ic": "🧷",
+   "title": "claim_delivery(): SET NX",
+   "sub": "webhook:delivery:&lt;id&gt; на 600 с",
+   "d": {
+    "tag": "Захист від повтору",
+    "lead": "Тіло проходить <code>ScrapeRequest<\/code> (інакше <b>422<\/b>). Потім id доставки атомарно «займається» в Redis: з двох однакових доставок збір запустить лише одна. Повтор → <b>200<\/b> з тим самим завданням.",
+    "code": [
+     "key = f\"webhook:delivery:{delivery}\"",
+     "if await redis.set(key, job_id, nx=True, ex=2 * TOLERANCE_SECONDS):",
+     "    return None"
+    ],
+    "src": "steps/08_security/news_hub/webhooks.py · claim_delivery"
+   }
+  },
+  {
+   "id": "r202",
+   "x": 540,
+   "y": 1595,
+   "w": 380,
+   "h": 76,
+   "cat": "resp",
+   "ic": "✅",
+   "title": "202 JobStatus · queued",
+   "sub": "фоновий збір запущено",
+   "d": {
+    "tag": "Відповідь",
+    "lead": "Нова доставка → нове завдання, збір іде у фоні. Статус — <code>GET /api/scrape/jobs/{job_id}<\/code>.",
+    "code": [
+     "{\"job_id\":\"5f381a403581\",\"kind\":\"scrape\",\"status\":\"queued\",\"source\":\"snapshot\",...} 202"
+    ],
+    "src": "steps/08_security/news_hub/api.py · scrape_webhook"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "s1",
+   "from": "admin",
+   "to": "check",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "s2",
+   "from": "check",
+   "to": "r400",
+   "t": "error",
+   "kind": "poly",
+   "pts": [
+    [
+     675,
+     215
+    ],
+    [
+     900,
+     215
+    ],
+    [
+     900,
+     376
+    ]
+   ]
+  },
+  {
+   "id": "s3",
+   "from": "check",
+   "to": "saved",
+   "t": "success",
+   "kind": "v"
+  },
+  {
+   "id": "s4",
+   "from": "saved",
+   "to": "fetch",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "s5",
+   "from": "fetch",
+   "to": "resolver",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "s6",
+   "from": "resolver",
+   "to": "r400",
+   "t": "error",
+   "kind": "poly",
+   "pts": [
+    [
+     675,
+     620
+    ],
+    [
+     900,
+     620
+    ],
+    [
+     900,
+     460
+    ]
+   ]
+  },
+  {
+   "id": "s7",
+   "from": "resolver",
+   "to": "read",
+   "t": "success",
+   "kind": "v"
+  },
+  {
+   "id": "s8",
+   "from": "read",
+   "to": "report",
+   "t": "success",
+   "kind": "v"
+  },
+  {
+   "id": "s9",
+   "from": "r400",
+   "to": "admin",
+   "t": "resp",
+   "kind": "retR",
+   "ch": 1052,
+   "chTop": 130,
+   "entry": 690
+  },
+  {
+   "id": "s10",
+   "from": "report",
+   "to": "admin",
+   "t": "resp",
+   "kind": "retL",
+   "ch": 24,
+   "chTop": 130,
+   "entry": 390
+  },
+  {
+   "id": "w1",
+   "from": "sender",
+   "to": "wh",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "w2",
+   "from": "wh",
+   "to": "verify",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "w3",
+   "from": "verify",
+   "to": "r401",
+   "t": "error",
+   "kind": "hR"
+  },
+  {
+   "id": "w4",
+   "from": "r401",
+   "to": "sender",
+   "t": "resp",
+   "kind": "retR",
+   "ch": 1052,
+   "chTop": 1120,
+   "entry": 700
+  },
+  {
+   "id": "w5",
+   "from": "verify",
+   "to": "claim",
+   "t": "success",
+   "kind": "v"
+  },
+  {
+   "id": "w6",
+   "from": "claim",
+   "to": "r202",
+   "t": "success",
+   "kind": "v"
+  },
+  {
+   "id": "w7",
+   "from": "r202",
+   "to": "sender",
+   "t": "resp",
+   "kind": "retL",
+   "ch": 24,
+   "chTop": 1120,
+   "entry": 380
+  }
+ ],
+ "labels": [
+  {
+   "x": 790,
+   "y": 215,
+   "text": "схема · порт · IP",
+   "t": "error",
+   "edges": [
+    "s2"
+   ]
+  },
+  {
+   "x": 566,
+   "y": 290,
+   "text": "ok ✓",
+   "t": "success",
+   "edges": [
+    "s3"
+   ]
+  },
+  {
+   "x": 566,
+   "y": 418,
+   "text": "POST …/fetch",
+   "t": "req",
+   "edges": [
+    "s4"
+   ]
+  },
+  {
+   "x": 790,
+   "y": 620,
+   "text": "не публічна IP",
+   "t": "error",
+   "edges": [
+    "s6"
+   ]
+  },
+  {
+   "x": 566,
+   "y": 696,
+   "text": "публічна ✓",
+   "t": "success",
+   "edges": [
+    "s7"
+   ]
+  },
+  {
+   "x": 1052,
+   "y": 300,
+   "text": "400 →",
+   "t": "resp",
+   "edges": [
+    "s9"
+   ],
+   "rot": true
+  },
+  {
+   "x": 24,
+   "y": 500,
+   "text": "200 →",
+   "t": "resp",
+   "edges": [
+    "s10"
+   ],
+   "rot": true
+  },
+  {
+   "x": 722,
+   "y": 1308,
+   "text": "✗",
+   "t": "error",
+   "edges": [
+    "w3"
+   ]
+  },
+  {
+   "x": 566,
+   "y": 1406,
+   "text": "підпис ✓",
+   "t": "success",
+   "edges": [
+    "w5"
+   ]
+  },
+  {
+   "x": 1052,
+   "y": 1230,
+   "text": "401 →",
+   "t": "resp",
+   "edges": [
+    "w4"
+   ],
+   "rot": true
+  },
+  {
+   "x": 24,
+   "y": 1350,
+   "text": "202 →",
+   "t": "resp",
+   "edges": [
+    "w7"
+   ],
+   "rot": true
+  },
+  {
+   "x": 540,
+   "y": 990,
+   "text": "— підписаний webhook —",
+   "t": "neutral",
+   "edges": []
+  }
+ ],
+ "intro": {
+  "heading": "Кому сервер вірить: адресам від людей і запитам від інших систем",
+  "hint": "Угорі — <b>вихідний<\/b> запит: адмін дає адресу, сервер її завантажує. Унизу — <b>вхідний<\/b>: планувальник запускає збір підписаним запитом.<br><br>Натисни на блок або обери <b>сценарій<\/b> і крокуй кнопками <b>‹ ›<\/b>.",
+  "legend": [
+   {
+    "t": "req",
+    "text": "Запит іде <b>вглиб<\/b>"
+   },
+   {
+    "t": "success",
+    "text": "Перевірку пройдено"
+   },
+   {
+    "t": "error",
+    "text": "Відмова: 400 чи 401"
+   },
+   {
+    "t": "resp",
+    "dash": true,
+    "text": "Відповідь <b>повертається<\/b>"
+   }
+  ],
+  "example": {
+   "title": "Приклад на схемі",
+   "html": "Адмін додає джерело <code>https://www.pravda.com.ua/rss/view_news/<\/code> і збирає з нього новини; спроба додати <code>http://169.254.169.254/latest/meta-data/<\/code> зупиняється одразу. Планувальник надсилає <code>POST /api/webhooks/scrape<\/code> з тілом <code>{\"source\": \"snapshot\"}<\/code> і заголовками <code>X-Webhook-Timestamp<\/code>, <code>X-Webhook-Delivery<\/code>, <code>X-Webhook-Signature<\/code>."
+  }
+ }
+};
+</script>
+<script src="_engine/flow.js"></script>
+</body>
+</html>

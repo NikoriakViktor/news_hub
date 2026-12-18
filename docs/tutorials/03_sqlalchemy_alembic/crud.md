@@ -66,6 +66,9 @@ async def get_news(row: RowDep) -> NewsRow:
 
 ## Зміна 2: `POST /api/news` — `201`, `422`, `409` { #create }
 
+!!! tip "Інтерактивна схема"
+    [Сесія бази на запит: SELECT, INSERT, COMMIT / ROLLBACK, міграція](../../interactive/db_session_flow.html){ target=_blank }
+
 Новину можна додати вручну. Але вона має пройти **ту саму перевірку**, що й новини з парсера. Інакше через API в базу потрапило б те, що парсер відкинув би.
 
 ```python title="news_hub/api.py (фрагмент)"

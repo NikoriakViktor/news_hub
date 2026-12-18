@@ -257,6 +257,9 @@ class Booking(BaseModel):
 
 ## У News Hub { #news-hub }
 
+!!! tip "Інтерактивна схема"
+    [Від HTML до NewsItem: перевірені новини і rejected](../interactive/parser_validation_flow.html){ target=_blank }
+
 `NewsItem` у `models.py` ([крок 2](../tutorials/02_typing_pydantic/index.md)) використовує всі різновиди:
 
 | Валідатор | Що робить |

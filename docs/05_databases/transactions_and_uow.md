@@ -124,6 +124,9 @@ flowchart TD
 
 ## Транзакція на запит { #per-request }
 
+!!! tip "Інтерактивна схема"
+    [Сесія бази на запит: SELECT, INSERT, COMMIT / ROLLBACK, міграція](../interactive/db_session_flow.html){ target=_blank }
+
 У FastAPI межу найпростіше прив'язати до HTTP-запиту: залежність з `yield` відкриває сесію, ендпоінт працює, після нього `commit()` або `rollback()`. Як це зроблено в News Hub, чому `COMMIT` має статися **до** відповіді (`Depends(get_db, scope="function")`) і навіщо `flush()` в ендпоінті — розібрано в кроці 3: [Сесія на запит і COMMIT до відповіді](../tutorials/03_sqlalchemy_alembic/session_per_request.md). Коли саме виконується код після `yield` — [Залежності](../03_fastapi_core/dependencies_lifecycle.md#yield-timing).
 
 Те саме «все або нічого» без FastAPI — `session.begin()`:

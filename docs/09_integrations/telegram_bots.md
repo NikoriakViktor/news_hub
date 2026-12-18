@@ -544,6 +544,9 @@ async def test_forbidden_is_an_exception_not_a_silent_failure() -> None:
 | двійник Bot API як HTTP-сервер ([крок 9](../tutorials/09_telegram_bot/bot_structure.md#twin)) | ще й справжній HTTP aiogram, webhook наживо, правила HTML і 4096 | що Telegram поводиться так само, як двійник |
 | справжній бот з тестовим токеном | усе | автоматично в CI — ні: мережа, ліміти, токен |
 
+!!! tip "Інтерактивна схема"
+    [Telegram-бот: підписка на слово і сповіщення про нову новину](../interactive/telegram_bot_flow.html){ target=_blank }
+
 ## У News Hub { #news-hub }
 
 | Ідея сторінки | Де в коді | Розбір |

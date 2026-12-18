@@ -50,6 +50,9 @@ async def update_news(body: NewsPatch, row: RowDep) -> NewsRow:
 
 ## Ідея: хто дістає те, що потрібно функції? { #idea }
 
+!!! tip "Інтерактивна схема"
+    [Шлях одного запиту у FastAPI: middleware, роутер, залежності, Pydantic, 200 / 422 / 404 / 429](../../interactive/fastapi_request_flow.html){ target=_blank }
+
 Поки що забудемо про FastAPI і базу. Звичайний Python:
 
 ```python

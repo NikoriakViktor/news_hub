@@ -450,6 +450,9 @@ appendonly: no | save: 3600 1 300 100 60 10000
 
 ## У News Hub { #news-hub }
 
+!!! tip "Інтерактивна схема"
+    [Кеш стрічки в Redis: HIT, MISS, інвалідація, Redis недоступний](../interactive/cache_flow.html){ target=_blank }
+
 Redis з'являється на [кроці 4](../tutorials/04_middleware_redis/cache.md#client): `make_redis()` створює клієнт у `lifespan`, `REDIS_URL=fakeredis://` вмикає фейк для тестів і локального запуску. Ключі й типи:
 
 | Ключ | Тип | TTL | Хто пише |

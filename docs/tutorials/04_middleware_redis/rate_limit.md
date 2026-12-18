@@ -168,6 +168,9 @@ asyncio.run(old_vs_new())
 
 ## Зміна 2: middleware `rate_limit` { #middleware }
 
+!!! tip "Інтерактивна схема"
+    [Rate limit у middleware: 200, 429 і Retry-After](../../interactive/rate_limit_flow.html){ target=_blank }
+
 Лічильник готовий. Тепер треба вирішити, **де** його викликати. Ми хочемо відмовляти ще до того, як почнеться дорога робота — збір. Тому рішення приймає middleware: він бачить запит раніше за ендпоінт і може відповісти сам, взагалі не викликаючи `call_next`.
 
 ```python title="news_hub/middleware.py (фрагмент)"

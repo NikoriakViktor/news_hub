@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CI/CD: від PR до образу в ghcr.io</title>
+<link rel="stylesheet" href="_engine/flow.css">
+</head>
+<body>
+<noscript>Ця схема потребує JavaScript.</noscript>
+<script>
+window.FLOW = {
+ "id": "news-hub-ci-cd-flow",
+ "title": "<b>CI/CD<\/b>: від PR до образу в <b>ghcr.io<\/b>",
+ "subtitle": "Події, job-и, needs і умова публікації · .github/workflows/news_hub.yml для коду кроку 12 (steps/12_ci_cd)",
+ "board": {
+  "w": 1080,
+  "h": 980
+ },
+ "scenes": [
+  {
+   "id": "pr",
+   "label": "① Pull request ✅",
+   "color": "#2f6df0",
+   "seq": [
+    "event",
+    "workflow",
+    "tests",
+    "docker",
+    "gate",
+    "pr"
+   ],
+   "edges": [
+    "c1",
+    "c2",
+    "c3",
+    "c4",
+    "c7",
+    "c8"
+   ]
+  },
+  {
+   "id": "main",
+   "label": "② Push у main → ghcr.io",
+   "color": "#1aa05a",
+   "seq": [
+    "event",
+    "workflow",
+    "tests",
+    "docker",
+    "gate",
+    "ghcr",
+    "deploy"
+   ],
+   "edges": [
+    "c1",
+    "c2",
+    "c3",
+    "c4",
+    "c9",
+    "c10"
+   ]
+  },
+  {
+   "id": "fail",
+   "label": "③ Тести впали ❌",
+   "color": "#e0533d",
+   "seq": [
+    "event",
+    "workflow",
+    "tests",
+    "fail"
+   ],
+   "edges": [
+    "c1",
+    "c2",
+    "c5",
+    "c6"
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "id": "event",
+   "x": 540,
+   "y": 60,
+   "w": 400,
+   "h": 84,
+   "cat": "client",
+   "ic": "🔀",
+   "title": "PR / push у main",
+   "sub": "зміни в steps/12_ci_cd/**",
+   "d": {
+    "tag": "Подія",
+    "lead": "Workflow запускається на PR у будь-яку гілку і на push у <code>main<\/code>, але лише якщо змінились файли кроку 12, сам workflow чи <code>.gitleaks.toml<\/code>.",
+    "code": [
+     "on:",
+     "  push:",
+     "    branches: [main]",
+     "    paths:",
+     "      - 'steps/12_ci_cd/**'",
+     "      ...",
+     [
+      "  pull_request:  ",
+      [
+       "c",
+       "# без branches: PR у будь-яку гілку (зокрема PR поверх іншого PR)"
+      ]
+     ],
+     "    paths:",
+     "      - 'steps/12_ci_cd/**'",
+     "      ...",
+     "  workflow_dispatch:"
+    ],
+    "note": "Тести решти кроків і <code>examples/meteo_api<\/code> — окремий workflow <code>steps.yml<\/code>; сайт книги — <code>docs.yml<\/code>.",
+    "src": ".github/workflows/news_hub.yml · on"
+   }
+  },
+  {
+   "id": "workflow",
+   "x": 540,
+   "y": 190,
+   "w": 400,
+   "h": 84,
+   "cat": "mw",
+   "ic": "⚙️",
+   "title": "news_hub — CI/CD",
+   "sub": "permissions: contents: read · concurrency",
+   "d": {
+    "tag": "Workflow",
+    "lead": "Найменші права на весь workflow; новий push у той самий PR <b>скасовує<\/b> попередній прогін. Шість job-ів стартують; без <code>needs<\/code> вони йдуть <b>паралельно<\/b>.",
+    "code": [
+     "permissions:",
+     [
+      "  contents: read  ",
+      [
+       "c",
+       "# найменше потрібне; публікації образу — окремий дозвіл нижче"
+      ]
+     ],
+     "",
+     [
+      "concurrency:  ",
+      [
+       "c",
+       "# новий push у той самий PR скасовує попередній прогін"
+      ]
+     ],
+     "  group: ${{ github.workflow }}-${{ github.ref }}",
+     "  cancel-in-progress: true"
+    ],
+    "src": ".github/workflows/news_hub.yml · permissions, concurrency"
+   }
+  },
+  {
+   "id": "minv",
+   "x": 150,
+   "y": 330,
+   "w": 240,
+   "h": 80,
+   "cat": "form",
+   "ic": "⬇️",
+   "title": "min-versions",
+   "sub": "lowest-direct · Python 3.11",
+   "d": {
+    "tag": "Job · паралельно",
+    "lead": "Кожна залежність — <b>найменша<\/b> дозволена версія з <code>requirements.txt<\/code>: перевіряємо, що нижні межі правдиві.",
+    "code": [
+     "- run: uv venv --python 3.11 .venv",
+     "- run: uv pip install --resolution lowest-direct -r requirements-dev.txt",
+     "- run: .venv/bin/pytest -q"
+    ],
+    "src": ".github/workflows/news_hub.yml · jobs.min-versions"
+   }
+  },
+  {
+   "id": "pg",
+   "x": 150,
+   "y": 430,
+   "w": 240,
+   "h": 80,
+   "cat": "db",
+   "ic": "🐘",
+   "title": "postgres",
+   "sub": "PostgreSQL 16 + Redis 7 · alembic check",
+   "d": {
+    "tag": "Job · паралельно",
+    "lead": "Ті самі тести на справжніх PostgreSQL і Redis у <code>services<\/code>; міграції на чистій базі й перевірка, що моделі збігаються з міграціями.",
+    "code": [
+     "run: |",
+     "  alembic upgrade head",
+     "  alembic check",
+     "...",
+     "- run: pytest -q"
+    ],
+    "src": ".github/workflows/news_hub.yml · jobs.postgres"
+   }
+  },
+  {
+   "id": "types",
+   "x": 150,
+   "y": 530,
+   "w": 240,
+   "h": 80,
+   "cat": "form",
+   "ic": "🔤",
+   "title": "types",
+   "sub": "mypy --strict news_hub",
+   "d": {
+    "tag": "Job · паралельно",
+    "lead": "Перевірка типів у суворому режимі.",
+    "code": [
+     "- run: pip install -r requirements-dev.txt",
+     "- run: mypy --strict news_hub"
+    ],
+    "src": ".github/workflows/news_hub.yml · jobs.types"
+   }
+  },
+  {
+   "id": "supply",
+   "x": 150,
+   "y": 630,
+   "w": 240,
+   "h": 80,
+   "cat": "safe",
+   "ic": "🔐",
+   "title": "supply-chain",
+   "sub": "lock · pip-audit · gitleaks",
+   "d": {
+    "tag": "Job · паралельно",
+    "lead": "<code>requirements.lock<\/code> відповідає <code>requirements.txt<\/code>, у залежностях образу немає відомих вразливостей, у всій історії git немає секретів.",
+    "code": [
+     "uv pip compile requirements.txt --universal --python-version 3.11 --generate-hashes -o requirements.lock",
+     "git diff --exit-code -- requirements.lock",
+     "...",
+     "run: uvx pip-audit==2.10.1 -r requirements.lock --require-hashes --disable-pip --progress-spinner off"
+    ],
+    "src": ".github/workflows/news_hub.yml · jobs.supply-chain"
+   }
+  },
+  {
+   "id": "tests",
+   "x": 540,
+   "y": 330,
+   "w": 300,
+   "h": 84,
+   "cat": "form",
+   "ic": "🧪",
+   "title": "tests",
+   "sub": "pytest · Python 3.11 і 3.13",
+   "d": {
+    "tag": "Job",
+    "lead": "Матриця з двох версій Python. Спершу швидкі unit-тести (падають за секунди), потім усі: SQLite у пам'яті, fakeredis, двійник Telegram, <code>FakeLLM<\/code>.",
+    "code": [
+     "strategy:",
+     [
+      "  fail-fast: false  ",
+      [
+       "c",
+       "# впала 3.11 — все одно дізнатися, що з 3.13"
+      ]
+     ],
+     "  matrix:",
+     "    python: [\"3.11\", \"3.13\"]",
+     "steps:",
+     "  ...",
+     [
+      "  - run: pytest -m unit -q  ",
+      [
+       "c",
+       "# швидкі — першими: падають за секунди"
+      ]
+     ],
+     "  - run: pytest -q"
+    ],
+    "src": ".github/workflows/news_hub.yml · jobs.tests"
+   }
+  },
+  {
+   "id": "docker",
+   "x": 540,
+   "y": 480,
+   "w": 300,
+   "h": 84,
+   "cat": "service",
+   "ic": "🐳",
+   "title": "docker",
+   "sub": "needs: tests · pytest -m docker · smoke.sh",
+   "d": {
+    "tag": "Job після tests",
+    "lead": "Образ збираємо, <b>лише коли код пройшов тести<\/b>. Тести образу і smoke усього стеку через nginx: вхід адміна, збір зі знімка (168 новин у PostgreSQL), WebSocket, порти бази й Redis закриті.",
+    "code": [
+     "docker:",
+     [
+      "  needs: tests  ",
+      [
+       "c",
+       "# образ збираємо, лише коли код пройшов тести"
+      ]
+     ],
+     "  ...",
+     "  - name: тести образу (крок 10)",
+     "    run: pytest -m docker -q",
+     "  ...",
+     "  - name: smoke — увесь стек через nginx (крок 11)",
+     "    run: ./scripts/smoke.sh"
+    ],
+    "note": "Пароль адміна для smoke — випадковий і замаскований у журналі: <code>echo \"::add-mask::$password\"<\/code>.",
+    "src": ".github/workflows/news_hub.yml · jobs.docker"
+   }
+  },
+  {
+   "id": "fail",
+   "x": 880,
+   "y": 480,
+   "w": 250,
+   "h": 84,
+   "cat": "err",
+   "ic": "❌",
+   "title": "pytest упав",
+   "sub": "docker і publish — skipped",
+   "d": {
+    "tag": "Тести впали",
+    "lead": "Job <code>tests<\/code> червоний → <code>docker<\/code> (<code>needs: tests<\/code>) не стартує, <code>publish<\/code> (<code>needs<\/code> усіх шести) теж. Образ з кодом, що не пройшов тести, у реєстр <b>не потрапляє<\/b>.",
+    "code": [
+     "publish:",
+     "  needs: [tests, min-versions, postgres, types, supply-chain, docker]"
+    ],
+    "note": "<code>fail-fast: false<\/code>: друга версія Python все одно доганяє свій прогін — видно, чи падає лише одна.",
+    "danger": true,
+    "src": ".github/workflows/news_hub.yml · jobs.publish.needs"
+   }
+  },
+  {
+   "id": "gate",
+   "x": 540,
+   "y": 640,
+   "w": 270,
+   "h": 116,
+   "cat": "decision",
+   "ic": "❓",
+   "title": "publish?",
+   "shape": "diamond",
+   "d": {
+    "tag": "Умова публікації",
+    "lead": "Два бар'єри: усі шість job-ів зелені (<code>needs<\/code>) <b>і<\/b> це push у <code>main<\/code> (<code>if<\/code>). На PR <code>publish<\/code> пропускається: образ з неперевіреної гілки не публікуємо.",
+    "code": [
+     "needs: [tests, min-versions, postgres, types, supply-chain, docker]",
+     "if: github.event_name == 'push' && github.ref == 'refs/heads/main'",
+     "...",
+     "permissions:",
+     "  contents: read",
+     [
+      "  packages: write  ",
+      [
+       "c",
+       "# лише цьому job і лише на push у main"
+      ]
+     ]
+    ],
+    "src": ".github/workflows/news_hub.yml · jobs.publish"
+   }
+  },
+  {
+   "id": "pr",
+   "x": 880,
+   "y": 640,
+   "w": 250,
+   "h": 84,
+   "cat": "resp",
+   "ic": "✅",
+   "title": "PR: перевірки ✓",
+   "sub": "publish — skipped (не main)",
+   "d": {
+    "tag": "Результат PR",
+    "lead": "На PR усі перевірки зелені, але образ не публікується. Після злиття в <code>main<\/code> той самий workflow піде ще раз — уже з публікацією.",
+    "src": ".github/workflows/news_hub.yml · jobs.publish.if"
+   }
+  },
+  {
+   "id": "ghcr",
+   "x": 540,
+   "y": 790,
+   "w": 400,
+   "h": 84,
+   "cat": "ext",
+   "ic": "📦",
+   "title": "publish → ghcr.io",
+   "sub": "…/news_hub: теги sha-… і latest",
+   "d": {
+    "tag": "Реєстр образів",
+    "lead": "Вхід у <code>ghcr.io<\/code> тимчасовим <code>GITHUB_TOKEN<\/code> прогону, а не особистим токеном. <code>metadata-action<\/code> дає теги <code>sha-…<\/code> і <code>latest<\/code> та ім'я в нижньому регістрі.",
+    "code": [
+     "- uses: docker/login-action@v3",
+     "  with:",
+     "    registry: ghcr.io",
+     "    username: ${{ github.actor }}",
+     [
+      "    password: ${{ secrets.GITHUB_TOKEN }}  ",
+      [
+       "c",
+       "# тимчасовий токен прогону, не особистий"
+      ]
+     ],
+     "...",
+     "    images: ghcr.io/${{ github.repository }}/news_hub",
+     "    tags: |",
+     "      type=sha",
+     "      type=raw,value=latest"
+    ],
+    "note": "Для цього репозиторію образ — <code>ghcr.io/nikoriakviktor/news_hub/news_hub<\/code>.",
+    "src": ".github/workflows/news_hub.yml · jobs.publish"
+   }
+  },
+  {
+   "id": "deploy",
+   "x": 540,
+   "y": 920,
+   "w": 400,
+   "h": 84,
+   "cat": "neutral",
+   "ic": "🖥️",
+   "title": "Деплой — вручну",
+   "sub": "окремий свідомий крок, не в workflow",
+   "d": {
+    "tag": "Деплой",
+    "lead": "Workflow закінчується на реєстрі: <b>автоматичного деплою немає<\/b>. Сервер з кроку 11 збирає образ сам (<code>build: .<\/code>) і оновлюється однією командою.",
+    "code": [
+     "git pull && docker compose up -d --build --wait"
+    ],
+    "note": "Щоб сервер брав готовий образ з реєстру, у його <code>docker-compose.yml<\/code> <code>image:<\/code> має вказувати на <code>ghcr.io/…:sha-…<\/code>, і тоді оновлення — <code>docker compose pull &amp;&amp; docker compose up -d --wait<\/code>.",
+    "src": "docs/tutorials/11_compose_deploy/deploy.md; docs/tutorials/12_ci_cd/permissions_and_publish.md"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "c1",
+   "from": "event",
+   "to": "workflow",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "c2",
+   "from": "workflow",
+   "to": "tests",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "w_minv",
+   "from": "workflow",
+   "to": "minv",
+   "t": "req",
+   "kind": "poly",
+   "pts": [
+    [
+     340,
+     190
+    ],
+    [
+     16,
+     190
+    ],
+    [
+     16,
+     330
+    ],
+    [
+     30,
+     330
+    ]
+   ]
+  },
+  {
+   "id": "w_pg",
+   "from": "workflow",
+   "to": "pg",
+   "t": "req",
+   "kind": "poly",
+   "pts": [
+    [
+     340,
+     190
+    ],
+    [
+     16,
+     190
+    ],
+    [
+     16,
+     430
+    ],
+    [
+     30,
+     430
+    ]
+   ]
+  },
+  {
+   "id": "w_types",
+   "from": "workflow",
+   "to": "types",
+   "t": "req",
+   "kind": "poly",
+   "pts": [
+    [
+     340,
+     190
+    ],
+    [
+     16,
+     190
+    ],
+    [
+     16,
+     530
+    ],
+    [
+     30,
+     530
+    ]
+   ]
+  },
+  {
+   "id": "w_supply",
+   "from": "workflow",
+   "to": "supply",
+   "t": "req",
+   "kind": "poly",
+   "pts": [
+    [
+     340,
+     190
+    ],
+    [
+     16,
+     190
+    ],
+    [
+     16,
+     630
+    ],
+    [
+     30,
+     630
+    ]
+   ]
+  },
+  {
+   "id": "g_minv",
+   "from": "minv",
+   "to": "gate",
+   "t": "success",
+   "kind": "poly",
+   "pts": [
+    [
+     270,
+     330
+    ],
+    [
+     300,
+     330
+    ],
+    [
+     300,
+     640
+    ],
+    [
+     405,
+     640
+    ]
+   ]
+  },
+  {
+   "id": "g_pg",
+   "from": "pg",
+   "to": "gate",
+   "t": "success",
+   "kind": "poly",
+   "pts": [
+    [
+     270,
+     430
+    ],
+    [
+     300,
+     430
+    ],
+    [
+     300,
+     640
+    ],
+    [
+     405,
+     640
+    ]
+   ]
+  },
+  {
+   "id": "g_types",
+   "from": "types",
+   "to": "gate",
+   "t": "success",
+   "kind": "poly",
+   "pts": [
+    [
+     270,
+     530
+    ],
+    [
+     300,
+     530
+    ],
+    [
+     300,
+     640
+    ],
+    [
+     405,
+     640
+    ]
+   ]
+  },
+  {
+   "id": "g_supply",
+   "from": "supply",
+   "to": "gate",
+   "t": "success",
+   "kind": "poly",
+   "pts": [
+    [
+     270,
+     630
+    ],
+    [
+     300,
+     630
+    ],
+    [
+     300,
+     640
+    ],
+    [
+     405,
+     640
+    ]
+   ]
+  },
+  {
+   "id": "c3",
+   "from": "tests",
+   "to": "docker",
+   "t": "success",
+   "kind": "v"
+  },
+  {
+   "id": "c4",
+   "from": "docker",
+   "to": "gate",
+   "t": "success",
+   "kind": "v"
+  },
+  {
+   "id": "c5",
+   "from": "tests",
+   "to": "fail",
+   "t": "error",
+   "kind": "curve",
+   "f": [
+    690,
+    330
+   ],
+   "c1": [
+    880,
+    330
+   ],
+   "c2": [
+    880,
+    380
+   ],
+   "t2": [
+    880,
+    438
+   ]
+  },
+  {
+   "id": "c6",
+   "from": "fail",
+   "to": "event",
+   "t": "resp",
+   "kind": "retR",
+   "ch": 1052,
+   "chTop": 134,
+   "entry": 650
+  },
+  {
+   "id": "c7",
+   "from": "gate",
+   "to": "pr",
+   "t": "neutral",
+   "kind": "hR"
+  },
+  {
+   "id": "c8",
+   "from": "pr",
+   "to": "event",
+   "t": "resp",
+   "kind": "retR",
+   "ch": 1066,
+   "chTop": 120,
+   "entry": 700
+  },
+  {
+   "id": "c9",
+   "from": "gate",
+   "to": "ghcr",
+   "t": "success",
+   "kind": "v"
+  },
+  {
+   "id": "c10",
+   "from": "ghcr",
+   "to": "deploy",
+   "t": "neutral",
+   "kind": "v",
+   "dash": true
+  }
+ ],
+ "labels": [
+  {
+   "x": 566,
+   "y": 405,
+   "text": "needs: tests",
+   "t": "success",
+   "edges": [
+    "c3"
+   ]
+  },
+  {
+   "x": 800,
+   "y": 345,
+   "text": "✗",
+   "t": "error",
+   "edges": [
+    "c5"
+   ]
+  },
+  {
+   "x": 715,
+   "y": 618,
+   "text": "PR",
+   "t": "neutral",
+   "edges": [
+    "c7"
+   ]
+  },
+  {
+   "x": 600,
+   "y": 718,
+   "text": "push у main ✓",
+   "t": "success",
+   "edges": [
+    "c9"
+   ]
+  },
+  {
+   "x": 580,
+   "y": 860,
+   "text": "вручну",
+   "t": "neutral",
+   "edges": [
+    "c10"
+   ]
+  },
+  {
+   "x": 1052,
+   "y": 300,
+   "text": "✗ червоний",
+   "t": "resp",
+   "edges": [
+    "c6"
+   ],
+   "rot": true
+  },
+  {
+   "x": 1066,
+   "y": 460,
+   "text": "✓ зелений",
+   "t": "resp",
+   "edges": [
+    "c8"
+   ],
+   "rot": true
+  },
+  {
+   "x": 150,
+   "y": 270,
+   "text": "паралельно",
+   "t": "neutral",
+   "edges": [
+    "w_minv",
+    "w_pg",
+    "w_types",
+    "w_supply"
+   ]
+  }
+ ],
+ "intro": {
+  "heading": "Що відбувається з кодом після push?",
+  "hint": "Ліворуч — job-и, що йдуть паралельно з <code>tests<\/code>. По центру — ланцюжок <code>tests → docker → publish<\/code>. Натисни на блок, щоб побачити справжній YAML.<br><br>Або обери <b>сценарій<\/b> і крокуй кнопками <b>‹ ›<\/b>.",
+  "legend": [
+   {
+    "t": "req",
+    "text": "Запуск job-а"
+   },
+   {
+    "t": "success",
+    "text": "Job зелений → далі за <code>needs<\/code>"
+   },
+   {
+    "t": "error",
+    "text": "Job червоний → залежні пропущено"
+   },
+   {
+    "t": "neutral",
+    "text": "Умова не виконана / ручний крок"
+   },
+   {
+    "t": "resp",
+    "dash": true,
+    "text": "Статус <b>повертається<\/b> в PR чи коміт"
+   }
+  ],
+  "example": {
+   "title": "Приклад на схемі",
+   "html": "Автор змінює код у <code>steps/12_ci_cd<\/code> і відкриває PR. Після злиття той самий workflow іде на push у <code>main<\/code> і публікує образ. Схема — за файлом workflow."
+  }
+ }
+};
+</script>
+<script src="_engine/flow.js"></script>
+</body>
+</html>

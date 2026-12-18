@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Фоновий збір і статус задачі — News Hub</title>
+<link rel="stylesheet" href="_engine/flow.css">
+</head>
+<body>
+<noscript>Ця схема потребує JavaScript.</noscript>
+<script>
+window.FLOW = {
+ "id": "news-hub-background-jobs-flow",
+ "title": "Фоновий збір: <b>202</b> і статус задачі",
+ "subtitle": "BackgroundTasks, статус у Redis (queued → running → done / failed), своя сесія бази · код кроку 4 (steps/04_middleware_redis)",
+ "board": {
+  "w": 1080,
+  "h": 1170
+ },
+ "scenes": [
+  {
+   "id": "accept",
+   "label": "① POST → 202 одразу",
+   "color": "#7a52d8",
+   "seq": [
+    "client",
+    "mw",
+    "ep",
+    "create",
+    "add",
+    "r202",
+    "client"
+   ],
+   "edges": [
+    "j1",
+    "j2",
+    "j3",
+    "j4",
+    "j5",
+    "j6"
+   ]
+  },
+  {
+   "id": "done",
+   "label": "② Задача у фоні → done ✅",
+   "color": "#1aa05a",
+   "seq": [
+    "add",
+    "running",
+    "collect",
+    "sess",
+    "invc",
+    "done"
+   ],
+   "edges": [
+    "j7",
+    "j8",
+    "j9",
+    "j10",
+    "j11"
+   ]
+  },
+  {
+   "id": "failed",
+   "label": "③ Помилка → failed ❌",
+   "color": "#e0533d",
+   "seq": [
+    "add",
+    "running",
+    "collect",
+    "sess",
+    "failed"
+   ],
+   "edges": [
+    "j7",
+    "j8",
+    "j9",
+    "j12"
+   ]
+  },
+  {
+   "id": "poll",
+   "label": "④ GET статусу",
+   "color": "#2693ad",
+   "seq": [
+    "client",
+    "pep",
+    "hget",
+    "st200",
+    "client"
+   ],
+   "edges": [
+    "j13",
+    "j14",
+    "j15",
+    "j16"
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "id": "client",
+   "x": 540,
+   "y": 58,
+   "w": 380,
+   "h": 84,
+   "cat": "client",
+   "ic": "💻",
+   "title": "Клієнт",
+   "sub": "POST /api/scrape/jobs · потім опитує статус",
+   "d": {
+    "tag": "Клієнт",
+    "lead": "Збір з сайту триває секунди. Клієнт не хоче чекати з «крутилкою»: він отримує <b>квитанцію</b> (<code>job_id</code>) і потім питає статус.",
+    "code": [
+     "POST /api/scrape/jobs",
+     "{\"source\": \"snapshot\"}",
+     "",
+     "GET /api/scrape/jobs/9a62b8f2aacd     # раз на кілька секунд"
+    ],
+    "note": "Опитуй, доки <code>status</code> не стане <code>done</code> чи <code>failed</code>."
+   }
+  },
+  {
+   "id": "mw",
+   "x": 540,
+   "y": 175,
+   "w": 420,
+   "h": 64,
+   "cat": "mw",
+   "ic": "🚦",
+   "title": "middleware: rate_limit +1",
+   "sub": "request_context → rate_limit → invalidate_cache",
+   "d": {
+    "tag": "Middleware",
+    "lead": "Шлях починається з <code>/api/scrape</code> — запит рахується в ліміт збору разом з <code>POST /api/scrape</code>.",
+    "code": [
+     "if request.method != \"POST\" or not request.url.path.startswith(\"/api/scrape\"):",
+     "    return await call_next(request)",
+     "…",
+     [
+      "c",
+      "# invalidate_cache: path.startswith(\"/api/news\") or path == \"/api/scrape\""
+     ]
+    ],
+    "note": "<code>invalidate_cache</code> на <code>/api/scrape/jobs</code> <b>не</b> спрацьовує: у момент відповіді нових новин ще немає. Кеш скине сама задача.",
+    "src": "steps/04_middleware_redis/news_hub/middleware.py · rate_limit, invalidate_cache"
+   }
+  },
+  {
+   "id": "ep",
+   "x": 540,
+   "y": 290,
+   "w": 400,
+   "h": 76,
+   "cat": "view",
+   "ic": "🧭",
+   "title": "start_scrape_job()",
+   "sub": "ScrapeRequest · RedisDep · session_factory",
+   "d": {
+    "tag": "Ендпоінт",
+    "lead": "Ендпоінт нічого не збирає. Він створює запис про задачу, ставить роботу «на потім» і одразу відповідає.",
+    "code": [
+     "@app.post(\"/api/scrape/jobs\", response_model=JobStatus,",
+     "          status_code=status.HTTP_202_ACCEPTED, …)",
+     "async def start_scrape_job(request: ScrapeRequest, background: BackgroundTasks,",
+     "                           redis: RedisDep, scrapers: ScrapersDep,",
+     "                           session_factory: Annotated[async_sessionmaker[AsyncSession],",
+     "                                                      Depends(get_session_factory)],",
+     "                           ) -> JobStatus:"
+    ],
+    "src": "steps/04_middleware_redis/news_hub/api.py · start_scrape_job"
+   }
+  },
+  {
+   "id": "create",
+   "x": 540,
+   "y": 405,
+   "w": 400,
+   "h": 76,
+   "cat": "cache",
+   "ic": "🎫",
+   "title": "JobStore.create()",
+   "sub": "HSET job:&lt;id&gt; status=queued · EXPIRE 86400",
+   "d": {
+    "tag": "Статус у Redis",
+    "lead": "Статус задачі — hash у Redis <code>job:&lt;id&gt;</code> з TTL на добу. Запис і TTL — в одній транзакції.",
+    "code": [
+     "job = await JobStore(redis).create(request.source, request.mode)",
+     "",
+     "async def create(self, source: str, mode: str) -> JobStatus:",
+     "    job = JobStatus(job_id=uuid.uuid4().hex[:12], status=\"queued\",",
+     "                    source=source, mode=mode, created_at=_now())",
+     "    await self._save(job.job_id, job.model_dump(exclude_none=True))",
+     "    return job",
+     "",
+     [
+      "c",
+      "# _save: pipe.hset(key, mapping=…); pipe.expire(key, JOB_TTL)"
+     ]
+    ],
+    "note": "<code>JOB_TTL = 24 * 3600</code>: через добу задача зникає, і статус дасть 404.",
+    "src": "steps/04_middleware_redis/news_hub/jobs.py · JobStore.create"
+   }
+  },
+  {
+   "id": "add",
+   "x": 540,
+   "y": 520,
+   "w": 340,
+   "h": 70,
+   "cat": "queue",
+   "ic": "📥",
+   "title": "background.add_task(…)",
+   "sub": "run_scrape_job — ПІСЛЯ відповіді",
+   "d": {
+    "tag": "BackgroundTasks",
+    "lead": "Функцію лише <b>реєструють</b>. FastAPI викличе її, коли відповідь 202 уже піде клієнту.",
+    "code": [
+     "background.add_task(run_scrape_job, job.job_id,",
+     "                    lambda: collect(request, scrapers), redis, session_factory)",
+     "return job"
+    ],
+    "note": "Це не черга: задача живе в <b>тому самому процесі</b>. Перезапуск сервера — і вона зникне, а статус лишиться <code>queued</code> чи <code>running</code>, доки не мине TTL.",
+    "danger": true,
+    "src": "steps/04_middleware_redis/news_hub/api.py · start_scrape_job"
+   }
+  },
+  {
+   "id": "r202",
+   "x": 900,
+   "y": 520,
+   "w": 220,
+   "h": 84,
+   "cat": "resp",
+   "ic": "🧾",
+   "title": "202 Accepted",
+   "sub": "job_id · status: queued",
+   "d": {
+    "tag": "Квитанція",
+    "lead": "Клієнт отримує відповідь <b>одразу</b>: задачу прийнято, але ще не виконано.",
+    "code": [
+     "HTTP/1.1 202 Accepted",
+     "x-ratelimit-remaining: 4",
+     "",
+     "{\"job_id\": \"9a62b8f2aacd\", \"status\": \"queued\", \"source\": \"snapshot\",",
+     " \"mode\": \"async\", \"news_found\": 0, \"news_saved\": 0, \"error\": null,",
+     " \"created_at\": \"…\", \"finished_at\": null}"
+    ],
+    "src": "steps/04_middleware_redis/news_hub/jobs.py · JobStatus"
+   }
+  },
+  {
+   "id": "running",
+   "x": 540,
+   "y": 640,
+   "w": 380,
+   "h": 70,
+   "cat": "queue",
+   "ic": "▶️",
+   "title": "run_scrape_job: status=running",
+   "sub": "відповідь уже відправлено",
+   "d": {
+    "tag": "Фонова задача стартує",
+    "lead": "Перше, що робить задача, — позначає себе як <code>running</code>. Далі все в <code>try</code>: жодна помилка не має загубитися.",
+    "code": [
+     "async def run_scrape_job(job_id: str, collect: Callable[[], Awaitable[ScrapeOutcome]],",
+     "                         redis: Redis, session_factory: async_sessionmaker[AsyncSession]) -> None:",
+     "    jobs = JobStore(redis)",
+     "    await jobs.update(job_id, status=\"running\")",
+     "    try:",
+     "        …"
+    ],
+    "src": "steps/04_middleware_redis/news_hub/jobs.py · run_scrape_job"
+   }
+  },
+  {
+   "id": "collect",
+   "x": 540,
+   "y": 755,
+   "w": 380,
+   "h": 70,
+   "cat": "ext",
+   "ic": "🌐",
+   "title": "collect() → validate_news",
+   "sub": "знімок або сторінки rbc.ua",
+   "d": {
+    "tag": "Збір і перевірка",
+    "lead": "Той самий <code>collect</code>, що й у синхронному <code>POST /api/scrape</code>. Кожна новина проходить <code>NewsItem</code>.",
+    "code": [
+     "outcome = await collect()",
+     "valid, _ = validate_news(outcome.news)"
+    ],
+    "note": "Відхилені новини (<code>_</code>) фонова задача відкидає: у <code>JobStatus</code> немає поля <code>rejected</code>, лише <code>news_found</code> і <code>news_saved</code>.",
+    "src": "steps/04_middleware_redis/news_hub/jobs.py · run_scrape_job"
+   }
+  },
+  {
+   "id": "sess",
+   "x": 540,
+   "y": 870,
+   "w": 340,
+   "h": 76,
+   "cat": "db",
+   "ic": "💾",
+   "title": "add_many + COMMIT",
+   "sub": "своя сесія: session_factory()",
+   "d": {
+    "tag": "Запис у базу",
+    "lead": "Сесія запиту (<code>get_db</code>) закрилась разом із запитом. Задача відкриває <b>власну</b> сесію і сама робить COMMIT.",
+    "code": [
+     "async with session_factory() as session:          # своя сесія: сесія запиту вже закрита",
+     "    saved = await NewsRepository(session).add_many(valid)",
+     "    await session.commit()"
+    ],
+    "note": "<code>get_session_factory</code> — залежність, тож тести підміняють її на тестову базу.",
+    "src": "steps/04_middleware_redis/news_hub/jobs.py · run_scrape_job"
+   }
+  },
+  {
+   "id": "invc",
+   "x": 540,
+   "y": 985,
+   "w": 380,
+   "h": 70,
+   "cat": "cache",
+   "ic": "♻️",
+   "title": "NewsCache(redis).invalidate()",
+   "sub": "після COMMIT",
+   "d": {
+    "tag": "Скинути кеш",
+    "lead": "Нові новини в базі — стрічка в кеші застаріла. <code>INCR news:version</code>, як і в middleware.",
+    "code": [
+     "await NewsCache(redis).invalidate()                # після COMMIT"
+    ],
+    "src": "steps/04_middleware_redis/news_hub/jobs.py · run_scrape_job"
+   }
+  },
+  {
+   "id": "done",
+   "x": 540,
+   "y": 1100,
+   "w": 380,
+   "h": 76,
+   "cat": "safe",
+   "ic": "✅",
+   "title": "status=done",
+   "sub": "news_found=168 · news_saved=168",
+   "d": {
+    "tag": "Готово",
+    "lead": "Задача записує підсумок у той самий hash. Наступне опитування статусу побачить <code>done</code>.",
+    "code": [
+     "await jobs.update(job_id, status=\"done\", news_found=len(outcome.news),",
+     "                  news_saved=saved, finished_at=_now())"
+    ],
+    "src": "steps/04_middleware_redis/news_hub/jobs.py · run_scrape_job"
+   }
+  },
+  {
+   "id": "failed",
+   "x": 900,
+   "y": 870,
+   "w": 220,
+   "h": 84,
+   "cat": "err",
+   "ic": "💥",
+   "title": "status=failed",
+   "sub": "error: тип і текст винятку",
+   "d": {
+    "tag": "Помилка в задачі",
+    "lead": "Задачу ніхто не чекає, тож виняток не має куди летіти. Його пишуть у журнал і в статус: клієнт побачить <code>failed</code> і текст помилки.",
+    "code": [
+     "except Exception as error:     # задачу ніхто не чекає — фіксуємо помилку в статусі",
+     "    logger.exception(\"scrape job %s failed\", job_id)",
+     "    await jobs.update(job_id, status=\"failed\",",
+     "                      error=f\"{type(error).__name__}: {error}\", finished_at=_now())"
+    ],
+    "note": "Помилка — будь-де в <code>try</code>: збір, база, Redis. Якщо недоступний сам Redis, записати <code>failed</code> теж не вийде — лишиться лише рядок у журналі.",
+    "danger": true,
+    "src": "steps/04_middleware_redis/news_hub/jobs.py · run_scrape_job"
+   }
+  },
+  {
+   "id": "pep",
+   "x": 180,
+   "y": 405,
+   "w": 250,
+   "h": 76,
+   "cat": "view",
+   "ic": "🔎",
+   "title": "get_scrape_job()",
+   "sub": "GET /api/scrape/jobs/{job_id}",
+   "d": {
+    "tag": "Опитування статусу",
+    "lead": "Окремий запит, окремий ендпоінт. Він не знає нічого про фонову задачу — лише читає її hash у Redis.",
+    "code": [
+     "@app.get(\"/api/scrape/jobs/{job_id}\", response_model=JobStatus, …,",
+     "         responses={404: SCRAPE_JOB_NOT_FOUND})",
+     "async def get_scrape_job(job_id: Annotated[str, Path(…)], redis: RedisDep) -> JobStatus:",
+     "    job = await JobStore(redis).get(job_id)",
+     "    if job is None:",
+     "        raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f\"задачі {job_id} немає\")",
+     "    return job"
+    ],
+    "src": "steps/04_middleware_redis/news_hub/api.py · get_scrape_job"
+   }
+  },
+  {
+   "id": "hget",
+   "x": 180,
+   "y": 520,
+   "w": 250,
+   "h": 70,
+   "cat": "cache",
+   "ic": "📖",
+   "title": "HGETALL job:&lt;id&gt;",
+   "sub": "JobStore.get → JobStatus",
+   "d": {
+    "tag": "Читання статусу",
+    "lead": "Усі поля hash — рядки. <code>JobStatus.model_validate</code> повертає їм типи: <code>news_saved</code> знову <code>int</code>.",
+    "code": [
+     "async def get(self, job_id: str) -> JobStatus | None:",
+     "    data = await self._redis.hgetall(f\"job:{job_id}\")",
+     "    return JobStatus.model_validate(data) if data else None"
+    ],
+    "note": "Немає hash (неправильний id або минула доба) → <code>404</code>: <code>{\"detail\": \"задачі 3f2a9c1b7d4e немає\"}</code>.",
+    "src": "steps/04_middleware_redis/news_hub/jobs.py · JobStore.get"
+   }
+  },
+  {
+   "id": "st200",
+   "x": 180,
+   "y": 640,
+   "w": 250,
+   "h": 84,
+   "cat": "resp",
+   "ic": "📤",
+   "title": "200 JobStatus",
+   "sub": "status: done",
+   "d": {
+    "tag": "Статус клієнту",
+    "lead": "Відповідь тестового прогону: знімок дав 168 новин, усі нові.",
+    "code": [
+     "{\"job_id\": \"9a62b8f2aacd\", \"status\": \"done\", \"source\": \"snapshot\",",
+     " \"mode\": \"async\", \"news_found\": 168, \"news_saved\": 168, \"error\": null,",
+     " \"created_at\": \"…\", \"finished_at\": \"…\"}"
+    ],
+    "src": "steps/04_middleware_redis/news_hub/jobs.py · JobStatus"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "j1",
+   "from": "client",
+   "to": "mw",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "j2",
+   "from": "mw",
+   "to": "ep",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "j3",
+   "from": "ep",
+   "to": "create",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "j4",
+   "from": "create",
+   "to": "add",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "j5",
+   "from": "add",
+   "to": "r202",
+   "t": "resp",
+   "kind": "hR"
+  },
+  {
+   "id": "j6",
+   "from": "r202",
+   "to": "client",
+   "t": "resp",
+   "kind": "retR",
+   "ch": 1050,
+   "chTop": 120,
+   "entry": 690
+  },
+  {
+   "id": "j7",
+   "from": "add",
+   "to": "running",
+   "t": "neutral",
+   "kind": "v",
+   "dash": true
+  },
+  {
+   "id": "j8",
+   "from": "running",
+   "to": "collect",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "j9",
+   "from": "collect",
+   "to": "sess",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "j10",
+   "from": "sess",
+   "to": "invc",
+   "t": "success",
+   "kind": "v"
+  },
+  {
+   "id": "j11",
+   "from": "invc",
+   "to": "done",
+   "t": "success",
+   "kind": "v"
+  },
+  {
+   "id": "j12",
+   "from": "sess",
+   "to": "failed",
+   "t": "error",
+   "kind": "hR"
+  },
+  {
+   "id": "j13",
+   "from": "client",
+   "to": "pep",
+   "t": "req",
+   "kind": "poly",
+   "pts": [
+    [
+     350,
+     76
+    ],
+    [
+     180,
+     76
+    ],
+    [
+     180,
+     367
+    ]
+   ]
+  },
+  {
+   "id": "j14",
+   "from": "pep",
+   "to": "hget",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "j15",
+   "from": "hget",
+   "to": "st200",
+   "t": "success",
+   "kind": "v"
+  },
+  {
+   "id": "j16",
+   "from": "st200",
+   "to": "client",
+   "t": "resp",
+   "kind": "poly",
+   "pts": [
+    [
+     55,
+     640
+    ],
+    [
+     24,
+     640
+    ],
+    [
+     24,
+     40
+    ],
+    [
+     350,
+     40
+    ]
+   ]
+  }
+ ],
+ "labels": [
+  {
+   "x": 566,
+   "y": 582,
+   "text": "після відповіді",
+   "t": "neutral",
+   "edges": [
+    "j7"
+   ]
+  },
+  {
+   "x": 750,
+   "y": 852,
+   "text": "виняток",
+   "t": "error",
+   "edges": [
+    "j12"
+   ]
+  },
+  {
+   "x": 1050,
+   "y": 330,
+   "text": "202 →",
+   "t": "resp",
+   "edges": [
+    "j6"
+   ],
+   "rot": true
+  },
+  {
+   "x": 24,
+   "y": 300,
+   "text": "200 →",
+   "t": "resp",
+   "edges": [
+    "j16"
+   ],
+   "rot": true
+  }
+ ],
+ "intro": {
+  "heading": "Що відбувається після відповіді 202?",
+  "hint": "Натисни на <b>будь-який блок</b>, щоб побачити код кроку 4.<br><br>Або обери <b>сценарій угорі</b> й крокуй кнопками <b>‹ ›</b>.",
+  "legend": [
+   {
+    "t": "req",
+    "text": "Запит або крок задачі"
+   },
+   {
+    "t": "neutral",
+    "dash": true,
+    "text": "Робота <b>після</b> відповіді"
+   },
+   {
+    "t": "success",
+    "text": "Задача завершилась успішно"
+   },
+   {
+    "t": "error",
+    "text": "Виняток у задачі"
+   },
+   {
+    "t": "resp",
+    "dash": true,
+    "text": "Відповідь клієнту"
+   }
+  ],
+  "example": {
+   "title": "Приклад на схемі",
+   "html": "Клієнт надсилає <code>POST /api/scrape/jobs</code> з <code>{\"source\": \"snapshot\"}</code> і одразу отримує <code>202</code> з <code>job_id</code> <code>9a62b8f2aacd</code>. У фоні задача зберігає 168 новин, а <code>GET /api/scrape/jobs/9a62b8f2aacd</code> показує <code>done</code>."
+  }
+ }
+};
+</script>
+<script src="_engine/flow.js"></script>
+</body>
+</html>

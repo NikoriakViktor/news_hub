@@ -64,6 +64,9 @@ print("збережено:", len(kept))
 
 ## Зміна 1: `validate_news` і `Rejected` { #validate-news }
 
+!!! tip "Інтерактивна схема"
+    [Від HTML до NewsItem: перевірені новини і rejected](../../interactive/parser_validation_flow.html){ target=_blank }
+
 Парсер відсіює лише посилання, що точно не новини (текст коротший за 10 символів — пункти меню на кшталт «Новини»). Усе інше перевіряє `NewsItem`, а `validate_news` розділяє результат на дві купки.
 
 «Бірка» для відхиленої новини — теж модель Pydantic, `Rejected`. У ній два поля: що прийшло (`raw`) і чому не прийняли (`errors`).

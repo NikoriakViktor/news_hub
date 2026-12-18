@@ -3,6 +3,9 @@
 > Крок 11 · розділ 1 з 6. Код: [`docker-compose.yml`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/11_compose_deploy/docker-compose.yml).
 > Теорія: [Частина X. Docker, Compose і CI/CD](../../10_docker_and_ci/README.md). Приклад для запуску: [`examples/compose_deploy/startup_race.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/compose_deploy/startup_race.py).
 
+!!! tip "Інтерактивна схема"
+    [Запит у production: nginx → api → PostgreSQL / Redis, healthcheck і порядок запуску](../../interactive/compose_request_flow.html){ target=_blank }
+
 > **Що ти винесеш з цього розділу.** Ти опишеш усю систему News Hub одним файлом і запустиш її однією командою. Ти побачиш на справжньому запуску, чим «контейнер запущено» відрізняється від «сервіс готовий». І ти зрозумієш, чому міграції бази — окремий одноразовий сервіс, а не перший рядок команди API.
 
 ## Задача { #task }

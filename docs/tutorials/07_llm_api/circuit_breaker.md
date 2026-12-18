@@ -4,6 +4,9 @@
 > Приклади: [`examples/llm_api/breaker_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/llm_api/breaker_demo.py), [`examples/llm_api/api_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/llm_api/api_demo.py).
 > Теорія: [Частина VI. Middleware, кеш, фонові задачі](../../06_middleware_cache_jobs/README.md); rate limit на `INCR` — [крок 4](../04_middleware_redis/rate_limit.md#two-commands).
 
+!!! tip "Інтерактивна схема"
+    [Аналіз новини LLM: провайдер, перевірка відповіді, circuit breaker](../../interactive/llm_analysis_flow.html){ target=_blank }
+
 > **Що ти винесеш з цього розділу.** Ти зрозумієш, чому повтори й пул моделей не рятують, коли провайдер лежить хвилинами, і поставиш «запобіжник»: після серії збоїв застосунок кілька хвилин не турбує провайдера й одразу відповідає `503` з `Retry-After`. Ти побачиш, чому лічильник у пам'яті процесу не годиться, чому `GET` + `SET` губить збої на справжньому Redis, і як обгорнути будь-який клієнт breaker-ом, не змінюючи коду, що його викликає.
 
 ## Задача { #task }

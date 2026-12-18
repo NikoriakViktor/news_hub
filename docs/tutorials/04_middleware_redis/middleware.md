@@ -109,6 +109,9 @@ def setup_logging() -> None:
 
 ## Зміна: реєстрація і порядок { #order }
 
+!!! tip "Інтерактивна схема"
+    [Шлях одного запиту у FastAPI: middleware, роутер, залежності, Pydantic, 200 / 422 / 404 / 429](../../interactive/fastapi_request_flow.html){ target=_blank }
+
 У `api.py` три middleware реєструються одразу після створення застосунку. Порядок має значення:
 
 ```python title="news_hub/api.py (фрагмент)"

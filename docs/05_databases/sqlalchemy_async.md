@@ -313,6 +313,9 @@ new_ids = (await session.scalars(insert(Source).returning(Source.id), [{"name": 
 
 ## У News Hub { #news-hub }
 
+!!! tip "Інтерактивна схема"
+    [Сесія бази на запит: SELECT, INSERT, COMMIT / ROLLBACK, міграція](../interactive/db_session_flow.html){ target=_blank }
+
 `db.py` і `tables.py` кроку 3 — розібрані в [Engine, сесії й таблиця](../tutorials/03_sqlalchemy_alembic/engine_and_table.md): адреса з `DATABASE_URL`, один `engine` на процес, `async_sessionmaker(engine, expire_on_commit=False, autoflush=False)`, `NewsRow` на `Mapped[...]`.
 
 | Зі сторінки | У News Hub |

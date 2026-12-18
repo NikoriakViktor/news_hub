@@ -411,6 +411,9 @@ log=json-file map[max-file:3 max-size:10m] restart=unless-stopped stop_timeout=3
 - **`!reset []`** очищає значення, **`!override`** замінює його повністю, без злиття.
 - Помилка, яку часто не помічають: на сервері запустили просто `docker compose up`, і `compose.override.yaml` розробки відкрив порти. Тому в News Hub файл розробки названо `docker-compose.dev.yml`: він підключається лише явним `-f`.
 
+!!! tip "Інтерактивна схема"
+    [Запит у production: nginx → api → PostgreSQL / Redis, healthcheck і порядок запуску](../interactive/compose_request_flow.html){ target=_blank }
+
 ## У News Hub { #news-hub }
 
 [`steps/12_ci_cd/docker-compose.yml`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/docker-compose.yml):

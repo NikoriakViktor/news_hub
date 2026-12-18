@@ -4,6 +4,9 @@
 >
 > **Передумови:** [Крок 11. Docker Compose і деплой](../11_compose_deploy/index.md) — є стек nginx → api → PostgreSQL + Redis, міграції окремим сервісом, бекап.
 
+!!! tip "Інтерактивна схема"
+    [CI/CD: від PR до образу в ghcr.io](../../interactive/ci_cd_flow.html){ target=_blank }
+
 ## Де ми зараз { #where }
 
 За одинадцять кроків у `news_hub` з'явилось 600 тестів (SQLite у пам'яті, fakeredis, локальні aiohttp-сервери, двійник Telegram, FakeLLM), `mypy --strict`, тести образу `pytest -m docker` (крок 10) і стек у Compose (крок 11). Кожна з цих перевірок ловить свій клас помилок.

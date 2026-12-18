@@ -348,6 +348,9 @@ server {
 
 ## У News Hub { #news-hub }
 
+!!! tip "Інтерактивна схема"
+    [Rate limit у middleware: 200, 429 і Retry-After](../interactive/rate_limit_flow.html){ target=_blank }
+
 [`steps/12_ci_cd/news_hub/middleware.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/news_hub/middleware.py): `RateLimiter` — фіксоване вікно, `INCR` + `EXPIRE … NX` + `TTL` в одній транзакції; middleware `rate_limit` відповідає `429` з `Retry-After` і `X-RateLimit-*`.
 
 ```python title="steps/04_middleware_redis/news_hub/middleware.py (фрагмент)"

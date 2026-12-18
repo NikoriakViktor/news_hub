@@ -262,6 +262,9 @@ def test_duplicate_is_409(client: TestClient) -> None:
 
 ## У News Hub { #news-hub }
 
+!!! tip "Інтерактивна схема"
+    [Сесія бази на запит: SELECT, INSERT, COMMIT / ROLLBACK, міграція](../interactive/db_session_flow.html){ target=_blank }
+
 `BaseRepository[ModelT]` дає загальні `get`, `add`, `delete`, `count`; `NewsRepository`, `SourceRepository`, `SubscriptionRepository` додають методи предметної області ([`steps/12_ci_cd/news_hub/repository.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/news_hub/repository.py)). Як він з'явився на місці `NewsStore` з кроку 2 і змінив ендпоінти на три слова — [Репозиторій замість `NewsStore`](../tutorials/03_sqlalchemy_alembic/repository.md).
 
 | Зі сторінки | У News Hub |
