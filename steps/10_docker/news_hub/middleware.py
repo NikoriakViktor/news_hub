@@ -37,6 +37,7 @@ import jwt
 from fastapi import Request, Response
 from fastapi.responses import JSONResponse
 from redis.asyncio import Redis
+from redis.exceptions import RedisError
 from starlette.datastructures import MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
@@ -60,6 +61,9 @@ WEB_RATE_LIMIT = int(os.getenv("WEB_RATE_LIMIT", "10"))            # крок 9:
 LIMITS = {"scrape": (RATE_LIMIT_REQUESTS, RATE_LIMIT_WINDOW), "analyze": (ANALYZE_RATE_LIMIT, RATE_LIMIT_WINDOW),
           "login": (LOGIN_RATE_LIMIT, LOGIN_RATE_WINDOW), "web": (WEB_RATE_LIMIT, RATE_LIMIT_WINDOW)}
 
+# Redis недоступний: ці дії не пропускати без ліміту (503), решту — пропускати (fail-open), див. rate_limit
+FAIL_CLOSED_ACTIONS = {"login"}
+
 SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",        # JSON — це JSON, а не «може, HTML»
     "X-Frame-Options": "DENY",                  # не вбудовувати в чужі сторінки (clickjacking)
@@ -74,14 +78,31 @@ FRAMEABLE_PATHS = ("/app",)    # крок 9: Mini App у Telegram Web відкр
 async def request_context(request: Request, call_next: CallNext) -> Response:
     """Найзовнішній шар: бачить увесь час обробки, зокрема інших middleware."""
     request_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex[:8]
+    request.state.request_id = request_id          # для internal_error: і відповідь 500 матиме X-Request-ID
     start = time.perf_counter()
-    response = await call_next(request)
+    try:
+        response = await call_next(request)
+    except Exception as error:
+        logger.error("%s %s %s → 500 %s", request_id, request.method, request.url.path, type(error).__name__)
+        raise                                      # далі — internal_error; трасу пише сервер
     elapsed_ms = (time.perf_counter() - start) * 1000
     response.headers["X-Request-ID"] = request_id
     response.headers["X-Process-Time"] = f"{elapsed_ms:.1f}ms"
     logger.info("%s %s %s → %s %.1f ms", request_id, request.method, request.url.path,
                 response.status_code, elapsed_ms)
     return response
+
+
+async def internal_error(request: Request, error: Exception) -> Response:
+    """Необроблений виняток → 500 з X-Request-ID; реєстрація — app.add_exception_handler(Exception, …).
+
+    Обробник для Exception Starlette викликає в найзовнішньому шарі (ServerErrorMiddleware), уже після всіх
+    middleware, а потім однаково передає виняток далі: сервер пише трасу в журнал, TestClient показує його в
+    тесті. Клієнту — лише загальна фраза й id, за яким трасу знаходять у журналі.
+    """
+    request_id: str = getattr(request.state, "request_id", None) or uuid.uuid4().hex[:8]
+    return JSONResponse(status_code=500, content={"detail": "Internal Server Error"},
+                        headers={"X-Request-ID": request_id})
 
 
 class SecurityHeadersMiddleware:
@@ -173,13 +194,26 @@ def rate_client(request: Request) -> str:
 
 
 async def rate_limit(request: Request, call_next: CallNext) -> Response:
+    """Ліміт «дорогих» дій. Redis недоступний — ліміт не порахувати, і політика тоді явна:
+    fail-open — запит проходить без ліміту (без заголовків X-RateLimit-*), у журналі попередження: стрічка
+    новин і збір важливіші за лічильник; fail-closed — для дій з FAIL_CLOSED_ACTIONS (вхід): без лічильника
+    спроб підбір пароля нічим не обмежений, тож краще 503, ніж відкриті двері.
+    """
     action = limited_action(request)
     if action is None:
         return await call_next(request)
     limit, window = LIMITS[action]
     limiter = RateLimiter(get_redis(request), limit=limit, window=window)
     client = rate_client(request)
-    allowed, count, ttl = await limiter.hit(client, action)
+    try:
+        allowed, count, ttl = await limiter.hit(client, action)
+    except RedisError as error:
+        if action in FAIL_CLOSED_ACTIONS:
+            logger.warning("rate limit %s: Redis недоступний (%s) — 503", action, error)
+            return JSONResponse(status_code=503, headers={"Retry-After": "60"},
+                                content={"detail": "вхід тимчасово недоступний: спробуй за хвилину"})
+        logger.warning("rate limit %s: Redis недоступний (%s) — запит пропущено без ліміту", action, error)
+        return await call_next(request)                     # fail-open
     headers = {"X-RateLimit-Limit": str(limiter.limit),
                "X-RateLimit-Remaining": str(max(limiter.limit - count, 0))}
     if not allowed:

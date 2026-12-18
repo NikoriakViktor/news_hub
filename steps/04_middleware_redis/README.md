@@ -46,7 +46,7 @@ news_hub/
 
 ```bash
 pip install -r requirements.txt
-pytest                      # 41 тест: SQLite у пам'яті + fakeredis
+pytest                      # 47 тестів: SQLite у пам'яті + fakeredis
 mypy --strict news_hub      # перевірка типів
 
 # база: без DATABASE_URL — файл news_hub.db (SQLite); з PostgreSQL:

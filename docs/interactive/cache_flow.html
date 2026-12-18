@@ -12,7 +12,7 @@
 window.FLOW = {
  "id": "news-hub-cache-flow",
  "title": "Кеш стрічки в <b>Redis</b>: cache-aside",
- "subtitle": "HIT, MISS → база → SET з TTL, інвалідація версією після запису, падіння Redis · код кроку 4 (steps/04_middleware_redis)",
+ "subtitle": "HIT, MISS → база → SET з TTL, інвалідація версією після запису, Redis недоступний — промах · код кроку 4 (steps/04_middleware_redis)",
  "board": {
   "w": 1080,
   "h": 1080
@@ -88,14 +88,18 @@ window.FLOW = {
   },
   {
    "id": "down",
-   "label": "④ Redis недоступний → 500",
+   "label": "④ Redis недоступний → MISS з бази",
    "color": "#e0533d",
    "seq": [
     "client",
     "lst",
     "key",
     "connerr",
-    "r500",
+    "find",
+    "db",
+    "dump",
+    "set",
+    "miss",
     "client"
    ],
    "edges": [
@@ -103,7 +107,11 @@ window.FLOW = {
     "c2",
     "c12",
     "c13",
-    "c14"
+    "c7",
+    "c8",
+    "c9",
+    "c10",
+    "c11"
    ]
   }
  ],
@@ -175,7 +183,11 @@ window.FLOW = {
      "                               \"source\": source, \"lang\": lang or \"\"})",
      "",
      "async def key(self, name: str, params: dict[str, Any]) -> str:",
-     "    version = _text(await self._redis.get(self.VERSION_KEY)) or \"0\"",
+     "    version = \"0\"",
+     "    try:",
+     "        version = _text(await self._redis.get(self.VERSION_KEY)) or \"0\"",
+     "    except RedisError as error:",
+     "        self._down(\"версія\", error)",
      "    digest = hashlib.sha1(json.dumps(params, sort_keys=True,",
      "                          ensure_ascii=False).encode()).hexdigest()[:12]",
      "    return f\"news:v{version}:{name}:{digest}\""
@@ -186,52 +198,42 @@ window.FLOW = {
   },
   {
    "id": "connerr",
-   "x": 890,
+   "x": 892,
    "y": 295,
-   "w": 240,
+   "w": 264,
    "h": 76,
-   "cat": "err",
-   "ic": "🔌",
-   "title": "ConnectionError",
-   "sub": "Redis не відповідає",
+   "cat": "mw",
+   "ic": "⚠️",
+   "title": "RedisError → MISS",
+   "sub": "WARNING · далі без Redis",
    "d": {
     "tag": "Redis недоступний",
-    "lead": "<code>NewsCache</code> <b>не ловить</b> винятків Redis. Перший же <code>GET news:version</code> падає, і виняток летить нагору — повз ендпоінт і middleware.",
+    "lead": "Redis — прискорення, а не джерело правди. <code>NewsCache</code> ловить <code>RedisError</code>, пише попередження й до кінця запиту Redis не чіпає: <code>get</code> дає <code>None</code>, <code>set</code> нічого не робить.",
     "code": [
-     "async def key(self, name: str, params: dict[str, Any]) -> str:",
-     "    version = _text(await self._redis.get(self.VERSION_KEY)) or \"0\"",
+     "def _down(self, action: str, error: RedisError) -> None:",
+     "    self.available = False",
+     "    logger.warning(\"кеш: Redis недоступний (%s), працюємо без кешу: %s\", action, error)",
+     "",
+     "async def get(self, key: str) -> str | None:",
+     "    if not self.available:",
+     "        return None",
+     "    …",
+     "",
      [
       "c",
-      "    # ↑ redis.exceptions.ConnectionError"
+      "# журнал сервера кроку з REDIS_URL на порт, де ніхто не слухає:"
+     ],
+     [
+      "c",
+      "# WARNING news_hub: кеш: Redis недоступний (версія), працюємо без кешу:"
+     ],
+     [
+      "c",
+      "#   Error 111 connecting to 127.0.0.1:6399. Connection refused."
      ]
     ],
-    "note": "Кеш мав би бути прискоренням, а став умовою роботи. Виправлення — <code>try/except RedisError</code> навколо <code>get</code>/<code>set</code> і <code>socket_connect_timeout</code>: недоступний кеш = просто MISS.",
-    "danger": true,
-    "src": "steps/04_middleware_redis/news_hub/cache.py · NewsCache.key"
-   }
-  },
-  {
-   "id": "r500",
-   "x": 890,
-   "y": 180,
-   "w": 240,
-   "h": 76,
-   "cat": "err",
-   "ic": "💥",
-   "title": "500",
-   "sub": "Internal Server Error",
-   "d": {
-    "tag": "Відповідь при падінні Redis",
-    "lead": "Клієнт отримує текстову 500, а не JSON. Немає навіть <code>X-Request-ID</code>: виняток пройшов крізь <code>request_context</code>, і заголовки ніхто не додав.",
-    "code": [
-     "HTTP/1.1 500 Internal Server Error",
-     "content-type: text/plain; charset=utf-8",
-     "",
-     "Internal Server Error"
-    ],
-    "note": "<code>GET /api/news/1</code> без кешу при цьому працює (200). А <code>POST /api/news</code> <b>зберігає</b> новину (COMMIT уже був), але відповідає 500: падає <code>invalidate_cache</code>.",
-    "danger": true,
-    "src": "steps/04_middleware_redis/news_hub/middleware.py · request_context"
+    "note": "Відповідь та сама, що при звичайному MISS: <code>200</code> з бази, <code>X-Cache: MISS</code>, з <code>X-Request-ID</code>. Чесний сигнал про збій — <code>WARNING</code> у журналі й <code>503</code> на <code>/health/ready</code> (крок 10).",
+    "src": "steps/04_middleware_redis/news_hub/cache.py · NewsCache._down, key, get"
    }
   },
   {
@@ -363,8 +365,14 @@ window.FLOW = {
      "TTL = 60                        # секунд: скільки стрічка може «відставати» від бази",
      "",
      "async def set(self, key: str, payload: str) -> None:",
-     "    await self._redis.set(key, payload, ex=self.TTL)"
+     "    if not self.available:",
+     "        return",
+     "    try:",
+     "        await self._redis.set(key, payload, ex=self.TTL)",
+     "    except RedisError as error:",
+     "        self._down(\"SET\", error)"
     ],
+    "note": "Redis недоступний — <code>set</code> нічого не робить, відповідь однаково йде клієнту.",
     "src": "steps/04_middleware_redis/news_hub/cache.py · NewsCache.set"
    }
   },
@@ -458,12 +466,16 @@ window.FLOW = {
     "tag": "Інвалідація версією",
     "lead": "Замість пошуку й видалення ключів — <b>одна команда</b>. Наступний <code>cache.key</code> дасть <code>news:v1:list:d1ef0cddc644</code>, якого ще немає → MISS.",
     "code": [
-     "async def invalidate(self) -> int:",
-     "    \"\"\"Нова версія — усі старі ключі кешу більше не читаються.\"\"\"",
-     "    version: int = await self._redis.incr(self.VERSION_KEY)",
+     "async def invalidate(self) -> int | None:",
+     "    \"\"\"Нова версія — усі старі ключі кешу більше не читаються. None — Redis недоступний.\"\"\"",
+     "    try:",
+     "        version: int = await self._redis.incr(self.VERSION_KEY)",
+     "    except RedisError as error:",
+     "        self._down(\"інвалідація\", error)",
+     "        return None",
      "    return version"
     ],
-    "note": "Старі ключі <code>news:v0:…</code> ніхто не видаляє — їх прибере TTL. <code>KEYS news:*</code> блокував би Redis на великих базах.",
+    "note": "Старі ключі <code>news:v0:…</code> ніхто не видаляє — їх прибере TTL. <code>KEYS news:*</code> блокував би Redis на великих базах. Redis недоступний — <code>INCR</code> пропускається з <code>WARNING</code>, а клієнт однаково отримує <code>201</code>: COMMIT уже відбувся.",
     "src": "steps/04_middleware_redis/news_hub/cache.py · NewsCache.invalidate"
    }
   },
@@ -584,19 +596,27 @@ window.FLOW = {
   {
    "id": "c13",
    "from": "connerr",
-   "to": "r500",
-   "t": "error",
-   "kind": "vUp"
-  },
-  {
-   "id": "c14",
-   "from": "r500",
-   "to": "client",
-   "t": "resp",
-   "kind": "retR",
-   "ch": 1030,
-   "chTop": 136,
-   "entry": 645
+   "to": "find",
+   "t": "neutral",
+   "kind": "poly",
+   "pts": [
+    [
+     1024,
+     295
+    ],
+    [
+     1034,
+     295
+    ],
+    [
+     1034,
+     550
+    ],
+    [
+     730,
+     550
+    ]
+   ]
   },
   {
    "id": "c15",
@@ -686,9 +706,9 @@ window.FLOW = {
    ]
   },
   {
-   "x": 722,
-   "y": 277,
-   "text": "помилка",
+   "x": 745,
+   "y": 258,
+   "text": "RedisError",
    "t": "error",
    "edges": [
     "c12"
@@ -742,6 +762,10 @@ window.FLOW = {
     "text": "Redis недоступний"
    },
    {
+    "t": "neutral",
+    "text": "Без кешу — прямо в базу"
+   },
+   {
     "t": "resp",
     "dash": true,
     "text": "Відповідь <b>повертається</b> клієнту"
@@ -749,7 +773,7 @@ window.FLOW = {
   ],
   "example": {
    "title": "Приклад на схемі",
-   "html": "Клієнт двічі поспіль відкриває <code>GET /api/news?limit=5</code>: перший раз — <code>X-Cache: MISS</code>, другий — <code>HIT</code>. Потім <code>POST /api/news</code> додає новину, і кеш скидається. Окремо — що буде, якщо Redis не відповідає."
+   "html": "Клієнт двічі поспіль відкриває <code>GET /api/news?limit=5</code>: перший раз — <code>X-Cache: MISS</code>, другий — <code>HIT</code>. Потім <code>POST /api/news</code> додає новину, і кеш скидається. Окремо — Redis не відповідає: стрічка однаково приходить з бази, а запис — <code>201</code>."
   }
  }
 };

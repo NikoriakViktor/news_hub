@@ -151,7 +151,7 @@ flowchart TD
 | [`news_hub/middleware.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/04_middleware_redis/news_hub/middleware.py) | `request_context`, `RateLimiter` + `rate_limit`, `invalidate_cache` | новий |
 | [`news_hub/jobs.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/04_middleware_redis/news_hub/jobs.py) | `JobStatus`, `JobStore` (hash `job:<id>` у Redis), `run_scrape_job` | новий |
 | [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/04_middleware_redis/news_hub/api.py) | Redis у `lifespan`, реєстрація middleware, кеш у `list_news` і `news_stats`, `collect`, `POST /api/scrape/jobs`, `GET /api/scrape/jobs/{job_id}`, журнал | змінений |
-| [`tests/test_redis.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/04_middleware_redis/tests/test_redis.py) | 9 тестів: кеш, інвалідація, заголовки, `429`, фоновий збір | новий |
+| [`tests/test_redis.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/04_middleware_redis/tests/test_redis.py) | 15 тестів: кеш, інвалідація, заголовки, `429`, фоновий збір, робота без Redis, `500` з `X-Request-ID` | новий |
 | [`tests/conftest.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/04_middleware_redis/tests/conftest.py) | `REDIS_URL` → `fakeredis://` (або `TEST_REDIS_URL`), чистий Redis на кожен тест, тестова база й для фонових задач | змінений |
 | [`docker-compose.yml`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/04_middleware_redis/docker-compose.yml) | + сервіс `redis` (`redis:7-alpine`, порт 6379) | змінений |
 | [`requirements.txt`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/04_middleware_redis/requirements.txt) | + `redis>=5.0.1`, `fakeredis>=2.26` | змінений |
@@ -174,7 +174,7 @@ flowchart TD
 
 ```bash
 pip install -r requirements.txt
-pytest -q                           # 41 passed: SQLite у пам'яті + fakeredis
+pytest -q                           # 47 passed: SQLite у пам'яті + fakeredis
 mypy --strict news_hub              # Success: no issues found in 12 source files
 
 docker compose up -d redis          # Redis 7 на localhost:6379 (db — PostgreSQL з кроку 3, якщо потрібен)
@@ -186,13 +186,14 @@ fastapi dev                          # → http://127.0.0.1:8000/docs
 Без `REDIS_URL` застосунок підключається до `redis://localhost:6379/0`. `fakeredis://` тримає дані в пам'яті процесу: кеш і ліміти працюють, але зникають з перезапуском і не спільні між процесами — це для тестів і пробних запусків, не для сервера.
 
 ??? question "Подумай: що буде, якщо забути `docker compose up -d redis` і одразу запустити uvicorn без `REDIS_URL`?"
-    Сервер стартує, і `/health` відповідає `200`: клієнт Redis підключається лише з першою командою. А от `GET /api/news` уже ходить у кеш і повертає `500`. У журналі uvicorn:
+    Сервер стартує, і `/health` відповідає `200`: клієнт Redis підключається лише з першою командою. `GET /api/news` теж відповідає `200`: кеш без Redis — це промах, тож дані йдуть з бази (`X-Cache: MISS` щоразу). Помітно це лише в журналі uvicorn — на кожен запит до стрічки:
 
     ```text
-    redis.exceptions.ConnectionError: Error 111 connecting to localhost:6397. Connection refused.
+    WARNING news_hub: кеш: Redis недоступний (версія), працюємо без кешу: Error 111 connecting to localhost:6397. Connection refused.
+    INFO news_hub: 68670e9b GET /api/news → 200 6.8 ms
     ```
 
-    (Для досліду `REDIS_URL` вказував на порт `6397`, де нічого не слухає; без `REDIS_URL` у повідомленні буде `6379`.) Що з цим робити — у [типових помилках](checkpoint.md#mistakes).
+    (Для досліду `REDIS_URL` вказував на порт `6397`, де нічого не слухає; без `REDIS_URL` у повідомленні буде `6379`.) Статуси зелені, але кешу й ліміту зборів немає — тому журнал читають, а не лише статуси. Чому так задумано — у [кеші](cache.md#redis-down); що з цим робити — у [типових помилках](checkpoint.md#mistakes).
 
 Ті самі тести на справжніх серверах (Redis-база 15 очищується перед кожним тестом; базу `news_hub_test` створи заздалегідь):
 
@@ -201,7 +202,7 @@ TEST_DATABASE_URL=postgresql+asyncpg://news:news@localhost:5432/news_hub_test \
 TEST_REDIS_URL=redis://localhost:6379/15 pytest
 ```
 
-На справжньому Redis 7 (`TEST_REDIS_URL`, база — SQLite у пам'яті) результат той самий: `41 passed`.
+На справжньому Redis 7 (`TEST_REDIS_URL`, база — SQLite у пам'яті) результат той самий: `47 passed`.
 
 ## Порівняння з кроком 3 { #diff }
 

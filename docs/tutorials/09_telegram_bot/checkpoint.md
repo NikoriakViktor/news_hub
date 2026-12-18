@@ -9,12 +9,12 @@
 ```text
 $ pytest -q -p no:cacheprovider
 ...
-592 passed, 2 deselected in 69.75s
+600 passed, 2 deselected in 41.87s
 $ mypy --strict news_hub
 Success: no issues found in 43 source files
 ```
 
-`2 deselected` — живі тести LLM (`tests/live/`, лише `pytest -m llm`). У кроці 8 тестів було 315; додалося 277. Де саме:
+`2 deselected` — живі тести LLM (`tests/live/`, лише `pytest -m llm`). У кроці 8 тестів було 322; додалося 278. Де саме:
 
 | Файл | Що перевіряє | Тестів |
 |---|---|---|
@@ -142,7 +142,7 @@ $ pytest -q tests/integration/test_bot.py -k subscription
         AssertionError: на натискання має бути рівно одна відповідь: []
         ```
 
-        Інтеграційні тести: `21 failed, 253 passed` — падає кожен тест, що натискає кнопку, зокрема `test_button_press_through_webhook`. У незміненому коді на те саме натискання двійник записує `{'sendMessage': 2, 'editMessageText': 1, 'answerCallbackQuery': 1}`.
+        Інтеграційні тести: `21 failed, 261 passed` — падає кожен тест, що натискає кнопку, зокрема `test_button_press_through_webhook`. У незміненому коді на те саме натискання двійник записує `{'sendMessage': 2, 'editMessageText': 1, 'answerCallbackQuery': 1}`.
 
 ### Спробуй самостійно: кнопка «Відписатися» під сповіщенням { #unsubscribe-button }
 

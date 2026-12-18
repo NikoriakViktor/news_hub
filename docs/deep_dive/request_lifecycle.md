@@ -178,19 +178,19 @@ flowchart TD
 |---|---|---|---|
 | 1 · nginx | `nginx/nginx.conf`, `location /` | `X-Forwarded-For` **перезаписується** `$remote_addr`, а не дописується | клієнт сам надіслав би `X-Forwarded-For: будь-що` і обійшов ліміт входу ([крок 11](../tutorials/11_compose_deploy/nginx_real_ip.md)) |
 | 2 · uvicorn | `FORWARDED_ALLOW_IPS: ${NGINX_IP:-172.28.0.10}` у `docker-compose.yml` | заголовку вірять лише від nginx; `request.client.host` — адреса клієнта | без nginx (локально) — адреса з'єднання: у запуску нижче ключі `rate:*:127.0.0.1` |
-| 3 · `request_context` | `middleware.py:74` | найзовнішній middleware: бачить увесь час, зокрема інших middleware | — |
-| — · `SecurityHeadersMiddleware` | `middleware.py:87` | до ендпоінта нічого не робить: лише загортає `send` | — |
-| 4 · `rate_limit` | `middleware.py:175`, `limited_action` — `middleware.py:138` | лише `POST`: вхід, збір, дії з моделлю; решта — без лічильника | понад ліміт → `429` **без** виклику ендпоінта ([нижче](#rate-limit)) |
-| — · `invalidate_cache` | `middleware.py:198` | до ендпоінта нічого не робить, лише `call_next` | — |
-| 5 · `Depends` | `api.py:974` — `dependencies=[AdminDep]`, `RowDep` | залежності маршруту (`AdminDep`) — **першими**, потім параметри ендпоінта; `get_news_or_404` → `get_repo` → `get_db` відкриває сесію | немає токена → `401` ще до сесії бази; немає новини → `404` і `ROLLBACK` |
-| 6 · ендпоінт | `api.py:977` `update_news` | `model_dump(exclude_unset=True)` — лише передані поля; `refresh_search_text(row)` — новий рядок пошуку; FastAPI одразу будує `NewsOut` з об'єкта | `{"category": null}` → `422` від валідатора `not_null` (`api.py:490`) |
-| 7 · COMMIT | `db.py:49` `get_db`, `api.py:327` `scope="function"` | вихід з `get_db` — **до** відправлення відповіді; `autoflush=False`, тож `UPDATE` іде саме тут, разом з COMMIT | COMMIT не вдався → `500`, а не `200` (`test_crud.py::test_failed_commit_is_500_not_200`) |
-| 8 · `invalidate_cache` | `middleware.py:198` | метод запису, статус < 400, шлях `/api/news…`, `/api/scrape` чи `/api/sources/…/fetch` → нова версія кешу | `409`, `422`, `401` версію не чіпають — кеш лишається чинним |
-| 9 · заголовки безпеки | `middleware.py:105` `send_with_headers` | у повідомленні `http.response.start` дописує `SECURITY_HEADERS` (`middleware.py:63`) і, крім `/docs` і `/redoc`, `Content-Security-Policy`; на `/app` (Mini App у фреймі Telegram) — без `X-Frame-Options` | `setdefault`: заголовок, який поставив ендпоінт, не перезаписується |
-| 10 · журнал | `middleware.py:74` | один рядок на запит: id, метод, шлях, статус, мс | — |
+| 3 · `request_context` | `middleware.py:78` | найзовнішній middleware: бачить увесь час, зокрема інших middleware | — |
+| — · `SecurityHeadersMiddleware` | `middleware.py:108` | до ендпоінта нічого не робить: лише загортає `send` | — |
+| 4 · `rate_limit` | `middleware.py:196`, `limited_action` — `middleware.py:159` | лише `POST`: вхід, збір, дії з моделлю; решта — без лічильника | понад ліміт → `429` **без** виклику ендпоінта ([нижче](#rate-limit)); Redis недоступний → запит іде далі без ліміту з `WARNING`, вхід — `503` |
+| — · `invalidate_cache` | `middleware.py:232` | до ендпоінта нічого не робить, лише `call_next` | — |
+| 5 · `Depends` | `api.py:976` — `dependencies=[AdminDep]`, `RowDep` | залежності маршруту (`AdminDep`) — **першими**, потім параметри ендпоінта; `get_news_or_404` → `get_repo` → `get_db` відкриває сесію | немає токена → `401` ще до сесії бази; немає новини → `404` і `ROLLBACK` |
+| 6 · ендпоінт | `api.py:979` `update_news` | `model_dump(exclude_unset=True)` — лише передані поля; `refresh_search_text(row)` — новий рядок пошуку; FastAPI одразу будує `NewsOut` з об'єкта | `{"category": null}` → `422` від валідатора `not_null` (`api.py:492`) |
+| 7 · COMMIT | `db.py:49` `get_db`, `api.py:329` `scope="function"` | вихід з `get_db` — **до** відправлення відповіді; `autoflush=False`, тож `UPDATE` іде саме тут, разом з COMMIT | COMMIT не вдався → `500`, а не `200` (`test_crud.py::test_failed_commit_is_500_not_200`) |
+| 8 · `invalidate_cache` | `middleware.py:232` | метод запису, статус < 400, шлях `/api/news…`, `/api/scrape` чи `/api/sources/…/fetch` → нова версія кешу | `409`, `422`, `401` версію не чіпають — кеш лишається чинним; Redis недоступний → `WARNING`, відповідь та сама (`201`/`200`) |
+| 9 · заголовки безпеки | `middleware.py:126` `send_with_headers` | у повідомленні `http.response.start` дописує `SECURITY_HEADERS` (`middleware.py:67`) і, крім `/docs` і `/redoc`, `Content-Security-Policy`; на `/app` (Mini App у фреймі Telegram) — без `X-Frame-Options` | `setdefault`: заголовок, який поставив ендпоінт, не перезаписується |
+| 10 · журнал | `middleware.py:78` | один рядок на запит: id, метод, шлях, статус, мс | необроблений виняток → рядок `ERROR … → 500 <назва винятку>`, а відповідь `500` з тим самим `X-Request-ID` будує `internal_error` (`api.py:320`) |
 
 ??? question "Подумай: ендпоінт уже повернув `row`, FastAPI вже збудував з нього JSON. Що, як `COMMIT` на кроці 7 впаде — наприклад, база саме перезапускається?"
-    Клієнт отримає `500`, а не `200`. Ось чому `SessionDep` оголошено з `scope="function"` (`api.py:327`): з ним
+    Клієнт отримає `500`, а не `200`. Ось чому `SessionDep` оголошено з `scope="function"` (`api.py:329`): з ним
     FastAPI виходить з `get_db` — і виконує `COMMIT` — **до** того, як надіслати відповідь. Без нього (типовий
     `scope="request"` з FastAPI 0.118) код після `yield` ішов би вже після відповіді: клієнт побачив би `200`,
     Оксана — «збережено», а в базі — стара категорія. Тест `test_crud.py::test_failed_commit_is_500_not_200`
@@ -198,7 +198,7 @@ flowchart TD
 
 ### Порядок middleware { #middleware-order }
 
-`api.py:315–318` реєструє middleware знизу вгору: **останній зареєстрований — зовнішній**.
+`api.py:316–319` реєструє middleware знизу вгору: **останній зареєстрований — зовнішній**.
 
 ```python title="news_hub/api.py (фрагмент)"
 app.middleware("http")(invalidate_cache)
@@ -253,7 +253,7 @@ app.middleware("http")(request_context)
 `@app.middleware("http")` на іншій машині дав 0 падінь з 6 повних запусків. Тобто «зелено в мене» не доводить,
 що гонки немає, — і саме тому виправлення не в тестах, а в шарі.
 
-`SecurityHeadersMiddleware` (`middleware.py:87`) не потребує ні тіла запиту, ні тіла відповіді: він підміняє
+`SecurityHeadersMiddleware` (`middleware.py:108`) не потребує ні тіла запиту, ні тіла відповіді: він підміняє
 `send` і в першому повідомленні `http.response.start` дописує заголовки. Окремої задачі, потоку й копії
 відповіді немає — порядок «відповідь → фонові задачі» лишається таким, яким його дають три інші шари. І
 WebSocket він пропускає без змін (`scope["type"] != "http"`).
@@ -307,7 +307,7 @@ flowchart TD
 |---|---|---|---|---|
 | `t00` | `GET /health/ready` | 200 | `SELECT 1`, `COMMIT` | `{"status":"ok","checks":{"database":"ok","redis":"ok"}}` |
 | `t01` | `GET /api/news?limit=2` | 200 | `SELECT … LIMIT ? OFFSET ?` | база порожня; `X-Cache: MISS` |
-| `t02` | `POST /api/admin/token` | 200 | — | 174.3 ms — це bcrypt, 12 раундів; він іде в пулі потоків (`run_in_threadpool`, `api.py:1157`), тож цикл подій тим часом обслуговує інші запити; `Cache-Control: no-store` |
+| `t02` | `POST /api/admin/token` | 200 | — | 174.3 ms — це bcrypt, 12 раундів; він іде в пулі потоків (`run_in_threadpool`, `api.py:1159`), тож цикл подій тим часом обслуговує інші запити; `Cache-Control: no-store` |
 | `t03` | `POST /api/scrape` (`snapshot`) | 200 | один `INSERT … VALUES (…) × 168 … ON CONFLICT (url) DO NOTHING RETURNING id, title, url, lang, source, lead, brief`, `SELECT count(*)` | `news_saved: 168`; `X-RateLimit-Remaining: 4`; **після** відповіді — розбір по подіях і WebSocket ([нижче](#background)) |
 | `t04` | `GET /api/news?limit=2` | 200 | `SELECT …` | `X-Cache: MISS`, 3.0 ms |
 | `t05` | те саме | 200 | **немає** | `X-Cache: HIT`, 1.2 ms — база не потрібна |
@@ -363,7 +363,7 @@ flowchart TD
 
 ### Повтор webhook: те саме завдання { #webhook-replay }
 
-`t19`–`t21` — захист від повтору, як він працює у фінальній версії (`api.py:1391` `scrape_webhook`):
+`t19`–`t21` — захист від повтору, як він працює у фінальній версії (`api.py:1393` `scrape_webhook`):
 
 ```mermaid
 flowchart TD
@@ -417,7 +417,7 @@ flowchart TD
 
 ### Кеш: MISS, HIT, нова версія { #cache }
 
-`list_news` (`api.py:689`) — cache-aside: спершу ключ, потім Redis, і лише на промаху — база.
+`list_news` (`api.py:691`) — cache-aside: спершу ключ, потім Redis, і лише на промаху — база.
 
 ```mermaid
 flowchart TD
@@ -472,12 +472,12 @@ flowchart TD
     «та сама адреса» — це справді той самий клієнт. Чому вікно фіксоване і де його межа —
     [крок 4](../tutorials/04_middleware_redis/rate_limit.md#fixed-window).
 
-Що таке «клієнт» у ключі, вирішує `rate_client` (`middleware.py:156`). Зазвичай — адреса. Але бот — клієнт API, і
+Що таке «клієнт» у ключі, вирішує `rate_client` (`middleware.py:177`). Зазвичай — адреса. Але бот — клієнт API, і
 всі його користувачі приходять з однієї адреси; ділити один ліміт на всіх було б несправедливо. Тому з
 перевіреним токеном ролі `bot` ключ — `tg<X-Bot-User>`, а з токеном людини з Mini App — її `sub`. Без чинного
 токена заголовок `X-Bot-User` ігнорується: інакше будь-хто обходив би ліміт, вигадуючи id.
 
-| Дія (`limited_action`) | Які запити | Ліміт (`LIMITS`, `middleware.py:60`) |
+| Дія (`limited_action`) | Які запити | Ліміт (`LIMITS`, `middleware.py:61`) |
 |---|---|---|
 | `login` | `POST /api/admin/token` | 5 за 300 с |
 | `scrape` | `POST /api/scrape*`; збирач за розкладом — той самий ліміт, ключ `collector` | 5 за 60 с |
@@ -485,7 +485,7 @@ flowchart TD
 | `web` | пошук у мережі з `GET /api/search` — рахує сам ендпоінт і лише коли справді йде в мережу | 10 за 60 с |
 
 Вхід адміна має **два** лічильники. `rate_limit` рахує спроби з однієї адреси (`rate:login:<адреса>`) — атаку з
-тисячі адрес він не помічає. Тому в ендпоінті є ще `LoginGuard` (`security.py:133`, виклик — `api.py:1152`): він
+тисячі адрес він не помічає. Тому в ендпоінті є ще `LoginGuard` (`security.py:133`, виклик — `api.py:1154`): він
 рахує лише **невдалі** входи на одне ім'я з усіх адрес разом (`login:fail:<sha256 імені>`, 20 за 900 с). Понад
 ліміт — `429` з `Retry-After`, і bcrypt навіть не запускається; успішний вхід лічильник видаляє
 ([Каталог патернів](patterns.md#login-guard)).
@@ -506,7 +506,7 @@ INFO:     127.0.0.1:55536 - "POST /api/scrape/jobs HTTP/1.1" 202 Accepted
 (`jobs.py:85`): сесія запиту на цей момент закрита.
 
 `t03` — синхронний збір, але й у нього є «хвіст» після відповіді. Ендпоінт додає фоновою задачею `NewsFanout`
-(`api.py:818`) — і вже після рядка `t03 … → 200` у журналі йдуть 168 рядків
+(`api.py:820`) — і вже після рядка `t03 … → 200` у журналі йдуть 168 рядків
 `UPDATE news SET event_id=? WHERE news.id = ?` (розбір по подіях), а потім клієнт WebSocket, підключений заздалегідь,
 отримує повідомлення:
 
@@ -567,17 +567,17 @@ flowchart TD
 
 | Статус | Де народжується | Приклад |
 |---|---|---|
-| `400` | `api.py:1210` `unsafe()` — `UnsafeURL` з `safe_fetch`; `api.py:1461` — тіло не update Telegram | `POST /api/sources` з `http://169.254.169.254/` |
-| `401` | `security.py:235` `_payload` — немає токена, прострочений, недійсний; `api.py:1159` — неправильний пароль; `WebhookRejected` (`webhooks.py:39`); `api.py:1457` — секрет Telegram; `api.py:2280` — підроблений `initData` Mini App | `t15`, `t16`, `t22` |
+| `400` | `api.py:1212` `unsafe()` — `UnsafeURL` з `safe_fetch`; `api.py:1463` — тіло не update Telegram | `POST /api/sources` з `http://169.254.169.254/` |
+| `401` | `security.py:235` `_payload` — немає токена, прострочений, недійсний; `api.py:1161` — неправильний пароль; `WebhookRejected` (`webhooks.py:39`); `api.py:1459` — секрет Telegram; `api.py:2286` — підроблений `initData` Mini App | `t15`, `t16`, `t22` |
 | `403` | `security.py:247` / `:256` / `:265` — підпис правильний, але роль не та | `t25`; `test_admin_api.py::test_valid_token_without_admin_role_is_403` |
-| `404` | `api.py:440` новина, `:873` задача збору, `:1100` задача аналізу, `:1217` джерело, `:1736` підписка, `:1816` тема, `:1996` подія | `t08` |
-| `409` | `api.py:940` — url новини вже є; `:1259` — джерело вже є; `:1411` — та сама доставка webhook ще обробляється; `:1722`, `:1801` — забагато підписок чи тем | `t10` |
-| `413` | FastAPI: `max_body_size=MAX_BODY_SIZE` (1 МіБ, `api.py:237`) — ще до розбору JSON і перевірки токена | `test_api.py` |
-| `422` | FastAPI — query, path, body; `api.py:935` — `NewsItem` не прийняв новину з `POST /api/news`; `api.py:490` — `null` у `PATCH`; `:1404` — тіло webhook; `:1715`, `:1804` — слово чи тема | `t09` |
-| `429` | `middleware.py:175` — до ендпоінта; `api.py:1155` — `LoginGuard`: забагато невдалих входів під іменем | `t18` |
-| `500` | невдалий COMMIT (виняток з `get_db`) і будь-який неперехоплений виняток — наприклад, кеш стрічки без Redis | `test_crud.py::test_failed_commit_is_500_not_200`; [Redis упав](data_model.md#redis-down) |
-| `502` | `api.py:433` — провайдер LLM не відповів (`LLMUnavailable`) або двічі невалідна відповідь (`InvalidLLMOutput`); `api.py:1331`, `:1335` — RSS-джерело недоступне чи не RSS | `test_analyze_api.py::test_provider_down_502` |
-| `503` | `security.py:217` — адмінку не налаштовано; `api.py:412` — немає ключа LLM; `api.py:430` — breaker відкритий (з `Retry-After`); `api.py:1352` — немає `WEBHOOK_SECRET`; `api.py:1455` — бот вимкнений; `api.py:2275` — Mini App без бота; `api.py:647` — `/health/ready` | [запуск без адмінки](README.md#run) |
+| `404` | `api.py:442` новина, `:875` задача збору, `:1102` задача аналізу, `:1219` джерело, `:1742` підписка, `:1822` тема, `:2002` подія | `t08` |
+| `409` | `api.py:942` — url новини вже є; `:1261` — джерело вже є; `:1413` — та сама доставка webhook ще обробляється; `:1728`, `:1807` — забагато підписок чи тем | `t10` |
+| `413` | FastAPI: `max_body_size=MAX_BODY_SIZE` (1 МіБ, `api.py:238`) — ще до розбору JSON і перевірки токена | `test_api.py` |
+| `422` | FastAPI — query, path, body; `api.py:937` — `NewsItem` не прийняв новину з `POST /api/news`; `api.py:492` — `null` у `PATCH`; `:1406` — тіло webhook; `:1721`, `:1810` — слово чи тема | `t09` |
+| `429` | `middleware.py:196` — до ендпоінта; `api.py:1157` — `LoginGuard`: забагато невдалих входів під іменем | `t18` |
+| `500` | невдалий COMMIT (виняток з `get_db`) і будь-який неперехоплений виняток; тіло — `{"detail": "Internal Server Error"}` з `X-Request-ID` (`internal_error`, `middleware.py:96`) | `test_crud.py::test_failed_commit_is_500_not_200`; `test_redis.py::test_unhandled_error_is_500_with_request_id` |
+| `502` | `api.py:435` — провайдер LLM не відповів (`LLMUnavailable`) або двічі невалідна відповідь (`InvalidLLMOutput`); `api.py:1333`, `:1337` — RSS-джерело недоступне чи не RSS | `test_analyze_api.py::test_provider_down_502` |
+| `503` | `security.py:217` — адмінку не налаштовано; `middleware.py:196` — вхід, коли Redis недоступний (з `Retry-After`); `api.py:414` — немає ключа LLM; `api.py:432` — breaker відкритий (з `Retry-After`); `api.py:1354` — немає `WEBHOOK_SECRET`; `api.py:1457` — бот вимкнений; `api.py:2281` — Mini App без бота; `api.py:649` — `/health/ready` | [запуск без адмінки](README.md#run) |
 
 Дві речі в цій таблиці — свідомі рішення, а не випадковість:
 
@@ -631,7 +631,7 @@ sequenceDiagram
              "category":"Інше","sentiment":"нейтральна","keywords":["путіна","заявили","вихід","мирну","угоду"]}}
 ```
 
-Другий виклик (`t12`) до моделі не дійшов: `row.analyzed_at` уже є → `"source":"db"` (`api.py:1043`). Третій
+Другий виклик (`t12`) до моделі не дійшов: `row.analyzed_at` уже є → `"source":"db"` (`api.py:1045`). Третій
 шлях — `"source":"cache"`: новину видалили й зібрали знову, рядок новий, а заголовок той самий — аналіз з Redis за
 хешем тексту, без платного виклику (`test_analyze_api.py::test_same_title_after_rescrape_comes_from_cache`).
 
@@ -680,9 +680,9 @@ docker stop trace-redis
 
 | Що | Де |
 |---|---|
-| порядок middleware | `api.py:315–318`: `request_context` → `SecurityHeadersMiddleware` → `rate_limit` → `invalidate_cache` |
+| порядок middleware | `api.py:316–319`: `request_context` → `SecurityHeadersMiddleware` → `rate_limit` → `invalidate_cache` |
 | сесія й COMMIT | `db.py:49` `get_db`; `SessionDep` з `scope="function"` — COMMIT до відповіді |
-| ліміти | `LIMITS` (`middleware.py:60`); ключ — `rate:<дія>:<клієнт>`, клієнт — адреса, `tg<id>` (бот) чи `sub` (Mini App) |
+| ліміти | `LIMITS` (`middleware.py:61`); ключ — `rate:<дія>:<клієнт>`, клієнт — адреса, `tg<id>` (бот) чи `sub` (Mini App) |
 | кеш стрічки | `news:v<версія>:list:<sha1[:12]>`, 60 с; запис → `INCR news:version` |
 | після відповіді | `BackgroundTasks`: фоновий збір і аналіз, `NewsFanout` (події → WebSocket → підписники), update Telegram |
 | статуси | `413` і `429` — до маршрутизації; `401/403/404/422/503` — у залежностях; `409/400/502` — в ендпоінті; `500` — COMMIT |

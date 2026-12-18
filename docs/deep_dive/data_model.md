@@ -154,7 +154,7 @@ erDiagram
     Рішення кроку 9 — порахувати «текст для пошуку» **один раз під час запису**, у Python, де `casefold()` знає
     будь-яку абетку, і шукати `search_text LIKE '%нбу%'` без жодного `lower()` — однаково в SQLite і PostgreSQL.
     Ціна дублювання — обов'язок оновлювати стовпець після кожної зміни: тому `refresh_search_text(row)`
-    викликають `PATCH` (`api.py:982`), `save_analysis` і `fill_leads`. `_unicode_lower` у `db.py` лишився, але
+    викликають `PATCH` (`api.py:984`), `save_analysis` і `fill_leads`. `_unicode_lower` у `db.py` лишився, але
     запити репозиторію на нього вже не спираються.
 
 ### Одна новина — шість форм { #news-forms }
@@ -186,7 +186,7 @@ flowchart LR
 | `NewsItem` | `models.py:83` | перевірена новина: або вона правильна, або її немає (`ValidationError` → `Rejected`, `models.py:157`) |
 | `news_values()` | `repository.py:72` | словник стовпців для `INSERT` — і `search_text` уже порахований |
 | `NewsRow` | `tables.py:26` | рядок таблиці: `id`, час збору, аналіз, подія — того, чого в HTML немає |
-| `NewsOut` | `api.py:451` | `NewsItem` + поля бази; `from_attributes=True` — будується прямо з `NewsRow` |
+| `NewsOut` | `api.py:453` | `NewsItem` + поля бази; `from_attributes=True` — будується прямо з `NewsRow` |
 | `NewNews` | `repository.py:60` | лише те, що потрібно розсилці й WebSocket: результат `RETURNING id, title, url, lang, source, lead, brief` |
 
 Чому моделей кілька, а не одна на все, — [крок 3](../tutorials/03_sqlalchemy_alembic/engine_and_table.md).
@@ -387,9 +387,9 @@ webhook:delivery:dd0123456789abcd type=string ttl=596
 
 | Ключ | Тип | TTL | Хто пише | Хто читає | Крок |
 |---|---|---|---|---|---|
-| `news:version` | рядок-число | немає | `NewsCache.invalidate` — `INCR` (`cache.py:63`) | `NewsCache.key` (`cache.py:53`) | 4 |
+| `news:version` | рядок-число | немає | `NewsCache.invalidate` — `INCR` (`cache.py:99`) | `NewsCache.key` (`cache.py:77`) | 4 |
 | `news:v<версія>:list:<sha1[:12]>`, `…:stats:…` | рядок JSON | 60 (`NewsCache.TTL`) | `list_news`, `news_stats` на промаху | ті самі | 4 |
-| `rate:<дія>:<клієнт>` — `scrape`, `analyze`, `login`, `web` | лічильник | вікно з `LIMITS` (60 чи 300) | `RateLimiter.hit` — `INCR` + `EXPIRE NX` в одній транзакції (`middleware.py:124`) | те саме | 4, 7, 8, 9 |
+| `rate:<дія>:<клієнт>` — `scrape`, `analyze`, `login`, `web` | лічильник | вікно з `LIMITS` (60 чи 300) | `RateLimiter.hit` — `INCR` + `EXPIRE NX` в одній транзакції (`middleware.py:145`) | те саме | 4, 7, 8, 9 |
 | — клієнт `tg<id>` чи `sub` | | | бот (роль `bot` + `X-Bot-User`) і Mini App — ліміт на людину (`rate_client`) | | 9 |
 | — клієнт `collector` | | | збирач за розкладом — той самий `LIMITS["scrape"]` (`collector.py:134`) | | 9 |
 | `rate:bot:tg<user_id>` | лічильник | 60 | `RateLimitMiddleware` бота (`bot/middlewares.py:33`) — повідомлення від людини | те саме | 9 |
@@ -485,7 +485,7 @@ API. `news_saved: 0` — бо ті самі 168 новин уже зберіг `
 $ cd steps/12_ci_cd && python ../../examples/deep_dive/redis_down.py
 GET /health              → 200 {"status":"ok"}
 GET /health/ready        → 503 {"status":"unavailable","checks":{"database":"ok","redis":"ConnectionError"}}
-GET /api/news?limit=1    → 500 Internal Server Error
+GET /api/news?limit=1    → 200 []
 GET /api/news/count      → 200 {"count":0}
 GET /api/events/top      → 200 {"hours":24,"events":[],"more":[]}
 ```
@@ -495,20 +495,24 @@ GET /api/events/top      → 200 {"hours":24,"events":[],"more":[]}
     живий) відповідає `200`, а `/health/ready` (чи можна приймати трафік) — чесні `503` з назвою винятку. Так і
     задумано в [кроці 10](../tutorials/10_docker/health_shutdown.md): «живий» і «готовий» — різні питання.
 
-    Стрічка (`/api/news`) падає з `500`: кеш-aside без Redis не перехоплює винятку. А лічильник і «головне
-    зараз» працюють — їм Redis не потрібен.
+    Стрічка (`/api/news`) відповідає `200` з бази (база в запуску порожня — тому `[]`): `NewsCache` ловить
+    `RedisError`, пише `WARNING` і працює як промах. Лічильник і «головне зараз» працюють — їм Redis не потрібен.
 
 | Хто | Redis упав | Де |
 |---|---|---|
-| `/health/ready` | `503`, `"redis": "<назва винятку>"` | `api.py:630` |
+| `/health/ready` | `503`, `"redis": "<назва винятку>"` | `api.py:632` |
+| `NewsCache` (стрічка, статистика, аналітика) | промах кешу: дані з бази, `WARNING`; запис відповідає `201`, інвалідація пропускається | `cache.py` — `except RedisError` у `key`, `get`, `set`, `invalidate` |
 | `AnalysisCache`, кеші `assist`, `describe`, `search`, `websearch` | промах кешу; робота йде далі, лише дорожче | `except RedisError` у `analysis.py:88`, `:98`, `assist.py:90`, `:97`, `describe.py:133`, `search.py:149`, `websearch.py:115` |
+| `rate_limit`: збір, аналіз; ліміт пошуку в мережі | fail-open: запит без ліміту, `WARNING` | `middleware.py:196`, `web_lookup` в `api.py` |
+| `rate_limit`: вхід | fail-closed: `503` + `Retry-After: 60` | `FAIL_CLOSED_ACTIONS` у `middleware.py` |
 | `CircuitBreaker` | вважає себе закритим, LLM викликається | `llm.py:346`, `:361`, `:367` |
 | ендпоінти, яким Redis не потрібен | працюють | `GET /api/news/count`, `/api/events/top` у запуску вище |
-| `NewsCache`, `RateLimiter`, `JobStore`, `LoginGuard`, `claim_delivery`, `collector:slot` | виняток не перехоплюється → `500` (чи збій збору в журналі) | `cache.py`, `middleware.py`, `jobs.py`, `security.py`, `webhooks.py`, `collector.py` |
+| `JobStore`, `LoginGuard`, `claim_delivery`, `collector:slot` | виняток не перехоплюється → `500` з `X-Request-ID` (чи збій збору в журналі) | `jobs.py`, `security.py`, `webhooks.py`, `collector.py` |
 | бот | ліміт повідомлень і FSM у Redis — бот не відповідає | `bot/middlewares.py`, `RedisStorage` |
 
-Тобто кеші відповідей моделі й breaker — «прискорення, а не умова роботи», а кеш стрічки, ліміти й бот без
-Redis не працюють. Чому ліміти навмисно не «пропускають усе», коли Redis упав, — [Каталог патернів](patterns.md#cache-aside).
+Тобто кеші — «прискорення, а не умова роботи», ліміти мають явну політику (вхід закривається, решта
+пропускає з попередженням), а статуси задач, доставки webhook і бот без Redis не працюють: там Redis — не
+копія, а єдине місце, де лежить стан. Чому кеш і ліміти поводяться по-різному — [Каталог патернів](patterns.md#cache-aside).
 У Compose `api` стартує лише після `redis: service_healthy`; якщо Redis зникне вже під час роботи, healthcheck
 `api` (той самий `/health/ready`) за кілька перевірок покаже `unhealthy` у `docker compose ps`. Сам Compose трафік
 від такого контейнера не відводить — nginx і далі проксіює на `api:8000`.
@@ -522,7 +526,7 @@ Redis не працюють. Чому ліміти навмисно не «пр�
 | пошук | `news.search_text` (`casefold` у Python) + `LIKE` |
 | кеш стрічки | `news:version` + `news:v<n>:<name>:<hash>`, 60 с |
 | ключі з `SET NX` | `collector:slot`, `analytics:snapshot:<день>`, `webhook:delivery:<id>` |
-| Redis упав | `/health/ready` 503; кеші LLM і breaker — далі без кешу; стрічка, ліміти, бот — ні |
+| Redis упав | `/health/ready` 503; кеші (стрічка, LLM) і breaker — далі без кешу; ліміти — fail-open, вхід — `503`; задачі, webhook, бот — ні |
 
 ## Що далі { #next }
 

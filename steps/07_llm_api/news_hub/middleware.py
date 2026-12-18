@@ -23,6 +23,7 @@ from collections.abc import Awaitable, Callable
 from fastapi import Request, Response
 from fastapi.responses import JSONResponse
 from redis.asyncio import Redis
+from redis.exceptions import RedisError
 
 from .cache import NewsCache, get_redis
 
@@ -38,14 +39,31 @@ ANALYZE_RATE_LIMIT = int(os.getenv("ANALYZE_RATE_LIMIT", "10"))    # запит�
 async def request_context(request: Request, call_next: CallNext) -> Response:
     """Найзовнішній шар: бачить увесь час обробки, зокрема інших middleware."""
     request_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex[:8]
+    request.state.request_id = request_id          # для internal_error: і відповідь 500 матиме X-Request-ID
     start = time.perf_counter()
-    response = await call_next(request)
+    try:
+        response = await call_next(request)
+    except Exception as error:
+        logger.error("%s %s %s → 500 %s", request_id, request.method, request.url.path, type(error).__name__)
+        raise                                      # далі — internal_error; трасу пише сервер
     elapsed_ms = (time.perf_counter() - start) * 1000
     response.headers["X-Request-ID"] = request_id
     response.headers["X-Process-Time"] = f"{elapsed_ms:.1f}ms"
     logger.info("%s %s %s → %s %.1f ms", request_id, request.method, request.url.path,
                 response.status_code, elapsed_ms)
     return response
+
+
+async def internal_error(request: Request, error: Exception) -> Response:
+    """Необроблений виняток → 500 з X-Request-ID; реєстрація — app.add_exception_handler(Exception, …).
+
+    Обробник для Exception Starlette викликає в найзовнішньому шарі (ServerErrorMiddleware), уже після всіх
+    middleware, а потім однаково передає виняток далі: сервер пише трасу в журнал, TestClient показує його в
+    тесті. Клієнту — лише загальна фраза й id, за яким трасу знаходять у журналі.
+    """
+    request_id: str = getattr(request.state, "request_id", None) or uuid.uuid4().hex[:8]
+    return JSONResponse(status_code=500, content={"detail": "Internal Server Error"},
+                        headers={"X-Request-ID": request_id})
 
 
 class RateLimiter:
@@ -78,13 +96,22 @@ def limited_action(request: Request) -> str | None:
 
 
 async def rate_limit(request: Request, call_next: CallNext) -> Response:
+    """Ліміт «дорогих» дій. Redis недоступний — ліміт не порахувати; політика — fail-open: запит
+    проходить без ліміту (без заголовків X-RateLimit-*), у журналі попередження. Для API новин доступність
+    важливіша за лічильник; лежачий Redis видно в журналі й моніторингу, а не в 500 для читачів.
+    """
     action = limited_action(request)
     if action is None:
         return await call_next(request)
     limit = ANALYZE_RATE_LIMIT if action == "analyze" else RATE_LIMIT_REQUESTS
     limiter = RateLimiter(get_redis(request), limit=limit)
     client = request.client.host if request.client else "unknown"
-    allowed, count, ttl = await limiter.hit(client, action)
+    try:
+        allowed, count, ttl = await limiter.hit(client, action)
+    except RedisError as error:
+        # fail-open: див. docstring
+        logger.warning("rate limit %s: Redis недоступний (%s) — запит пропущено без ліміту", action, error)
+        return await call_next(request)
     headers = {"X-RateLimit-Limit": str(limiter.limit),
                "X-RateLimit-Remaining": str(max(limiter.limit - count, 0))}
     if not allowed:

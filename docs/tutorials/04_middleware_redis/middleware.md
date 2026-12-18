@@ -56,8 +56,13 @@ CallNext = Callable[[Request], Awaitable[Response]]
 async def request_context(request: Request, call_next: CallNext) -> Response:
     """Найзовнішній шар: бачить увесь час обробки, зокрема інших middleware."""
     request_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex[:8]
+    request.state.request_id = request_id          # для internal_error: і відповідь 500 матиме X-Request-ID
     start = time.perf_counter()
-    response = await call_next(request)
+    try:
+        response = await call_next(request)
+    except Exception as error:
+        logger.error("%s %s %s → 500 %s", request_id, request.method, request.url.path, type(error).__name__)
+        raise                                      # далі — internal_error; трасу пише сервер
     elapsed_ms = (time.perf_counter() - start) * 1000
     response.headers["X-Request-ID"] = request_id
     response.headers["X-Process-Time"] = f"{elapsed_ms:.1f}ms"
@@ -79,6 +84,8 @@ async def request_context(request: Request, call_next: CallNext) -> Response:
 | не викликати `call_next` | ендпоінт не виконається; middleware відповідає сам — так працює [rate limit](rate_limit.md) |
 | `X-Request-ID` | позначка запиту: клієнт може передати свою, інакше генеруємо 8 символів з `uuid4` |
 | `X-Process-Time` | скільки сервер обробляв запит, у мілісекундах |
+| `request.state.request_id` | id запиту для обробника `internal_error` (нижче): `request.state` — спільний для всіх шарів одного запиту |
+| `except Exception` … `raise` | виняток глибше: рядок журналу з id і назвою винятку, а сам виняток летить далі — до `internal_error` |
 
 Ще кілька деталей коду:
 
@@ -87,6 +94,45 @@ async def request_context(request: Request, call_next: CallNext) -> Response:
 - Заголовки з префіксом `X-` — нестандартні, їх придумує сам застосунок. Клієнт отримує їх разом з відповіддю.
 
 За `X-Request-ID` у журналі знаходять усе, що стосується одного запиту. Якщо клієнт (інший сервіс, проксі) уже позначив запит, ми зберігаємо його позначку — тоді один і той самий id видно в журналах усіх сервісів, через які пройшов запит.
+
+Найбільше id потрібен саме тоді, коли щось зламалося. Але необроблений виняток пролітає повз рядки після `call_next`, і відповідь `500` формує вже Starlette — у найзовнішньому шарі `ServerErrorMiddleware`, куди наші middleware не дотягуються. Тому `500` будує обробник винятків, який Starlette викликає саме там:
+
+```python title="news_hub/middleware.py (фрагмент)"
+async def internal_error(request: Request, error: Exception) -> Response:
+    """Необроблений виняток → 500 з X-Request-ID; реєстрація — app.add_exception_handler(Exception, …).
+
+    Обробник для Exception Starlette викликає в найзовнішньому шарі (ServerErrorMiddleware), уже після всіх
+    middleware, а потім однаково передає виняток далі: сервер пише трасу в журнал, TestClient показує його в
+    тесті. Клієнту — лише загальна фраза й id, за яким трасу знаходять у журналі.
+    """
+    request_id: str = getattr(request.state, "request_id", None) or uuid.uuid4().hex[:8]
+    return JSONResponse(status_code=500, content={"detail": "Internal Server Error"},
+                        headers={"X-Request-ID": request_id})
+```
+
+```python title="news_hub/api.py (фрагмент)"
+app.middleware("http")(request_context)
+app.add_exception_handler(Exception, internal_error)   # 500 теж з X-Request-ID (див. internal_error)
+```
+
+Сервер кроку з базою, якої немає (`DATABASE_URL=sqlite+aiosqlite:////nonexistent-dir/news.db`), запит з `X-Request-ID: err42`:
+
+```text
+500 {'detail': 'Internal Server Error'} X-Request-ID: err42
+```
+
+Журнал сервера (траса скорочена):
+
+```text
+19:24:11 ERROR news_hub: err42 GET /api/news/count → 500 OperationalError
+INFO:     127.0.0.1:37252 - "GET /api/news/count HTTP/1.1" 500 Internal Server Error
+ERROR:    Exception in ASGI application
+Traceback (most recent call last):
+  ...
+sqlalchemy.exc.OperationalError: (sqlite3.OperationalError) unable to open database file
+```
+
+Клієнт бачить лише `err42` і загальну фразу; причина — у журналі поруч з тим самим id. У тестах виняток, як і раніше, летить прямо в тест (`TestClient` за замовчуванням), а відповідь, яку отримав би клієнт, видно з `TestClient(app, raise_server_exceptions=False)`. Тест — `test_unhandled_error_is_500_with_request_id` у [`tests/test_redis.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/04_middleware_redis/tests/test_redis.py).
 
 ### Журнал: `setup_logging` { #logging }
 
@@ -339,6 +385,12 @@ print(response.status_code, response.text)
     Їх нікому надрукувати. Обробник журналу додає `setup_logging()`, а його викликає `lifespan` — код старту застосунку. Без `lifespan` у логера `news_hub` немає обробника.
 
     **Правило:** запускай застосунок через `with TestClient(app)` або uvicorn, а у власному скрипті налаштуй журнал сам: `logging.basicConfig(level=logging.INFO)`. Цей рядок є і в [типових помилках](checkpoint.md#mistakes).
+
+### Справа 4: `500` без `X-Request-ID` { #no-id-on-500 }
+
+`request_context` ставить заголовок лише на відповідь, яку повернув `call_next`. Необроблений виняток пролітає повз, і `500` приходить без id — саме та відповідь, яку найважче потім знайти в журналі.
+
+**Правило:** `500` будує обробник `app.add_exception_handler(Exception, internal_error)`, який бере id з `request.state` ([вище](#change)).
 
 ## Правило { #rule }
 

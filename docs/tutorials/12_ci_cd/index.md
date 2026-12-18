@@ -9,7 +9,7 @@
 
 ## Де ми зараз { #where }
 
-За одинадцять кроків у `news_hub` з'явилось 600 тестів (SQLite у пам'яті, fakeredis, локальні aiohttp-сервери, двійник Telegram, FakeLLM), `mypy --strict`, тести образу `pytest -m docker` (крок 10) і стек у Compose (крок 11). Кожна з цих перевірок ловить свій клас помилок.
+За одинадцять кроків у `news_hub` з'явилось 609 тестів (SQLite у пам'яті, fakeredis, локальні aiohttp-сервери, двійник Telegram, FakeLLM), `mypy --strict`, тести образу `pytest -m docker` (крок 10) і стек у Compose (крок 11). Кожна з цих перевірок ловить свій клас помилок.
 
 Але всі вони працюють, лише коли хтось **не забуває** їх запустити. Забути легко: змінив одну функцію, «це ж дрібниця», push — і зламав те, що ламатися не мало. А деякі перевірки локально майже ніхто не запускає: тести на справжній PostgreSQL, на найстарішому обіцяному Python 3.11, з найменшими дозволеними версіями залежностей.
 
@@ -123,10 +123,10 @@ flowchart TD
 
 ```bash
 pip install -r requirements-dev.txt
-pytest -m unit -q                 # 321 passed, 287 deselected — так починає job tests
-pytest -q                         # 600 passed, 8 deselected
+pytest -m unit -q                 # 321 passed, 296 deselected — так починає job tests
+pytest -q                         # 609 passed, 8 deselected
 mypy --strict news_hub            # Success: no issues found in 43 source files
-pytest -m docker -q               # 6 passed, 602 deselected (потрібен Docker)
+pytest -m docker -q               # 6 passed, 611 deselected (потрібен Docker)
 
 ADMIN_PASSWORD=… python scripts/make_env.py   # .env з випадковими секретами (якщо .env ще немає)
 ADMIN_PASSWORD=… ./scripts/smoke.sh            # стек через nginx; наприкінці «smoke: усе гаразд» і down -v
@@ -150,7 +150,7 @@ export TEST_DATABASE_URL=postgresql+asyncpg://news:news@localhost:5432/news_hub_
 export TEST_REDIS_URL=redis://localhost:6379/15
 export DATABASE_URL=$TEST_DATABASE_URL
 alembic upgrade head && alembic check     # No new upgrade operations detected.
-pytest -q                                 # 600 passed, 8 deselected
+pytest -q                                 # 609 passed, 8 deselected
 ```
 
 Job `min-versions` — через [`uv`](https://docs.astral.sh/uv/):
@@ -158,7 +158,7 @@ Job `min-versions` — через [`uv`](https://docs.astral.sh/uv/):
 ```bash
 uv venv --python 3.11 .venv
 uv pip install --resolution lowest-direct -r requirements-dev.txt
-.venv/bin/pytest -q                       # 600 passed, 8 deselected, 1 warning
+.venv/bin/pytest -q                       # 609 passed, 8 deselected, 1 warning
 ```
 
 Усі ці числа — з локального запуску 2026-12-16 на Linux-копії кроку (виводи й нюанси — у [контрольній точці](checkpoint.md#check)). Прогонів GitHub Actions для цієї сторінки не запускали: тут лише локальні запуски тих самих команд. Одна знахідка цих запусків — повний `pytest -q` на Python 3.11 з найновішими пакетами зависає на одному тесті ([Дві версії Python](what_to_check.md#matrix)).

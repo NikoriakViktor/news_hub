@@ -46,7 +46,7 @@ PostgreSQL щоразу переглядає всю таблицю, бо `%` н�
 cp -r steps/12_ci_cd lab_final
 cd lab_final
 pip install -r requirements-dev.txt
-pytest -q                     # 600 passed, 8 deselected
+pytest -q                     # 609 passed, 8 deselected
 mypy --strict news_hub        # Success: no issues found in 43 source files
 ```
 

@@ -75,7 +75,7 @@
 
 | Повідомлення | Причина | Що зробити | Де |
 |---|---|---|---|
-| `/health` → `200`, а `/api/news` → `500`; `Error 111 connecting to localhost:6379` | Redis не запущений (клієнт підключається з першою командою) | `docker compose up -d redis` або `REDIS_URL=fakeredis://` | [крок 4](../tutorials/04_middleware_redis/checkpoint.md#mistakes) |
+| усе `200`, але `X-Cache` завжди `MISS`; у журналі `WARNING … Redis недоступний … Error 111 connecting to localhost:6379` | Redis не запущений: кеш і ліміт без Redis пропускаються, запити обслуговує база | `docker compose up -d redis` або `REDIS_URL=fakeredis://` | [крок 4](../tutorials/04_middleware_redis/checkpoint.md#mistakes) |
 | `429` у Swagger після експериментів | 5 зборів за 60 с з твоєї адреси | зачекати `Retry-After` або `redis-cli DEL rate:scrape:127.0.0.1` | [крок 4](../tutorials/04_middleware_redis/checkpoint.md#mistakes) |
 | `429 забагато запитів: 5 за 300 с` на правильний пароль | ліміт входу рахує всі спроби | зачекати; для розробки — більший `LOGIN_RATE_LIMIT` | [крок 8](../tutorials/08_security/checkpoint.md#mistakes) |
 | `429 забагато невдалих входів під цим іменем; спробуй через N с` на правильний пароль | `LOGIN_FAIL_LIMIT` (20) невдалих входів під цим іменем за `LOGIN_FAIL_WINDOW` (900 с) — з будь-яких адрес разом; хтось підбирає пароль або сам помилявся | зачекати `Retry-After`; якщо це атака — вона й закрила вхід; скинути: `redis-cli DEL login:fail:<перші 32 символи sha256 імені в нижньому регістрі>` | [Ліміт входу за ім'ям](../08_security/secrets_and_headers.md#news-hub-fixes) |

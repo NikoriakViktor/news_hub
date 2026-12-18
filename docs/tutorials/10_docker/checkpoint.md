@@ -7,22 +7,22 @@
 ```text
 $ pip install -r requirements-dev.txt
 $ pytest -q -p no:cacheprovider
-........................................................................ [ 19%]
+........................................................................ [ 11%]
 …
-.                                                                        [100%]
-597 passed, 8 deselected in 85.84s
+..............................                                           [100%]
+606 passed, 8 deselected in 42.19s
 $ mypy --strict news_hub
 Success: no issues found in 43 source files
 ```
 
-Порівняно з кроком 9 (592 тести) додалось 5: три для `/health/ready` (`tests/integration/test_health.py`) і два для `env_lines` — з лапками й без. `8 deselected` — 2 тести `llm` і 6 тестів `docker`: `pytest.ini` вимикає їх за замовчуванням (`addopts = -m "not llm and not docker"`).
+Порівняно з кроком 9 (600 тестів) додалось 6: три для `/health/ready` (`tests/integration/test_health.py`), два для `env_lines` — з лапками й без, і `test_redis_down_readiness_still_reports_it`: Redis недоступний — стрічка `200` з бази, а `/health/ready` чесно `503`. `8 deselected` — 2 тести `llm` і 6 тестів `docker`: `pytest.ini` вимикає їх за замовчуванням (`addopts = -m "not llm and not docker"`).
 
 Образ — теж код, і його перевіряють тестами:
 
 ```text
 $ pytest -m docker -q -p no:cacheprovider
 ......                                                                   [100%]
-6 passed, 599 deselected in 40.36s
+6 passed, 608 deselected in 29.93s
 ```
 
 Цей запуск — з копії проєкту у файловій системі Linux (див. попередження нижче).

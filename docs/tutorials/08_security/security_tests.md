@@ -28,9 +28,10 @@
 | [`tests/integration/test_sources_ssrf.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/tests/integration/test_sources_ssrf.py) | справжній aiohttp проти двох локальних серверів: стрічка через перенаправлення; перенаправлення на внутрішній сервіс, метадані, `file://` → 400 (внутрішній сервер — 0 запитів); HTML, ~2,6 МБ без `Content-Length`, петля → 502; `localhost` за DNS → 400; 5 небезпечних джерел не зберігаються; CRUD джерел | 14 |
 | [`tests/integration/test_webhooks_api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/tests/integration/test_webhooks_api.py) | 202 без JWT; 4 × 401; точний повтор → 200 і те саме завдання; повтор з новим підписом не збирає вдруге; непідписане сміття — 401, а не 422; без секрету — 503 | 9 |
 | [`tests/integration/test_api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/tests/integration/test_api.py) (новий тест) | завелике тіло → 413 і від адміна, і від аноніма; тіло шматками без `Content-Length` → 413; нічого не збережено | 1 |
-| **разом** | 68 unit + 60 integration | **128** |
+| [`tests/integration/test_redis.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/tests/integration/test_redis.py) (новий тест) | Redis недоступний — вхід адміна `503` з `Retry-After: 60`, а не вхід без ліміту ([fail-closed](admin_jwt.md#login-redis-down)) | 1 |
+| **разом** | 68 unit + 61 integration | **129** |
 
-Разом з тестами кроків 2–7 (187) — 315: `pytest -q` → `315 passed, 2 deselected`, `pytest -q -m unit` → `192 passed, 125 deselected`.
+Разом з тестами кроків 2–7 (193) — 322: `pytest -q` → `322 passed, 2 deselected`, `pytest -q -m unit` → `192 passed, 132 deselected`.
 
 Ні мережі, ні справжнього DNS-сервера: SSRF-тести працюють проти локальних aiohttp-серверів, а `localhost` резолвиться без мережі.
 
@@ -263,7 +264,7 @@ POST /api/news, мале тіло, без токена    -> 503 {'detail': 'а�
 
     ```text
     == compare_digest -> !=
-    315 passed, 2 deselected in 9.75s
+    322 passed, 2 deselected in 9.17s
     ```
 
     `!=` і `compare_digest` дають **той самий результат** — `True` чи `False`. Різниця лише в **часі**: `!=` зупиняється на першій різниці. Функціональний тест перевіряє результат, тож різниці не бачить. Таку поломку ловить лише рецензія коду.
@@ -273,13 +274,13 @@ POST /api/news, мале тіло, без токена    -> 503 {'detail': 'а�
 | Поломка | Результат `pytest` |
 |---|---|
 | прибрати `dependencies=[AdminDep]` з `DELETE /api/news` | `8 failed, 28 passed` у `test_admin_api.py` |
-| прибрати `nx=True` у `claim_delivery` | `3 failed, 312 passed`: `test_same_delivery_is_claimed_once` (unit), `test_exact_replay_returns_same_job` і `test_resent_delivery_with_new_signature_does_not_scrape_twice` (API) |
-| прибрати `await guard.failed(...)` в `admin_token` | `1 failed, 314 passed`: `test_login_lockout_counts_failures_per_name_from_any_address` |
-| прибрати `app.add_middleware(SecurityHeadersMiddleware)` | `1 failed, 314 passed`: `test_security_headers_on_every_answer` |
-| прибрати `Cache-Control: no-store` з відповіді входу | `1 failed, 314 passed`: `test_login_and_use_token` (`KeyError`) |
+| прибрати `nx=True` у `claim_delivery` | `3 failed, 319 passed`: `test_same_delivery_is_claimed_once` (unit), `test_exact_replay_returns_same_job` і `test_resent_delivery_with_new_signature_does_not_scrape_twice` (API) |
+| прибрати `await guard.failed(...)` в `admin_token` | `1 failed, 321 passed`: `test_login_lockout_counts_failures_per_name_from_any_address` |
+| прибрати `app.add_middleware(SecurityHeadersMiddleware)` | `1 failed, 321 passed`: `test_security_headers_on_every_answer` |
+| прибрати `Cache-Control: no-store` з відповіді входу | `1 failed, 321 passed`: `test_login_and_use_token` (`KeyError`) |
 | `max_redirects=0` у фікстурі `local_policy` | `1 failed, 13 passed` у `test_sources_ssrf.py` — розбір у [контрольній точці](checkpoint.md#modify) |
-| `hmac.compare_digest(...)` → `signature != sign(...)` | **`315 passed`** — жоден тест не впав |
-| `await run_in_threadpool(authenticate, ...)` → `authenticate(...)` | **`315 passed`** — жоден тест не впав |
+| `hmac.compare_digest(...)` → `signature != sign(...)` | **`322 passed`** — жоден тест не впав |
+| `await run_in_threadpool(authenticate, ...)` → `authenticate(...)` | **`322 passed`** — жоден тест не впав |
 
 Дві останні поломки не видні тестам: код дає **той самий результат**, різниця лише в **часі**. Для `compare_digest` — у часі порівняння. Для `run_in_threadpool` — у тому, чи чекають інші запити, поки bcrypt рахує 0,2 с ([вимір](admin_jwt.md#threadpool)): тест робить один запит за раз і цього не бачить. Тому обидва правила записано в `CLAUDE.md` кроку для AI-асистента — «Секрети порівнюються `hmac.compare_digest`, не `==`» і «bcrypt в `async def` — лише через `run_in_threadpool`» — і це пункти рецензії коду.
 
@@ -287,9 +288,9 @@ POST /api/news, мале тіло, без токена    -> 503 {'detail': 'а�
 
 ```text
 $ pytest -q
-315 passed, 2 deselected in 20.34s
+322 passed, 2 deselected in 8.76s
 $ pytest -q -m unit
-192 passed, 125 deselected in 9.46s
+192 passed, 132 deselected in 4.29s
 $ mypy --strict news_hub
 Success: no issues found in 18 source files
 ```

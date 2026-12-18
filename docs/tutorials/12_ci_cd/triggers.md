@@ -7,7 +7,7 @@
 
 ## Задача { #task }
 
-У проєкті 600 тестів, `mypy --strict`, тести образу й smoke стеку. Ти змінюєш одну функцію в парсері, «це ж дрібниця», робиш push — і не запускаєш нічого. Колега зливає твій PR, бо «там одна строчка». Наступного ранку стрічка News Hub показує посилання, що ведуть у нікуди.
+У проєкті 609 тестів, `mypy --strict`, тести образу й smoke стеку. Ти змінюєш одну функцію в парсері, «це ж дрібниця», робиш push — і не запускаєш нічого. Колега зливає твій PR, бо «там одна строчка». Наступного ранку стрічка News Hub показує посилання, що ведуть у нікуди.
 
 Потрібен автомат, який запускає перевірки сам. І першим питанням для нього буде не «що перевіряти», а **«коли»**:
 
@@ -51,9 +51,9 @@ print("усе зелене")
 
 ```text
 $ python examples/ci_cd/ci_by_hand.py steps/12_ci_cd
-✓ швидкі тести  код 0   13.0 с  321 passed, 287 deselected in 8.67s
-✓ усі тести     код 0   67.6 с  600 passed, 8 deselected in 62.52s (0:01:02)
-✓ типи          код 0  187.9 с  Success: no issues found in 43 source files
+✓ швидкі тести  код 0    7.1 с  321 passed, 296 deselected in 4.37s
+✓ усі тести     код 0   46.2 с  609 passed, 8 deselected in 42.75s
+✓ типи          код 0   14.1 с  Success: no issues found in 43 source files
 усе зелене
 ```
 
@@ -62,7 +62,7 @@ $ python examples/ci_cd/ci_by_hand.py steps/12_ci_cd
 ```text
 $ python examples/ci_cd/ci_by_hand.py steps/12_ci_cd --break
 зміна в копії: news_hub/parser.py — `return href if href.startswith("http") else BASE_URL + href` → `return href`
-✗ швидкі тести  код 1    9.2 с  3 failed, 318 passed, 287 deselected in 6.07s
+✗ швидкі тести  код 1    8.5 с  3 failed, 318 passed, 296 deselected in 5.39s
 зупинка: наступні перевірки не запускались
 $ echo $?
 1

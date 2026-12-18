@@ -45,7 +45,7 @@ pytest -q
 ```
 
 ```text
-107 passed in 3.13s
+113 passed in 3.19s
 ```
 
 Корисно перечитати: [`news_hub/rss.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/06_ai_dev_tools/news_hub/rss.py) (той самий підхід для RSS), [`news_hub/scraper.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/06_ai_dev_tools/news_hub/scraper.py) (`fetch_one`, `_outcome`), [`tests/integration/test_scraper_server.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/06_ai_dev_tools/tests/integration/test_scraper_server.py) (фейковий сайт на `TestServer`).
@@ -314,7 +314,7 @@ Success: no issues found in 15 source files
 
 **Лаба готова, коли:**
 
-- [ ] обидва файли тестів лежать у проєкті без змін і зелені разом з усіма 107 тестами кроку;
+- [ ] обидва файли тестів лежать у проєкті без змін і зелені разом з усіма 113 тестами кроку;
 - [ ] `mypy --strict news_hub` чистий;
 - [ ] ти можеш пояснити, де в твоєму коді відкидається кожен з восьми записів фікстури і чому саме там.
 
