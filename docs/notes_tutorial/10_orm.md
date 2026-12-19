@@ -204,6 +204,47 @@ INFO sqlalchemy.engine.Engine ROLLBACK
 
     У Django схоже: `Note.objects.filter(...)` теж не йде в базу одразу — `QuerySet` ледачий.
 
+### `execute` чи `scalars`: що повертає запит { #scalars }
+
+У `storage.py` список нотаток — це `session.scalars(query)`. Чому не `session.execute(query)`? Порівняймо на трьох нотатках ([`08_results.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/08_results.py)):
+
+```python
+session.execute(select(NoteRow)).all()
+```
+
+```text
+[(NoteRow(id=1, title='Купити молоко'),), (NoteRow(id=2, title='Вивчити FastAPI'),), (NoteRow(id=3, title='Подзвонити мамі'),)]
+rows[0]: (NoteRow(id=1, title='Купити молоко'),) | тип: Row | rows[0][0]: NoteRow(id=1, title='Купити молоко')
+```
+
+`execute` завжди повертає **рядки** (`Row`) — кортежі, навіть коли в рядку один елемент. Звідси кома в `(NoteRow(...),)`. `scalars()` бере з кожного рядка **перший** елемент:
+
+```python
+session.execute(select(NoteRow)).scalars().all()
+session.scalars(select(NoteRow)).all()             # те саме коротше
+```
+
+```text
+[NoteRow(id=1, title='Купити молоко'), NoteRow(id=2, title='Вивчити FastAPI'), NoteRow(id=3, title='Подзвонити мамі')]
+```
+
+??? question "Подумай: що поверне `session.scalars(select(NoteRow.id, NoteRow.title))`?"
+    Лише першу колонку — `[1, 2, 3]`, а назви мовчки загубляться. `scalars` — для запитів з **одним** стовпцем або одним класом. Для кількох колонок — `execute`: `[(1, 'Купити молоко'), (2, 'Вивчити FastAPI'), (3, 'Подзвонити мамі')]`, або `.mappings()` — `{'id': 1, 'title': 'Купити молоко'}`.
+
+З сирим SQL так само: `execute(text("SELECT id FROM notes")).all()` → `[(1,), (2,), (3,)]`, а `.scalars().all()` → `[1, 2, 3]`.
+
+**Один результат** — що кожен метод робить, коли рядків нуль чи кілька:
+
+| Метод | Результат (справжній вивід) | Аналог у Django |
+|---|---|---|
+| `session.scalar(select(func.count()).select_from(NoteRow))` | `3` | `Note.objects.count()` |
+| `session.scalars(...).first()` | перший об'єкт або `None` | `.first()` |
+| `session.scalars(...).one()` | рівно один, інакше помилка | `.get(...)` |
+| `.one()`, рядків немає | `NoResultFound: No row was found when one was required` | `Note.DoesNotExist` |
+| `.one()`, рядків кілька | `MultipleResultsFound: Multiple rows were found when exactly one was required` | `MultipleObjectsReturned` |
+| `session.scalars(...).one_or_none()` для id 99 | `None` | `.filter(...).first()` |
+| `session.get(NoteRow, 99)` | `None` — за первинним ключем | `.filter(pk=99).first()` |
+
 ## Зміна в коді: `storage.py` { #change-storage }
 
 [`storage.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_03_orm/notes_app/storage.py) — той самий клас з тими самими методами, але без жодного рядка SQL:
@@ -443,6 +484,9 @@ git diff --no-index --stat examples/notes_api/db_02_engine_text/notes_app exampl
     `print` запиту показує SQL, який він дасть, — як `print(queryset.query)` у Django.
 
 ## Перевір себе { #questions }
+
+??? question "Чим `session.execute(select(NoteRow))` відрізняється від `session.scalars(select(NoteRow))`?"
+    `execute` повертає рядки `Row` — кортежі `(NoteRow,)`. `scalars` бере з кожного рядка перший елемент і дає самі об'єкти `NoteRow`. Для кількох колонок `scalars` лишить лише першу.
 
 ??? question "Навіщо два класи — `NoteRow` і `Note`?"
     `NoteRow` описує таблицю в базі (SQLAlchemy), `Note` — що бачить клієнт (Pydantic). Поки поля однакові, це здається зайвим, але саме ця межа не дасть службовим колонкам потрапити у відповідь.

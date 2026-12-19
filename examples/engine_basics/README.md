@@ -12,6 +12,7 @@
 | `05_sessionmaker.py` | `sessionmaker` і `async_sessionmaker`: фабрика сесій з налаштуваннями; пастка `with session() as session` |
 | `06_column_variants.py` | варіанти колонок: 4 способи `choices` (`CHECK`, `Mapped[Enum]`, `Enum` зі значеннями, `Enum` як `VARCHAR` + `CHECK`), 5 способів `created_at`/`updated_at`, 3 записи `NULL`; що зупиняє неправильне значення |
 | `07_annotated.py` | `Annotated` для колонок: `intpk`, `str200`, `created_at`, `updated_at` — один раз на проєкт; `datetime.utcnow` застарів у Python 3.12 |
+| `08_results.py` | що повертає запит: `Row` проти `scalars()`, кілька колонок, `scalar`, `first`, `one`, `one_or_none`, `get`, `mappings()` |
 | `expected_output/` | справжні виводи на SQLite і PostgreSQL 16 |
 
 ```text
@@ -37,6 +38,7 @@ python 04_metadata.py
 python 05_sessionmaker.py
 python 06_column_variants.py
 python 07_annotated.py
+python 08_results.py
 ```
 
 PostgreSQL (тимчасовий контейнер):
