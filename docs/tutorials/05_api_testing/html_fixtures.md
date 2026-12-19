@@ -1,7 +1,7 @@
 # Збережені сторінки замість рядків
 
 > Крок 5 · розділ 2 з 7. Код: [`tests/fixtures/`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/05_api_testing/tests/fixtures), [`tests/factories.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/tests/factories.py), [`tests/unit/test_pipeline.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/tests/unit/test_pipeline.py), [`news_hub/models.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/news_hub/models.py).
-> Теорія: [Фікстури й тестові дані](../../07_testing/fixtures.md); [тестові дані й фікстури](https://nikoriakviktor.github.io/notes_chat_app/08_testing_and_quality/test_data_and_fixtures_full/) у Django-книзі.
+> Теорія: [Фікстури й тестові дані](../../07_testing/fixtures.md); [Парсинг HTML: BeautifulSoup](../../01_http_and_rest/html_parsing.md); [тестові дані й фікстури](https://nikoriakviktor.github.io/notes_chat_app/08_testing_and_quality/test_data_and_fixtures_full/) у Django-книзі.
 
 > **Що ти винесеш з цього розділу.** Ти перенесеш HTML з рядків у коді тестів у справжні збережені сторінки і зробиш фабрику, яка дає правильну тестову новину з одним зміненим полем. Головне — ти напишеш тест, що з'єднує парсер і модель на одній сторінці, і він знайде помилку, яку пропустили і тести парсера, і тести моделі. А потім виправиш її валідатором Pydantic.
 

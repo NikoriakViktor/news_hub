@@ -1,6 +1,6 @@
 # Збір через API: `POST /api/scrape`
 
-> Крок 1 · розділ 3 з 6. Код: [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_fastapi_basics/news_hub/api.py), [`news_hub/scraper.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_fastapi_basics/news_hub/scraper.py).
+> Крок 1 · розділ 4 з 7. Код: [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_fastapi_basics/news_hub/api.py), [`news_hub/scraper.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_fastapi_basics/news_hub/scraper.py).
 > Теорія: [Маршрути, параметри і валідація → як перевіряється тіло](../../03_fastapi_core/request_body.md#inside).
 
 > **Що ти винесеш з цього розділу.** Ти побачиш, як дані для дії приходять у **тілі** запиту і як клас-шаблон тіла перевіряє їх так само, як параметри рядка запиту. Ти допишеш власне правило — «лише rbc.ua» — і побачиш, чому воно питання безпеки, а не лише зручності. А ще виміряєш, наскільки швидше завантажувати сторінки одночасно, а не по черзі.
@@ -72,7 +72,7 @@ async def scrape(
 
 1. **Ручна перевірка адрес.** `urlsplit` розбирає рядок на частини, `hostname` — домен. Не rbc.ua — `HTTPException(422, ...)`: FastAPI перетворить виняток на відповідь з цим кодом і текстом.
 2. Якщо `source == "snapshot"` — беремо новини зі знімка, мережа не потрібна.
-3. Інакше — викликаємо потрібний скрапер: `scrapers[request.mode]`. `await` — бо завантаження сторінок займає час, і поки воно йде, сервер обслуговує інших ([розділ 5](async_measurements.md)).
+3. Інакше — викликаємо потрібний скрапер: `scrapers[request.mode]`. `await` — бо завантаження сторінок займає час, і поки воно йде, сервер обслуговує інших ([розділ 6](async_measurements.md)).
 4. `store.add_many` зберігає новини **такими, як їх дав парсер**, і каже, скільки з них нових.
 5. Повертаємо звіт — словник.
 
@@ -188,7 +188,7 @@ sequenceDiagram
     GET scrape: 405 POST {"detail":"Method Not Allowed"}
     ```
 
-    `405`: адреса є, але для `GET` маршруту немає. Заголовок `allow: POST` підказує, яким методом треба. `POST` з тілом зручно надіслати з `/docs`, Postman або `httpx` ([розділ 4](openapi_and_postman.md)).
+    `405`: адреса є, але для `GET` маршруту немає. Заголовок `allow: POST` підказує, яким методом треба. `POST` з тілом зручно надіслати з `/docs`, Postman або `httpx` ([розділ 5](openapi_and_postman.md)).
 
 ## Живий збір { #live }
 
@@ -198,6 +198,8 @@ sequenceDiagram
 
 - `scrape_all_async` — усі сторінки одночасно через `asyncio.gather`;
 - `scrape_sequential` — по черзі, для порівняння.
+
+Кожну завантажену сторінку `fetch_one` віддає `parse_rbc_news` — парсеру з [розділу 3](parser.md).
 
 Для кожної сторінки скрапер записує, коли почали й закінчили (секунди від старту), скільки новин і чи була помилка:
 

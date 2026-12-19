@@ -380,7 +380,7 @@ async def watch_lag(interval: float = 0.05) -> None:
 
 Вимір «до і після» на справжньому News Hub — [крок 8: bcrypt у пулі потоків](../tutorials/08_security/admin_jwt.md#threadpool): п'ять одночасних входів, `/health` чекав від 0.16 до 1.09 с до зміни і 2–4 мс після. Тести цього не бачать (`pytest` зелений в обох варіантах) — це питання часу, а не результату, тому правило записане в `CLAUDE.md` кроку.
 
-**Розбір HTML — у циклі.** У [`scraper.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/news_hub/scraper.py) `fetch_one` після `await resp.text(...)` викликає `parse_rbc_news(html)` — BeautifulSoup, чистий процесор. Для сімох сторінок rbc.ua це короткі відрізки, але це обчислення в циклі подій; у цій частині їхню тривалість не вимірювали. Якщо [лаг циклу](#lag) під час збору росте — розбір переносять у `run_in_threadpool` або в процес.
+**Розбір HTML — у циклі.** У [`scraper.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/news_hub/scraper.py) `fetch_one` після `await resp.text(...)` викликає `parse_rbc_news(html)` — BeautifulSoup, чистий процесор. Для сімох сторінок rbc.ua це короткі відрізки, але це обчислення в циклі подій. Виміри — у розділі [Парсинг HTML → розбір — це процесор](../01_http_and_rest/html_parsing.md#cpu): справжня сторінка стрічки розбирається ≈ 10 мс, а важка синтетична (9602 теги) тримала цикл 173 мс; в `asyncio.to_thread` затримка циклу впала до 15 мс. Якщо [лаг циклу](#lag) під час збору росте — розбір переносять у `run_in_threadpool` або в процес.
 
 ## Типові помилки { #mistakes }
 

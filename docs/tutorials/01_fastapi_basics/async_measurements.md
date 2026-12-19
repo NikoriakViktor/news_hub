@@ -1,6 +1,6 @@
 # Async чи blocking: виміри
 
-> Крок 1 · розділ 5 з 6. Код: [`examples/fastapi_demo`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/fastapi_demo).
+> Крок 1 · розділ 6 з 7. Код: [`examples/fastapi_demo`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/fastapi_demo).
 > Теорія: [Частина IV. Async і конкурентність](../../04_async/README.md).
 
 > **Що ти винесеш з цього розділу.** Ти зрозумієш, чим `async def` відрізняється від `def` в ендпоінті: хто виконує функцію і що відбувається з рештою сервера, поки вона працює. Ти побачиш вимірами, як один блокуючий виклик зупиняє **весь** сервер. І навчишся перевіряти власні виміри, щоб не міряти випадково клієнта замість сервера.
@@ -223,7 +223,7 @@ python load_test.py                           # в іншому термінал
 
 | У `news_hub` | Чому так |
 |---|---|
-| `scraper.py` — `aiohttp` з `await` | сторінки чекаються одночасно, цикл подій вільний; 7 сторінок — 0.4 с замість 1.6 с ([розділ 3](scrape_endpoint.md#live)) |
+| `scraper.py` — `aiohttp` з `await` | сторінки чекаються одночасно, цикл подій вільний; 7 сторінок — 0.4 с замість 1.6 с ([розділ 4](scrape_endpoint.md#live)) |
 | ендпоінти `async def` без блокуючих викликів | `NewsStore` — словник у пам'яті, звертання миттєві |
 | крок 3: драйвери `asyncpg` і `aiosqlite` | база теж має чекатися через `await`, інакше — `/db-sync-broken` |
 

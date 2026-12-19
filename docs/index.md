@@ -20,7 +20,7 @@ flowchart LR
 
 ## Що ти збудуєш
 
-- **Парсер і перевірку даних** — HTML rbc.ua та RSS → `NewsItem` (Pydantic); некоректне — у `rejected`.
+- **Парсер і перевірку даних** — HTML rbc.ua ([BeautifulSoup](01_http_and_rest/html_parsing.md)) та RSS → `NewsItem` (Pydantic); некоректне — у `rejected`.
 - **REST API** — стрічка, статистика, повний CRUD, фоновий збір, документація `/docs`.
 - **Базу й кеш** — SQLAlchemy 2 async, Alembic, Redis: кеш, rate limit, статус задач.
 - **Аналіз LLM** — підсумок, тема, тональність від Gemini або Anthropic, з перевіркою відповіді й circuit breaker.
