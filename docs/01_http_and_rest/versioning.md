@@ -269,10 +269,10 @@ app.mount("/api/v2", v2)
 
 ```mermaid
 flowchart LR
-    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
-    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
-    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
-    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:2px;
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px,color:#1a1a1a;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#1a1a1a;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px,color:#1a1a1a;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:2px,color:#1a1a1a;
 
     A["v2 запущено<br>v1 працює"] --> B["v1 deprecated<br>Deprecation, Sunset, Link"]
     B --> C["моніторинг:<br>хто ще ходить у v1"]

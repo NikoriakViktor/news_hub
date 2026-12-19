@@ -43,11 +43,11 @@ for url in urls:
 
 ```mermaid
 flowchart TD
-    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
-    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
-    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
-    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
-    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px,color:#1a1a1a;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px,color:#1a1a1a;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#1a1a1a;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px,color:#1a1a1a;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px,color:#1a1a1a;
 
     subgraph K1["1. взяти з'єднання з пулу"]
         direction LR
@@ -403,11 +403,11 @@ async def limited(limit: int) -> list[dict]:
 
     ```mermaid
     flowchart TD
-        classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
-        classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
-        classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
-        classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
-        classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+        classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px,color:#1a1a1a;
+        classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px,color:#1a1a1a;
+        classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#1a1a1a;
+        classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px,color:#1a1a1a;
+        classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px,color:#1a1a1a;
 
         subgraph SEQ["по черзі: 20 × 0.5 = 10 с"]
             direction LR
@@ -519,11 +519,11 @@ def request_with_retry(client: httpx.Client, method: str, url: str, *,
 
     ```mermaid
     flowchart TD
-        classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
-        classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
-        classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
-        classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
-        classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+        classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px,color:#1a1a1a;
+        classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px,color:#1a1a1a;
+        classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#1a1a1a;
+        classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px,color:#1a1a1a;
+        classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px,color:#1a1a1a;
 
         subgraph A1["спроба 1: межа 0.2 с"]
             direction LR
@@ -691,11 +691,11 @@ class NewsAPIClient:
 
 ```mermaid
 flowchart TD
-    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
-    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
-    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
-    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
-    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px,color:#1a1a1a;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px,color:#1a1a1a;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#1a1a1a;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px,color:#1a1a1a;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px,color:#1a1a1a;
 
     APP["логіка застосунку<br>api.one(42)"] --> CL["NewsAPIClient<br>адреса, токен, тайм-аут"]
     CL --> RT["повтори лише для GET<br>пауза × 2"]

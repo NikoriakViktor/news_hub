@@ -48,8 +48,8 @@ $ APP_WROKERS=4 python -c 'import os; workers = os.getenv("APP_WORKERS", "1"); p
 
 ```mermaid
 flowchart LR
-    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
-    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px,color:#1a1a1a;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#1a1a1a;
 
     I["1. Settings(x=...)<br>аргументи"] --> E["2. змінні середовища"] --> D["3. файл .env"] --> S["4. secrets_dir<br>(Docker secrets)"] --> F["5. значення<br>за замовчуванням"]
     I -.->|"перемагає перше знайдене"| R["модель Settings:<br>типи, Field, SecretStr"]
