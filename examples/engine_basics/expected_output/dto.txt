@@ -1,0 +1,179 @@
+
+=== 1
+готово
+
+=== 2
+<__main__.Note object at 0x…>
+TypeError: Object of type Note is not JSON serializable
+
+=== 3
+TypeError: Object of type datetime is not JSON serializable
+
+=== 4
+model_type — Input should be a valid dictionary or instance of NoteDTO
+
+=== 5
+NoteDTO(title='Звіт', done=False, id=1, created_at=datetime.datetime(2026, 12, 19, 6, 46, 36), notebook_id=1)
+
+=== 6
+title='Звіт' done=False id=1 created_at=datetime.datetime(2026, 12, 19, 6, 46, 36) notebook_id=1
+title='Дзвінок' done=True id=2 created_at=datetime.datetime(2026, 12, 19, 6, 46, 36) notebook_id=1
+title='Купити молоко' done=False id=3 created_at=datetime.datetime(2026, 12, 19, 6, 46, 36) notebook_id=2
+
+=== 7
+model_dump():            {'title': 'Звіт', 'done': False, 'id': 1, 'created_at': datetime.datetime(2026, 12, 19, 6, 46, 36), 'notebook_id': 1}
+model_dump(mode='json'): {'title': 'Звіт', 'done': False, 'id': 1, 'created_at': '2026-12-19T06:46:36', 'notebook_id': 1}
+model_dump_json():       {"title":"Звіт","done":false,"id":1,"created_at":"2026-12-19T06:46:36","notebook_id":1}
+
+=== 8
+[
+  {
+    "title": "Звіт",
+    "done": false,
+    "id": 1,
+    "created_at": "2026-12-19T06:46:36",
+    "notebook_id": 1
+  },
+  {
+    "title": "Дзвінок",
+    "done": true,
+    "id": 2,
+    "created_at": "2026-12-19T06:46:36",
+    "notebook_id": 1
+  },
+  {
+    "title": "Купити молоко",
+    "done": false,
+    "id": 3,
+    "created_at": "2026-12-19T06:46:36",
+    "notebook_id": 2
+  }
+]
+
+=== 9
+{'title': 'Звіт', 'id': 1}
+{'title': 'Звіт', 'done': False, 'id': 1}
+
+=== 10
+[
+  {
+    "title": "Робота",
+    "id": 1,
+    "notes": [
+      {
+        "title": "Звіт",
+        "done": false,
+        "id": 1,
+        "created_at": "2026-12-19T06:46:36",
+        "notebook_id": 1
+      },
+      {
+        "title": "Дзвінок",
+        "done": true,
+        "id": 2,
+        "created_at": "2026-12-19T06:46:36",
+        "notebook_id": 1
+      }
+    ]
+  },
+  {
+    "title": "Дім",
+    "id": 2,
+    "notes": [
+      {
+        "title": "Купити молоко",
+        "done": false,
+        "id": 3,
+        "created_at": "2026-12-19T06:46:36",
+        "notebook_id": 2
+      }
+    ]
+  }
+]
+
+=== 11
+ValidationError: 6 помилок
+recursion_loop ('notes', 0, 'notebook', 'notes', 0) — Recursion error - cyclic reference detected
+
+=== 12
+без selectinload, запитів: 3
+    SELECT notebooks.id, notebooks.title FROM notebooks ORDER BY notebooks.id
+    SELECT notes.id, notes.title, notes.done, notes.priority, notes.created_at, notes.notebook_id FROM notes WHERE ? = notes.notebook_id ORDER BY notes.id
+    SELECT notes.id, notes.title, notes.done, notes.priority, notes.created_at, notes.notebook_id FROM notes WHERE ? = notes.notebook_id ORDER BY notes.id
+з selectinload, запитів:   2
+після закриття сесії: ValidationError → Error extracting attribute: DetachedInstanceError: Parent instance <Notebook at 0x…> is not bound to a Session; lazy load operation of attribute 'notes' cannot proceed
+
+=== 13
+200 application/json
+[
+  {
+    "title": "Робота",
+    "id": 1,
+    "notes": [
+      {
+        "title": "Звіт",
+        "done": false,
+        "id": 1,
+        "created_at": "2026-12-19T06:46:36",
+        "notebook_id": 1
+      },
+      {
+        "title": "Дзвінок",
+        "done": true,
+        "id": 2,
+        "created_at": "2026-12-19T06:46:36",
+        "notebook_id": 1
+      }
+    ]
+  },
+  {
+    "title": "Дім",
+    "id": 2,
+    "notes": [
+      {
+        "title": "Купити молоко",
+        "done": false,
+        "id": 3,
+        "created_at": "2026-12-19T06:46:36",
+        "notebook_id": 2
+      }
+    ]
+  }
+]
+
+=== 14
+['NoteDTO', 'NotebookRelDTO']
+{
+  "title": {
+    "type": "string",
+    "title": "Title"
+  },
+  "id": {
+    "type": "integer",
+    "title": "Id"
+  },
+  "notes": {
+    "items": {
+      "$ref": "#/components/schemas/NoteDTO"
+    },
+    "type": "array",
+    "title": "Notes"
+  }
+}
+
+=== 15
+result_orm=[('Робота', 2, 2.5), ('Дім', 1, 1.0)]
+тип рядка: Row | поля: ('title', 'notes_count', 'avg_priority')
+
+=== 16
+int_from_float ('avg_priority',) — Input should be a valid integer, got a number with a fractional part | значення: 2.5
+
+=== 17
+result_orm=[('Робота', 2, 2), ('Дім', 1, 1)]
+result_dto=[NotebookStatsDTO(title='Робота', notes_count=2, avg_priority=2), NotebookStatsDTO(title='Дім', notes_count=1, avg_priority=1)]
+[{"title":"Робота","notes_count":2,"avg_priority":2},{"title":"Дім","notes_count":1,"avg_priority":1}]
+
+=== 18
+поля без label: ('title', 'count', 'avg')
+missing ('notes_count',) — Field required
+missing ('avg_priority',) — Field required

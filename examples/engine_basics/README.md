@@ -22,6 +22,7 @@
 | `15_lazy_contains_eager.py` | `lazy="select" / "selectin" / "joined" / "raise"` у моделі; `contains_eager` з фільтром і пастка з уже завантаженою колекцією (`populate_existing`) |
 | `16_eager_limit.py` | `contains_eager` з лімітом на кожен записник (корельований `scalar_subquery`); що робить `order_by` батька в підзапиті; декартів добуток від `select_from`; ланцюжок `joinedload().joinedload()`. SQLite і PostgreSQL |
 | `17_table_args.py` | `__table_args__`: `Index`, `CheckConstraint`, `UniqueConstraint`, словник останнім, `index=True`; DDL, `IntegrityError` для SQLite і PostgreSQL, `NULL` проходить `CHECK`, `EXPLAIN` з індексом |
+| `18_dto.py` | об'єкт ORM → Pydantic DTO → JSON: `from_attributes`, `model_dump` / `model_dump_json`, вкладені DTO і цикл, N+1 і `DetachedInstanceError`, `response_model`, DTO для `Row` з агрегатом (`label`, `cast`) |
 | `expected_output/` | справжні виводи на SQLite і PostgreSQL 16 |
 
 ```text
@@ -57,6 +58,7 @@ python 14_primaryjoin.py
 python 15_lazy_contains_eager.py
 python 16_eager_limit.py
 python 17_table_args.py
+python 18_dto.py
 ```
 
 PostgreSQL (тимчасовий контейнер):

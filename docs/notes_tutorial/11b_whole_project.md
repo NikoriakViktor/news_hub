@@ -1778,6 +1778,91 @@ Django: `prefetch_related("notes__tags")`.
 SAWarning: SELECT statement has a cartesian product between FROM element(s) "notebooks" and FROM element "notes".  Apply join condition(s) between each element to resolve.
 ```
 
+### Об'єкт ORM → DTO → JSON { #dto }
+
+У [розділі 10](10_orm.md#from-attributes) `Note.model_validate(row)` перетворював один рядок. Тепер повний шлях до відповіді API: записники з нотатками, агрегати і пастки на цьому шляху. Код і повний вивід — у [`18_dto.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/18_dto.py).
+
+**Чому не `json.dumps` одразу.**
+
+```text
+TypeError: Object of type Note is not JSON serializable
+TypeError: Object of type datetime is not JSON serializable      ← навіть якщо зібрати словник руками
+```
+
+**DTO** (Data Transfer Object) — Pydantic-модель, яка описує, що саме йде назовні. Їх роблять сходинками, як `WorkersAddDTO` → `WorkersDTO` → `WorkersRelDTO` у поширеному прикладі:
+
+```python
+class NoteAddDTO(BaseModel):          # тіло POST: що надсилає клієнт
+    title: str
+    done: bool = False
+
+class NoteDTO(NoteAddDTO):            # відповідь: + те, що додала база
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    created_at: datetime
+    notebook_id: int
+
+class NotebookDTO(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    title: str
+
+class NotebookRelDTO(NotebookDTO):    # + зв'язок
+    notes: list[NoteDTO]
+```
+
+Без `from_attributes` Pydantic читає лише словник: `model_type — Input should be a valid dictionary or instance of NoteDTO`. З ним:
+
+| Метод | `created_at` стає |
+|---|---|
+| `dto.model_dump()` | `datetime.datetime(2026, 12, 19, 6, 46, 36)` |
+| `dto.model_dump(mode="json")` | `'2026-12-19T06:46:36'` |
+| `dto.model_dump_json()` | `"2026-12-19T06:46:36"` у рядку JSON |
+| `TypeAdapter(list[NoteDTO]).dump_json(dtos)` | один JSON-масив зі списку DTO |
+
+**Вкладені DTO не можуть іти по колу.** `NotebookRelDTO.notes: list[NoteDTO]` — плоский DTO другого боку. Якщо зробити `notes: list[NoteLoopDTO]`, а в нотатці `notebook: NotebookLoopDTO`, Pydantic упреться у той самий об'єкт:
+
+```text
+ValidationError: 6 помилок
+recursion_loop ('notes', 0, 'notebook', 'notes', 0) — Recursion error - cyclic reference detected
+```
+
+**DTO читає `relationship` — отже, ходить у базу.** `model_validate(nb)` звертається до `nb.notes` так само, як `print(nb.notes)`:
+
+```text
+без selectinload, запитів: 3
+з selectinload, запитів:   2
+після закриття сесії: ValidationError → Error extracting attribute: DetachedInstanceError: Parent instance <Notebook at 0x…> is not bound to a Session; lazy load operation of attribute 'notes' cannot proceed
+```
+
+Правило: зв'язки, що є в DTO, завантажуй у тому самому запиті (`selectinload` / `joinedload`), а перетворюй **до** закриття сесії. У FastAPI достатньо `-> list[NotebookRelDTO]`: ендпоінт повертає об'єкти ORM, а FastAPI сам проганяє їх через DTO.
+
+**DTO для рядка з агрегатом.** `select(Notebook.title, func.count(...).label("notes_count"), func.avg(...).label("avg_priority"))` повертає не об'єкти, а `Row`. Поля `Row` беруть імена з `label`:
+
+```text
+result_orm=[('Робота', 2, 2.5), ('Дім', 1, 1.0)]
+тип рядка: Row | поля: ('title', 'notes_count', 'avg_priority')
+int_from_float ('avg_priority',) — Input should be a valid integer, got a number with a fractional part | значення: 2.5
+поля без label: ('title', 'count', 'avg')
+missing ('notes_count',) — Field required
+```
+
+`func.avg(...).cast(Integer)` прибирає дріб, але по-різному: `CAST(2.5 AS INTEGER)` дає `2` у SQLite і `3` у PostgreSQL 16 (перевірено обидва). Якщо округлення важливе, пиши `func.round(...)` або тримай `float`.
+
+??? question "Подумай: `result_dto = [...]`, а потім `print(f\"{result_orm=}\")`. Що надрукується?"
+    Знову кортежі з бази, а не DTO. Вивід виглядає правдоподібно, тож помилку легко пропустити. Друкуй `result_dto` або одразу JSON: у ньому видно імена полів.
+
+**Подивитися в браузері.** [`examples/dto_api`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/dto_api) — ті самі DTO у FastAPI-проєкті зі сторінкою `/`: кнопки запитів, JSON деревом і лічильник SQL на кожну відповідь (`selectinload` — 2, без нього — 4, `joinedload` — 1). У README — що там зроблено інакше, ніж у поширеному прикладі з `index.html` (`def` замість `async def` для синхронного ORM, сесія через `Depends`, CORS), і готові інструменти: `/docs`, SQLModel, SQLAdmin, fastapi-pagination.
+
+Django ↔ SQLAlchemy:
+
+| Крок | Django + DRF | SQLAlchemy + Pydantic |
+|---|---|---|
+| форма відповіді | `ModelSerializer` | `class NoteDTO(BaseModel)` + `from_attributes=True` |
+| об'єкт → дані | `NoteSerializer(note).data` | `NoteDTO.model_validate(note).model_dump()` |
+| вкладений зв'язок | `notes = NoteSerializer(many=True)` + `prefetch_related` | `notes: list[NoteDTO]` + `selectinload` |
+| агрегат | `.annotate(notes_count=Count("notes")).values(...)` | окремий DTO + `.label("notes_count")` |
+
 ## TCL: все або нічого { #tcl }
 
 «Замовлення» й «Оплата» записані, а третя дія падає.
