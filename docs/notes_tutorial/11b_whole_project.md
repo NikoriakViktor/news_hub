@@ -1643,6 +1643,68 @@ session.execute(query).unique().scalars().all()
 
 Звідси й `execution_options(populate_existing=True)`. Після нього в сесії залишається «обрізана» колекція: якщо через неї щось змінити, працюєш не з усіма нотатками. Тому `contains_eager` з фільтром — для читання й відповіді API, а не для змін. Django: `prefetch_related(Prefetch("notes", queryset=…filter(is_pinned=True)))` кладе результат в окремий атрибут через `to_attr="pinned"` і основну колекцію не чіпає.
 
+#### `contains_eager` з лімітом: «по 2 останні нотатки в кожному записнику» { #eager-limit }
+
+`.limit(2)` у головному запиті обрізає **записники**, а не нотатки в кожному. Ліміт «на кожного батька» робить корельований підзапит: для кожного записника він вибирає `id` його двох останніх нотаток, а `contains_eager` кладе саме їх у `notebook.notes` ([`16_eager_limit.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/16_eager_limit.py)):
+
+```python
+subq = (
+    select(Note.id)
+    .where(Note.notebook_id == Notebook.id)   # зв'язок із зовнішнім записником
+    .order_by(Note.id.desc())                 # сортуємо НОТАТКИ
+    .limit(2)
+    .scalar_subquery()
+    .correlate(Notebook)                      # Notebook береться із зовнішнього запиту
+)
+query = (
+    select(Notebook)
+    .join(Note, Note.id.in_(subq))
+    .options(contains_eager(Notebook.notes))
+)
+session.execute(query).unique().scalars().all()
+```
+
+```text
+→ [('Робота', [(2, 'Дзвінок'), (3, 'План')]), ('Дім', [(6, 'Сир'), (7, 'Ремонт')])]
+запитів: 1
+SQL: SELECT notes.id, notes.title, notes.notebook_id, notebooks.id AS id_1, notebooks.title AS title_1 FROM notebooks JOIN notes ON notes.id IN (SELECT notes.id FROM notes WHERE notes.notebook_id = notebooks.id ORDER BY notes.id DESC LIMIT %(param_1)s::INTEGER) ORDER BY notebooks.id
+```
+
+Однаково на SQLite і PostgreSQL. `.correlate(Notebook)` каже: «`notebooks` у підзапиті — це рядок зовнішнього запиту, а не нова таблиця у `FROM`».
+
+??? question "Подумай: у поширеному прикладі в підзапиті стоїть `order_by(WorkersOrm.id.desc())`. Що він сортує?"
+    Нічого корисного. Підзапит виконується для **одного** зовнішнього записника, і `Notebook.id` у всіх його рядках однаковий. Перевірка з `order_by(Notebook.id.desc())`:
+
+    ```text
+    PostgreSQL: → [('Робота', [(1, 'Звіт'), (2, 'Дзвінок')]), ('Дім', [(4, 'Молоко'), (5, 'Хліб')])]
+    SQLite:     OperationalError: (sqlite3.OperationalError) no such column: notebooks.id
+    ```
+
+    PostgreSQL повернув **перші** нотатки, а не останні: порядок не визначено, і результат збігся випадково. SQLite такий запит взагалі не прийняв. Сортувати треба те, що обмежуєш: `Note.id.desc()` або `Note.created_at.desc()`.
+
+У Django те саме — `Prefetch("notes", queryset=Note.objects.order_by("-id")[:2])`: з Django 4.2 `Prefetch` приймає зріз і сам будує віконну функцію.
+
+**Ланцюжок завантажень.** Щоб підвантажити записник, його нотатки і теги кожної нотатки, опції з'єднують через крапку:
+
+```python
+select(Notebook).options(joinedload(Notebook.notes).joinedload(Note.tags))
+```
+
+```text
+Робота [('Звіт', ['терміново']), ('Дзвінок', []), ('План', ['терміново', 'ідея'])]
+Дім [('Молоко', []), ('Хліб', ['терміново']), ('Сир', []), ('Ремонт', ['ідея'])]
+запитів: 1
+```
+
+Django: `prefetch_related("notes__tags")`.
+
+**Не додавай `select_from(Notebook, Note)` «для певності».** Кілька таблиць без умови з'єднання дають декартів добуток, кожен рядок з кожним:
+
+```text
+рядків: 14 (2 записники × 7 нотаток — кожен з кожним)
+SAWarning: SELECT statement has a cartesian product between FROM element(s) "notebooks" and FROM element "notes".  Apply join condition(s) between each element to resolve.
+```
+
 ## TCL: все або нічого { #tcl }
 
 «Замовлення» й «Оплата» записані, а третя дія падає.
