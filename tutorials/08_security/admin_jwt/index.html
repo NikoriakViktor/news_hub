@@ -429,6 +429,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -1105,6 +1109,8 @@
       
         
       
+        
+      
     
     
     
@@ -1205,6 +1211,33 @@
     
   
   Depends і lifespan
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../01_fastapi_basics/parser/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Парсер: з HTML у новини
 
     
   </span>
@@ -5473,7 +5506,7 @@
 <a id="__codelineno-21-32" name="__codelineno-21-32" href="#__codelineno-21-32"></a>    <span class="k">return</span> <span class="n">TokenResponse</span><span class="p">(</span><span class="n">access_token</span><span class="o">=</span><span class="n">create_access_token</span><span class="p">(</span><span class="n">settings</span><span class="p">,</span> <span class="n">body</span><span class="o">.</span><span class="n">username</span><span class="p">),</span>
 <a id="__codelineno-21-33" name="__codelineno-21-33" href="#__codelineno-21-33"></a>                         <span class="n">expires_in</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">expire_minutes</span> <span class="o">*</span> <span class="mi">60</span><span class="p">)</span>
 </code></pre></div>
-<p><code>LoginGuard</code> і <code>run_in_threadpool</code> розібрано <a href="#login-lockout">нижче</a>. <code>Cache-Control: no-store</code> — бо відповідь з токеном не має осідати ні в кеші браузера, ні в кеші проксі між клієнтом і сервером: там її прочитав би наступний, хто отримає ту саму сторінку з кешу. Тест — рядок <code>assert response.headers["Cache-Control"] == "no-store"</code> у <code>test_login_and_use_token</code>. Без заголовка цей тест падає з <code>KeyError</code>: у копії кроку без цього рядка <code>1 failed, 314 passed</code>.</p>
+<p><code>LoginGuard</code> і <code>run_in_threadpool</code> розібрано <a href="#login-lockout">нижче</a>. <code>Cache-Control: no-store</code> — бо відповідь з токеном не має осідати ні в кеші браузера, ні в кеші проксі між клієнтом і сервером: там її прочитав би наступний, хто отримає ту саму сторінку з кешу. Тест — рядок <code>assert response.headers["Cache-Control"] == "no-store"</code> у <code>test_login_and_use_token</code>. Без заголовка цей тест падає з <code>KeyError</code>: у копії кроку без цього рядка <code>1 failed, 321 passed</code>.</p>
 <p><code>Field(max_length=...)</code> на імені й паролі — не про безпеку пароля, а про ресурси: пароль на мегабайт не дійде до bcrypt (а все тіло запиту обмежене ще раніше — <a href="../security_tests/#body-limit"><code>max_body_size</code></a>).</p>
 <h2 id="result">Результат: від анонімного запиту до адміна<a class="headerlink" href="#result" title="Permanent link">&para;</a></h2>
 <p>Через <code>TestClient</code>, одноразові пароль і <code>JWT_SECRET</code> згенеровано в скрипті:</p>
@@ -5622,7 +5655,7 @@
 <a id="__codelineno-31-5" name="__codelineno-31-5" href="#__codelineno-31-5"></a>editor: 401 {'detail': "неправильне ім'я або пароль"}
 <a id="__codelineno-31-6" name="__codelineno-31-6" href="#__codelineno-31-6"></a>ключі в Redis: ['login:fail:1553cc62ff246044c683a61e203e6554', 'login:fail:8c6976e5b5410415bde908bd4dee15df']
 </code></pre></div>
-<p>Двадцять перша спроба — з <strong>правильним</strong> паролем, і все одно <code>429</code>: інакше підбір просто чекав би на вгаданий пароль. <code>ADMIN</code> — той самий лічильник, <code>editor</code> — свій, ще відкритий. Тести — <code>test_login_lockout_counts_failures_per_name_from_any_address</code> (API: 20 × <code>401</code>, потім <code>429</code> з <code>Retry-After</code>, інше ім'я не закрите) і <code>test_login_guard_counts_per_name_and_resets_on_success</code> (unit: регістр, скидання, хеш у ключі). Якщо в копії кроку прибрати <code>await guard.failed(...)</code>, падає перший: <code>1 failed, 314 passed</code>.</p>
+<p>Двадцять перша спроба — з <strong>правильним</strong> паролем, і все одно <code>429</code>: інакше підбір просто чекав би на вгаданий пароль. <code>ADMIN</code> — той самий лічильник, <code>editor</code> — свій, ще відкритий. Тести — <code>test_login_lockout_counts_failures_per_name_from_any_address</code> (API: 20 × <code>401</code>, потім <code>429</code> з <code>Retry-After</code>, інше ім'я не закрите) і <code>test_login_guard_counts_per_name_and_resets_on_success</code> (unit: регістр, скидання, хеш у ключі). Якщо в копії кроку прибрати <code>await guard.failed(...)</code>, падає перший: <code>1 failed, 321 passed</code>.</p>
 <p><strong>Ціна.</strong> Атакувальник може навмисно закрити вхід і справжньому адміну — на 15 хвилин, поки живе ключ. Для єдиного адміна це краще, ніж необмежений підбір; <code>LOGIN_FAIL_LIMIT</code> і <code>LOGIN_FAIL_WINDOW</code> — змінні середовища.</p>
 <table>
 <thead>
@@ -5745,7 +5778,7 @@
 <a id="__codelineno-35-24" name="__codelineno-35-24" href="#__codelineno-35-24"></a>    cross-origin-opener-policy: same-origin
 <a id="__codelineno-35-25" name="__codelineno-35-25" href="#__codelineno-35-25"></a>    content-security-policy: —
 </code></pre></div>
-<p>Тест — <code>test_security_headers_on_every_answer</code>: ті самі три відповіді API і <code>/docs</code> без CSP. Без <code>app.add_middleware(SecurityHeadersMiddleware)</code> він падає: <code>1 failed, 314 passed</code>.</p>
+<p>Тест — <code>test_security_headers_on_every_answer</code>: ті самі три відповіді API і <code>/docs</code> без CSP. Без <code>app.add_middleware(SecurityHeadersMiddleware)</code> він падає: <code>1 failed, 321 passed</code>.</p>
 <p>HSTS (<code>Strict-Transport-Security</code>) застосунок не ставить: його ставить той, хто знімає TLS (nginx, крок 11), і лише на <code>https</code>.</p>
 <p><strong>Зміна 2: <code>/docs</code> вимикається змінною середовища.</strong></p>
 <div class="highlight"><span class="filename">news_hub/api.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-36-1" name="__codelineno-36-1" href="#__codelineno-36-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">docs_enabled</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
