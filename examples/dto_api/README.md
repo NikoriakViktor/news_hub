@@ -77,13 +77,13 @@ dto_api/
 
 `POST /api/notes` без `title` → `422`: `{"detail":[{"type":"missing","loc":["body","title"],"msg":"Field required","input":{"notebook_id":3}}]}`. До бази запит не дійшов (`SQL: 0`).
 
-## Що тут зроблено інакше, ніж у поширеному прикладі з `index.html` і `/workers`
+## Що тут зроблено інакше, ніж у типовому прикладі «сторінка `index.html` + ендпоінт без DTO»
 
-| Поширений приклад | Тут | Чому |
+| Типовий приклад | Тут | Чому |
 |---|---|---|
-| `async def get_workers()` викликає синхронний `SyncORM` | `def` | синхронний код у `async def` блокує цикл подій, і сервер не відповідає нікому, поки йде запит до бази. `def` FastAPI запускає в пулі потоків |
+| `async def` викликає синхронний ORM-код | `def` | синхронний код у `async def` блокує цикл подій, і сервер не відповідає нікому, поки йде запит до бази. `def` FastAPI запускає в пулі потоків |
 | ендпоінт без типу відповіді | `-> list[NotebookRelDTO]` | FastAPI перевіряє й фільтрує відповідь, а Swagger показує схему DTO |
-| сесія створюється всередині `SyncORM` | `SessionDep = Annotated[Session, Depends(get_session)]` | сесія на запит, закривається сама; в тестах базу легко підмінити |
+| сесія створюється всередині класу-обгортки над ORM | `SessionDep = Annotated[Session, Depends(get_session)]` | сесія на запит, закривається сама; в тестах базу легко підмінити |
 | `index.html` відкривається як файл → потрібен `CORSMiddleware` з `allow_origins=["*"]` | сторінку віддає той самий сервер (`GET /`) | один origin — CORS не потрібен. `CORSMiddleware` лишився для випадку, коли сторінка з іншого порту чи файлу; на продакшні — конкретні домени, не `"*"` |
 | JSONEditor з CDN | своя сторінка без бібліотек | працює без інтернету; дерево, сирий JSON, лічильник SQL, форма `POST` |
 | `asyncio.run(main())` перед `uvicorn.run(...)` | `lifespan` + `fastapi dev` | таблиці й дані готуються при старті застосунку, а не окремим скриптом |
@@ -95,7 +95,7 @@ dto_api/
 |---|---|---|
 | **`/docs` і `/redoc`** (вже у FastAPI) | кнопка «Try it out», JSON-відповідь, схеми всіх DTO | завжди: власна сторінка потрібна лише для навчання |
 | JSON-переглядач браузера | Firefox показує JSON деревом сам, у Chrome — розширення | щоб просто глянути `GET` |
-| [JSONEditor](https://github.com/josdejong/jsoneditor) | дерево з пошуком і редагуванням, як у поширеному прикладі | якщо потрібна саме сторінка-редактор |
+| [JSONEditor](https://github.com/josdejong/jsoneditor) | дерево з пошуком і редагуванням | якщо потрібна саме сторінка-редактор |
 | [SQLModel](https://sqlmodel.tiangolo.com/) | один клас = таблиця + DTO (автор FastAPI) | невеликі CRUD-проєкти, де DTO майже збігаються з таблицями |
 | [SQLAdmin](https://aminalaee.github.io/sqladmin/) | адмінка для моделей SQLAlchemy, як Django admin | переглядати й правити дані без власних сторінок |
 | [fastapi-pagination](https://github.com/uriyyo/fastapi-pagination) | `Page[NoteDTO]` і `paginate(session, select(...))` | коли списки довгі |

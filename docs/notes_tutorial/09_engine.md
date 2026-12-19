@@ -3,7 +3,7 @@
 > Нотатки · частина 2, крок бази 2 з 4. Код: [`examples/notes_api/db_02_engine_text`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/db_02_engine_text) — [`notes_app/db.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_02_engine_text/notes_app/db.py), [`notes_app/storage.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_02_engine_text/notes_app/storage.py), [`notes_app/request_log.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_02_engine_text/notes_app/request_log.py).
 > Теорія: [Пул з'єднань](../05_databases/connection_pool.md) — там те саме для новинного агрегатора, в асинхронному варіанті.
 
-> **Що ти винесеш з цього розділу.** Ти підключишся до тієї самої бази через SQLAlchemy і зрозумієш три речі, які він дає: адресу бази одним рядком (`DATABASE_URL`), пул з'єднань, який створюється один раз на весь сервер, та іменовані параметри `:title`, які SQLAlchemy сам перекладає у формат конкретної бази. SQL при цьому лишиться тим самим — змінюється лише «перекладач».
+> **Що ти винесеш з цього розділу.** Ти підключишся до тієї самої бази через SQLAlchemy і зрозумієш три речі, які він дає: адресу бази одним рядком (`DATABASE_URL`), пул з'єднань, який створюється один раз на весь сервер, та іменовані параметри `:title`, які SQLAlchemy сам перекладає у формат конкретної бази. SQL при цьому лишиться тим самим — змінюється лише «перекладач». А ще ти зазирнеш усередину перекладача: з яких шарів складається SQLAlchemy, як `echo=True` показує кожну команду, як описати таблицю об'єктом `Table` і чим асинхронний engine відрізняється від звичайного.
 
 ## Де ми зараз { #where-we-are }
 
@@ -74,7 +74,20 @@ postgresql+psycopg://user:password@localhost:5432/notes    PostgreSQL на се�
 
 ### Що всередині engine: шари SQLAlchemy { #theory-layers }
 
-SQLAlchemy — не один шар, а кілька, і кожен робить свою частину роботи:
+Колега відкриває `requirements.txt`, бачить там `sqlalchemy` і дивується:
+
+— SQLAlchemy — це ж ORM? А де моделі?
+
+Моделей немає, і це не помилка. SQLAlchemy — не одна річ, а кілька шарів, поставлених один на одного. ORM — лише верхній з них. Марта в цьому розділі працює з шарами **під** ним.
+
+Згадай перекладача. Насправді за ним стоїть ціле бюро, і кожен у ньому робить свою частину:
+
+- **редактор** складає фразу з твоїх слів — це SQL Expression: `select()`, `text()`;
+- **перекладач** знає мову конкретної країни — це діалект: `sqlite`, `postgresql`;
+- **диспетчер** видає вільну телефонну лінію — це пул: `QueuePool`;
+- **сама лінія**, по якій іде розмова, — це драйвер (DBAPI). Лінія належить уже не бюро, а телефонній компанії.
+
+На схемі шарів це виглядає так:
 
 ```text
 SQLAlchemy ORM        Session, класи-моделі                 ← розділ 10
@@ -88,9 +101,14 @@ SQLAlchemy Core       Schema/Types       Table, Column, String
 DBAPI (драйвер)       sqlite3 · psycopg · aiosqlite · asyncpg
 ```
 
-У цьому розділі ми працюємо з **Core**: engine, пул, діалект і `text()`. ORM з'явиться в наступному. А **DBAPI** — це вже не SQLAlchemy: це драйвер конкретної бази (стандарт [PEP 249](https://peps.python.org/pep-0249/)), той самий `sqlite3`, з яким ми працювали в розділі 8. SQLAlchemy лише дає йому команди.
+У цьому розділі ми працюємо з **Core**: engine, пул, діалект і `text()`. ORM з'явиться в наступному.
 
-Ці шари можна побачити в живому engine ([`03_layers.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/03_layers.py)):
+??? question "Подумай: модуль `sqlite3` з розділу 8 — у якому він шарі? Його SQLAlchemy замінив?"
+    Ні, не замінив. `sqlite3` — це нижній шар, **DBAPI**: драйвер конкретної бази за стандартом [PEP 249](https://peps.python.org/pep-0249/). Це вже не SQLAlchemy. Він і далі розмовляє з файлом `notes.db`, а SQLAlchemy лише дає йому команди.
+
+    Тому в адресі `postgresql+psycopg://…` стоять два слова: база і драйвер. Перекладач мусить знати не лише мову, а й лінію, якою говорити.
+
+Ці шари можна побачити в живому engine. Скрипт [`03_layers.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/03_layers.py) створює engine і питає в нього, з чого той складається:
 
 === "SQLite"
 
@@ -110,13 +128,15 @@ DBAPI (драйвер)       sqlite3 · psycopg · aiosqlite · asyncpg
     Connection Pool   QueuePool
     ```
 
-Engine навіть пароль у своєму описі ховає за `***`.
+Зверни увагу: пароль у своєму описі engine ховає за `***`.
 
-Для чого потрібен **діалект**, видно, якщо той самий запит перекласти для двох баз:
+Навіщо потрібен **діалект**, видно на пошуку з [розділу 8](08_raw_sql.md#case-trap). Тарас шукав «Мол» і хотів знайти «молоко». Опишемо такий пошук один раз, через `select()`:
 
 ```python
 stmt = select(notes.c.title).where(notes.c.title.ilike("%молоко%")).limit(5)
 ```
+
+І попросимо кожен діалект перекласти його для своєї бази:
 
 === "SQLite"
 
@@ -137,11 +157,47 @@ stmt = select(notes.c.title).where(notes.c.title.ilike("%молоко%")).limit(
     ```
 
 ??? question "Подумай: чому для SQLite вийшло `lower(...) LIKE lower(?)`, а не `ILIKE`?"
-    У SQLite немає оператора `ILIKE`. Діалект знає це й перекладає «порівняти без урахування регістру» тим, що ця база вміє. Ти пишеш `.ilike(...)` один раз, а діалект перекладає його для кожної бази.
+    У SQLite немає оператора `ILIKE`. Діалект це знає і перекладає «порівняти без урахування регістру» тим, що ця база вміє. Ти пишеш `.ilike(...)` один раз, а діалект перекладає його для кожної бази.
+
+    Але перекладач не додає базі вмінь. `lower()` у SQLite, як і `LIKE`, знає великі й малі літери лише латиниці: `SELECT lower('МОЛ')` повертає `'МОЛ'`. Тож пастка з кирилицею з розділу 8 на SQLite лишається. На PostgreSQL `ILIKE` її не має.
+
+Шлях цього запиту крізь шари:
+
+```mermaid
+flowchart TD
+    subgraph L1["SQL Expression: твій код"]
+        direction LR
+        code["select(notes.c.title)<br>.where(title.ilike('%молоко%'))"]
+    end
+    subgraph L2["Dialect: перекладає для бази з адреси"]
+        direction LR
+        which{"яка база<br>в engine?"} -- sqlite --> sq["lower(notes.title)<br>LIKE lower(?)"]
+        which -- postgresql --> pg["notes.title<br>ILIKE %(title_1)s"]
+    end
+    subgraph L3["Pool: видає з'єднання"]
+        direction LR
+        pool["QueuePool<br>з'єднання"]
+    end
+    subgraph L4["DBAPI: драйвер, уже не SQLAlchemy"]
+        direction LR
+        d1["sqlite3<br>notes.db"] ~~~ d2["psycopg<br>PostgreSQL"]
+    end
+    L1 --> L2 --> L3 --> L4
+    class code,pool,d1,d2 step;
+    class which decision;
+    class sq,pg success;
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+```
 
 ### `echo=True`: SQL очима SQLAlchemy { #theory-echo }
 
-Як побачити, що саме engine відправляє в базу? Найпростіше — попросити його самого:
+У розділі 8 SQL у консолі показував `set_trace_callback` модуля `sqlite3`, а в проєкті цього розділу — наш `log_sql`. Обидва треба підключити кодом. А Марта хоче просто глянути, що engine надсилає в базу, у маленькому скрипті, без сервера.
+
+Для цього досить попросити сам engine. `echo=True` — як гучний зв'язок на телефоні: усе, що перекладач каже в лінію, чути в кімнаті.
 
 ```python
 engine = create_engine(
@@ -191,7 +247,40 @@ with engine.connect() as conn:
 
     Три перші рядки PostgreSQL — службові: на першому з'єднанні діалект питає версію сервера й налаштування. На наступних з'єднаннях з пулу їх уже немає.
 
-Запис з параметром — тут видно, що значення йде **окремо** від команди:
+Той самий шлях крок за кроком:
+
+```mermaid
+flowchart TD
+    subgraph S1["with engine.connect() as conn"]
+        direction LR
+        take["з'єднання<br>з пулу"]
+    end
+    subgraph S2["conn.execute(text(...))"]
+        direction LR
+        begin["BEGIN (implicit)"] --> sel["SELECT 1, 2, 3<br>UNION SELECT …"]
+    end
+    subgraph S3["res.all()"]
+        direction LR
+        rows["[(1, 2, 3),<br>(4, 5, 6)]"]
+    end
+    subgraph S4["кінець блоку with"]
+        direction LR
+        q{"був<br>conn.commit()?"} -- так --> commit["COMMIT"]
+        q -- ні --> rb["ROLLBACK<br>наш випадок"]
+    end
+    S1 --> S2 --> S3 --> S4
+    class take,begin,sel,commit step;
+    class rows success;
+    class q decision;
+    class rb warning;
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+```
+
+Тепер запис з параметром. Той самий скрипт додає нотатку в таблицю `demo_notes`, а в коді для обох баз стоїть одне й те саме `VALUES (:title)`:
 
 === "SQLite"
 
@@ -207,13 +296,154 @@ with engine.connect() as conn:
     INFO sqlalchemy.engine.Engine [generated in 0.00007s] {'title': 'Купити молоко'}
     ```
 
-У коді було одне й те саме `VALUES (:title)`. Діалект переклав `:title` у `?` для `sqlite3` і в `%(title)s` для `psycopg`.
+Тут добре видно дві речі. Значення йде **окремим рядком**, а не всередині команди. А `:title` діалект переклав по-різному: у `?` для `sqlite3` і в `%(title)s` для `psycopg`.
 
 У проєкті нотаток `echo` не ввімкнено. Замість нього `log_sql` з `request_log.py` друкує той самий SQL **одним рядком**, поруч з рядками про запит до API ([результат нижче](#result)). Принцип однаковий: SQLAlchemy повідомляє про кожну команду перед тим, як віддати її драйверу. `echo=True` — найшвидший спосіб подивитися, наш журнал — зручніший для читання.
 
+### `text()` і іменовані параметри { #theory-text }
+
+Сирий SQL у SQLAlchemy загортають у `text(...)`, а значення передають **словником** з іменами:
+
+```python
+# розділ 8
+conn.execute("SELECT id, title, done FROM notes WHERE id = ?", (note_id,))
+# розділ 9
+conn.execute(text("SELECT id, title, done FROM notes WHERE id = :id"), {"id": note_id})
+```
+
+| `sqlite3` | SQLAlchemy | Що дає |
+|---|---|---|
+| `"... WHERE id = ?"` | `text("... WHERE id = :id")` | у параметра є **ім'я** — не треба рахувати знаки `?` |
+| `(note_id,)` — кортеж | `{"id": note_id}` — словник | можна передати `model.model_dump()` одразу |
+| `row["title"]` через `row_factory` | `.mappings()` → `row["title"]` | рядок як словник |
+| `.fetchone()` | `.first()`, `.one()`, `.scalar_one()` | `.one()` кидає помилку, якщо рядків не рівно один |
+| `cursor.lastrowid` | `INSERT ... RETURNING id, title, done` | база віддає новий рядок одразу; так працює і PostgreSQL |
+| `conn.commit()` | `conn.commit()` | так само — «commit as you go» |
+
+Правило з [розділу 8](08_raw_sql.md#injection) не змінилось: значення — тільки параметрами. Просто тепер вони пишуться `:name`. Як SQLAlchemy надсилає параметри — [Sending Parameters](https://docs.sqlalchemy.org/en/20/tutorial/dbapi_transactions.html#sending-parameters).
+
+### `MetaData` і `Table`: таблиця як об'єкт { #theory-metadata }
+
+У нашому `db.py` таблиця — це рядок `CREATE TABLE …` у `text()`. Для Python це просто текст. Помилишся в назві колонки в `SELECT` — дізнаєшся лише тоді, коли запит дійде до бази. Додаси колонку — шукай її в кожному рядку SQL.
+
+Згадай шафу з картотекою з розділу 8. На її дверцятах може висіти **опис**: які шухляди є і що лежить у кожній. За таким описом майстер сам збере шафу, якої ще немає. А журналіст знайде потрібну шухляду, не відчиняючи всі підряд.
+
+У Core такий опис — це `MetaData`, каталог таблиць. Кожна `Table` — рядок у ньому про одну таблицю. А SQL SQLAlchemy генерує з цього опису сам. Це середній шар між сирим SQL і ORM ([`04_metadata.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/04_metadata.py)):
+
+```python
+from sqlalchemy import Boolean, Column, Integer, MetaData, String, Table, insert, select
+
+metadata_obj = MetaData()                 # каталог таблиць
+
+notes_table = Table(
+    "notes",
+    metadata_obj,                         # таблиця реєструється в каталозі
+    Column("id", Integer, primary_key=True),
+    Column("title", String(200), nullable=False),
+    Column("done", Boolean, nullable=False, default=False),
+)
+
+metadata_obj.create_all(engine)           # CREATE TABLE для кожної таблиці каталогу, якої ще немає
+```
+
+Каталог знає про таблицю ще до того, як вона з'явилась у базі. Скрипт друкує це першим рядком:
+
+```text
+--- каталог: ['notes'] | колонки: ['id', 'title', 'done']
+```
+
+А ось що `create_all` надіслав у базу (журнал `echo=True` на SQLite):
+
+```text
+INFO sqlalchemy.engine.Engine PRAGMA main.table_info("notes")
+INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("notes")
+INFO sqlalchemy.engine.Engine 
+CREATE TABLE notes (
+	id INTEGER NOT NULL, 
+	title VARCHAR(200) NOT NULL, 
+	done BOOLEAN NOT NULL, 
+	PRIMARY KEY (id)
+)
+INFO sqlalchemy.engine.Engine COMMIT
+```
+
+??? question "Подумай: навіщо `create_all` спершу виконує `PRAGMA table_info`?"
+    Щоб **перевірити**, чи таблиця вже є. `create_all` створює лише ті таблиці каталогу, яких у базі ще немає. Тому його можна запускати під час кожного старту: удруге він нічого не зламає. Це те саме `IF NOT EXISTS`, яке Марта в розділі 8 писала руками.
+
+Тепер запис і читання — теж через об'єкти, без рядків SQL:
+
+```python
+conn.execute(insert(notes_table), [{"title": "Купити молоко", "done": False},
+                                   {"title": "Вивчити FastAPI", "done": True}])
+conn.execute(select(notes_table.c.id, notes_table.c.title).where(notes_table.c.done.is_(False))).all()
+```
+
+```text
+INFO sqlalchemy.engine.Engine INSERT INTO notes (title, done) VALUES (?, ?)
+INFO sqlalchemy.engine.Engine [generated in 0.00244s] [('Купити молоко', 0), ('Вивчити FastAPI', 1)]
+INFO sqlalchemy.engine.Engine SELECT notes.id, notes.title 
+FROM notes 
+WHERE notes.done IS 0
+rows=[(1, 'Купити молоко')]
+```
+
+`False` у Python діалект SQLite записав як `0`: окремого логічного типу там немає, ти пам'ятаєш це з розділу 8.
+
+Увесь скрипт крок за кроком:
+
+```mermaid
+flowchart TD
+    subgraph M1["MetaData() і Table(...)"]
+        direction LR
+        cat["каталог<br>['notes']"] --> cols["колонки<br>id, title, done"]
+    end
+    subgraph M2["create_all(engine)"]
+        direction LR
+        pragma["PRAGMA<br>table_info notes"] --> q{"таблиця<br>вже є?"}
+        q -- ні --> create["CREATE TABLE notes"]
+        q -- так --> skip["нічого<br>не робити"]
+    end
+    subgraph M3["insert() і select()"]
+        direction LR
+        ins["INSERT<br>2 рядки"] --> where["WHERE<br>notes.done IS 0"] --> rows["[(1, 'Купити<br>молоко')]"]
+    end
+    M1 --> M2 --> M3
+    class cat,cols,pragma,skip,ins,where step;
+    class q decision;
+    class create,rows success;
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+```
+
+!!! warning "Пастка: ключі в списку словників"
+    Коли в `insert()` передаєш список, набір колонок береться з **першого** словника. Перевірка: `[{"a": "x"}, {"a": "y", "b": True}]` записує `[(1, 'x', False), (2, 'y', False)]` — `"b": True` у другому словнику мовчки пропав. Тому в кожному словнику — однакові ключі.
+
+Три способи описати ту саму таблицю поруч:
+
+| | `text()` | `MetaData` + `Table` (Core) | ORM (розділ 10) |
+|---|---|---|---|
+| таблиця | рядок `CREATE TABLE` | `Table("notes", metadata_obj, Column(...))` | `class NoteRow(Base)` |
+| каталог таблиць | — | `metadata_obj` | `Base.metadata` — той самий `MetaData` |
+| створити таблиці | `conn.execute(text("CREATE …"))` | `metadata_obj.create_all(engine)` | `Base.metadata.create_all(engine)` |
+| результат | рядки | рядки | об'єкти `NoteRow` |
+
+??? question "Подумай: навіщо Alembic у розділі 11 рядок `target_metadata = Base.metadata`?"
+    `MetaData` — це каталог усіх таблиць, які описав код. Щоб `--autogenerate` знайшов різницю між кодом і базою, йому потрібен саме цей каталог. В ORM його веде `Base.metadata`: кожен клас-нащадок `Base` реєструє там свою `Table`, як `notes_table` вище.
+
+Проєкт нотаток з `text()` одразу переходить до ORM у [розділі 10](10_orm.md). Шар `Table` все одно варто знати: на ньому стоїть ORM, і саме так описують таблиці-зв'язки «багато до багатьох» ([розділ 11+](11b_whole_project.md#anatomy)).
+
 ### Синхронний і асинхронний engine { #theory-async }
 
-В engine є асинхронний «близнюк». SQL той самий, а відрізняються драйвер і `await`:
+Колега гортає код новинного агрегатора з [частини V](../05_databases/sqlalchemy_async.md) і питає:
+
+— Там усі ендпоінти `async def` і `await` на кожному кроці. А в нотатках — звичайні `def`. Чому?
+
+Уяви офіціанта. Один відніс замовлення на кухню і стоїть біля віконця, поки страва не буде готова. Інший віддав замовлення і пішов до наступного столу, а по страву повернеться, коли кухня подзвонить. Другий за той самий час обслужить більше столів. Але лише тоді, коли кухня справді довго готує, і лише якщо він сам ніде не застрягне.
+
+`await` — це і є «піду до іншого столу, поки готують». В engine є асинхронний «близнюк» саме для такої роботи. SQL у нього той самий, а відрізняються драйвер і `await`:
 
 === "Синхронний"
 
@@ -246,7 +476,9 @@ with engine.connect() as conn:
     asyncio.run(get_123())
     ```
 
-Вивід [`02_async_engine.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/02_async_engine.py) на PostgreSQL з `asyncpg` збігається з синхронним рядок у рядок — від `select pg_catalog.version()` до `ROLLBACK`.
+Вивід [`02_async_engine.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/02_async_engine.py) на PostgreSQL з `asyncpg` збігається з синхронним рядок у рядок — від `select pg_catalog.version()` до `ROLLBACK`. База не бачить різниці: змінилось лише те, як чекає Python.
+
+Що саме змінюється в коді:
 
 | | Синхронний | Асинхронний |
 |---|---|---|
@@ -258,114 +490,75 @@ with engine.connect() as conn:
 | пул | `QueuePool` | `AsyncAdaptedQueuePool` |
 | ендпоінт FastAPI | `def` — FastAPI запускає його в окремому потоці | `async def` |
 
-Що буде, якщо забути `await`:
+??? question "Подумай: що буде, якщо забути `await` перед `conn.execute(...)`?"
+    Перевіримо тим самим скриптом:
 
-```python
-res = conn.execute(text("SELECT 1, 2, 3"))      # без await
-print("без await:", res)
-res.first()
+    ```python
+    res = conn.execute(text("SELECT 1, 2, 3"))      # без await
+    print("без await:", res)
+    res.first()
+    ```
+
+    ```text
+    без await: <coroutine object AsyncConnection.execute at 0x…>
+    AttributeError: 'coroutine' object has no attribute 'first'
+    ```
+
+    Без `await` запит навіть не відправився. `res` — лише **обіцянка** виконати його (корутина), і результату в ній ще немає. Офіціант записав замовлення в блокнот, але на кухню його не відніс.
+
+Два шляхи поруч:
+
+```mermaid
+flowchart TD
+    subgraph A1["await conn.execute(text(...))"]
+        direction LR
+        sent["SQL пішов<br>у базу"] --> result["[(1, 2, 3),<br>(4, 5, 6)]"]
+    end
+    subgraph A2["conn.execute(text(...)) без await"]
+        direction LR
+        coro["корутина<br>AsyncConnection.execute"] --> nosql["SQL не<br>відправлено"]
+    end
+    subgraph A3["res.first()"]
+        direction LR
+        err["AttributeError<br>немає .first()"]
+    end
+    A1 ~~~ A2
+    A2 --> A3
+    class sent step;
+    class result success;
+    class coro,nosql warning;
+    class err error;
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
 ```
 
-```text
-без await: <coroutine object AsyncConnection.execute at 0x…>
-AttributeError: 'coroutine' object has no attribute 'first'
-```
-
-Без `await` запит навіть не відправився: `res` — лише **обіцянка** виконати його (корутина), і результату в ній ще немає.
-
-??? question "Подумай: чому проєкт нотаток лишається синхронним?"
+??? question "Подумай: то чому проєкт нотаток лишається синхронним?"
     Асинхронність допомагає, коли сервер багато **чекає** — на мережу, на віддалену базу — і за цей час може обслуговувати інші запити. Але тоді асинхронним має бути весь ланцюжок: `async def` ендпоінт, асинхронний драйвер, `await` на кожному кроці. Одна блокуюча операція всередині `async def` зупинить увесь сервер.
 
     Для нотаток на SQLite простіше й безпечніше синхронно: FastAPI сам виконує `def`-ендпоінти в пулі потоків. Асинхронний engine, `AsyncSession` і `asyncpg` — у [новинному агрегаторі](../05_databases/sqlalchemy_async.md), де сервер справді чекає на мережу.
 
-### `MetaData` і `Table`: таблиця як об'єкт { #theory-metadata }
+Як обрати:
 
-У нашому `db.py` таблиця — це рядок `CREATE TABLE …` у `text()`. Core вміє інакше: описати таблицю **об'єктом Python**, а SQL згенерувати з цього опису. Це середній шар між сирим SQL і ORM ([`04_metadata.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/04_metadata.py)):
-
-```python
-from sqlalchemy import Boolean, Column, Integer, MetaData, String, Table, insert, select
-
-metadata_obj = MetaData()                 # каталог таблиць
-
-notes_table = Table(
-    "notes",
-    metadata_obj,                         # таблиця реєструється в каталозі
-    Column("id", Integer, primary_key=True),
-    Column("title", String(200), nullable=False),
-    Column("done", Boolean, nullable=False, default=False),
-)
-
-metadata_obj.create_all(engine)           # CREATE TABLE для кожної таблиці каталогу, якої ще немає
+```mermaid
+flowchart TD
+    q1{"довго чекає<br>на мережу?"}
+    q1 -- ні --> sync["def-ендпоінти<br>нотатки"]
+    q1 -- так --> q2{"ланцюжок<br>увесь async?"}
+    q2 -- так --> async["async def<br>агрегатор новин"]
+    q2 -- ні --> trap["одна блокуюча<br>зупинить усе"]
+    trap --> sync
+    class q1,q2 decision;
+    class sync,async success;
+    class trap warning;
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
 ```
-
-Журнал `echo=True` на SQLite:
-
-```text
-INFO sqlalchemy.engine.Engine PRAGMA main.table_info("notes")
-INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("notes")
-INFO sqlalchemy.engine.Engine 
-CREATE TABLE notes (
-	id INTEGER NOT NULL, 
-	title VARCHAR(200) NOT NULL, 
-	done BOOLEAN NOT NULL, 
-	PRIMARY KEY (id)
-)
-INFO sqlalchemy.engine.Engine COMMIT
-```
-
-`create_all` спершу **перевіряє**, чи таблиця вже є (`PRAGMA table_info` у SQLite), і лише тоді створює її. Тепер запис і читання — теж через об'єкти, без рядків SQL:
-
-```python
-conn.execute(insert(notes_table), [{"title": "Купити молоко", "done": False},
-                                   {"title": "Вивчити FastAPI", "done": True}])
-conn.execute(select(notes_table.c.id, notes_table.c.title).where(notes_table.c.done.is_(False))).all()
-```
-
-```text
-INFO sqlalchemy.engine.Engine INSERT INTO notes (title, done) VALUES (?, ?)
-INFO sqlalchemy.engine.Engine [generated in 0.00244s] [('Купити молоко', 0), ('Вивчити FastAPI', 1)]
-INFO sqlalchemy.engine.Engine SELECT notes.id, notes.title 
-FROM notes 
-WHERE notes.done IS 0
-rows=[(1, 'Купити молоко')]
-```
-
-!!! warning "Пастка: ключі в списку словників"
-    Коли в `insert()` передаєш список, набір колонок береться з **першого** словника. Перевірка: `[{"a": "x"}, {"a": "y", "b": True}]` записує `[(1, 'x', False), (2, 'y', False)]` — `"b": True` у другому словнику мовчки пропав. Тому в кожному словнику — однакові ключі.
-
-| | `text()` | `MetaData` + `Table` (Core) | ORM (розділ 10) |
-|---|---|---|---|
-| таблиця | рядок `CREATE TABLE` | `Table("notes", metadata_obj, Column(...))` | `class NoteRow(Base)` |
-| каталог таблиць | — | `metadata_obj` | `Base.metadata` — той самий `MetaData` |
-| створити таблиці | `conn.execute(text("CREATE …"))` | `metadata_obj.create_all(engine)` | `Base.metadata.create_all(engine)` |
-| результат | рядки | рядки | об'єкти `NoteRow` |
-
-??? question "Подумай: навіщо Alembic у розділі 11 рядок `target_metadata = Base.metadata`?"
-    `MetaData` — це каталог усіх таблиць, які описав код. Щоб `--autogenerate` знайшов різницю між кодом і базою, йому потрібен саме цей каталог. В ORM його веде `Base.metadata`: кожен клас-нащадок `Base` реєструє там свою `Table`, як `notes_table` вище.
-
-Проєкт нотаток з `text()` одразу переходить до ORM у [розділі 10](10_orm.md). Шар `Table` варто знати, бо на ньому стоїть ORM, і саме так описують таблиці-зв'язки «багато до багатьох» ([розділ 11+](11b_whole_project.md#anatomy)).
-
-### `text()` і іменовані параметри { #theory-text }
-
-Сирий SQL у SQLAlchemy загортають у `text(...)`, а значення передають **словником** з іменами:
-
-```python
-# розділ 8
-conn.execute("SELECT id, title, done FROM notes WHERE id = ?", (note_id,))
-# розділ 9
-conn.execute(text("SELECT id, title, done FROM notes WHERE id = :id"), {"id": note_id})
-```
-
-| `sqlite3` | SQLAlchemy | Що дає |
-|---|---|---|
-| `"... WHERE id = ?"` | `text("... WHERE id = :id")` | у параметра є **ім'я** — не треба рахувати знаки `?` |
-| `(note_id,)` — кортеж | `{"id": note_id}` — словник | можна передати `model.model_dump()` одразу |
-| `row["title"]` через `row_factory` | `.mappings()` → `row["title"]` | рядок як словник |
-| `.fetchone()` | `.first()`, `.one()`, `.scalar_one()` | `.one()` кидає помилку, якщо рядків не рівно один |
-| `cursor.lastrowid` | `INSERT ... RETURNING id, title, done` | база віддає новий рядок одразу; так працює і PostgreSQL |
-| `conn.commit()` | `conn.commit()` | так само — «commit as you go» |
-
-Правило з [розділу 8](08_raw_sql.md#injection) не змінилось: значення — тільки параметрами. Просто тепер вони пишуться `:name`. Як SQLAlchemy надсилає параметри — [Sending Parameters](https://docs.sqlalchemy.org/en/20/tutorial/dbapi_transactions.html#sending-parameters).
 
 ## Зміна в коді: `db.py` { #change-db }
 
@@ -644,6 +837,12 @@ git diff --no-index --stat examples/notes_api/db_01_sqlite_raw/notes_app example
 
 ??? question "Чим `:title` кращий за `?`?"
     Параметр має ім'я: значення передаються словником, порядок не важливий, і можна віддати `model_dump()` моделі. А SQLAlchemy сам перекладе `:title` у формат драйвера конкретної бази.
+
+??? question "Хто перекладає `.ilike(...)` у `lower(...) LIKE lower(?)` для SQLite і в `ILIKE` для PostgreSQL?"
+    Діалект. Він знає, що вміє конкретна база з адреси, і пише SQL її мовою. Код запиту при цьому один.
+
+??? question "Чим `metadata_obj.create_all(engine)` відрізняється від `CREATE TABLE` у `text()`?"
+    Таблицю описує об'єкт `Table` у каталозі `MetaData`, а `CREATE TABLE` SQLAlchemy пише сам. Спершу він перевіряє, чи таблиця вже є, і створює лише відсутні. На тому самому `MetaData` стоять ORM (`Base.metadata`) і Alembic.
 
 ??? question "Що з'явиться в консолі, якщо прочитати дані через `engine.connect()` і не викликати `commit()`?"
     `BEGIN (implicit)`, сам запит і `ROLLBACK`: з'єднання завжди в транзакції, і без `commit()` engine її відкочує.

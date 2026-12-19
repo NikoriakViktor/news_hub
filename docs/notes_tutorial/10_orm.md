@@ -136,7 +136,11 @@ SessionDep = Annotated[Session, Depends(get_session)]
 
 ### `sessionmaker`: фабрика сесій { #sessionmaker }
 
-У проєкті ми пишемо `Session(engine)` у кожному місці, де потрібна сесія. Коли налаштувань стає більше (наприклад `expire_on_commit=False`), їх задають **один раз** у фабриці ([`05_sessionmaker.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/05_sessionmaker.py)):
+У нашому кроці сесію відкривають у двох місцях: `get_engine` (перші нотатки) і `get_session` (кожен запит). В обох — просто `Session(engine)`. Поки сесія не має жодних налаштувань, цього досить.
+
+А тепер Марта хоче, щоб після `commit()` об'єкти не «забували» свої атрибути: `Session(engine, expire_on_commit=False)`. Це треба дописати в кожне місце, де відкривається сесія. Забула в одному — і одна частина застосунку поводиться інакше, ніж решта.
+
+Згадай кав'ярню: бариста не налаштовує кавомашину перед кожною чашкою. Помел і температуру задали **один раз**, а далі машина робить скільки завгодно однакових чашок. Така «машина для сесій» у SQLAlchemy — **фабрика** `sessionmaker` ([`05_sessionmaker.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/05_sessionmaker.py)):
 
 === "Синхронно"
 
@@ -171,21 +175,69 @@ res.all()=[(1, 2, 3), (4, 5, 6)]
 INFO sqlalchemy.engine.Engine ROLLBACK
 ```
 
-`SessionLocal()` дає звичайну `Session`, лише з наперед заданими налаштуваннями. Як і в з'єднання, сесія без `commit()` закінчується `ROLLBACK`.
+Перші два рядки кажуть: `SessionLocal()` дає **звичайну** `Session`, той самий клас, що й `Session(engine)`. Різниця лише в налаштуваннях: `expire_on_commit` у фабричної сесії вже `False`. Далі в лозі — та сама поведінка, що в з'єднання з [розділу 9](09_engine.md): сесія, яка закрилась без `commit()`, закінчується `ROLLBACK`.
 
-!!! warning "Пастка: одне ім'я для фабрики і сесії"
+Асинхронний варіант (`async_sessionmaker`, `async with`, `await`) дає в лозі рівно ті самі чотири рядки. Він знадобиться новинному агрегатору в [SQLAlchemy 2.0 async](../05_databases/sqlalchemy_async.md).
+
+```mermaid
+graph LR
+    F["SessionLocal = sessionmaker(engine,<br>expire_on_commit=False)"]
+    F -->|"SessionLocal()"| S1["сесія запиту 1<br>expire_on_commit=False"]
+    F -->|"SessionLocal()"| S2["сесія запиту 2<br>expire_on_commit=False"]
+    F -->|"SessionLocal()"| S3["сесія перших нотаток<br>expire_on_commit=False"]
+    class F warning;
+    class S1,S2,S3 success;
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+```
+
+#### Пастка: одне ім'я для фабрики і сесії { #sessionmaker-name }
+
+??? question "Подумай: що надрукує третій рядок?"
     ```python
     session = sessionmaker(sync_engine)
-    with session() as session:          # тепер session — це сесія, а не фабрика
+    with session() as session:
         ...
     session()
     ```
+
+    Помилку:
 
     ```text
     TypeError: 'Session' object is not callable
     ```
 
-    Фабрику називають інакше: `SessionLocal`, `session_factory`.
+    `with session() as session` взяв фабрику, зробив з неї сесію і **поклав сесію в те саме ім'я**. Фабрики більше немає, а сесію викликати як функцію не можна.
+
+```mermaid
+flowchart TD
+    subgraph A["session = sessionmaker(engine)"]
+        direction LR
+        a1["session"] --> a2["фабрика"]
+    end
+    subgraph B["with session() as session"]
+        direction LR
+        b1["session()"] --> b2["нова Session"] --> b3["session —<br>тепер сесія"]
+    end
+    subgraph C["session()"]
+        direction LR
+        c1["Session<br>викликати не можна"] --> c2["TypeError"]
+    end
+    A --> B --> C
+    class a1,a2,b1,b2 step;
+    class b3 warning;
+    class c1,c2 error;
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+```
+
+Тому фабрику називають інакше, ніж сесію: `SessionLocal`, `session_factory`.
 
 ## Теорія: запити — методи замість тексту { #theory-select }
 
@@ -206,7 +258,7 @@ INFO sqlalchemy.engine.Engine ROLLBACK
 
 ### `execute` чи `scalars`: що повертає запит { #scalars }
 
-У `storage.py` список нотаток — це `session.scalars(query)`. Чому не `session.execute(query)`? Порівняймо на трьох нотатках ([`08_results.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/08_results.py)):
+У [розділі 9](09_engine.md) Марта виконувала все через `execute`. Тепер у `storage.py` список нотаток — `session.scalars(query)`. Чому не звичне `execute`? Подивимось, що кожен з них віддає, на трьох нотатках ([`08_results.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/08_results.py)):
 
 ```python
 session.execute(select(NoteRow)).all()
@@ -217,7 +269,9 @@ session.execute(select(NoteRow)).all()
 rows[0]: (NoteRow(id=1, title='Купити молоко'),) | тип: Row | rows[0][0]: NoteRow(id=1, title='Купити молоко')
 ```
 
-`execute` завжди повертає **рядки** (`Row`) — кортежі, навіть коли в рядку один елемент. Звідси кома в `(NoteRow(...),)`. `scalars()` бере з кожного рядка **перший** елемент:
+Бачиш кому в `(NoteRow(...),)`? Це кортеж з одного елемента. `execute` завжди повертає **рядки** (`Row`), як таблиця з колонками, навіть коли колонка одна. Нотатка лежить усередині рядка, як лист у конверті.
+
+`scalars()` розпечатує конверти: бере з кожного рядка **перший** елемент.
 
 ```python
 session.execute(select(NoteRow)).scalars().all()
@@ -228,12 +282,44 @@ session.scalars(select(NoteRow)).all()             # те саме коротш�
 [NoteRow(id=1, title='Купити молоко'), NoteRow(id=2, title='Вивчити FastAPI'), NoteRow(id=3, title='Подзвонити мамі')]
 ```
 
+Тепер у списку самі нотатки, і `Note.model_validate(row)` отримує саме `NoteRow`.
+
 ??? question "Подумай: що поверне `session.scalars(select(NoteRow.id, NoteRow.title))`?"
     Лише першу колонку — `[1, 2, 3]`, а назви мовчки загубляться. `scalars` — для запитів з **одним** стовпцем або одним класом. Для кількох колонок — `execute`: `[(1, 'Купити молоко'), (2, 'Вивчити FastAPI'), (3, 'Подзвонити мамі')]`, або `.mappings()` — `{'id': 1, 'title': 'Купити молоко'}`.
 
+Ось що відбувається з першим рядком у кожному з трьох запитів:
+
+```mermaid
+flowchart TD
+    subgraph A["execute(select(NoteRow))"]
+        direction LR
+        a1["Row<br>(NoteRow(id=1),)"] --> a2[".all()"] --> a3["кортежі<br>з нотаткою всередині"]
+    end
+    subgraph B["scalars(select(NoteRow))"]
+        direction LR
+        b1["Row<br>(NoteRow(id=1),)"] --> b2["перший<br>елемент"] --> b3["NoteRow(id=1,<br>title='Купити молоко')"]
+    end
+    subgraph C["scalars(select(NoteRow.id, NoteRow.title))"]
+        direction LR
+        c1["Row<br>(1, 'Купити молоко')"] --> c2["перший<br>елемент"] --> c3["1<br>title загубився"]
+    end
+    A --> B --> C
+    class a1,a2,b1,b2,c1,c2 step;
+    class a3 warning;
+    class b3 success;
+    class c3 error;
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+```
+
 З сирим SQL так само: `execute(text("SELECT id FROM notes")).all()` → `[(1,), (2,), (3,)]`, а `.scalars().all()` → `[1, 2, 3]`.
 
-**Один результат** — що кожен метод робить, коли рядків нуль чи кілька:
+#### Одна нотатка: `first`, `one`, `get` { #one-result }
+
+Список — це просто. А коли потрібна **одна** нотатка, важливо інше: що буде, якщо рядків нуль або кілька? Тут методи поводяться по-різному (усе — справжній вивід на тих самих трьох нотатках):
 
 | Метод | Результат (справжній вивід) | Аналог у Django |
 |---|---|---|
@@ -244,6 +330,30 @@ session.scalars(select(NoteRow)).all()             # те саме коротш�
 | `.one()`, рядків кілька | `MultipleResultsFound: Multiple rows were found when exactly one was required` | `MultipleObjectsReturned` |
 | `session.scalars(...).one_or_none()` для id 99 | `None` | `.filter(...).first()` |
 | `session.get(NoteRow, 99)` | `None` — за первинним ключем | `.filter(pk=99).first()` |
+
+Як обрати:
+
+```mermaid
+flowchart TD
+    Q1{"шукаєш за<br>первинним ключем?"} -->|так| G["session.get(NoteRow, 99)<br>немає → None"]
+    Q1 -->|ні| Q2{"одне число,<br>як count?"}
+    Q2 -->|так| SC["session.scalar(...)<br>→ 3"]
+    Q2 -->|ні| Q3{"кілька рядків —<br>це помилка в даних?"}
+    Q3 -->|так| Q4{"нуль рядків —<br>теж помилка?"}
+    Q4 -->|так| ONE[".one()<br>NoResultFound / MultipleResultsFound"]
+    Q4 -->|ні| OON[".one_or_none()<br>→ None"]
+    Q3 -->|ні| FIRST[".first()<br>перший або None"]
+    class Q1,Q2,Q3,Q4 decision;
+    class G,SC,OON,FIRST success;
+    class ONE warning;
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+```
+
+У `storage.py` Марта бере `session.get`: нотатку шукають лише за id, а `None` для неіснуючої перетворює на `404` залежність `get_note_or_404`.
 
 ## Зміна в коді: `storage.py` { #change-storage }
 
@@ -388,6 +498,38 @@ INFO:     Application startup complete.
 ??? question "Подумай: у розділах 8–9 `PATCH` з тілом `{\"done\": true}` давав `UPDATE notes SET title = ?, done = ?`. Що в лозі тепер і чому?"
     `UPDATE notes SET done=? WHERE notes.id = ?` — лише одна колонка. Сесія стежить за кожним завантаженим об'єктом і пам'ятає, які атрибути змінились після завантаження. Ми змінили тільки `row.done` — і в `UPDATE` потрапила тільки `done`. Ми не писали для цього жодного рядка: ORM сам знає, що змінилось.
 
+Той самий `PATCH /notes/4` з лога, крок за кроком — що в цю мить лежить на «робочому столі» сесії:
+
+```mermaid
+flowchart TD
+    subgraph S1["session.get(NoteRow, 4)"]
+        direction LR
+        a1["SELECT ... WHERE<br>notes.id = 4"] --> a2["row: id=4, 'Купити хліб'<br>done=False"]
+    end
+    subgraph S2["setattr(row, 'done', True)"]
+        direction LR
+        b1["row.done = True"] --> b2["сесія запам'ятала:<br>змінено done"]
+    end
+    subgraph S3["session.commit()"]
+        direction LR
+        c1["UPDATE notes SET done=?<br>параметри: (1, 4)"] --> c2["COMMIT"]
+    end
+    subgraph S4["session.refresh(row)"]
+        direction LR
+        d1["SELECT ... WHERE<br>notes.id = 4"] --> d2["Note(id=4, done=True)<br>→ JSON 200"]
+    end
+    S1 --> S2 --> S3 --> S4
+    class a1,a2,b1,d1 step;
+    class b2 warning;
+    class c1,c2 step;
+    class d2 success;
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+```
+
 ### Пастка: id без `AUTOINCREMENT` повторюються { #id-reuse }
 
 Таблиця з розділу 8 мала `INTEGER PRIMARY KEY AUTOINCREMENT`. Таблиця, яку створив `create_all`, — просто `INTEGER NOT NULL ... PRIMARY KEY (id)`. Різниця видна, якщо створити нотатку, видалити її і створити ще одну (справжній вивід на свіжій базі):
@@ -406,15 +548,24 @@ POST   → {"id":5,"title":"Знову"}               POST   → {"id":4,"title
 
 ## Подивитись очима: сторінка `/` { #debug-page }
 
-Консоль показує кроки запиту рядками; у браузері їх легше охопити поглядом. У папці [`db_03_orm`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/db_03_orm) запусти `fastapi dev` і відкрий http://127.0.0.1:8000/. Якщо на Windows сервер падає з `DLL load failed while importing _cache_key_cy`, — розв'язок і запуск через WSL у [розділі 9](09_engine.md#result). Ліворуч — звичайний застосунок нотаток: додати, знайти, відфільтрувати, позначити виконаною (галочка), перейменувати (подвійний клік), видалити. Кожна дія — запит до того самого API, що в `/docs`. Праворуч — **шлях цього запиту**:
+Тарас дивиться на лог вище і чесно каже: «Я гублюсь. Де тут мій запит, а де SQL? І чому одна нотатка — три команди?» Лог правильний, але це суцільний текст: щоб зрозуміти один запит, треба прочитати двадцять рядків.
+
+Це як чек із супермаркету проти схеми торгового залу. Чек каже все, але рядками. А на схемі одразу видно, через які відділи ти пройшов і де зупинився.
+
+Таку схему для кожного запиту малює сторінка `/` кроку. У папці [`db_03_orm`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/db_03_orm) запусти `fastapi dev` і відкрий http://127.0.0.1:8000/. Якщо на Windows сервер падає з `DLL load failed while importing _cache_key_cy`, — розв'язок і запуск через WSL у [розділі 9](09_engine.md#result).
+
+Ліворуч — звичайний застосунок нотаток: додати, знайти, відфільтрувати, позначити виконаною (галочка), перейменувати (подвійний клік), видалити. Кожна дія — запит до того самого API, що в `/docs`. Праворуч — **шлях цього запиту**:
 
 ```text
 1 HTTP-запит → 2 FastAPI: маршрут → 3 Pydantic: вхід → 4 Залежності → 5 Ендпоінт → 6 Сховище → SQLAlchemy → 7 База → 8 Pydantic: вихід → JSON
 ```
 
-Шари, які запит пройшов, зелені. Шар, де він зупинився, червоний. Під смужкою три панелі: ① запит (метод, адреса, тіло), ② що виконав сервер (залежності, ендпоінт, кожен SQL з параметрами), ③ відповідь (статус, час, JSON). Блок «А що буде, якщо…» надсилає хибні запити.
+Шари, які запит пройшов, зелені. Шар, де він зупинився, червоний. Під смужкою три панелі: ① запит (метод, адреса, тіло), ② що виконав сервер (залежності, ендпоінт, кожен SQL з параметрами), ③ відповідь (статус, час, JSON). Блок «А що буде, якщо…» сам надсилає хибні запити, щоб ти побачив, де вони зупиняються.
 
-Справжні кроки з консолі (сторінка показує те саме):
+??? question "Подумай: `POST` з порожнім заголовком `{\"title\": \"\"}`. До якого шару він дійде і скільки SQL виконає?"
+    До Pydantic: `title` має `min_length=1`, тож ендпоінт не викликається і SQL нуль. Але сесію вже відкрили: залежність `get_session` FastAPI готує ще до того, як перевірить тіло. Справжні кроки — нижче.
+
+Справжні кроки чотирьох запитів з консолі (сторінка показує те саме):
 
 ```text
 201 POST /notes  тіло: {"title": "Купити хліб"}
@@ -448,17 +599,48 @@ POST   → {"id":5,"title":"Знову"}               POST   → {"id":4,"title
 | `GET /notes/999` | залежність `get_note_or_404` | 1: шукала в базі, не знайшла → 404 |
 | `GET /nothing` | маршрут | 0: наш код не викликався взагалі |
 
+Ті самі чотири запити так, як їх фарбує сторінка: зелений — шар пройдено, червоний — тут запит зупинився.
+
+```mermaid
+flowchart TD
+    subgraph R1["201 POST /notes · 'Купити хліб'"]
+        direction LR
+        p1["маршрут"] --> p2["get_session<br>Pydantic: вхід"] --> p3["create_note"] --> p4["INSERT, COMMIT,<br>SELECT → id=4"]
+    end
+    subgraph R2["422 POST /notes · ''"]
+        direction LR
+        q1["маршрут"] --> q2["get_session"] --> q3["Pydantic: вхід<br>min_length=1"]
+    end
+    subgraph R3["404 GET /notes/999"]
+        direction LR
+        r1["маршрут"] --> r2["get_session"] --> r3["get_note_or_404<br>SELECT id=999"]
+    end
+    subgraph R4["404 GET /nothing"]
+        direction LR
+        s1["маршрут<br>не знайдено"]
+    end
+    R1 --> R2 --> R3 --> R4
+    class p1,p2,p3,p4,q1,q2,r1,r2 success;
+    class q3,r3,s1 error;
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+```
+
 ??? question "Подумай: обидва запити повернули 404. Як клієнт відрізнить «немає адреси» від «немає нотатки»?"
     За статусом — ніяк. Різниця в тілі: `{"detail": "Not Found"}` дає сам FastAPI, а `{"detail": "Нотатку 999 не знайдено"}` — наша залежність `get_note_or_404`. На сторінці це видно ще й за кроками: у першому випадку їх немає зовсім, у другому є `SELECT`.
 
-Як це зроблено: `routers/notes.py` не змінився. `request_log.py` і так збирав кроки запиту для консолі, тепер він ще й запам'ятовує останні 50 і ставить заголовок `X-Trace-Id`. `debug_page.py` віддає сторінку `/` і кроки за номером (`/debug/traces/{id}`). У `/docs` їх не видно: це не частина API нотаток.
+Як це зроблено. `routers/notes.py` не змінився ані рядком. `request_log.py` і так збирав кроки запиту для консолі; тепер він ще й пам'ятає останні 50 запитів і ставить у відповідь заголовок `X-Trace-Id` — номер запиту. `debug_page.py` віддає сторінку `/` і кроки запиту за цим номером (`/debug/traces/{id}`). У `/docs` цих адрес не видно: це інструмент для тебе, а не частина API нотаток.
 
 ## Підсумок і правило { #rule }
 
 - Таблиця описується класом (`NoteRow(Base)`), колонки — `Mapped[...]` + `mapped_column(...)`.
 - Клас таблиці (`NoteRow`) і модель API (`Note`) — різні класи з різною роботою; міст між ними — `from_attributes=True`.
 - `create_all` створює лише відсутні таблиці.
-- Сесія — одна на запит; зміни зберігає `commit()`, однією транзакцією.
+- Сесія — одна на запит; зміни зберігає `commit()`, однією транзакцією. Однакові налаштування всіх сесій — один раз у `sessionmaker`.
+- Об'єкти — `session.scalars(...)`, рядки з кількох колонок — `session.execute(...)`; одна нотатка за id — `session.get(...)`.
 - Запити — `select(...)` з `.where`, `.order_by`, `.offset`, `.limit`; значення завжди йдуть параметрами.
 - Роутер і цього разу не змінився.
 
@@ -479,7 +661,9 @@ POST   → {"id":5,"title":"Знову"}               POST   → {"id":4,"title
 
 ### Active Record і Data Mapper { #patterns }
 
-У цих двох характерів є імена.
+У цих двох характерів є імена, і їх варто знати: вони пояснюють, чому той самий код у двох ORM поводиться по-різному.
+
+Django — це покупець, який сам несе кожну річ на касу і платить за неї окремо: `note.save()`, і річ уже твоя. SQLAlchemy — покупець з візком: кладеш у візок (`session.add`), передумав — виклав, а платиш за все разом на касі (`session.commit()`). Пішов з магазину без каси — візок лишився в магазині.
 
 | | Django ORM | SQLAlchemy |
 |---|---|---|
@@ -491,7 +675,33 @@ POST   → {"id":5,"title":"Знову"}               POST   → {"id":4,"title
 ??? question "Подумай: Марта створює замовлення й оплату, а на доставці падає помилка. Що лишиться в базі в Django без `atomic()` і в SQLAlchemy без `commit()`?"
     У Django — замовлення й оплата: кожен `create()` фіксується сам (autocommit). У SQLAlchemy — нічого: сесія весь час у транзакції, і без `commit()` вона відкотиться. Обидва результати перевірено запуском в [інфографіці](orm_compare.html#tcl).
 
-[Розділ 11+](11b_whole_project.md) і **інфографіка [Django ORM і SQLAlchemy](orm_compare.html)** проводять це порівняння на **всіх** таблицях Django-проєкту нотаток — записники, теги, M:N, нагадування, списки справ і покупок — за п'ятьма підмовами SQL (DDL, DML, DQL, TCL, DCL), на PostgreSQL. Там же — `Mapped`, `mapped_column()` і `relationship()`, типи колонок обох ORM і що з них виходить у базі. Кожен клас, SQL і відповідь бази — зі справжнього запуску. Код — [`examples/orm_compare`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/orm_compare). Повний огляд Django ORM — у Django-книзі: [Django ORM](https://nikoriak.dev/notes_chat_app/03_database_and_orm/django_orm_full/).
+```mermaid
+graph LR
+    subgraph DJ["Django, без atomic()"]
+        direction TB
+        d1["create(title=<br>'Замовлення')"] --> d2["автокоміт"] --> d3["create(title=<br>'Оплата')"] --> d4["автокоміт"] --> d5["RuntimeError:<br>доставка не вдалася"] --> d6["у базі: Замовлення,<br>Оплата"]
+    end
+    subgraph SA["SQLAlchemy, без commit()"]
+        direction TB
+        s1["add(Note(title=<br>'Замовлення'))"] --> s2["add(Note(title=<br>'Оплата'))"] --> s3["RuntimeError:<br>доставка не вдалася"] --> s4["ROLLBACK"] --> s5["у базі:<br>нічого"]
+    end
+    DJ ~~~ SA
+    class d1,d3,s1,s2 step;
+    class d2,d4 warning;
+    class d5,s3 error;
+    class d6 error;
+    class s4 step;
+    class s5 success;
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+```
+
+Жоден з результатів не «правильний» сам по собі: замовлення без доставки може бути саме тим, що треба. Але в SQLAlchemy «все або нічого» ти отримуєш без жодного рядка коду, а в Django — лише якщо згадаєш про `atomic()`.
+
+Тут у Марти одна таблиця. Хочеш побачити ці два характери на справжньому проєкті — бери [розділ 11+](11b_whole_project.md) і **інфографіку [Django ORM і SQLAlchemy](orm_compare.html)**. Там на SQLAlchemy переїжджають **усі** таблиці Django-проєкту нотаток — записники, теги, M:N, нагадування, списки справ і покупок — і проходять п'ять підмов SQL (DDL, DML, DQL, TCL, DCL) на PostgreSQL. Там же — `Mapped`, `mapped_column()` і `relationship()`, типи колонок обох ORM і що з них виходить у базі. Кожен клас, SQL і відповідь бази — зі справжнього запуску. Код — [`examples/orm_compare`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/orm_compare). Повний огляд Django ORM — у Django-книзі: [Django ORM](https://nikoriak.dev/notes_chat_app/03_database_and_orm/django_orm_full/).
 
 ## Порівняння з попереднім кроком { #diff }
 
@@ -536,6 +746,9 @@ git diff --no-index --stat examples/notes_api/db_02_engine_text/notes_app exampl
 
 ??? question "Чим `session.execute(select(NoteRow))` відрізняється від `session.scalars(select(NoteRow))`?"
     `execute` повертає рядки `Row` — кортежі `(NoteRow,)`. `scalars` бере з кожного рядка перший елемент і дає самі об'єкти `NoteRow`. Для кількох колонок `scalars` лишить лише першу.
+
+??? question "Навіщо `sessionmaker`, якщо `Session(engine)` і так працює?"
+    Щоб налаштування сесії (наприклад `expire_on_commit=False`) задати один раз, а не в кожному місці, де відкривається сесія. `SessionLocal()` дає звичайну `Session` з цими налаштуваннями. Фабрику не називають `session`: перший же `with session() as session` її затре.
 
 ??? question "Навіщо два класи — `NoteRow` і `Note`?"
     `NoteRow` описує таблицю в базі (SQLAlchemy), `Note` — що бачить клієнт (Pydantic). Поки поля однакові, це здається зайвим, але саме ця межа не дасть службовим колонкам потрапити у відповідь.
