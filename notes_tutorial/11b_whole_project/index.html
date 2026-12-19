@@ -3295,7 +3295,7 @@
 <summary>Подумай: чому <code>priority=None</code> пройшов <code>CHECK (priority &gt; 0)</code>?</summary>
 <p><code>NULL &gt; 0</code> — це не <code>False</code>, а <code>NULL</code> («невідомо»). <code>CHECK</code> відкидає рядок лише тоді, коли умова <strong>хибна</strong>, а «невідомо» пропускає. У поширеному прикладі <code>compensation: Mapped[Optional[int]]</code> з <code>CHECK (compensation &gt; 0)</code> резюме без зарплати теж записується. Якщо <code>NULL</code> не можна — колонка без <code>| None</code> (це <code>NOT NULL</code>) або умова <code>priority IS NOT NULL AND priority &gt; 0</code>.</p>
 </details>
-<p><strong>Ім'я обмеження — частина повідомлення про помилку.</strong> Саме його бачиш у логах і саме його Alembic пише в <code>op.drop_constraint(...)</code>. Тому імена пишуть чітко й за шаблоном: <code>ck_&lt;таблиця&gt;_&lt;суть&gt;</code>, <code>uq_…</code>, <code>ix_…</code> (на відео в імені одрук <code>checl_…</code> — і він житиме в базі, поки не перейменуєш міграцією).</p>
+<p><strong>Ім'я обмеження — частина повідомлення про помилку.</strong> Саме його бачиш у логах і саме його Alembic пише в <code>op.drop_constraint(...)</code>. Тому імена пишуть чітко й за шаблоном: <code>ck_&lt;таблиця&gt;_&lt;суть&gt;</code>, <code>uq_…</code>, <code>ix_…</code> (одрук в імені, як-от <code>checl_…</code> замість <code>ck_…</code>, житиме в базі, поки не перейменуєш його міграцією).</p>
 <p><strong>Чи працює індекс</strong> — питай у бази (500 нотаток, <code>WHERE title = 'нотатка 7'</code>):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>SQLite:      SEARCH notes USING COVERING INDEX ix_notes_title (title=?)
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>PostgreSQL:  Index Scan using ix_notes_title on notes  (cost=0.27..8.29 rows=1 width=4)
@@ -4188,6 +4188,30 @@
 <p><code>makemigrations</code> порівнює класи зі станом, <strong>відтвореним із файлів міграцій</strong>: прочитав <code>0001_initial.py</code>, зрозумів, які таблиці мали б бути, і порівняв з <code>models.py</code>. База потрібна лише для перевірки історії — звідси попередження, а не помилка.</p>
 <p><code>alembic revision --autogenerate</code> порівнює <code>Base.metadata</code> з <strong>живою базою</strong>: читає з неї, які таблиці й колонки є насправді. Немає бази — нема з чим порівнювати. Тому перед autogenerate база має бути на <code>head</code>.</p>
 </details>
+<pre class="mermaid"><code>flowchart TD
+    subgraph DJ["Django: makemigrations"]
+        direction LR
+        DJa["models.py"] --&gt; DJc{"порівняти"}
+        DJb["стан, відтворений&lt;br&gt;з 0001_initial.py"] --&gt; DJc
+        DJc --&gt; DJd["0002_note_due_date.py"]
+    end
+    subgraph AL["Alembic: revision --autogenerate"]
+        direction LR
+        ALa["Base.metadata"] --&gt; ALc{"жива база&lt;br&gt;доступна?"}
+        ALc -- так --&gt; ALd["порівняти з таблицями&lt;br&gt;бази на head"] --&gt; ALe["нова версія&lt;br&gt;у versions/"]
+        ALc -- ні --&gt; ALf["OperationalError:&lt;br&gt;Connection refused"]
+    end
+    DJ ~~~ AL
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+    class DJa,ALa,ALd step;
+    class DJc,ALc decision;
+    class DJb warning;
+    class DJd,ALe success;
+    class ALf error;</code></pre>
 <h3 id="rename">Перейменування: де губляться дані<a class="headerlink" href="#rename" title="Permanent link">&para;</a></h3>
 <p>Тарас просить перейменувати <code>Notebook.description</code> на <code>about</code>. Марта змінює ім'я атрибута в обох класах:</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="13:2"><input checked="checked" id="__tabbed_13_1" name="__tabbed_13" type="radio" /><input id="__tabbed_13_2" name="__tabbed_13" type="radio" /><div class="tabbed-labels"><label for="__tabbed_13_1">Django</label><label for="__tabbed_13_2">Alembic</label></div>
@@ -4323,6 +4347,44 @@
 </div>
 </div>
 <p>Ось де видно каскад з <a href="#ddl">DDL</a>: Django сам шле <code>DELETE</code> у кожну залежну таблицю. SQLAlchemy з <code>passive_deletes=True</code> шле один <code>DELETE</code>, а нагадування й рядки <code>note_tags</code> стирає база через <code>ON DELETE CASCADE</code>. (<code>SELECT</code> перед ним — сесія перечитує об'єкт, бо раніше в сценарії був <code>rollback()</code>, після якого всі об'єкти вважаються застарілими.)</p>
+<p>Хто стирає залежні рядки, крок за кроком — для того самого «Звіту» (<code>id = 2</code>):</p>
+<pre class="mermaid"><code>flowchart TD
+    subgraph D1["Django: report.delete()"]
+        direction LR
+        D1a["note id = 2"] --&gt; D1b["Collector шукає&lt;br&gt;залежні рядки"]
+    end
+    subgraph D2["Django шле DELETE у кожну таблицю"]
+        direction LR
+        D2a["hello_app_note_tags&lt;br&gt;note_id IN (2)"] --&gt; D2b["hello_app_reminder&lt;br&gt;note_id IN (2)"] --&gt; D2c["hello_app_note&lt;br&gt;id IN (2)"]
+    end
+    subgraph D3["PostgreSQL"]
+        direction LR
+        D3a["FK без ON DELETE:&lt;br&gt;база нічого не стирає сама"]
+    end
+    subgraph S1["SQLAlchemy: session.delete() + commit()"]
+        direction LR
+        S1a["notes id = 2"] --&gt; S1b["passive_deletes=True:&lt;br&gt;залежних не вантажить"]
+    end
+    subgraph S2["SQLAlchemy шле один DELETE"]
+        direction LR
+        S2a["DELETE FROM notes&lt;br&gt;WHERE id = 2"]
+    end
+    subgraph S3["PostgreSQL: ON DELETE CASCADE"]
+        direction LR
+        S3a["reminders&lt;br&gt;note_id = 2"] ~~~ S3b["note_tags&lt;br&gt;note_id = 2"]
+    end
+    D1 --&gt; D2 --&gt; D3
+    S1 --&gt; S2 --&gt; S3
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+    class D1a,S1a step;
+    class D1b,S1b warning;
+    class D2a,D2b,D2c,S2a,S3a,S3b success;
+    class D3a decision;</code></pre>
+<p>Наслідок: рядок, видалений <strong>повз ORM</strong> (сирий <code>DELETE</code>, інший сервіс, <code>psql</code>), у SQLAlchemy-версії все одно забере свої нагадування. У Django-версії такий <code>DELETE</code> упаде на зовнішньому ключі: у базі каскаду немає, а обмеження <code>DEFERRABLE INITIALLY DEFERRED</code> перевіряється на <code>COMMIT</code>.</p>
 <h2 id="dql">DQL: прочитати<a class="headerlink" href="#dql" title="Permanent link">&para;</a></h2>
 <p><strong>Закріплені нотатки Олени.</strong></p>
 <div class="tabbed-set tabbed-alternate" data-tabs="18:2"><input checked="checked" id="__tabbed_18_1" name="__tabbed_18" type="radio" /><input id="__tabbed_18_2" name="__tabbed_18" type="radio" /><div class="tabbed-labels"><label for="__tabbed_18_1">Django</label><label for="__tabbed_18_2">SQLAlchemy</label></div>
@@ -5034,6 +5096,34 @@
 </div>
 </div>
 <p>В обох лишилось <code>['Головна', 'Звіт', 'Купити молоко']</code>.</p>
+<p>Вкладена транзакція SQLAlchemy крок за кроком, за журналом вище:</p>
+<pre class="mermaid"><code>flowchart TD
+    subgraph T1["session.add(Головна) → begin_nested()"]
+        direction LR
+        T1a["begin_nested()&lt;br&gt;спершу робить flush"] --&gt; T1b["INSERT «Головна»"] --&gt; T1c["у транзакції:&lt;br&gt;Головна"]
+    end
+    subgraph T2["SAVEPOINT sa_savepoint_1"]
+        direction LR
+        T2a["INSERT «Чернетка»"] --&gt; T2b["у транзакції:&lt;br&gt;Головна, Чернетка"]
+    end
+    subgraph T3["RuntimeError всередині with"]
+        direction LR
+        T3a["ROLLBACK TO SAVEPOINT&lt;br&gt;sa_savepoint_1"] --&gt; T3b["у транзакції:&lt;br&gt;Головна"]
+    end
+    subgraph T4["session.commit()"]
+        direction LR
+        T4a["COMMIT"] --&gt; T4b["у базі: Головна,&lt;br&gt;Звіт, Купити молоко"]
+    end
+    T1 --&gt; T2 --&gt; T3 --&gt; T4
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+    class T1a,T1b,T2a step;
+    class T1c,T2b,T3b decision;
+    class T3a error;
+    class T4a,T4b success;</code></pre>
 <h2 id="dcl">DCL: хто що може<a class="headerlink" href="#dcl" title="Permanent link">&para;</a></h2>
 <p>Тарасів аналітик має читати нотатки, але нічого не видаляти. У жодного ORM немає API для прав — лише сирий SQL:</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="37:2"><input checked="checked" id="__tabbed_37_1" name="__tabbed_37" type="radio" /><input id="__tabbed_37_2" name="__tabbed_37" type="radio" /><div class="tabbed-labels"><label for="__tabbed_37_1">Django</label><label for="__tabbed_37_2">SQLAlchemy</label></div>
