@@ -260,7 +260,7 @@ FAILED tests/test_cache_lab.py::test_background_job_without_new_news_keeps_cache
 
 ```text
 $ pytest -q
-51 passed in 1.25s
+57 passed in 2.22s
 $ mypy --strict news_hub
 Success: no issues found in 12 source files
 ```
@@ -270,12 +270,12 @@ Success: no issues found in 12 source files
 ```text
 $ TEST_DATABASE_URL=postgresql+asyncpg://news:news@localhost:5589/news_hub_test \
   TEST_REDIS_URL=redis://localhost:6393/15 pytest -q
-51 passed in 4.37s
+57 passed in 6.73s
 ```
 
 **Лаба готова, коли:**
 
-- [ ] `tests/test_cache_lab.py` лежить у проєкті без змін, і всі 51 тест зелені; жоден старий тест не змінено;
+- [ ] `tests/test_cache_lab.py` лежить у проєкті без змін, і всі 57 тестів зелені; жоден старий тест не змінено;
 - [ ] `INCR news:version` досі робить лише middleware (після COMMIT) і `run_scrape_job` (після свого COMMIT);
 - [ ] `mypy --strict news_hub` чистий;
 - [ ] ти можеш пояснити, чому прапорець за замовчуванням — «змінив».
@@ -302,7 +302,7 @@ $ TEST_DATABASE_URL=postgresql+asyncpg://news:news@localhost:5589/news_hub_test 
     ```text
     FAILED tests/test_cache_lab.py::test_new_news_appears_in_cached_search - Asse...
     FAILED tests/test_redis.py::test_write_invalidates_cache - AssertionError: as...
-    2 failed, 49 passed in 1.30s
+    2 failed, 55 passed in 2.18s
     ```
 
     `POST /api/news` прапорця не ставить, тож з `False` за замовчуванням нова новина не з'являється в закешованому
@@ -411,7 +411,7 @@ $ TEST_DATABASE_URL=postgresql+asyncpg://news:news@localhost:5589/news_hub_test 
 
 - [ ] Прибери `and changed` з умови в `invalidate_cache`: мають впасти рівно
       `test_scrape_without_new_news_keeps_cache` і `test_delete_all_on_empty_table_keeps_cache`, а фоновий збір —
-      ні (перевірено: `2 failed, 49 passed`). Чому?
+      ні (перевірено: `2 failed, 55 passed`). Чому?
 - [ ] Повтори експеримент з [«Подумай»](#think): `getattr(..., False)`. Знайди в коді кроку всі ендпоінти запису, які
       прапорця не ставлять. Що з ними сталося б?
 - [ ] Запусти сервер з `REDIS_URL=redis://…`, зроби кілька пошуків і подивись `redis-cli --scan --pattern 'news:*:search:*'`

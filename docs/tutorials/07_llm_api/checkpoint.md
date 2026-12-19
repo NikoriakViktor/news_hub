@@ -92,7 +92,7 @@ Success: no issues found in 15 source files
 
 ```text
 $ pytest -q -p no:cacheprovider
-188 passed, 2 deselected in 9.44s
+194 passed, 2 deselected in 7.49s
 $ mypy --strict news_hub
 Success: no issues found in 15 source files
 ```

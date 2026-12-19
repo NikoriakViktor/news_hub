@@ -79,7 +79,7 @@ flowchart TD
     classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
     classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
 
-    U["unit · 321<br>функція чи клас"] --> I["integration · 279<br>API + база + Redis + бот"]
+    U["unit · 321<br>функція чи клас"] --> I["integration · 288<br>API + база + Redis + бот"]
     I --> D["docker · 6<br>образ і контейнер"]
     I --> L["live · 2<br>справжня модель"]
     CI["CI: smoke.sh<br>увесь стек через nginx"] -.-> D

@@ -446,7 +446,7 @@ async def admin_token(body: TokenRequest, settings: AdminSettingsDep, redis: Red
                          expires_in=settings.expire_minutes * 60)
 ```
 
-`LoginGuard` і `run_in_threadpool` розібрано [нижче](#login-lockout). `Cache-Control: no-store` — бо відповідь з токеном не має осідати ні в кеші браузера, ні в кеші проксі між клієнтом і сервером: там її прочитав би наступний, хто отримає ту саму сторінку з кешу. Тест — рядок `assert response.headers["Cache-Control"] == "no-store"` у `test_login_and_use_token`. Без заголовка цей тест падає з `KeyError`: у копії кроку без цього рядка `1 failed, 314 passed`.
+`LoginGuard` і `run_in_threadpool` розібрано [нижче](#login-lockout). `Cache-Control: no-store` — бо відповідь з токеном не має осідати ні в кеші браузера, ні в кеші проксі між клієнтом і сервером: там її прочитав би наступний, хто отримає ту саму сторінку з кешу. Тест — рядок `assert response.headers["Cache-Control"] == "no-store"` у `test_login_and_use_token`. Без заголовка цей тест падає з `KeyError`: у копії кроку без цього рядка `1 failed, 321 passed`.
 
 `Field(max_length=...)` на імені й паролі — не про безпеку пароля, а про ресурси: пароль на мегабайт не дійде до bcrypt (а все тіло запиту обмежене ще раніше — [`max_body_size`](security_tests.md#body-limit)).
 
@@ -628,7 +628,7 @@ editor: 401 {'detail': "неправильне ім'я або пароль"}
 ключі в Redis: ['login:fail:1553cc62ff246044c683a61e203e6554', 'login:fail:8c6976e5b5410415bde908bd4dee15df']
 ```
 
-Двадцять перша спроба — з **правильним** паролем, і все одно `429`: інакше підбір просто чекав би на вгаданий пароль. `ADMIN` — той самий лічильник, `editor` — свій, ще відкритий. Тести — `test_login_lockout_counts_failures_per_name_from_any_address` (API: 20 × `401`, потім `429` з `Retry-After`, інше ім'я не закрите) і `test_login_guard_counts_per_name_and_resets_on_success` (unit: регістр, скидання, хеш у ключі). Якщо в копії кроку прибрати `await guard.failed(...)`, падає перший: `1 failed, 314 passed`.
+Двадцять перша спроба — з **правильним** паролем, і все одно `429`: інакше підбір просто чекав би на вгаданий пароль. `ADMIN` — той самий лічильник, `editor` — свій, ще відкритий. Тести — `test_login_lockout_counts_failures_per_name_from_any_address` (API: 20 × `401`, потім `429` з `Retry-After`, інше ім'я не закрите) і `test_login_guard_counts_per_name_and_resets_on_success` (unit: регістр, скидання, хеш у ключі). Якщо в копії кроку прибрати `await guard.failed(...)`, падає перший: `1 failed, 321 passed`.
 
 **Ціна.** Атакувальник може навмисно закрити вхід і справжньому адміну — на 15 хвилин, поки живе ключ. Для єдиного адміна це краще, ніж необмежений підбір; `LOGIN_FAIL_LIMIT` і `LOGIN_FAIL_WINDOW` — змінні середовища.
 
@@ -752,7 +752,7 @@ GET /docs → 200
     content-security-policy: —
 ```
 
-Тест — `test_security_headers_on_every_answer`: ті самі три відповіді API і `/docs` без CSP. Без `app.add_middleware(SecurityHeadersMiddleware)` він падає: `1 failed, 314 passed`.
+Тест — `test_security_headers_on_every_answer`: ті самі три відповіді API і `/docs` без CSP. Без `app.add_middleware(SecurityHeadersMiddleware)` він падає: `1 failed, 321 passed`.
 
 HSTS (`Strict-Transport-Security`) застосунок не ставить: його ставить той, хто знімає TLS (nginx, крок 11), і лише на `https`.
 

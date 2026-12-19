@@ -289,14 +289,14 @@ E         '/api/news/keywords'
 FAILED tests/integration/test_admin_api.py::test_every_other_endpoint_requires_admin
 FAILED tests/integration/test_admin_api.py::test_anonymous_gets_401[GET-/api/news/keywords]
 FAILED tests/integration/test_api.py::test_openapi_lists_endpoints - Assertio...
-3 failed, 605 passed, 2 deselected in 42.21s
+3 failed, 613 passed, 2 deselected
 ```
 
 **Після** еталонного розв'язку:
 
 ```text
 $ pytest -q
-607 passed, 2 deselected in 42.13s
+615 passed, 2 deselected
 $ mypy --strict news_hub
 Success: no issues found in 43 source files
 ```

@@ -391,7 +391,7 @@ real	0m1.635s
     =========================== short test summary info ============================
     FAILED tests/unit/test_pravda_review.py::test_item_without_category_is_not_named_after_year
     !!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
-    1 failed, 51 passed, 47 deselected in 1.48s
+    1 failed, 51 passed, 53 deselected in 0.59s
     exit=2
     ```
 

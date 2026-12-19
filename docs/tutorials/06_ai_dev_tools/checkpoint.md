@@ -101,7 +101,7 @@ print(parse_pravda_rss("<rss><channel></channel></rss>"))
 
     ```text
     $ pytest -q -p no:cacheprovider
-    109 passed in 6.65s
+    115 passed in 4.34s
     $ mypy --strict news_hub
     Success: no issues found in 13 source files
     ```

@@ -330,9 +330,9 @@ FAILED tests/integration/test_search_index.py::test_search_uses_trigram_index
 
 ```text
 $ pytest -q                                   # SQLite
-603 passed, 1 skipped, 8 deselected in 44.61s
+612 passed, 1 skipped, 8 deselected
 $ TEST_DATABASE_URL=postgresql+asyncpg://… pytest -q
-604 passed, 8 deselected in 100.37s (0:01:40)
+613 passed, 8 deselected
 $ mypy --strict news_hub
 Success: no issues found in 43 source files
 ```
@@ -368,7 +368,7 @@ $ docker compose exec postgres psql -U news -d news_hub -c '\d news' | grep trgm
     Бо база отримує не «шукай у заголовку», а конкретний SQL: `search_text LIKE '%кременчук%'`. Планувальник порівнює
     вираз з умови з виразами, на яких побудовані індекси. `title` — інший стовпець, тож індекс на ньому для цього
     запиту не існує. Заміри вище це показують: з `gin (title …)` план той самий `Parallel Seq Scan`. Підступно те, що
-    `alembic check` і всі 600 старих тестів з таким індексом зелені. Помилку бачить лише тест плану.
+    `alembic check` і всі 609 старих тестів з таким індексом зелені. Помилку бачить лише тест плану.
 
 ??? question "Подумай: навіщо тест перехоплює SQL через `before_cursor_execute`, а не будує умову сам?"
     Якщо тест сам напише `NewsRow.search_text.contains(…)`, він перевірятиме свою копію умови. Після того як хтось
@@ -484,7 +484,7 @@ $ docker compose exec postgres psql -U news -d news_hub -c '\d news' | grep trgm
        asyncpg.exceptions.UndefinedObjectError: operator class "gin_trgm_ops" does not exist for access method "gin"
        ```
     3. **Вираз — як у запиті.** Варіант з `gin (title gin_trgm_ops)` (і в міграції, і в моделі) проходить
-       `alembic check` і всі 600 старих тестів на PostgreSQL. Але `test_search_uses_trigram_index` показує
+       `alembic check` і всі 609 старих тестів на PostgreSQL. Але `test_search_uses_trigram_index` показує
        `Index Scan using news_pkey … Filter: (search_text ~~ '%кременчук%'::text)`. Зелені тести без перевірки плану цю
        помилку пропустили б.
 
@@ -540,7 +540,7 @@ $ docker compose exec postgres psql -U news -d news_hub -c '\d news' | grep trgm
 2. **Рішення** (30 с): три кроки користувача, а не список технологій.
 3. **Демо** (2–3 хв): **один** сценарій від дії користувача до результату, не екскурсія по ендпоінтах.
 4. **Як це працює** (1 хв): одна діаграма — компоненти і де живе стан — і **одне рішення з доказом**: як ти його
-   виміряв. «У мене 604 тести» — факт; «пошук на 200 тисячах новин займав 15 мс, після trigram-індексу — 0.09 мс,
+   виміряв. «У мене 613 тестів» — факт; «пошук на 200 тисячах новин займав 15 мс, після trigram-індексу — 0.09 мс,
    `EXPLAIN ANALYZE`, PostgreSQL 16» — історія, яку запам'ятають.
 5. **Що є і що далі** (30 с): чесно відділи зроблене від планів; наступні кроки — вимірювані.
 

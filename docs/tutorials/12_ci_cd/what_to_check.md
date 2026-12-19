@@ -329,7 +329,7 @@ Success: no issues found in 43 source files
         run: ./scripts/smoke.sh
 ```
 
-1. **`pytest -m docker`** — 6 тестів образу з кроку 10: у ньому немає `.env`, `tests`, кешів, dev-залежностей; користувач `10001`, код належить root, том `/data` — користувачу; HEALTHCHECK стає `healthy`; `docker stop` завершується вчасно; `alembic upgrade head` працює на томі. Локально: `6 passed, 602 deselected in 30.09s`.
+1. **`pytest -m docker`** — 6 тестів образу з кроку 10: у ньому немає `.env`, `tests`, кешів, dev-залежностей; користувач `10001`, код належить root, том `/data` — користувачу; HEALTHCHECK стає `healthy`; `docker stop` завершується вчасно; `alembic upgrade head` працює на томі. Локально: `6 passed, 611 deselected in 36.75s`.
 2. **`scripts/make_env.py`** — `.env` з `.env.example`: випадкові `POSTGRES_PASSWORD` і `JWT_SECRET`, bcrypt-хеш пароля адміна, `HTTP_PORT`. Значення — в одинарних лапках (у хеші є `$`, крок 11). Існуючий `.env` не перезаписує. Як тут обходяться з паролем — [розділ 4](permissions_and_publish.md#secrets).
 3. **`scripts/smoke.sh`** — піднімає стек і проходить шлях користувача **через nginx**.
 
