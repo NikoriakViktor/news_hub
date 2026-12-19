@@ -3,7 +3,7 @@
 > Нотатки · частина 2, після кроків бази. Код: [`examples/orm_compare`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/orm_compare) — [`django_side/hello_app/models.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/orm_compare/django_side/hello_app/models.py), [`sqlalchemy_side/notes_app/tables.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/orm_compare/sqlalchemy_side/notes_app/tables.py), [`five_django.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/orm_compare/django_side/five_django.py), [`five_sqlalchemy.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/orm_compare/sqlalchemy_side/five_sqlalchemy.py), [`expected_output/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/orm_compare/expected_output).
 > Інфографіка з усіма таблицями і журналами SQL, які можна гортати: [Django ORM і SQLAlchemy](orm_compare.html).
 
-> **Що ти винесеш з цього розділу.** Ти перенесеш на SQLAlchemy не одну таблицю, а **весь** Django-проєкт нотаток: записники, теги, зв'язок «багато до багатьох», нагадування, списки справ і покупок. Ти пройдеш його за п'ятьма підмовами SQL — DDL, DML, DQL, TCL, DCL — і для кожної побачиш, який SQL реально пішов у PostgreSQL від Django і від SQLAlchemy. Ти розберешся, що таке `Mapped`, `mapped_column()` і `relationship()`, чим Alembic відрізняється від міграцій Django, і де SQLAlchemy не допоможе зовсім.
+> **Що ти винесеш з цього розділу.** Ти перенесеш на SQLAlchemy не одну таблицю, а **весь** Django-проєкт нотаток: записники, теги, зв'язок «багато до багатьох», нагадування, списки справ і покупок. Ти пройдеш його за п'ятьма підмовами SQL — DDL, DML, DQL, TCL, DCL — і для кожної побачиш, який SQL реально пішов у PostgreSQL від Django і від SQLAlchemy. Ти розберешся, що таке `Mapped`, `mapped_column()` і `relationship()`, як описати `choices` через `Enum` чи `CHECK` і час створення з поясом, чим Alembic відрізняється від міграцій Django, і де SQLAlchemy не допоможе зовсім.
 
 ## Де ми зараз { #where-we-are }
 
@@ -244,6 +244,279 @@ nb.notes         → ['План на тиждень']
     ```
 
 `Column(...)` за замовчуванням дозволяє `NULL`, а `Mapped[str]` — ні. Переписуєш старий код на новий стиль — звір `nullable` для кожної колонки.
+
+### Обмежений набір значень: `choices`, `CHECK` чи `Enum` { #enum }
+
+У Django-моделі `Reminder` поле `repeat_pattern` має `choices`. У SQLAlchemy для цього є кілька варіантів. Поширений приклад з туторіалів:
+
+```python
+class Workload(enum.Enum):
+    parttime = "parttime"
+    fulltime = "fulltime"
+
+
+class ResumesOrm(Base):
+    workload: Mapped[Workload]
+```
+
+Ось чотири варіанти на нашому `repeat_pattern`. Усі запущено на PostgreSQL 16 і SQLite ([`06_column_variants.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/06_column_variants.py)):
+
+```python
+class RepeatPattern(enum.Enum):
+    NONE = "none"
+    DAILY = "daily"
+    WEEKLY = "weekly"
+```
+
+=== "1. Рядок + `CHECK`"
+
+    ```python
+    __table_args__ = (CheckConstraint("repeat_pattern IN ('none', 'daily', 'weekly')", name="r1_valid"),)
+    repeat_pattern: Mapped[str] = mapped_column(String(10), default="none")
+    ```
+
+    ```text
+    repeat_pattern VARCHAR(10) NOT NULL,
+    CONSTRAINT r1_valid CHECK (repeat_pattern IN ('none', 'daily', 'weekly'))
+    ```
+
+    Так зроблено в [`tables.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/orm_compare/sqlalchemy_side/notes_app/tables.py) проєкту.
+
+=== "2. `Mapped[Enum]`"
+
+    ```python
+    repeat_pattern: Mapped[RepeatPattern] = mapped_column(default=RepeatPattern.NONE)
+    ```
+
+    ```text
+    CREATE TYPE repeatpattern AS ENUM ('NONE', 'DAILY', 'WEEKLY')
+    repeat_pattern repeatpattern NOT NULL
+    ```
+
+    Так, як `workload: Mapped[Workload]`. У SQLite окремого типу немає: `VARCHAR(6)`.
+
+=== "3. `Enum` зі значеннями"
+
+    ```python
+    repeat_pattern: Mapped[RepeatPattern] = mapped_column(
+        Enum(RepeatPattern, values_callable=lambda e: [m.value for m in e], name="repeat_pattern_v"),
+        default=RepeatPattern.NONE,
+    )
+    ```
+
+    ```text
+    CREATE TYPE repeat_pattern_v AS ENUM ('none', 'daily', 'weekly')
+    repeat_pattern repeat_pattern_v NOT NULL
+    ```
+
+=== "4. `Enum` як `VARCHAR` + `CHECK`"
+
+    ```python
+    repeat_pattern: Mapped[RepeatPattern] = mapped_column(
+        Enum(RepeatPattern, native_enum=False, create_constraint=True, length=10,
+             values_callable=lambda e: [m.value for m in e], name="r4_valid"),
+        default=RepeatPattern.NONE,
+    )
+    ```
+
+    ```text
+    repeat_pattern VARCHAR(10) NOT NULL,
+    CONSTRAINT r4_valid CHECK (repeat_pattern IN ('none', 'daily', 'weekly'))
+    ```
+
+=== "Django"
+
+    ```python
+    repeat_pattern = models.CharField(max_length=20, choices=REPEAT_CHOICES, default='none')
+    ```
+
+    ```text
+    "repeat_pattern" varchar(20) NOT NULL
+    ```
+
+    `choices` у базу не потрапляють: значення перевіряє форма чи серіалізатор.
+
+**Що лежить у базі** після запису `DAILY`:
+
+```text
+R1String       у базі: 'daily'   у Python: 'daily'
+R2Enum         у базі: 'DAILY'   у Python: <RepeatPattern.DAILY: 'daily'>
+R3EnumValues   у базі: 'daily'   у Python: <RepeatPattern.DAILY: 'daily'>
+R4EnumVarchar  у базі: 'daily'   у Python: <RepeatPattern.DAILY: 'daily'>
+```
+
+??? question "Подумай: чому варіант 2 записав `'DAILY'`, а не `'daily'`?"
+    За замовчуванням `Enum` зберігає **ім'я** члена (`DAILY`), а не його значення (`"daily"`). У прикладі з `Workload` імена й значення однакові, тому різниці не видно. У Марти в Django-базі лежать значення (`'daily'`), тож при перенесенні даних потрібні варіанти 3 або 4 з `values_callable`.
+
+**Хто зупинить неправильне значення.** Спершу — сирий SQL `INSERT … VALUES ('yearly')` в обхід Python, потім — рядок `"yearly"` з Python замість члена `RepeatPattern`:
+
+=== "PostgreSQL"
+
+    ```text
+    === 2. Сирий SQL пише 'yearly' в обхід Python
+    R1String       база відмовила: new row for relation "r1_string_check" violates check constraint "r1_valid"
+    R2Enum         база відмовила: invalid input value for enum repeatpattern: "yearly"
+    R3EnumValues   база відмовила: invalid input value for enum repeat_pattern_v: "yearly"
+    R4EnumVarchar  база відмовила: new row for relation "r4_enum_varchar" violates check constraint "r4_valid"
+
+    === 3. Python пише рядок 'yearly' замість члена Enum
+    R2Enum         InvalidTextRepresentation: invalid input value for enum repeatpattern: "yearly"
+    R3EnumValues   InvalidTextRepresentation: invalid input value for enum repeat_pattern_v: "yearly"
+    R4EnumVarchar  CheckViolation: new row for relation "r4_enum_varchar" violates check constraint "r4_valid"
+    ```
+
+=== "SQLite"
+
+    ```text
+    === 2. Сирий SQL пише 'yearly' в обхід Python
+    R1String       база відмовила: CHECK constraint failed: r1_valid
+    R2Enum         база ПРИЙНЯЛА
+                   читання: LookupError — 'yearly' is not among the defined enum values. Enum name: repeatpatter…
+    R3EnumValues   база ПРИЙНЯЛА
+                   читання: LookupError — 'yearly' is not among the defined enum values. Enum name: repeat_patte…
+    R4EnumVarchar  база відмовила: CHECK constraint failed: r4_valid
+
+    === 3. Python пише рядок 'yearly' замість члена Enum
+    R2Enum         записано без помилки
+    R3EnumValues   записано без помилки
+    R4EnumVarchar  IntegrityError: CHECK constraint failed: r4_valid
+    ```
+
+На PostgreSQL неправильне значення зупиняє сама база у всіх чотирьох варіантах. На SQLite варіанти 2 і 3 — це просто `VARCHAR`. Сміття записується, а падає вже **читання**: `LookupError` на всьому списку нагадувань, а не лише на зіпсованому рядку.
+
+**Нове значення через пів року.** Тарас просить «щомісяця». Перевірка `compare_metadata` з Alembic після того, як у класі з'явився `MONTHLY`, а в `CHECK` — `'monthly'`:
+
+```text
+autogenerate бачить змін: 0 []
+```
+
+Autogenerate не помічає ні нового значення `Enum`, ні зміненого `CHECK`. Міграцію пишуть руками:
+
+=== "`Enum` у PostgreSQL"
+
+    ```python
+    def upgrade() -> None:
+        op.execute("ALTER TYPE repeat_pattern_v ADD VALUE 'monthly'")
+    ```
+
+    Перевірка після виконання: `SELECT enum_range(NULL::…)` → `{NONE,DAILY,WEEKLY,MONTHLY}`. Видалити значення з типу PostgreSQL так просто вже не вийде: `DROP VALUE` немає.
+
+=== "`CHECK`"
+
+    ```python
+    def upgrade() -> None:
+        op.drop_constraint("r1_valid", "reminders", type_="check")
+        op.create_check_constraint("r1_valid", "reminders", "repeat_pattern IN ('none', 'daily', 'weekly', 'monthly')")
+    ```
+
+| | Django `choices` | 1. `String` + `CHECK` | 2. `Mapped[Enum]` | 3. `Enum` + значення | 4. `Enum` як `VARCHAR` + `CHECK` |
+|---|---|---|---|---|---|
+| у Python | `str` | `str` | член `Enum` | член `Enum` | член `Enum` |
+| у базі | значення | значення | **ім'я** | значення | значення |
+| перевіряє база (PostgreSQL) | ні | так | так, свій тип | так, свій тип | так |
+| перевіряє база (SQLite) | ні | так | ні | ні | так |
+| нове значення | без міграції бази | ручна міграція | `ALTER TYPE` руками | `ALTER TYPE` руками | ручна міграція |
+
+**Що обрати.** Для більшості випадків — **варіант 4**: член `Enum` у Python, у базі звичайний `VARCHAR` зі значеннями, як у Django, і перевірка `CHECK` на будь-якій базі. Вхідні дані від клієнта все одно перевіряє Pydantic: `repeat_pattern: RepeatPattern` у схемі відповідає `422` ще до бази.
+
+### Час створення: п'ять варіантів { #timestamps }
+
+Ще одне поле з того самого прикладу:
+
+```python
+created_at: Mapped[datetime.datetime] = mapped_column(server_default=text("TIMEZONE('utc', now())"))
+```
+
+П'ять варіантів запущено на PostgreSQL. Часовий пояс сесії бази — `Europe/Kyiv`, різниця з UTC — дві години:
+
+| | Код | DDL у PostgreSQL | У Python |
+|---|---|---|---|
+| T1 | `server_default=text("TIMEZONE('utc', now())")` | `TIMESTAMP WITHOUT TIME ZONE DEFAULT TIMEZONE('utc', now())` | `datetime(2026, 12, 19, 5, 49, 10, 670830)` |
+| T2 | `server_default=func.now()` | `TIMESTAMP WITHOUT TIME ZONE DEFAULT now()` | `datetime(2026, 12, 19, 7, 49, 10, 663433)` |
+| T3 | `DateTime(timezone=True), server_default=func.now()` | `TIMESTAMP WITH TIME ZONE DEFAULT now()` | `datetime(2026, 12, 19, 7, 49, 10, 663433, tzinfo=ZoneInfo('Europe/Kyiv'))` |
+| T4 | `DateTime(timezone=True), default=lambda: datetime.now(datetime.UTC)` | `TIMESTAMP WITH TIME ZONE` (без `DEFAULT`) | `datetime(2026, 12, 19, 7, 49, 10, 666029, tzinfo=ZoneInfo('Europe/Kyiv'))` |
+| T5 | `server_default=func.now(), onupdate=func.now()` | `TIMESTAMP WITH TIME ZONE DEFAULT now()` | `updated_at` змінюється на кожен `UPDATE` |
+
+??? question "Подумай: T1 і T2 записані в одну мить. Чому `05:49` і `07:49`, і котра з них правильна?"
+    Обидві — і жодна. Колонка без поясу зберігає лише «стрілки годинника». T1 записала час UTC, T2 — київський, і з самого значення цього не видно. Сервер в іншому поясі прочитає `07:49` як свої `07:49`.
+
+    T3 і T4 зберігають **момент часу** разом з поясом (`tzinfo`), і помилитися неможливо. Так працює Django з `USE_TZ = True`. Наші таблиці мають `type_annotation_map = {datetime: DateTime(timezone=True)}`, тож кожен `Mapped[datetime]` — це T3.
+
+Ще три речі, які показав запуск:
+
+- **`TIMEZONE('utc', now())` — лише PostgreSQL.** На SQLite той самий клас падає під час запису: `OperationalError: unknown function: TIMEZONE()`. `func.now()` діалект перекладає для кожної бази (`CURRENT_TIMESTAMP` у SQLite).
+- **`now()` у PostgreSQL — час початку транзакції.** Між записом T5 і його `UPDATE` скрипт чекав 1,1 секунди, а `updated_at` змінився лише на 11 мс (`07:49:10.663433` → `07:49:10.674081`), бо транзакція почалась раніше. Справжній «зараз» — `clock_timestamp()`.
+- **T4 — час ставить Python, як `auto_now_add` у Django.** У таблиці немає `DEFAULT`, тож рядок, вставлений сирим SQL, лишиться без часу (а з `NOT NULL` — не вставиться).
+
+### `NULL`: три записи одного й того самого { #nullable }
+
+```python
+a: Mapped[Optional[int]]                          # як compensation у прикладі
+b: Mapped[int | None]                             # новий запис, Python 3.10+
+c: Mapped[int] = mapped_column(nullable=True)     # явно в mapped_column
+d: Mapped[int]                                    # NOT NULL
+```
+
+```text
+a INTEGER, 
+b INTEGER, 
+c INTEGER, 
+d INTEGER NOT NULL, 
+```
+
+`Optional[int]` і `int | None` однакові. Варіант `c` теж працює, але бреше: тип каже `int`, а з бази прийде `None`. Пиши `Mapped[int | None]`, і тип у Python збігатиметься з таблицею.
+
+### `Annotated`: колонка-шаблон { #annotated }
+
+У [`tables.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/orm_compare/sqlalchemy_side/notes_app/tables.py) рядок `mapped_column(primary_key=True)` повторено 16 разів, а `created_at` з `server_default` — у кожній таблиці. Повтор прибирає той самий `Annotated`, що вже знайомий з FastAPI (`Annotated[str, Query(...)]`): **тип + налаштування**, описані один раз ([`07_annotated.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/07_annotated.py)):
+
+```python
+from typing import Annotated
+
+intpk = Annotated[int, mapped_column(primary_key=True)]
+str200 = Annotated[str, mapped_column(String(200))]
+created_at = Annotated[datetime.datetime, mapped_column(server_default=func.now())]
+updated_at = Annotated[datetime.datetime, mapped_column(server_default=func.now(), onupdate=func.now())]
+
+
+class Base(DeclarativeBase):
+    type_annotation_map = {datetime.datetime: DateTime(timezone=True)}    # кожен datetime — з поясом
+
+
+class Note(Base):
+    __tablename__ = "notes"
+    id: Mapped[intpk]
+    title: Mapped[str200]
+    content: Mapped[str] = mapped_column(default="")     # шаблон і звичайний mapped_column разом
+    created_at: Mapped[created_at]
+    updated_at: Mapped[updated_at]
+```
+
+```text
+CREATE TABLE notes (
+	id SERIAL NOT NULL, 
+	title VARCHAR(200) NOT NULL, 
+	content VARCHAR NOT NULL, 
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+	PRIMARY KEY (id)
+)
+```
+
+Таблиця та сама, що й без шаблонів. Кожен клас отримує **свою** колонку: `Notebook.__table__.c.id is not Note.__table__.c.id` → `True`.
+
+??? question "Подумай: у шаблоні `created_at` немає `timezone=True`. Звідки `WITH TIME ZONE`?"
+    З `type_annotation_map` у `Base`: він каже, що кожен `datetime` — це `DateTime(timezone=True)`. Шаблон описує **поведінку** колонки (значення за замовчуванням), а `Base` — **тип** для всього проєкту. Так налаштування не дублюються ні між колонками, ні між таблицями.
+
+Поширений варіант шаблону — `onupdate=datetime.datetime.utcnow`. На Python 3.12 запуск показує:
+
+```text
+DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+значення: datetime.datetime(2026, 12, 19, 5, 50, 51, 422071) — без поясу
+замість нього: datetime.datetime(2026, 12, 19, 5, 50, 51, tzinfo=datetime.timezone.utc)
+```
+
+`utcnow()` дає UTC **без** позначки поясу — та сама проблема, що й у T1 вище. Якщо час має ставити Python — `lambda: datetime.datetime.now(datetime.UTC)`; якщо база — `func.now()`.
 
 ## DDL: що опинилось у базі { #ddl }
 
@@ -840,6 +1113,7 @@ SELECT tags.name, count(note_tags.note_id) AS count_1 FROM tags LEFT OUTER JOIN 
 | | Django ORM | SQLAlchemy + Alembic |
 |---|---|---|
 | DDL: опис | поле = тип + колонка + обмеження | `Mapped` + `mapped_column` + `relationship` |
+| набір значень | `choices` — у базі не перевіряється | `CHECK` або `Enum`; новий варіант — ручна міграція |
 | DDL: міграції | вбудовані; порівнюють з файлами міграцій | Alembic; порівнює з живою базою |
 | DML | Active Record: `note.save()` одразу | Data Mapper + Unit of Work: на `commit()` |
 | каскад видалення | Python шле `DELETE` у кожну залежну таблицю | база: `ON DELETE CASCADE` + `passive_deletes=True` |
@@ -872,6 +1146,15 @@ SELECT tags.name, count(note_tags.note_id) AS count_1 FROM tags LEFT OUTER JOIN 
 
 ??? question "Чому `name = Column(String(100))` і `name: Mapped[str] = mapped_column(String(100))` дають різні таблиці?"
     `Column(...)` за замовчуванням допускає `NULL`, а `Mapped[str]` — ні (`NOT NULL`). Для `NULL` у новому стилі пишуть `Mapped[str | None]`.
+
+??? question "Чим `Mapped[Enum]` відрізняється від Django `choices`?"
+    `choices` до бази не доходять: колонка — звичайний `varchar`. `Mapped[Enum]` у PostgreSQL створює окремий тип (`CREATE TYPE … AS ENUM`), і база не прийме чужого значення. За замовчуванням у базі лежить **ім'я** члена, а не значення. Нове значення додають лише ручною міграцією: autogenerate його не бачить.
+
+??? question "Чому `created_at` краще робити `DateTime(timezone=True)`, а не `TIMEZONE('utc', now())`?"
+    Колонка без поясу зберігає лише «стрілки годинника»: з `05:49` не видно, UTC це чи Київ. Колонка з поясом зберігає момент часу, як Django з `USE_TZ = True`. До того ж `TIMEZONE()` є лише в PostgreSQL, а `func.now()` працює на будь-якій базі.
+
+??? question "Що дає `intpk = Annotated[int, mapped_column(primary_key=True)]`?"
+    Шаблон колонки: тип і налаштування описані один раз, а в класі лишається `id: Mapped[intpk]`. Кожна таблиця все одно отримує свою колонку. Це той самий `Annotated`, що в параметрах FastAPI.
 
 ??? question "Чим `transaction.atomic()` відрізняється від сесії SQLAlchemy?"
     Django за замовчуванням фіксує кожен запит сам; `atomic()` об'єднує кілька в одну транзакцію. Сесія SQLAlchemy завжди всередині транзакції, і нічого не потрапить у базу без `commit()`.

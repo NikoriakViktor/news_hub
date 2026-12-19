@@ -1,0 +1,105 @@
+=== база: postgresql
+
+--- окремий тип у PostgreSQL для R2 і R3:
+CREATE TYPE repeatpattern AS ENUM ('NONE', 'DAILY', 'WEEKLY')
+CREATE TYPE repeat_pattern_v AS ENUM ('none', 'daily', 'weekly')
+
+--- R1String: Рядок + CheckConstraint — як у tables.py проєкту.
+CREATE TABLE r1_string_check (
+	id SERIAL NOT NULL, 
+	repeat_pattern VARCHAR(10) NOT NULL, 
+	PRIMARY KEY (id), 
+	CONSTRAINT r1_valid CHECK (repeat_pattern IN ('none', 'daily', 'weekly'))
+) 
+
+--- R2Enum: Mapped[Enum] — як workload: Mapped[Workload].
+CREATE TABLE r2_enum (
+	id SERIAL NOT NULL, 
+	repeat_pattern repeatpattern NOT NULL, 
+	PRIMARY KEY (id)
+) 
+
+--- R3EnumValues: Enum, але в базі — значення ('daily'), а не ім'я ('DAILY').
+CREATE TABLE r3_enum_values (
+	id SERIAL NOT NULL, 
+	repeat_pattern repeat_pattern_v NOT NULL, 
+	PRIMARY KEY (id)
+) 
+
+--- R4EnumVarchar: Enum у Python, а в базі — VARCHAR + CHECK (без окремого типу PostgreSQL).
+CREATE TABLE r4_enum_varchar (
+	id SERIAL NOT NULL, 
+	repeat_pattern VARCHAR(10) NOT NULL, 
+	PRIMARY KEY (id), 
+	CONSTRAINT r4_valid CHECK (repeat_pattern IN ('none', 'daily', 'weekly'))
+) 
+
+--- T1: Відео: TIMESTAMP без поясу, база ставить час UTC.
+CREATE TABLE t1_utc_naive (
+	id SERIAL NOT NULL, 
+	created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT TIMEZONE('utc', now()) NOT NULL, 
+	PRIMARY KEY (id)
+) 
+
+--- T2: Без поясу, now() — локальний час сесії бази.
+CREATE TABLE t2_naive_now (
+	id SERIAL NOT NULL, 
+	created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT now() NOT NULL, 
+	PRIMARY KEY (id)
+) 
+
+--- T3: З поясом, now() — як Django з USE_TZ = True і як у tables.py.
+CREATE TABLE t3_tz_now (
+	id SERIAL NOT NULL, 
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+	PRIMARY KEY (id)
+) 
+
+--- T4: Час ставить Python: default= — як auto_now_add у Django.
+CREATE TABLE t4_python_default (
+	id SERIAL NOT NULL, 
+	created_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+	PRIMARY KEY (id)
+) 
+
+--- T5: updated_at: onupdate — як auto_now у Django.
+CREATE TABLE t5_updated_at (
+	id SERIAL NOT NULL, 
+	title VARCHAR(50) NOT NULL, 
+	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+	PRIMARY KEY (id)
+) 
+
+--- N1
+CREATE TABLE n1_nullable (
+	id SERIAL NOT NULL, 
+	a INTEGER, 
+	b INTEGER, 
+	c INTEGER, 
+	d INTEGER NOT NULL, 
+	PRIMARY KEY (id)
+) 
+
+=== 1. Enum: що лежить у базі і що повертається
+R1String       у базі: 'daily'   у Python: 'daily'
+R2Enum         у базі: 'DAILY'   у Python: <RepeatPattern.DAILY: 'daily'>
+R3EnumValues   у базі: 'daily'   у Python: <RepeatPattern.DAILY: 'daily'>
+R4EnumVarchar  у базі: 'daily'   у Python: <RepeatPattern.DAILY: 'daily'>
+
+=== 2. Сирий SQL пише 'yearly' в обхід Python
+R1String       база відмовила: new row for relation "r1_string_check" violates check constraint "r1_valid"
+R2Enum         база відмовила: invalid input value for enum repeatpattern: "yearly"
+R3EnumValues   база відмовила: invalid input value for enum repeat_pattern_v: "yearly"
+R4EnumVarchar  база відмовила: new row for relation "r4_enum_varchar" violates check constraint "r4_valid"
+
+=== 3. Python пише рядок 'yearly' замість члена Enum
+R2Enum         InvalidTextRepresentation: invalid input value for enum repeatpattern: "yearly"
+R3EnumValues   InvalidTextRepresentation: invalid input value for enum repeat_pattern_v: "yearly"
+R4EnumVarchar  CheckViolation: new row for relation "r4_enum_varchar" violates check constraint "r4_valid"
+
+=== 4. Час створення (часовий пояс сесії бази — Europe/Kyiv)
+T1: datetime.datetime(2026, 12, 19, 5, 49, 10, 670830)
+T2: datetime.datetime(2026, 12, 19, 7, 49, 10, 663433)
+T3: datetime.datetime(2026, 12, 19, 7, 49, 10, 663433, tzinfo=zoneinfo.ZoneInfo(key='Europe/Kyiv'))
+T4: datetime.datetime(2026, 12, 19, 7, 49, 10, 666029, tzinfo=zoneinfo.ZoneInfo(key='Europe/Kyiv'))
+T5: updated_at до 07:49:10.663433, після UPDATE 07:49:10.674081

@@ -1,0 +1,103 @@
+=== база: sqlite
+
+--- R1String: Рядок + CheckConstraint — як у tables.py проєкту.
+CREATE TABLE r1_string_check (
+	id INTEGER NOT NULL, 
+	repeat_pattern VARCHAR(10) NOT NULL, 
+	PRIMARY KEY (id), 
+	CONSTRAINT r1_valid CHECK (repeat_pattern IN ('none', 'daily', 'weekly'))
+) 
+
+--- R2Enum: Mapped[Enum] — як workload: Mapped[Workload].
+CREATE TABLE r2_enum (
+	id INTEGER NOT NULL, 
+	repeat_pattern VARCHAR(6) NOT NULL, 
+	PRIMARY KEY (id)
+) 
+
+--- R3EnumValues: Enum, але в базі — значення ('daily'), а не ім'я ('DAILY').
+CREATE TABLE r3_enum_values (
+	id INTEGER NOT NULL, 
+	repeat_pattern VARCHAR(6) NOT NULL, 
+	PRIMARY KEY (id)
+) 
+
+--- R4EnumVarchar: Enum у Python, а в базі — VARCHAR + CHECK (без окремого типу PostgreSQL).
+CREATE TABLE r4_enum_varchar (
+	id INTEGER NOT NULL, 
+	repeat_pattern VARCHAR(10) NOT NULL, 
+	PRIMARY KEY (id), 
+	CONSTRAINT r4_valid CHECK (repeat_pattern IN ('none', 'daily', 'weekly'))
+) 
+
+--- T1: Відео: TIMESTAMP без поясу, база ставить час UTC.
+CREATE TABLE t1_utc_naive (
+	id INTEGER NOT NULL, 
+	created_at DATETIME DEFAULT (TIMEZONE('utc', now())) NOT NULL, 
+	PRIMARY KEY (id)
+) 
+
+--- T2: Без поясу, now() — локальний час сесії бази.
+CREATE TABLE t2_naive_now (
+	id INTEGER NOT NULL, 
+	created_at DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL, 
+	PRIMARY KEY (id)
+) 
+
+--- T3: З поясом, now() — як Django з USE_TZ = True і як у tables.py.
+CREATE TABLE t3_tz_now (
+	id INTEGER NOT NULL, 
+	created_at DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL, 
+	PRIMARY KEY (id)
+) 
+
+--- T4: Час ставить Python: default= — як auto_now_add у Django.
+CREATE TABLE t4_python_default (
+	id INTEGER NOT NULL, 
+	created_at DATETIME NOT NULL, 
+	PRIMARY KEY (id)
+) 
+
+--- T5: updated_at: onupdate — як auto_now у Django.
+CREATE TABLE t5_updated_at (
+	id INTEGER NOT NULL, 
+	title VARCHAR(50) NOT NULL, 
+	updated_at DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL, 
+	PRIMARY KEY (id)
+) 
+
+--- N1
+CREATE TABLE n1_nullable (
+	id INTEGER NOT NULL, 
+	a INTEGER, 
+	b INTEGER, 
+	c INTEGER, 
+	d INTEGER NOT NULL, 
+	PRIMARY KEY (id)
+) 
+
+=== 1. Enum: що лежить у базі і що повертається
+R1String       у базі: 'daily'   у Python: 'daily'
+R2Enum         у базі: 'DAILY'   у Python: <RepeatPattern.DAILY: 'daily'>
+R3EnumValues   у базі: 'daily'   у Python: <RepeatPattern.DAILY: 'daily'>
+R4EnumVarchar  у базі: 'daily'   у Python: <RepeatPattern.DAILY: 'daily'>
+
+=== 2. Сирий SQL пише 'yearly' в обхід Python
+R1String       база відмовила: CHECK constraint failed: r1_valid
+R2Enum         база ПРИЙНЯЛА
+               читання: LookupError — 'yearly' is not among the defined enum values. Enum name: repeatpatter…
+R3EnumValues   база ПРИЙНЯЛА
+               читання: LookupError — 'yearly' is not among the defined enum values. Enum name: repeat_patte…
+R4EnumVarchar  база відмовила: CHECK constraint failed: r4_valid
+
+=== 3. Python пише рядок 'yearly' замість члена Enum
+R2Enum         записано без помилки
+R3EnumValues   записано без помилки
+R4EnumVarchar  IntegrityError: CHECK constraint failed: r4_valid
+
+=== 4. Час створення (у SQLite часових поясів немає)
+T1: TIMEZONE('utc', now()) — OperationalError: unknown function: TIMEZONE()
+T2: datetime.datetime(2026, 12, 19, 5, 49, 9)
+T3: datetime.datetime(2026, 12, 19, 5, 49, 9)
+T4: datetime.datetime(2026, 12, 19, 5, 49, 9, 54980)
+T5: updated_at до 05:49:09.000000, після UPDATE 05:49:10.000000

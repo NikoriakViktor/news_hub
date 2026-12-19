@@ -10,6 +10,8 @@
 | `03_layers.py` | шари Core на одному engine: діалект, драйвер (DBAPI), пул; той самий `select()` для SQLite і PostgreSQL |
 | `04_metadata.py` | `MetaData` і `Table`: таблиця як об'єкт, `create_all`, `insert()` / `select()` без рядків SQL; пастка з ключами в списку словників |
 | `05_sessionmaker.py` | `sessionmaker` і `async_sessionmaker`: фабрика сесій з налаштуваннями; пастка `with session() as session` |
+| `06_column_variants.py` | варіанти колонок: 4 способи `choices` (`CHECK`, `Mapped[Enum]`, `Enum` зі значеннями, `Enum` як `VARCHAR` + `CHECK`), 5 способів `created_at`/`updated_at`, 3 записи `NULL`; що зупиняє неправильне значення |
+| `07_annotated.py` | `Annotated` для колонок: `intpk`, `str200`, `created_at`, `updated_at` — один раз на проєкт; `datetime.utcnow` застарів у Python 3.12 |
 | `expected_output/` | справжні виводи на SQLite і PostgreSQL 16 |
 
 ```text
@@ -33,6 +35,8 @@ python 02_async_engine.py
 python 03_layers.py
 python 04_metadata.py
 python 05_sessionmaker.py
+python 06_column_variants.py
+python 07_annotated.py
 ```
 
 PostgreSQL (тимчасовий контейнер):
@@ -42,6 +46,7 @@ docker run -d --rm --name engine-pg -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB
 DATABASE_URL=postgresql+psycopg://postgres:postgres@127.0.0.1:55440/notes python 01_sync_echo.py
 DATABASE_URL=postgresql+asyncpg://postgres:postgres@127.0.0.1:55440/notes python 02_async_engine.py
 DATABASE_URL=postgresql+psycopg://postgres:postgres@127.0.0.1:55440/notes python 03_layers.py
+DATABASE_URL=postgresql+psycopg://postgres:postgres@127.0.0.1:55440/notes python 06_column_variants.py
 docker stop engine-pg
 ```
 
@@ -55,6 +60,9 @@ PowerShell: `$env:DATABASE_URL="postgresql+psycopg://..."`, потім `python 0
 - Sync і async дають той самий SQL; різниця — у драйвері (`psycopg` / `asyncpg`) і в `await`.
 - `create_all` спершу перевіряє, чи є таблиця (`PRAGMA table_info`), і лише тоді пише `CREATE TABLE`.
 - У `insert(table)` зі списком словників колонки беруться з першого словника: тримай однакові ключі.
+- `Mapped[Enum]` за замовчуванням зберігає **ім'я** члена (`'DAILY'`), а не значення; у SQLite це просто `VARCHAR` без перевірки.
+- Alembic autogenerate не бачить ні нового значення `Enum`, ні зміненого `CHECK` — міграцію пишуть руками.
+- `TIMEZONE('utc', now())` є лише в PostgreSQL; `now()` у PostgreSQL — час початку транзакції.
 - Без `await` `conn.execute(...)` повертає корутину, а не результат: `AttributeError: 'coroutine' object has no attribute 'first'`.
 
 Документація: [Engine Configuration](https://docs.sqlalchemy.org/en/20/core/engines.html),
