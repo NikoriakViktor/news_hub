@@ -33,6 +33,16 @@ def test_containers_strategy():
     assert news[0] == {"title": "Уряд затвердив новий бюджет на 2024 рік", "url": "https://www.rbc.ua/ukr/news/2024/1234/",
                        "category": "Економіка", "description": "", "datetime": "2024-05-08T10:30:00"}
 
+    # Заголовок — <h3> без href: посилання береться з <a> усередині, у кожної картки своє
+    headings = """
+    <div class="news-feed__item"><h3><a href="/ukr/news/budget-1.html">Уряд затвердив новий бюджет</a></h3></div>
+    <div class="news-feed__item"><h3><a href="/ukr/news/final-2.html">Збірна України перемогла у фіналі</a></h3></div>
+    """
+    assert [(n["title"], n["url"]) for n in parse_rbc_news(headings)] == [
+        ("Уряд затвердив новий бюджет", "https://www.rbc.ua/ukr/news/budget-1.html"),
+        ("Збірна України перемогла у фіналі", "https://www.rbc.ua/ukr/news/final-2.html"),
+    ]
+
 
 def test_links_strategy_splits_time():
     html = '<a href="/rus/news/putina-1778325455.html">14:19 У Путіна заявили про мирну угоду</a>'

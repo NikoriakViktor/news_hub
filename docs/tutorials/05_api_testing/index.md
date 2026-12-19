@@ -19,7 +19,7 @@
 - справжній `get_db` теж не виконується: його підміняє тестова версія з `conftest.py`;
 - парсер і модель перевірено окремо, кожен на своїх даних, а разом їх не запускав ніхто;
 - запити до API йдуть строго по одному — одночасного навантаження тести не бачили;
-- звіт покриття показує 89%, і навіть ця цифра неточна.
+- звіт покриття показує 90%, і навіть ця цифра неточна.
 
 ## Проблема { #problem }
 
@@ -164,7 +164,7 @@ pip install -r requirements.txt
 pytest -q                           # 92 passed
 pytest -q -m unit                   # 39 passed, 53 deselected
 pytest -q -m integration            # 53 passed, 39 deselected
-pytest -q --cov=news_hub            # TOTAL 674 3 88 2 99% (налаштування — .coveragerc)
+pytest -q --cov=news_hub            # TOTAL 681 3 94 2 99% (налаштування — .coveragerc)
 mypy --strict news_hub              # Success: no issues found in 12 source files
 ```
 

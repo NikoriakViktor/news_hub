@@ -338,6 +338,8 @@ Success: no issues found in 18 source files
     `news_hub/security.py`, ключові частини:
 
     ```python
+    from typing import Annotated, Any, Literal      # Literal — новий імпорт (у кроці 8: Annotated, Any)
+
     Role = Literal["admin", "editor"]
 
 

@@ -393,6 +393,59 @@ def _find_tag(item: Tag, match: Callable[[Tag], bool]) -> Tag | None:
 
 **Як обрати:** `select` — коли структуру можна описати одним селектором (`div.item > a[href]`): коротко, і той самий селектор можна перевірити в консолі браузера (`document.querySelectorAll("div.item > a[href]")`). `find`/`find_all` з функцією — коли умова не вміщається в CSS: «підрядок у класі», «текст довший за 10 символів», «будь-який з кількох тегів».
 
+### Адреса новини: `_item_href` { #item-href }
+
+Заголовок і адреса — різні задачі. Заголовок може знайтися як `<h2>`/`<h3>`, а `href` буває лише в `<a>`. Тому адресу парсер шукає окремо, від заголовка до всієї картки:
+
+```python title="news_hub/parser.py (фрагмент)"
+def _item_href(title_tag: Tag, item: Tag) -> str:
+    """Посилання новини: сам заголовок-<a>, інакше <a href> усередині заголовка, інакше перше <a href> картки.
+
+    Заголовок часто знаходиться як <h2>/<h3> — у нього немає href, посилання лежить усередині або поруч.
+    """
+    for link in (title_tag, title_tag.find("a", href=True), item.find("a", href=True)):
+        if isinstance(link, Tag) and link.name == "a" and link.get("href"):
+            return str(link.get("href"))
+    return ""
+
+...
+        href = _item_href(title_tag, item)
+        if not href:                          # картка без жодного посилання — новину нікуди вести
+            continue
+        full_url = _absolute(href)
+```
+
+Перевіримо на трьох картках `div.news-feed__item > h3`: дві з посиланням у заголовку, одна без посилання:
+
+```python
+from bs4 import BeautifulSoup
+
+from news_hub.parser import _item_href, parse_rbc_news
+
+html = """
+<div class="news-feed__item"><h3><a href="/ukr/news/budget-1.html">Уряд затвердив новий бюджет</a></h3></div>
+<div class="news-feed__item"><h3><a href="/ukr/news/final-2.html">Збірна України перемогла у фіналі</a></h3></div>
+<div class="news-feed__item"><h3>Заголовок картки без посилання</h3></div>"""
+soup = BeautifulSoup(html, "html.parser")
+for item in soup.find_all("div", class_="news-feed__item"):
+    heading = item.find("h3")
+    print("h3 href:", repr(heading.get("href")), "→ _item_href:", repr(_item_href(heading, item)))
+for news in parse_rbc_news(html):
+    print(news["title"], "|", news["url"])
+```
+
+```text
+h3 href: None → _item_href: '/ukr/news/budget-1.html'
+h3 href: None → _item_href: '/ukr/news/final-2.html'
+h3 href: None → _item_href: ''
+Уряд затвердив новий бюджет | https://www.rbc.ua/ukr/news/budget-1.html
+Збірна України перемогла у фіналі | https://www.rbc.ua/ukr/news/final-2.html
+```
+
+- У `<h3>` атрибута `href` немає: `get("href")` дає `None`. Адресу дає `<a>` усередині заголовка.
+- `link.name == "a"` — адресу беремо лише з посилання, навіть якщо якийсь інший тег має атрибут `href`.
+- Картку без жодного `<a href>` парсер пропускає: новина без адреси нікуди не веде, і її неможливо відрізнити від інших за `url`.
+
 ## Крок 4. Сайт змінить розмітку: список селекторів і запасна стратегія { #fallback }
 
 Розмітку чужого сайту ніхто тобі не обіцяв. Редакція перейменує клас, і селектор `div.newsline__item` перестане щось знаходити. Тому парсер News Hub захищається двічі.
@@ -570,7 +623,7 @@ KeyError: 'data-id'
 ```
 
 - `tag["x"]` — як словник: немає атрибута — `KeyError`.
-- `tag.get("x")` — `None` або значення за замовчуванням. Парсер News Hub пише `str(title_tag.get("href") or "")`: і `None`, і порожній `href` стають `""`.
+- `tag.get("x")` — `None` або значення за замовчуванням. `_item_href` у парсері News Hub перевіряє `link.get("href")`: і `None`, і порожній `href` означають «тут адреси немає, шукай далі» ([адреса новини](#item-href)).
 - **`class` — багатозначний атрибут.** `t["class"]` — **список**, бо `class="title big"` означає два класи. Так само `rel`, `headers`, `accept-charset`. А `id` — завжди рядок.
 - `get_attribute_list("x")` — завжди список, навіть для однозначного атрибута. Для відсутнього атрибута beautifulsoup4 4.15 дає `[]`, а 4.12 давав `[None]`, і `" ".join([None])` падав з `TypeError`. Цю різницю версій знайшов прогін тестів на мінімальних залежностях ([крок 5](../tutorials/05_api_testing/min_versions.md)); тепер `_classes` відкидає порожні значення.
 
@@ -869,6 +922,7 @@ flowchart TD
 | `BeautifulSoup(html)` без парсера | на іншій машині інший парсер і інше дерево | завжди другий аргумент: `"html.parser"`, `"lxml"` |
 | `soup.find(...).get_text()` без перевірки | `AttributeError: 'NoneType'` посеред циклу | `tag = soup.find(...)`; `if tag is None: continue` |
 | `tag["href"]` | `KeyError` на тезі без атрибута | `tag.get("href")` або `find_all("a", href=True)` |
+| `href` з тегу заголовка | у `<h3>` немає `href`: усі картки отримують ту саму адресу, дублікати відкидаються | адреса — з `<a href>`: сам заголовок, `<a>` у ньому, перше `<a>` картки ([`_item_href`](#item-href)) |
 | `"title" in tag["class"]` як рядок | `tag["class"]` — список; підрядок не шукається | `get_attribute_list("class")`; точний клас — `class_=`, `.title` |
 | `get_text(strip=True)` на кількох шматках | «02:06США» — шматки злиплись | `get_text(separator=" ", strip=True)` |
 | `tag.next_sibling` як наступний тег | рядок з пробілів | `find_next_sibling()` |
@@ -900,7 +954,7 @@ flowchart TD
 
 | Де | Що з цієї сторінки | Крок |
 |---|---|---|
-| `parser.py`: `parse_rbc_news` | `html.parser`; `ITEM_SELECTORS` + запасна стратегія посилань; `find` з функцією (`_find_tag`); `get_text(separator=" ", strip=True)`; `seen_urls`; `<time datetime>` перед текстом | [1](../tutorials/01_fastapi_basics/parser.md) |
+| `parser.py`: `parse_rbc_news` | `html.parser`; `ITEM_SELECTORS` + запасна стратегія посилань; `find` з функцією (`_find_tag`); адреса з `<a href>` (`_item_href`); `get_text(separator=" ", strip=True)`; `seen_urls`; `<time datetime>` перед текстом | [1](../tutorials/01_fastapi_basics/parser.md) |
 | `parser.py`: `RawNews` | сирий результат парсера має тип, але не перевірений | [2](../tutorials/02_typing_pydantic/type_hints_typeddict.md) |
 | `models.py`: `NewsItem`, `validate_news` | межа довіри: перевірені новини й `Rejected` | [2](../tutorials/02_typing_pydantic/trust_boundary.md) |
 | `tests/fixtures/*.html` | збережені сторінки замість рядків у тестах | [5](../tutorials/05_api_testing/html_fixtures.md) |
@@ -973,6 +1027,8 @@ flowchart TD
 {'title': 'Нацбанк залишив облікову ставку без змін', 'url': 'https://www.rbc.ua/ukr/news/2024/8765/', 'category': '', 'description': '', 'datetime': ''}
 ```
 
+Рубрики й часу немає — знайома ознака запасної стратегії ([крок 4](#fallback)): жоден контейнер з `ITEM_SELECTORS` не знайшовся.
+
 **Критерії перевірки:**
 
 - перша новина — `{'title': 'Кабмін ухвалив нову програму житла', 'url': 'https://www.rbc.ua/ukr/news/2024/4321/', 'category': 'Суспільство', 'description': '', 'datetime': '2024-05-09T08:05:00'}`;
@@ -981,7 +1037,41 @@ flowchart TD
 - усі тести кроку зелені (`pytest -q`), `mypy --strict news_hub` без помилок.
 
 ??? tip "Підказка"
-    Двох змін достатньо. Перша — нова пара в `ITEM_SELECTORS`. Після неї подивись на адреси: заголовок тепер знаходить друга лямбда (`h2`/`h3`), а в `h3` немає `href`. Друга зміна — брати `href` з посилання всередині заголовка: `title_tag if title_tag.name == "a" else title_tag.find("a", href=True)`. У копії кроку 5 з цими двома змінами: `87 passed`, `mypy --strict`: `Success`.
+    Досить однієї зміни — нової пари `("article", "feed-card")` в `ITEM_SELECTORS`. Решту парсер уже вміє: заголовок знайде друга лямбда (`h2`/`h3`), адресу — `_item_href` з `<a>` усередині `h3`, рубрику — підрядок `rubric` у класі `feed-card__rubric`, час — атрибут `datetime`. У копії кроку 5 з цією зміною й одним новим тестом: `93 passed`, `mypy --strict`: `Success: no issues found in 12 source files`.
+
+**Ускладнення: посилання обгортає заголовок.** Друга версія карток (`tests/fixtures/feed_card_wrapped.html`): рубрика тепер теж посилання і стоїть першою, а посилання новини обгортає `h3`:
+
+```html title="tests/fixtures/feed_card_wrapped.html"
+<!-- Вправа: картка, де рубрика — посилання перед заголовком, а посилання новини обгортає h3 -->
+<html><body>
+  <section class="feed">
+    <article class="feed-card">
+      <a class="feed-card__rubric" href="/ukr/rubric/society/">Суспільство</a>
+      <a class="feed-card__link" href="/ukr/news/2024/4321/"><h3>Кабмін ухвалив нову програму житла</h3></a>
+      <time datetime="2024-05-09T08:05:00">09 травня, 08:05</time>
+    </article>
+    <article class="feed-card">
+      <a class="feed-card__rubric" href="/ukr/rubric/society/">Суспільство</a>
+      <a class="feed-card__link" href="/ukr/news/2024/8765/"><h3>Уряд продовжив програму «єОселя»</h3></a>
+      <time datetime="2024-05-09T07:40:00">09 травня, 07:40</time>
+    </article>
+  </section>
+</body></html>
+```
+
+З парою `("article", "feed-card")` з першої частини парсер дає одну новину замість двох:
+
+```text
+{'title': 'Кабмін ухвалив нову програму житла', 'url': 'https://www.rbc.ua/ukr/rubric/society/', 'category': 'Суспільство', 'description': '', 'datetime': '2024-05-09T08:05:00'}
+```
+
+**Критерії перевірки:**
+
+- дві новини з адресами `https://www.rbc.ua/ukr/news/2024/4321/` і `https://www.rbc.ua/ukr/news/2024/8765/`;
+- тест на фікстурі `feed_card_wrapped`; тест з першої частини й решта тестів кроку зелені, `mypy --strict news_hub` без помилок.
+
+??? tip "Підказка"
+    Чому адреса — сторінка рубрики? У `h3` немає `href`, усередині нього посилання теж немає, тож `_item_href` взяв перше `<a href>` картки — посилання рубрики. Друга картка отримала ту саму адресу, і `seen_urls` її відкинув. Посилання новини тут — **предок** заголовка: додай `title_tag.find_parent("a", href=True)` у кортеж `_item_href` перед `item.find("a", href=True)` ([ходити деревом](#navigation)). У копії кроку 5 з обома частинами: `94 passed`, `mypy --strict`: `Success: no issues found in 12 source files`.
 
 ## Довідка { #reference }
 
@@ -1011,6 +1101,10 @@ flowchart TD
 | `<a></p>` | `<a></a>` | `<html><body><a></a></body></html>` | `<html><head></head><body><a><p></p></a></body></html>` |
 | незакриті `<li><a>` | вкладає другий `li` в перший | вкладає другий `li` в перший | закриває перший `li`, як браузер |
 | `SoupStrainer` | так | так | ні |
+
+## Помилки та проблеми { #pitfalls }
+
+**`href` з тегу заголовка.** Найкоротший код — взяти адресу з того ж тегу, що дав заголовок: `title_tag.get("href")`. Він працює, поки заголовок — посилання (`a.newsline__item-title`). Але щойно заголовок знаходиться як `<h2>`/`<h3>`, `href` у нього немає: кожна картка отримує порожню адресу, `_absolute("")` перетворює її на `https://www.rbc.ua`, і `seen_urls` залишає лише першу новину. Помилки немає, стрічка просто схудла до однієї новини. Тому News Hub шукає адресу окремо від заголовка ([`_item_href`](#item-href)): сам заголовок-`<a>`, `<a href>` усередині нього, перше `<a href>` картки, а картку без посилання пропускає. Тест на таку розмітку — дві картки `div.news-feed__item > h3 > a` і дві новини з різними адресами (`test_containers_strategy` у [`tests/unit/test_parser.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/tests/unit/test_parser.py)).
 
 ## Що далі { #next }
 

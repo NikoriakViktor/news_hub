@@ -154,11 +154,13 @@ pytest-cov         обіцяно >= 5        встановлено 5.0.0    =
 ```text
 $ ~/venvs/news_hub_min/bin/python -m pytest -q -p no:cacheprovider tests/unit/test_parser.py
 E       TypeError: sequence item 0: expected str instance, NoneType found
+E       TypeError: sequence item 0: expected str instance, NoneType found
+FAILED tests/unit/test_parser.py::test_containers_strategy - TypeError: seque...
 FAILED tests/unit/test_parser.py::test_description_equal_to_title_is_dropped_time_from_class
-1 failed, 8 passed in 0.18s
+2 failed, 7 passed in 0.40s
 ```
 
-На найновішій beautifulsoup4 той самий тест зелений. Отже, різниця — у бібліотеці. Звузимо до одного методу, який викликає `_classes` (`examples/testing/step05/bs4_attr_list.py`):
+На найновішій beautifulsoup4 ті самі тести зелені. Отже, різниця — у бібліотеці. Звузимо до одного методу, який викликає `_classes` (`examples/testing/step05/bs4_attr_list.py`):
 
 ```python
 import bs4
