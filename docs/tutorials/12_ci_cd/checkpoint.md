@@ -53,9 +53,10 @@ $ git diff --exit-code -- requirements.lock && echo "lock відповідає r
 lock відповідає requirements.txt
 $ uvx pip-audit==2.10.1 -r requirements.lock --require-hashes --disable-pip --progress-spinner off
 No known vulnerabilities found
-$ docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --config /repo/.gitleaks.toml --redact --no-banner
-INF 39 commits scanned.                       ← час на початку рядків прибрано
-INF scanned ~47629559 bytes (47.63 MB) in 37.7s
+$ docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --config /repo/.gitleaks.toml --redact --no-banner \
+    --log-opts="--exclude=refs/remotes/origin/gh-pages --all"
+INF 93 commits scanned.                       ← час на початку рядків прибрано
+INF scanned ~20743357 bytes (20.74 MB) in 3.3s
 INF no leaks found
 ```
 

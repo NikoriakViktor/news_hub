@@ -426,6 +426,7 @@ Environment створюють у Settings → Environments, і він дода�
         run: >-
           docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo:ro"
           ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --config /repo/.gitleaks.toml --redact --no-banner
+          --log-opts="--exclude=refs/remotes/origin/gh-pages --all"
   ...
   publish:
     needs: [tests, min-versions, postgres, types, supply-chain, docker]
@@ -458,12 +459,13 @@ No known vulnerabilities found
 
 Це результат на день запуску. Завтра для тих самих версій може з'явитися CVE, і job упаде без жодної зміни в коді. Так і має бути: потрібно оновити пакет. Пакети Debian з базового образу `pip-audit` не бачить. Для них потрібен сканер образу ([сканування](docker_image.md#scan)).
 
-**3. Секрети в історії.** `gitleaks git` перевіряє **всі коміти**, а не лише поточні файли. Тому `fetch-depth: 0`: за замовчуванням `actions/checkout` бере лише останній коміт, і сканер не побачив би історії. `--redact` не друкує знайдене значення в журнал CI, а `:ro` монтує репозиторій лише для читання. Повтор локально (з кореня репозиторію):
+**3. Секрети в історії.** `gitleaks git` перевіряє **всі коміти**, а не лише поточні файли. Тому `fetch-depth: 0`: за замовчуванням `actions/checkout` бере лише останній коміт, і сканер не побачив би історії. `--redact` не друкує знайдене значення в журнал CI, а `:ro` монтує репозиторій лише для читання. Повтор локально (з кореня репозиторію): `--log-opts` бере всі гілки, крім `gh-pages`: там лише зібрана книга, яку щоразу генерують з `main`, а історія цієї гілки — сотні мегабайтів повних копій сайту, і сканування з нею не вкладається в `timeout-minutes`.
 
 ```text
-$ docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --config /repo/.gitleaks.toml --redact --no-banner
-INF 39 commits scanned.
-INF scanned ~47629559 bytes (47.63 MB) in 36.3s
+$ docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --config /repo/.gitleaks.toml --redact --no-banner \
+    --log-opts="--exclude=refs/remotes/origin/gh-pages --all"
+INF 93 commits scanned.
+INF scanned ~20743357 bytes (20.74 MB) in 3.3s
 INF no leaks found
 ```
 

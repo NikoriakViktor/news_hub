@@ -102,6 +102,11 @@ async def listen(redis: Redis, manager: ConnectionManager, ready: asyncio.Event 
     try:
         while True:
             message = await pubsub.get_message(ignore_subscribe_messages=True, timeout=1.0)
+            task = asyncio.current_task()
+            if task is not None and task.cancelling():
+                # Скасування могло «загубитись» у клієнті: у Python 3.11 asyncio.wait_for (ним чекає, зокрема,
+                # fakeredis) ковтає cancel(), якщо той збігся з тайм-аутом читання, — і get_message повертає None.
+                raise asyncio.CancelledError
             if message is None:
                 await asyncio.sleep(0.05)
                 continue
