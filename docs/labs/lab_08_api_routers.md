@@ -69,18 +69,21 @@ FastAPI і Pydantic, і повний знімок міг би впасти на 
    `telegram`, `assist`, `bot`, `events`, `webapp` — по одному на кожен тег з `openapi_tags`. У кожному
    `router = APIRouter()` з ендпоінтами **лише свого** тегу. `GET /` (переадресація на Mini App, без тегу й поза
    схемою) живе в `webapp`, WebSocket `/ws/news` — у `news`.
-2. **Спільне.** `news_hub/deps.py` — залежності й допоміжні функції, потрібні кільком роутерам (`SessionDep`, `RepoDep`,
-   `get_scrapers`, `get_session_factory`, `collect`, `error_doc`, …). `news_hub/schemas.py` — моделі, якими
-   користуються кілька роутерів. Те, чим користується лише один роутер (його моделі, описи для `/docs`, залежності),
-   може жити в ньому. Роутери **не** імпортують `api.py`.
+2. **Спільне.** `news_hub/deps.py` — залежності й допоміжні функції, потрібні кільком роутерам (`SessionDep`,
+   `get_repo` і `RepoDep`, `get_scrapers`, `get_session_factory`, `collect`, `error_doc`, …).
+   `news_hub/schemas.py` — моделі, якими користуються кілька роутерів. Те, чим користується лише один роутер
+   (його моделі, описи для `/docs`, залежності), може жити в ньому. Роутери **не** імпортують `api.py`.
 3. **`api.py`:** docstring, lifespan і реєстрація бота, `docs_enabled()` і `app = FastAPI(...)`, middleware **у тому
    самому порядку**, обробник `LLMError`, `include_router` для кожного роутера. Жодного `@app.get/post/...`, менше 350
    рядків.
-4. **Тести не змінюються** (крім двох місць нижче). Вони імпортують з `news_hub.api` дванадцять імен: `app`,
-   `docs_enabled`, `get_scrapers`, `get_session_factory`, `get_llm_client`, `get_fetch_policy`, `fanout_for`,
-   `NewsFanout`, `MAX_BODY_SIZE`, `NUMBERS_FAILED`, `NOT_READY`, `ONE_SOURCE`. Ці імпорти мають працювати й далі: `api.py`
-   реекспортує їх через `__all__`. `monkeypatch.setattr("news_hub.api.TELEGRAM_RETRY_DELAYS", …)` теж має працювати,
-   тож `register_bot` лишається в `api.py`.
+4. **Тести не змінюються** (крім двох місць нижче). Вони імпортують з `news_hub.api` тринадцять імен: `app`,
+   `docs_enabled`, `get_repo`, `get_scrapers`, `get_session_factory`, `get_llm_client`, `get_fetch_policy`,
+   `fanout_for`, `NewsFanout`, `MAX_BODY_SIZE`, `NUMBERS_FAILED`, `NOT_READY`, `ONE_SOURCE`. `get_repo` легко
+   пропустити: його імпортує лише `tests/integration/test_redis.py` (тест відповіді 500 підміняє його через
+   `dependency_overrides`), і без реекспорту цей файл падає ще під час збору тестів з `ImportError`. Ці імпорти
+   мають працювати й далі: `api.py` реекспортує їх через `__all__`.
+   `monkeypatch.setattr("news_hub.api.TELEGRAM_RETRY_DELAYS", …)` теж має працювати, тож `register_bot` лишається
+   в `api.py`.
 5. Шляхи `/api/news/search`, `/count`, `/stats` зареєстровано **до** `/api/news/{news_id}`.
 6. Знімок OpenAPI збігається. `pytest -q` і `mypy --strict news_hub` зелені.
 
@@ -410,7 +413,7 @@ FastAPI 0.16x. `include_router` більше не копіює маршрути 
     `api.py` — імпорти для реекспорту й кінець файлу:
 
     ```python title="news_hub/api.py (фрагменти)"
-    from .deps import MAX_BODY_SIZE, ONE_SOURCE, NewsFanout, fanout_for, get_scrapers, get_session_factory
+    from .deps import MAX_BODY_SIZE, ONE_SOURCE, NewsFanout, fanout_for, get_repo, get_scrapers, get_session_factory
     from .routers import ROUTERS
     from .routers.admin import get_fetch_policy
     from .routers.analyze import get_llm_client
@@ -419,8 +422,8 @@ FastAPI 0.16x. `include_router` більше не копіює маршрути 
 
     # Тести імпортують ці імена з news_hub.api (dependency_overrides, константи) — реекспорт.
     __all__ = ["MAX_BODY_SIZE", "NOT_READY", "NUMBERS_FAILED", "NewsFanout", "ONE_SOURCE", "TELEGRAM_RETRY_DELAYS",
-               "app", "docs_enabled", "fanout_for", "get_fetch_policy", "get_llm_client", "get_scrapers",
-               "get_session_factory"]
+               "app", "docs_enabled", "fanout_for", "get_fetch_policy", "get_llm_client", "get_repo",
+               "get_scrapers", "get_session_factory"]
     ...
 
     # Middleware: останній зареєстрований — зовнішній. Запит іде request_context → SecurityHeaders → rate_limit
