@@ -1,4 +1,4 @@
-# engine_basics — engine, `echo=True`, шари SQLAlchemy, sync і async
+# engine_basics — engine, `echo=True`, шари SQLAlchemy, `MetaData`, sync і async, `sessionmaker`
 
 Три маленькі скрипти без FastAPI: лише engine і SQL. Кожен працює на SQLite одразу,
 а з `DATABASE_URL` — на PostgreSQL.
@@ -9,6 +9,7 @@
 | `02_async_engine.py` | `create_async_engine`, `async with engine.connect()`, `await conn.execute(...)`, `asyncio.run`; що буде, якщо забути `await` |
 | `03_layers.py` | шари Core на одному engine: діалект, драйвер (DBAPI), пул; той самий `select()` для SQLite і PostgreSQL |
 | `04_metadata.py` | `MetaData` і `Table`: таблиця як об'єкт, `create_all`, `insert()` / `select()` без рядків SQL; пастка з ключами в списку словників |
+| `05_sessionmaker.py` | `sessionmaker` і `async_sessionmaker`: фабрика сесій з налаштуваннями; пастка `with session() as session` |
 | `expected_output/` | справжні виводи на SQLite і PostgreSQL 16 |
 
 ```text
@@ -31,6 +32,7 @@ python 01_sync_echo.py
 python 02_async_engine.py
 python 03_layers.py
 python 04_metadata.py
+python 05_sessionmaker.py
 ```
 
 PostgreSQL (тимчасовий контейнер):

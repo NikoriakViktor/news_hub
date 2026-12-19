@@ -134,6 +134,59 @@ SessionDep = Annotated[Session, Depends(get_session)]
 
 Так само будову показує [офіційний туторіал FastAPI](https://fastapi.tiangolo.com/tutorial/sql-databases/#create-a-session-dependency): engine один, сесія — залежність з `yield` на кожен запит. Туторіал використовує SQLModel — це SQLAlchemy і Pydantic в одному класі; `Session`, `select`, `commit` там ті самі.
 
+### `sessionmaker`: фабрика сесій { #sessionmaker }
+
+У проєкті ми пишемо `Session(engine)` у кожному місці, де потрібна сесія. Коли налаштувань стає більше (наприклад `expire_on_commit=False`), їх задають **один раз** у фабриці ([`05_sessionmaker.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/05_sessionmaker.py)):
+
+=== "Синхронно"
+
+    ```python
+    from sqlalchemy.orm import sessionmaker
+
+    SessionLocal = sessionmaker(sync_engine, expire_on_commit=False)   # один раз
+
+    with SessionLocal() as session:                                    # нова сесія щоразу
+        res = session.execute(text("SELECT 1, 2, 3 UNION SELECT 4, 5, 6"))
+        print(f"{res.all()=}")
+    ```
+
+=== "Асинхронно"
+
+    ```python
+    from sqlalchemy.ext.asyncio import async_sessionmaker
+
+    AsyncSessionLocal = async_sessionmaker(async_engine, expire_on_commit=False)
+
+    async with AsyncSessionLocal() as session:
+        res = await session.execute(text("SELECT 1, 2, 3 UNION SELECT 4, 5, 6"))
+        print(f"{res.all()=}")
+    ```
+
+```text
+Session(engine): Session | SessionLocal(): Session
+expire_on_commit: True проти False
+INFO sqlalchemy.engine.Engine BEGIN (implicit)
+INFO sqlalchemy.engine.Engine SELECT 1, 2, 3 UNION SELECT 4, 5, 6
+res.all()=[(1, 2, 3), (4, 5, 6)]
+INFO sqlalchemy.engine.Engine ROLLBACK
+```
+
+`SessionLocal()` дає звичайну `Session`, лише з наперед заданими налаштуваннями. Як і в з'єднання, сесія без `commit()` закінчується `ROLLBACK`.
+
+!!! warning "Пастка: одне ім'я для фабрики і сесії"
+    ```python
+    session = sessionmaker(sync_engine)
+    with session() as session:          # тепер session — це сесія, а не фабрика
+        ...
+    session()
+    ```
+
+    ```text
+    TypeError: 'Session' object is not callable
+    ```
+
+    Фабрику називають інакше: `SessionLocal`, `session_factory`.
+
 ## Теорія: запити — методи замість тексту { #theory-select }
 
 | Дія | Розділ 9: SQL | Розділ 10: ORM | Django ORM |
