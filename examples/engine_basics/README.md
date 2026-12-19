@@ -21,6 +21,7 @@
 | `14_primaryjoin.py` | фільтрований зв'язок (`primaryjoin`): з `back_populates` — `ValueError` на `append`, з `viewonly=True` — лише читання, `.and_()` у запиті |
 | `15_lazy_contains_eager.py` | `lazy="select" / "selectin" / "joined" / "raise"` у моделі; `contains_eager` з фільтром і пастка з уже завантаженою колекцією (`populate_existing`) |
 | `16_eager_limit.py` | `contains_eager` з лімітом на кожен записник (корельований `scalar_subquery`); що робить `order_by` батька в підзапиті; декартів добуток від `select_from`; ланцюжок `joinedload().joinedload()`. SQLite і PostgreSQL |
+| `17_table_args.py` | `__table_args__`: `Index`, `CheckConstraint`, `UniqueConstraint`, словник останнім, `index=True`; DDL, `IntegrityError` для SQLite і PostgreSQL, `NULL` проходить `CHECK`, `EXPLAIN` з індексом |
 | `expected_output/` | справжні виводи на SQLite і PostgreSQL 16 |
 
 ```text
@@ -55,6 +56,7 @@ python 13_back_populates.py
 python 14_primaryjoin.py
 python 15_lazy_contains_eager.py
 python 16_eager_limit.py
+python 17_table_args.py
 ```
 
 PostgreSQL (тимчасовий контейнер):

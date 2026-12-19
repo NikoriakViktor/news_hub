@@ -151,6 +151,79 @@ SQL ділиться на п'ять підмов за роллю — як пра
 - **`choices`** — у Django в базу не потрапляють, їх перевіряє форма чи серіалізатор. Тут — що опишеш: у [`tables.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/orm_compare/sqlalchemy_side/notes_app/tables.py) для `Reminder` і `ShopItem` стоїть `CheckConstraint`, і перевіряє вже база.
 - **`Meta.ordering`** — у SQLAlchemy порядку за замовчуванням немає: `.order_by(...)` у кожному запиті.
 
+### `__table_args__`: індекси й обмеження { #table-args }
+
+У Django індекси й обмеження живуть у `class Meta: indexes / constraints`. У SQLAlchemy це кортеж `__table_args__` у класі моделі ([`17_table_args.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/17_table_args.py)):
+
+```python
+class Note(Base):
+    __tablename__ = "notes"
+    __table_args__ = (
+        Index("ix_notes_title", "title"),
+        CheckConstraint("priority > 0", name="ck_notes_priority_positive"),
+        UniqueConstraint("notebook_id", "title", name="uq_notes_notebook_title"),
+        {"comment": "нотатки користувача"},          # словник — лише ОСТАННІМ
+    )
+    priority: Mapped[int | None]
+
+
+class Notebook(Base):
+    title: Mapped[str] = mapped_column(String(50), index=True)   # скорочення для одного стовпця
+```
+
+DDL, який з цього будує SQLAlchemy (однаковий для SQLite і PostgreSQL, лише `id INTEGER` / `SERIAL`):
+
+```text
+CREATE TABLE notes (
+	id SERIAL NOT NULL,
+	title VARCHAR(200) NOT NULL,
+	priority INTEGER,
+	notebook_id INTEGER NOT NULL,
+	PRIMARY KEY (id),
+	CONSTRAINT ck_notes_priority_positive CHECK (priority > 0),
+	CONSTRAINT uq_notes_notebook_title UNIQUE (notebook_id, title),
+	FOREIGN KEY(notebook_id) REFERENCES notebooks (id)
+)
+CREATE INDEX ix_notebooks_title ON notebooks (title)
+CREATE INDEX ix_notes_title ON notes (title)
+```
+
+`CheckConstraint` і `UniqueConstraint` потрапляють у `CREATE TABLE`. `Index` — окрема команда: індекс не обмежує дані, а лише прискорює пошук. Словник не на останньому місці SQLAlchemy не приймає: `ArgumentError: 'SchemaItem' object, such as a 'Column' or a 'Constraint' expected, got {'comment': 'x'}`.
+
+Що пропускає база:
+
+| Вставка | SQLite | PostgreSQL |
+|---|---|---|
+| `priority=2` | записано | записано |
+| `priority=-1` | `CHECK constraint failed: ck_notes_priority_positive` | `new row for relation "notes" violates check constraint "ck_notes_priority_positive"` |
+| `priority=None` | **записано** | **записано** |
+| той самий `title` у тому ж записнику | `UNIQUE constraint failed: notes.notebook_id, notes.title` | `duplicate key value violates unique constraint "uq_notes_notebook_title"` |
+
+??? question "Подумай: чому `priority=None` пройшов `CHECK (priority > 0)`?"
+    `NULL > 0` — це не `False`, а `NULL` («невідомо»). `CHECK` відкидає рядок лише тоді, коли умова **хибна**, а «невідомо» пропускає. У поширеному прикладі `compensation: Mapped[Optional[int]]` з `CHECK (compensation > 0)` резюме без зарплати теж записується. Якщо `NULL` не можна — колонка без `| None` (це `NOT NULL`) або умова `priority IS NOT NULL AND priority > 0`.
+
+**Ім'я обмеження — частина повідомлення про помилку.** Саме його бачиш у логах і саме його Alembic пише в `op.drop_constraint(...)`. Тому імена пишуть чітко й за шаблоном: `ck_<таблиця>_<суть>`, `uq_…`, `ix_…` (на відео в імені одрук `checl_…` — і він житиме в базі, поки не перейменуєш міграцією).
+
+**Чи працює індекс** — питай у бази (500 нотаток, `WHERE title = 'нотатка 7'`):
+
+```text
+SQLite:      SEARCH notes USING COVERING INDEX ix_notes_title (title=?)
+PostgreSQL:  Index Scan using ix_notes_title on notes  (cost=0.27..8.29 rows=1 width=4)
+               Index Cond: ((title)::text = 'нотатка 7'::text)
+```
+
+Django ↔ SQLAlchemy:
+
+| Django `Meta` | SQLAlchemy |
+|---|---|
+| `db_index=True` | `mapped_column(index=True)` |
+| `indexes = [models.Index(fields=["title"], name="…")]` | `Index("…", "title")` у `__table_args__` |
+| `constraints = [models.CheckConstraint(condition=Q(priority__gt=0), name="…")]` | `CheckConstraint("priority > 0", name="…")` |
+| `constraints = [models.UniqueConstraint(fields=["notebook", "title"], name="…")]` | `UniqueConstraint("notebook_id", "title", name="…")` |
+| `db_table_comment = "…"` | `{"comment": "…"}` останнім у `__table_args__` |
+
+`CHECK` у Django — це той самий SQL, але ти пишеш його через `Q`. У SQLAlchemy — рядком SQL, тому одрук у назві колонки з'явиться лише на `create_all` чи в міграції, не раніше.
+
 ### `ForeignKey` — для бази, `relationship` — для Python { #fk-vs-relationship }
 
 У Django `ForeignKey` робить дві роботи одразу: колонку `notebook_id` і атрибут `note.notebook`. У SQLAlchemy це два рядки. Перевірка:
@@ -1895,6 +1968,9 @@ SAWarning: SELECT statement has a cartesian product between FROM element(s) "not
 
 ??? question "Чим `contains_eager` відрізняється від `joinedload`?"
     `joinedload` додає власний `LEFT OUTER JOIN` і завантажує всю колекцію. `contains_eager` нічого не додає: колекцію заповнюють рядки твого `join`, разом з його `where`. Тому `notebook.notes` після нього містить лише відфільтровані нотатки.
+
+??? question "Чому `CHECK (compensation > 0)` пропускає резюме без зарплати?"
+    Для `NULL` умова дає `NULL`, а не `False`, і `CHECK` такий рядок пропускає. Перевірка: `priority=None` записано і в SQLite, і в PostgreSQL. Щоб заборонити — `NOT NULL` на колонці або `IS NOT NULL AND …` в умові.
 
 ??? question "Чим `transaction.atomic()` відрізняється від сесії SQLAlchemy?"
     Django за замовчуванням фіксує кожен запит сам; `atomic()` об'єднує кілька в одну транзакцію. Сесія SQLAlchemy завжди всередині транзакції, і нічого не потрапить у базу без `commit()`.

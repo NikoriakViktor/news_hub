@@ -1,0 +1,25 @@
+база: postgresql
+
+--- 1. DDL з __table_args__
+CREATE TABLE notes (
+	id SERIAL NOT NULL, 
+	title VARCHAR(200) NOT NULL, 
+	priority INTEGER, 
+	notebook_id INTEGER NOT NULL, 
+	PRIMARY KEY (id), 
+	CONSTRAINT ck_notes_priority_positive CHECK (priority > 0), 
+	CONSTRAINT uq_notes_notebook_title UNIQUE (notebook_id, title), 
+	FOREIGN KEY(notebook_id) REFERENCES notebooks (id)
+)
+CREATE INDEX ix_notebooks_title ON notebooks (title)
+CREATE INDEX ix_notes_title ON notes (title)
+
+--- 2. Що пропускає база
+    priority=2                         → записано
+    priority=-1                        → IntegrityError: new row for relation "notes" violates check constraint "ck_notes_priority_positive"
+    priority=None                      → записано
+    той самий title у тому ж записнику → IntegrityError: duplicate key value violates unique constraint "uq_notes_notebook_title"
+
+--- 3. Чи використовує база індекс (EXPLAIN)
+    Index Scan using ix_notes_title on notes  (cost=0.27..8.29 rows=1 width=4)
+      Index Cond: ((title)::text = 'нотатка 7'::text)

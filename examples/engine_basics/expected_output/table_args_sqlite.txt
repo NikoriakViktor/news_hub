@@ -1,0 +1,24 @@
+база: sqlite
+
+--- 1. DDL з __table_args__
+CREATE TABLE notes (
+	id INTEGER NOT NULL, 
+	title VARCHAR(200) NOT NULL, 
+	priority INTEGER, 
+	notebook_id INTEGER NOT NULL, 
+	PRIMARY KEY (id), 
+	CONSTRAINT ck_notes_priority_positive CHECK (priority > 0), 
+	CONSTRAINT uq_notes_notebook_title UNIQUE (notebook_id, title), 
+	FOREIGN KEY(notebook_id) REFERENCES notebooks (id)
+)
+CREATE INDEX ix_notebooks_title ON notebooks (title)
+CREATE INDEX ix_notes_title ON notes (title)
+
+--- 2. Що пропускає база
+    priority=2                         → записано
+    priority=-1                        → IntegrityError: CHECK constraint failed: ck_notes_priority_positive
+    priority=None                      → записано
+    той самий title у тому ж записнику → IntegrityError: UNIQUE constraint failed: notes.notebook_id, notes.title
+
+--- 3. Чи використовує база індекс (EXPLAIN)
+    SEARCH notes USING COVERING INDEX ix_notes_title (title=?)
