@@ -19,6 +19,7 @@
 | `12_repr.py` | `__repr__` в `Base` з `repr_cols_num` / `repr_cols`; чому без `relationship` (зайвий `SELECT`, `DetachedInstanceError`); `Annotated[str, 256]` + `type_annotation_map` |
 | `13_back_populates.py` | `back_populates` з обох боків, без нього (`None` до commit + `SAWarning`) і `backref` |
 | `14_primaryjoin.py` | фільтрований зв'язок (`primaryjoin`): з `back_populates` — `ValueError` на `append`, з `viewonly=True` — лише читання, `.and_()` у запиті |
+| `15_lazy_contains_eager.py` | `lazy="select" / "selectin" / "joined" / "raise"` у моделі; `contains_eager` з фільтром і пастка з уже завантаженою колекцією (`populate_existing`) |
 | `expected_output/` | справжні виводи на SQLite і PostgreSQL 16 |
 
 ```text
@@ -51,6 +52,7 @@ python 11_relationship_selects.py
 python 12_repr.py
 python 13_back_populates.py
 python 14_primaryjoin.py
+python 15_lazy_contains_eager.py
 ```
 
 PostgreSQL (тимчасовий контейнер):

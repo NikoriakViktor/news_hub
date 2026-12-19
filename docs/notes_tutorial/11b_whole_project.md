@@ -1600,6 +1600,49 @@ session.scalars(select(Notebook).options(selectinload(Notebook.notes))).all()
 ??? question "Подумай: а що буде з lazy-завантаженням в асинхронній сесії?"
     `nb.notes` без `await` мав би піти в базу посеред звичайного звертання до атрибута, а async так не вміє. Перевірка в `AsyncSession`: `StatementError (sqlalchemy.exc.MissingGreenlet) greenlet_spawn has not been called; can't call await_() here`. Тому в async-коді зв'язки завантажують явно — `selectinload` / `joinedload` у запиті.
 
+#### `lazy=` у моделі і `contains_eager` { #lazy-contains-eager }
+
+`selectinload` / `joinedload` у `options()` діють на один запит. Стратегію можна записати й у саму модель: `relationship(lazy="selectin")`. Тоді кожен `select(Notebook)` підвантажує нотатки сам, без `options()` ([`15_lazy_contains_eager.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/15_lazy_contains_eager.py)). Два записники, той самий `select(Notebook)`, а потім звертання до `nb.notes`:
+
+| `lazy=` у моделі | Запитів | Що сталося |
+|---|---|---|
+| `"select"` (за замовчуванням) | 3 | `SELECT … FROM notes WHERE ? = notes.notebook_id` на кожен записник — N+1 |
+| `"selectin"` | 2 | `SELECT … FROM notes WHERE notes.notebook_id IN (?, ?)` |
+| `"joined"` | 1 | `LEFT OUTER JOIN notes`, але `.scalars().all()` падає: `InvalidRequestError: The unique() method must be invoked on this Result…` |
+| `"raise"` | 0 | `InvalidRequestError: 'Notebook.notes' is not available due to lazy='raise'` |
+
+`lazy="raise"` корисний в async-коді: замість прихованого запиту (і `MissingGreenlet`) одразу зрозуміла помилка «ти забув `selectinload`». `lazy="joined"` у моделі небезпечний для колекцій: кожен запит, навіть чужий, мусить пам'ятати про `.unique()`.
+
+**`contains_eager`: колекцію заповнює твій `JOIN`.** `joinedload` додає власний `LEFT OUTER JOIN notes AS notes_1` і бере всі нотатки. Якщо ти вже приєднав `notes` і відфільтрував, `contains_eager` каже: «заповни `notebook.notes` з цих рядків»:
+
+```python
+query = (select(Notebook).join(Notebook.notes).where(Note.is_pinned)
+         .options(contains_eager(Notebook.notes)))
+session.execute(query).unique().scalars().all()
+```
+
+```text
+--- join + where(Note.is_pinned) + contains_eager: запитів 1
+    → [('Робота', ['Звіт', 'План'])]
+
+--- той самий join БЕЗ contains_eager: запитів 2
+    SQL: SELECT notebooks.id, notebooks.title FROM notebooks JOIN notes ON notebooks.id = notes.notebook_id WHERE notes.is_pinned = 1
+    SQL: SELECT notes.id, notes.title, notes.is_pinned, notes.notebook_id FROM notes WHERE ? = notes.notebook_id ORDER BY notes.id
+    → [('Робота', ['Звіт', 'Дзвінок', 'План'])]
+```
+
+Без `contains_eager` `JOIN` лише відбирає записники. Нотатки потім підвантажуються окремим запитом, і серед них знову з'являється незакріплений «Дзвінок».
+
+**Пастка.** Якщо `notes` цього записника вже завантажені в сесії, `contains_eager` їх не перезапише:
+
+```text
+спершу повні notes: ['Звіт', 'Дзвінок', 'План']
+після contains_eager з фільтром: ['Звіт', 'Дзвінок', 'План']
+з populate_existing=True: ['Звіт', 'План']
+```
+
+Звідси й `execution_options(populate_existing=True)`. Після нього в сесії залишається «обрізана» колекція: якщо через неї щось змінити, працюєш не з усіма нотатками. Тому `contains_eager` з фільтром — для читання й відповіді API, а не для змін. Django: `prefetch_related(Prefetch("notes", queryset=…filter(is_pinned=True)))` кладе результат в окремий атрибут через `to_attr="pinned"` і основну колекцію не чіпає.
+
 ## TCL: все або нічого { #tcl }
 
 «Замовлення» й «Оплата» записані, а третя дія падає.
@@ -1787,6 +1830,9 @@ session.scalars(select(Notebook).options(selectinload(Notebook.notes))).all()
 
 ??? question "Чому фільтрованому зв'язку (`primaryjoin` з умовою) ставлять `viewonly=True`, а не `back_populates`?"
     З `back_populates` у `Note.notebook` з'являються два зворотні боки, і перший `append` падає з `ValueError: Bidirectional attribute conflict detected`. `viewonly=True` робить зв'язок лише для читання, а записують через основний `notes`.
+
+??? question "Чим `contains_eager` відрізняється від `joinedload`?"
+    `joinedload` додає власний `LEFT OUTER JOIN` і завантажує всю колекцію. `contains_eager` нічого не додає: колекцію заповнюють рядки твого `join`, разом з його `where`. Тому `notebook.notes` після нього містить лише відфільтровані нотатки.
 
 ??? question "Чим `transaction.atomic()` відрізняється від сесії SQLAlchemy?"
     Django за замовчуванням фіксує кожен запит сам; `atomic()` об'єднує кілька в одну транзакцію. Сесія SQLAlchemy завжди всередині транзакції, і нічого не потрапить у базу без `commit()`.
