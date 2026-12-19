@@ -54,6 +54,17 @@ def _absolute(href: str) -> str:
     return href if href.startswith("http") else BASE_URL + href
 
 
+def _item_href(title_tag: Tag, item: Tag) -> str:
+    """Посилання новини: сам заголовок-<a>, інакше <a href> усередині заголовка, інакше перше <a href> картки.
+
+    Заголовок часто знаходиться як <h2>/<h3> — у нього немає href, посилання лежить усередині або поруч.
+    """
+    for link in (title_tag, title_tag.find("a", href=True), item.find("a", href=True)):
+        if isinstance(link, Tag) and link.name == "a" and link.get("href"):
+            return str(link.get("href"))
+    return ""
+
+
 def _parse_containers(soup: BeautifulSoup, seen_urls: set[str]) -> list[RawNews]:
     """Стратегія 1: специфічні CSS-класи контейнерів новин."""
     items: list[Tag] = []
@@ -77,7 +88,9 @@ def _parse_containers(soup: BeautifulSoup, seen_urls: set[str]) -> list[RawNews]
         if len(title) < 10:
             continue
 
-        href = str(title_tag.get("href") or "")
+        href = _item_href(title_tag, item)
+        if not href:                          # картка без жодного посилання — новину нікуди вести
+            continue
         full_url = _absolute(href)
         if full_url in seen_urls:
             continue
