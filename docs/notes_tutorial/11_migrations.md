@@ -384,6 +384,90 @@ fastapi dev
 
 Тести кроку ([`tests/conftest.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_04_alembic/tests/conftest.py)) готують тимчасову базу **тими самими міграціями**: виставляють `DATABASE_URL` на тимчасовий файл і викликають `alembic upgrade head` з Python (`command.upgrade(config, "head")`). Так тести перевіряють і код, і журнал змін: зламана міграція — червоні тести.
 
+## Коли проєкт більший: три пастки `env.py` { #env-pitfalls }
+
+У нашому кроці все просто: `Base` і `NoteRow` лежать в одному файлі `tables.py`, драйвер синхронний, адресу `env.py` передає прямо в `create_engine`. Через пів року проєкт Марти виріс. `Base` переїхав у `database.py`, моделі — у `models.py`, а застосунок перейшов на async-драйвер (`asyncpg`). `env.py` вона переписала так, як його часто пишуть у таких проєктах:
+
+```python
+from database import Base
+from models import Note  # noqa: F401
+
+config.set_main_option("sqlalchemy.url", settings.DATABASE_URL_asyncpg)
+target_metadata = Base.metadata
+```
+
+Тут три рядки і три пастки. Усі виводи нижче — справжні запуски `alembic` зі скрипта [`examples/engine_basics/19_alembic_env.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/19_alembic_env.py) (SQLAlchemy 2.1.10, Alembic 1.20.1). Скрипт сам створює маленькі проєкти з `database.py` і `models.py` і запускає в них команди.
+
+### Пастка 1: `env.py` не імпортує моделі → міграція видаляє таблицю { #pitfall-import }
+
+Рядок `from models import Note` у `env.py` ніде не використовується, тому редактор пропонує його прибрати, а `# noqa` вимикає це попередження лінтера. Навіщо він? `Base.metadata` дізнається про таблицю **в момент, коли Python виконує клас** `Note`. Хто не імпортував `models.py`, той має порожній `Base.metadata`.
+
+Таблиця `notes` уже в базі. Прибираємо імпорт і просимо чернетку:
+
+```text
+$ alembic revision --autogenerate -m oops   → код виходу 0
+    Generating no_models_import/migrations/versions/78d43f9eaff1_oops.py ...  done
+    INFO  [alembic.autogenerate.compare.tables] Detected removed table 'notes'
+    upgrade() у новій міграції:
+        op.drop_table('notes')
+```
+
+Жодної помилки. Alembic порівняв «класи» (порожньо) з базою (є `notes`) і чесно написав: таблицю треба видалити. `upgrade head` знищив би всі нотатки. Ось навіщо правило «**прочитай** чернетку».
+
+??? question "Подумай: у кроці `db_04_alembic` немає рядка `from ... import NoteRow  # noqa`. Чому там цієї пастки немає?"
+    `env.py` імпортує `Base` з `notes_app.tables`, а клас `NoteRow` лежить у тому самому файлі. Імпорт `Base` виконує весь `tables.py`, тож `NoteRow` реєструється сам. Пастка з'являється, щойно `Base` і моделі живуть у різних файлах. Тоді кожен модуль з моделями треба імпортувати в `env.py`, або зібрати їх в одному `models/__init__.py` і імпортувати його.
+
+### Пастка 2: async-адреса у звичайному `env.py` → `MissingGreenlet` { #pitfall-async }
+
+`alembic init migrations` створює `env.py` під **синхронний** engine: він викликає `engine_from_config(...)` і `with connectable.connect()`, без жодного `await`. Даємо йому async-адресу (`postgresql+asyncpg://…` або `sqlite+aiosqlite://…`):
+
+```text
+$ alembic revision --autogenerate -m create notes   → код виходу 1
+        raise exc.MissingGreenlet(
+    sqlalchemy.exc.MissingGreenlet: greenlet_spawn has not been called; can't call await_() here. Was IO attempted in an unexpected place?
+```
+
+Async-драйвер уміє працювати лише всередині `await`, а синхронний код Alembic його туди не кличе. Та сама помилка, що в [розділі 11+](11b_whole_project.md#lazy-contains-eager), коли до лінивого зв'язку звертаються без `await`.
+
+Три способи, всі перевірені:
+
+| Спосіб | Що зробити | Результат |
+|---|---|---|
+| **синхронна адреса тієї ж бази** | `postgresql+psycopg://…` замість `+asyncpg`, `sqlite:///…` замість `+aiosqlite` | ✅ `Detected added table 'notes'`, `upgrade head` пройшов |
+| **шаблон для async** | `alembic init -t async migrations`: `env.py` з `async_engine_from_config`, `await connection.run_sync(do_run_migrations)` і `asyncio.run(...)` | ✅ з тією самою async-адресою |
+| `?async_fallback=True` в адресі | у SQLAlchemy 2.0 — працює з `SADeprecationWarning: The async_fallback dialect argument is deprecated and will be removed in SQLAlchemy 2.1` | ❌ у 2.1: PostgreSQL — `TypeError: connect() got an unexpected keyword argument 'async_fallback'`; SQLite — параметр ігнорується, знову `MissingGreenlet` |
+
+Міграції запускаються з термінала по одній: async їм нічого не дає. Найпростіше — синхронний драйвер для Alembic і async для застосунку, обидва з однієї адреси: `settings.DATABASE_URL_psycopg` поруч із `DATABASE_URL_asyncpg`. Якщо в проєкті лише async-драйвер, бери `alembic init -t async`. `async_fallback` у нових проєктах не використовуй: у SQLAlchemy 2.1 його вже немає.
+
+??? question "Подумай: застосунок на `asyncpg`, Alembic на `psycopg`. Чи не вийде так, що вони дивляться в різні бази?"
+    Ні, якщо обидві адреси складено з тих самих частин: хост, порт, ім'я бази, користувач. Різниться лише назва драйвера після `+`. Тому в налаштуваннях їх роблять двома властивостями одного класу (`DATABASE_URL_asyncpg`, `DATABASE_URL_psycopg`), а не двома окремими рядками в `.env`.
+
+### Пастка 3: `set_main_option` і `%` у паролі → `ValueError` { #pitfall-percent }
+
+`config.set_main_option("sqlalchemy.url", ...)` записує адресу в налаштування з `alembic.ini`. Ці налаштування читає `configparser`, а для нього `%` — початок підстановки (`%(here)s`). Пароль `p@ss` в адресі кодують як `p%40ss`:
+
+```text
+$ alembic current   → код виходу 1
+    ValueError: invalid interpolation syntax in 'postgresql+psycopg://user:p%40ss@127.0.0.1:1/notes' at position 27
+```
+
+Ліки: `url.replace("%", "%%")` перед `set_main_option`. Тоді Alembic іде вже до бази (у скрипті порт 1, бази там немає):
+
+```text
+$ alembic current   → код виходу 1
+    sqlalchemy.exc.OperationalError: (psycopg.OperationalError) connection failed: connection to server at "127.0.0.1", port 1 failed: Connection refused
+```
+
+Наш `db_04_alembic` обходить цю пастку інакше: адреса взагалі не йде в `config`, `env.py` передає її прямо в `create_engine(DATABASE_URL)`.
+
+| Пастка | Як помітити | Ліки |
+|---|---|---|
+| моделі не імпортовано | помилки немає; у чернетці `op.drop_table` / порожній `upgrade()` | імпортувати всі модулі з моделями в `env.py` |
+| async-адреса | `MissingGreenlet` | синхронний драйвер для міграцій або `alembic init -t async` |
+| `%` в адресі | `ValueError: invalid interpolation syntax` | `.replace("%", "%%")` або адреса прямо в `create_engine` |
+
+Django: `migrate` завжди синхронний, моделі він знаходить сам за `INSTALLED_APPS`, адресу бере з `settings.DATABASES`. Жодної з трьох пасток там немає: це саме те, що Django робить за тебе.
+
 ## Підсумок і правило { #rule }
 
 - Схему бази змінюють **лише міграції**; `create_all` у застосунку з міграціями не використовують.
@@ -391,6 +475,7 @@ fastapi dev
 - Нова `NOT NULL` колонка в таблиці з даними — тільки з `server_default`.
 - База пам'ятає свою версію в `alembic_version`; `upgrade head` виконує лише те, чого там ще немає.
 - `env.py` бере адресу бази з того самого `DATABASE_URL`, що й застосунок.
+- `env.py` імпортує **всі** модулі з моделями; міграціям — синхронний драйвер (або `alembic init -t async`).
 - Перед міграцією сервера — `--sql`, щоб побачити, що буде виконано.
 
 ## Як це в Django { #django }

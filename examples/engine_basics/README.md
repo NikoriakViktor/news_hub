@@ -23,6 +23,7 @@
 | `16_eager_limit.py` | `contains_eager` з лімітом на кожен записник (корельований `scalar_subquery`); що робить `order_by` батька в підзапиті; декартів добуток від `select_from`; ланцюжок `joinedload().joinedload()`. SQLite і PostgreSQL |
 | `17_table_args.py` | `__table_args__`: `Index`, `CheckConstraint`, `UniqueConstraint`, словник останнім, `index=True`; DDL, `IntegrityError` для SQLite і PostgreSQL, `NULL` проходить `CHECK`, `EXPLAIN` з індексом |
 | `18_dto.py` | об'єкт ORM → Pydantic DTO → JSON: `from_attributes`, `model_dump` / `model_dump_json`, вкладені DTO і цикл, N+1 і `DetachedInstanceError`, `response_model`, DTO для `Row` з агрегатом (`label`, `cast`) |
+| `19_alembic_env.py` | Alembic `env.py` на справжніх запусках CLI: забутий `from models import …` → `op.drop_table`; async-адреса у звичайному `env.py` → `MissingGreenlet`; `?async_fallback=True` (2.0 — працює із застереженням, 2.1 — ні); `alembic init -t async`; синхронна адреса; `%` у паролі та `set_main_option` |
 | `expected_output/` | справжні виводи на SQLite і PostgreSQL 16 |
 
 ```text
@@ -59,6 +60,7 @@ python 15_lazy_contains_eager.py
 python 16_eager_limit.py
 python 17_table_args.py
 python 18_dto.py
+python 19_alembic_env.py
 ```
 
 PostgreSQL (тимчасовий контейнер):
@@ -69,6 +71,7 @@ DATABASE_URL=postgresql+psycopg://postgres:postgres@127.0.0.1:55440/notes python
 DATABASE_URL=postgresql+asyncpg://postgres:postgres@127.0.0.1:55440/notes python 02_async_engine.py
 DATABASE_URL=postgresql+psycopg://postgres:postgres@127.0.0.1:55440/notes python 03_layers.py
 DATABASE_URL=postgresql+psycopg://postgres:postgres@127.0.0.1:55440/notes python 06_column_variants.py
+DATABASE_URL=postgresql+psycopg://postgres:postgres@127.0.0.1:55440/notes python 19_alembic_env.py   # async-адресу скрипт складе сам: +asyncpg
 docker stop engine-pg
 ```
 
@@ -85,6 +88,7 @@ PowerShell: `$env:DATABASE_URL="postgresql+psycopg://..."`, потім `python 0
 - `Mapped[Enum]` за замовчуванням зберігає **ім'я** члена (`'DAILY'`), а не значення; у SQLite це просто `VARCHAR` без перевірки.
 - Alembic autogenerate не бачить ні нового значення `Enum`, ні зміненого `CHECK` — міграцію пишуть руками.
 - `TIMEZONE('utc', now())` є лише в PostgreSQL; `now()` у PostgreSQL — час початку транзакції.
+- Alembic: звичайний `env.py` (від `alembic init`) створює **синхронний** engine. З async-адресою (`+asyncpg`, `+aiosqlite`) — `MissingGreenlet`. Міграціям async не потрібен: дай їм синхронну адресу тієї ж бази або візьми `alembic init -t async`.
 - Без `await` `conn.execute(...)` повертає корутину, а не результат: `AttributeError: 'coroutine' object has no attribute 'first'`.
 
 Документація: [Engine Configuration](https://docs.sqlalchemy.org/en/20/core/engines.html),
