@@ -5,7 +5,7 @@ Guidance for Claude Code in this repository.
 ## Project
 
 **News Hub** — a FastAPI news aggregator built step by step, and the source of a Ukrainian-language FastAPI book
-(Zensical, which reads `mkdocs.yml`, + GitHub Pages, `https://nikoriakviktor.github.io/news_hub/`).
+(Zensical, which reads `mkdocs.yml`, + GitHub Pages, `https://nikoriak.dev/news_hub/`).
 
 It mirrors the Django book `notes_chat_app` (same theme, page templates and rules).
 

@@ -468,7 +468,7 @@ Python 3.10.19
 
 ## Набір тестів: що і де перевіряти { #what-to-test }
 
-Багато швидких тестів однієї функції, менше — інтеграційних, ще менше — повільних наскрізних (піраміда тестів, розібрана в [Django-книзі](https://nikoriakviktor.github.io/notes_chat_app/08_testing_and_quality/testing_foundations_full/)). Для API це виглядає так:
+Багато швидких тестів однієї функції, менше — інтеграційних, ще менше — повільних наскрізних (піраміда тестів, розібрана в [Django-книзі](https://nikoriak.dev/notes_chat_app/08_testing_and_quality/testing_foundations_full/)). Для API це виглядає так:
 
 | Що | Рівень | Як | Сторінка |
 |---|---|---|---|
@@ -537,4 +537,4 @@ Python 3.10.19
 
 Частина VIII — [Безпека API](../08_security/README.md). Тести з цієї частини — інструмент і там: на кожне правило доступу є тест, що перевіряє відмову (`401`, `403`), а не лише успіх.
 
-**Джерела:** [coverage.py](https://coverage.readthedocs.io/) — [Branch coverage measurement](https://coverage.readthedocs.io/en/latest/branch.html), [Excluding code from coverage](https://coverage.readthedocs.io/en/latest/excluding.html), [Measurement contexts](https://coverage.readthedocs.io/en/latest/contexts.html); Python — [`sys.settrace`](https://docs.python.org/3/library/sys.html#sys.settrace); [pytest-cov](https://pytest-cov.readthedocs.io/); [mutmut](https://mutmut.readthedocs.io/); [Hypothesis](https://hypothesis.readthedocs.io/) — [What you can generate and how](https://hypothesis.readthedocs.io/en/latest/reference/strategies.html); uv — [Resolution strategy](https://docs.astral.sh/uv/concepts/resolution/#resolution-strategy); Martin Fowler — [Test Pyramid](https://martinfowler.com/bliki/TestPyramid.html), [Test Coverage](https://martinfowler.com/bliki/TestCoverage.html); Django-книга — [основи тестування](https://nikoriakviktor.github.io/notes_chat_app/08_testing_and_quality/testing_foundations_full/).
+**Джерела:** [coverage.py](https://coverage.readthedocs.io/) — [Branch coverage measurement](https://coverage.readthedocs.io/en/latest/branch.html), [Excluding code from coverage](https://coverage.readthedocs.io/en/latest/excluding.html), [Measurement contexts](https://coverage.readthedocs.io/en/latest/contexts.html); Python — [`sys.settrace`](https://docs.python.org/3/library/sys.html#sys.settrace); [pytest-cov](https://pytest-cov.readthedocs.io/); [mutmut](https://mutmut.readthedocs.io/); [Hypothesis](https://hypothesis.readthedocs.io/) — [What you can generate and how](https://hypothesis.readthedocs.io/en/latest/reference/strategies.html); uv — [Resolution strategy](https://docs.astral.sh/uv/concepts/resolution/#resolution-strategy); Martin Fowler — [Test Pyramid](https://martinfowler.com/bliki/TestPyramid.html), [Test Coverage](https://martinfowler.com/bliki/TestCoverage.html); Django-книга — [основи тестування](https://nikoriak.dev/notes_chat_app/08_testing_and_quality/testing_foundations_full/).

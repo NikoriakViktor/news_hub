@@ -47,4 +47,4 @@ fastapi dev
 Тести `test_pain_*` проходять — і це погана новина: вони фіксують, що сервер віддає сміття, `/docs` не знає полів
 новини, а мова вгадується за шматком рядка. Крок 2 закриває ці болі моделями Pydantic.
 
-Розбір — [Крок 1 у книзі](https://nikoriakviktor.github.io/news_hub/tutorials/01_fastapi_basics/).
+Розбір — [Крок 1 у книзі](https://nikoriak.dev/news_hub/tutorials/01_fastapi_basics/).

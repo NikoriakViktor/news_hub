@@ -3,7 +3,7 @@
 Новинний агрегатор на **FastAPI**, зібраний крок за кроком: від парсера з анотаціями типів до образу Docker,
 Compose зі стеком nginx → API → PostgreSQL + Redis і CI/CD на GitHub Actions.
 
-📖 **Книга:** <https://nikoriakviktor.github.io/news_hub/>
+📖 **Книга:** <https://nikoriak.dev/news_hub/>
 
 ```
 rbc.ua / RSS → парсер → NewsItem (Pydantic) → PostgreSQL / SQLite (SQLAlchemy 2 async)
@@ -75,4 +75,4 @@ zensical serve                     # → http://127.0.0.1:8000
 
 ## Див. також
 
-Django-версія тієї самої ідеї — книга [Notes Chat App](https://nikoriakviktor.github.io/notes_chat_app/).
+Django-версія тієї самої ідеї — книга [Notes Chat App](https://nikoriak.dev/notes_chat_app/).

@@ -14,4 +14,4 @@ docker compose up -d redis
 REDIS_URL=redis://localhost:6390/15 pytest --cov -q   # на справжньому Redis
 ```
 
-Розбір — у книзі: [Zero to Hero: нотатки](https://nikoriakviktor.github.io/news_hub/notes_tutorial/19_llm/).
+Розбір — у книзі: [Zero to Hero: нотатки](https://nikoriak.dev/news_hub/notes_tutorial/19_llm/).

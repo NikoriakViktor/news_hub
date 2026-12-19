@@ -85,4 +85,4 @@ fastapi dev
 Крок 6: `rss.py` і зміни в `models.py` написав Claude Code (`claude -p`) за специфікацією `tests/unit/test_pravda.py`.
 Рецензія його коду — `tests/unit/test_pravda_review.py`.
 
-Розбір змін — [Крок 6 у книзі](https://nikoriakviktor.github.io/news_hub/tutorials/06_ai_dev_tools/).
+Розбір змін — [Крок 6 у книзі](https://nikoriak.dev/news_hub/tutorials/06_ai_dev_tools/).

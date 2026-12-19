@@ -265,7 +265,7 @@ async def security_headers(request: Request, call_next):
 ??? question "Подумай: зловмисник не отримає листа жертви. Як посилання `http://evil.example/reset/t0k3n` йому допоможе?"
     Лист отримає жертва — справжній лист від справжнього сервісу, тож вона довіряє йому й натискає посилання. Але посилання веде на домен зловмисника, і **справжній токен скидання** приходить на його сервер у шляху запиту. Він сам відкриває `https://api.example.com/reset/t0k3n` і встановлює свій пароль.
 
-Атакувальник просить скидання пароля жертви з `Host: evil.example` — і жертва отримує лист зі справжнім токеном на сайт атакувальника. Захист — два шари: `TrustedHostMiddleware(allowed_hosts=["api.example.com"])` (те саме робить `ALLOWED_HOSTS` у Django, [Django-книга](https://nikoriakviktor.github.io/notes_chat_app/07_auth_and_security/django_security_architecture_full/)) і адреси в листах — з налаштувань, а не з запиту. `nginx` з `server_name _` пропускає будь-який `Host` далі.
+Атакувальник просить скидання пароля жертви з `Host: evil.example` — і жертва отримує лист зі справжнім токеном на сайт атакувальника. Захист — два шари: `TrustedHostMiddleware(allowed_hosts=["api.example.com"])` (те саме робить `ALLOWED_HOSTS` у Django, [Django-книга](https://nikoriak.dev/notes_chat_app/07_auth_and_security/django_security_architecture_full/)) і адреси в листах — з налаштувань, а не з запиту. `nginx` з `server_name _` пропускає будь-який `Host` далі.
 
 ## HTTPS і IP клієнта за проксі { #proxy }
 

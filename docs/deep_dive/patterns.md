@@ -1,7 +1,7 @@
 # Каталог патернів
 
 > News Hub Deep Dive · сторінка 4 з 6. Код: [`steps/12_ci_cd/news_hub/`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/12_ci_cd/news_hub).
-> Ті самі ідеї в Django: [частина VI Django-книги](https://nikoriakviktor.github.io/notes_chat_app/06_application_architecture/).
+> Ті самі ідеї в Django: [частина VI Django-книги](https://nikoriak.dev/notes_chat_app/06_application_architecture/).
 
 > **Що ти винесеш з цієї сторінки.** Ти навчишся впізнавати в коді News Hub двадцять з гаком повторюваних
 > рішень — від Repository до Pub/Sub — і для кожного знатимеш: яку проблему воно розв'язує, де саме стоїть (файл і

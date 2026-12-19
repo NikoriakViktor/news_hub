@@ -127,7 +127,7 @@ class NoteViewSet(viewsets.ViewSet):
         return Response(NoteOutputSerializer(note).data)
 ```
 
-Докладно про серіалізатори й ViewSet — у [Django-книзі](https://nikoriakviktor.github.io/notes_chat_app/06_application_architecture/django_serializers_full/).
+Докладно про серіалізатори й ViewSet — у [Django-книзі](https://nikoriak.dev/notes_chat_app/06_application_architecture/django_serializers_full/).
 
 ## Що чому відповідає { #mapping }
 

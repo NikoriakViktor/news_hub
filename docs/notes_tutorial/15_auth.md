@@ -409,7 +409,7 @@ $ curl -s -o /dev/null -w "%{http_code}\n" -H "Authorization: Bearer $TOKEN" loc
 
 **Refresh-токен.** simplejwt видає два токени: короткий **access** (за замовчуванням 5 хв) для запитів і довгий **refresh** (1 день) лише для того, щоб отримати новий access без пароля. Викрадений access швидко «згорає», а refresh не літає в кожному запиті. У кроці `auth_02_token` — лише access на 30 хвилин: так простіше побачити саму ідею. Як додати refresh — [Автентифікація: refresh-токени](../08_security/authentication.md#refresh), [відкликання](../08_security/authentication.md#revocation).
 
-Django-книга: [вхід і користувачі](https://nikoriakviktor.github.io/notes_chat_app/07_auth_and_security/auth_basics_full/), [JWT](https://nikoriakviktor.github.io/notes_chat_app/07_auth_and_security/jwt_tokens_full/).
+Django-книга: [вхід і користувачі](https://nikoriak.dev/notes_chat_app/07_auth_and_security/auth_basics_full/), [JWT](https://nikoriak.dev/notes_chat_app/07_auth_and_security/jwt_tokens_full/).
 
 ## Порівняння з попереднім кроком { #diff }
 

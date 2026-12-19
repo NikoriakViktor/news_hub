@@ -381,7 +381,7 @@ requests.put(f"{BASE}/notes/{note_id}", json={"title": "Нове"})     # 6. н�
 | що віддати назовні | шаблон показує, що вирішиш | `response_model=Note` |
 | захист від чужих форм | CSRF-токен | не потрібен для JSON-API (авторизація — інша тема) |
 
-`NoteCreate` — це Django-форма для JSON: поля, типи, обов'язковість, перевірка. Різниця в тому, що `is_valid()` FastAPI викликає за тебе. Як ту саму нотатку створює Django — [ModelForm і CRUD](https://nikoriakviktor.github.io/notes_chat_app/tutorials/02_first_model/modelform_and_crud/) і [форми Django](https://nikoriakviktor.github.io/notes_chat_app/04_forms_and_validation/django_forms_full/) у книзі Notes Chat App.
+`NoteCreate` — це Django-форма для JSON: поля, типи, обов'язковість, перевірка. Різниця в тому, що `is_valid()` FastAPI викликає за тебе. Як ту саму нотатку створює Django — [ModelForm і CRUD](https://nikoriak.dev/notes_chat_app/tutorials/02_first_model/modelform_and_crud/) і [форми Django](https://nikoriak.dev/notes_chat_app/04_forms_and_validation/django_forms_full/) у книзі Notes Chat App.
 
 ## Порівняння з попереднім кроком { #diff }
 

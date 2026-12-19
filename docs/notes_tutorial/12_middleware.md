@@ -497,7 +497,7 @@ log_requests(app)                                      # найзовнішні�
 | готові middleware за замовчуванням | 7 у новому проєкті | 0 |
 | CORS | пакет `django-cors-headers` | `CORSMiddleware` вбудований |
 
-Як влаштований життєвий цикл запиту в Django — у Django-книзі: [Життєвий цикл запиту](https://nikoriakviktor.github.io/notes_chat_app/02_django_core/request_lifecycle/). Офіційно: [Django middleware](https://docs.djangoproject.com/en/5.2/topics/http/middleware/), [свій middleware](https://docs.djangoproject.com/en/5.2/topics/http/middleware/#writing-your-own-middleware), [`process_view`](https://docs.djangoproject.com/en/5.2/topics/http/middleware/#process-view).
+Як влаштований життєвий цикл запиту в Django — у Django-книзі: [Життєвий цикл запиту](https://nikoriak.dev/notes_chat_app/02_django_core/request_lifecycle/). Офіційно: [Django middleware](https://docs.djangoproject.com/en/5.2/topics/http/middleware/), [свій middleware](https://docs.djangoproject.com/en/5.2/topics/http/middleware/#writing-your-own-middleware), [`process_view`](https://docs.djangoproject.com/en/5.2/topics/http/middleware/#process-view).
 
 ## Порівняння з попереднім кроком { #diff }
 

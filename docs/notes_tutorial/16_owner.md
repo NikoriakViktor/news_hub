@@ -288,7 +288,7 @@ retry-after: 60
 | ліміт входу | `limit_login`, `rate:login:<адреса>` у Redis | `ScopedRateThrottle`, `throttle_scope = "login"`, `DEFAULT_THROTTLE_RATES = {"login": "5/min"}` |
 | кеш на користувача | `owner_id` у ключі вручну | `cache_page` + `vary_on_cookie` / `vary_on_headers("Authorization")` |
 
-Документація DRF: [дозволи](https://www.django-rest-framework.org/api-guide/permissions/), [`ScopedRateThrottle`](https://www.django-rest-framework.org/api-guide/throttling/#scopedratethrottle). Django-книга: [дозволи](https://nikoriakviktor.github.io/notes_chat_app/07_auth_and_security/permissions_full/).
+Документація DRF: [дозволи](https://www.django-rest-framework.org/api-guide/permissions/), [`ScopedRateThrottle`](https://www.django-rest-framework.org/api-guide/throttling/#scopedratethrottle). Django-книга: [дозволи](https://nikoriak.dev/notes_chat_app/07_auth_and_security/permissions_full/).
 
 ## Порівняння з попереднім кроком { #diff }
 

@@ -369,7 +369,7 @@ else:
 
 Цікаво: Django пропонує кеш **цілих відповідей** саме як middleware. Він працює для сторінок, які однакові для всіх, і скидається лише за часом — про нотатки він нічого не знає. Для API з частими змінами Django-розробники теж обирають `cache.get/set` у коді, як ми.
 
-Офіційно: [Django cache: Redis](https://docs.djangoproject.com/en/5.2/topics/cache/#redis), [низькорівневий API](https://docs.djangoproject.com/en/5.2/topics/cache/#basic-usage), [версії](https://docs.djangoproject.com/en/5.2/topics/cache/#cache-versioning), [кеш усього сайту](https://docs.djangoproject.com/en/5.2/topics/cache/#the-per-site-cache), [кеш однієї view](https://docs.djangoproject.com/en/5.2/topics/cache/#the-per-view-cache). У Django-книзі: [Кешування в Django](https://nikoriakviktor.github.io/notes_chat_app/06_application_architecture/django_cache_full/).
+Офіційно: [Django cache: Redis](https://docs.djangoproject.com/en/5.2/topics/cache/#redis), [низькорівневий API](https://docs.djangoproject.com/en/5.2/topics/cache/#basic-usage), [версії](https://docs.djangoproject.com/en/5.2/topics/cache/#cache-versioning), [кеш усього сайту](https://docs.djangoproject.com/en/5.2/topics/cache/#the-per-site-cache), [кеш однієї view](https://docs.djangoproject.com/en/5.2/topics/cache/#the-per-view-cache). У Django-книзі: [Кешування в Django](https://nikoriak.dev/notes_chat_app/06_application_architecture/django_cache_full/).
 
 ## Порівняння з попереднім кроком { #diff }
 

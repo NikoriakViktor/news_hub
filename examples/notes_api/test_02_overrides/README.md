@@ -9,4 +9,4 @@ pytest -q                          # тести кроку
 pytest -m unit -q                  # лише швидкі тести
 ```
 
-Розбір — у книзі: [Zero to Hero: нотатки](https://nikoriakviktor.github.io/news_hub/notes_tutorial/17_testing/).
+Розбір — у книзі: [Zero to Hero: нотатки](https://nikoriak.dev/news_hub/notes_tutorial/17_testing/).

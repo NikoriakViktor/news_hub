@@ -138,7 +138,7 @@ flowchart TD
 
 ## Старт: workflow Django-книги { #start }
 
-Основа workflow — `.github/workflows/django-tests.yml` з [Django-книги](https://nikoriakviktor.github.io/notes_chat_app/) (про це — коментар у першому рядку `news_hub.yml`). Скорочено:
+Основа workflow — `.github/workflows/django-tests.yml` з [Django-книги](https://nikoriak.dev/notes_chat_app/) (про це — коментар у першому рядку `news_hub.yml`). Скорочено:
 
 ```yaml title="notes_chat_app/.github/workflows/django-tests.yml (скорочено)"
 on:

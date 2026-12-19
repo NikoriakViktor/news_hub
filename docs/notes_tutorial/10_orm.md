@@ -60,7 +60,7 @@ class Note(models.Model):
 | bool з замовчуванням | `BooleanField(default=False)` | `Mapped[bool]` + `default=False` |
 | може бути порожнім | `null=True` | <code>Mapped[str &#124; None]</code> — сам тип вирішує `NULL` / `NOT NULL` |
 
-`Mapped[...]` — анотація типу, як у Pydantic. SQLAlchemy бере з неї тип колонки і чи може вона бути `NULL`, а редактор знає, що `row.title` — це `str`. Детально: [Declaring Mapped Classes](https://docs.sqlalchemy.org/en/20/tutorial/metadata.html#declaring-mapped-classes). Як те саме описано в Django — [Моделі Django](https://nikoriakviktor.github.io/notes_chat_app/03_database_and_orm/django_models/) у Django-книзі.
+`Mapped[...]` — анотація типу, як у Pydantic. SQLAlchemy бере з неї тип колонки і чи може вона бути `NULL`, а редактор знає, що `row.title` — це `str`. Детально: [Declaring Mapped Classes](https://docs.sqlalchemy.org/en/20/tutorial/metadata.html#declaring-mapped-classes). Як те саме описано в Django — [Моделі Django](https://nikoriak.dev/notes_chat_app/03_database_and_orm/django_models/) у Django-книзі.
 
 ```mermaid
 erDiagram
@@ -491,7 +491,7 @@ POST   → {"id":5,"title":"Знову"}               POST   → {"id":4,"title
 ??? question "Подумай: Марта створює замовлення й оплату, а на доставці падає помилка. Що лишиться в базі в Django без `atomic()` і в SQLAlchemy без `commit()`?"
     У Django — замовлення й оплата: кожен `create()` фіксується сам (autocommit). У SQLAlchemy — нічого: сесія весь час у транзакції, і без `commit()` вона відкотиться. Обидва результати перевірено запуском в [інфографіці](orm_compare.html#tcl).
 
-[Розділ 11+](11b_whole_project.md) і **інфографіка [Django ORM і SQLAlchemy](orm_compare.html)** проводять це порівняння на **всіх** таблицях Django-проєкту нотаток — записники, теги, M:N, нагадування, списки справ і покупок — за п'ятьма підмовами SQL (DDL, DML, DQL, TCL, DCL), на PostgreSQL. Там же — `Mapped`, `mapped_column()` і `relationship()`, типи колонок обох ORM і що з них виходить у базі. Кожен клас, SQL і відповідь бази — зі справжнього запуску. Код — [`examples/orm_compare`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/orm_compare). Повний огляд Django ORM — у Django-книзі: [Django ORM](https://nikoriakviktor.github.io/notes_chat_app/03_database_and_orm/django_orm_full/).
+[Розділ 11+](11b_whole_project.md) і **інфографіка [Django ORM і SQLAlchemy](orm_compare.html)** проводять це порівняння на **всіх** таблицях Django-проєкту нотаток — записники, теги, M:N, нагадування, списки справ і покупок — за п'ятьма підмовами SQL (DDL, DML, DQL, TCL, DCL), на PostgreSQL. Там же — `Mapped`, `mapped_column()` і `relationship()`, типи колонок обох ORM і що з них виходить у базі. Кожен клас, SQL і відповідь бази — зі справжнього запуску. Код — [`examples/orm_compare`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/orm_compare). Повний огляд Django ORM — у Django-книзі: [Django ORM](https://nikoriak.dev/notes_chat_app/03_database_and_orm/django_orm_full/).
 
 ## Порівняння з попереднім кроком { #diff }
 

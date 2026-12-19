@@ -131,4 +131,4 @@ flowchart LR
 
 6. **Зламай навмисно:** надішли не те число, порожнє поле, неіснуючий id. Подивись, хто відповів — FastAPI чи твій код.
 
-Перед стартом знадобиться Python 3.10+ і базові знання Python: функції, словники, класи. Типи й Pydantic пояснюються по дорозі; докладно — у [Частині III](../02_typing_and_pydantic/README.md). Якщо знаєш Django — кожен розділ має табличку «як це в Django». Сама Django-версія нотаток — у книзі [Notes Chat App](https://nikoriakviktor.github.io/notes_chat_app/).
+Перед стартом знадобиться Python 3.10+ і базові знання Python: функції, словники, класи. Типи й Pydantic пояснюються по дорозі; докладно — у [Частині III](../02_typing_and_pydantic/README.md). Якщо знаєш Django — кожен розділ має табличку «як це в Django». Сама Django-версія нотаток — у книзі [Notes Chat App](https://nikoriak.dev/notes_chat_app/).

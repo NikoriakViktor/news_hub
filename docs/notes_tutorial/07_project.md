@@ -321,7 +321,7 @@ GET    /health           ['system'] Сервер працює      {'additionalP
 | «щось один раз на старті» | `AppConfig.ready()` | `Depends(..., scope="lifespan")` |
 | точка входу | `manage.py`, `settings.py`, `wsgi.py`/`asgi.py` | `pyproject.toml` → `entrypoint = "notes_app.main:app"` |
 
-Django дає готовий каркас і домовленості, FastAPI — свободу і відповідальність за структуру. `APIRouter` — найближчий родич `urls.py` з `include()`. Як влаштований Django-проєкт — [структура проєкту](https://nikoriakviktor.github.io/notes_chat_app/02_django_core/project_structure_full/) і [маршрутизація URL](https://nikoriakviktor.github.io/notes_chat_app/02_django_core/url_routing_full/) в Django-книзі.
+Django дає готовий каркас і домовленості, FastAPI — свободу і відповідальність за структуру. `APIRouter` — найближчий родич `urls.py` з `include()`. Як влаштований Django-проєкт — [структура проєкту](https://nikoriak.dev/notes_chat_app/02_django_core/project_structure_full/) і [маршрутизація URL](https://nikoriak.dev/notes_chat_app/02_django_core/url_routing_full/) в Django-книзі.
 
 ## Порівняння з попереднім кроком { #diff }
 

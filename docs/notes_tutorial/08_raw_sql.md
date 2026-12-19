@@ -458,7 +458,7 @@ GET /notes?search=Мол  →  []
 | хто робить `COMMIT` | Django сам (autocommit) | ми: `conn.commit()` |
 | сирий SQL, якщо дуже треба | [`connection.cursor()`, `Note.objects.raw()`](https://docs.djangoproject.com/en/5.2/topics/db/sql/) — теж з параметрами ([Passing parameters into raw()](https://docs.djangoproject.com/en/5.2/topics/db/sql/#passing-parameters-into-raw)) | так виглядає весь цей крок |
 
-Django дає все це «з коробки»: Марта ніколи не писала `CREATE TABLE` і `commit()`. FastAPI власної бази не має — ти **вибираєш** сам: `sqlite3`, SQLAlchemy, SQLModel, будь-що. Ціна свободи — більше коду. Наступні розділи показують, як бібліотеки забирають цю рутину. Як те саме влаштовано в Django — у Django-книзі: [Бази даних і ORM](https://nikoriakviktor.github.io/notes_chat_app/03_database_and_orm/).
+Django дає все це «з коробки»: Марта ніколи не писала `CREATE TABLE` і `commit()`. FastAPI власної бази не має — ти **вибираєш** сам: `sqlite3`, SQLAlchemy, SQLModel, будь-що. Ціна свободи — більше коду. Наступні розділи показують, як бібліотеки забирають цю рутину. Як те саме влаштовано в Django — у Django-книзі: [Бази даних і ORM](https://nikoriak.dev/notes_chat_app/03_database_and_orm/).
 
 ## Порівняння з попереднім кроком { #diff }
 

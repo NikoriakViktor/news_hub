@@ -227,4 +227,4 @@ Swagger (спершу Authorize — крок 8): `POST /api/scrape` (`{"source":
 Крок 6: `rss.py` і зміни в `models.py` написав Claude Code (`claude -p`) за специфікацією `tests/unit/test_pravda.py`.
 Рецензія його коду — `tests/unit/test_pravda_review.py`.
 
-Розбір змін — [Крок 10 у книзі](https://nikoriakviktor.github.io/news_hub/tutorials/10_docker/).
+Розбір змін — [Крок 10 у книзі](https://nikoriak.dev/news_hub/tutorials/10_docker/).

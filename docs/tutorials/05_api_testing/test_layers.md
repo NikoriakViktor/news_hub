@@ -1,7 +1,7 @@
 # Шари тестів: unit і integration
 
 > Крок 5 · розділ 1 з 7. Код: [`tests/conftest.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/tests/conftest.py), [`pytest.ini`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/pytest.ini), [`tests/integration/conftest.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/tests/integration/conftest.py).
-> Теорія: [Частина VII. Тестування API](../../07_testing/README.md), [Основи pytest](../../07_testing/pytest_basics.md); [піраміда тестів](https://nikoriakviktor.github.io/notes_chat_app/08_testing_and_quality/testing_foundations_full/) і [маркери pytest](https://nikoriakviktor.github.io/notes_chat_app/08_testing_and_quality/pytest_basics_full/) у Django-книзі.
+> Теорія: [Частина VII. Тестування API](../../07_testing/README.md), [Основи pytest](../../07_testing/pytest_basics.md); [піраміда тестів](https://nikoriak.dev/notes_chat_app/08_testing_and_quality/testing_foundations_full/) і [маркери pytest](https://nikoriak.dev/notes_chat_app/08_testing_and_quality/pytest_basics_full/) у Django-книзі.
 
 > **Що ти винесеш з цього розділу.** Ти розкладеш тести по двох папках: швидкі тести однієї функції — окремо, тести всього застосунку з базою й Redis — окремо. Ти побачиш, як pytest сам ставить кожному тесту мітку за назвою папки, і навчишся запускати лише швидкі тести однією командою `pytest -m unit`. А ще зрозумієш, чому unit-тест фізично не може випадково підняти базу.
 

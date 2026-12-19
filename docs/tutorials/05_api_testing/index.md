@@ -153,7 +153,7 @@ flowchart TD
 7. [Мінімальні версії залежностей](min_versions.md) — четверта знахідка.
 8. [Контрольна точка](checkpoint.md) — перевірка, практика, самоперевірка.
 
-Теорія до кроку — [Частина VII. Тестування API](../../07_testing/README.md). Загальна теорія тестування (піраміда, фікстури, mock і patch) — частина VIII [Django-книги](https://nikoriakviktor.github.io/notes_chat_app/08_testing_and_quality/).
+Теорія до кроку — [Частина VII. Тестування API](../../07_testing/README.md). Загальна теорія тестування (піраміда, фікстури, mock і patch) — частина VIII [Django-книги](https://nikoriak.dev/notes_chat_app/08_testing_and_quality/).
 
 ## Запуск { #run }
 
