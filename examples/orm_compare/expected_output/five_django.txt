@@ -1,0 +1,54 @@
+=== DML: INSERT / UPDATE / DELETE
+--- Notebook.objects.create: запитів 1
+    INSERT INTO "hello_app_notebook" ("user_id", "title", "description", "color", "is_default", "created_at") VALUES (1, 'Робота', '', '#4A90E2', false, '2026-12-19 04:41:57.569201+00:00'::timestamptz) RETURNING "hello_app_notebook"."id"
+--- два Tag.objects.create: запитів 2
+    INSERT INTO "hello_app_tag" ("user_id", "name", "color") VALUES (1, 'дім', '#808080') RETURNING "hello_app_tag"."id"
+    INSERT INTO "hello_app_tag" ("user_id", "name", "color") VALUES (1, 'покупки', '#808080') RETURNING "hello_app_tag"."id"
+--- Note.objects.create + note.tags.add (M:N): запитів 2
+    INSERT INTO "hello_app_note" ("user_id", "notebook_id", "title", "content", "priority", "is_pinned", "is_archived", "due_date", "created_at", "updated_at") VALUES (1, NULL, 'Купити молоко', '', 1, false, false, NULL, '2026-12-19 04:41:57.579161+00:00'::timestamptz, '2026-12-19 04:41:57.579171+00:00'::timestamptz) RETURNING "hello_app_note"."id"
+    INSERT INTO "hello_app_note_tags" ("note_id", "tag_id") SELECT * FROM UNNEST(('{1,1}'::int2[])::bigint[], ('{1,2}'::int2[])::bigint[]) ON CONFLICT DO NOTHING
+--- нотатка в записнику + нагадування: запитів 2
+    INSERT INTO "hello_app_note" ("user_id", "notebook_id", "title", "content", "priority", "is_pinned", "is_archived", "due_date", "created_at", "updated_at") VALUES (1, 1, 'Звіт', '', 3, false, false, NULL, '2026-12-19 04:41:57.587415+00:00'::timestamptz, '2026-12-19 04:41:57.587423+00:00'::timestamptz) RETURNING "hello_app_note"."id"
+    INSERT INTO "hello_app_reminder" ("note_id", "remind_at", "message", "is_sent", "repeat_pattern") VALUES (2, '2026-12-20 09:00:00+02:00'::timestamptz, 'здати звіт', false, 'none') RETURNING "hello_app_reminder"."id"
+--- note.save(update_fields=[...]): запитів 1
+    UPDATE "hello_app_note" SET "is_pinned" = true WHERE "hello_app_note"."id" = 2
+--- QuerySet.update — одним UPDATE: запитів 1
+    UPDATE "hello_app_note" SET "priority" = 2 WHERE ("hello_app_note"."notebook_id" IS NULL AND "hello_app_note"."user_id" = 1)
+
+=== DQL: SELECT
+--- filter → ['Звіт']: запитів 1
+    SELECT "hello_app_note"."title" AS "title" FROM "hello_app_note" WHERE ("hello_app_note"."is_pinned" AND "hello_app_note"."user_id" = 1) ORDER BY "hello_app_note"."is_pinned" DESC, "hello_app_note"."priority" DESC, "hello_app_note"."updated_at" DESC
+    [('Купити молоко', None, ['дім', 'покупки']), ('Звіт', 'Робота', [])]
+--- select_related (JOIN) + prefetch_related (M:N): запитів 2
+    SELECT "hello_app_note"."id", "hello_app_note"."user_id", "hello_app_note"."notebook_id", "hello_app_note"."title", "hello_app_note"."content", "hello_app_note"."priority", "hello_app_note"."is_pinned", "hello_app_note"."is_archived", "hello_app_note"."due_date", "hello_app_note"."created_at", "hello_app_note"."updated_at", "hello_app_notebook"."id", "hello_app_notebook"."user_id", "hello_app_notebook"."title", "hello_app_notebook"."description", "hello_app_notebook"."color", "hello_app_notebook"."is_default", "hello_app_notebook"."created_at" FROM "hello_app_note" LEFT OUTER JOIN "hello_app_notebook" ON ("hello_app_note"."notebook_id" = "hello_app_notebook"."id") WHERE "hello_app_note"."user_id" = 1 ORDER BY "hello_app_note"."id" ASC
+    SELECT ("hello_app_note_tags"."note_id") AS "_prefetch_related_val_note_id", "hello_app_tag"."id", "hello_app_tag"."user_id", "hello_app_tag"."name", "hello_app_tag"."color" FROM "hello_app_tag" INNER JOIN "hello_app_note_tags" ON ("hello_app_tag"."id" = "hello_app_note_tags"."tag_id") WHERE "hello_app_note_tags"."note_id" IN (1, 2) ORDER BY "hello_app_tag"."name" ASC
+--- annotate(Count) → [('дім', 1), ('покупки', 1)]: запитів 1
+    SELECT "hello_app_tag"."name" AS "name", COUNT("hello_app_note_tags"."note_id") AS "n" FROM "hello_app_tag" LEFT OUTER JOIN "hello_app_note_tags" ON ("hello_app_tag"."id" = "hello_app_note_tags"."tag_id") WHERE "hello_app_tag"."user_id" = 1 GROUP BY "hello_app_tag"."id" ORDER BY 1 ASC
+
+=== TCL: транзакції
+--- atomic() + помилка → нотаток «Замовлення»: 0: запитів 3
+    INSERT INTO "hello_app_note" ("user_id", "notebook_id", "title", "content", "priority", "is_pinned", "is_archived", "due_date", "created_at", "updated_at") VALUES (1, NULL, 'Замовлення', '', 1, false, false, NULL, '2026-12-19 04:41:57.608520+00:00'::timestamptz, '2026-12-19 04:41:57.608528+00:00'::timestamptz) RETURNING "hello_app_note"."id"
+    INSERT INTO "hello_app_note" ("user_id", "notebook_id", "title", "content", "priority", "is_pinned", "is_archived", "due_date", "created_at", "updated_at") VALUES (1, NULL, 'Оплата', '', 1, false, false, NULL, '2026-12-19 04:41:57.609201+00:00'::timestamptz, '2026-12-19 04:41:57.609207+00:00'::timestamptz) RETURNING "hello_app_note"."id"
+    SELECT COUNT(*) AS "__count" FROM "hello_app_note" WHERE "hello_app_note"."title" = 'Замовлення'
+--- вкладений atomic() = SAVEPOINT: запитів 5
+    INSERT INTO "hello_app_note" ("user_id", "notebook_id", "title", "content", "priority", "is_pinned", "is_archived", "due_date", "created_at", "updated_at") VALUES (1, NULL, 'Головна', '', 1, false, false, NULL, '2026-12-19 04:41:57.610429+00:00'::timestamptz, '2026-12-19 04:41:57.610433+00:00'::timestamptz) RETURNING "hello_app_note"."id"
+    SAVEPOINT "s128353570513024_x1"
+    INSERT INTO "hello_app_note" ("user_id", "notebook_id", "title", "content", "priority", "is_pinned", "is_archived", "due_date", "created_at", "updated_at") VALUES (1, NULL, 'Чернетка', '', 1, false, false, NULL, '2026-12-19 04:41:57.611131+00:00'::timestamptz, '2026-12-19 04:41:57.611136+00:00'::timestamptz) RETURNING "hello_app_note"."id"
+    ROLLBACK TO SAVEPOINT "s128353570513024_x1"
+    RELEASE SAVEPOINT "s128353570513024_x1"
+    ['Головна', 'Звіт', 'Купити молоко']
+
+=== DML: DELETE з каскадом
+--- note.delete() — Django сам видаляє залежні рядки: запитів 3
+    DELETE FROM "hello_app_note_tags" WHERE "hello_app_note_tags"."note_id" IN (2)
+    DELETE FROM "hello_app_reminder" WHERE "hello_app_reminder"."note_id" IN (2)
+    DELETE FROM "hello_app_note" WHERE "hello_app_note"."id" IN (2)
+
+=== DCL: GRANT / REVOKE — ORM цього не вміє, лише сирий SQL
+--- cursor.execute(...): запитів 2
+    CREATE ROLE analyst_dj LOGIN PASSWORD 'analyst'
+    GRANT SELECT ON hello_app_note TO analyst_dj
+    analyst_dj читає: 2 нотатки
+    analyst_dj видаляє: InsufficientPrivilege — permission denied for table hello_app_note_tags
+--- REVOKE: запитів 1
+    REVOKE SELECT ON hello_app_note FROM analyst_dj

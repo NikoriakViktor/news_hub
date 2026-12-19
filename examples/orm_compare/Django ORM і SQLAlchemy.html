@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Django ORM і SQLAlchemy: п'ять підмов SQL на проєкті нотаток</title>
+<style>
+/* Працює офлайн. Кожен код і кожен SQL на цій сторінці — зі справжнього запуску. */
+:root {
+  --paper: #F3F0E7; --card: #FBF9F3; --ink: #15213B; --muted: #4D5872; --line: #D8D1BF;
+  --dj: #0C4B33; --dj-soft: #DCEDE4; --sa: #9C2F1A; --sa-soft: #F8E1D9;
+  --signal: #2F6FB5; --signal-soft: #DCE7F5; --warn-soft: #F6EDC8; --warn: #7A5D00;
+  --display: 'Rubik', 'Segoe UI', Arial, sans-serif;
+  --body: 'Nunito', 'Segoe UI', Verdana, sans-serif;
+  --mono: 'JetBrains Mono', Consolas, 'Courier New', monospace;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--body); font-size: 17px; line-height: 1.5; }
+code, pre { font-family: var(--mono); }
+code { font-size: .88em; background: rgba(21,33,59,.07); padding: 1px 5px; border-radius: 5px; }
+a { color: var(--signal); }
+button { font: inherit; color: inherit; }
+button:focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+header.hero { padding: 48px 0 28px; border-bottom: 1px solid var(--line); background: var(--card); }
+h1, h2, h3 { font-family: var(--display); margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(34px, 5vw, 58px); line-height: 1.05; font-weight: 600; }
+h2 { font-size: clamp(26px, 3vw, 36px); line-height: 1.15; font-weight: 600; margin-bottom: 8px; }
+h3 { font-size: 19px; font-weight: 600; margin-bottom: 6px; }
+p { margin: 0 0 10px; max-width: 70ch; }
+.lead { font-size: 19px; color: var(--muted); margin-top: 12px; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.chip { font-family: var(--mono); font-size: 13px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); }
+nav.toc { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 18px; font-size: 15px; }
+section { padding: 44px 0 8px; }
+.eyebrow { font-size: 13px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 16px; }
+@media (max-width: 860px) { .two { grid-template-columns: 1fr; } }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; min-width: 0; }
+.card.dj { border-top: 6px solid var(--dj); }
+.card.sa { border-top: 6px solid var(--sa); }
+.tag { display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; padding: 2px 8px; border-radius: 6px; margin-bottom: 8px; }
+.tag.dj { background: var(--dj-soft); color: var(--dj); }
+.tag.sa { background: var(--sa-soft); color: var(--sa); }
+pre { margin: 8px 0; padding: 12px 14px; background: #1B2338; color: #E9ECF4; border-radius: 10px; font-size: 13.5px; line-height: 1.5; overflow-x: auto; white-space: pre; }
+pre.out { background: #F1EEE4; color: var(--ink); border: 1px dashed var(--line); }
+pre .hl { background: rgba(239, 227, 168, .28); display: inline-block; width: 100%; }
+pre.out .hl { background: var(--warn-soft); }
+.cap { font-size: 13px; color: var(--muted); margin: 2px 0 0; }
+.tip { border-left: 4px solid var(--signal); background: var(--signal-soft); padding: 10px 14px; border-radius: 0 10px 10px 0; margin: 14px 0; max-width: 80ch; }
+.warnbox { border-left: 4px solid var(--warn); background: var(--warn-soft); padding: 10px 14px; border-radius: 0 10px 10px 0; margin: 14px 0; max-width: 80ch; }
+table { border-collapse: collapse; width: 100%; font-size: 15px; margin: 12px 0; background: var(--card); border-radius: 10px; overflow: hidden; }
+th, td { border-bottom: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+th { font-family: var(--display); font-weight: 600; background: #ECE7D9; }
+td code { white-space: nowrap; }
+.scroll { overflow-x: auto; }
+
+/* шари */
+.stack { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.layer { border-radius: 10px; padding: 9px 12px; border: 1px solid var(--line); background: var(--paper); }
+.layer b { font-family: var(--display); font-weight: 600; }
+.layer small { display: block; color: var(--muted); font-size: 13.5px; }
+.layer.dj { background: var(--dj-soft); border-color: #A9CDB9; }
+.layer.sa { background: var(--sa-soft); border-color: #E2B4A6; }
+.layer.db { background: #E4E8F0; }
+.arrow { text-align: center; color: var(--muted); font-size: 14px; line-height: 1; }
+
+/* патерни */
+.pattern { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; margin: 10px 0 4px; font-family: var(--mono); font-size: 14px; }
+.box { border: 2px solid currentColor; border-radius: 10px; padding: 8px 12px; background: var(--card); text-align: center; }
+.box small { display: block; font-family: var(--body); font-size: 12px; color: var(--muted); }
+.dj-c { color: var(--dj); } .sa-c { color: var(--sa); } .db-c { color: var(--ink); }
+
+/* покроковий журнал SQL */
+.player { margin-top: 14px; }
+.steps { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.steps button { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 5px 12px; font-size: 14px; cursor: pointer; }
+.steps button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.count { font-family: var(--mono); font-size: 13px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: var(--paper); border: 1px solid var(--line); }
+.count.zero { color: var(--muted); }
+.why { margin-top: 10px; }
+
+/* міграції */
+.flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0; }
+@media (max-width: 860px) { .flow { grid-template-columns: 1fr 1fr; } }
+.flow div { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: 14px; }
+.flow b { display: block; font-family: var(--display); font-weight: 600; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+footer { padding: 36px 0 60px; color: var(--muted); font-size: 14px; }
+
+
+.map td:first-child { font-family: var(--display); font-weight: 600; white-space: nowrap; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+.tabs button { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 5px 12px; font-size: 14px; cursor: pointer; font-family: var(--mono); }
+.tabs button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+pre.wrap { white-space: pre-wrap; word-break: break-word; }
+pre .res { color: #2E7D4F; font-weight: 700; }
+pre.out .res { color: #1F6A3F; }
+pre .tcl { color: #8A3FB3; font-weight: 700; }
+.er { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
+@media (max-width: 860px) { .er { grid-template-columns: 1fr 1fr; } }
+.er button { text-align: left; border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 8px 10px; cursor: pointer; font-size: 14px; }
+.er button b { display: block; font-family: var(--display); font-weight: 600; font-size: 15px; }
+.er button small { color: var(--muted); font-family: var(--mono); font-size: 12px; }
+.er button.m2m { border-style: dashed; }
+.er button[aria-pressed="true"] { outline: 3px solid var(--signal); }
+.chain { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 10px 0; font-family: var(--mono); font-size: 14px; }
+.rev { border: 2px solid var(--line); border-radius: 10px; padding: 6px 10px; background: var(--card); }
+.rev.on { border-color: var(--sa); background: var(--sa-soft); }
+.rev.cur { outline: 3px solid var(--signal); }
+.btn { border: 1px solid var(--ink); background: var(--ink); color: #fff; border-radius: 8px; padding: 6px 12px; cursor: pointer; font-size: 14px; }
+.btn[disabled] { opacity: .35; cursor: default; }
+.cols { display: flex; gap: 6px; flex-wrap: wrap; font-family: var(--mono); font-size: 13px; }
+.cols span { border: 1px solid var(--line); border-radius: 6px; padding: 2px 7px; background: var(--card); }
+.cols span.new { background: var(--warn-soft); border-color: var(--warn); }
+.ok { color: var(--dj); font-weight: 700; } .no { color: var(--sa); font-weight: 700; }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow">Інфографіка · один проєкт, два ORM, п'ять підмов SQL</p>
+    <h1>Django ORM і SQLAlchemy на проєкті нотаток</h1>
+    <p class="lead">Усі таблиці Django-проєкту нотаток: профілі, записники, нотатки, теги, нагадування, списки справ і покупок. Ліворуч — Django, праворуч — та сама схема на SQLAlchemy + Alembic. Кожен клас, кожен SQL і кожна відповідь бази нижче — зі справжнього запуску на PostgreSQL, не з пам'яті.</p>
+    <div class="facts">
+      <span class="chip">Django 5.2.20</span><span class="chip">SQLAlchemy 2.1.10</span><span class="chip">Alembic 1.20.1</span><span class="chip">PostgreSQL 16</span><span class="chip">psycopg 3</span>
+    </div>
+    <nav class="toc" aria-label="Розділи">
+      <a href="#five">0 · П'ять підмов</a><a href="#anatomy">1 · Анатомія класу</a><a href="#tables">2 · Таблиці проєкту</a><a href="#migrations">3 · Міграції</a><a href="#dml">4 · DML</a><a href="#dql">5 · DQL</a><a href="#tcl">6 · TCL</a><a href="#dcl">7 · DCL</a><a href="#summary">8 · Підсумок</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section id="five">
+  <p class="eyebrow">0 · Карта</p>
+  <h2>П'ять підмов SQL: хто їх пише за тебе</h2>
+  <p>SQL ділиться на п'ять підмов за роллю. ORM не скасовує SQL — він пише його за тебе. Питання лише в тому, яку підмову бере на себе Django, яку — SQLAlchemy, яку — Alembic, а яку не бере ніхто.</p>
+  <div class="scroll"><table class="map">
+    <thead><tr><th>Підмова</th><th>Роль</th><th>SQL</th><th>Django</th><th>SQLAlchemy + Alembic</th></tr></thead>
+    <tbody>
+      <tr><td><a href="#tables">DDL</a></td><td>архітектор: будує таблиці</td><td><code>CREATE</code> <code>ALTER</code> <code>DROP</code></td><td>класи в <code>models.py</code> → <code>makemigrations</code> → <code>migrate</code></td><td>класи → <b>Alembic</b>: <code>revision --autogenerate</code> → <code>upgrade</code> (або <code>create_all</code> без історії)</td></tr>
+      <tr><td><a href="#dml">DML</a></td><td>вантажник: кладе й міняє дані</td><td><code>INSERT</code> <code>UPDATE</code> <code>DELETE</code></td><td><code>save()</code>, <code>create()</code>, <code>delete()</code> — одразу</td><td><code>session.add()</code>, <code>session.delete()</code> → на <code>commit()</code></td></tr>
+      <tr><td><a href="#dql">DQL</a></td><td>камера: лише дивиться</td><td><code>SELECT</code></td><td><code>Note.objects.filter(...)</code></td><td><code>session.scalars(select(Note).where(...))</code></td></tr>
+      <tr><td><a href="#tcl">TCL</a></td><td>нотаріус: «все або нічого»</td><td><code>BEGIN</code> <code>COMMIT</code> <code>ROLLBACK</code> <code>SAVEPOINT</code></td><td>autocommit; <code>transaction.atomic()</code></td><td><code>Session</code> завжди в транзакції; <code>begin_nested()</code></td></tr>
+      <tr><td><a href="#dcl">DCL</a></td><td>охоронець: хто що може</td><td><code>GRANT</code> <code>REVOKE</code></td><td colspan="2">жоден ORM цього не вміє: сирий SQL (<code>cursor.execute</code> / <code>text()</code>) або міграція (<code>RunSQL</code> / <code>op.execute</code>). SQLite DCL не має зовсім — тому все тут на PostgreSQL.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="tip">Одним реченням: <b>SQLAlchemy керує вмістом таблиць, Alembic — історією змін їхньої структури.</b> Django робить і те, і те сам.</div>
+</section>
+
+<section id="anatomy">
+  <p class="eyebrow">1 · DDL · порівняння перше</p>
+  <h2>Анатомія класу: <code>Mapped</code>, <code>mapped_column()</code>, <code>relationship()</code></h2>
+  <p>У Django поле — один об'єкт: <code>models.CharField(max_length=100, null=True)</code> і тип Python, і колонка, і обмеження. SQLAlchemy 2 ділить це на три частини.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Частина</th><th>Що каже</th><th>Приклад із проєкту</th></tr></thead>
+    <tbody>
+      <tr><td><code>Mapped[...]</code></td><td>тип атрибута в Python і чи можна <code>NULL</code></td><td><code>notebook_id: Mapped[int | None]</code> → колонка допускає <code>NULL</code></td></tr>
+      <tr><td><code>mapped_column(...)</code></td><td>як це виглядає в таблиці: тип SQL, ключ, унікальність, значення за замовчуванням</td><td><code>mapped_column(ForeignKey("notebooks.id", ondelete="SET NULL"))</code></td></tr>
+      <tr><td><code>relationship(...)</code></td><td>зв'язок між <b>об'єктами</b> Python. Колонки не створює</td><td><code>notebook: Mapped[Notebook | None] = relationship(back_populates="notes")</code></td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Типи: що реально виходить у PostgreSQL</h3>
+  <p class="cap">Одна й та сама «модель товару» на обох ORM; праворуч — DDL, який вони згенерували.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Python</th><th>Django</th><th>→ PostgreSQL</th><th>SQLAlchemy</th><th>→ PostgreSQL</th></tr></thead>
+    <tbody>
+      <tr><td><code>int</code></td><td><code>IntegerField</code></td><td><code>integer</code></td><td><code>Mapped[int]</code></td><td><code>INTEGER</code></td></tr>
+      <tr><td><code>int</code></td><td><code>BigIntegerField</code></td><td><code>bigint</code></td><td><code>mapped_column(BigInteger)</code></td><td><code>BIGINT</code></td></tr>
+      <tr><td><code>str</code></td><td><code>CharField(max_length=100)</code></td><td><code>varchar(100)</code></td><td><code>mapped_column(String(100))</code></td><td><code>VARCHAR(100)</code></td></tr>
+      <tr><td><code>str</code></td><td>— (довжина обов'язкова)</td><td></td><td>просто <code>Mapped[str]</code></td><td><code>VARCHAR</code> без довжини</td></tr>
+      <tr><td><code>str</code></td><td><code>TextField</code></td><td><code>text</code></td><td><code>mapped_column(Text)</code></td><td><code>TEXT</code></td></tr>
+      <tr><td><code>bool</code></td><td><code>BooleanField</code></td><td><code>boolean</code></td><td><code>Mapped[bool]</code></td><td><code>BOOLEAN</code></td></tr>
+      <tr><td><code>float</code></td><td><code>FloatField</code></td><td><code>double precision</code></td><td><code>Mapped[float]</code></td><td><code>DOUBLE PRECISION</code></td></tr>
+      <tr><td><code>Decimal</code></td><td><code>DecimalField(10, 2)</code></td><td><code>numeric(10, 2)</code></td><td><code>mapped_column(Numeric(10, 2))</code></td><td><code>NUMERIC(10, 2)</code></td></tr>
+      <tr><td><code>date</code></td><td><code>DateField</code></td><td><code>date</code></td><td><code>Mapped[date]</code></td><td><code>DATE</code></td></tr>
+      <tr><td><code>datetime</code></td><td><code>DateTimeField</code></td><td><code>timestamp <b>with</b> time zone</code></td><td><code>Mapped[datetime]</code></td><td><code>TIMESTAMP <b>WITHOUT</b> TIME ZONE</code> ⚠</td></tr>
+      <tr><td><code>time</code></td><td><code>TimeField</code></td><td><code>time</code></td><td><code>Mapped[time]</code></td><td><code>TIME WITHOUT TIME ZONE</code></td></tr>
+      <tr><td><code>dict</code></td><td><code>JSONField</code></td><td><code><b>jsonb</b></code></td><td><code>mapped_column(JSON)</code></td><td><code><b>JSON</b></code> ⚠ (для <code>jsonb</code> — <code>postgresql.JSONB</code>)</td></tr>
+      <tr><td><code>UUID</code></td><td><code>UUIDField</code></td><td><code>uuid</code></td><td><code>Mapped[uuid.UUID]</code></td><td><code>UUID</code></td></tr>
+      <tr><td><code>bytes</code></td><td><code>BinaryField</code></td><td><code>bytea</code></td><td><code>mapped_column(LargeBinary)</code></td><td><code>BYTEA</code></td></tr>
+      <tr><td><code>list[str]</code></td><td><code>ArrayField(CharField(20))</code></td><td><code>varchar(20)[]</code></td><td><code>mapped_column(ARRAY(String(20)))</code></td><td><code>VARCHAR(20)[]</code></td></tr>
+      <tr><td><code>str | None</code></td><td><code>CharField(..., null=True)</code></td><td><code>varchar(100) NULL</code></td><td><code>Mapped[str | None]</code></td><td><code>VARCHAR(100)</code> (без NOT NULL)</td></tr>
+      <tr><td>унікальне + індекс</td><td><code>unique=True, db_index=True</code></td><td><code>UNIQUE</code> + ще індекс <code>…_like</code></td><td><code>unique=True, index=True</code></td><td>один <code>CREATE UNIQUE INDEX ix_products_f_uniq</code></td></tr>
+    </tbody>
+  </table></div>
+  <div class="warnbox">⚠ Дві тихі різниці: <code>datetime</code> і <code>JSON</code>. Тому в проєкті нотаток у <code>Base</code> стоїть <code>type_annotation_map = {datetime: DateTime(timezone=True)}</code> — щоб час зберігався з поясом, як у Django.</div>
+
+  <h3>Старий і новий синтаксис — не одне й те саме</h3>
+  <div class="two">
+    <div><pre>class UserOld(Base):            # стиль 1.x
+    __tablename__ = "users_old"
+    id = Column(Integer, primary_key=True)
+    name = Column(String(100))</pre>
+<pre class="out">CREATE TABLE users_old (
+    id SERIAL NOT NULL,
+    <span class="hl">name VARCHAR(100),</span>
+    PRIMARY KEY (id))</pre></div>
+    <div><pre>class UserNew(Base):            # стиль 2.x
+    __tablename__ = "users_new"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(100))</pre>
+<pre class="out">CREATE TABLE users_new (
+    id SERIAL NOT NULL,
+    <span class="hl">name VARCHAR(100) NOT NULL,</span>
+    PRIMARY KEY (id))</pre></div>
+  </div>
+  <p>У старому стилі <code>Column(...)</code> за замовчуванням дозволяє <code>NULL</code>; у новому <code>Mapped[str]</code> — ні. Код з інтернету в стилі <code>Column</code> працює, але, переписуючи його, перевір <code>nullable</code>.</p>
+
+  <h3><code>ForeignKey</code> — для бази, <code>relationship</code> — для Python</h3>
+  <div class="two">
+    <div><pre>note = Note(user_id=nb.user_id, notebook=nb, title="План на тиждень")
+session.add(note); session.flush()
+print("note.notebook_id →", note.notebook_id)
+print("note.notebook    →", note.notebook)
+print("nb.notes         →", [n.title for n in nb.notes])</pre></div>
+    <div><pre class="out">note.notebook_id → 1
+note.notebook    → &lt;notes_app.tables.Notebook object at 0x7d319ed75e50&gt;
+nb.notes         → ['План на тиждень']
+
+колонки notes: ['id', 'user_id', 'notebook_id', 'title', 'content',
+  'priority', 'is_pinned', 'is_archived', 'due_date', 'created_at', 'updated_at']
+relationship у Note: ['user', 'notebook', 'tags', 'reminders']</pre>
+    <p class="cap">Чотири <code>relationship</code> — і жодної колонки з їхніми іменами. У Django <code>ForeignKey</code> робить обидві роботи одразу: колонку <code>notebook_id</code> і атрибут <code>note.notebook</code>.</p></div>
+  </div>
+  <details><summary>Хто є хто в SQLAlchemy (перевірено: <code>type(Note.__mapper__)</code> → <code>Mapper</code>, <code>Base.metadata</code> → <code>MetaData</code>)</summary>
+  <div class="scroll"><table>
+    <tbody>
+      <tr><td><code>MetaData</code></td><td>каталог усіх таблиць (<code>Base.metadata</code>) — саме його читає Alembic</td></tr>
+      <tr><td><code>Table</code> / <code>Column</code></td><td>опис таблиці й колонки на рівні Core (так описані таблиці-зв'язки M:N)</td></tr>
+      <tr><td><code>DeclarativeBase</code></td><td>предок класів-моделей</td></tr>
+      <tr><td><code>Mapper</code></td><td>зв'язок «клас ↔ таблиця»; створюється сам для кожного класу</td></tr>
+      <tr><td><code>ForeignKey</code>, <code>UniqueConstraint</code>, <code>CheckConstraint</code>, <code>Index</code></td><td>обмеження й індекси — потрапляють у DDL</td></tr>
+      <tr><td><code>Engine</code></td><td>адреса бази + пул з'єднань</td></tr>
+      <tr><td><code>Session</code></td><td>робоче місце з об'єктами + транзакція</td></tr>
+    </tbody>
+  </table></div></details>
+</section>
+
+<section id="tables">
+  <p class="eyebrow">2 · DDL · усі таблиці проєкту</p>
+  <h2>Клас → таблиця, для кожної моделі</h2>
+  <p>Обери таблицю. Зверху — класи, знизу — DDL, який згенерували <code>python manage.py sqlmigrate hello_app 0001</code> і <code>alembic upgrade 0001 --sql</code>. Пунктиром — таблиці-зв'язки M:N.</p>
+  <div class="er" id="er"></div>
+  <p class="tip" id="tnote"></p>
+  <div class="two">
+    <div class="card dj"><span class="tag dj" id="tdjname">Django</span><pre id="tdjcls"></pre><pre class="out wrap" id="tdjddl"></pre></div>
+    <div class="card sa"><span class="tag sa" id="tsaname">SQLAlchemy</span><pre id="tsacls"></pre><pre class="out wrap" id="tsaddl"></pre></div>
+  </div>
+  <h3>Що видно з DDL (перевірено в <code>psql \d</code>)</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Що</th><th>Django</th><th>SQLAlchemy</th></tr></thead>
+    <tbody>
+      <tr><td>імена таблиць</td><td><code>hello_app_note</code>: застосунок + модель</td><td><code>notes</code>: що написав у <code>__tablename__</code></td></tr>
+      <tr><td>користувачі</td><td>готові: <code>auth_user</code> + ще 5 таблиць <code>auth_*</code>, хешування паролів</td><td>своя таблиця <code>users</code>; пароль хешуєш сам</td></tr>
+      <tr><td><code>id</code></td><td><code>bigint … GENERATED BY DEFAULT AS IDENTITY</code></td><td><code>SERIAL</code> (integer)</td></tr>
+      <tr><td><code>on_delete=CASCADE</code></td><td>у базі <b>немає</b> <code>ON DELETE</code>: каскад робить Python (<a href="#dml">див. DML</a>)</td><td><code>ON DELETE CASCADE</code> / <code>SET NULL</code> — у самій базі</td></tr>
+      <tr><td>індекс на кожен FK</td><td>створює сам</td><td>ні — лише ті, що описав</td></tr>
+      <tr><td>таблиця M:N</td><td><code>id</code> + <code>UNIQUE (note_id, tag_id)</code>; створює <code>ManyToManyField</code></td><td>складений <code>PRIMARY KEY (note_id, tag_id)</code>; описуєш <code>Table(...)</code></td></tr>
+      <tr><td><code>choices</code></td><td>у базі нічого — перевіряє форма / серіалізатор</td><td>що опишеш: тут <code>CheckConstraint("unit IN (...)")</code></td></tr>
+      <tr><td><code>PositiveSmallIntegerField</code></td><td><code>smallint CHECK ("priority" &gt;= 0)</code></td><td><code>Mapped[int]</code> → <code>INTEGER</code> + свій <code>CHECK</code></td></tr>
+      <tr><td><code>auto_now_add</code></td><td>час ставить Python у <code>INSERT</code></td><td><code>server_default=func.now()</code> → <code>DEFAULT now()</code> у базі</td></tr>
+      <tr><td><code>Meta.ordering</code></td><td>додає <code>ORDER BY</code> до кожного запиту сам (<a href="#dql">див. DQL</a>)</td><td>немає: <code>.order_by()</code> у кожному запиті</td></tr>
+    </tbody>
+  </table></div>
+  <div class="two">
+    <div class="card dj"><span class="tag dj">таблиці в базі notes</span><pre class="out">hello_app_note, hello_app_note_tags, hello_app_notebook,
+hello_app_reminder, hello_app_shopitem, hello_app_shoppinglist,
+hello_app_shoppinglist_shared_with, hello_app_tag,
+hello_app_todoitem, hello_app_todolist,
+hello_app_todolist_shared_with, hello_app_userprofile
++ auth_group, auth_group_permissions, auth_permission, auth_user,
+  auth_user_groups, auth_user_user_permissions,
+  django_admin_log, django_content_type, django_migrations, django_session
+(22 rows)</pre></div>
+    <div class="card sa"><span class="tag sa">таблиці в базі notes_sa</span><pre class="out">alembic_version, note_tags, notebooks, notes, reminders,
+shop_items, shopping_list_shared_with, shopping_lists, tags,
+todo_items, todo_list_shared_with, todo_lists,
+user_profiles, users
+(14 rows)</pre></div>
+  </div>
+</section>
+
+<section id="migrations">
+  <p class="eyebrow">3 · DDL · порівняння друге</p>
+  <h2>Міграції: Django і Alembic</h2>
+  <p>Клас змінився — таблиця в базі сама не зміниться. Міграція — файл з однією зміною схеми; файли йдуть ланцюжком, а база пам'ятає, до якого дійшла. У Django це вбудовано. Alembic — окрема бібліотека від авторів SQLAlchemy, її підключають самі.</p>
+
+  <h3>Як підключити Alembic</h3>
+  <div class="two">
+    <div><pre class="out">$ alembic init migrations
+Generating …/migrations/env.py ...  done
+Please edit configuration/connection/logging settings in …/alembic.ini before proceeding.</pre>
+<pre class="out">sqlalchemy_side/
+├── alembic.ini          ← адреса бази (sqlalchemy.url)
+├── migrations/
+│   ├── env.py           ← які таблиці (target_metadata)
+│   ├── script.py.mako   ← шаблон нового файлу
+│   └── versions/        ← файли міграцій
+└── notes_app/tables.py  ← класи</pre></div>
+    <div><p>Alembic треба сказати дві речі.</p>
+<pre># alembic.ini — де база
+sqlalchemy.url = postgresql+psycopg://postgres:postgres@127.0.0.1:55439/notes_sa</pre>
+<pre># migrations/env.py — де описані таблиці
+from notes_app.tables import Base  # ★ 1: де описані таблиці
+
+# ★ 1: Alembic порівнює Base.metadata (класи) з тим, що реально є в базі
+target_metadata = Base.metadata
+
+# ★ 2: де база. Адреса — зі змінної DATABASE_URL, як у застосунку; інакше — з alembic.ini
+if os.environ.get("DATABASE_URL"):
+    config.set_main_option("sqlalchemy.url", os.environ["DATABASE_URL"])</pre>
+    <p class="cap">У Django обидві відповіді вже є: база — у <code>settings.DATABASES</code>, моделі — у <code>INSTALLED_APPS</code>.</p></div>
+  </div>
+
+  <h3>Перша міграція: усі таблиці</h3>
+  <div class="two">
+    <div class="card dj"><span class="tag dj">python manage.py makemigrations hello_app</span>
+<pre class="out">Migrations for 'hello_app':
+  hello_app/migrations/0001_initial.py
+    + Create model Notebook
+    + Create model Note
+    + Create model Reminder
+    + Create model ShoppingList
+    + Create model Tag
+    + Add field tags to note
+    + Create model TodoList
+    + Create model TodoItem
+    + Create model UserProfile
+    + Create model ShopItem
+    + Create index cnote_user_updated_idx on field(s) user, -updated_at of model note
+    + Create index cnote_user_pinned_idx on field(s) user, is_pinned of model note
+    + Create constraint cnote_priority_valid_range on model note</pre></div>
+    <div class="card sa"><span class="tag sa">alembic revision --autogenerate -m "create tables" --rev-id 0001</span>
+<pre class="out">Detected added table 'users'
+Detected added table 'notebooks'
+Detected added table 'shopping_lists'
+Detected added table 'tags'
+Detected added table 'todo_lists'
+Detected added table 'user_profiles'
+Detected added table 'notes'
+Detected added index 'cnote_user_pinned_idx' on '('user_id', 'is_pinned')'
+Detected added index 'cnote_user_updated_idx' on '('user_id', 'updated_at')'
+Detected added table 'shop_items'
+Detected added table 'shopping_list_shared_with'
+Detected added table 'todo_items'
+Detected added table 'todo_list_shared_with'
+Detected added table 'note_tags'
+Detected added table 'reminders'
+Generating …/versions/0001_create_tables.py ...  done</pre></div>
+  </div>
+
+  <h3>Друга міграція: нове поле <code>Note.due_date</code></h3>
+  <div class="two">
+    <div><pre>due_date = models.DateField(null=True, blank=True)</pre></div>
+    <div><pre>due_date: Mapped[date | None]</pre></div>
+  </div>
+  <div class="two">
+    <div class="card dj"><span class="tag dj">0002_note_due_date.py</span>
+<pre class="out">$ python manage.py makemigrations hello_app
+Migrations for 'hello_app':
+  hello_app/migrations/0002_note_due_date.py
+    + Add field due_date to note</pre>
+<pre>dependencies = [
+    ('hello_app', '0001_initial'),
+]
+
+operations = [
+    migrations.AddField(
+        model_name='note',
+        name='due_date',
+        field=models.DateField(blank=True, null=True),
+    ),
+]</pre>
+<p class="cap">Файл <b>описує</b> зміну. Як її скасувати, Django виводить сам.</p></div>
+    <div class="card sa"><span class="tag sa">0002_add_note_due_date.py</span>
+<pre class="out">$ alembic revision --autogenerate -m "add note due_date" --rev-id 0002
+Detected added column 'notes.due_date'
+Generating …/versions/0002_add_note_due_date.py ...  done</pre>
+<pre>revision: str = '0002'
+down_revision: Union[str, Sequence[str], None] = '0001'
+
+def upgrade() -> None:
+    op.add_column('notes', sa.Column('due_date', sa.Date(), nullable=True))
+
+def downgrade() -> None:
+    op.drop_column('notes', 'due_date')</pre>
+<p class="cap">Файл — дві <b>функції</b>: вперед і назад, обидві явно. Ланцюжок — через <code>down_revision</code>.</p></div>
+  </div>
+
+  <h3>SQL без запуску</h3>
+  <div class="two">
+    <div class="card dj"><span class="tag dj">python manage.py sqlmigrate hello_app 0002</span>
+<pre class="out">BEGIN;
+--
+-- Add field due_date to note
+--
+ALTER TABLE "hello_app_note" ADD COLUMN "due_date" date NULL;
+COMMIT;</pre></div>
+    <div class="card sa"><span class="tag sa">alembic upgrade 0001:0002 --sql</span>
+<pre class="out">BEGIN;
+-- Running upgrade 0001 -> 0002
+ALTER TABLE notes ADD COLUMN due_date DATE;
+UPDATE alembic_version SET version_num='0002' WHERE alembic_version.version_num = '0001';
+COMMIT;</pre></div>
+  </div>
+
+  <h3>Ланцюжок ревізій: натискай</h3>
+  <div class="card">
+    <div class="chain" id="chain"></div>
+    <div class="controls" style="display:flex;gap:8px;margin:8px 0"><button class="btn" id="down" type="button">alembic downgrade -1</button><button class="btn" id="up" type="button">alembic upgrade +1</button></div>
+    <div class="two">
+      <div><p class="cap">таблиця <code>notes</code> зараз:</p><div class="cols" id="ncols"></div></div>
+      <div><p class="cap">що в базі записано про версію:</p><pre class="out" id="journal"></pre></div>
+    </div>
+    <p class="cap" id="chaincap"></p>
+  </div>
+
+  <h3>Як база пам'ятає, де вона</h3>
+  <div class="two">
+    <div class="card dj"><span class="tag dj">django_migrations</span>
+<pre class="out">$ python manage.py showmigrations hello_app
+hello_app
+ [X] 0001_initial
+ [X] 0002_note_due_date
+
+select app, name from django_migrations where app='hello_app'
+ hello_app | 0001_initial
+ hello_app | 0002_note_due_date</pre><p class="cap">Рядок на <b>кожну</b> застосовану міграцію.</p></div>
+    <div class="card sa"><span class="tag sa">alembic_version</span>
+<pre class="out">$ alembic history
+0001 -> 0002 (head), add note due_date
+&lt;base&gt; -> 0001, create tables
+$ alembic current
+0002 (head)
+
+select * from alembic_version
+ 0002</pre><p class="cap">Один рядок — <b>поточна</b> версія.</p></div>
+  </div>
+
+  <h3>Головна різниця: з чим порівнюють</h3>
+  <p>Django порівнює класи зі станом, <b>відтвореним із файлів міграцій</b>. Alembic <code>--autogenerate</code> порівнює класи з <b>живою базою</b>. Перевірка: та сама зміна, база вимкнена.</p>
+  <div class="two">
+    <div class="card dj"><span class="tag dj">makemigrations, база вимкнена</span>
+<pre class="out wrap">RuntimeWarning: Got an error checking a consistent migration history performed for database connection 'default': … Is the server running on that host and accepting TCP/IP connections?
+Migrations for 'hello_app':
+  hello_app/migrations/0002_note_due_date.py
+    + Add field due_date to note</pre>
+<p class="cap"><span class="ok">Файл створено.</span> База лише для перевірки історії — попередження, не помилка.</p></div>
+    <div class="card sa"><span class="tag sa">alembic revision --autogenerate, база вимкнена</span>
+<pre class="out wrap">psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 1 failed: Connection refused</pre>
+<p class="cap"><span class="no">Файлу немає.</span> Без бази Alembic нема з чим порівнювати.</p></div>
+  </div>
+
+  <h3>Перейменування: <code>Notebook.description</code> → <code>about</code></h3>
+  <div class="two">
+    <div class="card dj"><span class="tag dj">Django питає</span>
+<pre class="out">Was notebook.description renamed to notebook.about (a TextField)? [y/N] y
+Migrations for 'hello_app':
+  hello_app/migrations/0003_rename_description_notebook_about.py
+    ~ Rename field description on notebook to about
+
+# те саме з --noinput (CI, скрипт):
+  hello_app/migrations/0003_remove_notebook_description_notebook_about.py
+    - Remove field description from notebook
+    + Add field about to notebook</pre></div>
+    <div class="card sa"><span class="tag sa">Alembic не питає</span>
+<pre class="out">Detected added column 'notebooks.about'
+Detected removed column 'notebooks.description'
+
+op.add_column('notebooks', sa.Column('about', sa.Text(), nullable=False))
+op.drop_column('notebooks', 'description')</pre>
+<p class="cap">Застосуй як є — тексти записників зникнуть (а <code>NOT NULL</code> без значення ще й не додасться до таблиці з рядками). Правильно — руками: <code>op.alter_column('notebooks', 'description', new_column_name='about')</code>.</p></div>
+  </div>
+  <div class="scroll"><table>
+    <thead><tr><th>Дія</th><th>Django</th><th>Alembic</th></tr></thead>
+    <tbody>
+      <tr><td>налаштувати</td><td>нічого</td><td><code>alembic init migrations</code>; <code>sqlalchemy.url</code>; <code>target_metadata = Base.metadata</code></td></tr>
+      <tr><td>файл зі змін у класах</td><td><code>makemigrations</code></td><td><code>alembic revision --autogenerate -m "…"</code></td></tr>
+      <tr><td>застосувати</td><td><code>migrate</code></td><td><code>alembic upgrade head</code></td></tr>
+      <tr><td>назад</td><td><code>migrate hello_app 0001</code></td><td><code>alembic downgrade -1</code></td></tr>
+      <tr><td>де ми</td><td><code>showmigrations</code></td><td><code>alembic current</code>, <code>alembic history</code></td></tr>
+      <tr><td>SQL без запуску</td><td><code>sqlmigrate hello_app 0002</code></td><td><code>alembic upgrade 0001:0002 --sql</code></td></tr>
+      <tr><td>перевірка в CI</td><td><code>makemigrations --check --dry-run</code> → <code>No changes detected in app 'hello_app'</code></td><td><code>alembic check</code> → <code>No new upgrade operations detected.</code></td></tr>
+      <tr><td>з чим порівнює</td><td>зі станом із файлів міграцій</td><td>з живою базою</td></tr>
+      <tr><td>перейменування</td><td>питає</td><td>видалити + додати; правиш руками</td></tr>
+      <tr><td>DCL і сирий SQL у міграції</td><td><code>migrations.RunSQL("GRANT …")</code></td><td><code>op.execute("GRANT …")</code></td></tr>
+    </tbody>
+  </table></div>
+  <div class="tip">Згенерований файл — <b>чернетка</b> в обох інструментах. Його читають перед <code>upgrade</code> / <code>migrate</code>.</div>
+</section>
+
+<section id="dml"><p class="eyebrow">4 · DML</p><h2>Записати, змінити, видалити</h2>
+  <p>Той самий сценарій: Олена створює записник «Робота», теги «дім» і «покупки», нотатку «Купити молоко» з двома тегами, нотатку «Звіт» з нагадуванням; закріплює «Звіт», міняє пріоритет, видаляє «Звіт». Справа від коду — кожен SQL з журналу.</p>
+  <div class="player" data-sec="DML"></div></section>
+<section id="dql"><p class="eyebrow">5 · DQL</p><h2>Прочитати</h2>
+  <p>Фільтр, <code>JOIN</code> із записником, теги через M:N і підрахунок нотаток на тег.</p>
+  <div class="player" data-sec="DQL"></div></section>
+<section id="tcl"><p class="eyebrow">6 · TCL</p><h2>Все або нічого</h2>
+  <p>«Замовлення» і «Оплата», а третя дія падає. І вкладена транзакція: «Головна» лишається, «Чернетка» — ні.</p>
+  <div class="player" data-sec="TCL"></div></section>
+<section id="dcl"><p class="eyebrow">7 · DCL</p><h2>Хто що може</h2>
+  <p>Роль-аналітик отримує лише <code>SELECT</code> на нотатки. Читати — так, видаляти — ні. Потім права забираємо.</p>
+  <div class="player" data-sec="DCL"></div></section>
+
+<section id="summary">
+  <p class="eyebrow">8 · Підсумок</p>
+  <h2>Що обрати і чому</h2>
+  <div class="scroll"><table>
+    <thead><tr><th></th><th>Django ORM</th><th>SQLAlchemy + Alembic</th></tr></thead>
+    <tbody>
+      <tr><td>DDL: опис</td><td>поле = тип + колонка + обмеження</td><td><code>Mapped</code> + <code>mapped_column</code> + <code>relationship</code></td></tr>
+      <tr><td>DDL: міграції</td><td>вбудовані; порівнюють з файлами</td><td>Alembic; порівнює з живою базою</td></tr>
+      <tr><td>DML</td><td>Active Record: <code>note.save()</code> одразу</td><td>Data Mapper + Unit of Work: на <code>commit()</code></td></tr>
+      <tr><td>каскад видалення</td><td>Python шле <code>DELETE</code> у кожну залежну таблицю</td><td>можна віддати базі: <code>ON DELETE CASCADE</code></td></tr>
+      <tr><td>DQL</td><td><code>filter</code>, <code>select_related</code>, <code>prefetch_related</code>, <code>annotate</code></td><td><code>select().where()</code>, <code>joinedload</code>, <code>selectinload</code>, <code>group_by</code></td></tr>
+      <tr><td>TCL</td><td>autocommit; <code>atomic()</code></td><td>сесія завжди в транзакції; <code>begin_nested()</code></td></tr>
+      <tr><td>DCL</td><td colspan="2">ні те, ні те — сирий SQL або міграція</td></tr>
+      <tr><td>що дано готовим</td><td>користувачі, адмінка, міграції</td><td>нічого зайвого — збираєш сам</td></tr>
+    </tbody>
+  </table></div>
+  <p>Django ORM ховає механіку бази заради зручності. SQLAlchemy показує її — з'єднання, сесію, транзакцію, схему — і дає самому обрати рівень.</p>
+</section>
+</main>
+<footer><div class="wrap">Усі класи, SQL і відповіді бази отримано запуском на PostgreSQL 16: Django 5.2.20, SQLAlchemy 2.1.10, Alembic 1.20.1, psycopg 3. Документація: <a href="https://docs.sqlalchemy.org/en/20/orm/declarative_tables.html" target="_blank" rel="noopener">SQLAlchemy: Table Configuration with Declarative</a> · <a href="https://docs.sqlalchemy.org/en/20/orm/basic_relationships.html" target="_blank" rel="noopener">Basic Relationship Patterns</a> · <a href="https://alembic.sqlalchemy.org/en/latest/tutorial.html" target="_blank" rel="noopener">Alembic Tutorial</a> · <a href="https://alembic.sqlalchemy.org/en/latest/autogenerate.html" target="_blank" rel="noopener">Alembic: autogenerate</a> · <a href="https://docs.djangoproject.com/en/5.2/topics/migrations/" target="_blank" rel="noopener">Django Migrations</a>.</div></footer>
+
+<script>
+(() => {
+'use strict';
+const D = {"dj_cls": {"UserProfile": "class UserProfile(models.Model):\n    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='profile')\n    display_name = models.CharField(max_length=100, blank=True)\n    avatar_url = models.URLField(blank=True)\n    timezone = models.CharField(max_length=50, default='UTC')\n    bio = models.TextField(blank=True)\n\n    class Meta:", "Tag": "class Tag(models.Model):\n    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='tags')\n    name = models.CharField(max_length=50)\n    color = models.CharField(max_length=7, default='#808080')\n\n    class Meta:\n        unique_together = [('user', 'name')]\n        ordering = ['name']", "Notebook": "class Notebook(models.Model):\n    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='notebooks')\n    title = models.CharField(max_length=100)\n    description = models.TextField(blank=True)\n    color = models.CharField(max_length=7, default='#4A90E2')\n    is_default = models.BooleanField(default=False)\n    created_at = models.DateTimeField(auto_now_add=True)\n\n    class Meta:\n        ordering = ['-is_default', 'title']", "Note": "class Note(models.Model):\n    PRIORITY_LOW = 1\n    PRIORITY_MEDIUM = 2\n    PRIORITY_HIGH = 3\n    PRIORITY_URGENT = 4\n\n    PRIORITY_CHOICES = [\n        (PRIORITY_LOW, '🟢 Низький'),\n        (PRIORITY_MEDIUM, '🟡 Середній'),\n        (PRIORITY_HIGH, '🟠 Високий'),\n        (PRIORITY_URGENT, '🔴 Терміново'),\n    ]\n\n    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='notes')\n    notebook = models.ForeignKey(\n        Notebook, on_delete=models.SET_NULL, null=True, blank=True, related_name='notes'\n    )\n    tags = models.ManyToManyField(Tag, blank=True, related_name='notes')\n\n    title = models.CharField(max_length=200)\n    content = models.TextField(blank=True)\n    priority = models.PositiveSmallIntegerField(\n        choices=PRIORITY_CHOICES,\n        default=PRIORITY_LOW,\n        validators=[MinValueValidator(1), MaxValueValidator(4)]\n    )\n    is_pinned = models.BooleanField(default=False)\n    is_archived = models.BooleanField(default=False)\n    due_date = models.DateField(null=True, blank=True)\n    created_at = models.DateTimeField(auto_now_add=True)\n    updated_at = models.DateTimeField(auto_now=True)\n\n    class Meta:\n        ordering = ['-is_pinned', '-priority', '-updated_at']\n        indexes = [\n            models.Index(fields=['user', '-updated_at'], name='cnote_user_updated_idx'),\n            models.Index(fields=['user', 'is_pinned'], name='cnote_user_pinned_idx'),\n        ]\n        constraints = [\n            models.CheckConstraint(\n                check=models.Q(priority__gte=1) & models.Q(priority__lte=4),\n                name='cnote_priority_valid_range'\n            ),\n        ]", "Reminder": "class Reminder(models.Model):\n    REPEAT_CHOICES = [\n        ('none', 'Без повторення'),\n        ('daily', 'Щодня'),\n        ('weekly', 'Щотижня'),\n        ('monthly', 'Щомісяця'),\n    ]\n\n    note = models.ForeignKey(Note, on_delete=models.CASCADE, related_name='reminders')\n    remind_at = models.DateTimeField()\n    message = models.CharField(max_length=500, blank=True)\n    is_sent = models.BooleanField(default=False)\n    repeat_pattern = models.CharField(max_length=20, choices=REPEAT_CHOICES, default='none')\n\n    class Meta:\n        ordering = ['remind_at']", "TodoList": "class TodoList(models.Model):\n    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='todo_lists')\n    title = models.CharField(max_length=200)\n    description = models.TextField(blank=True)\n    is_completed = models.BooleanField(default=False)\n    created_at = models.DateTimeField(auto_now_add=True)\n    shared_with = models.ManyToManyField(\n        settings.AUTH_USER_MODEL,\n        related_name='shared_todo_lists',\n        blank=True,\n    )\n\n    class Meta:\n        ordering = ['is_completed', '-created_at']", "TodoItem": "class TodoItem(models.Model):\n    todo_list = models.ForeignKey(TodoList, on_delete=models.CASCADE, related_name='items')\n    text = models.CharField(max_length=500)\n    is_done = models.BooleanField(default=False)\n    order_position = models.PositiveIntegerField(default=0)\n    due_date = models.DateField(null=True, blank=True)\n\n    class Meta:\n        ordering = ['order_position', 'id']", "ShoppingList": "class ShoppingList(models.Model):\n    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='shopping_lists')\n    title = models.CharField(max_length=200)\n    store_name = models.CharField(max_length=100, blank=True)\n    created_at = models.DateTimeField(auto_now_add=True)\n    shared_with = models.ManyToManyField(\n        settings.AUTH_USER_MODEL,\n        related_name='shared_shopping_lists',\n        blank=True,\n    )\n\n    class Meta:\n        ordering = ['-created_at']", "ShopItem": "class ShopItem(models.Model):\n    UNIT_CHOICES = [('шт', 'Штуки'), ('кг', 'Кілограми'), ('л', 'Літри'), ('г', 'Грами')]\n\n    shopping_list = models.ForeignKey(ShoppingList, on_delete=models.CASCADE, related_name='items')\n    name = models.CharField(max_length=200)\n    quantity = models.DecimalField(max_digits=8, decimal_places=2, default=1,\n                                   validators=[MinValueValidator(0)])\n    unit = models.CharField(max_length=5, choices=UNIT_CHOICES, default='шт')\n    is_purchased = models.BooleanField(default=False)\n    estimated_price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)\n\n    class Meta:\n        ordering = ['is_purchased', 'name']\n        constraints = [\n            models.CheckConstraint(check=models.Q(quantity__gt=0), name='cshop_item_positive_qty'),\n        ]"}, "sa_cls": {"Base": "class Base(DeclarativeBase):\n    \"\"\"Спільний предок: Base.metadata знає всі таблиці.\"\"\"\n\n    # Час — з часовим поясом, як у Django з USE_TZ = True\n    type_annotation_map = {datetime: DateTime(timezone=True)}", "note_tags": "note_tags = Table(\n    \"note_tags\", Base.metadata,\n    Column(\"note_id\", ForeignKey(\"notes.id\", ondelete=\"CASCADE\"), primary_key=True),\n    Column(\"tag_id\", ForeignKey(\"tags.id\", ondelete=\"CASCADE\"), primary_key=True),\n)", "todo_list_shared_with": "todo_list_shared_with = Table(\n    \"todo_list_shared_with\", Base.metadata,\n    Column(\"todo_list_id\", ForeignKey(\"todo_lists.id\", ondelete=\"CASCADE\"), primary_key=True),\n    Column(\"user_id\", ForeignKey(\"users.id\", ondelete=\"CASCADE\"), primary_key=True),\n)", "shopping_list_shared_with": "shopping_list_shared_with = Table(\n    \"shopping_list_shared_with\", Base.metadata,\n    Column(\"shopping_list_id\", ForeignKey(\"shopping_lists.id\", ondelete=\"CASCADE\"), primary_key=True),\n    Column(\"user_id\", ForeignKey(\"users.id\", ondelete=\"CASCADE\"), primary_key=True),\n)", "User": "class User(Base):\n    \"\"\"У Django — django.contrib.auth.models.User (таблиця auth_user). Тут — своя, мінімальна.\"\"\"\n    __tablename__ = \"users\"\n\n    id: Mapped[int] = mapped_column(primary_key=True)\n    username: Mapped[str] = mapped_column(String(150), unique=True)\n    email: Mapped[str] = mapped_column(String(254), default=\"\")\n    password_hash: Mapped[str] = mapped_column(String(128))\n    is_active: Mapped[bool] = mapped_column(default=True)\n    date_joined: Mapped[datetime] = mapped_column(server_default=func.now())\n\n    profile: Mapped[\"UserProfile | None\"] = relationship(back_populates=\"user\")\n    notes: Mapped[list[\"Note\"]] = relationship(back_populates=\"user\")\n    notebooks: Mapped[list[\"Notebook\"]] = relationship(back_populates=\"user\")", "UserProfile": "class UserProfile(Base):\n    __tablename__ = \"user_profiles\"\n\n    id: Mapped[int] = mapped_column(primary_key=True)\n    user_id: Mapped[int] = mapped_column(ForeignKey(\"users.id\", ondelete=\"CASCADE\"), unique=True)  # 1:1\n    display_name: Mapped[str] = mapped_column(String(100), default=\"\")\n    avatar_url: Mapped[str] = mapped_column(String(200), default=\"\")\n    timezone: Mapped[str] = mapped_column(String(50), default=\"UTC\")\n    bio: Mapped[str] = mapped_column(Text, default=\"\")\n\n    user: Mapped[User] = relationship(back_populates=\"profile\")", "Tag": "class Tag(Base):\n    __tablename__ = \"tags\"\n    __table_args__ = (UniqueConstraint(\"user_id\", \"name\"),)          # Meta.unique_together\n\n    id: Mapped[int] = mapped_column(primary_key=True)\n    user_id: Mapped[int] = mapped_column(ForeignKey(\"users.id\", ondelete=\"CASCADE\"))\n    name: Mapped[str] = mapped_column(String(50))\n    color: Mapped[str] = mapped_column(String(7), default=\"#808080\")\n\n    notes: Mapped[list[\"Note\"]] = relationship(secondary=note_tags, back_populates=\"tags\")", "Notebook": "class Notebook(Base):\n    __tablename__ = \"notebooks\"\n\n    id: Mapped[int] = mapped_column(primary_key=True)\n    user_id: Mapped[int] = mapped_column(ForeignKey(\"users.id\", ondelete=\"CASCADE\"))\n    title: Mapped[str] = mapped_column(String(100))\n    description: Mapped[str] = mapped_column(Text, default=\"\")\n    color: Mapped[str] = mapped_column(String(7), default=\"#4A90E2\")\n    is_default: Mapped[bool] = mapped_column(default=False)\n    created_at: Mapped[datetime] = mapped_column(server_default=func.now())    # auto_now_add\n\n    user: Mapped[User] = relationship(back_populates=\"notebooks\")\n    notes: Mapped[list[\"Note\"]] = relationship(back_populates=\"notebook\")", "Note": "class Note(Base):\n    __tablename__ = \"notes\"\n    __table_args__ = (\n        Index(\"cnote_user_pinned_idx\", \"user_id\", \"is_pinned\"),\n        CheckConstraint(\"priority >= 1 AND priority <= 4\", name=\"cnote_priority_valid_range\"),\n    )\n\n    id: Mapped[int] = mapped_column(primary_key=True)\n    user_id: Mapped[int] = mapped_column(ForeignKey(\"users.id\", ondelete=\"CASCADE\"))\n    notebook_id: Mapped[int | None] = mapped_column(ForeignKey(\"notebooks.id\", ondelete=\"SET NULL\"))\n    title: Mapped[str] = mapped_column(String(200))\n    content: Mapped[str] = mapped_column(Text, default=\"\")\n    priority: Mapped[int] = mapped_column(default=1)\n    is_pinned: Mapped[bool] = mapped_column(default=False)\n    is_archived: Mapped[bool] = mapped_column(default=False)\n    due_date: Mapped[date | None]                                     # НОВЕ: міграція 0002\n    created_at: Mapped[datetime] = mapped_column(server_default=func.now())                      # auto_now_add\n    updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())  # auto_now\n\n    user: Mapped[User] = relationship(back_populates=\"notes\")\n    notebook: Mapped[Notebook | None] = relationship(back_populates=\"notes\")\n    # passive_deletes=True: рядки note_tags і reminders при видаленні нотатки стирає сама база (ON DELETE CASCADE)\n    tags: Mapped[list[Tag]] = relationship(secondary=note_tags, back_populates=\"notes\", passive_deletes=True)\n    reminders: Mapped[list[\"Reminder\"]] = relationship(back_populates=\"note\", cascade=\"all, delete-orphan\",\n                                                       passive_deletes=True)", "Reminder": "class Reminder(Base):\n    __tablename__ = \"reminders\"\n    __table_args__ = (\n        CheckConstraint(\"repeat_pattern IN ('none', 'daily', 'weekly', 'monthly')\", name=\"reminder_repeat_valid\"),\n    )\n\n    id: Mapped[int] = mapped_column(primary_key=True)\n    note_id: Mapped[int] = mapped_column(ForeignKey(\"notes.id\", ondelete=\"CASCADE\"))\n    remind_at: Mapped[datetime]\n    message: Mapped[str] = mapped_column(String(500), default=\"\")\n    is_sent: Mapped[bool] = mapped_column(default=False)\n    repeat_pattern: Mapped[str] = mapped_column(String(20), default=\"none\")\n\n    note: Mapped[Note] = relationship(back_populates=\"reminders\")", "TodoList": "class TodoList(Base):\n    __tablename__ = \"todo_lists\"\n\n    id: Mapped[int] = mapped_column(primary_key=True)\n    user_id: Mapped[int] = mapped_column(ForeignKey(\"users.id\", ondelete=\"CASCADE\"))\n    title: Mapped[str] = mapped_column(String(200))\n    description: Mapped[str] = mapped_column(Text, default=\"\")\n    is_completed: Mapped[bool] = mapped_column(default=False)\n    created_at: Mapped[datetime] = mapped_column(server_default=func.now())\n\n    items: Mapped[list[\"TodoItem\"]] = relationship(back_populates=\"todo_list\", cascade=\"all, delete-orphan\")\n    shared_with: Mapped[list[User]] = relationship(secondary=todo_list_shared_with)", "TodoItem": "class TodoItem(Base):\n    __tablename__ = \"todo_items\"\n\n    id: Mapped[int] = mapped_column(primary_key=True)\n    todo_list_id: Mapped[int] = mapped_column(ForeignKey(\"todo_lists.id\", ondelete=\"CASCADE\"))\n    text: Mapped[str] = mapped_column(String(500))\n    is_done: Mapped[bool] = mapped_column(default=False)\n    order_position: Mapped[int] = mapped_column(default=0)\n    due_date: Mapped[date | None]\n\n    todo_list: Mapped[TodoList] = relationship(back_populates=\"items\")", "ShoppingList": "class ShoppingList(Base):\n    __tablename__ = \"shopping_lists\"\n\n    id: Mapped[int] = mapped_column(primary_key=True)\n    user_id: Mapped[int] = mapped_column(ForeignKey(\"users.id\", ondelete=\"CASCADE\"))\n    title: Mapped[str] = mapped_column(String(200))\n    store_name: Mapped[str] = mapped_column(String(100), default=\"\")\n    created_at: Mapped[datetime] = mapped_column(server_default=func.now())\n\n    items: Mapped[list[\"ShopItem\"]] = relationship(back_populates=\"shopping_list\", cascade=\"all, delete-orphan\")\n    shared_with: Mapped[list[User]] = relationship(secondary=shopping_list_shared_with)", "ShopItem": "class ShopItem(Base):\n    __tablename__ = \"shop_items\"\n    __table_args__ = (\n        CheckConstraint(\"quantity > 0\", name=\"cshop_item_positive_qty\"),\n        CheckConstraint(\"unit IN ('шт', 'кг', 'л', 'г')\", name=\"shop_item_unit_valid\"),\n    )\n\n    id: Mapped[int] = mapped_column(primary_key=True)\n    shopping_list_id: Mapped[int] = mapped_column(ForeignKey(\"shopping_lists.id\", ondelete=\"CASCADE\"))\n    name: Mapped[str] = mapped_column(String(200))\n    quantity: Mapped[Decimal] = mapped_column(Numeric(8, 2), default=1)\n    unit: Mapped[str] = mapped_column(String(5), default=\"шт\")\n    is_purchased: Mapped[bool] = mapped_column(default=False)\n    estimated_price: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))\n\n    shopping_list: Mapped[ShoppingList] = relationship(back_populates=\"items\")"}, "dj_ddl": {"hello_app_notebook": "CREATE TABLE \"hello_app_notebook\" (\n    \"id\" bigint NOT NULL PRIMARY KEY GENERATED BY DEFAULT AS IDENTITY,\n    \"title\" varchar(100) NOT NULL,\n    \"description\" text NOT NULL,\n    \"color\" varchar(7) NOT NULL,\n    \"is_default\" boolean NOT NULL,\n    \"created_at\" timestamp with time zone NOT NULL,\n    \"user_id\" integer NOT NULL\n);\nALTER TABLE \"hello_app_notebook\" ADD CONSTRAINT \"hello_app_notebook_user_id_596513eb_fk_auth_user_id\" FOREIGN KEY (\"user_id\") REFERENCES \"auth_user\" (\"id\") DEFERRABLE INITIALLY DEFERRED;\nCREATE INDEX \"hello_app_notebook_user_id_596513eb\" ON \"hello_app_notebook\" (\"user_id\");", "hello_app_note": "CREATE TABLE \"hello_app_note\" (\n    \"id\" bigint NOT NULL PRIMARY KEY GENERATED BY DEFAULT AS IDENTITY,\n    \"title\" varchar(200) NOT NULL,\n    \"content\" text NOT NULL,\n    \"priority\" smallint NOT NULL CHECK (\"priority\" >= 0),\n    \"is_pinned\" boolean NOT NULL,\n    \"is_archived\" boolean NOT NULL,\n    \"created_at\" timestamp with time zone NOT NULL,\n    \"updated_at\" timestamp with time zone NOT NULL,\n    \"user_id\" integer NOT NULL,\n    \"notebook_id\" bigint NULL\n);\nCREATE INDEX \"cnote_user_updated_idx\" ON \"hello_app_note\" (\"user_id\", \"updated_at\" DESC);\nCREATE INDEX \"cnote_user_pinned_idx\" ON \"hello_app_note\" (\"user_id\", \"is_pinned\");\nALTER TABLE \"hello_app_note\" ADD CONSTRAINT \"cnote_priority_valid_range\" CHECK ((\"priority\" >= 1 AND \"priority\" <= 4));\nALTER TABLE \"hello_app_note\" ADD CONSTRAINT \"hello_app_note_user_id_800d50af_fk_auth_user_id\" FOREIGN KEY (\"user_id\") REFERENCES \"auth_user\" (\"id\") DEFERRABLE INITIALLY DEFERRED;\nALTER TABLE \"hello_app_note\" ADD CONSTRAINT \"hello_app_note_notebook_id_4ec1b179_fk_hello_app_notebook_id\" FOREIGN KEY (\"notebook_id\") REFERENCES \"hello_app_notebook\" (\"id\") DEFERRABLE INITIALLY DEFERRED;\nCREATE INDEX \"hello_app_note_user_id_800d50af\" ON \"hello_app_note\" (\"user_id\");\nCREATE INDEX \"hello_app_note_notebook_id_4ec1b179\" ON \"hello_app_note\" (\"notebook_id\");", "hello_app_reminder": "CREATE TABLE \"hello_app_reminder\" (\n    \"id\" bigint NOT NULL PRIMARY KEY GENERATED BY DEFAULT AS IDENTITY,\n    \"remind_at\" timestamp with time zone NOT NULL,\n    \"message\" varchar(500) NOT NULL,\n    \"is_sent\" boolean NOT NULL,\n    \"repeat_pattern\" varchar(20) NOT NULL,\n    \"note_id\" bigint NOT NULL\n);\nALTER TABLE \"hello_app_reminder\" ADD CONSTRAINT \"hello_app_reminder_note_id_2c035c39_fk_hello_app_note_id\" FOREIGN KEY (\"note_id\") REFERENCES \"hello_app_note\" (\"id\") DEFERRABLE INITIALLY DEFERRED;\nCREATE INDEX \"hello_app_reminder_note_id_2c035c39\" ON \"hello_app_reminder\" (\"note_id\");", "hello_app_shoppinglist": "CREATE TABLE \"hello_app_shoppinglist\" (\n    \"id\" bigint NOT NULL PRIMARY KEY GENERATED BY DEFAULT AS IDENTITY,\n    \"title\" varchar(200) NOT NULL,\n    \"store_name\" varchar(100) NOT NULL,\n    \"created_at\" timestamp with time zone NOT NULL,\n    \"user_id\" integer NOT NULL\n);\nALTER TABLE \"hello_app_shoppinglist\" ADD CONSTRAINT \"hello_app_shoppinglist_user_id_2b075722_fk_auth_user_id\" FOREIGN KEY (\"user_id\") REFERENCES \"auth_user\" (\"id\") DEFERRABLE INITIALLY DEFERRED;\nCREATE INDEX \"hello_app_shoppinglist_user_id_2b075722\" ON \"hello_app_shoppinglist\" (\"user_id\");", "hello_app_shoppinglist_shared_with": "CREATE TABLE \"hello_app_shoppinglist_shared_with\" (\n    \"id\" bigint NOT NULL PRIMARY KEY GENERATED BY DEFAULT AS IDENTITY,\n    \"shoppinglist_id\" bigint NOT NULL,\n    \"user_id\" integer NOT NULL\n);\nALTER TABLE \"hello_app_shoppinglist_shared_with\" ADD CONSTRAINT \"hello_app_shoppinglist_s_shoppinglist_id_user_id_bc48bd92_uniq\" UNIQUE (\"shoppinglist_id\", \"user_id\");\nALTER TABLE \"hello_app_shoppinglist_shared_with\" ADD CONSTRAINT \"hello_app_shoppingli_shoppinglist_id_46bbcf2d_fk_hello_app\" FOREIGN KEY (\"shoppinglist_id\") REFERENCES \"hello_app_shoppinglist\" (\"id\") DEFERRABLE INITIALLY DEFERRED;\nALTER TABLE \"hello_app_shoppinglist_shared_with\" ADD CONSTRAINT \"hello_app_shoppingli_user_id_ea9b88ab_fk_auth_user\" FOREIGN KEY (\"user_id\") REFERENCES \"auth_user\" (\"id\") DEFERRABLE INITIALLY DEFERRED;\nCREATE INDEX \"hello_app_shoppinglist_shared_with_shoppinglist_id_46bbcf2d\" ON \"hello_app_shoppinglist_shared_with\" (\"shoppinglist_id\");\nCREATE INDEX \"hello_app_shoppinglist_shared_with_user_id_ea9b88ab\" ON \"hello_app_shoppinglist_shared_with\" (\"user_id\");", "hello_app_tag": "CREATE TABLE \"hello_app_tag\" (\n    \"id\" bigint NOT NULL PRIMARY KEY GENERATED BY DEFAULT AS IDENTITY,\n    \"name\" varchar(50) NOT NULL,\n    \"color\" varchar(7) NOT NULL,\n    \"user_id\" integer NOT NULL\n);\nALTER TABLE \"hello_app_tag\" ADD CONSTRAINT \"hello_app_tag_user_id_name_ceaf4ab8_uniq\" UNIQUE (\"user_id\", \"name\");\nALTER TABLE \"hello_app_tag\" ADD CONSTRAINT \"hello_app_tag_user_id_6b0e20c4_fk_auth_user_id\" FOREIGN KEY (\"user_id\") REFERENCES \"auth_user\" (\"id\") DEFERRABLE INITIALLY DEFERRED;\nCREATE INDEX \"hello_app_tag_user_id_6b0e20c4\" ON \"hello_app_tag\" (\"user_id\");", "hello_app_note_tags": "CREATE TABLE \"hello_app_note_tags\" (\n    \"id\" bigint NOT NULL PRIMARY KEY GENERATED BY DEFAULT AS IDENTITY,\n    \"note_id\" bigint NOT NULL,\n    \"tag_id\" bigint NOT NULL\n);\nALTER TABLE \"hello_app_note_tags\" ADD CONSTRAINT \"hello_app_note_tags_note_id_tag_id_dd676a65_uniq\" UNIQUE (\"note_id\", \"tag_id\");\nALTER TABLE \"hello_app_note_tags\" ADD CONSTRAINT \"hello_app_note_tags_note_id_2ca73c04_fk_hello_app_note_id\" FOREIGN KEY (\"note_id\") REFERENCES \"hello_app_note\" (\"id\") DEFERRABLE INITIALLY DEFERRED;\nALTER TABLE \"hello_app_note_tags\" ADD CONSTRAINT \"hello_app_note_tags_tag_id_f0fdd925_fk_hello_app_tag_id\" FOREIGN KEY (\"tag_id\") REFERENCES \"hello_app_tag\" (\"id\") DEFERRABLE INITIALLY DEFERRED;\nCREATE INDEX \"hello_app_note_tags_note_id_2ca73c04\" ON \"hello_app_note_tags\" (\"note_id\");\nCREATE INDEX \"hello_app_note_tags_tag_id_f0fdd925\" ON \"hello_app_note_tags\" (\"tag_id\");", "hello_app_todolist": "CREATE TABLE \"hello_app_todolist\" (\n    \"id\" bigint NOT NULL PRIMARY KEY GENERATED BY DEFAULT AS IDENTITY,\n    \"title\" varchar(200) NOT NULL,\n    \"description\" text NOT NULL,\n    \"is_completed\" boolean NOT NULL,\n    \"created_at\" timestamp with time zone NOT NULL,\n    \"user_id\" integer NOT NULL\n);\nALTER TABLE \"hello_app_todolist\" ADD CONSTRAINT \"hello_app_todolist_user_id_819ed258_fk_auth_user_id\" FOREIGN KEY (\"user_id\") REFERENCES \"auth_user\" (\"id\") DEFERRABLE INITIALLY DEFERRED;\nCREATE INDEX \"hello_app_todolist_user_id_819ed258\" ON \"hello_app_todolist\" (\"user_id\");", "hello_app_todolist_shared_with": "CREATE TABLE \"hello_app_todolist_shared_with\" (\n    \"id\" bigint NOT NULL PRIMARY KEY GENERATED BY DEFAULT AS IDENTITY,\n    \"todolist_id\" bigint NOT NULL,\n    \"user_id\" integer NOT NULL\n);\nALTER TABLE \"hello_app_todolist_shared_with\" ADD CONSTRAINT \"hello_app_todolist_share_todolist_id_user_id_8a80c578_uniq\" UNIQUE (\"todolist_id\", \"user_id\");\nALTER TABLE \"hello_app_todolist_shared_with\" ADD CONSTRAINT \"hello_app_todolist_s_todolist_id_5a882b00_fk_hello_app\" FOREIGN KEY (\"todolist_id\") REFERENCES \"hello_app_todolist\" (\"id\") DEFERRABLE INITIALLY DEFERRED;\nALTER TABLE \"hello_app_todolist_shared_with\" ADD CONSTRAINT \"hello_app_todolist_shared_with_user_id_dbc9081c_fk_auth_user_id\" FOREIGN KEY (\"user_id\") REFERENCES \"auth_user\" (\"id\") DEFERRABLE INITIALLY DEFERRED;\nCREATE INDEX \"hello_app_todolist_shared_with_todolist_id_5a882b00\" ON \"hello_app_todolist_shared_with\" (\"todolist_id\");\nCREATE INDEX \"hello_app_todolist_shared_with_user_id_dbc9081c\" ON \"hello_app_todolist_shared_with\" (\"user_id\");", "hello_app_todoitem": "CREATE TABLE \"hello_app_todoitem\" (\n    \"id\" bigint NOT NULL PRIMARY KEY GENERATED BY DEFAULT AS IDENTITY,\n    \"text\" varchar(500) NOT NULL,\n    \"is_done\" boolean NOT NULL,\n    \"order_position\" integer NOT NULL CHECK (\"order_position\" >= 0),\n    \"due_date\" date NULL,\n    \"todo_list_id\" bigint NOT NULL\n);\nALTER TABLE \"hello_app_todoitem\" ADD CONSTRAINT \"hello_app_todoitem_todo_list_id_512267b4_fk_hello_app\" FOREIGN KEY (\"todo_list_id\") REFERENCES \"hello_app_todolist\" (\"id\") DEFERRABLE INITIALLY DEFERRED;\nCREATE INDEX \"hello_app_todoitem_todo_list_id_512267b4\" ON \"hello_app_todoitem\" (\"todo_list_id\");", "hello_app_userprofile": "CREATE TABLE \"hello_app_userprofile\" (\n    \"id\" bigint NOT NULL PRIMARY KEY GENERATED BY DEFAULT AS IDENTITY,\n    \"display_name\" varchar(100) NOT NULL,\n    \"avatar_url\" varchar(200) NOT NULL,\n    \"timezone\" varchar(50) NOT NULL,\n    \"bio\" text NOT NULL,\n    \"user_id\" integer NOT NULL UNIQUE\n);\nALTER TABLE \"hello_app_userprofile\" ADD CONSTRAINT \"hello_app_userprofile_user_id_7f0e831a_fk_auth_user_id\" FOREIGN KEY (\"user_id\") REFERENCES \"auth_user\" (\"id\") DEFERRABLE INITIALLY DEFERRED;", "hello_app_shopitem": "CREATE TABLE \"hello_app_shopitem\" (\n    \"id\" bigint NOT NULL PRIMARY KEY GENERATED BY DEFAULT AS IDENTITY,\n    \"name\" varchar(200) NOT NULL,\n    \"quantity\" numeric(8, 2) NOT NULL,\n    \"unit\" varchar(5) NOT NULL,\n    \"is_purchased\" boolean NOT NULL,\n    \"estimated_price\" numeric(10, 2) NULL,\n    \"shopping_list_id\" bigint NOT NULL, CONSTRAINT \"cshop_item_positive_qty\" CHECK (\"quantity\" > 0\n);\nALTER TABLE \"hello_app_shopitem\" ADD CONSTRAINT \"hello_app_shopitem_shopping_list_id_0873b0b3_fk_hello_app\" FOREIGN KEY (\"shopping_list_id\") REFERENCES \"hello_app_shoppinglist\" (\"id\") DEFERRABLE INITIALLY DEFERRED;\nCREATE INDEX \"hello_app_shopitem_shopping_list_id_0873b0b3\" ON \"hello_app_shopitem\" (\"shopping_list_id\");"}, "sa_ddl": {"alembic_version": "CREATE TABLE alembic_version (\n    version_num VARCHAR(32) NOT NULL,\n    CONSTRAINT alembic_version_pkc PRIMARY KEY (version_num)\n);", "users": "CREATE TABLE users (\n    id SERIAL NOT NULL,\n    username VARCHAR(150) NOT NULL,\n    email VARCHAR(254) NOT NULL,\n    password_hash VARCHAR(128) NOT NULL,\n    is_active BOOLEAN NOT NULL,\n    date_joined TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,\n    PRIMARY KEY (id),\n    UNIQUE (username)\n);", "notebooks": "CREATE TABLE notebooks (\n    id SERIAL NOT NULL,\n    user_id INTEGER NOT NULL,\n    title VARCHAR(100) NOT NULL,\n    description TEXT NOT NULL,\n    color VARCHAR(7) NOT NULL,\n    is_default BOOLEAN NOT NULL,\n    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,\n    PRIMARY KEY (id),\n    FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE\n);", "shopping_lists": "CREATE TABLE shopping_lists (\n    id SERIAL NOT NULL,\n    user_id INTEGER NOT NULL,\n    title VARCHAR(200) NOT NULL,\n    store_name VARCHAR(100) NOT NULL,\n    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,\n    PRIMARY KEY (id),\n    FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE\n);", "tags": "CREATE TABLE tags (\n    id SERIAL NOT NULL,\n    user_id INTEGER NOT NULL,\n    name VARCHAR(50) NOT NULL,\n    color VARCHAR(7) NOT NULL,\n    PRIMARY KEY (id),\n    FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE,\n    UNIQUE (user_id, name)\n);", "todo_lists": "CREATE TABLE todo_lists (\n    id SERIAL NOT NULL,\n    user_id INTEGER NOT NULL,\n    title VARCHAR(200) NOT NULL,\n    description TEXT NOT NULL,\n    is_completed BOOLEAN NOT NULL,\n    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,\n    PRIMARY KEY (id),\n    FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE\n);", "user_profiles": "CREATE TABLE user_profiles (\n    id SERIAL NOT NULL,\n    user_id INTEGER NOT NULL,\n    display_name VARCHAR(100) NOT NULL,\n    avatar_url VARCHAR(200) NOT NULL,\n    timezone VARCHAR(50) NOT NULL,\n    bio TEXT NOT NULL,\n    PRIMARY KEY (id),\n    FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE,\n    UNIQUE (user_id)\n);", "notes": "CREATE TABLE notes (\n    id SERIAL NOT NULL,\n    user_id INTEGER NOT NULL,\n    notebook_id INTEGER,\n    title VARCHAR(200) NOT NULL,\n    content TEXT NOT NULL,\n    priority INTEGER NOT NULL,\n    is_pinned BOOLEAN NOT NULL,\n    is_archived BOOLEAN NOT NULL,\n    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,\n    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,\n    PRIMARY KEY (id),\n    CONSTRAINT cnote_priority_valid_range CHECK (priority >= 1 AND priority <= 4),\n    FOREIGN KEY(notebook_id) REFERENCES notebooks (id) ON DELETE SET NULL,\n    FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE\n);\nCREATE INDEX cnote_user_pinned_idx ON notes (user_id, is_pinned);\nCREATE INDEX cnote_user_updated_idx ON notes (user_id, updated_at DESC);", "shop_items": "CREATE TABLE shop_items (\n    id SERIAL NOT NULL,\n    shopping_list_id INTEGER NOT NULL,\n    name VARCHAR(200) NOT NULL,\n    quantity NUMERIC(8, 2) NOT NULL,\n    unit VARCHAR(5) NOT NULL,\n    is_purchased BOOLEAN NOT NULL,\n    estimated_price NUMERIC(10, 2),\n    PRIMARY KEY (id),\n    CONSTRAINT shop_item_unit_valid CHECK (unit IN ('шт', 'кг', 'л', 'г')),\n    CONSTRAINT cshop_item_positive_qty CHECK (quantity > 0),\n    FOREIGN KEY(shopping_list_id) REFERENCES shopping_lists (id) ON DELETE CASCADE\n);", "shopping_list_shared_with": "CREATE TABLE shopping_list_shared_with (\n    shopping_list_id INTEGER NOT NULL,\n    user_id INTEGER NOT NULL,\n    PRIMARY KEY (shopping_list_id, user_id),\n    FOREIGN KEY(shopping_list_id) REFERENCES shopping_lists (id) ON DELETE CASCADE,\n    FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE\n);", "todo_items": "CREATE TABLE todo_items (\n    id SERIAL NOT NULL,\n    todo_list_id INTEGER NOT NULL,\n    text VARCHAR(500) NOT NULL,\n    is_done BOOLEAN NOT NULL,\n    order_position INTEGER NOT NULL,\n    due_date DATE,\n    PRIMARY KEY (id),\n    FOREIGN KEY(todo_list_id) REFERENCES todo_lists (id) ON DELETE CASCADE\n);", "todo_list_shared_with": "CREATE TABLE todo_list_shared_with (\n    todo_list_id INTEGER NOT NULL,\n    user_id INTEGER NOT NULL,\n    PRIMARY KEY (todo_list_id, user_id),\n    FOREIGN KEY(todo_list_id) REFERENCES todo_lists (id) ON DELETE CASCADE,\n    FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE\n);", "note_tags": "CREATE TABLE note_tags (\n    note_id INTEGER NOT NULL,\n    tag_id INTEGER NOT NULL,\n    PRIMARY KEY (note_id, tag_id),\n    FOREIGN KEY(note_id) REFERENCES notes (id) ON DELETE CASCADE,\n    FOREIGN KEY(tag_id) REFERENCES tags (id) ON DELETE CASCADE\n);", "reminders": "CREATE TABLE reminders (\n    id SERIAL NOT NULL,\n    note_id INTEGER NOT NULL,\n    remind_at TIMESTAMP WITH TIME ZONE NOT NULL,\n    message VARCHAR(500) NOT NULL,\n    is_sent BOOLEAN NOT NULL,\n    repeat_pattern VARCHAR(20) NOT NULL,\n    PRIMARY KEY (id),\n    CONSTRAINT reminder_repeat_valid CHECK (repeat_pattern IN ('none', 'daily', 'weekly', 'monthly')),\n    FOREIGN KEY(note_id) REFERENCES notes (id) ON DELETE CASCADE\n);"}, "dj_log": [{"section": "DML", "title": "Notebook.objects.create", "n": 1, "lines": ["INSERT INTO \"hello_app_notebook\" (\"user_id\", \"title\", \"description\", \"color\", \"is_default\", \"created_at\") VALUES (1, 'Робота', '', '#4A90E2', false, '2026-12-19 04:41:57.569201+00:00'::timestamptz) RETURNING \"hello_app_notebook\".\"id\""]}, {"section": "DML", "title": "два Tag.objects.create", "n": 2, "lines": ["INSERT INTO \"hello_app_tag\" (\"user_id\", \"name\", \"color\") VALUES (1, 'дім', '#808080') RETURNING \"hello_app_tag\".\"id\"", "INSERT INTO \"hello_app_tag\" (\"user_id\", \"name\", \"color\") VALUES (1, 'покупки', '#808080') RETURNING \"hello_app_tag\".\"id\""]}, {"section": "DML", "title": "Note.objects.create + note.tags.add (M:N)", "n": 2, "lines": ["INSERT INTO \"hello_app_note\" (\"user_id\", \"notebook_id\", \"title\", \"content\", \"priority\", \"is_pinned\", \"is_archived\", \"due_date\", \"created_at\", \"updated_at\") VALUES (1, NULL, 'Купити молоко', '', 1, false, false, NULL, '2026-12-19 04:41:57.579161+00:00'::timestamptz, '2026-12-19 04:41:57.579171+00:00'::timestamptz) RETURNING \"hello_app_note\".\"id\"", "INSERT INTO \"hello_app_note_tags\" (\"note_id\", \"tag_id\") SELECT * FROM UNNEST(('{1,1}'::int2[])::bigint[], ('{1,2}'::int2[])::bigint[]) ON CONFLICT DO NOTHING"]}, {"section": "DML", "title": "нотатка в записнику + нагадування", "n": 2, "lines": ["INSERT INTO \"hello_app_note\" (\"user_id\", \"notebook_id\", \"title\", \"content\", \"priority\", \"is_pinned\", \"is_archived\", \"due_date\", \"created_at\", \"updated_at\") VALUES (1, 1, 'Звіт', '', 3, false, false, NULL, '2026-12-19 04:41:57.587415+00:00'::timestamptz, '2026-12-19 04:41:57.587423+00:00'::timestamptz) RETURNING \"hello_app_note\".\"id\"", "INSERT INTO \"hello_app_reminder\" (\"note_id\", \"remind_at\", \"message\", \"is_sent\", \"repeat_pattern\") VALUES (2, '2026-12-20 09:00:00+02:00'::timestamptz, 'здати звіт', false, 'none') RETURNING \"hello_app_reminder\".\"id\""]}, {"section": "DML", "title": "note.save(update_fields=[...])", "n": 1, "lines": ["UPDATE \"hello_app_note\" SET \"is_pinned\" = true WHERE \"hello_app_note\".\"id\" = 2"]}, {"section": "DML", "title": "QuerySet.update — одним UPDATE", "n": 1, "lines": ["UPDATE \"hello_app_note\" SET \"priority\" = 2 WHERE (\"hello_app_note\".\"notebook_id\" IS NULL AND \"hello_app_note\".\"user_id\" = 1)"]}, {"section": "DQL", "title": "filter → ['Звіт']", "n": 1, "lines": ["SELECT \"hello_app_note\".\"title\" AS \"title\" FROM \"hello_app_note\" WHERE (\"hello_app_note\".\"is_pinned\" AND \"hello_app_note\".\"user_id\" = 1) ORDER BY \"hello_app_note\".\"is_pinned\" DESC, \"hello_app_note\".\"priority\" DESC, \"hello_app_note\".\"updated_at\" DESC", "[('Купити молоко', None, ['дім', 'покупки']), ('Звіт', 'Робота', [])]"]}, {"section": "DQL", "title": "select_related (JOIN) + prefetch_related (M:N)", "n": 2, "lines": ["SELECT \"hello_app_note\".\"id\", \"hello_app_note\".\"user_id\", \"hello_app_note\".\"notebook_id\", \"hello_app_note\".\"title\", \"hello_app_note\".\"content\", \"hello_app_note\".\"priority\", \"hello_app_note\".\"is_pinned\", \"hello_app_note\".\"is_archived\", \"hello_app_note\".\"due_date\", \"hello_app_note\".\"created_at\", \"hello_app_note\".\"updated_at\", \"hello_app_notebook\".\"id\", \"hello_app_notebook\".\"user_id\", \"hello_app_notebook\".\"title\", \"hello_app_notebook\".\"description\", \"hello_app_notebook\".\"color\", \"hello_app_notebook\".\"is_default\", \"hello_app_notebook\".\"created_at\" FROM \"hello_app_note\" LEFT OUTER JOIN \"hello_app_notebook\" ON (\"hello_app_note\".\"notebook_id\" = \"hello_app_notebook\".\"id\") WHERE \"hello_app_note\".\"user_id\" = 1 ORDER BY \"hello_app_note\".\"id\" ASC", "SELECT (\"hello_app_note_tags\".\"note_id\") AS \"_prefetch_related_val_note_id\", \"hello_app_tag\".\"id\", \"hello_app_tag\".\"user_id\", \"hello_app_tag\".\"name\", \"hello_app_tag\".\"color\" FROM \"hello_app_tag\" INNER JOIN \"hello_app_note_tags\" ON (\"hello_app_tag\".\"id\" = \"hello_app_note_tags\".\"tag_id\") WHERE \"hello_app_note_tags\".\"note_id\" IN (1, 2) ORDER BY \"hello_app_tag\".\"name\" ASC"]}, {"section": "DQL", "title": "annotate(Count) → [('дім', 1), ('покупки', 1)]", "n": 1, "lines": ["SELECT \"hello_app_tag\".\"name\" AS \"name\", COUNT(\"hello_app_note_tags\".\"note_id\") AS \"n\" FROM \"hello_app_tag\" LEFT OUTER JOIN \"hello_app_note_tags\" ON (\"hello_app_tag\".\"id\" = \"hello_app_note_tags\".\"tag_id\") WHERE \"hello_app_tag\".\"user_id\" = 1 GROUP BY \"hello_app_tag\".\"id\" ORDER BY 1 ASC"]}, {"section": "TCL", "title": "atomic() + помилка → нотаток «Замовлення»: 0", "n": 3, "lines": ["INSERT INTO \"hello_app_note\" (\"user_id\", \"notebook_id\", \"title\", \"content\", \"priority\", \"is_pinned\", \"is_archived\", \"due_date\", \"created_at\", \"updated_at\") VALUES (1, NULL, 'Замовлення', '', 1, false, false, NULL, '2026-12-19 04:41:57.608520+00:00'::timestamptz, '2026-12-19 04:41:57.608528+00:00'::timestamptz) RETURNING \"hello_app_note\".\"id\"", "INSERT INTO \"hello_app_note\" (\"user_id\", \"notebook_id\", \"title\", \"content\", \"priority\", \"is_pinned\", \"is_archived\", \"due_date\", \"created_at\", \"updated_at\") VALUES (1, NULL, 'Оплата', '', 1, false, false, NULL, '2026-12-19 04:41:57.609201+00:00'::timestamptz, '2026-12-19 04:41:57.609207+00:00'::timestamptz) RETURNING \"hello_app_note\".\"id\"", "SELECT COUNT(*) AS \"__count\" FROM \"hello_app_note\" WHERE \"hello_app_note\".\"title\" = 'Замовлення'"]}, {"section": "TCL", "title": "вкладений atomic() = SAVEPOINT", "n": 5, "lines": ["INSERT INTO \"hello_app_note\" (\"user_id\", \"notebook_id\", \"title\", \"content\", \"priority\", \"is_pinned\", \"is_archived\", \"due_date\", \"created_at\", \"updated_at\") VALUES (1, NULL, 'Головна', '', 1, false, false, NULL, '2026-12-19 04:41:57.610429+00:00'::timestamptz, '2026-12-19 04:41:57.610433+00:00'::timestamptz) RETURNING \"hello_app_note\".\"id\"", "SAVEPOINT \"s128353570513024_x1\"", "INSERT INTO \"hello_app_note\" (\"user_id\", \"notebook_id\", \"title\", \"content\", \"priority\", \"is_pinned\", \"is_archived\", \"due_date\", \"created_at\", \"updated_at\") VALUES (1, NULL, 'Чернетка', '', 1, false, false, NULL, '2026-12-19 04:41:57.611131+00:00'::timestamptz, '2026-12-19 04:41:57.611136+00:00'::timestamptz) RETURNING \"hello_app_note\".\"id\"", "ROLLBACK TO SAVEPOINT \"s128353570513024_x1\"", "RELEASE SAVEPOINT \"s128353570513024_x1\"", "['Головна', 'Звіт', 'Купити молоко']"]}, {"section": "DML", "title": "note.delete() — Django сам видаляє залежні рядки", "n": 3, "lines": ["DELETE FROM \"hello_app_note_tags\" WHERE \"hello_app_note_tags\".\"note_id\" IN (2)", "DELETE FROM \"hello_app_reminder\" WHERE \"hello_app_reminder\".\"note_id\" IN (2)", "DELETE FROM \"hello_app_note\" WHERE \"hello_app_note\".\"id\" IN (2)"]}, {"section": "DCL", "title": "cursor.execute(...)", "n": 2, "lines": ["CREATE ROLE analyst_dj LOGIN PASSWORD 'analyst'", "GRANT SELECT ON hello_app_note TO analyst_dj", "analyst_dj читає: 2 нотатки", "analyst_dj видаляє: InsufficientPrivilege — permission denied for table hello_app_note_tags"]}, {"section": "DCL", "title": "REVOKE", "n": 1, "lines": ["REVOKE SELECT ON hello_app_note FROM analyst_dj"]}], "sa_log": [{"section": "DML", "title": "session.add(Notebook) + commit", "n": 1, "lines": ["BEGIN", "INSERT INTO notebooks (user_id, title, description, color, is_default) VALUES (%(user_id)s::INTEGER, %(title)s::VARCHAR, %(description)s::VARCHAR, %(color)s::VARCHAR, %(is_default)s) RETURNING notebooks.id, notebooks.created_at   {'user_id': 1, 'title': 'Робота', 'description': '', 'color': '#4A90E2', 'is_default': False}", "COMMIT"]}, {"section": "DML", "title": "два Tag, один commit", "n": 1, "lines": ["BEGIN", "INSERT INTO tags (user_id, name, color) SELECT p0::INTEGER, p1::VARCHAR, p2::VARCHAR FROM (VALUES (%(user_id__0)s::INTEGER, %(name__0)s::VARCHAR, %(color__0)s::VARCHAR, 0), (%(user_id__1)s::INTEGER, %(name__1)s::VARCHAR, %(color__1)s::VARCHAR, 1)) AS imp_sen(p0, p1, p2, sen_counter) ORDER BY sen_counter RETURNING tags.id, tags.id AS id__1   {'user_id__0': 1, 'name__0': 'дім', 'color__0': '#808080', 'user_id__1': 1, 'name__1': 'покупки', 'color__1': '#808080'}", "COMMIT"]}, {"section": "DML", "title": "Note з tags=[...] (M:N) — один commit", "n": 2, "lines": ["BEGIN", "INSERT INTO notes (user_id, notebook_id, title, content, priority, is_pinned, is_archived, due_date) VALUES (%(user_id)s::INTEGER, %(notebook_id)s::INTEGER, %(title)s::VARCHAR, %(content)s::VARCHAR, %(priority)s::INTEGER, %(is_pinned)s, %(is_archived)s, %(due_date)s::DATE) RETURNING notes.id, notes.created_at, notes.updated_at   {'user_id': 1, 'notebook_id': None, 'title': 'Купити молоко', 'content': '', 'priority': 1, 'is_pinned': False, 'is_archived': False, 'due_date': None}", "INSERT INTO note_tags (note_id, tag_id) VALUES (%(note_id)s::INTEGER, %(tag_id)s::INTEGER)   [{'note_id': 1, 'tag_id': 1}, {'note_id': 1, 'tag_id': 2}]", "COMMIT"]}, {"section": "DML", "title": "нотатка в записнику + нагадування — один commit", "n": 2, "lines": ["BEGIN", "INSERT INTO notes (user_id, notebook_id, title, content, priority, is_pinned, is_archived, due_date) VALUES (%(user_id)s::INTEGER, %(notebook_id)s::INTEGER, %(title)s::VARCHAR, %(content)s::VARCHAR, %(priority)s::INTEGER, %(is_pinned)s, %(is_archived)s, %(due_date)s::DATE) RETURNING notes.id, notes.created_at, notes.updated_at   {'user_id': 1, 'notebook_id': 1, 'title': 'Звіт', 'content': '', 'priority': 3, 'is_pinned': False, 'is_archived': False, 'due_date': None}", "INSERT INTO reminders (note_id, remind_at, message, is_sent, repeat_pattern) VALUES (%(note_id)s::INTEGER, %(remind_at)s::TIMESTAMP WITH TIME ZONE, %(message)s::VARCHAR, %(is_sent)s, %(repeat_pattern)s::VARCHAR) RETURNING reminders.id   {'note_id': 2, 'remind_at': datetime.datetime(2026, 12, 20, 9, 0, tzinfo=datetime.timezone(datetime.timedelta(seconds=7200))), 'message': 'здати звіт', 'is_sent': False, 'repeat_pattern': 'none'}", "COMMIT"]}, {"section": "DML", "title": "report.is_pinned = True + commit", "n": 1, "lines": ["BEGIN", "UPDATE notes SET is_pinned=%(is_pinned)s, updated_at=now() WHERE notes.id = %(notes_id)s::INTEGER   {'is_pinned': True, 'notes_id': 2}", "COMMIT"]}, {"section": "DML", "title": "update(...) — одним UPDATE", "n": 1, "lines": ["BEGIN", "UPDATE notes SET priority=%(priority)s::INTEGER, updated_at=now() WHERE notes.user_id = %(user_id_1)s::INTEGER AND notes.notebook_id IS NULL   {'priority': 2, 'user_id_1': 1}", "COMMIT"]}, {"section": "DQL", "title": "select().where() → ['Звіт']", "n": 1, "lines": ["BEGIN", "SELECT notes.title FROM notes WHERE notes.user_id = %(user_id_1)s::INTEGER AND notes.is_pinned   {'user_id_1': 1}", "[('Купити молоко', None, ['дім', 'покупки']), ('Звіт', 'Робота', [])]"]}, {"section": "DQL", "title": "joinedload (JOIN) + selectinload (M:N)", "n": 2, "lines": ["SELECT notes.id, notes.user_id, notes.notebook_id, notes.title, notes.content, notes.priority, notes.is_pinned, notes.is_archived, notes.due_date, notes.created_at, notes.updated_at, notebooks_1.id AS id_1, notebooks_1.user_id AS user_id_1, notebooks_1.title AS title_1, notebooks_1.description, notebooks_1.color, notebooks_1.is_default, notebooks_1.created_at AS created_at_1 FROM notes LEFT OUTER JOIN notebooks AS notebooks_1 ON notebooks_1.id = notes.notebook_id WHERE notes.user_id = %(user_id_2)s::INTEGER ORDER BY notes.id   {'user_id_2': 1}", "SELECT note_tags.note_id, tags.id, tags.user_id, tags.name, tags.color FROM note_tags JOIN tags ON tags.id = note_tags.tag_id WHERE note_tags.note_id IN (%(primary_keys_1)s::INTEGER, %(primary_keys_2)s::INTEGER)   {'primary_keys_1': 1, 'primary_keys_2': 2}"]}, {"section": "DQL", "title": "group_by + func.count → [('дім', 1), ('покупки', 1)]", "n": 1, "lines": ["SELECT tags.name, count(note_tags.note_id) AS count_1 FROM tags LEFT OUTER JOIN note_tags ON tags.id = note_tags.tag_id WHERE tags.user_id = %(user_id_1)s::INTEGER GROUP BY tags.id ORDER BY tags.name   {'user_id_1': 1}"]}, {"section": "TCL", "title": "flush + помилка + rollback → нотаток «Замовлення»: 0", "n": 2, "lines": ["BEGIN", "INSERT INTO notes (user_id, notebook_id, title, content, priority, is_pinned, is_archived, due_date) SELECT p0::INTEGER, p1::INTEGER, p2::VARCHAR, p3::VARCHAR, p4::INTEGER, p5::BOOLEAN, p6::BOOLEAN, p7::DATE FROM (VALUES (%(user_id__0)s::INTEGER, %(n ... 409 characters truncated ... nter) ORDER BY sen_counter RETURNING notes.id, notes.created_at, notes.updated_at, notes.id AS id__1   {'notebook_id__0': None, 'user_id__0': 1, 'is_archived__0': False, 'title__0': 'Замовлення', 'priority__0': 1, 'is_pinned__0': False, 'content__0': '', 'due_date__0': None, 'notebook_id__1': None, 'user_id__1': 1, 'is_archived__1': False, 'title__1': 'Оплата', 'priority__1': 1, 'is_pinned__1': False, 'content__1': '', 'due_date__1': None}", "ROLLBACK", "BEGIN", "SELECT count(*) AS count_1 FROM notes WHERE notes.title = %(title_1)s::VARCHAR   {'title_1': 'Замовлення'}"]}, {"section": "TCL", "title": "begin_nested() = SAVEPOINT", "n": 2, "lines": ["INSERT INTO notes (user_id, notebook_id, title, content, priority, is_pinned, is_archived, due_date) VALUES (%(user_id)s::INTEGER, %(notebook_id)s::INTEGER, %(title)s::VARCHAR, %(content)s::VARCHAR, %(priority)s::INTEGER, %(is_pinned)s, %(is_archived)s, %(due_date)s::DATE) RETURNING notes.id, notes.created_at, notes.updated_at   {'user_id': 1, 'notebook_id': None, 'title': 'Головна', 'content': '', 'priority': 1, 'is_pinned': False, 'is_archived': False, 'due_date': None}", "SAVEPOINT sa_savepoint_1", "INSERT INTO notes (user_id, notebook_id, title, content, priority, is_pinned, is_archived, due_date) VALUES (%(user_id)s::INTEGER, %(notebook_id)s::INTEGER, %(title)s::VARCHAR, %(content)s::VARCHAR, %(priority)s::INTEGER, %(is_pinned)s, %(is_archived)s, %(due_date)s::DATE) RETURNING notes.id, notes.created_at, notes.updated_at   {'user_id': 1, 'notebook_id': None, 'title': 'Чернетка', 'content': '', 'priority': 1, 'is_pinned': False, 'is_archived': False, 'due_date': None}", "ROLLBACK TO SAVEPOINT sa_savepoint_1", "COMMIT", "['Головна', 'Звіт', 'Купити молоко']"]}, {"section": "DML", "title": "session.delete(note) + commit — reminders і note_tags стирає база", "n": 2, "lines": ["BEGIN", "SELECT notes.id, notes.user_id, notes.notebook_id, notes.title, notes.content, notes.priority, notes.is_pinned, notes.is_archived, notes.due_date, notes.created_at, notes.updated_at FROM notes WHERE notes.id = %(pk_1)s::INTEGER   {'pk_1': 2}", "DELETE FROM notes WHERE notes.id = %(id)s::INTEGER   {'id': 2}", "COMMIT"]}, {"section": "DCL", "title": "session.execute(text(...))", "n": 2, "lines": ["BEGIN", "CREATE ROLE analyst_sa LOGIN PASSWORD 'analyst'", "GRANT SELECT ON notes TO analyst_sa", "COMMIT", "analyst_sa читає: 2 нотатки", "analyst_sa видаляє: InsufficientPrivilege — permission denied for table notes"]}, {"section": "DCL", "title": "REVOKE", "n": 1, "lines": ["BEGIN", "REVOKE SELECT ON notes FROM analyst_sa", "COMMIT"]}], "dj_code": "\"\"\"П'ять підмов SQL через Django ORM — на таблицях hello_app. Друкує кожен SQL, який пішов у базу.\n\nЗапуск (PostgreSQL, бо SQLite не має DCL):\n    DATABASE=postgres python manage.py migrate\n    DATABASE=postgres python five_django.py\n\"\"\"\nimport os\n\nimport django\n\nos.environ.setdefault(\"DJANGO_SETTINGS_MODULE\", \"config.settings\")\ndjango.setup()\n\nfrom django.contrib.auth.models import User  # noqa: E402\nfrom django.db import connection, transaction  # noqa: E402\nfrom django.db.models import Count  # noqa: E402\n\nfrom hello_app.models import Note, Notebook, Reminder, Tag  # noqa: E402\n\nLOG: list[str] = []\n\n\ndef logger(execute, sql, params, many, context):\n    \"\"\"Обгортка курсора: бачимо кожен SQL з параметрами, як він піде в базу.\"\"\"\n    LOG.append(context[\"connection\"].ops.compose_sql(sql, params) if params else sql)\n    return execute(sql, params, many, context)\n\n\ndef show(title: str) -> None:\n    print(f\"--- {title}: запитів {len(LOG)}\")\n    for sql in LOG:\n        print(\"   \", sql)\n    LOG.clear()\n\n\nUser.objects.filter(username=\"olena\").delete()           # чистий старт; не друкуємо\nwith connection.cursor() as cur:\n    cur.execute(\"\"\"DO $$ BEGIN\n  IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'analyst_dj') THEN\n    EXECUTE 'REVOKE ALL ON hello_app_note FROM analyst_dj'; DROP ROLE analyst_dj;\n  END IF;\nEND $$\"\"\")\n\nwith connection.execute_wrapper(logger):\n    print(\"=== DML: INSERT / UPDATE / DELETE\")\n    olena = User.objects.create_user(\"olena\", password=\"secret-123\")\n    LOG.clear()                                             # хешування пароля і INSERT у auth_user — не про нотатки\n    work = Notebook.objects.create(user=olena, title=\"Робота\")\n    show(\"Notebook.objects.create\")\n    home, buy = Tag.objects.create(user=olena, name=\"дім\"), Tag.objects.create(user=olena, name=\"покупки\")\n    show(\"два Tag.objects.create\")\n    milk = Note.objects.create(user=olena, title=\"Купити молоко\")\n    milk.tags.add(home, buy)\n    show(\"Note.objects.create + note.tags.add (M:N)\")\n    report = Note.objects.create(user=olena, notebook=work, title=\"Звіт\", priority=3)\n    Reminder.objects.create(note=report, remind_at=\"2026-12-20T09:00:00+02:00\", message=\"здати звіт\")\n    show(\"нотатка в записнику + нагадування\")\n    report.is_pinned = True\n    report.save(update_fields=[\"is_pinned\"])\n    show(\"note.save(update_fields=[...])\")\n    Note.objects.filter(user=olena, notebook__isnull=True).update(priority=2)\n    show(\"QuerySet.update — одним UPDATE\")\n\n    print(\"\\n=== DQL: SELECT\")\n    pinned = list(Note.objects.filter(user=olena, is_pinned=True).values_list(\"title\", flat=True))\n    show(f\"filter → {pinned}\")\n    notes = Note.objects.filter(user=olena).select_related(\"notebook\").prefetch_related(\"tags\").order_by(\"id\")\n    print(\"   \", [(n.title, n.notebook.title if n.notebook else None, [t.name for t in n.tags.all()]) for n in notes])\n    show(\"select_related (JOIN) + prefetch_related (M:N)\")\n    per_tag = list(Tag.objects.filter(user=olena).annotate(n=Count(\"notes\")).values_list(\"name\", \"n\").order_by(\"name\"))\n    show(f\"annotate(Count) → {per_tag}\")\n\n    print(\"\\n=== TCL: транзакції\")\n    try:\n        with transaction.atomic():\n            Note.objects.create(user=olena, title=\"Замовлення\")\n            Note.objects.create(user=olena, title=\"Оплата\")\n            raise RuntimeError(\"доставка не вдалася\")\n    except RuntimeError:\n        pass\n    show(f\"atomic() + помилка → нотаток «Замовлення»: {Note.objects.filter(title='Замовлення').count()}\")\n    with transaction.atomic():\n        Note.objects.create(user=olena, title=\"Головна\")\n        try:\n            with transaction.atomic():                      # вкладений atomic = SAVEPOINT\n                Note.objects.create(user=olena, title=\"Чернетка\")\n                raise RuntimeError(\"чернетку скасовано\")\n        except RuntimeError:\n            pass\n    show(\"вкладений atomic() = SAVEPOINT\")\n    print(\"   \", sorted(Note.objects.filter(user=olena).values_list(\"title\", flat=True)))\n    LOG.clear()\n\n    print(\"\\n=== DML: DELETE з каскадом\")\n    report.delete()\n    show(\"note.delete() — Django сам видаляє залежні рядки\")\n\n    print(\"\\n=== DCL: GRANT / REVOKE — ORM цього не вміє, лише сирий SQL\")\n    with connection.cursor() as cur:\n        cur.execute(\"CREATE ROLE analyst_dj LOGIN PASSWORD 'analyst'\")\n        cur.execute(\"GRANT SELECT ON hello_app_note TO analyst_dj\")\n    show(\"cursor.execute(...)\")\n\n# друге підключення (DATABASES[\"analyst\"] у settings.py) — від імені ролі analyst_dj\nprint(\"    analyst_dj читає:\", Note.objects.using(\"analyst\").count(), \"нотатки\")\ntry:\n    Note.objects.using(\"analyst\").all().delete()\nexcept Exception as exc:                                # django.db.utils.ProgrammingError\n    print(\"    analyst_dj видаляє:\", type(exc.__cause__).__name__, \"—\", str(exc).splitlines()[0])\n\nwith connection.execute_wrapper(logger), connection.cursor() as cur:\n    cur.execute(\"REVOKE SELECT ON hello_app_note FROM analyst_dj\")\nshow(\"REVOKE\")\n", "sa_code": "\"\"\"П'ять підмов SQL через SQLAlchemy — на тих самих таблицях. Друкує кожен SQL, який пішов у базу.\n\nЗапуск (PostgreSQL, бо SQLite не має DCL):\n    alembic upgrade head\n    python five_sqlalchemy.py\n\"\"\"\nimport logging\nimport os\nfrom datetime import datetime, timedelta, timezone\n\nfrom sqlalchemy import create_engine, delete, func, select, text, update\nfrom sqlalchemy.orm import Session, joinedload, selectinload\n\nfrom notes_app.tables import Note, Notebook, Reminder, Tag, User, note_tags\n\nDATABASE_URL = os.environ.get(\"DATABASE_URL\", \"postgresql+psycopg://postgres:postgres@127.0.0.1:55439/notes_sa\")\nengine = create_engine(DATABASE_URL)\nLOG: list[str] = []\n\n\nclass Collect(logging.Handler):\n    \"\"\"Журнал SQLAlchemy (як echo=True): кожен рядок, що пішов у базу, разом з BEGIN/COMMIT/SAVEPOINT.\"\"\"\n\n    def emit(self, record: logging.LogRecord) -> None:\n        msg = \" \".join(record.getMessage().split())\n        if msg.startswith(\"[\"):                      # «[generated in 0.0001s] {...}» — параметри до попереднього\n            params = msg.split(\"] \", 1)[1]\n            if params not in (\"{}\", \"()\") and LOG:\n                LOG[-1] += f\"   {params}\"\n        else:\n            LOG.append(msg.replace(\" (implicit)\", \"\"))\n\n\nlog = logging.getLogger(\"sqlalchemy.engine.Engine\")\nlog.addHandler(Collect())\nlog.setLevel(logging.INFO)\n\n\ndef show(title: str) -> None:\n    n = sum(1 for s in LOG if s.split()[0] not in (\"BEGIN\", \"COMMIT\", \"ROLLBACK\", \"SAVEPOINT\", \"RELEASE\"))\n    print(f\"--- {title}: запитів {n}\")\n    for sql in LOG:\n        print(\"   \", sql)\n    LOG.clear()\n\n\nwith Session(engine) as session:                      # чистий старт; не друкуємо\n    session.execute(delete(User).where(User.username == \"olena\"))\n    session.execute(text(\"\"\"DO $$ BEGIN\n  IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'analyst_sa') THEN\n    EXECUTE 'REVOKE ALL ON notes FROM analyst_sa'; DROP ROLE analyst_sa;\n  END IF;\nEND $$\"\"\"))\n    session.commit()\nLOG.clear()\n\n# expire_on_commit=False — як зазвичай у FastAPI: після commit() об'єкти не перечитуються з бази\nwith Session(engine, expire_on_commit=False) as session:\n    print(\"=== DML: INSERT / UPDATE / DELETE\")\n    olena = User(username=\"olena\", password_hash=\"pbkdf2_sha256$...\")   # хешування — твій код, Django робить це сам\n    session.add(olena)\n    session.commit()\n    uid = olena.id\n    LOG.clear()\n    work = Notebook(user=olena, title=\"Робота\")\n    session.add(work)\n    session.commit()\n    show(\"session.add(Notebook) + commit\")\n    home, buy = Tag(user_id=olena.id, name=\"дім\"), Tag(user_id=olena.id, name=\"покупки\")\n    session.add_all([home, buy])\n    session.commit()\n    show(\"два Tag, один commit\")\n    milk = Note(user=olena, title=\"Купити молоко\", tags=[home, buy])\n    session.add(milk)\n    session.commit()\n    show(\"Note з tags=[...] (M:N) — один commit\")\n    report = Note(user=olena, notebook=work, title=\"Звіт\", priority=3,\n                  reminders=[Reminder(remind_at=datetime(2026, 12, 20, 9, tzinfo=timezone(timedelta(hours=2))),\n                                      message=\"здати звіт\")])\n    session.add(report)\n    session.commit()\n    show(\"нотатка в записнику + нагадування — один commit\")\n    report.is_pinned = True\n    session.commit()\n    show(\"report.is_pinned = True + commit\")\n    session.execute(update(Note).where(Note.user_id == olena.id, Note.notebook_id.is_(None)).values(priority=2))\n    session.commit()\n    show(\"update(...) — одним UPDATE\")\n\n    print(\"\\n=== DQL: SELECT\")\n    pinned = session.scalars(select(Note.title).where(Note.user_id == olena.id, Note.is_pinned)).all()\n    show(f\"select().where() → {pinned}\")\n    notes = session.scalars(\n        select(Note).where(Note.user_id == olena.id)\n        .options(joinedload(Note.notebook), selectinload(Note.tags)).order_by(Note.id)\n    ).all()\n    print(\"   \", [(n.title, n.notebook.title if n.notebook else None, [t.name for t in n.tags]) for n in notes])\n    show(\"joinedload (JOIN) + selectinload (M:N)\")\n    per_tag = session.execute(\n        select(Tag.name, func.count(note_tags.c.note_id)).outerjoin(note_tags)\n        .where(Tag.user_id == olena.id).group_by(Tag.id).order_by(Tag.name)\n    ).all()\n    show(f\"group_by + func.count → {[tuple(r) for r in per_tag]}\")\n    session.commit()\n    LOG.clear()\n\n    print(\"\\n=== TCL: транзакції\")\n    session.add_all([Note(user_id=uid, title=\"Замовлення\"), Note(user_id=uid, title=\"Оплата\")])\n    try:\n        session.flush()                                # INSERT пішли, але транзакція ще відкрита\n        raise RuntimeError(\"доставка не вдалася\")\n    except RuntimeError:\n        session.rollback()\n    count = session.scalar(select(func.count()).select_from(Note).where(Note.title == \"Замовлення\"))\n    show(f\"flush + помилка + rollback → нотаток «Замовлення»: {count}\")\n    session.add(Note(user_id=uid, title=\"Головна\"))\n    try:\n        with session.begin_nested():                   # SAVEPOINT\n            session.add(Note(user_id=uid, title=\"Чернетка\"))\n            session.flush()\n            raise RuntimeError(\"чернетку скасовано\")\n    except RuntimeError:\n        pass\n    session.commit()\n    show(\"begin_nested() = SAVEPOINT\")\n    print(\"   \", sorted(session.scalars(select(Note.title).where(Note.user_id == uid))))\n    session.commit()\n    LOG.clear()\n\n    print(\"\\n=== DML: DELETE з каскадом\")\n    session.delete(report)                              # SELECT: після rollback() сесія перечитує об'єкти\n    session.commit()\n    show(\"session.delete(note) + commit — reminders і note_tags стирає база\")\n\n    print(\"\\n=== DCL: GRANT / REVOKE — ORM цього не вміє, лише сирий SQL\")\n    session.execute(text(\"CREATE ROLE analyst_sa LOGIN PASSWORD 'analyst'\"))\n    session.execute(text(\"GRANT SELECT ON notes TO analyst_sa\"))\n    session.commit()\n    show(\"session.execute(text(...))\")\n\nanalyst = create_engine(DATABASE_URL.replace(\"postgres:postgres@\", \"analyst_sa:analyst@\"))\nwith Session(analyst) as other:\n    print(\"    analyst_sa читає:\", other.scalar(select(func.count()).select_from(Note)), \"нотатки\")\n    try:\n        other.execute(delete(Note))\n    except Exception as exc:                            # sqlalchemy.exc.ProgrammingError\n        print(\"    analyst_sa видаляє:\", type(exc.orig).__name__, \"—\", str(exc.orig).splitlines()[0])\nanalyst.dispose()\nLOG.clear()                                             # журнал підключення analyst_sa не показуємо\n\nwith Session(engine) as session:\n    session.execute(text(\"REVOKE SELECT ON notes FROM analyst_sa\"))\n    session.commit()\n    show(\"REVOKE\")\n"};
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#x27;'}[c]));
+
+/* ---------- 2. таблиці ---------- */
+const M2M = (field, line) => `class ${field[0]}(models.Model):\n    ...\n${line}\n\n# окремого класу немає: таблицю створює ManyToManyField`;
+const fieldLine = (cls, name) => (D.dj_cls[cls].split('\n').find(l => l.trim().startsWith(name + ' =')) || '');
+const fieldBlock = (cls, name) => { const L = D.dj_cls[cls].split('\n'); const i = L.findIndex(l => l.trim().startsWith(name + ' =')); if (i < 0) return ''; const out = [L[i]]; for (let j = i + 1; j < L.length && !/^\s{4}\w+ =|^\s{4}class |^\s*$/.test(L[j]); j++) out.push(L[j]); return out.join('\n'); };
+const T = [
+  {k: 'User', dj: null, djt: 'auth_user', sa: 'User', sat: 'users', note: 'У Django користувач уже є: <code>django.contrib.auth</code> дає <code>auth_user</code>, групи, права і хешування паролів. У SQLAlchemy таблицю <code>users</code> пишеш сам — і пароль хешуєш теж сам.'},
+  {k: 'UserProfile', dj: 'UserProfile', djt: 'hello_app_userprofile', sa: 'UserProfile', sat: 'user_profiles', note: '1:1 — це просто FK з <code>UNIQUE</code>. Django: <code>OneToOneField</code>; SQLAlchemy: <code>ForeignKey(...)</code> + <code>unique=True</code>.'},
+  {k: 'Notebook', dj: 'Notebook', djt: 'hello_app_notebook', sa: 'Notebook', sat: 'notebooks', note: '<code>auto_now_add</code> у Django → час ставить Python. <code>server_default=func.now()</code> → <code>DEFAULT now()</code> у таблиці.'},
+  {k: 'Note', dj: 'Note', djt: 'hello_app_note', sa: 'Note', sat: 'notes', note: 'Індекси й <code>CHECK</code> — в обох. <code>on_delete</code>: у Django FK без <code>ON DELETE</code>, у SQLAlchemy — <code>ON DELETE CASCADE / SET NULL</code> у базі. Індекс <code>-updated_at</code> → <code>Note.updated_at.desc()</code>.'},
+  {k: 'Tag', dj: 'Tag', djt: 'hello_app_tag', sa: 'Tag', sat: 'tags', note: '<code>Meta.unique_together</code> ↔ <code>UniqueConstraint("user_id", "name")</code> у <code>__table_args__</code>.'},
+  {k: 'Reminder', dj: 'Reminder', djt: 'hello_app_reminder', sa: 'Reminder', sat: 'reminders', note: '<code>choices</code> у Django в базу не потрапляють. Тут їх замінює <code>CheckConstraint</code> — перевіряє вже база.'},
+  {k: 'TodoList', dj: 'TodoList', djt: 'hello_app_todolist', sa: 'TodoList', sat: 'todo_lists', note: '<code>shared_with</code> — M:N з користувачами; таблиця-зв\'язка нижче.'},
+  {k: 'TodoItem', dj: 'TodoItem', djt: 'hello_app_todoitem', sa: 'TodoItem', sat: 'todo_items', note: '<code>PositiveIntegerField</code> → <code>integer CHECK (… &gt;= 0)</code>; у SQLAlchemy — просто <code>INTEGER</code>, якщо не додав <code>CHECK</code>.'},
+  {k: 'ShoppingList', dj: 'ShoppingList', djt: 'hello_app_shoppinglist', sa: 'ShoppingList', sat: 'shopping_lists', note: 'Те саме, що <code>TodoList</code>: <code>shared_with</code> через таблицю-зв\'язку.'},
+  {k: 'ShopItem', dj: 'ShopItem', djt: 'hello_app_shopitem', sa: 'ShopItem', sat: 'shop_items', note: '<code>DecimalField(8, 2)</code> ↔ <code>Numeric(8, 2)</code> → <code>numeric(8, 2)</code> в обох.'},
+  {k: 'note_tags', m2m: ['Note', 'tags'], djt: 'hello_app_note_tags', sa: 'note_tags', sat: 'note_tags', note: 'Django: <code>id</code> + <code>UNIQUE (note_id, tag_id)</code>. SQLAlchemy: складений первинний ключ <code>(note_id, tag_id)</code>.'},
+  {k: 'todo_list_shared_with', m2m: ['TodoList', 'shared_with'], djt: 'hello_app_todolist_shared_with', sa: 'todo_list_shared_with', sat: 'todo_list_shared_with', note: 'M:N список справ ↔ користувачі.'},
+  {k: 'shopping_list_shared_with', m2m: ['ShoppingList', 'shared_with'], djt: 'hello_app_shoppinglist_shared_with', sa: 'shopping_list_shared_with', sat: 'shopping_list_shared_with', note: 'M:N список покупок ↔ користувачі.'},
+];
+const er = $('er');
+T.forEach((t, i) => {
+  const b = document.createElement('button');
+  b.type = 'button'; if (t.m2m) b.className = 'm2m';
+  b.innerHTML = `<b>${esc(t.k)}</b><small>${esc(t.djt)}<br>${esc(t.sat)}</small>`;
+  b.addEventListener('click', () => showTable(i));
+  er.appendChild(b);
+});
+function showTable(i) {
+  const t = T[i];
+  [...er.children].forEach((b, j) => b.setAttribute('aria-pressed', String(i === j)));
+  $('tdjname').textContent = 'Django · ' + t.djt;
+  $('tsaname').textContent = 'SQLAlchemy · ' + t.sat;
+  $('tnote').innerHTML = t.note;
+  let djc;
+  if (t.m2m) djc = `class ${t.m2m[0]}(models.Model):\n    ...\n${fieldBlock(t.m2m[0], t.m2m[1])}\n\n# окремого класу немає: таблицю створює ManyToManyField`;
+  else if (!t.dj) djc = 'from django.contrib.auth.models import User\n\n# клас готовий — з django.contrib.auth';
+  else djc = D.dj_cls[t.dj];
+  $('tdjcls').textContent = djc;
+  $('tsacls').textContent = D.sa_cls[t.sa] || '';
+  $('tdjddl').textContent = D.dj_ddl[t.djt] || '-- таблиця auth_user створена міграцією auth.0001_initial (вбудований застосунок Django)';
+  $('tsaddl').textContent = D.sa_ddl[t.sat] || '';
+}
+showTable(3);
+
+/* ---------- 3. ланцюжок ревізій ---------- */
+const REVS = [
+  {id: 'base', label: '&lt;base&gt;', cols: null},
+  {id: '0001', label: '0001 · create tables', cols: ['id','user_id','notebook_id','title','content','priority','is_pinned','is_archived','created_at','updated_at']},
+  {id: '0002', label: '0002 · add note due_date', cols: ['id','user_id','notebook_id','title','content','priority','is_pinned','is_archived','due_date','created_at','updated_at']},
+];
+const CAP = [
+  'База порожня: таблиці alembic_version ще немає (вона з\'являється з першим upgrade).',
+  'Running upgrade  -> 0001, create tables — створено 13 таблиць застосунку + alembic_version.',
+  'Running upgrade 0001 -> 0002, add note due_date — ALTER TABLE notes ADD COLUMN due_date DATE;',
+];
+let cur = 2;
+function drawChain() {
+  $('chain').innerHTML = REVS.map((r, i) => `<span class="rev ${i <= cur && i > 0 ? 'on' : ''} ${i === cur ? 'cur' : ''}">${r.label}${i === cur ? ' ← current' : ''}${i === REVS.length - 1 ? ' (head)' : ''}</span>`).join('<span>→</span>');
+  const c = REVS[cur].cols;
+  $('ncols').innerHTML = c ? c.map(x => `<span class="${x === 'due_date' ? 'new' : ''}">${x}</span>`).join('') : '<em>таблиці notes немає</em>';
+  $('journal').textContent = cur === 0 ? '-- alembic_version: немає' : `select * from alembic_version\n ${REVS[cur].id}\n\n-- Django, та сама точка: django_migrations\n${REVS.slice(1, cur + 1).map(r => ' hello_app | ' + (r.id === '0001' ? '0001_initial' : '0002_note_due_date')).join('\n')}`;
+  $('chaincap').textContent = CAP[cur];
+  $('down').disabled = cur === 0; $('up').disabled = cur === REVS.length - 1;
+}
+$('down').addEventListener('click', () => { if (cur > 0) { cur--; drawChain(); } });
+$('up').addEventListener('click', () => { if (cur < REVS.length - 1) { cur++; drawChain(); } });
+drawChain();
+
+/* ---------- 4–7. журнали ---------- */
+const CODE = {
+  'Notebook.objects.create': ['Notebook.objects.create(user=olena, title="Робота")', 'session.add(Notebook(user=olena, title="Робота"))\nsession.commit()'],
+  'два Tag.objects.create': ['Tag.objects.create(user=olena, name="дім")\nTag.objects.create(user=olena, name="покупки")', 'session.add_all([Tag(user_id=olena.id, name="дім"),\n                 Tag(user_id=olena.id, name="покупки")])\nsession.commit()'],
+  'Note.objects.create + note.tags.add (M:N)': ['milk = Note.objects.create(user=olena, title="Купити молоко")\nmilk.tags.add(home, buy)', 'session.add(Note(user=olena, title="Купити молоко", tags=[home, buy]))\nsession.commit()'],
+  'нотатка в записнику + нагадування': ['report = Note.objects.create(user=olena, notebook=work, title="Звіт", priority=3)\nReminder.objects.create(note=report, remind_at=..., message="здати звіт")', 'report = Note(user=olena, notebook=work, title="Звіт", priority=3,\n              reminders=[Reminder(remind_at=..., message="здати звіт")])\nsession.add(report)\nsession.commit()'],
+  'note.save(update_fields=[...])': ['report.is_pinned = True\nreport.save(update_fields=["is_pinned"])', 'report.is_pinned = True\nsession.commit()'],
+  'QuerySet.update — одним UPDATE': ['Note.objects.filter(user=olena, notebook__isnull=True).update(priority=2)', 'session.execute(update(Note)\n    .where(Note.user_id == olena.id, Note.notebook_id.is_(None))\n    .values(priority=2))\nsession.commit()'],
+  'note.delete() — Django сам видаляє залежні рядки': ['report.delete()', 'session.delete(report)\nsession.commit()'],
+  'filter': ['Note.objects.filter(user=olena, is_pinned=True)\n    .values_list("title", flat=True)', 'session.scalars(select(Note.title)\n    .where(Note.user_id == olena.id, Note.is_pinned)).all()'],
+  'select_related (JOIN) + prefetch_related (M:N)': ['Note.objects.filter(user=olena)\n    .select_related("notebook").prefetch_related("tags").order_by("id")', 'session.scalars(select(Note).where(Note.user_id == olena.id)\n    .options(joinedload(Note.notebook), selectinload(Note.tags))\n    .order_by(Note.id)).all()'],
+  'annotate(Count)': ['Tag.objects.filter(user=olena).annotate(n=Count("notes"))\n    .values_list("name", "n").order_by("name")', 'session.execute(select(Tag.name, func.count(note_tags.c.note_id))\n    .outerjoin(note_tags).where(Tag.user_id == olena.id)\n    .group_by(Tag.id).order_by(Tag.name)).all()'],
+  'atomic() + помилка': ['with transaction.atomic():\n    Note.objects.create(user=olena, title="Замовлення")\n    Note.objects.create(user=olena, title="Оплата")\n    raise RuntimeError("доставка не вдалася")', 'session.add_all([Note(user_id=uid, title="Замовлення"),\n                 Note(user_id=uid, title="Оплата")])\nsession.flush()            # INSERT пішли, транзакція відкрита\nraise RuntimeError(...)    # → session.rollback()'],
+  'вкладений atomic() = SAVEPOINT': ['with transaction.atomic():\n    Note.objects.create(user=olena, title="Головна")\n    with transaction.atomic():          # SAVEPOINT\n        Note.objects.create(user=olena, title="Чернетка")\n        raise RuntimeError("чернетку скасовано")', 'session.add(Note(user_id=uid, title="Головна"))\nwith session.begin_nested():            # SAVEPOINT\n    session.add(Note(user_id=uid, title="Чернетка"))\n    session.flush()\n    raise RuntimeError("чернетку скасовано")\nsession.commit()'],
+  'cursor.execute(...)': ['with connection.cursor() as cur:\n    cur.execute("CREATE ROLE analyst_dj LOGIN PASSWORD \'analyst\'")\n    cur.execute("GRANT SELECT ON hello_app_note TO analyst_dj")\n\nNote.objects.using("analyst").count()\nNote.objects.using("analyst").all().delete()', 'session.execute(text("CREATE ROLE analyst_sa LOGIN PASSWORD \'analyst\'"))\nsession.execute(text("GRANT SELECT ON notes TO analyst_sa"))\nsession.commit()\n\n# окремий engine від імені analyst_sa\nother.scalar(select(func.count()).select_from(Note))\nother.execute(delete(Note))'],
+  'REVOKE': ['cur.execute("REVOKE SELECT ON hello_app_note FROM analyst_dj")', 'session.execute(text("REVOKE SELECT ON notes FROM analyst_sa"))\nsession.commit()'],
+};
+const WHY = {
+  'Notebook.objects.create': 'Django шле <code>INSERT</code> одразу і сам ставить <code>created_at</code> з Python. SQLAlchemy пише на <code>commit()</code>, у явній транзакції <code>BEGIN … COMMIT</code>; <code>created_at</code> ставить база (<code>RETURNING … created_at</code>).',
+  'два Tag.objects.create': 'Django — два окремі <code>INSERT</code>. SQLAlchemy зібрав обидва об\'єкти в один <code>INSERT … VALUES (…), (…)</code>.',
+  'Note.objects.create + note.tags.add (M:N)': 'В обох — рядок у <code>notes</code> і рядки в таблиці-зв\'язці. Django додає теги окремим кроком <code>tags.add()</code>; SQLAlchemy — просто список <code>tags=[...]</code> в об\'єкті.',
+  'нотатка в записнику + нагадування': 'Django: два незалежні <code>create()</code>. SQLAlchemy: нагадування — частина об\'єкта нотатки, обидва <code>INSERT</code> в одній транзакції.',
+  'note.save(update_fields=[...])': 'Django без <code>update_fields</code> переписав би всі колонки; з ним — лише <code>is_pinned</code>. SQLAlchemy сам стежить, що змінилось, і додав <code>updated_at=now()</code> через <code>onupdate</code>. Django <code>auto_now</code> тут не спрацював: <code>update_fields</code> його не назвав.',
+  'QuerySet.update — одним UPDATE': 'Масова зміна без завантаження об\'єктів — в обох один <code>UPDATE … WHERE</code>.',
+  'note.delete() — Django сам видаляє залежні рядки': 'Django емулює <code>on_delete=CASCADE</code> у Python: <code>DELETE</code> у <code>note_tags</code>, у <code>reminder</code>, потім у <code>note</code>. SQLAlchemy з <code>passive_deletes=True</code> шле один <code>DELETE</code>, решту стирає база через <code>ON DELETE CASCADE</code>. (<code>SELECT</code> перед ним — сесія перечитує об\'єкт після попереднього <code>rollback()</code>.)',
+  'filter': 'Зверни увагу: Django додав <code>ORDER BY is_pinned DESC, priority DESC, updated_at DESC</code> — це <code>Meta.ordering</code>. SQLAlchemy без <code>.order_by()</code> порядку не задає.',
+  'select_related (JOIN) + prefetch_related (M:N)': 'Однакова стратегія: записник — <code>LEFT OUTER JOIN</code>, теги — другим запитом з <code>IN (…)</code>. Два запити замість 1 + N.',
+  'annotate(Count)': 'Той самий <code>LEFT OUTER JOIN … GROUP BY</code>. Django ховає таблицю-зв\'язку за <code>Count("notes")</code>; у SQLAlchemy її видно: <code>note_tags.c.note_id</code>.',
+  'atomic() + помилка': 'Обидва повернули нуль: <code>INSERT</code> пішли, але транзакцію відкотили. Django не логує <code>BEGIN</code> / <code>ROLLBACK</code> у <code>execute_wrapper</code> — їх робить драйвер; SQLAlchemy показує їх у журналі. Без <code>atomic()</code> Django зберіг би «Замовлення» і «Оплату» назавжди.',
+  'вкладений atomic() = SAVEPOINT': 'Вкладена транзакція в обох — <code>SAVEPOINT</code> і <code>ROLLBACK TO SAVEPOINT</code>: «Чернетка» скасована, «Головна» лишилась.',
+  'cursor.execute(...)': 'Жоден ORM не має API для прав — лише сирий SQL. Цікаво: Django-аналітик спіткнувся об <code>hello_app_note_tags</code> — бо каскад видалення Django спершу чіпає залежні таблиці.',
+  'REVOKE': 'Права забрано — роль більше не читає таблицю.',
+};
+const KW = /^(SELECT|INSERT|UPDATE|DELETE|WITH|CREATE|GRANT|REVOKE|DROP|ALTER|DO)\b/;
+const TCL = /^(BEGIN|COMMIT|ROLLBACK|SAVEPOINT|RELEASE)\b/;
+const fmt = lines => lines.map(l => KW.test(l) ? esc(l) : TCL.test(l) ? `<span class="tcl">${esc(l)}</span>` : `<span class="res">→ ${esc(l)}</span>`).join('\n') || '— у базу нічого не пішло —';
+const key = title => Object.keys(CODE).find(k => title.startsWith(k));
+document.querySelectorAll('.player').forEach(pl => {
+  const sec = pl.dataset.sec;
+  const idx = D.dj_log.map((s, i) => [s, i]).filter(([s]) => s.section === sec).map(([, i]) => i);
+  pl.innerHTML = `<div class="steps" role="group" aria-label="Дії"></div>
+    <div class="two"><div class="card dj"><span class="tag dj">Django</span> <span class="count djc"></span><pre class="djcode"></pre><pre class="out wrap djsql"></pre></div>
+    <div class="card sa"><span class="tag sa">SQLAlchemy</span> <span class="count sac"></span><pre class="sacode"></pre><pre class="out wrap sasql"></pre></div></div>
+    <p class="tip why"></p>`;
+  const steps = pl.querySelector('.steps');
+  const show = n => {
+    const i = idx[n], dj = D.dj_log[i], sa = D.sa_log[i], k = key(dj.title);
+    [...steps.children].forEach((b, j) => b.setAttribute('aria-pressed', String(j === n)));
+    pl.querySelector('.djcode').textContent = CODE[k][0];
+    pl.querySelector('.sacode').textContent = CODE[k][1];
+    pl.querySelector('.djsql').innerHTML = fmt(dj.lines);
+    pl.querySelector('.sasql').innerHTML = fmt(sa.lines);
+    pl.querySelector('.djc').textContent = 'запитів: ' + dj.n;
+    pl.querySelector('.sac').textContent = 'запитів: ' + sa.n;
+    pl.querySelector('.why').innerHTML = WHY[k];
+  };
+  idx.forEach((i, n) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = (n + 1) + ' · ' + D.sa_log[i].title.split(' → ')[0].split(' — ')[0];
+    b.addEventListener('click', () => show(n));
+    steps.appendChild(b);
+  });
+  show(0);
+});
+})();
+</script>
+</body>
+</html>

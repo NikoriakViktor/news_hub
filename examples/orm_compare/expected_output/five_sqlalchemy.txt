@@ -1,0 +1,73 @@
+=== DML: INSERT / UPDATE / DELETE
+--- session.add(Notebook) + commit: запитів 1
+    BEGIN
+    INSERT INTO notebooks (user_id, title, description, color, is_default) VALUES (%(user_id)s::INTEGER, %(title)s::VARCHAR, %(description)s::VARCHAR, %(color)s::VARCHAR, %(is_default)s) RETURNING notebooks.id, notebooks.created_at   {'user_id': 1, 'title': 'Робота', 'description': '', 'color': '#4A90E2', 'is_default': False}
+    COMMIT
+--- два Tag, один commit: запитів 1
+    BEGIN
+    INSERT INTO tags (user_id, name, color) SELECT p0::INTEGER, p1::VARCHAR, p2::VARCHAR FROM (VALUES (%(user_id__0)s::INTEGER, %(name__0)s::VARCHAR, %(color__0)s::VARCHAR, 0), (%(user_id__1)s::INTEGER, %(name__1)s::VARCHAR, %(color__1)s::VARCHAR, 1)) AS imp_sen(p0, p1, p2, sen_counter) ORDER BY sen_counter RETURNING tags.id, tags.id AS id__1   {'user_id__0': 1, 'name__0': 'дім', 'color__0': '#808080', 'user_id__1': 1, 'name__1': 'покупки', 'color__1': '#808080'}
+    COMMIT
+--- Note з tags=[...] (M:N) — один commit: запитів 2
+    BEGIN
+    INSERT INTO notes (user_id, notebook_id, title, content, priority, is_pinned, is_archived, due_date) VALUES (%(user_id)s::INTEGER, %(notebook_id)s::INTEGER, %(title)s::VARCHAR, %(content)s::VARCHAR, %(priority)s::INTEGER, %(is_pinned)s, %(is_archived)s, %(due_date)s::DATE) RETURNING notes.id, notes.created_at, notes.updated_at   {'user_id': 1, 'notebook_id': None, 'title': 'Купити молоко', 'content': '', 'priority': 1, 'is_pinned': False, 'is_archived': False, 'due_date': None}
+    INSERT INTO note_tags (note_id, tag_id) VALUES (%(note_id)s::INTEGER, %(tag_id)s::INTEGER)   [{'note_id': 1, 'tag_id': 1}, {'note_id': 1, 'tag_id': 2}]
+    COMMIT
+--- нотатка в записнику + нагадування — один commit: запитів 2
+    BEGIN
+    INSERT INTO notes (user_id, notebook_id, title, content, priority, is_pinned, is_archived, due_date) VALUES (%(user_id)s::INTEGER, %(notebook_id)s::INTEGER, %(title)s::VARCHAR, %(content)s::VARCHAR, %(priority)s::INTEGER, %(is_pinned)s, %(is_archived)s, %(due_date)s::DATE) RETURNING notes.id, notes.created_at, notes.updated_at   {'user_id': 1, 'notebook_id': 1, 'title': 'Звіт', 'content': '', 'priority': 3, 'is_pinned': False, 'is_archived': False, 'due_date': None}
+    INSERT INTO reminders (note_id, remind_at, message, is_sent, repeat_pattern) VALUES (%(note_id)s::INTEGER, %(remind_at)s::TIMESTAMP WITH TIME ZONE, %(message)s::VARCHAR, %(is_sent)s, %(repeat_pattern)s::VARCHAR) RETURNING reminders.id   {'note_id': 2, 'remind_at': datetime.datetime(2026, 12, 20, 9, 0, tzinfo=datetime.timezone(datetime.timedelta(seconds=7200))), 'message': 'здати звіт', 'is_sent': False, 'repeat_pattern': 'none'}
+    COMMIT
+--- report.is_pinned = True + commit: запитів 1
+    BEGIN
+    UPDATE notes SET is_pinned=%(is_pinned)s, updated_at=now() WHERE notes.id = %(notes_id)s::INTEGER   {'is_pinned': True, 'notes_id': 2}
+    COMMIT
+--- update(...) — одним UPDATE: запитів 1
+    BEGIN
+    UPDATE notes SET priority=%(priority)s::INTEGER, updated_at=now() WHERE notes.user_id = %(user_id_1)s::INTEGER AND notes.notebook_id IS NULL   {'priority': 2, 'user_id_1': 1}
+    COMMIT
+
+=== DQL: SELECT
+--- select().where() → ['Звіт']: запитів 1
+    BEGIN
+    SELECT notes.title FROM notes WHERE notes.user_id = %(user_id_1)s::INTEGER AND notes.is_pinned   {'user_id_1': 1}
+    [('Купити молоко', None, ['дім', 'покупки']), ('Звіт', 'Робота', [])]
+--- joinedload (JOIN) + selectinload (M:N): запитів 2
+    SELECT notes.id, notes.user_id, notes.notebook_id, notes.title, notes.content, notes.priority, notes.is_pinned, notes.is_archived, notes.due_date, notes.created_at, notes.updated_at, notebooks_1.id AS id_1, notebooks_1.user_id AS user_id_1, notebooks_1.title AS title_1, notebooks_1.description, notebooks_1.color, notebooks_1.is_default, notebooks_1.created_at AS created_at_1 FROM notes LEFT OUTER JOIN notebooks AS notebooks_1 ON notebooks_1.id = notes.notebook_id WHERE notes.user_id = %(user_id_2)s::INTEGER ORDER BY notes.id   {'user_id_2': 1}
+    SELECT note_tags.note_id, tags.id, tags.user_id, tags.name, tags.color FROM note_tags JOIN tags ON tags.id = note_tags.tag_id WHERE note_tags.note_id IN (%(primary_keys_1)s::INTEGER, %(primary_keys_2)s::INTEGER)   {'primary_keys_1': 1, 'primary_keys_2': 2}
+--- group_by + func.count → [('дім', 1), ('покупки', 1)]: запитів 1
+    SELECT tags.name, count(note_tags.note_id) AS count_1 FROM tags LEFT OUTER JOIN note_tags ON tags.id = note_tags.tag_id WHERE tags.user_id = %(user_id_1)s::INTEGER GROUP BY tags.id ORDER BY tags.name   {'user_id_1': 1}
+
+=== TCL: транзакції
+--- flush + помилка + rollback → нотаток «Замовлення»: 0: запитів 2
+    BEGIN
+    INSERT INTO notes (user_id, notebook_id, title, content, priority, is_pinned, is_archived, due_date) SELECT p0::INTEGER, p1::INTEGER, p2::VARCHAR, p3::VARCHAR, p4::INTEGER, p5::BOOLEAN, p6::BOOLEAN, p7::DATE FROM (VALUES (%(user_id__0)s::INTEGER, %(n ... 409 characters truncated ... nter) ORDER BY sen_counter RETURNING notes.id, notes.created_at, notes.updated_at, notes.id AS id__1   {'notebook_id__0': None, 'user_id__0': 1, 'is_archived__0': False, 'title__0': 'Замовлення', 'priority__0': 1, 'is_pinned__0': False, 'content__0': '', 'due_date__0': None, 'notebook_id__1': None, 'user_id__1': 1, 'is_archived__1': False, 'title__1': 'Оплата', 'priority__1': 1, 'is_pinned__1': False, 'content__1': '', 'due_date__1': None}
+    ROLLBACK
+    BEGIN
+    SELECT count(*) AS count_1 FROM notes WHERE notes.title = %(title_1)s::VARCHAR   {'title_1': 'Замовлення'}
+--- begin_nested() = SAVEPOINT: запитів 2
+    INSERT INTO notes (user_id, notebook_id, title, content, priority, is_pinned, is_archived, due_date) VALUES (%(user_id)s::INTEGER, %(notebook_id)s::INTEGER, %(title)s::VARCHAR, %(content)s::VARCHAR, %(priority)s::INTEGER, %(is_pinned)s, %(is_archived)s, %(due_date)s::DATE) RETURNING notes.id, notes.created_at, notes.updated_at   {'user_id': 1, 'notebook_id': None, 'title': 'Головна', 'content': '', 'priority': 1, 'is_pinned': False, 'is_archived': False, 'due_date': None}
+    SAVEPOINT sa_savepoint_1
+    INSERT INTO notes (user_id, notebook_id, title, content, priority, is_pinned, is_archived, due_date) VALUES (%(user_id)s::INTEGER, %(notebook_id)s::INTEGER, %(title)s::VARCHAR, %(content)s::VARCHAR, %(priority)s::INTEGER, %(is_pinned)s, %(is_archived)s, %(due_date)s::DATE) RETURNING notes.id, notes.created_at, notes.updated_at   {'user_id': 1, 'notebook_id': None, 'title': 'Чернетка', 'content': '', 'priority': 1, 'is_pinned': False, 'is_archived': False, 'due_date': None}
+    ROLLBACK TO SAVEPOINT sa_savepoint_1
+    COMMIT
+    ['Головна', 'Звіт', 'Купити молоко']
+
+=== DML: DELETE з каскадом
+--- session.delete(note) + commit — reminders і note_tags стирає база: запитів 2
+    BEGIN
+    SELECT notes.id, notes.user_id, notes.notebook_id, notes.title, notes.content, notes.priority, notes.is_pinned, notes.is_archived, notes.due_date, notes.created_at, notes.updated_at FROM notes WHERE notes.id = %(pk_1)s::INTEGER   {'pk_1': 2}
+    DELETE FROM notes WHERE notes.id = %(id)s::INTEGER   {'id': 2}
+    COMMIT
+
+=== DCL: GRANT / REVOKE — ORM цього не вміє, лише сирий SQL
+--- session.execute(text(...)): запитів 2
+    BEGIN
+    CREATE ROLE analyst_sa LOGIN PASSWORD 'analyst'
+    GRANT SELECT ON notes TO analyst_sa
+    COMMIT
+    analyst_sa читає: 2 нотатки
+    analyst_sa видаляє: InsufficientPrivilege — permission denied for table notes
+--- REVOKE: запитів 1
+    BEGIN
+    REVOKE SELECT ON notes FROM analyst_sa
+    COMMIT

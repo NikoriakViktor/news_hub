@@ -332,7 +332,23 @@ POST   → {"id":5,"title":"Знову"}               POST   → {"id":4,"title
 | побачити SQL | `print(queryset.query)` | `print(select(...))` |
 | створити таблиці | `migrate` | `create_all` (лише нові таблиці) → міграції в розділі 11 |
 
-Головна різниця в характері: Django ORM **зберігає одразу** (`save()`), SQLAlchemy — **коли скажеш** (`commit()` для всієї сесії). Тому в SQLAlchemy кілька змін легко зробити однією транзакцією, але легко й забути `commit()`. Повний огляд Django ORM — у Django-книзі: [Django ORM](https://nikoriakviktor.github.io/notes_chat_app/03_database_and_orm/django_orm_full/).
+Головна різниця в характері: Django ORM **зберігає одразу** (`save()`), SQLAlchemy — **коли скажеш** (`commit()` для всієї сесії). Тому в SQLAlchemy кілька змін легко зробити однією транзакцією, але легко й забути `commit()`.
+
+### Active Record і Data Mapper { #patterns }
+
+У цих двох характерів є імена.
+
+| | Django ORM | SQLAlchemy |
+|---|---|---|
+| патерн | **Active Record**: об'єкт сам себе зберігає — `note.save()`, `note.delete()` | **Data Mapper + Unit of Work**: об'єкт лише несе дані, зберігає окрема `Session` — `session.add(row)`, `session.commit()` |
+| коли SQL іде в базу | одразу, на кожен `save()` | на `commit()`, усі зміни сесії однією транзакцією |
+| «все або нічого» для кількох змін | `with transaction.atomic():` | так працює кожна сесія |
+| видалення з залежними рядками | Python сам шле `DELETE` у кожну залежну таблицю | можна віддати базі: `ON DELETE CASCADE` + `passive_deletes=True` |
+
+??? question "Подумай: Марта створює замовлення й оплату, а на доставці падає помилка. Що лишиться в базі в Django без `atomic()` і в SQLAlchemy без `commit()`?"
+    У Django — замовлення й оплата: кожен `create()` фіксується сам (autocommit). У SQLAlchemy — нічого: сесія весь час у транзакції, і без `commit()` вона відкотиться. Обидва результати перевірено запуском в [інфографіці](orm_compare.html#tcl).
+
+**Інфографіка [Django ORM і SQLAlchemy](orm_compare.html)** проводить це порівняння на **всіх** таблицях Django-проєкту нотаток — записники, теги, M:N, нагадування, списки справ і покупок — за п'ятьма підмовами SQL (DDL, DML, DQL, TCL, DCL), на PostgreSQL. Там же — `Mapped`, `mapped_column()` і `relationship()`, типи колонок обох ORM і що з них виходить у базі. Кожен клас, SQL і відповідь бази — зі справжнього запуску. Код — [`examples/orm_compare`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/orm_compare). Повний огляд Django ORM — у Django-книзі: [Django ORM](https://nikoriakviktor.github.io/notes_chat_app/03_database_and_orm/django_orm_full/).
 
 ## Порівняння з попереднім кроком { #diff }
 

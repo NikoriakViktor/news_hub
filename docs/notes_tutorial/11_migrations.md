@@ -409,7 +409,25 @@ fastapi dev
 | дані в міграції | `migrations.RunPython(...)` | `op.bulk_insert(...)`, `op.execute(...)` |
 | нова колонка без default | `makemigrations` питає інтерактивно | чернетка без `server_default` впаде на `upgrade` |
 
-Ідея однакова: моделі → чернетка міграції → застосувати. Різниця в тому, що Django сам знає, де моделі й база, а Alembic про це треба сказати в `env.py`. Як міграції влаштовані в Django — у Django-книзі: [Міграції Django](https://nikoriakviktor.github.io/notes_chat_app/03_database_and_orm/django_migrations_full/); офіційно — [Migrations](https://docs.djangoproject.com/en/5.2/topics/migrations/).
+Ідея однакова: моделі → чернетка міграції → застосувати. Різниця в тому, що Django сам знає, де моделі й база, а Alembic про це треба сказати в `env.py`.
+
+### З чим порівнюють: файли чи жива база { #compare-source }
+
+Ще одна різниця — з чим інструмент порівнює твої класи, коли пише чернетку.
+
+- `makemigrations` порівнює класи зі станом, **відтвореним із файлів міграцій**. База йому не потрібна: вимкнена база дає лише попередження `RuntimeWarning: Got an error checking a consistent migration history…`, а файл `0002_note_due_date.py` створюється.
+- `alembic revision --autogenerate` порівнює класи з **живою базою**. Вимкнена база — і файлу немає: `psycopg.OperationalError: connection failed`.
+
+Звідси пастка з перейменуванням. Поле `Notebook.description` перейменували на `about`:
+
+| | Що згенерувалось |
+|---|---|
+| Django | питає `Was notebook.description renamed to notebook.about (a TextField)? [y/N]` → `RenameField` (а з `--noinput` — видалити + додати) |
+| Alembic | не питає: `op.add_column('notebooks', …'about'…)` + `op.drop_column('notebooks', 'description')` — тексти записників зникли б |
+
+Правильна міграція Alembic для перейменування пишеться руками: `op.alter_column('notebooks', 'description', new_column_name='about')`. Тому згенерований файл — завжди чернетка, яку читають перед `upgrade`.
+
+Обидві перевірки, обидві міграції і повний набір таблиць Django-проєкту нотаток на Django і на SQLAlchemy — в інфографіці [Django ORM і SQLAlchemy → Міграції](orm_compare.html#migrations); код — [`examples/orm_compare`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/orm_compare). Як міграції влаштовані в Django — у Django-книзі: [Міграції Django](https://nikoriakviktor.github.io/notes_chat_app/03_database_and_orm/django_migrations_full/); офіційно — [Migrations](https://docs.djangoproject.com/en/5.2/topics/migrations/).
 
 ## Порівняння з попереднім кроком { #diff }
 
