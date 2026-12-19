@@ -40,6 +40,8 @@ DBAPI (драйвер)       sqlite3 · psycopg · aiosqlite · asyncpg
 
 ## Запуск
 
+**Середовище** (один раз): Linux / macOS — `python3 -m venv .venv`, потім `source .venv/bin/activate`; Windows (PowerShell) — `py -m venv .venv`, потім `.venv\Scripts\Activate.ps1`. Після цього команди нижче однакові на всіх системах; де є відмінність — поруч блок для PowerShell. Python 3.11+, WSL і типові помилки: [Запуск прикладів](../RUNNING.md).
+
 ```bash
 pip install -r requirements.txt
 python 01_sync_echo.py
@@ -65,6 +67,8 @@ python 19_alembic_env.py
 
 PostgreSQL (тимчасовий контейнер):
 
+**Linux / macOS:**
+
 ```bash
 docker run -d --rm --name engine-pg -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=notes -p 127.0.0.1:55440:5432 postgres:16-alpine
 DATABASE_URL=postgresql+psycopg://postgres:postgres@127.0.0.1:55440/notes python 01_sync_echo.py
@@ -75,7 +79,18 @@ DATABASE_URL=postgresql+psycopg://postgres:postgres@127.0.0.1:55440/notes python
 docker stop engine-pg
 ```
 
-PowerShell: `$env:DATABASE_URL="postgresql+psycopg://..."`, потім `python 01_sync_echo.py`.
+**Windows** (PowerShell):
+
+```powershell
+docker run -d --rm --name engine-pg -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=notes -p 127.0.0.1:55440:5432 postgres:16-alpine
+$env:DATABASE_URL = "postgresql+psycopg://postgres:postgres@127.0.0.1:55440/notes"; python 01_sync_echo.py
+$env:DATABASE_URL = "postgresql+asyncpg://postgres:postgres@127.0.0.1:55440/notes"; python 02_async_engine.py
+$env:DATABASE_URL = "postgresql+psycopg://postgres:postgres@127.0.0.1:55440/notes"; python 03_layers.py
+$env:DATABASE_URL = "postgresql+psycopg://postgres:postgres@127.0.0.1:55440/notes"; python 06_column_variants.py
+$env:DATABASE_URL = "postgresql+psycopg://postgres:postgres@127.0.0.1:55440/notes"; python 19_alembic_env.py   # async-адресу скрипт складе сам: +asyncpg
+docker stop engine-pg
+```
+
 
 ## Що помітити
 

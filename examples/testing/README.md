@@ -3,6 +3,8 @@
 Невеликий застосунок новин `newsapp` (FastAPI + SQLAlchemy) і його тести. На ньому показано все, про що
 Частина VII книги: основи pytest, фікстури, підміни, тести FastAPI, тести з базою, покриття й мутації.
 
+**Середовище** (один раз): Linux / macOS — `python3 -m venv .venv`, потім `source .venv/bin/activate`; Windows (PowerShell) — `py -m venv .venv`, потім `.venv\Scripts\Activate.ps1`. Після цього команди нижче однакові на всіх системах; де є відмінність — поруч блок для PowerShell. Python 3.11+, WSL і типові помилки: [Запуск прикладів](../RUNNING.md).
+
 ```bash
 pip install -r requirements.txt
 pytest -q                     # 68 passed, 1 skipped, 1 deselected
@@ -14,11 +16,23 @@ fastapi dev newsapp/api.py                # сам застосунок: http://
 
 Ті самі тести на PostgreSQL (skip зникає — `test_too_long_source_is_rejected_by_database` виконується):
 
+**Linux / macOS:**
+
 ```bash
 docker run -d --name testing-pg -e POSTGRES_USER=test -e POSTGRES_PASSWORD=test -p 5432:5432 postgres:16-alpine
 pip install "psycopg[binary]>=3.1"
 TEST_DATABASE_URL=postgresql+psycopg://test:test@localhost:5432/test pytest -q       # 69 passed, 1 deselected
 TEST_DATABASE_URL=postgresql+psycopg://test:test@localhost:5432/test pytest -q -n 2  # кожен воркер — своя схема
+docker rm -f testing-pg
+```
+
+**Windows** (PowerShell):
+
+```powershell
+docker run -d --name testing-pg -e POSTGRES_USER=test -e POSTGRES_PASSWORD=test -p 5432:5432 postgres:16-alpine
+pip install "psycopg[binary]>=3.1"
+$env:TEST_DATABASE_URL = "postgresql+psycopg://test:test@localhost:5432/test"; pytest -q       # 69 passed, 1 deselected
+$env:TEST_DATABASE_URL = "postgresql+psycopg://test:test@localhost:5432/test"; pytest -q -n 2  # кожен воркер — своя схема
 docker rm -f testing-pg
 ```
 

@@ -1,5 +1,7 @@
 # Middleware, кеш, rate limit і фонові задачі
 
+**Середовище** (один раз): Linux / macOS — `python3 -m venv .venv`, потім `source .venv/bin/activate`; Windows (PowerShell) — `py -m venv .venv`, потім `.venv\Scripts\Activate.ps1`. Після цього команди нижче однакові на всіх системах; де є відмінність — поруч блок для PowerShell. Python 3.11+, WSL і типові помилки: [Запуск прикладів](../RUNNING.md).
+
 ```bash
 pip install -r requirements.txt
 python middleware_demo.py        # три способи написати middleware, порядок, чого middleware не бачить, GZip/TrustedHost/HTTPSRedirect
@@ -13,11 +15,23 @@ python background_deps_demo.py   # фонова задача й залежніс
 Без параметрів демо працюють на `fakeredis` — Redis у пам'яті процесу. Частина ефектів (гонитва між
 клієнтами, затримка мережі) видна лише на справжньому сервері. Тимчасовий Redis у Docker:
 
+**Linux / macOS:**
+
 ```bash
 docker run --rm -d --name part06-redis -p 6390:6379 redis:7-alpine
 REDIS_URL=redis://localhost:6390/0 python redis_demo.py
 REDIS_URL=redis://localhost:6390/0 python rate_limit_demo.py
 REDIS_URL=redis://localhost:6390/0 python arq_demo.py   # черга arq: лише зі справжнім Redis
+docker stop part06-redis                                # --rm: контейнер видалиться сам
+```
+
+**Windows** (PowerShell):
+
+```powershell
+docker run --rm -d --name part06-redis -p 6390:6379 redis:7-alpine
+$env:REDIS_URL = "redis://localhost:6390/0"; python redis_demo.py
+$env:REDIS_URL = "redis://localhost:6390/0"; python rate_limit_demo.py
+$env:REDIS_URL = "redis://localhost:6390/0"; python arq_demo.py   # черга arq: лише зі справжнім Redis
 docker stop part06-redis                                # --rm: контейнер видалиться сам
 ```
 

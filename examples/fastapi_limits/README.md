@@ -2,6 +2,8 @@
 
 Потрібні Python 3.11+ і FastAPI 0.166+.
 
+**Середовище** (один раз): Linux / macOS — `python3 -m venv .venv`, потім `source .venv/bin/activate`; Windows (PowerShell) — `py -m venv .venv`, потім `.venv\Scripts\Activate.ps1`. Після цього команди нижче однакові на всіх системах; де є відмінність — поруч блок для PowerShell. Python 3.11+, WSL і типові помилки: [Запуск прикладів](../RUNNING.md).
+
 ```bash
 pip install -r requirements.txt
 python lifespan_deps_demo.py       # Depends(scope="lifespan"): пул один на застосунок, сесія на запит; override у тестах; DependencyScopeError

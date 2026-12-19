@@ -3,6 +3,8 @@
 Python 3.11+ (`patterns_demo.py` використовує `asyncio.TaskGroup` і `asyncio.timeout`). Інтернет не потрібен:
 кожне демо саме запускає локальні сервери (uvicorn окремими процесами на портах 8771–8795) і зупиняє їх.
 
+**Середовище** (один раз): Linux / macOS — `python3 -m venv .venv`, потім `source .venv/bin/activate`; Windows (PowerShell) — `py -m venv .venv`, потім `.venv\Scripts\Activate.ps1`. Після цього команди нижче однакові на всіх системах; де є відмінність — поруч блок для PowerShell. Python 3.11+, WSL і типові помилки: [Запуск прикладів](../RUNNING.md).
+
 ```bash
 python blocking_plain_demo.py    # чистий asyncio: time.sleep / asyncio.sleep / to_thread, «пульс» циклу, debug=True
 python patterns_plain_demo.py    # чистий asyncio без мережі: create_task, збій однієї сторінки, 1000 джерел, зависла сторінка

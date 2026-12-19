@@ -3,10 +3,22 @@
 Невеликі скрипти, якими перевірено виводи в розділах кроку 5. Більшість імпортує `news_hub` і `tests` кроку,
 тому запускаються з папки кроку:
 
+**Середовище** (один раз): Linux / macOS — `python3 -m venv .venv`, потім `source .venv/bin/activate`; Windows (PowerShell) — `py -m venv .venv`, потім `.venv\Scripts\Activate.ps1`. Після цього команди нижче однакові на всіх системах; де є відмінність — поруч блок для PowerShell. Python 3.11+, WSL і типові помилки: [Запуск прикладів](../../RUNNING.md).
+
+**Linux / macOS:**
+
 ```bash
 cd steps/05_api_testing
 pip install -r requirements.txt
 PYTHONPATH=. python ../../examples/testing/step05/patch_where_used.py
+```
+
+**Windows** (PowerShell):
+
+```powershell
+cd steps/05_api_testing
+pip install -r requirements.txt
+$env:PYTHONPATH = "."; python ../../examples/testing/step05/patch_where_used.py
 ```
 
 Скрипти без `news_hub` (`plain_branches.py`, `plain_http_server.py`, `fakeredis_race.py`, `bs4_attr_list.py`)

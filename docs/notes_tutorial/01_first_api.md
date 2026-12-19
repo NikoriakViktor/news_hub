@@ -80,14 +80,27 @@ def hello():
 
 З папки `examples/notes_api/api_01_hello`:
 
-```bash
-python -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-fastapi dev
-```
+=== "Linux / macOS"
 
-- `python -m venv .venv` — **віртуальне середовище**: окрема папка з власним Python і бібліотеками, щоб бібліотеки цього проєкту не змішувались з іншими.
+    ```bash
+    python3 -m venv .venv
+    source .venv/bin/activate
+    pip install -r requirements.txt
+    fastapi dev
+    ```
+
+=== "Windows (PowerShell)"
+
+    ```powershell
+    py -m venv .venv
+    .venv\Scripts\Activate.ps1
+    pip install -r requirements.txt
+    fastapi dev
+    ```
+
+Потрібен Python 3.11 або новіший: на старішому `pip` не знайде свіжого FastAPI (`Requires-Python >=3.11`). Різниця між системами — лише в перших двох командах; далі все однаково. WSL, «running scripts is disabled», зайнятий порт та інші пастки: [Запуск прикладів на Windows, Linux, macOS](https://github.com/NikoriakViktor/news_hub/blob/main/examples/RUNNING.md).
+
+- `python3 -m venv .venv` (Windows: `py -m venv .venv`) — **віртуальне середовище**: окрема папка з власним Python і бібліотеками, щоб бібліотеки цього проєкту не змішувались з іншими.
 - `pip install -r requirements.txt` — встановити `fastapi[standard]`: сам FastAPI, команду `fastapi` і сервер **uvicorn**, який слухає мережу й передає запити застосунку.
 - `fastapi dev` — запустити сервер у режимі розробки: змінив файл — сервер перезапустився сам. Яку змінну запускати, команда бере з [`pyproject.toml`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/api_01_hello/pyproject.toml): `entrypoint = "main:app"` — «файл `main.py`, змінна `app`».
 

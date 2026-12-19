@@ -30,6 +30,8 @@ ci/ci_by_hand.py             CI руками: ruff і pytest у чистих к�
 ruff.toml                    src = ["app"]: main — свій модуль для ruff
 ```
 
+**Windows:** команди цього прикладу — для bash: `sh make_cert.sh`, `grep`, `&&`, перенос рядка `\`, справжній `curl`. Запускай їх у WSL (Docker Desktop працює з WSL) або в Git Bash. Python-середовище для `scripts/` і `bff/` — як у [Запуск прикладів](../RUNNING.md).
+
 ## Образ
 
 ```bash

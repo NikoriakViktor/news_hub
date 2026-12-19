@@ -2,6 +2,8 @@
 
 Python 3.11+.
 
+**Середовище** (один раз): Linux / macOS — `python3 -m venv .venv`, потім `source .venv/bin/activate`; Windows (PowerShell) — `py -m venv .venv`, потім `.venv\Scripts\Activate.ps1`. Після цього команди нижче однакові на всіх системах; де є відмінність — поруч блок для PowerShell. Python 3.11+, WSL і типові помилки: [Запуск прикладів](../RUNNING.md).
+
 ```bash
 pip install -r requirements.txt
 ```
@@ -9,9 +11,20 @@ pip install -r requirements.txt
 Без `DATABASE_URL` усі Python-скрипти працюють із файлом SQLite у тимчасовій папці — у репозиторії нічого не лишається.
 Частина розділів (конкурентні оновлення, рівні ізоляції, пул, `EXPLAIN`) має сенс лише на PostgreSQL:
 
+**Linux / macOS:**
+
 ```bash
 docker run --rm -d --name part05-pg -p 5544:5432 -e POSTGRES_PASSWORD=x postgres:16-alpine
 export DATABASE_URL=postgresql+asyncpg://postgres:x@localhost:5544/postgres
+# … скрипти …
+docker stop part05-pg          # --rm: контейнер і дані зникнуть
+```
+
+**Windows** (PowerShell):
+
+```powershell
+docker run --rm -d --name part05-pg -p 5544:5432 -e POSTGRES_PASSWORD=x postgres:16-alpine
+$env:DATABASE_URL = "postgresql+asyncpg://postgres:x@localhost:5544/postgres"
 # … скрипти …
 docker stop part05-pg          # --rm: контейнер і дані зникнуть
 ```
@@ -30,6 +43,8 @@ docker stop part05-pg          # --rm: контейнер і дані зникн
 | `asyncpg_app.py` | FastAPI з пулом asyncpg без SQLAlchemy: пул у `lifespan`, з'єднання через `Depends` | PostgreSQL |
 | `migrations_demo.py` + `migrations_demo/` | Alembic: expand/contract з даними, autogenerate, `alembic check`, дві голови, `lock_timeout` | обидві; на PostgreSQL — окрема база |
 
+**Linux / macOS:**
+
 ```bash
 python sqlalchemy_demo.py
 pytest -q
@@ -37,6 +52,17 @@ TEST_DATABASE_URL=$DATABASE_URL pytest -q
 docker exec part05-pg createdb -U postgres migrations
 DATABASE_URL=postgresql+asyncpg://postgres:x@localhost:5544/migrations python migrations_demo.py
 DATABASE_URL=postgresql+asyncpg://postgres:x@localhost:5544/migrations alembic -c migrations_demo/alembic.ini upgrade head --sql
+```
+
+**Windows** (PowerShell):
+
+```powershell
+python sqlalchemy_demo.py
+pytest -q
+$env:TEST_DATABASE_URL = $env:DATABASE_URL; pytest -q
+docker exec part05-pg createdb -U postgres migrations
+$env:DATABASE_URL = "postgresql+asyncpg://postgres:x@localhost:5544/migrations"; python migrations_demo.py
+$env:DATABASE_URL = "postgresql+asyncpg://postgres:x@localhost:5544/migrations"; alembic -c migrations_demo/alembic.ini upgrade head --sql
 ```
 
 Розбір — Частина V книги «Бази даних: SQLAlchemy async і Alembic».

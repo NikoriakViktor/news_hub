@@ -42,6 +42,8 @@ orm_compare/
 
 ## Запуск
 
+**Середовище** (один раз): Linux / macOS — `python3 -m venv .venv`, потім `source .venv/bin/activate`; Windows (PowerShell) — `py -m venv .venv`, потім `.venv\Scripts\Activate.ps1`. Після цього команди нижче однакові на всіх системах; де є відмінність — поруч блок для PowerShell. Python 3.11+, WSL і типові помилки: [Запуск прикладів](../RUNNING.md).
+
 ```bash
 docker compose -p ormcompare up -d
 ```
@@ -52,12 +54,28 @@ pip install -r requirements.txt
 
 Django (з папки `django_side`):
 
+**Linux / macOS:**
+
 ```bash
 DATABASE=postgres PGPORT=55439 python manage.py migrate
 ```
 
+**Windows** (PowerShell):
+
+```powershell
+$env:DATABASE = "postgres"; $env:PGPORT = "55439"; python manage.py migrate
+```
+
+**Linux / macOS:**
+
 ```bash
 DATABASE=postgres PGPORT=55439 python five_django.py
+```
+
+**Windows** (PowerShell):
+
+```powershell
+$env:DATABASE = "postgres"; $env:PGPORT = "55439"; python five_django.py
 ```
 
 SQLAlchemy (з папки `sqlalchemy_side`):
@@ -69,8 +87,6 @@ alembic upgrade head
 ```bash
 python five_sqlalchemy.py
 ```
-
-У Windows PowerShell змінні задають так: `$env:DATABASE="postgres"; $env:PGPORT="55439"`.
 
 Прибрати базу разом з даними:
 

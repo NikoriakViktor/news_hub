@@ -39,12 +39,25 @@ API слухає мережу. Без ключа будь-хто, хто вга�
 
 ## 2. Встановлення
 
+**Linux / macOS** (bash, zsh):
+
 ```bash
-python -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env               # Windows: copy .env.example .env
+cp .env.example .env
 ```
+
+**Windows** (PowerShell):
+
+```powershell
+py -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+Copy-Item .env.example .env
+```
+
+Python 3.11+, WSL, типові помилки («running scripts is disabled», зайнятий порт, Windows блокує бібліотеку): [Запуск прикладів](../RUNNING.md).
 
 Заповни в `.env` `BOT_TOKEN` і `NOTES_API_KEY` (будь-який довгий випадковий рядок, наприклад
 `python -c "import secrets; print(secrets.token_urlsafe(32))"`).

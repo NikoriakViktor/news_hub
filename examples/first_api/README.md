@@ -1,10 +1,23 @@
 # Перший API
 
+**Linux / macOS** (bash, zsh):
+
 ```bash
-python -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
-fastapi dev                        # → http://127.0.0.1:8000/docs
+fastapi dev   # → http://127.0.0.1:8000/docs
 ```
+
+**Windows** (PowerShell):
+
+```powershell
+py -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+fastapi dev   # → http://127.0.0.1:8000/docs
+```
+
+Python 3.11+, WSL, типові помилки («running scripts is disabled», зайнятий порт, Windows блокує бібліотеку): [Запуск прикладів](../RUNNING.md).
 
 Розбір — «Крок 0. Перший API на 13 рядків» у книзі.
