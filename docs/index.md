@@ -53,12 +53,12 @@ flowchart LR
 | [Довідник](reference/README.md) | FastAPI-довідник, «Від Django до FastAPI», Claude Code |
 
 Код — у репозиторії [NikoriakViktor/news_hub](https://github.com/NikoriakViktor/news_hub).
-Django-версія тієї самої ідеї — книга [Notes Chat App](https://nikoriakviktor.github.io/notes_chat_app/).
+Django-версія тієї самої ідеї — книга [Notes Chat App](https://nikoriak.dev/notes_chat_app/).
 
 ## Ліцензія і цитування
 
 Текст — за ліцензією [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.uk): можна використовувати з посиланням на автора (Viktor Nikoriak) і книгу. Код — MIT.
 
 ```text
-Nikoriak, V. (2026). News Hub — книга про FastAPI. https://nikoriakviktor.github.io/news_hub/
+Nikoriak, V. (2026). News Hub — книга про FastAPI. https://nikoriak.dev/news_hub/
 ```

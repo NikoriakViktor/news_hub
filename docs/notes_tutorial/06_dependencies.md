@@ -424,7 +424,7 @@ GET /events   -> ["get_storage: відкрили","get_note_or_404","ендпо�
 | з'єднання з базою на запит | Django відкриває і закриває сам | залежність з `yield` (побачиш у [розділі 8](08_raw_sql.md)) |
 | підміна в тестах | `override_settings`, `mock.patch` | `app.dependency_overrides[get_x] = ...` |
 
-`get_object_or_404` у Django — найближчий родич `get_note_or_404`. Різниця в тому, хто його викликає: у Django — ти в кожній view, у FastAPI — фреймворк за підписом функції. Забути неможливо. Як це в Django-книзі — [views](https://nikoriakviktor.github.io/notes_chat_app/02_django_core/views_full/) і [дозволи](https://nikoriakviktor.github.io/notes_chat_app/07_auth_and_security/permissions_full/).
+`get_object_or_404` у Django — найближчий родич `get_note_or_404`. Різниця в тому, хто його викликає: у Django — ти в кожній view, у FastAPI — фреймворк за підписом функції. Забути неможливо. Як це в Django-книзі — [views](https://nikoriak.dev/notes_chat_app/02_django_core/views_full/) і [дозволи](https://nikoriak.dev/notes_chat_app/07_auth_and_security/permissions_full/).
 
 ## Порівняння з попереднім кроком { #diff }
 

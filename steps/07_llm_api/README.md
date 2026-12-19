@@ -113,4 +113,4 @@ Swagger: `POST /api/scrape` (`{"source": "snapshot"}`) → `POST /api/news/1/ana
 Крок 6: `rss.py` і зміни в `models.py` написав Claude Code (`claude -p`) за специфікацією `tests/unit/test_pravda.py`.
 Рецензія його коду — `tests/unit/test_pravda_review.py`.
 
-Розбір змін — [Крок 7 у книзі](https://nikoriakviktor.github.io/news_hub/tutorials/07_llm_api/).
+Розбір змін — [Крок 7 у книзі](https://nikoriak.dev/news_hub/tutorials/07_llm_api/).

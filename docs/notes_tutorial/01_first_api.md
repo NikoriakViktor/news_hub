@@ -261,7 +261,7 @@ FastAPI шукає функцію за **парою «метод + адреса�
 | запуск для розробки | `python manage.py runserver` | `fastapi dev` |
 | мінімум файлів | `manage.py`, `settings.py`, `urls.py`, `views.py`, … | `main.py` |
 
-Як те саме влаштовано в Django — [URL і view](https://nikoriakviktor.github.io/notes_chat_app/tutorials/01_hello_django/urls_and_views/) у книзі Notes Chat App.
+Як те саме влаштовано в Django — [URL і view](https://nikoriak.dev/notes_chat_app/tutorials/01_hello_django/urls_and_views/) у книзі Notes Chat App.
 
 ## Порівняння з попереднім кроком { #diff }
 

@@ -27,7 +27,7 @@ PostgreSQL 16 (asyncpg 0.32).
 | CPU-важка робота | паралельно в процесах | блокує цикл подій → у процес (`ProcessPoolExecutor`) |
 
 Порівняння на тому самому API — [FastAPI, Flask і Django](../03_fastapi_core/fastapi_flask_django.md#async), у
-Django-книзі — [WSGI vs ASGI](https://nikoriakviktor.github.io/notes_chat_app/02_django_core/wsgi_vs_asgi/).
+Django-книзі — [WSGI vs ASGI](https://nikoriak.dev/notes_chat_app/02_django_core/wsgi_vs_asgi/).
 
 ## Три типи ендпоінтів { #endpoint-types }
 

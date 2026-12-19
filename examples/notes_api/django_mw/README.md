@@ -11,4 +11,4 @@ python manage.py test notes        # тести
 REDIS_URL=redis://localhost:6379/0 python manage.py runserver 8001   # кеш у справжньому Redis
 ```
 
-Розбір — у книзі: [Zero to Hero: нотатки](https://nikoriakviktor.github.io/news_hub/notes_tutorial/12_middleware/).
+Розбір — у книзі: [Zero to Hero: нотатки](https://nikoriak.dev/news_hub/notes_tutorial/12_middleware/).

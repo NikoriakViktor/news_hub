@@ -1,7 +1,7 @@
 # Глосарій
 
 Терміни книги: коротке означення і де розібрано. Латинські — за абеткою, далі українські. Терміни Django —
-у [глосарії Django-книги](https://nikoriakviktor.github.io/notes_chat_app/GLOSSARY/).
+у [глосарії Django-книги](https://nikoriak.dev/notes_chat_app/GLOSSARY/).
 
 ## A–Z { #latin }
 

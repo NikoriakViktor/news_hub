@@ -34,4 +34,4 @@
 - [SQLAlchemy 2](https://docs.sqlalchemy.org/en/20/) · [Alembic](https://alembic.sqlalchemy.org/) · [uvicorn](https://uvicorn.dev/)
 - [Redis](https://redis.io/docs/latest/) · [aiogram](https://docs.aiogram.dev/) · [pytest](https://docs.pytest.org/) · [HTTPX](https://www.python-httpx.org/)
 - [Docker](https://docs.docker.com/) · [GitHub Actions](https://docs.github.com/en/actions)
-- Django-книга [Notes Chat App](https://nikoriakviktor.github.io/notes_chat_app/) — ті самі теми на Django і DRF
+- Django-книга [Notes Chat App](https://nikoriak.dev/notes_chat_app/) — ті самі теми на Django і DRF

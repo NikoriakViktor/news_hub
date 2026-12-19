@@ -317,7 +317,7 @@ flowchart TD
 | видалити | `DeleteView`: `GET` — сторінка «ви впевнені?», `POST` — видалення, редирект | `DELETE /notes/{id}` → `204` |
 | відповідь після зміни | редирект на список | JSON зміненої нотатки |
 
-У браузерних формах є лише `GET` і `POST`, тому Django-сайт видаляє через `POST`. API не прив'язаний до форм і використовує справжні методи HTTP: `PATCH`, `DELETE`. Як CRUD нотаток зроблено в Django — [ModelForm і CRUD](https://nikoriakviktor.github.io/notes_chat_app/tutorials/02_first_model/modelform_and_crud/); той самий CRUD як API на DRF — [REST API з DRF](https://nikoriakviktor.github.io/notes_chat_app/06_application_architecture/drf_rest_api_full/) у книзі Notes Chat App.
+У браузерних формах є лише `GET` і `POST`, тому Django-сайт видаляє через `POST`. API не прив'язаний до форм і використовує справжні методи HTTP: `PATCH`, `DELETE`. Як CRUD нотаток зроблено в Django — [ModelForm і CRUD](https://nikoriak.dev/notes_chat_app/tutorials/02_first_model/modelform_and_crud/); той самий CRUD як API на DRF — [REST API з DRF](https://nikoriak.dev/notes_chat_app/06_application_architecture/drf_rest_api_full/) у книзі Notes Chat App.
 
 ## Порівняння з попереднім кроком { #diff }
 

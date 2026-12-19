@@ -12,4 +12,4 @@ pip install -r requirements.txt
 python compare.py
 ```
 
-Розбір — [FastAPI, Flask і Django](https://nikoriakviktor.github.io/news_hub/03_fastapi_core/fastapi_flask_django/).
+Розбір — [FastAPI, Flask і Django](https://nikoriak.dev/news_hub/03_fastapi_core/fastapi_flask_django/).

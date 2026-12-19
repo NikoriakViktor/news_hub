@@ -507,7 +507,7 @@ item.model_copy(update={"title": "x", "lang": "en"})
     Опиши правила даних у моделі — типами, `Field`, валідаторами, — а не `if`-ами там, де дані використовують. Тоді `NewsItem` або створюється перевіреним, або не створюється взагалі, а `ValidationError` одразу каже про **всі** порушення.
 
 !!! tip "Поглиблено"
-    Pydantic: [Models](https://docs.pydantic.dev/latest/concepts/models/), [Fields](https://docs.pydantic.dev/latest/concepts/fields/), [Validators](https://docs.pydantic.dev/latest/concepts/validators/), [JSON Schema](https://docs.pydantic.dev/latest/concepts/json_schema/). Pydantic-схеми в Django — глава книги [Django Ninja](https://nikoriakviktor.github.io/notes_chat_app/06_application_architecture/django_ninja_templates_full/).
+    Pydantic: [Models](https://docs.pydantic.dev/latest/concepts/models/), [Fields](https://docs.pydantic.dev/latest/concepts/fields/), [Validators](https://docs.pydantic.dev/latest/concepts/validators/), [JSON Schema](https://docs.pydantic.dev/latest/concepts/json_schema/). Pydantic-схеми в Django — глава книги [Django Ninja](https://nikoriak.dev/notes_chat_app/06_application_architecture/django_ninja_templates_full/).
 
 ## Перевір себе { #questions }
 

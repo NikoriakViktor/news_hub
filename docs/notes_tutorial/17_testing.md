@@ -557,7 +557,7 @@ jobs:
 
 Головна різниця — та сама, що й скрізь у цій книзі. Django дає готову тестову базу і `force_login`, бо знає свою модель `User` і свою ORM. FastAPI не знає ні того, ні іншого, зате має одну загальну річ — підміну **будь-якої** залежності. «Увійти», «вимкнути ліміт» і «підсунути Redis» роблять одним і тим самим способом.
 
-Django-книга: [тестування Django](https://nikoriakviktor.github.io/notes_chat_app/08_testing_and_quality/django_testing_full/), [моки й патчі](https://nikoriakviktor.github.io/notes_chat_app/08_testing_and_quality/mocking_and_patching_full/), [тести REST API](https://nikoriakviktor.github.io/notes_chat_app/tutorials/10_rest_api/testing/).
+Django-книга: [тестування Django](https://nikoriak.dev/notes_chat_app/08_testing_and_quality/django_testing_full/), [моки й патчі](https://nikoriak.dev/notes_chat_app/08_testing_and_quality/mocking_and_patching_full/), [тести REST API](https://nikoriak.dev/notes_chat_app/tutorials/10_rest_api/testing/).
 
 ## Порівняння між кроками { #diff }
 

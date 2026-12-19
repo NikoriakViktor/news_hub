@@ -92,7 +92,7 @@
 
 ## Те саме — в коді { #side-by-side }
 
-Одна нотатка за id. У Django + DRF — серіалізатор, ViewSet і router (спрощено; повний API нотаток на DRF — у [Django-книзі](https://nikoriakviktor.github.io/notes_chat_app/06_application_architecture/drf_rest_api_full/)):
+Одна нотатка за id. У Django + DRF — серіалізатор, ViewSet і router (спрощено; повний API нотаток на DRF — у [Django-книзі](https://nikoriak.dev/notes_chat_app/06_application_architecture/drf_rest_api_full/)):
 
 ```python
 class NoteSerializer(serializers.ModelSerializer):

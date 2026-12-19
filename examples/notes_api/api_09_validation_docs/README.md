@@ -8,4 +8,4 @@ fastapi dev                        # → http://127.0.0.1:8000/docs
 pytest -q                          # тести кроку
 ```
 
-Розбір — у книзі: [Zero to Hero: нотатки](https://nikoriakviktor.github.io/news_hub/notes_tutorial/05_rules_docs/).
+Розбір — у книзі: [Zero to Hero: нотатки](https://nikoriak.dev/news_hub/notes_tutorial/05_rules_docs/).

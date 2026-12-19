@@ -3,7 +3,7 @@
 Таблиця відповідностей для тих, хто знає Django і DRF. Праворуч — як це зроблено в News Hub
 (`steps/12_ci_cd`). Той самий API нотаток на обох фреймворках і розбір відмінностей —
 [FastAPI і Django REST Framework](../03_fastapi_core/fastapi_vs_drf.md); теми Django — у
-[Django-книзі](https://nikoriakviktor.github.io/notes_chat_app/).
+[Django-книзі](https://nikoriak.dev/notes_chat_app/).
 
 Головна різниця: Django дає готові частини (ORM, адмінку, вхід, налаштування), FastAPI — лише HTTP-шар, перевірку
 даних і впровадження залежностей. Решту обираєш сам: у News Hub це SQLAlchemy 2 + Alembic, PyJWT + bcrypt, Redis,
@@ -21,8 +21,8 @@ pytest.
 | `manage.py <команда>` | модуль з `if __name__ == "__main__"`: `python -m news_hub.security`, `python -m news_hub.bot` | [Команди](commands.md#scripts) |
 | `manage.py shell` | `python`, потім `from news_hub... import ...` | — |
 
-Django-книга: [структура проєкту](https://nikoriakviktor.github.io/notes_chat_app/02_django_core/project_structure_full/),
-[management-команди](https://nikoriakviktor.github.io/notes_chat_app/02_django_core/management_commands_full/).
+Django-книга: [структура проєкту](https://nikoriak.dev/notes_chat_app/02_django_core/project_structure_full/),
+[management-команди](https://nikoriak.dev/notes_chat_app/02_django_core/management_commands_full/).
 
 ## Адреси й обробники { #urls-views }
 
@@ -40,9 +40,9 @@ Django-книга: [структура проєкту](https://nikoriakviktor.gi
 | `raise NotFound(...)` / `Http404` | `raise HTTPException(404, detail=...)` | [Коди News Hub](http_status_codes.md) |
 | `APPEND_SLASH` | маршрут без `/` у кінці; `/api/news/` → `307` | [Шпаргалка FastAPI](fastapi_cheatsheet.md#routes) |
 
-Django-книга: [маршрутизація](https://nikoriakviktor.github.io/notes_chat_app/02_django_core/url_routing_full/),
-[views](https://nikoriakviktor.github.io/notes_chat_app/02_django_core/views_full/),
-[DRF](https://nikoriakviktor.github.io/notes_chat_app/06_application_architecture/drf_rest_api_full/).
+Django-книга: [маршрутизація](https://nikoriak.dev/notes_chat_app/02_django_core/url_routing_full/),
+[views](https://nikoriak.dev/notes_chat_app/02_django_core/views_full/),
+[DRF](https://nikoriak.dev/notes_chat_app/06_application_architecture/drf_rest_api_full/).
 
 ## Дані й перевірка { #serializers }
 
@@ -59,8 +59,8 @@ Django-книга: [маршрутизація](https://nikoriakviktor.github.io
 | `read_only_fields` | поля, яких немає в моделі запиту | [масове присвоєння](../02_typing_and_pydantic/config_dict.md#mass-assignment) |
 | Django Forms | `Form()` у параметрах (для HTML-форм); API приймає JSON | [Параметри](fastapi_cheatsheet.md#params) |
 
-Django-книга: [серіалізатори](https://nikoriakviktor.github.io/notes_chat_app/06_application_architecture/django_serializers_full/),
-[форми](https://nikoriakviktor.github.io/notes_chat_app/04_forms_and_validation/django_forms_full/).
+Django-книга: [серіалізатори](https://nikoriak.dev/notes_chat_app/06_application_architecture/django_serializers_full/),
+[форми](https://nikoriak.dev/notes_chat_app/04_forms_and_validation/django_forms_full/).
 
 ## ORM і міграції { #orm }
 
@@ -81,9 +81,9 @@ Django-книга: [серіалізатори](https://nikoriakviktor.github.io
 | `migrate` | `alembic upgrade head` | [Команди](commands.md#alembic) |
 | `makemigrations --check` | `alembic check` (у CI) | [крок 12](../tutorials/12_ci_cd/what_to_check.md) |
 
-Django-книга: [ORM](https://nikoriakviktor.github.io/notes_chat_app/03_database_and_orm/django_orm_full/),
-[міграції](https://nikoriakviktor.github.io/notes_chat_app/03_database_and_orm/django_migrations_full/),
-[транзакції](https://nikoriakviktor.github.io/notes_chat_app/03_database_and_orm/transactions_concurrency_full/).
+Django-книга: [ORM](https://nikoriak.dev/notes_chat_app/03_database_and_orm/django_orm_full/),
+[міграції](https://nikoriak.dev/notes_chat_app/03_database_and_orm/django_migrations_full/),
+[транзакції](https://nikoriak.dev/notes_chat_app/03_database_and_orm/transactions_concurrency_full/).
 Повністю — [Частина V](../05_databases/README.md).
 
 ## Вхід і права { #auth }
@@ -100,8 +100,8 @@ Django-книга: [ORM](https://nikoriakviktor.github.io/notes_chat_app/03_data
 | `django-cors-headers` | `CORSMiddleware` | [CORS](../06_middleware_cache_jobs/cors.md) |
 | DRF throttling | `rate_limit` middleware на Redis: `429` + `Retry-After` | [Rate limit](../tutorials/04_middleware_redis/rate_limit.md) |
 
-Django-книга: [вхід, сесії, права](https://nikoriakviktor.github.io/notes_chat_app/07_auth_and_security/auth_sessions_permissions/),
-[права DRF](https://nikoriakviktor.github.io/notes_chat_app/07_auth_and_security/permissions_full/).
+Django-книга: [вхід, сесії, права](https://nikoriak.dev/notes_chat_app/07_auth_and_security/auth_sessions_permissions/),
+[права DRF](https://nikoriak.dev/notes_chat_app/07_auth_and_security/permissions_full/).
 Повністю — [Частина VIII](../08_security/README.md).
 
 ## Налаштування { #settings }
@@ -113,7 +113,7 @@ Django-книга: [вхід, сесії, права](https://nikoriakviktor.git
 | `DEBUG = True` | `uvicorn --reload` лише в розробці; `/docs` доступна завжди | — |
 | `ImproperlyConfigured` при старті | `RuntimeError` з `load_admin_settings()` у `lifespan`: застосунок не стартує | [крок 8](../tutorials/08_security/checkpoint.md#mistakes) |
 
-Django-книга: [змінні середовища й секрети](https://nikoriakviktor.github.io/notes_chat_app/10_linux_and_devops/linux_08_environment_variables_and_secrets_full/).
+Django-книга: [змінні середовища й секрети](https://nikoriak.dev/notes_chat_app/10_linux_and_devops/linux_08_environment_variables_and_secrets_full/).
 
 ## Адмінка, шаблони, статика { #admin }
 
@@ -125,7 +125,7 @@ Django-книга: [змінні середовища й секрети](https:/
 | Browsable API | `/docs` (Swagger UI), `/redoc` | `/docs` |
 | `drf-spectacular` | `/openapi.json` з коробки | [OpenAPI](../03_fastapi_core/openapi.md) |
 
-Django-книга: [адмінка](https://nikoriakviktor.github.io/notes_chat_app/05_frontend_and_templates/django_admin_full/).
+Django-книга: [адмінка](https://nikoriak.dev/notes_chat_app/05_frontend_and_templates/django_admin_full/).
 
 ## Middleware, кеш, фонові задачі { #middleware }
 
@@ -136,7 +136,7 @@ Django-книга: [адмінка](https://nikoriakviktor.github.io/notes_chat_
 | Celery, `django-tasks` | `BackgroundTasks` + статус задачі в Redis (`JobStore`) | [Фоновий збір](../tutorials/04_middleware_redis/background_jobs.md) |
 | сигнали (`post_save`) | явний виклик після дії: `background.add_task(notifier, new)` | [Підписки й сповіщення](../tutorials/09_telegram_bot/subscriptions_notify.md) |
 
-Django-книга: [фонові задачі](https://nikoriakviktor.github.io/notes_chat_app/06_application_architecture/django_tasks_full/).
+Django-книга: [фонові задачі](https://nikoriak.dev/notes_chat_app/06_application_architecture/django_tasks_full/).
 Повністю — [Частина VI](../06_middleware_cache_jobs/README.md).
 
 ## Async і реальний час { #channels }
@@ -147,8 +147,8 @@ Django-книга: [фонові задачі](https://nikoriakviktor.github.io/
 | Channels, consumers, `channel_layers` | `@app.websocket(...)`; між процесами — Redis Pub/Sub | [WebSocket](../01_http_and_rest/api_styles.md#websocket) |
 | SSE через `StreamingHttpResponse` | `fastapi.sse.EventSourceResponse` (FastAPI ≥ 0.135) | [SSE](../01_http_and_rest/api_styles.md#sse) |
 
-Django-книга: [Channels і WebSocket](https://nikoriakviktor.github.io/notes_chat_app/09_async_and_realtime/channels_websocket/),
-[ASGI](https://nikoriakviktor.github.io/notes_chat_app/09_async_and_realtime/async_03_asgi_full/).
+Django-книга: [Channels і WebSocket](https://nikoriak.dev/notes_chat_app/09_async_and_realtime/channels_websocket/),
+[ASGI](https://nikoriak.dev/notes_chat_app/09_async_and_realtime/async_03_asgi_full/).
 
 ## Тести { #tests }
 
@@ -159,8 +159,8 @@ Django-книга: [Channels і WebSocket](https://nikoriakviktor.github.io/note
 | `APIClient`, `force_authenticate` | `TestClient(app)` + справжній токен з `/api/admin/token` або підміна залежності | [Тести безпеки](../tutorials/08_security/security_tests.md) |
 | `mock.patch` зовнішніх API | фейки: `FakeLLM`, fakeredis, локальний HTTP-сервер, двійник Telegram | [Фейк замість моку](../tutorials/05_api_testing/fake_server.md) |
 
-Django-книга: [тестування Django](https://nikoriakviktor.github.io/notes_chat_app/08_testing_and_quality/django_testing_full/),
-[pytest](https://nikoriakviktor.github.io/notes_chat_app/08_testing_and_quality/pytest_basics_full/).
+Django-книга: [тестування Django](https://nikoriak.dev/notes_chat_app/08_testing_and_quality/django_testing_full/),
+[pytest](https://nikoriak.dev/notes_chat_app/08_testing_and_quality/pytest_basics_full/).
 
 ## Деплой { #deploy }
 
@@ -171,7 +171,7 @@ Django-книга: [тестування Django](https://nikoriakviktor.github.i
 | `migrate` при деплої | окремий сервіс `migrate` у Compose до старту `api` | [Порядок запуску](../tutorials/11_compose_deploy/startup_order.md) |
 | `SECURE_PROXY_SSL_HEADER`, `USE_X_FORWARDED_HOST` | `FORWARDED_ALLOW_IPS` для uvicorn | [nginx і IP клієнта](../tutorials/11_compose_deploy/nginx_real_ip.md) |
 
-Django-книга: [nginx, Gunicorn, uvicorn](https://nikoriakviktor.github.io/notes_chat_app/11_deployment/deploy_12_nginx_gunicorn_uvicorn_full/).
+Django-книга: [nginx, Gunicorn, uvicorn](https://nikoriak.dev/notes_chat_app/11_deployment/deploy_12_nginx_gunicorn_uvicorn_full/).
 
 ## Що обрати { #choose }
 

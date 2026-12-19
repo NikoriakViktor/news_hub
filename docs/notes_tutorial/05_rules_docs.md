@@ -360,7 +360,7 @@ DELETE /notes/{note_id}   ['notes']  Видалити нотатку
 | помилка | форма з `form.errors`, DRF — `400 {"title": ["..."]}` | `422 {"detail": [{"loc": [...], "type": ..., "msg": ...}]}` |
 | документація API | DRF + `drf-spectacular`, описи — через `@extend_schema` | `/docs` з типів і `Field`/`Query` автоматично |
 
-Ідея та сама, що в Django-формах: правило живе біля поля. Різниця — у тому, **хто** запускає перевірку. У Django ти пишеш `if form.is_valid():` у view. У FastAPI перевірка — частина виклику функції: якщо ти в тілі функції, дані вже правильні. Як це влаштовано в Django — [форми](https://nikoriakviktor.github.io/notes_chat_app/04_forms_and_validation/django_forms_full/) і [серіалізатори DRF](https://nikoriakviktor.github.io/notes_chat_app/06_application_architecture/django_serializers_full/) в Django-книзі.
+Ідея та сама, що в Django-формах: правило живе біля поля. Різниця — у тому, **хто** запускає перевірку. У Django ти пишеш `if form.is_valid():` у view. У FastAPI перевірка — частина виклику функції: якщо ти в тілі функції, дані вже правильні. Як це влаштовано в Django — [форми](https://nikoriak.dev/notes_chat_app/04_forms_and_validation/django_forms_full/) і [серіалізатори DRF](https://nikoriak.dev/notes_chat_app/06_application_architecture/django_serializers_full/) в Django-книзі.
 
 ## Порівняння з попереднім кроком { #diff }
 

@@ -13,5 +13,5 @@ The book text is licensed under CC BY 4.0 (<https://creativecommons.org/licenses
 ## Як цитувати / How to cite
 
 ```text
-Nikoriak, V. (2026). News Hub — книга про FastAPI. https://nikoriakviktor.github.io/news_hub/
+Nikoriak, V. (2026). News Hub — книга про FastAPI. https://nikoriak.dev/news_hub/
 ```

@@ -63,4 +63,4 @@ fastapi dev
 Свіжа стрічка (коли `www.rbc.ua` доступний з мережі) — `POST /api/scrape` з `{}` або
 `{"mode": "sequential"}`; у відповіді — час кожної сторінки й помилки, якщо сторінка не завантажилась.
 
-Розбір змін — [Крок 3 у книзі](https://nikoriakviktor.github.io/news_hub/tutorials/03_sqlalchemy_alembic/).
+Розбір змін — [Крок 3 у книзі](https://nikoriak.dev/news_hub/tutorials/03_sqlalchemy_alembic/).

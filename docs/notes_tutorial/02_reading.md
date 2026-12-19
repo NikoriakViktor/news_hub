@@ -332,7 +332,7 @@ flowchart TD
 | число з рядка запиту | `int(request.GET.get("limit", 10))` — `ValueError` → `500`, якщо прийшло `abc` | `limit: int = 10` — `abc` → `422` |
 | не знайдено | `get_object_or_404(Note, pk=note_id)` або `raise Http404` | `raise HTTPException(status_code=404)` |
 
-У Django ти **сам** дістаєш значення з `request.GET` і сам перетворюєш типи. У FastAPI ти **описуєш** параметр функції, а дістає й перевіряє FastAPI. Як це влаштовано в Django — [маршрутизація URL](https://nikoriakviktor.github.io/notes_chat_app/02_django_core/url_routing_full/) і [view](https://nikoriakviktor.github.io/notes_chat_app/02_django_core/views_full/) у книзі Notes Chat App.
+У Django ти **сам** дістаєш значення з `request.GET` і сам перетворюєш типи. У FastAPI ти **описуєш** параметр функції, а дістає й перевіряє FastAPI. Як це влаштовано в Django — [маршрутизація URL](https://nikoriak.dev/notes_chat_app/02_django_core/url_routing_full/) і [view](https://nikoriak.dev/notes_chat_app/02_django_core/views_full/) у книзі Notes Chat App.
 
 ## Порівняння з попереднім кроком { #diff }
 

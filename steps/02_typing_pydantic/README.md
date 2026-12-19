@@ -56,4 +56,4 @@ fastapi dev
 python -c "from news_hub.snapshot import load_snapshot; from news_hub.models import validate_news; print([len(x) for x in validate_news(load_snapshot())])"
 ```
 
-Розбір змін — [Крок 2 у книзі](https://nikoriakviktor.github.io/news_hub/tutorials/02_typing_pydantic/).
+Розбір змін — [Крок 2 у книзі](https://nikoriak.dev/news_hub/tutorials/02_typing_pydantic/).

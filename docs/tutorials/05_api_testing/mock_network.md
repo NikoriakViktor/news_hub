@@ -1,7 +1,7 @@
 # Мок мережі: patch where used
 
 > Крок 5 · розділ 3 з 7. Код: [`tests/unit/test_scraper.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/tests/unit/test_scraper.py), [`news_hub/scraper.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/news_hub/scraper.py).
-> Теорія: [Підміни: mock, stub, fake](../../07_testing/test_doubles.md); [Mock і patch](https://nikoriakviktor.github.io/notes_chat_app/08_testing_and_quality/mocking_and_patching_full/) у Django-книзі; Python — [where to patch](https://docs.python.org/3/library/unittest.mock.html#where-to-patch), [`AsyncMock`](https://docs.python.org/3/library/unittest.mock.html#unittest.mock.AsyncMock).
+> Теорія: [Підміни: mock, stub, fake](../../07_testing/test_doubles.md); [Mock і patch](https://nikoriak.dev/notes_chat_app/08_testing_and_quality/mocking_and_patching_full/) у Django-книзі; Python — [where to patch](https://docs.python.org/3/library/unittest.mock.html#where-to-patch), [`AsyncMock`](https://docs.python.org/3/library/unittest.mock.html#unittest.mock.AsyncMock).
 > Приклади до розділу: [`examples/testing/step05/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/testing/step05) (`plain_patch.py`, `mock_errors.py`, `patch_where_used.py`).
 
 > **Що ти винесеш з цього розділу.** Ти перевіриш код, що ходить в інтернет, без інтернету: замість справжнього `aiohttp.ClientSession` тест підставить мок, який «відповідає» 403, тайм-аутом чи обривом з'єднання за командою. Ти зрозумієш, чому мок треба ставити на ім'я там, де функцію **шукають**, а не там, де її **визначено**, — і побачиш, як неправильний патч тихо не діє. Наприкінці ти знатимеш, де межа моку: що він бачить, а чого — ні.
