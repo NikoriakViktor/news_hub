@@ -140,7 +140,7 @@ Job `supply-chain` локально (`uv`; gitleaks — з кореня репо
 uv pip compile requirements.txt --universal --python-version 3.11 --generate-hashes -o requirements.lock
 git diff --exit-code -- requirements.lock     # нічого — lock відповідає requirements.txt
 uvx pip-audit==2.10.1 -r requirements.lock --require-hashes --disable-pip --progress-spinner off   # No known vulnerabilities found
-cd ../.. && docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --config /repo/.gitleaks.toml --redact --no-banner   # no leaks found
+cd ../.. && docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --config /repo/.gitleaks.toml --redact --no-banner --log-opts="--exclude=refs/remotes/origin/gh-pages --all"   # no leaks found
 ```
 
 Job `postgres` локально — з PostgreSQL 16 і Redis 7 (окремими контейнерами або з `docker-compose.dev.yml` кроку 11):

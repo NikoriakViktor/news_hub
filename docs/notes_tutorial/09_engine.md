@@ -645,6 +645,48 @@ pip install -r requirements.txt          # + sqlalchemy
 fastapi dev
 ```
 
+??? warning "Windows: `ImportError: DLL load failed while importing _cache_key_cy: An Application Control policy has blocked this file`"
+    Код тут ні до чого. SQLAlchemy має скомпільовані модулі (`.pyd`) для швидкості, а Windows (Smart App Control або інша політика безпеки) не дає Python їх завантажити. Сервер падає вже на `from sqlalchemy import ...`. Поруч лежать ті самі модулі на чистому Python, але Python бере `.pyd` першим. Є два виходи.
+
+    **1. Збірка SQLAlchemy на чистому Python.** На PyPI вона лежить поруч зі звичайною: файл `sqlalchemy-…-py3-none-any.whl`. PowerShell, у своєму `.venv`:
+
+    ```powershell
+    pip download sqlalchemy --no-deps --only-binary :all: --platform any -d $env:TEMP\sa_wheel
+    pip install --force-reinstall --no-deps (Get-ChildItem $env:TEMP\sa_wheel\sqlalchemy-*-py3-none-any.whl).FullName
+    python -c "from sqlalchemy.util import has_compiled_ext; print(has_compiled_ext())"
+    ```
+
+    Остання команда має надрукувати `False`: скомпільованих модулів немає. Збирати SQLAlchemy з вихідного коду (`--no-binary sqlalchemy`) не допоможе: якщо на комп'ютері є компілятор, збірка знову створить ті самі `.pyd`. Для навчального проєкту різниці в швидкості не помітиш. Smart App Control заради цього не вимикай: увімкнути його знову можна лише перевстановленням Windows.
+
+    **2. Запуск у WSL** (Linux усередині Windows): там ця політика не діє. Нижче — як.
+
+??? tip "Запуск через WSL"
+    Windows-середовище `.venv` у WSL не працює: там `.pyd` і `python.exe`, а WSL потрібні Linux-пакети. Тому в WSL — окреме середовище; створи його один раз:
+
+    ```bash
+    python3 -m venv ~/.venvs/notes
+    ```
+
+    Далі — три кроки. Диск `C:` у WSL — це `/mnt/c`, тож шлях до папки кроку повний:
+
+    ```bash
+    cd /mnt/c/Users/<твоє_ім'я>/<де_лежить>/news_hub/examples/notes_api/db_02_engine_text
+    source ~/.venvs/notes/bin/activate
+    pip install -r requirements.txt
+    fastapi dev --port 8001
+    ```
+
+    У браузері на Windows: http://127.0.0.1:8001/docs.
+
+    | Що | Навіщо |
+    |---|---|
+    | `cd /mnt/c/...` повним шляхом | після відкриття WSL ти в домашній папці `~`; відносний шлях `examples/...` звідти не знайдеться |
+    | середовище в `~/.venvs`, а не в папці проєкту | файли на `/mnt/c` з WSL читаються повільно; встановлення туди займає в рази довше |
+    | запуск з папки кроку, а не з `notes_app` | там `pyproject.toml`, з якого `fastapi dev` бере застосунок |
+    | `--port 8001` | якщо 8000 уже зайнятий (наприклад, сервером з Windows), буде `Address already in use` |
+
+    Наступного разу — лише `cd` до потрібного кроку, `source ~/.venvs/notes/bin/activate` і `fastapi dev --port 8001`. Для кожного нового кроку спершу `pip install -r requirements.txt` у його папці.
+
 У [`request_log.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_02_engine_text/notes_app/request_log.py) `log_sql(engine)` підписується на подію SQLAlchemy [`before_cursor_execute`](https://docs.sqlalchemy.org/en/20/core/events.html#sqlalchemy.events.ConnectionEvents.before_cursor_execute) — «зараз виконаю SQL». Тепер лог показує SQL **так, як його отримує база**: зі знаками параметрів і окремо — самі параметри. Справжній лог тих самих запитів, що в розділі 8 (запити після `DELETE` пропущено, далі — зупинка сервера `Ctrl+C`):
 
 ```text
