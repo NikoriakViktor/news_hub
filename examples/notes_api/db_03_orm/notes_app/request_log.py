@@ -26,7 +26,9 @@
 import json
 import logging
 import time
+from collections import deque
 from contextvars import ContextVar
+from itertools import count
 from urllib.parse import unquote
 
 from fastapi import FastAPI, Request
@@ -41,7 +43,12 @@ if not logger.handlers:
     logger.propagate = False
 
 # Службові сторінки документації не логуємо — вони лише заважали б.
-_SKIP = {"/docs", "/redoc", "/openapi.json", "/favicon.ico", "/docs/oauth2-redirect"}
+_SKIP = {"/docs", "/redoc", "/openapi.json", "/favicon.ico", "/docs/oauth2-redirect", "/"}
+_SKIP_PREFIX = "/debug/"                                  # сторінка-налагоджувач (debug_page.py) сама себе не логує
+
+# Останні 50 запитів: їх показує сторінка / (debug_page.py). У консолі — те саме.
+TRACES: deque[dict] = deque(maxlen=50)
+_trace_ids = count(1)
 
 # Список кроків поточного запиту: log_step дописує, middleware перевіряє, чи був хоч один.
 _steps: ContextVar[list[str] | None] = ContextVar("request_steps", default=None)
@@ -74,7 +81,7 @@ def log_requests(app: FastAPI) -> None:
 
     @app.middleware("http")
     async def request_log(request: Request, call_next):
-        if request.url.path in _SKIP:
+        if request.url.path in _SKIP or request.url.path.startswith(_SKIP_PREFIX):
             return await call_next(request)
 
         # unquote: у браузері ?search=молоко передається як ?search=%D0%BC… — показуємо по-людськи
@@ -96,6 +103,12 @@ def log_requests(app: FastAPI) -> None:
 
         note = "" if steps else "   ← FastAPI відповів сам, наш код не викликався"
         logger.info("◄── %s %s %s · %.1f мс%s", response.status_code, request.method, target, ms, note)
+
+        trace_id = next(_trace_ids)
+        TRACES.append({"id": trace_id, "method": request.method, "target": target,
+                       "body": _short_body(body) if body else None,
+                       "status": response.status_code, "ms": round(ms, 1), "steps": steps})
+        response.headers["X-Trace-Id"] = str(trace_id)      # сторінка / за цим номером бере кроки запиту
         return response
 
 

@@ -6,13 +6,16 @@
     - storage.py      select(NoteRow), session.get/add/delete/commit замість тексту SQL
     - schemas.py      Note: from_attributes=True — модель уміє читати об'єкт NoteRow
     - routers/notes.py — БЕЗ ЗМІН
+    - debug_page.py   НОВИЙ, допоміжний: сторінка / — запит, шари, які він пройшов, SQL і відповідь
 
 Запуск (з папки db_03_orm):
     fastapi dev
 У консолі сервера видно кожен SQL-запит (рядки "SQL  ...").
+Те саме в браузері: http://127.0.0.1:8000/ — сторінка-налагоджувач.
 """
 from fastapi import FastAPI
 
+from .debug_page import mount_debug_page
 from .request_log import log_requests, log_step
 from .routers import notes
 
@@ -25,6 +28,7 @@ app = FastAPI(
 log_requests(app)                    # друкує кожен запит у консоль uvicorn (див. request_log.py)
 
 app.include_router(notes.router)     # усі ендпоінти /notes з routers/notes.py
+mount_debug_page(app)                # сторінка / : запит → шари → SQL → відповідь (див. debug_page.py)
 
 
 @app.get("/health", tags=["system"], summary="Сервер працює")

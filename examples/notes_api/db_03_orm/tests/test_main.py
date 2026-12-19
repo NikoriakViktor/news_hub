@@ -66,3 +66,17 @@ def test_quote_in_title_is_just_text(db_path) -> None:
         assert c.post("/notes", json={"title": evil}).status_code == 201
         assert c.get("/notes", params={"search": "DROP"}).json()[0]["title"] == evil
         assert len(c.get("/notes").json()) == 4
+
+
+def test_debug_page_and_trace(db_path) -> None:
+    """Сторінка / і кроки запиту за X-Trace-Id: ендпоінт, SQL; на 422 — ні ендпоінта, ні SQL."""
+    with TestClient(app) as c:
+        assert "Шлях останнього запиту" in c.get("/").text
+        r = c.post("/notes", json={"title": "Через сторінку"})
+        steps = c.get(f"/debug/traces/{r.headers['X-Trace-Id']}").json()["steps"]
+        assert any(s.startswith("ендпоінт create_note") for s in steps)
+        assert any(s.startswith("SQL  INSERT INTO notes") for s in steps)
+        bad = c.post("/notes", json={"title": ""})
+        trace = c.get(f"/debug/traces/{bad.headers['X-Trace-Id']}").json()
+        assert trace["status"] == 422
+        assert not any(s.startswith(("ендпоінт", "SQL")) for s in trace["steps"])

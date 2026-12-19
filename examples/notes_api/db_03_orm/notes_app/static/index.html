@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Нотатки — і шлях кожного запиту</title>
+<style>
+  :root { --bg:#f6f6f3; --card:#fff; --ink:#1c1c1a; --muted:#6c6b66; --line:#e2e1dc;
+          --ok:#1f7a3a; --ok-bg:#e8f4ec; --stop:#b3261e; --stop-bg:#fbeaea; --off:#b9b8b2;
+          --accent:#1f5fa8; --sql:#7a3e9d; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui, sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width:1240px; margin:0 auto; padding:20px 16px 48px; display:grid; grid-template-columns:380px 1fr; gap:20px; align-items:start; }
+  h1 { font-size:20px; margin:0 0 2px; } h2 { font-size:14px; margin:0 0 8px; color:var(--muted); font-weight:600; }
+  .lead { margin:0 0 14px; color:var(--muted); font-size:14px; }
+  code, pre, .mono { font-family:ui-monospace, SFMono-Regular, Consolas, monospace; font-size:13px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; }
+  /* застосунок */
+  .app form { display:flex; gap:6px; margin-bottom:10px; }
+  .app input[type=text], .app input[type=search] { flex:1; font:inherit; padding:7px 10px; border:1px solid var(--line); border-radius:6px; }
+  .app button.primary { font:inherit; padding:7px 12px; border:0; border-radius:6px; background:var(--accent); color:#fff; cursor:pointer; }
+  .filters { display:flex; gap:4px; margin-bottom:10px; }
+  .filters button { flex:1; font:inherit; font-size:13px; padding:4px; border:1px solid var(--line); border-radius:6px; background:var(--card); cursor:pointer; }
+  .filters button[aria-pressed=true] { border-color:var(--accent); color:var(--accent); font-weight:600; }
+  ul.notes { list-style:none; margin:0; padding:0; }
+  ul.notes li { display:flex; align-items:center; gap:8px; padding:7px 2px; border-bottom:1px solid var(--line); }
+  ul.notes li .title { flex:1; cursor:text; } ul.notes li.done .title { text-decoration:line-through; color:var(--muted); }
+  ul.notes li .id { font:12px ui-monospace, Consolas, monospace; color:var(--muted); width:28px; }
+  ul.notes li button { border:0; background:none; color:var(--muted); cursor:pointer; font-size:16px; } ul.notes li button:hover { color:var(--stop); }
+  .empty { color:var(--muted); padding:8px 2px; }
+  .errors { margin-top:14px; } .errors button { display:block; width:100%; text-align:left; margin-bottom:6px; padding:6px 8px; border:1px dashed var(--line); border-radius:6px; background:none; cursor:pointer; font:inherit; font-size:13px; }
+  .errors button b { font:600 12px ui-monospace, Consolas, monospace; color:var(--stop); display:block; }
+  .errors button:hover { border-color:var(--stop); }
+  /* шлях запиту */
+  .layers { display:grid; grid-template-columns:repeat(8,1fr); gap:4px; margin-bottom:10px; }
+  .layer { padding:7px 7px 5px; border-radius:6px; background:var(--card); border:1px solid var(--line); color:var(--off); min-height:70px; }
+  .layer .n { font-size:12px; } .layer .t { font-weight:600; font-size:12.5px; line-height:1.3; } .layer .f { font:11.5px ui-monospace, Consolas, monospace; }
+  .layer.ok { color:var(--ok); background:var(--ok-bg); border-color:#bfe0c9; }
+  .layer.stop { color:var(--stop); background:var(--stop-bg); border-color:#efc2bf; }
+  .verdict { margin:0 0 10px; font-weight:600; } .verdict.stop { color:var(--stop); } .verdict.ok { color:var(--ok); }
+  .panels { display:grid; grid-template-columns:1fr 1.4fr 1fr; gap:10px; }
+  .panel { min-width:0; } .panel pre { margin:0; white-space:pre-wrap; word-break:break-word; max-height:340px; overflow:auto; }
+  ol.steps { margin:0; padding-left:20px; } ol.steps li { margin-bottom:4px; word-break:break-word; } ol.steps li.sql { color:var(--sql); }
+  .status { font:600 15px ui-monospace, Consolas, monospace; margin-bottom:6px; } .status.bad { color:var(--stop); } .status.good { color:var(--ok); }
+  .muted { color:var(--muted); }
+  .history { margin-top:12px; } .history button { display:block; width:100%; text-align:left; border:0; border-bottom:1px solid var(--line); background:none; padding:4px 2px; font:12.5px ui-monospace, Consolas, monospace; cursor:pointer; color:var(--ink); }
+  .history button:hover { background:var(--card); }
+  @media (max-width:1000px) { main { grid-template-columns:1fr; } .layers { grid-template-columns:repeat(4,1fr); } .panels { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <section>
+    <h1>Нотатки</h1>
+    <p class="lead">Звичайний застосунок. Кожна дія — запит до API; праворуч видно, як він пройшов через сервер.</p>
+    <div class="card app">
+      <form id="add"><input type="text" name="title" placeholder="Нова нотатка" autocomplete="off"><button class="primary">Додати</button></form>
+      <form id="search"><input type="search" name="q" placeholder="Пошук…" autocomplete="off"></form>
+      <div class="filters" id="filters">
+        <button data-done="" aria-pressed="true">усі</button><button data-done="false">не виконані</button><button data-done="true">виконані</button>
+      </div>
+      <ul class="notes" id="notes"></ul>
+    </div>
+    <div class="errors">
+      <h2>А що буде, якщо…</h2>
+      <div id="errors"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Шлях останнього запиту</h2>
+    <div class="layers" id="layers"></div>
+    <p class="verdict" id="verdict">Натисни щось у нотатках ліворуч.</p>
+    <div class="panels">
+      <div class="card panel"><h2>① Запит</h2><pre id="req" class="muted">—</pre></div>
+      <div class="card panel"><h2>② Що виконав сервер</h2><div id="steps" class="mono muted">—</div></div>
+      <div class="card panel"><h2>③ Відповідь</h2><div id="resp" class="muted">—</div></div>
+    </div>
+    <div class="history"><h2>Усі запити цієї сторінки</h2><div id="history"></div></div>
+    <p class="muted" style="font-size:13px">Те саме — у консолі сервера. Усі ендпоінти й моделі — у <a href="/docs" target="_blank">/docs</a>.</p>
+  </section>
+</main>
+<script>
+const LAYERS = [
+  ["HTTP-запит", "браузер"], ["FastAPI: маршрут", "main.py"], ["Pydantic: вхід", "schemas.py"],
+  ["Залежності", "db.py · dependencies.py"], ["Ендпоінт", "routers/notes.py"], ["Сховище → SQLAlchemy", "storage.py"],
+  ["База", "notes.db"], ["Pydantic: вихід → JSON", "Note"],
+];
+const ERRORS = [
+  ["POST", "/notes", {"title": ""}, "додати порожню нотатку"],
+  ["PATCH", "/notes/1", {"done": null}, "надіслати done: null"],
+  ["GET", "/notes/999", null, "відкрити нотатку, якої немає"],
+  ["GET", "/notes?limit=0", null, "попросити 0 нотаток"],
+  ["GET", "/nothing", null, "піти за адресою, якої немає"],
+];
+const state = { q: "", done: "" };
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+function analyse(t) {
+  const has = (p) => t.steps.some((x) => x.startsWith(p));
+  const sql = t.steps.filter((x) => x.startsWith("SQL")).length;
+  const st = Array(8).fill("off"); st[0] = "ok"; let v;
+  if (!t.steps.length && (t.status === 404 || t.status === 405)) { st[1] = "stop"; v = `Зупинився на маршруті (${t.status}): такої адреси немає. Наш код не викликався, SQL: 0.`; }
+  else if (t.status === 422) { st[1] = "ok"; st[2] = "stop"; if (has("залежність")) st[3] = "ok"; v = `Зупинився на Pydantic (422): дані не пройшли перевірку. Ендпоінт не викликався, SQL: ${sql}.`; }
+  else {
+    st[1] = st[2] = "ok"; if (has("залежність")) st[3] = "ok"; if (has("ендпоінт")) st[4] = "ok"; if (sql) st[5] = st[6] = "ok";
+    if (t.status < 300) { st[7] = "ok"; v = `Пройшов до кінця: ${t.status}, SQL-запитів: ${sql}.`; }
+    else if (!has("ендпоінт")) { st[3] = "stop"; v = `Зупинився в залежності (${t.status}): get_note_or_404 сходила в базу (SQL: ${sql}) і нотатки не знайшла. Ендпоінт не викликався.`; }
+    else { st[4] = "stop"; v = `Ендпоінт відповів помилкою ${t.status}.`; }
+  }
+  return { st, v, sql };
+}
+
+function show(t, data) {
+  const { st, v, sql } = analyse(t);
+  $("layers").replaceChildren(...LAYERS.map(([name, file], i) => {
+    const d = el("div", "layer " + st[i]);
+    d.append(el("div", "n", `${i + 1}${st[i] === "ok" ? " ✓" : st[i] === "stop" ? " ✗" : ""}`), el("div", "t", name), el("div", "f", i === 6 && sql ? `${file} · SQL: ${sql}` : file));
+    return d;
+  }));
+  $("verdict").textContent = v; $("verdict").className = "verdict " + (st.includes("stop") ? "stop" : "ok");
+  $("req").className = ""; $("req").textContent = `${t.method} ${t.target}` + (t.body ? `\n\nтіло: ${t.body}` : "");
+  const box = $("steps"); box.className = "mono";
+  if (!t.steps.length) box.replaceChildren(el("span", "muted", "жодного кроку: FastAPI відповів сам, наш код не викликався"));
+  else { const ol = el("ol", "steps"); t.steps.forEach((x) => ol.append(el("li", x.startsWith("SQL") ? "sql" : "", x))); box.replaceChildren(ol); }
+  $("resp").className = "";
+  $("resp").replaceChildren(el("div", "status " + (t.status < 400 ? "good" : "bad"), `${t.status} · ${t.ms} мс`),
+                            el("pre", "", data === null ? "(без тіла)" : JSON.stringify(data, null, 2)));
+}
+
+// Один запит до API: відповідь + кроки сервера (за X-Trace-Id). show=false — для оновлення списку після дії.
+async function api(method, url, body = null, { showTrace = true } = {}) {
+  const opts = { method };
+  if (body !== null) { opts.headers = { "Content-Type": "application/json" }; opts.body = JSON.stringify(body); }
+  const r = await fetch(url, opts);
+  const text = await r.text();
+  let data = null; try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+  const id = r.headers.get("X-Trace-Id");
+  const t = id ? await (await fetch(`/debug/traces/${id}`)).json() : { method, target: url, body: opts.body ?? null, status: r.status, ms: "—", steps: [] };
+  const h = el("button", "", `${t.status}  ${t.method} ${t.target}`); h.onclick = () => show(t, data); $("history").prepend(h);
+  if (showTrace) show(t, data);
+  return { ok: r.ok, status: r.status, data };
+}
+
+function listUrl() {
+  const p = new URLSearchParams({ limit: "100" });
+  if (state.q) p.set("search", state.q); if (state.done) p.set("done", state.done);
+  return "/notes?" + p.toString();
+}
+
+async function refresh(showTrace = false) {
+  const { data } = await api("GET", listUrl(), null, { showTrace });
+  const ul = $("notes"); ul.replaceChildren();
+  if (!Array.isArray(data) || !data.length) { ul.append(el("li", "empty", "Нотаток немає")); return; }
+  for (const n of data) {
+    const li = el("li", n.done ? "done" : "");
+    const cb = el("input"); cb.type = "checkbox"; cb.checked = n.done; cb.title = "PATCH done";
+    cb.onchange = async () => { await api("PATCH", `/notes/${n.id}`, { done: cb.checked }); refresh(); };
+    const title = el("span", "title", n.title); title.title = "подвійний клік — перейменувати (PATCH title)";
+    title.ondblclick = async () => { const t = prompt("Нова назва", n.title); if (t !== null) { await api("PATCH", `/notes/${n.id}`, { title: t }); refresh(); } };
+    const del = el("button", "", "✕"); del.title = "DELETE";
+    del.onclick = async () => { await api("DELETE", `/notes/${n.id}`); refresh(); };
+    const open = el("span", "id", `#${n.id}`); open.style.cursor = "pointer"; open.title = "GET /notes/{id}";
+    open.onclick = () => api("GET", `/notes/${n.id}`);
+    li.append(cb, open, title, del); ul.append(li);
+  }
+}
+
+$("add").onsubmit = async (e) => { e.preventDefault(); const f = e.target.title; await api("POST", "/notes", { title: f.value }); f.value = ""; refresh(); };
+let timer; $("search").oninput = (e) => { clearTimeout(timer); timer = setTimeout(() => { state.q = e.target.value.trim(); refresh(true); }, 300); };
+$("search").onsubmit = (e) => e.preventDefault();
+document.querySelectorAll("#filters button").forEach((b) => b.onclick = () => {
+  document.querySelectorAll("#filters button").forEach((x) => x.setAttribute("aria-pressed", x === b)); state.done = b.dataset.done; refresh(true);
+});
+for (const [m, u, b, hint] of ERRORS) {
+  const btn = el("button"); btn.append(el("b", "", `${m} ${u}` + (b ? `  ${JSON.stringify(b)}` : "")), el("span", "", hint));
+  btn.onclick = () => api(m, u, b); $("errors").append(btn);
+}
+refresh(true);
+</script>
+</body>
+</html>
