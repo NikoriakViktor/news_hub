@@ -60,9 +60,9 @@ raise HTTPException(404) → 404 application/json {"detail":"Item not found"}
 
 ```mermaid
 flowchart LR
-    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
-    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
-    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:2px;
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px,color:#1a1a1a;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px,color:#1a1a1a;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:2px,color:#1a1a1a;
 
     A["raise HTTPException(...)<br>у коді"] --> H1["StarletteHTTPException"]
     B["маршруту немає / не той метод<br>(маршрутизатор)"] --> H1

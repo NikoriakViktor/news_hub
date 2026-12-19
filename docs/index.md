@@ -7,8 +7,8 @@ nginx → API → PostgreSQL + Redis у Docker Compose і CI/CD на GitHub Acti
 
 ```mermaid
 flowchart LR
-    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
-    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px,color:#1a1a1a;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#1a1a1a;
 
     S1["1 · FastAPI"] --> S2["2 · типи<br>і Pydantic"] --> S3["3 · SQLAlchemy<br>і Alembic"] --> S4["4 · middleware<br>і Redis"]
     S4 --> S5["5 · тести"] --> S6["6 · AI-інструменти"] --> S7["7 · LLM API"] --> S8["8 · безпека"]
