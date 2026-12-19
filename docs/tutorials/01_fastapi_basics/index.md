@@ -12,7 +12,7 @@
 
 Ця книга будує **новинний агрегатор** News Hub. Агрегатор — програма, яка збирає новини з сайтів в одне місце. За 12 кроків він обросте API, перевіркою даних, базою, кешем, підсумками від LLM, Telegram-ботом і Docker. Кожен наступний крок — рефакторинг попереднього: ми не переписуємо проєкт, а покращуємо той самий код.
 
-Починаємо не з нуля. Є робочий стартовий парсер сайту rbc.ua — функція `parse_rbc_news(html) -> list[dict]`. Вона отримує HTML сторінки й повертає список словників. Як вона шукає новини? Спершу — блоки з відомими CSS-класами. Якщо таких немає, бере всі посилання, де в адресі є `/news/`, а в тексті — щось на кшталт «14:19 Заголовок». Кожна новина — словник з п'ятьма рядками: `title`, `url`, `category`, `description`, `datetime`.
+Починаємо не з нуля. Є робочий стартовий парсер сайту rbc.ua — функція `parse_rbc_news(html) -> list[dict]`. Вона отримує HTML сторінки й повертає список словників. Як вона шукає новини? Спершу — блоки з відомими CSS-класами. Якщо таких немає, бере всі посилання, де в адресі є `/news/`, а в тексті — щось на кшталт «14:19 Заголовок». Кожна новина — словник з п'ятьма рядками: `title`, `url`, `category`, `description`, `datetime`. Як саме вона це робить, розібрано рядок за рядком у розділі [Парсер: з HTML у новини](parser.md).
 
 Парсер уже зібрав 168 новин. Вони лежать у файлі `data/rbc_news_snapshot.json`.
 
@@ -59,6 +59,7 @@ API — це **ресторан з віконцем видачі**:
 |---|---|---|
 | FastAPI-застосунок: `GET /api/news` з фільтрами, `/count`, `/stats`, `DELETE`, `/health` | `news_hub/api.py` | [FastAPI над словниками](fastapi_app.md) |
 | сховище `NewsStore` і залежності `Depends`, `lifespan` | `news_hub/store.py`, `api.py` | [Сховище через `Depends`](depends_and_lifespan.md) |
+| як стартовий парсер дістає новини з HTML: BeautifulSoup, дві стратегії | `news_hub/parser.py` (стартовий) | [Парсер: з HTML у новини](parser.md) |
 | `POST /api/scrape` — збір новин за HTTP-запитом | `news_hub/api.py`, `scraper.py` | [Збір через API](scrape_endpoint.md) |
 | опис API `/docs`, `/openapi.json`, колекція Postman | `postman/` | [OpenAPI і Postman](openapi_and_postman.md) |
 | виміри: `async def` проти блокуючого коду | `examples/fastapi_demo` | [Async чи blocking](async_measurements.md) |
@@ -119,19 +120,20 @@ flowchart TD
 | [`news_hub/scraper.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_fastapi_basics/news_hub/scraper.py) | `scrape_all_async`, `scrape_sequential` на aiohttp | новий |
 | [`postman/news_hub.postman_collection.json`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_fastapi_basics/postman/news_hub.postman_collection.json) | 7 запитів з перевірками | новий |
 | [`tests/test_api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_fastapi_basics/tests/test_api.py) | 12 тестів API через `TestClient` і 3 тести `test_pain_*`, що фіксують, що код пропускає | новий |
-| `news_hub/parser.py`, `snapshot.py`, `data/` | стартовий парсер і знімок 168 новин | стартові |
+| [`news_hub/parser.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_fastapi_basics/news_hub/parser.py), `snapshot.py`, `data/` | стартовий парсер `parse_rbc_news` (BeautifulSoup; розібраний у [розділі 3](parser.md)) і знімок 168 новин | стартові |
 
 ## Порядок читання { #reading-order }
 
 1. [FastAPI над словниками](fastapi_app.md) — перший застосунок, запуск, `422`.
 2. [Сховище через `Depends` і `lifespan`](depends_and_lifespan.md) — звідки ендпоінт бере ресурси.
-3. [Збір через API](scrape_endpoint.md) — тіло запиту, валідатор, живий збір.
-4. [OpenAPI, `/docs` і Postman](openapi_and_postman.md) — опис API і перевірки запитів.
-5. [Async чи blocking: виміри](async_measurements.md) — що блокує сервер і як це довести.
-6. [Що болить](pains.md) — що FastAPI не перевіряє, і чому це закриває крок 2.
-7. [Контрольна точка](checkpoint.md) — тести, практика, самоперевірка.
+3. [Парсер: з HTML у новини](parser.md) — `parse_rbc_news` рядок за рядком на збереженій сторінці rbc.ua.
+4. [Збір через API](scrape_endpoint.md) — тіло запиту, валідатор, живий збір.
+5. [OpenAPI, `/docs` і Postman](openapi_and_postman.md) — опис API і перевірки запитів.
+6. [Async чи blocking: виміри](async_measurements.md) — що блокує сервер і як це довести.
+7. [Що болить](pains.md) — що FastAPI не перевіряє, і чому це закриває крок 2.
+8. [Контрольна точка](checkpoint.md) — тести, практика, самоперевірка.
 
-Теорія до кроку — [Частина II. Ядро FastAPI](../../03_fastapi_core/README.md) і [Частина IV. Async](../../04_async/README.md).
+Теорія до кроку — [Частина II. Ядро FastAPI](../../03_fastapi_core/README.md) і [Частина IV. Async](../../04_async/README.md); до парсера — [Парсинг HTML: BeautifulSoup](../../01_http_and_rest/html_parsing.md) і [Скрапінг відповідально](../../01_http_and_rest/scraping_responsibly.md) з Частини I.
 
 ## Запуск { #run }
 

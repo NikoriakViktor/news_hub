@@ -1,6 +1,6 @@
 # OpenAPI, `/docs` і Postman
 
-> Крок 1 · розділ 4 з 6. Код: [`postman/news_hub.postman_collection.json`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_fastapi_basics/postman/news_hub.postman_collection.json).
+> Крок 1 · розділ 5 з 7. Код: [`postman/news_hub.postman_collection.json`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_fastapi_basics/postman/news_hub.postman_collection.json).
 > Теорія: [OpenAPI: опис API з коду](../../03_fastapi_core/openapi.md).
 
 > **Що ти винесеш з цього розділу.** Ти побачиш, що FastAPI сам складає повний опис API з того, що вже є в коді, і показує його як інтерактивну сторінку `/docs`. Ти навчишся зберігати набір запитів з автоматичними перевірками в Postman і запускати його з консолі через newman. І знатимеш, коли що обрати.

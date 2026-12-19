@@ -1,6 +1,6 @@
 # Сховище через `Depends` і lifespan-залежність
 
-> Крок 1 · розділ 2 з 6. Код: [`news_hub/store.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_fastapi_basics/news_hub/store.py), [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_fastapi_basics/news_hub/api.py).
+> Крок 1 · розділ 2 з 7. Код: [`news_hub/store.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_fastapi_basics/news_hub/store.py), [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_fastapi_basics/news_hub/api.py).
 > Теорія: [Залежності: `Depends` і `lifespan`](../../03_fastapi_core/dependencies.md).
 
 > **Що ти винесеш з цього розділу.** Ти зрозумієш, чому ендпоінт не повинен сам створювати сховище чи клієнта бази. Ти побачиш, як одна функція з `yield` створює сховище при старті сервера і прибирає при зупинці, а `Depends` роздає його ендпоінтам. І ти підміниш залежність у тесті одним рядком.
@@ -85,7 +85,7 @@ class NewsStore:
 - `count`, `stats`, `clear` — скільки новин, статистика за категорією, мовою й джерелом, очищення (повертає, скільки видалено).
 
 ??? question "Подумай: ти двічі поспіль зібрав ті самі 168 новин зі знімка. Скільки новин буде в сховищі і що поверне другий `add_many`?"
-    У сховищі 168, а другий `add_many` поверне `0`. Ключ словника — `url`. Тому повторний збір тих самих новин нічого не дублює: `add_many` повертає, скільки **справді нових**. Справжній запуск через API — у [розділі 3](scrape_endpoint.md#result): `вдруге: {'news_found': 168, 'news_saved': 0, 'news_total': 168}`.
+    У сховищі 168, а другий `add_many` поверне `0`. Ключ словника — `url`. Тому повторний збір тих самих новин нічого не дублює: `add_many` повертає, скільки **справді нових**. Справжній запуск через API — у [розділі 4](scrape_endpoint.md#result): `вдруге: {'news_found': 168, 'news_saved': 0, 'news_total': 168}`.
 
 Порівняй, як змінився ендпоінт `GET /api/news`:
 
@@ -406,4 +406,4 @@ override: {'count': 3}
     3. `app.dependency_overrides[get_scrapers] = lambda: {...}` з підробкою; після тесту — `app.dependency_overrides.clear()`.
     4. Вони отримують сховище через `Depends` і користуються лише його методами (`find`, `add_many`, `count`…). Зміниться `get_store` і клас сховища, а не ендпоінти.
 
-**Далі:** [Збір через API](scrape_endpoint.md) — `POST /api/scrape` і тіло запиту. Сховище є, але поки що новини в нього потрапляють лише так, як ми зробили в прикладах. Час дати Андрієві кнопку «оновити».
+**Далі:** [Парсер: з HTML у новини](parser.md). Сховище є, але звідки в ньому беруться новини? Спершу розберемо `parse_rbc_news`, який дістає їх зі сторінки rbc.ua, а потім дамо Андрієві кнопку «оновити».

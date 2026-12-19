@@ -1,6 +1,6 @@
 # Що болить: FastAPI над словниками
 
-> Крок 1 · розділ 6 з 6. Код: [`tests/test_api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_fastapi_basics/tests/test_api.py), тести `test_pain_*`.
+> Крок 1 · розділ 7 з 7. Код: [`tests/test_api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_fastapi_basics/tests/test_api.py), тести `test_pain_*`.
 > Теорія: [Частина II. Ядро FastAPI → чого FastAPI не вирішить](../../03_fastapi_core/README.md#limits).
 
 > **Що ти винесеш з цього розділу.** Ти побачиш на справжніх запусках, що пропускає сервіс з цього кроку, і зрозумієш чому: FastAPI перевіряє те, що описано типами, а новина в нас — словник без опису. Наприкінці буде чесний перелік того, що FastAPI сам по собі не вирішить, і місток до кроку 2.
@@ -107,7 +107,7 @@ def guess_source(item: dict) -> str:
 
 ## Біль 5: ручна перевірка тіла { #manual-check }
 
-У [розділі 3](scrape_endpoint.md#result) ми перевіряли адреси в `pages` руками: `urlsplit`, `hostname`, `HTTPException(422, ...)`. Результат:
+У [розділі 4](scrape_endpoint.md#result) ми перевіряли адреси в `pages` руками: `urlsplit`, `hostname`, `HTTPException(422, ...)`. Результат:
 
 - дві помилки `422` в одному ендпоінті мають **різний формат**: від FastAPI — список з `loc`, від нас — рядок;
 - `not a url` відхилено з неправильним поясненням («не rbc.ua»);

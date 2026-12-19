@@ -23,9 +23,9 @@ $ pytest -q -p no:cacheprovider
 
 | Вимога | Чим закрито | Де перевірили |
 |---|---|---|
-| перевіряти все, що приходить ззовні | типи параметрів, `Query(...)`, `Literal`, тіло `ScrapeRequest`, ручна перевірка домену; порушення → `422` | [розділ 1](fastapi_app.md#errors), [розділ 3](scrape_endpoint.md#result) |
-| описувати себе | `/openapi.json`, `/docs`, `/redoc` з коду; колекція Postman | [розділ 4](openapi_and_postman.md#openapi) |
-| не зупинятися під час збору | `async def` + `aiohttp`, сторінки одночасно через `gather` | [розділ 5](async_measurements.md#results), [розділ 3](scrape_endpoint.md#live) |
+| перевіряти все, що приходить ззовні | типи параметрів, `Query(...)`, `Literal`, тіло `ScrapeRequest`, ручна перевірка домену; порушення → `422` | [розділ 1](fastapi_app.md#errors), [розділ 4](scrape_endpoint.md#result) |
+| описувати себе | `/openapi.json`, `/docs`, `/redoc` з коду; колекція Postman | [розділ 5](openapi_and_postman.md#openapi) |
+| не зупинятися під час збору | `async def` + `aiohttp`, сторінки одночасно через `gather` | [розділ 6](async_measurements.md#results), [розділ 4](scrape_endpoint.md#live) |
 
 Тепер в Андрія є адреса `GET /api/news`, кнопка «оновити» `POST /api/scrape` і меню `/docs`, яке не застаріє.
 
