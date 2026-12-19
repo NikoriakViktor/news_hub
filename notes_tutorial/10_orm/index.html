@@ -1264,6 +1264,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="sessionmaker: фабрика сесій">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#sessionmaker-name" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Пастка: одне ім'я для фабрики і сесії
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
       </ul>
@@ -1291,6 +1308,23 @@
       </span>
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="execute чи scalars: що повертає запит">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#one-result" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Одна нотатка: <code>first</code>, <code>one</code>, <code>get</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
         
@@ -2347,6 +2381,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="sessionmaker: фабрика сесій">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#sessionmaker-name" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Пастка: одне ім'я для фабрики і сесії
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
       </ul>
@@ -2374,6 +2425,23 @@
       </span>
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="execute чи scalars: що повертає запит">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#one-result" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Одна нотатка: <code>first</code>, <code>one</code>, <code>get</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
         
@@ -2818,7 +2886,9 @@
 <p>Закрив сесію без <code>commit()</code> — усе, що було на столі, згрібається в кошик (відкат).</p>
 <p>Так само будову показує <a href="https://fastapi.tiangolo.com/tutorial/sql-databases/#create-a-session-dependency">офіційний туторіал FastAPI</a>: engine один, сесія — залежність з <code>yield</code> на кожен запит. Туторіал використовує SQLModel — це SQLAlchemy і Pydantic в одному класі; <code>Session</code>, <code>select</code>, <code>commit</code> там ті самі.</p>
 <h3 id="sessionmaker"><code>sessionmaker</code>: фабрика сесій<a class="headerlink" href="#sessionmaker" title="Permanent link">&para;</a></h3>
-<p>У проєкті ми пишемо <code>Session(engine)</code> у кожному місці, де потрібна сесія. Коли налаштувань стає більше (наприклад <code>expire_on_commit=False</code>), їх задають <strong>один раз</strong> у фабриці (<a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/05_sessionmaker.py"><code>05_sessionmaker.py</code></a>):</p>
+<p>У нашому кроці сесію відкривають у двох місцях: <code>get_engine</code> (перші нотатки) і <code>get_session</code> (кожен запит). В обох — просто <code>Session(engine)</code>. Поки сесія не має жодних налаштувань, цього досить.</p>
+<p>А тепер Марта хоче, щоб після <code>commit()</code> об'єкти не «забували» свої атрибути: <code>Session(engine, expire_on_commit=False)</code>. Це треба дописати в кожне місце, де відкривається сесія. Забула в одному — і одна частина застосунку поводиться інакше, ніж решта.</p>
+<p>Згадай кав'ярню: бариста не налаштовує кавомашину перед кожною чашкою. Помел і температуру задали <strong>один раз</strong>, а далі машина робить скільки завгодно однакових чашок. Така «машина для сесій» у SQLAlchemy — <strong>фабрика</strong> <code>sessionmaker</code> (<a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/05_sessionmaker.py"><code>05_sessionmaker.py</code></a>):</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Синхронно</label><label for="__tabbed_1_2">Асинхронно</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
@@ -2850,18 +2920,56 @@
 <a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>res.all()=[(1, 2, 3), (4, 5, 6)]
 <a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>INFO sqlalchemy.engine.Engine ROLLBACK
 </code></pre></div>
-<p><code>SessionLocal()</code> дає звичайну <code>Session</code>, лише з наперед заданими налаштуваннями. Як і в з'єднання, сесія без <code>commit()</code> закінчується <code>ROLLBACK</code>.</p>
-<div class="admonition warning">
-<p class="admonition-title">Пастка: одне ім'я для фабрики і сесії</p>
+<p>Перші два рядки кажуть: <code>SessionLocal()</code> дає <strong>звичайну</strong> <code>Session</code>, той самий клас, що й <code>Session(engine)</code>. Різниця лише в налаштуваннях: <code>expire_on_commit</code> у фабричної сесії вже <code>False</code>. Далі в лозі — та сама поведінка, що в з'єднання з <a href="../09_engine/">розділу 9</a>: сесія, яка закрилась без <code>commit()</code>, закінчується <code>ROLLBACK</code>.</p>
+<p>Асинхронний варіант (<code>async_sessionmaker</code>, <code>async with</code>, <code>await</code>) дає в лозі рівно ті самі чотири рядки. Він знадобиться новинному агрегатору в <a href="../../05_databases/sqlalchemy_async/">SQLAlchemy 2.0 async</a>.</p>
+<pre class="mermaid"><code>graph LR
+    F["SessionLocal = sessionmaker(engine,&lt;br&gt;expire_on_commit=False)"]
+    F --&gt;|"SessionLocal()"| S1["сесія запиту 1&lt;br&gt;expire_on_commit=False"]
+    F --&gt;|"SessionLocal()"| S2["сесія запиту 2&lt;br&gt;expire_on_commit=False"]
+    F --&gt;|"SessionLocal()"| S3["сесія перших нотаток&lt;br&gt;expire_on_commit=False"]
+    class F warning;
+    class S1,S2,S3 success;
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;</code></pre>
+<h4 id="sessionmaker-name">Пастка: одне ім'я для фабрики і сесії<a class="headerlink" href="#sessionmaker-name" title="Permanent link">&para;</a></h4>
+<details class="question">
+<summary>Подумай: що надрукує третій рядок?</summary>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">session</span> <span class="o">=</span> <span class="n">sessionmaker</span><span class="p">(</span><span class="n">sync_engine</span><span class="p">)</span>
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="k">with</span> <span class="n">session</span><span class="p">()</span> <span class="k">as</span> <span class="n">session</span><span class="p">:</span>          <span class="c1"># тепер session — це сесія, а не фабрика</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="k">with</span> <span class="n">session</span><span class="p">()</span> <span class="k">as</span> <span class="n">session</span><span class="p">:</span>
 <a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>    <span class="o">...</span>
 <a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="n">session</span><span class="p">()</span>
 </code></pre></div>
+<p>Помилку:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>TypeError: 'Session' object is not callable
 </code></pre></div>
-<p>Фабрику називають інакше: <code>SessionLocal</code>, <code>session_factory</code>.</p>
-</div>
+<p><code>with session() as session</code> взяв фабрику, зробив з неї сесію і <strong>поклав сесію в те саме ім'я</strong>. Фабрики більше немає, а сесію викликати як функцію не можна.</p>
+</details>
+<pre class="mermaid"><code>flowchart TD
+    subgraph A["session = sessionmaker(engine)"]
+        direction LR
+        a1["session"] --&gt; a2["фабрика"]
+    end
+    subgraph B["with session() as session"]
+        direction LR
+        b1["session()"] --&gt; b2["нова Session"] --&gt; b3["session —&lt;br&gt;тепер сесія"]
+    end
+    subgraph C["session()"]
+        direction LR
+        c1["Session&lt;br&gt;викликати не можна"] --&gt; c2["TypeError"]
+    end
+    A --&gt; B --&gt; C
+    class a1,a2,b1,b2 step;
+    class b3 warning;
+    class c1,c2 error;
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;</code></pre>
+<p>Тому фабрику називають інакше, ніж сесію: <code>SessionLocal</code>, <code>session_factory</code>.</p>
 <h2 id="theory-select">Теорія: запити — методи замість тексту<a class="headerlink" href="#theory-select" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -2923,24 +3031,51 @@
 <p>У Django схоже: <code>Note.objects.filter(...)</code> теж не йде в базу одразу — <code>QuerySet</code> ледачий.</p>
 </details>
 <h3 id="scalars"><code>execute</code> чи <code>scalars</code>: що повертає запит<a class="headerlink" href="#scalars" title="Permanent link">&para;</a></h3>
-<p>У <code>storage.py</code> список нотаток — це <code>session.scalars(query)</code>. Чому не <code>session.execute(query)</code>? Порівняймо на трьох нотатках (<a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/08_results.py"><code>08_results.py</code></a>):</p>
+<p>У <a href="../09_engine/">розділі 9</a> Марта виконувала все через <code>execute</code>. Тепер у <code>storage.py</code> список нотаток — <code>session.scalars(query)</code>. Чому не звичне <code>execute</code>? Подивимось, що кожен з них віддає, на трьох нотатках (<a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/08_results.py"><code>08_results.py</code></a>):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="n">session</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">select</span><span class="p">(</span><span class="n">NoteRow</span><span class="p">))</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>[(NoteRow(id=1, title='Купити молоко'),), (NoteRow(id=2, title='Вивчити FastAPI'),), (NoteRow(id=3, title='Подзвонити мамі'),)]
 <a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>rows[0]: (NoteRow(id=1, title='Купити молоко'),) | тип: Row | rows[0][0]: NoteRow(id=1, title='Купити молоко')
 </code></pre></div>
-<p><code>execute</code> завжди повертає <strong>рядки</strong> (<code>Row</code>) — кортежі, навіть коли в рядку один елемент. Звідси кома в <code>(NoteRow(...),)</code>. <code>scalars()</code> бере з кожного рядка <strong>перший</strong> елемент:</p>
+<p>Бачиш кому в <code>(NoteRow(...),)</code>? Це кортеж з одного елемента. <code>execute</code> завжди повертає <strong>рядки</strong> (<code>Row</code>), як таблиця з колонками, навіть коли колонка одна. Нотатка лежить усередині рядка, як лист у конверті.</p>
+<p><code>scalars()</code> розпечатує конверти: бере з кожного рядка <strong>перший</strong> елемент.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="n">session</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">select</span><span class="p">(</span><span class="n">NoteRow</span><span class="p">))</span><span class="o">.</span><span class="n">scalars</span><span class="p">()</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>
 <a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="n">session</span><span class="o">.</span><span class="n">scalars</span><span class="p">(</span><span class="n">select</span><span class="p">(</span><span class="n">NoteRow</span><span class="p">))</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>             <span class="c1"># те саме коротше</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>[NoteRow(id=1, title='Купити молоко'), NoteRow(id=2, title='Вивчити FastAPI'), NoteRow(id=3, title='Подзвонити мамі')]
 </code></pre></div>
+<p>Тепер у списку самі нотатки, і <code>Note.model_validate(row)</code> отримує саме <code>NoteRow</code>.</p>
 <details class="question">
 <summary>Подумай: що поверне <code>session.scalars(select(NoteRow.id, NoteRow.title))</code>?</summary>
 <p>Лише першу колонку — <code>[1, 2, 3]</code>, а назви мовчки загубляться. <code>scalars</code> — для запитів з <strong>одним</strong> стовпцем або одним класом. Для кількох колонок — <code>execute</code>: <code>[(1, 'Купити молоко'), (2, 'Вивчити FastAPI'), (3, 'Подзвонити мамі')]</code>, або <code>.mappings()</code> — <code>{'id': 1, 'title': 'Купити молоко'}</code>.</p>
 </details>
+<p>Ось що відбувається з першим рядком у кожному з трьох запитів:</p>
+<pre class="mermaid"><code>flowchart TD
+    subgraph A["execute(select(NoteRow))"]
+        direction LR
+        a1["Row&lt;br&gt;(NoteRow(id=1),)"] --&gt; a2[".all()"] --&gt; a3["кортежі&lt;br&gt;з нотаткою всередині"]
+    end
+    subgraph B["scalars(select(NoteRow))"]
+        direction LR
+        b1["Row&lt;br&gt;(NoteRow(id=1),)"] --&gt; b2["перший&lt;br&gt;елемент"] --&gt; b3["NoteRow(id=1,&lt;br&gt;title='Купити молоко')"]
+    end
+    subgraph C["scalars(select(NoteRow.id, NoteRow.title))"]
+        direction LR
+        c1["Row&lt;br&gt;(1, 'Купити молоко')"] --&gt; c2["перший&lt;br&gt;елемент"] --&gt; c3["1&lt;br&gt;title загубився"]
+    end
+    A --&gt; B --&gt; C
+    class a1,a2,b1,b2,c1,c2 step;
+    class a3 warning;
+    class b3 success;
+    class c3 error;
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;</code></pre>
 <p>З сирим SQL так само: <code>execute(text("SELECT id FROM notes")).all()</code> → <code>[(1,), (2,), (3,)]</code>, а <code>.scalars().all()</code> → <code>[1, 2, 3]</code>.</p>
-<p><strong>Один результат</strong> — що кожен метод робить, коли рядків нуль чи кілька:</p>
+<h4 id="one-result">Одна нотатка: <code>first</code>, <code>one</code>, <code>get</code><a class="headerlink" href="#one-result" title="Permanent link">&para;</a></h4>
+<p>Список — це просто. А коли потрібна <strong>одна</strong> нотатка, важливо інше: що буде, якщо рядків нуль або кілька? Тут методи поводяться по-різному (усе — справжній вивід на тих самих трьох нотатках):</p>
 <table>
 <thead>
 <tr>
@@ -2987,6 +3122,25 @@
 </tr>
 </tbody>
 </table>
+<p>Як обрати:</p>
+<pre class="mermaid"><code>flowchart TD
+    Q1{"шукаєш за&lt;br&gt;первинним ключем?"} --&gt;|так| G["session.get(NoteRow, 99)&lt;br&gt;немає → None"]
+    Q1 --&gt;|ні| Q2{"одне число,&lt;br&gt;як count?"}
+    Q2 --&gt;|так| SC["session.scalar(...)&lt;br&gt;→ 3"]
+    Q2 --&gt;|ні| Q3{"кілька рядків —&lt;br&gt;це помилка в даних?"}
+    Q3 --&gt;|так| Q4{"нуль рядків —&lt;br&gt;теж помилка?"}
+    Q4 --&gt;|так| ONE[".one()&lt;br&gt;NoResultFound / MultipleResultsFound"]
+    Q4 --&gt;|ні| OON[".one_or_none()&lt;br&gt;→ None"]
+    Q3 --&gt;|ні| FIRST[".first()&lt;br&gt;перший або None"]
+    class Q1,Q2,Q3,Q4 decision;
+    class G,SC,OON,FIRST success;
+    class ONE warning;
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;</code></pre>
+<p>У <code>storage.py</code> Марта бере <code>session.get</code>: нотатку шукають лише за id, а <code>None</code> для неіснуючої перетворює на <code>404</code> залежність <code>get_note_or_404</code>.</p>
 <h2 id="change-storage">Зміна в коді: <code>storage.py</code><a class="headerlink" href="#change-storage" title="Permanent link">&para;</a></h2>
 <p><a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_03_orm/notes_app/storage.py"><code>storage.py</code></a> — той самий клас з тими самими методами, але без жодного рядка SQL:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">NoteStorage</span><span class="p">:</span>
@@ -3137,6 +3291,34 @@
 <summary>Подумай: у розділах 8–9 <code>PATCH</code> з тілом <code>{\"done\": true}</code> давав <code>UPDATE notes SET title = ?, done = ?</code>. Що в лозі тепер і чому?</summary>
 <p><code>UPDATE notes SET done=? WHERE notes.id = ?</code> — лише одна колонка. Сесія стежить за кожним завантаженим об'єктом і пам'ятає, які атрибути змінились після завантаження. Ми змінили тільки <code>row.done</code> — і в <code>UPDATE</code> потрапила тільки <code>done</code>. Ми не писали для цього жодного рядка: ORM сам знає, що змінилось.</p>
 </details>
+<p>Той самий <code>PATCH /notes/4</code> з лога, крок за кроком — що в цю мить лежить на «робочому столі» сесії:</p>
+<pre class="mermaid"><code>flowchart TD
+    subgraph S1["session.get(NoteRow, 4)"]
+        direction LR
+        a1["SELECT ... WHERE&lt;br&gt;notes.id = 4"] --&gt; a2["row: id=4, 'Купити хліб'&lt;br&gt;done=False"]
+    end
+    subgraph S2["setattr(row, 'done', True)"]
+        direction LR
+        b1["row.done = True"] --&gt; b2["сесія запам'ятала:&lt;br&gt;змінено done"]
+    end
+    subgraph S3["session.commit()"]
+        direction LR
+        c1["UPDATE notes SET done=?&lt;br&gt;параметри: (1, 4)"] --&gt; c2["COMMIT"]
+    end
+    subgraph S4["session.refresh(row)"]
+        direction LR
+        d1["SELECT ... WHERE&lt;br&gt;notes.id = 4"] --&gt; d2["Note(id=4, done=True)&lt;br&gt;→ JSON 200"]
+    end
+    S1 --&gt; S2 --&gt; S3 --&gt; S4
+    class a1,a2,b1,d1 step;
+    class b2 warning;
+    class c1,c2 step;
+    class d2 success;
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;</code></pre>
 <h3 id="id-reuse">Пастка: id без <code>AUTOINCREMENT</code> повторюються<a class="headerlink" href="#id-reuse" title="Permanent link">&para;</a></h3>
 <p>Таблиця з розділу 8 мала <code>INTEGER PRIMARY KEY AUTOINCREMENT</code>. Таблиця, яку створив <code>create_all</code>, — просто <code>INTEGER NOT NULL ... PRIMARY KEY (id)</code>. Різниця видна, якщо створити нотатку, видалити її і створити ще одну (справжній вивід на свіжій базі):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>розділ 8, db_01_sqlite_raw (AUTOINCREMENT):     розділ 10, db_03_orm (без AUTOINCREMENT):
@@ -3150,11 +3332,18 @@
 <p>Клієнт Тараса закешував «нотатку 4 — Купити хліб». Її видалили, створили іншу — і за адресою <code>/notes/4</code> тепер зовсім інша нотатка. Тому id не можна вважати «лічильником створених нотаток» чи гарантією, що це «та сама» нотатка, якщо вона могла бути видалена.</p>
 </details>
 <h2 id="debug-page">Подивитись очима: сторінка <code>/</code><a class="headerlink" href="#debug-page" title="Permanent link">&para;</a></h2>
-<p>Консоль показує кроки запиту рядками; у браузері їх легше охопити поглядом. У папці <a href="https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/db_03_orm"><code>db_03_orm</code></a> запусти <code>fastapi dev</code> і відкрий http://127.0.0.1:8000/. Якщо на Windows сервер падає з <code>DLL load failed while importing _cache_key_cy</code>, — розв'язок і запуск через WSL у <a href="../09_engine/#result">розділі 9</a>. Ліворуч — звичайний застосунок нотаток: додати, знайти, відфільтрувати, позначити виконаною (галочка), перейменувати (подвійний клік), видалити. Кожна дія — запит до того самого API, що в <code>/docs</code>. Праворуч — <strong>шлях цього запиту</strong>:</p>
+<p>Тарас дивиться на лог вище і чесно каже: «Я гублюсь. Де тут мій запит, а де SQL? І чому одна нотатка — три команди?» Лог правильний, але це суцільний текст: щоб зрозуміти один запит, треба прочитати двадцять рядків.</p>
+<p>Це як чек із супермаркету проти схеми торгового залу. Чек каже все, але рядками. А на схемі одразу видно, через які відділи ти пройшов і де зупинився.</p>
+<p>Таку схему для кожного запиту малює сторінка <code>/</code> кроку. У папці <a href="https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/db_03_orm"><code>db_03_orm</code></a> запусти <code>fastapi dev</code> і відкрий http://127.0.0.1:8000/. Якщо на Windows сервер падає з <code>DLL load failed while importing _cache_key_cy</code>, — розв'язок і запуск через WSL у <a href="../09_engine/#result">розділі 9</a>.</p>
+<p>Ліворуч — звичайний застосунок нотаток: додати, знайти, відфільтрувати, позначити виконаною (галочка), перейменувати (подвійний клік), видалити. Кожна дія — запит до того самого API, що в <code>/docs</code>. Праворуч — <strong>шлях цього запиту</strong>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>1 HTTP-запит → 2 FastAPI: маршрут → 3 Pydantic: вхід → 4 Залежності → 5 Ендпоінт → 6 Сховище → SQLAlchemy → 7 База → 8 Pydantic: вихід → JSON
 </code></pre></div>
-<p>Шари, які запит пройшов, зелені. Шар, де він зупинився, червоний. Під смужкою три панелі: ① запит (метод, адреса, тіло), ② що виконав сервер (залежності, ендпоінт, кожен SQL з параметрами), ③ відповідь (статус, час, JSON). Блок «А що буде, якщо…» надсилає хибні запити.</p>
-<p>Справжні кроки з консолі (сторінка показує те саме):</p>
+<p>Шари, які запит пройшов, зелені. Шар, де він зупинився, червоний. Під смужкою три панелі: ① запит (метод, адреса, тіло), ② що виконав сервер (залежності, ендпоінт, кожен SQL з параметрами), ③ відповідь (статус, час, JSON). Блок «А що буде, якщо…» сам надсилає хибні запити, щоб ти побачив, де вони зупиняються.</p>
+<details class="question">
+<summary>Подумай: <code>POST</code> з порожнім заголовком <code>{\"title\": \"\"}</code>. До якого шару він дійде і скільки SQL виконає?</summary>
+<p>До Pydantic: <code>title</code> має <code>min_length=1</code>, тож ендпоінт не викликається і SQL нуль. Але сесію вже відкрили: залежність <code>get_session</code> FastAPI готує ще до того, як перевірить тіло. Справжні кроки — нижче.</p>
+</details>
+<p>Справжні кроки чотирьох запитів з консолі (сторінка показує те саме):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>201 POST /notes  тіло: {"title": "Купити хліб"}
 <a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a>    залежність get_session: відкрили сесію
 <a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a>    ендпоінт create_note(note=NoteCreate(title='Купити хліб', done=False))
@@ -3208,17 +3397,44 @@
 </tr>
 </tbody>
 </table>
+<p>Ті самі чотири запити так, як їх фарбує сторінка: зелений — шар пройдено, червоний — тут запит зупинився.</p>
+<pre class="mermaid"><code>flowchart TD
+    subgraph R1["201 POST /notes · 'Купити хліб'"]
+        direction LR
+        p1["маршрут"] --&gt; p2["get_session&lt;br&gt;Pydantic: вхід"] --&gt; p3["create_note"] --&gt; p4["INSERT, COMMIT,&lt;br&gt;SELECT → id=4"]
+    end
+    subgraph R2["422 POST /notes · ''"]
+        direction LR
+        q1["маршрут"] --&gt; q2["get_session"] --&gt; q3["Pydantic: вхід&lt;br&gt;min_length=1"]
+    end
+    subgraph R3["404 GET /notes/999"]
+        direction LR
+        r1["маршрут"] --&gt; r2["get_session"] --&gt; r3["get_note_or_404&lt;br&gt;SELECT id=999"]
+    end
+    subgraph R4["404 GET /nothing"]
+        direction LR
+        s1["маршрут&lt;br&gt;не знайдено"]
+    end
+    R1 --&gt; R2 --&gt; R3 --&gt; R4
+    class p1,p2,p3,p4,q1,q2,r1,r2 success;
+    class q3,r3,s1 error;
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;</code></pre>
 <details class="question">
 <summary>Подумай: обидва запити повернули 404. Як клієнт відрізнить «немає адреси» від «немає нотатки»?</summary>
 <p>За статусом — ніяк. Різниця в тілі: <code>{"detail": "Not Found"}</code> дає сам FastAPI, а <code>{"detail": "Нотатку 999 не знайдено"}</code> — наша залежність <code>get_note_or_404</code>. На сторінці це видно ще й за кроками: у першому випадку їх немає зовсім, у другому є <code>SELECT</code>.</p>
 </details>
-<p>Як це зроблено: <code>routers/notes.py</code> не змінився. <code>request_log.py</code> і так збирав кроки запиту для консолі, тепер він ще й запам'ятовує останні 50 і ставить заголовок <code>X-Trace-Id</code>. <code>debug_page.py</code> віддає сторінку <code>/</code> і кроки за номером (<code>/debug/traces/{id}</code>). У <code>/docs</code> їх не видно: це не частина API нотаток.</p>
+<p>Як це зроблено. <code>routers/notes.py</code> не змінився ані рядком. <code>request_log.py</code> і так збирав кроки запиту для консолі; тепер він ще й пам'ятає останні 50 запитів і ставить у відповідь заголовок <code>X-Trace-Id</code> — номер запиту. <code>debug_page.py</code> віддає сторінку <code>/</code> і кроки запиту за цим номером (<code>/debug/traces/{id}</code>). У <code>/docs</code> цих адрес не видно: це інструмент для тебе, а не частина API нотаток.</p>
 <h2 id="rule">Підсумок і правило<a class="headerlink" href="#rule" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Таблиця описується класом (<code>NoteRow(Base)</code>), колонки — <code>Mapped[...]</code> + <code>mapped_column(...)</code>.</li>
 <li>Клас таблиці (<code>NoteRow</code>) і модель API (<code>Note</code>) — різні класи з різною роботою; міст між ними — <code>from_attributes=True</code>.</li>
 <li><code>create_all</code> створює лише відсутні таблиці.</li>
-<li>Сесія — одна на запит; зміни зберігає <code>commit()</code>, однією транзакцією.</li>
+<li>Сесія — одна на запит; зміни зберігає <code>commit()</code>, однією транзакцією. Однакові налаштування всіх сесій — один раз у <code>sessionmaker</code>.</li>
+<li>Об'єкти — <code>session.scalars(...)</code>, рядки з кількох колонок — <code>session.execute(...)</code>; одна нотатка за id — <code>session.get(...)</code>.</li>
 <li>Запити — <code>select(...)</code> з <code>.where</code>, <code>.order_by</code>, <code>.offset</code>, <code>.limit</code>; значення завжди йдуть параметрами.</li>
 <li>Роутер і цього разу не змінився.</li>
 </ul>
@@ -3276,7 +3492,8 @@
 </table>
 <p>Головна різниця в характері: Django ORM <strong>зберігає одразу</strong> (<code>save()</code>), SQLAlchemy — <strong>коли скажеш</strong> (<code>commit()</code> для всієї сесії). Тому в SQLAlchemy кілька змін легко зробити однією транзакцією, але легко й забути <code>commit()</code>.</p>
 <h3 id="patterns">Active Record і Data Mapper<a class="headerlink" href="#patterns" title="Permanent link">&para;</a></h3>
-<p>У цих двох характерів є імена.</p>
+<p>У цих двох характерів є імена, і їх варто знати: вони пояснюють, чому той самий код у двох ORM поводиться по-різному.</p>
+<p>Django — це покупець, який сам несе кожну річ на касу і платить за неї окремо: <code>note.save()</code>, і річ уже твоя. SQLAlchemy — покупець з візком: кладеш у візок (<code>session.add</code>), передумав — виклав, а платиш за все разом на касі (<code>session.commit()</code>). Пішов з магазину без каси — візок лишився в магазині.</p>
 <table>
 <thead>
 <tr>
@@ -3312,7 +3529,29 @@
 <summary>Подумай: Марта створює замовлення й оплату, а на доставці падає помилка. Що лишиться в базі в Django без <code>atomic()</code> і в SQLAlchemy без <code>commit()</code>?</summary>
 <p>У Django — замовлення й оплата: кожен <code>create()</code> фіксується сам (autocommit). У SQLAlchemy — нічого: сесія весь час у транзакції, і без <code>commit()</code> вона відкотиться. Обидва результати перевірено запуском в <a href="../orm_compare.html#tcl">інфографіці</a>.</p>
 </details>
-<p><a href="../11b_whole_project/">Розділ 11+</a> і <strong>інфографіка <a href="../orm_compare.html">Django ORM і SQLAlchemy</a></strong> проводять це порівняння на <strong>всіх</strong> таблицях Django-проєкту нотаток — записники, теги, M:N, нагадування, списки справ і покупок — за п'ятьма підмовами SQL (DDL, DML, DQL, TCL, DCL), на PostgreSQL. Там же — <code>Mapped</code>, <code>mapped_column()</code> і <code>relationship()</code>, типи колонок обох ORM і що з них виходить у базі. Кожен клас, SQL і відповідь бази — зі справжнього запуску. Код — <a href="https://github.com/NikoriakViktor/news_hub/tree/main/examples/orm_compare"><code>examples/orm_compare</code></a>. Повний огляд Django ORM — у Django-книзі: <a href="https://nikoriak.dev/notes_chat_app/03_database_and_orm/django_orm_full/">Django ORM</a>.</p>
+<pre class="mermaid"><code>graph LR
+    subgraph DJ["Django, без atomic()"]
+        direction TB
+        d1["create(title=&lt;br&gt;'Замовлення')"] --&gt; d2["автокоміт"] --&gt; d3["create(title=&lt;br&gt;'Оплата')"] --&gt; d4["автокоміт"] --&gt; d5["RuntimeError:&lt;br&gt;доставка не вдалася"] --&gt; d6["у базі: Замовлення,&lt;br&gt;Оплата"]
+    end
+    subgraph SA["SQLAlchemy, без commit()"]
+        direction TB
+        s1["add(Note(title=&lt;br&gt;'Замовлення'))"] --&gt; s2["add(Note(title=&lt;br&gt;'Оплата'))"] --&gt; s3["RuntimeError:&lt;br&gt;доставка не вдалася"] --&gt; s4["ROLLBACK"] --&gt; s5["у базі:&lt;br&gt;нічого"]
+    end
+    DJ ~~~ SA
+    class d1,d3,s1,s2 step;
+    class d2,d4 warning;
+    class d5,s3 error;
+    class d6 error;
+    class s4 step;
+    class s5 success;
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;</code></pre>
+<p>Жоден з результатів не «правильний» сам по собі: замовлення без доставки може бути саме тим, що треба. Але в SQLAlchemy «все або нічого» ти отримуєш без жодного рядка коду, а в Django — лише якщо згадаєш про <code>atomic()</code>.</p>
+<p>Тут у Марти одна таблиця. Хочеш побачити ці два характери на справжньому проєкті — бери <a href="../11b_whole_project/">розділ 11+</a> і <strong>інфографіку <a href="../orm_compare.html">Django ORM і SQLAlchemy</a></strong>. Там на SQLAlchemy переїжджають <strong>усі</strong> таблиці Django-проєкту нотаток — записники, теги, M:N, нагадування, списки справ і покупок — і проходять п'ять підмов SQL (DDL, DML, DQL, TCL, DCL) на PostgreSQL. Там же — <code>Mapped</code>, <code>mapped_column()</code> і <code>relationship()</code>, типи колонок обох ORM і що з них виходить у базі. Кожен клас, SQL і відповідь бази — зі справжнього запуску. Код — <a href="https://github.com/NikoriakViktor/news_hub/tree/main/examples/orm_compare"><code>examples/orm_compare</code></a>. Повний огляд Django ORM — у Django-книзі: <a href="https://nikoriak.dev/notes_chat_app/03_database_and_orm/django_orm_full/">Django ORM</a>.</p>
 <h2 id="diff">Порівняння з попереднім кроком<a class="headerlink" href="#diff" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>git<span class="w"> </span>diff<span class="w"> </span>--no-index<span class="w"> </span>--stat<span class="w"> </span>examples/notes_api/db_02_engine_text/notes_app<span class="w"> </span>examples/notes_api/db_03_orm/notes_app
 </code></pre></div>
@@ -3372,6 +3611,10 @@
 <details class="question">
 <summary>Чим <code>session.execute(select(NoteRow))</code> відрізняється від <code>session.scalars(select(NoteRow))</code>?</summary>
 <p><code>execute</code> повертає рядки <code>Row</code> — кортежі <code>(NoteRow,)</code>. <code>scalars</code> бере з кожного рядка перший елемент і дає самі об'єкти <code>NoteRow</code>. Для кількох колонок <code>scalars</code> лишить лише першу.</p>
+</details>
+<details class="question">
+<summary>Навіщо <code>sessionmaker</code>, якщо <code>Session(engine)</code> і так працює?</summary>
+<p>Щоб налаштування сесії (наприклад <code>expire_on_commit=False</code>) задати один раз, а не в кожному місці, де відкривається сесія. <code>SessionLocal()</code> дає звичайну <code>Session</code> з цими налаштуваннями. Фабрику не називають <code>session</code>: перший же <code>with session() as session</code> її затре.</p>
 </details>
 <details class="question">
 <summary>Навіщо два класи — <code>NoteRow</code> і <code>Note</code>?</summary>

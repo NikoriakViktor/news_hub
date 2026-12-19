@@ -1234,10 +1234,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#theory-async" class="md-nav__link">
+  <a href="#theory-text" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Синхронний і асинхронний engine
+        <code>text()</code> і іменовані параметри
       </span>
     </span>
   </a>
@@ -1256,10 +1256,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#theory-text" class="md-nav__link">
+  <a href="#theory-async" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        <code>text()</code> і іменовані параметри
+        Синхронний і асинхронний engine
       </span>
     </span>
   </a>
@@ -2292,10 +2292,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#theory-async" class="md-nav__link">
+  <a href="#theory-text" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Синхронний і асинхронний engine
+        <code>text()</code> і іменовані параметри
       </span>
     </span>
   </a>
@@ -2314,10 +2314,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#theory-text" class="md-nav__link">
+  <a href="#theory-async" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        <code>text()</code> і іменовані параметри
+        Синхронний і асинхронний engine
       </span>
     </span>
   </a>
@@ -2555,7 +2555,7 @@
 <blockquote>
 <p>Нотатки · частина 2, крок бази 2 з 4. Код: <a href="https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/db_02_engine_text"><code>examples/notes_api/db_02_engine_text</code></a> — <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_02_engine_text/notes_app/db.py"><code>notes_app/db.py</code></a>, <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_02_engine_text/notes_app/storage.py"><code>notes_app/storage.py</code></a>, <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_02_engine_text/notes_app/request_log.py"><code>notes_app/request_log.py</code></a>.
 Теорія: <a href="../../05_databases/connection_pool/">Пул з'єднань</a> — там те саме для новинного агрегатора, в асинхронному варіанті.</p>
-<p><strong>Що ти винесеш з цього розділу.</strong> Ти підключишся до тієї самої бази через SQLAlchemy і зрозумієш три речі, які він дає: адресу бази одним рядком (<code>DATABASE_URL</code>), пул з'єднань, який створюється один раз на весь сервер, та іменовані параметри <code>:title</code>, які SQLAlchemy сам перекладає у формат конкретної бази. SQL при цьому лишиться тим самим — змінюється лише «перекладач».</p>
+<p><strong>Що ти винесеш з цього розділу.</strong> Ти підключишся до тієї самої бази через SQLAlchemy і зрозумієш три речі, які він дає: адресу бази одним рядком (<code>DATABASE_URL</code>), пул з'єднань, який створюється один раз на весь сервер, та іменовані параметри <code>:title</code>, які SQLAlchemy сам перекладає у формат конкретної бази. SQL при цьому лишиться тим самим — змінюється лише «перекладач». А ще ти зазирнеш усередину перекладача: з яких шарів складається SQLAlchemy, як <code>echo=True</code> показує кожну команду, як описати таблицю об'єктом <code>Table</code> і чим асинхронний engine відрізняється від звичайного.</p>
 </blockquote>
 <h2 id="where-we-are">Де ми зараз<a class="headerlink" href="#where-we-are" title="Permanent link">&para;</a></h2>
 <p>Після <a href="../08_raw_sql/">розділу 8</a> нотатки лежать у файлі <code>notes.db</code>, а сховище говорить з базою SQL-командами через модуль <code>sqlite3</code>. Під час старту <code>init_db</code> готує таблицю, на кожен запит <code>get_connection</code> відкриває нове з'єднання і закриває його після відповіді. Значення в SQL ідуть параметрами <code>?</code>.</p>
@@ -2632,7 +2632,17 @@
 </table>
 <p>Як пул влаштований і чому він ще й <strong>обмежує</strong> кількість з'єднань до бази — у <a href="../../05_databases/connection_pool/">Пулі з'єднань</a> і в документації SQLAlchemy: <a href="https://docs.sqlalchemy.org/en/20/core/pooling.html">Connection Pooling</a>.</p>
 <h3 id="theory-layers">Що всередині engine: шари SQLAlchemy<a class="headerlink" href="#theory-layers" title="Permanent link">&para;</a></h3>
-<p>SQLAlchemy — не один шар, а кілька, і кожен робить свою частину роботи:</p>
+<p>Колега відкриває <code>requirements.txt</code>, бачить там <code>sqlalchemy</code> і дивується:</p>
+<p>— SQLAlchemy — це ж ORM? А де моделі?</p>
+<p>Моделей немає, і це не помилка. SQLAlchemy — не одна річ, а кілька шарів, поставлених один на одного. ORM — лише верхній з них. Марта в цьому розділі працює з шарами <strong>під</strong> ним.</p>
+<p>Згадай перекладача. Насправді за ним стоїть ціле бюро, і кожен у ньому робить свою частину:</p>
+<ul>
+<li><strong>редактор</strong> складає фразу з твоїх слів — це SQL Expression: <code>select()</code>, <code>text()</code>;</li>
+<li><strong>перекладач</strong> знає мову конкретної країни — це діалект: <code>sqlite</code>, <code>postgresql</code>;</li>
+<li><strong>диспетчер</strong> видає вільну телефонну лінію — це пул: <code>QueuePool</code>;</li>
+<li><strong>сама лінія</strong>, по якій іде розмова, — це драйвер (DBAPI). Лінія належить уже не бюро, а телефонній компанії.</li>
+</ul>
+<p>На схемі шарів це виглядає так:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>SQLAlchemy ORM        Session, класи-моделі                 ← розділ 10
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>─────────────────────────────────────────────────────────────────────
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>SQLAlchemy Core       Schema/Types       Table, Column, String
@@ -2643,8 +2653,13 @@
 <a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>─────────────────────────────────────────────────────────────────────
 <a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>DBAPI (драйвер)       sqlite3 · psycopg · aiosqlite · asyncpg
 </code></pre></div>
-<p>У цьому розділі ми працюємо з <strong>Core</strong>: engine, пул, діалект і <code>text()</code>. ORM з'явиться в наступному. А <strong>DBAPI</strong> — це вже не SQLAlchemy: це драйвер конкретної бази (стандарт <a href="https://peps.python.org/pep-0249/">PEP 249</a>), той самий <code>sqlite3</code>, з яким ми працювали в розділі 8. SQLAlchemy лише дає йому команди.</p>
-<p>Ці шари можна побачити в живому engine (<a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/03_layers.py"><code>03_layers.py</code></a>):</p>
+<p>У цьому розділі ми працюємо з <strong>Core</strong>: engine, пул, діалект і <code>text()</code>. ORM з'явиться в наступному.</p>
+<details class="question">
+<summary>Подумай: модуль <code>sqlite3</code> з розділу 8 — у якому він шарі? Його SQLAlchemy замінив?</summary>
+<p>Ні, не замінив. <code>sqlite3</code> — це нижній шар, <strong>DBAPI</strong>: драйвер конкретної бази за стандартом <a href="https://peps.python.org/pep-0249/">PEP 249</a>. Це вже не SQLAlchemy. Він і далі розмовляє з файлом <code>notes.db</code>, а SQLAlchemy лише дає йому команди.</p>
+<p>Тому в адресі <code>postgresql+psycopg://…</code> стоять два слова: база і драйвер. Перекладач мусить знати не лише мову, а й лінію, якою говорити.</p>
+</details>
+<p>Ці шари можна побачити в живому engine. Скрипт <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/03_layers.py"><code>03_layers.py</code></a> створює engine і питає в нього, з чого той складається:</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">SQLite</label><label for="__tabbed_1_2">PostgreSQL</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
@@ -2663,10 +2678,11 @@
 </div>
 </div>
 </div>
-<p>Engine навіть пароль у своєму описі ховає за <code>***</code>.</p>
-<p>Для чого потрібен <strong>діалект</strong>, видно, якщо той самий запит перекласти для двох баз:</p>
+<p>Зверни увагу: пароль у своєму описі engine ховає за <code>***</code>.</p>
+<p>Навіщо потрібен <strong>діалект</strong>, видно на пошуку з <a href="../08_raw_sql/#case-trap">розділу 8</a>. Тарас шукав «Мол» і хотів знайти «молоко». Опишемо такий пошук один раз, через <code>select()</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">stmt</span> <span class="o">=</span> <span class="n">select</span><span class="p">(</span><span class="n">notes</span><span class="o">.</span><span class="n">c</span><span class="o">.</span><span class="n">title</span><span class="p">)</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">notes</span><span class="o">.</span><span class="n">c</span><span class="o">.</span><span class="n">title</span><span class="o">.</span><span class="n">ilike</span><span class="p">(</span><span class="s2">"%молоко%"</span><span class="p">))</span><span class="o">.</span><span class="n">limit</span><span class="p">(</span><span class="mi">5</span><span class="p">)</span>
 </code></pre></div>
+<p>І попросимо кожен діалект перекласти його для своєї бази:</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">SQLite</label><label for="__tabbed_2_2">PostgreSQL</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
@@ -2687,10 +2703,40 @@
 </div>
 <details class="question">
 <summary>Подумай: чому для SQLite вийшло <code>lower(...) LIKE lower(?)</code>, а не <code>ILIKE</code>?</summary>
-<p>У SQLite немає оператора <code>ILIKE</code>. Діалект знає це й перекладає «порівняти без урахування регістру» тим, що ця база вміє. Ти пишеш <code>.ilike(...)</code> один раз, а діалект перекладає його для кожної бази.</p>
+<p>У SQLite немає оператора <code>ILIKE</code>. Діалект це знає і перекладає «порівняти без урахування регістру» тим, що ця база вміє. Ти пишеш <code>.ilike(...)</code> один раз, а діалект перекладає його для кожної бази.</p>
+<p>Але перекладач не додає базі вмінь. <code>lower()</code> у SQLite, як і <code>LIKE</code>, знає великі й малі літери лише латиниці: <code>SELECT lower('МОЛ')</code> повертає <code>'МОЛ'</code>. Тож пастка з кирилицею з розділу 8 на SQLite лишається. На PostgreSQL <code>ILIKE</code> її не має.</p>
 </details>
+<p>Шлях цього запиту крізь шари:</p>
+<pre class="mermaid"><code>flowchart TD
+    subgraph L1["SQL Expression: твій код"]
+        direction LR
+        code["select(notes.c.title)&lt;br&gt;.where(title.ilike('%молоко%'))"]
+    end
+    subgraph L2["Dialect: перекладає для бази з адреси"]
+        direction LR
+        which{"яка база&lt;br&gt;в engine?"} -- sqlite --&gt; sq["lower(notes.title)&lt;br&gt;LIKE lower(?)"]
+        which -- postgresql --&gt; pg["notes.title&lt;br&gt;ILIKE %(title_1)s"]
+    end
+    subgraph L3["Pool: видає з'єднання"]
+        direction LR
+        pool["QueuePool&lt;br&gt;з'єднання"]
+    end
+    subgraph L4["DBAPI: драйвер, уже не SQLAlchemy"]
+        direction LR
+        d1["sqlite3&lt;br&gt;notes.db"] ~~~ d2["psycopg&lt;br&gt;PostgreSQL"]
+    end
+    L1 --&gt; L2 --&gt; L3 --&gt; L4
+    class code,pool,d1,d2 step;
+    class which decision;
+    class sq,pg success;
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;</code></pre>
 <h3 id="theory-echo"><code>echo=True</code>: SQL очима SQLAlchemy<a class="headerlink" href="#theory-echo" title="Permanent link">&para;</a></h3>
-<p>Як побачити, що саме engine відправляє в базу? Найпростіше — попросити його самого:</p>
+<p>У розділі 8 SQL у консолі показував <code>set_trace_callback</code> модуля <code>sqlite3</code>, а в проєкті цього розділу — наш <code>log_sql</code>. Обидва треба підключити кодом. А Марта хоче просто глянути, що engine надсилає в базу, у маленькому скрипті, без сервера.</p>
+<p>Для цього досить попросити сам engine. <code>echo=True</code> — як гучний зв'язок на телефоні: усе, що перекладач каже в лінію, чути в кімнаті.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">engine</span> <span class="o">=</span> <span class="n">create_engine</span><span class="p">(</span>
 <a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>    <span class="n">url</span><span class="p">,</span>
 <a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>    <span class="n">echo</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>           <span class="c1"># друкувати SQL; у продакшні — False</span>
@@ -2735,7 +2781,36 @@
 <p>З'єднання SQLAlchemy завжди працює всередині транзакції: перший запит неявно її відкриває (<code>BEGIN (implicit)</code>). Блок <code>with engine.connect()</code> закінчився без <code>conn.commit()</code>, тож engine транзакцію <strong>відкотив</strong>. Для читання це не шкодить, а от записане без <code>commit()</code> пропало б.</p>
 <p>Три перші рядки PostgreSQL — службові: на першому з'єднанні діалект питає версію сервера й налаштування. На наступних з'єднаннях з пулу їх уже немає.</p>
 </details>
-<p>Запис з параметром — тут видно, що значення йде <strong>окремо</strong> від команди:</p>
+<p>Той самий шлях крок за кроком:</p>
+<pre class="mermaid"><code>flowchart TD
+    subgraph S1["with engine.connect() as conn"]
+        direction LR
+        take["з'єднання&lt;br&gt;з пулу"]
+    end
+    subgraph S2["conn.execute(text(...))"]
+        direction LR
+        begin["BEGIN (implicit)"] --&gt; sel["SELECT 1, 2, 3&lt;br&gt;UNION SELECT …"]
+    end
+    subgraph S3["res.all()"]
+        direction LR
+        rows["[(1, 2, 3),&lt;br&gt;(4, 5, 6)]"]
+    end
+    subgraph S4["кінець блоку with"]
+        direction LR
+        q{"був&lt;br&gt;conn.commit()?"} -- так --&gt; commit["COMMIT"]
+        q -- ні --&gt; rb["ROLLBACK&lt;br&gt;наш випадок"]
+    end
+    S1 --&gt; S2 --&gt; S3 --&gt; S4
+    class take,begin,sel,commit step;
+    class rows success;
+    class q decision;
+    class rb warning;
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;</code></pre>
+<p>Тепер запис з параметром. Той самий скрипт додає нотатку в таблицю <code>demo_notes</code>, а в коді для обох баз стоїть одне й те саме <code>VALUES (:title)</code>:</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="4:2"><input checked="checked" id="__tabbed_4_1" name="__tabbed_4" type="radio" /><input id="__tabbed_4_2" name="__tabbed_4" type="radio" /><div class="tabbed-labels"><label for="__tabbed_4_1">SQLite</label><label for="__tabbed_4_2">PostgreSQL</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
@@ -2750,42 +2825,216 @@
 </div>
 </div>
 </div>
-<p>У коді було одне й те саме <code>VALUES (:title)</code>. Діалект переклав <code>:title</code> у <code>?</code> для <code>sqlite3</code> і в <code>%(title)s</code> для <code>psycopg</code>.</p>
+<p>Тут добре видно дві речі. Значення йде <strong>окремим рядком</strong>, а не всередині команди. А <code>:title</code> діалект переклав по-різному: у <code>?</code> для <code>sqlite3</code> і в <code>%(title)s</code> для <code>psycopg</code>.</p>
 <p>У проєкті нотаток <code>echo</code> не ввімкнено. Замість нього <code>log_sql</code> з <code>request_log.py</code> друкує той самий SQL <strong>одним рядком</strong>, поруч з рядками про запит до API (<a href="#result">результат нижче</a>). Принцип однаковий: SQLAlchemy повідомляє про кожну команду перед тим, як віддати її драйверу. <code>echo=True</code> — найшвидший спосіб подивитися, наш журнал — зручніший для читання.</p>
+<h3 id="theory-text"><code>text()</code> і іменовані параметри<a class="headerlink" href="#theory-text" title="Permanent link">&para;</a></h3>
+<p>Сирий SQL у SQLAlchemy загортають у <code>text(...)</code>, а значення передають <strong>словником</strong> з іменами:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="c1"># розділ 8</span>
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"SELECT id, title, done FROM notes WHERE id = ?"</span><span class="p">,</span> <span class="p">(</span><span class="n">note_id</span><span class="p">,))</span>
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="c1"># розділ 9</span>
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">text</span><span class="p">(</span><span class="s2">"SELECT id, title, done FROM notes WHERE id = :id"</span><span class="p">),</span> <span class="p">{</span><span class="s2">"id"</span><span class="p">:</span> <span class="n">note_id</span><span class="p">})</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th><code>sqlite3</code></th>
+<th>SQLAlchemy</th>
+<th>Що дає</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>"... WHERE id = ?"</code></td>
+<td><code>text("... WHERE id = :id")</code></td>
+<td>у параметра є <strong>ім'я</strong> — не треба рахувати знаки <code>?</code></td>
+</tr>
+<tr>
+<td><code>(note_id,)</code> — кортеж</td>
+<td><code>{"id": note_id}</code> — словник</td>
+<td>можна передати <code>model.model_dump()</code> одразу</td>
+</tr>
+<tr>
+<td><code>row["title"]</code> через <code>row_factory</code></td>
+<td><code>.mappings()</code> → <code>row["title"]</code></td>
+<td>рядок як словник</td>
+</tr>
+<tr>
+<td><code>.fetchone()</code></td>
+<td><code>.first()</code>, <code>.one()</code>, <code>.scalar_one()</code></td>
+<td><code>.one()</code> кидає помилку, якщо рядків не рівно один</td>
+</tr>
+<tr>
+<td><code>cursor.lastrowid</code></td>
+<td><code>INSERT ... RETURNING id, title, done</code></td>
+<td>база віддає новий рядок одразу; так працює і PostgreSQL</td>
+</tr>
+<tr>
+<td><code>conn.commit()</code></td>
+<td><code>conn.commit()</code></td>
+<td>так само — «commit as you go»</td>
+</tr>
+</tbody>
+</table>
+<p>Правило з <a href="../08_raw_sql/#injection">розділу 8</a> не змінилось: значення — тільки параметрами. Просто тепер вони пишуться <code>:name</code>. Як SQLAlchemy надсилає параметри — <a href="https://docs.sqlalchemy.org/en/20/tutorial/dbapi_transactions.html#sending-parameters">Sending Parameters</a>.</p>
+<h3 id="theory-metadata"><code>MetaData</code> і <code>Table</code>: таблиця як об'єкт<a class="headerlink" href="#theory-metadata" title="Permanent link">&para;</a></h3>
+<p>У нашому <code>db.py</code> таблиця — це рядок <code>CREATE TABLE …</code> у <code>text()</code>. Для Python це просто текст. Помилишся в назві колонки в <code>SELECT</code> — дізнаєшся лише тоді, коли запит дійде до бази. Додаси колонку — шукай її в кожному рядку SQL.</p>
+<p>Згадай шафу з картотекою з розділу 8. На її дверцятах може висіти <strong>опис</strong>: які шухляди є і що лежить у кожній. За таким описом майстер сам збере шафу, якої ще немає. А журналіст знайде потрібну шухляду, не відчиняючи всі підряд.</p>
+<p>У Core такий опис — це <code>MetaData</code>, каталог таблиць. Кожна <code>Table</code> — рядок у ньому про одну таблицю. А SQL SQLAlchemy генерує з цього опису сам. Це середній шар між сирим SQL і ORM (<a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/04_metadata.py"><code>04_metadata.py</code></a>):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">sqlalchemy</span><span class="w"> </span><span class="kn">import</span> <span class="n">Boolean</span><span class="p">,</span> <span class="n">Column</span><span class="p">,</span> <span class="n">Integer</span><span class="p">,</span> <span class="n">MetaData</span><span class="p">,</span> <span class="n">String</span><span class="p">,</span> <span class="n">Table</span><span class="p">,</span> <span class="n">insert</span><span class="p">,</span> <span class="n">select</span>
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="n">metadata_obj</span> <span class="o">=</span> <span class="n">MetaData</span><span class="p">()</span>                 <span class="c1"># каталог таблиць</span>
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>
+<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="n">notes_table</span> <span class="o">=</span> <span class="n">Table</span><span class="p">(</span>
+<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>    <span class="s2">"notes"</span><span class="p">,</span>
+<a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>    <span class="n">metadata_obj</span><span class="p">,</span>                         <span class="c1"># таблиця реєструється в каталозі</span>
+<a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a>    <span class="n">Column</span><span class="p">(</span><span class="s2">"id"</span><span class="p">,</span> <span class="n">Integer</span><span class="p">,</span> <span class="n">primary_key</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
+<a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a>    <span class="n">Column</span><span class="p">(</span><span class="s2">"title"</span><span class="p">,</span> <span class="n">String</span><span class="p">(</span><span class="mi">200</span><span class="p">),</span> <span class="n">nullable</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
+<a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a>    <span class="n">Column</span><span class="p">(</span><span class="s2">"done"</span><span class="p">,</span> <span class="n">Boolean</span><span class="p">,</span> <span class="n">nullable</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
+<a id="__codelineno-13-11" name="__codelineno-13-11" href="#__codelineno-13-11"></a><span class="p">)</span>
+<a id="__codelineno-13-12" name="__codelineno-13-12" href="#__codelineno-13-12"></a>
+<a id="__codelineno-13-13" name="__codelineno-13-13" href="#__codelineno-13-13"></a><span class="n">metadata_obj</span><span class="o">.</span><span class="n">create_all</span><span class="p">(</span><span class="n">engine</span><span class="p">)</span>           <span class="c1"># CREATE TABLE для кожної таблиці каталогу, якої ще немає</span>
+</code></pre></div>
+<p>Каталог знає про таблицю ще до того, як вона з'явилась у базі. Скрипт друкує це першим рядком:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>--- каталог: ['notes'] | колонки: ['id', 'title', 'done']
+</code></pre></div>
+<p>А ось що <code>create_all</code> надіслав у базу (журнал <code>echo=True</code> на SQLite):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>INFO sqlalchemy.engine.Engine PRAGMA main.table_info("notes")
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("notes")
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>INFO sqlalchemy.engine.Engine 
+<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a>CREATE TABLE notes (
+<a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a>    id INTEGER NOT NULL, 
+<a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a>    title VARCHAR(200) NOT NULL, 
+<a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a>    done BOOLEAN NOT NULL, 
+<a id="__codelineno-15-8" name="__codelineno-15-8" href="#__codelineno-15-8"></a>    PRIMARY KEY (id)
+<a id="__codelineno-15-9" name="__codelineno-15-9" href="#__codelineno-15-9"></a>)
+<a id="__codelineno-15-10" name="__codelineno-15-10" href="#__codelineno-15-10"></a>INFO sqlalchemy.engine.Engine COMMIT
+</code></pre></div>
+<details class="question">
+<summary>Подумай: навіщо <code>create_all</code> спершу виконує <code>PRAGMA table_info</code>?</summary>
+<p>Щоб <strong>перевірити</strong>, чи таблиця вже є. <code>create_all</code> створює лише ті таблиці каталогу, яких у базі ще немає. Тому його можна запускати під час кожного старту: удруге він нічого не зламає. Це те саме <code>IF NOT EXISTS</code>, яке Марта в розділі 8 писала руками.</p>
+</details>
+<p>Тепер запис і читання — теж через об'єкти, без рядків SQL:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">insert</span><span class="p">(</span><span class="n">notes_table</span><span class="p">),</span> <span class="p">[{</span><span class="s2">"title"</span><span class="p">:</span> <span class="s2">"Купити молоко"</span><span class="p">,</span> <span class="s2">"done"</span><span class="p">:</span> <span class="kc">False</span><span class="p">},</span>
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>                                   <span class="p">{</span><span class="s2">"title"</span><span class="p">:</span> <span class="s2">"Вивчити FastAPI"</span><span class="p">,</span> <span class="s2">"done"</span><span class="p">:</span> <span class="kc">True</span><span class="p">}])</span>
+<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a><span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">select</span><span class="p">(</span><span class="n">notes_table</span><span class="o">.</span><span class="n">c</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="n">notes_table</span><span class="o">.</span><span class="n">c</span><span class="o">.</span><span class="n">title</span><span class="p">)</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">notes_table</span><span class="o">.</span><span class="n">c</span><span class="o">.</span><span class="n">done</span><span class="o">.</span><span class="n">is_</span><span class="p">(</span><span class="kc">False</span><span class="p">)))</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>INFO sqlalchemy.engine.Engine INSERT INTO notes (title, done) VALUES (?, ?)
+<a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>INFO sqlalchemy.engine.Engine [generated in 0.00244s] [('Купити молоко', 0), ('Вивчити FastAPI', 1)]
+<a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>INFO sqlalchemy.engine.Engine SELECT notes.id, notes.title 
+<a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a>FROM notes 
+<a id="__codelineno-17-5" name="__codelineno-17-5" href="#__codelineno-17-5"></a>WHERE notes.done IS 0
+<a id="__codelineno-17-6" name="__codelineno-17-6" href="#__codelineno-17-6"></a>rows=[(1, 'Купити молоко')]
+</code></pre></div>
+<p><code>False</code> у Python діалект SQLite записав як <code>0</code>: окремого логічного типу там немає, ти пам'ятаєш це з розділу 8.</p>
+<p>Увесь скрипт крок за кроком:</p>
+<pre class="mermaid"><code>flowchart TD
+    subgraph M1["MetaData() і Table(...)"]
+        direction LR
+        cat["каталог&lt;br&gt;['notes']"] --&gt; cols["колонки&lt;br&gt;id, title, done"]
+    end
+    subgraph M2["create_all(engine)"]
+        direction LR
+        pragma["PRAGMA&lt;br&gt;table_info notes"] --&gt; q{"таблиця&lt;br&gt;вже є?"}
+        q -- ні --&gt; create["CREATE TABLE notes"]
+        q -- так --&gt; skip["нічого&lt;br&gt;не робити"]
+    end
+    subgraph M3["insert() і select()"]
+        direction LR
+        ins["INSERT&lt;br&gt;2 рядки"] --&gt; where["WHERE&lt;br&gt;notes.done IS 0"] --&gt; rows["[(1, 'Купити&lt;br&gt;молоко')]"]
+    end
+    M1 --&gt; M2 --&gt; M3
+    class cat,cols,pragma,skip,ins,where step;
+    class q decision;
+    class create,rows success;
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;</code></pre>
+<div class="admonition warning">
+<p class="admonition-title">Пастка: ключі в списку словників</p>
+<p>Коли в <code>insert()</code> передаєш список, набір колонок береться з <strong>першого</strong> словника. Перевірка: <code>[{"a": "x"}, {"a": "y", "b": True}]</code> записує <code>[(1, 'x', False), (2, 'y', False)]</code> — <code>"b": True</code> у другому словнику мовчки пропав. Тому в кожному словнику — однакові ключі.</p>
+</div>
+<p>Три способи описати ту саму таблицю поруч:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>text()</code></th>
+<th><code>MetaData</code> + <code>Table</code> (Core)</th>
+<th>ORM (розділ 10)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>таблиця</td>
+<td>рядок <code>CREATE TABLE</code></td>
+<td><code>Table("notes", metadata_obj, Column(...))</code></td>
+<td><code>class NoteRow(Base)</code></td>
+</tr>
+<tr>
+<td>каталог таблиць</td>
+<td>—</td>
+<td><code>metadata_obj</code></td>
+<td><code>Base.metadata</code> — той самий <code>MetaData</code></td>
+</tr>
+<tr>
+<td>створити таблиці</td>
+<td><code>conn.execute(text("CREATE …"))</code></td>
+<td><code>metadata_obj.create_all(engine)</code></td>
+<td><code>Base.metadata.create_all(engine)</code></td>
+</tr>
+<tr>
+<td>результат</td>
+<td>рядки</td>
+<td>рядки</td>
+<td>об'єкти <code>NoteRow</code></td>
+</tr>
+</tbody>
+</table>
+<details class="question">
+<summary>Подумай: навіщо Alembic у розділі 11 рядок <code>target_metadata = Base.metadata</code>?</summary>
+<p><code>MetaData</code> — це каталог усіх таблиць, які описав код. Щоб <code>--autogenerate</code> знайшов різницю між кодом і базою, йому потрібен саме цей каталог. В ORM його веде <code>Base.metadata</code>: кожен клас-нащадок <code>Base</code> реєструє там свою <code>Table</code>, як <code>notes_table</code> вище.</p>
+</details>
+<p>Проєкт нотаток з <code>text()</code> одразу переходить до ORM у <a href="../10_orm/">розділі 10</a>. Шар <code>Table</code> все одно варто знати: на ньому стоїть ORM, і саме так описують таблиці-зв'язки «багато до багатьох» (<a href="../11b_whole_project/#anatomy">розділ 11+</a>).</p>
 <h3 id="theory-async">Синхронний і асинхронний engine<a class="headerlink" href="#theory-async" title="Permanent link">&para;</a></h3>
-<p>В engine є асинхронний «близнюк». SQL той самий, а відрізняються драйвер і <code>await</code>:</p>
+<p>Колега гортає код новинного агрегатора з <a href="../../05_databases/sqlalchemy_async/">частини V</a> і питає:</p>
+<p>— Там усі ендпоінти <code>async def</code> і <code>await</code> на кожному кроці. А в нотатках — звичайні <code>def</code>. Чому?</p>
+<p>Уяви офіціанта. Один відніс замовлення на кухню і стоїть біля віконця, поки страва не буде готова. Інший віддав замовлення і пішов до наступного столу, а по страву повернеться, коли кухня подзвонить. Другий за той самий час обслужить більше столів. Але лише тоді, коли кухня справді довго готує, і лише якщо він сам ніде не застрягне.</p>
+<p><code>await</code> — це і є «піду до іншого столу, поки готують». В engine є асинхронний «близнюк» саме для такої роботи. SQL у нього той самий, а відрізняються драйвер і <code>await</code>:</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="5:2"><input checked="checked" id="__tabbed_5_1" name="__tabbed_5" type="radio" /><input id="__tabbed_5_2" name="__tabbed_5" type="radio" /><div class="tabbed-labels"><label for="__tabbed_5_1">Синхронний</label><label for="__tabbed_5_2">Асинхронний</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">sqlalchemy</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_engine</span><span class="p">,</span> <span class="n">text</span>
-<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>
-<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="n">engine</span> <span class="o">=</span> <span class="n">create_engine</span><span class="p">(</span><span class="s2">"postgresql+psycopg://…"</span><span class="p">,</span> <span class="n">echo</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>
-<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="k">with</span> <span class="n">engine</span><span class="o">.</span><span class="n">connect</span><span class="p">()</span> <span class="k">as</span> <span class="n">conn</span><span class="p">:</span>
-<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>    <span class="n">res</span> <span class="o">=</span> <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">text</span><span class="p">(</span><span class="s2">"SELECT 1, 2, 3 UNION SELECT 4, 5, 6"</span><span class="p">))</span>
-<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">res</span><span class="o">.</span><span class="n">all</span><span class="p">()</span><span class="si">=}</span><span class="s2">"</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">sqlalchemy</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_engine</span><span class="p">,</span> <span class="n">text</span>
+<a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>
+<a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a><span class="n">engine</span> <span class="o">=</span> <span class="n">create_engine</span><span class="p">(</span><span class="s2">"postgresql+psycopg://…"</span><span class="p">,</span> <span class="n">echo</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a>
+<a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a><span class="k">with</span> <span class="n">engine</span><span class="o">.</span><span class="n">connect</span><span class="p">()</span> <span class="k">as</span> <span class="n">conn</span><span class="p">:</span>
+<a id="__codelineno-18-6" name="__codelineno-18-6" href="#__codelineno-18-6"></a>    <span class="n">res</span> <span class="o">=</span> <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">text</span><span class="p">(</span><span class="s2">"SELECT 1, 2, 3 UNION SELECT 4, 5, 6"</span><span class="p">))</span>
+<a id="__codelineno-18-7" name="__codelineno-18-7" href="#__codelineno-18-7"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">res</span><span class="o">.</span><span class="n">all</span><span class="p">()</span><span class="si">=}</span><span class="s2">"</span><span class="p">)</span>
 </code></pre></div>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
-<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">sqlalchemy</span><span class="w"> </span><span class="kn">import</span> <span class="n">text</span>
-<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">sqlalchemy.ext.asyncio</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_async_engine</span>
-<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>
-<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="n">async_engine</span> <span class="o">=</span> <span class="n">create_async_engine</span><span class="p">(</span><span class="s2">"postgresql+asyncpg://…"</span><span class="p">,</span> <span class="n">echo</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>
-<a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>
-<a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">get_123</span><span class="p">():</span>
-<a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a>    <span class="k">async</span> <span class="k">with</span> <span class="n">async_engine</span><span class="o">.</span><span class="n">connect</span><span class="p">()</span> <span class="k">as</span> <span class="n">conn</span><span class="p">:</span>
-<a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a>        <span class="n">res</span> <span class="o">=</span> <span class="k">await</span> <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">text</span><span class="p">(</span><span class="s2">"SELECT 1, 2, 3 UNION SELECT 4, 5, 6"</span><span class="p">))</span>
-<a id="__codelineno-13-11" name="__codelineno-13-11" href="#__codelineno-13-11"></a>        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">res</span><span class="o">.</span><span class="n">all</span><span class="p">()</span><span class="si">=}</span><span class="s2">"</span><span class="p">)</span>
-<a id="__codelineno-13-12" name="__codelineno-13-12" href="#__codelineno-13-12"></a>
-<a id="__codelineno-13-13" name="__codelineno-13-13" href="#__codelineno-13-13"></a>
-<a id="__codelineno-13-14" name="__codelineno-13-14" href="#__codelineno-13-14"></a><span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">get_123</span><span class="p">())</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+<a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">sqlalchemy</span><span class="w"> </span><span class="kn">import</span> <span class="n">text</span>
+<a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">sqlalchemy.ext.asyncio</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_async_engine</span>
+<a id="__codelineno-19-4" name="__codelineno-19-4" href="#__codelineno-19-4"></a>
+<a id="__codelineno-19-5" name="__codelineno-19-5" href="#__codelineno-19-5"></a><span class="n">async_engine</span> <span class="o">=</span> <span class="n">create_async_engine</span><span class="p">(</span><span class="s2">"postgresql+asyncpg://…"</span><span class="p">,</span> <span class="n">echo</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<a id="__codelineno-19-6" name="__codelineno-19-6" href="#__codelineno-19-6"></a>
+<a id="__codelineno-19-7" name="__codelineno-19-7" href="#__codelineno-19-7"></a>
+<a id="__codelineno-19-8" name="__codelineno-19-8" href="#__codelineno-19-8"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">get_123</span><span class="p">():</span>
+<a id="__codelineno-19-9" name="__codelineno-19-9" href="#__codelineno-19-9"></a>    <span class="k">async</span> <span class="k">with</span> <span class="n">async_engine</span><span class="o">.</span><span class="n">connect</span><span class="p">()</span> <span class="k">as</span> <span class="n">conn</span><span class="p">:</span>
+<a id="__codelineno-19-10" name="__codelineno-19-10" href="#__codelineno-19-10"></a>        <span class="n">res</span> <span class="o">=</span> <span class="k">await</span> <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">text</span><span class="p">(</span><span class="s2">"SELECT 1, 2, 3 UNION SELECT 4, 5, 6"</span><span class="p">))</span>
+<a id="__codelineno-19-11" name="__codelineno-19-11" href="#__codelineno-19-11"></a>        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">res</span><span class="o">.</span><span class="n">all</span><span class="p">()</span><span class="si">=}</span><span class="s2">"</span><span class="p">)</span>
+<a id="__codelineno-19-12" name="__codelineno-19-12" href="#__codelineno-19-12"></a>
+<a id="__codelineno-19-13" name="__codelineno-19-13" href="#__codelineno-19-13"></a>
+<a id="__codelineno-19-14" name="__codelineno-19-14" href="#__codelineno-19-14"></a><span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">get_123</span><span class="p">())</span>
 </code></pre></div>
 </div>
 </div>
 </div>
-<p>Вивід <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/02_async_engine.py"><code>02_async_engine.py</code></a> на PostgreSQL з <code>asyncpg</code> збігається з синхронним рядок у рядок — від <code>select pg_catalog.version()</code> до <code>ROLLBACK</code>.</p>
+<p>Вивід <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/02_async_engine.py"><code>02_async_engine.py</code></a> на PostgreSQL з <code>asyncpg</code> збігається з синхронним рядок у рядок — від <code>select pg_catalog.version()</code> до <code>ROLLBACK</code>. База не бачить різниці: змінилось лише те, як чекає Python.</p>
+<p>Що саме змінюється в коді:</p>
 <table>
 <thead>
 <tr>
@@ -2832,182 +3081,92 @@
 </tr>
 </tbody>
 </table>
-<p>Що буде, якщо забути <code>await</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="n">res</span> <span class="o">=</span> <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">text</span><span class="p">(</span><span class="s2">"SELECT 1, 2, 3"</span><span class="p">))</span>      <span class="c1"># без await</span>
-<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"без await:"</span><span class="p">,</span> <span class="n">res</span><span class="p">)</span>
-<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="n">res</span><span class="o">.</span><span class="n">first</span><span class="p">()</span>
-</code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>без await: &lt;coroutine object AsyncConnection.execute at 0x…&gt;
-<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>AttributeError: 'coroutine' object has no attribute 'first'
-</code></pre></div>
-<p>Без <code>await</code> запит навіть не відправився: <code>res</code> — лише <strong>обіцянка</strong> виконати його (корутина), і результату в ній ще немає.</p>
 <details class="question">
-<summary>Подумай: чому проєкт нотаток лишається синхронним?</summary>
+<summary>Подумай: що буде, якщо забути <code>await</code> перед <code>conn.execute(...)</code>?</summary>
+<p>Перевіримо тим самим скриптом:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="n">res</span> <span class="o">=</span> <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">text</span><span class="p">(</span><span class="s2">"SELECT 1, 2, 3"</span><span class="p">))</span>      <span class="c1"># без await</span>
+<a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"без await:"</span><span class="p">,</span> <span class="n">res</span><span class="p">)</span>
+<a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a><span class="n">res</span><span class="o">.</span><span class="n">first</span><span class="p">()</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>без await: &lt;coroutine object AsyncConnection.execute at 0x…&gt;
+<a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a>AttributeError: 'coroutine' object has no attribute 'first'
+</code></pre></div>
+<p>Без <code>await</code> запит навіть не відправився. <code>res</code> — лише <strong>обіцянка</strong> виконати його (корутина), і результату в ній ще немає. Офіціант записав замовлення в блокнот, але на кухню його не відніс.</p>
+</details>
+<p>Два шляхи поруч:</p>
+<pre class="mermaid"><code>flowchart TD
+    subgraph A1["await conn.execute(text(...))"]
+        direction LR
+        sent["SQL пішов&lt;br&gt;у базу"] --&gt; result["[(1, 2, 3),&lt;br&gt;(4, 5, 6)]"]
+    end
+    subgraph A2["conn.execute(text(...)) без await"]
+        direction LR
+        coro["корутина&lt;br&gt;AsyncConnection.execute"] --&gt; nosql["SQL не&lt;br&gt;відправлено"]
+    end
+    subgraph A3["res.first()"]
+        direction LR
+        err["AttributeError&lt;br&gt;немає .first()"]
+    end
+    A1 ~~~ A2
+    A2 --&gt; A3
+    class sent step;
+    class result success;
+    class coro,nosql warning;
+    class err error;
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;</code></pre>
+<details class="question">
+<summary>Подумай: то чому проєкт нотаток лишається синхронним?</summary>
 <p>Асинхронність допомагає, коли сервер багато <strong>чекає</strong> — на мережу, на віддалену базу — і за цей час може обслуговувати інші запити. Але тоді асинхронним має бути весь ланцюжок: <code>async def</code> ендпоінт, асинхронний драйвер, <code>await</code> на кожному кроці. Одна блокуюча операція всередині <code>async def</code> зупинить увесь сервер.</p>
 <p>Для нотаток на SQLite простіше й безпечніше синхронно: FastAPI сам виконує <code>def</code>-ендпоінти в пулі потоків. Асинхронний engine, <code>AsyncSession</code> і <code>asyncpg</code> — у <a href="../../05_databases/sqlalchemy_async/">новинному агрегаторі</a>, де сервер справді чекає на мережу.</p>
 </details>
-<h3 id="theory-metadata"><code>MetaData</code> і <code>Table</code>: таблиця як об'єкт<a class="headerlink" href="#theory-metadata" title="Permanent link">&para;</a></h3>
-<p>У нашому <code>db.py</code> таблиця — це рядок <code>CREATE TABLE …</code> у <code>text()</code>. Core вміє інакше: описати таблицю <strong>об'єктом Python</strong>, а SQL згенерувати з цього опису. Це середній шар між сирим SQL і ORM (<a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/04_metadata.py"><code>04_metadata.py</code></a>):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">sqlalchemy</span><span class="w"> </span><span class="kn">import</span> <span class="n">Boolean</span><span class="p">,</span> <span class="n">Column</span><span class="p">,</span> <span class="n">Integer</span><span class="p">,</span> <span class="n">MetaData</span><span class="p">,</span> <span class="n">String</span><span class="p">,</span> <span class="n">Table</span><span class="p">,</span> <span class="n">insert</span><span class="p">,</span> <span class="n">select</span>
-<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>
-<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a><span class="n">metadata_obj</span> <span class="o">=</span> <span class="n">MetaData</span><span class="p">()</span>                 <span class="c1"># каталог таблиць</span>
-<a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>
-<a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a><span class="n">notes_table</span> <span class="o">=</span> <span class="n">Table</span><span class="p">(</span>
-<a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a>    <span class="s2">"notes"</span><span class="p">,</span>
-<a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a>    <span class="n">metadata_obj</span><span class="p">,</span>                         <span class="c1"># таблиця реєструється в каталозі</span>
-<a id="__codelineno-16-8" name="__codelineno-16-8" href="#__codelineno-16-8"></a>    <span class="n">Column</span><span class="p">(</span><span class="s2">"id"</span><span class="p">,</span> <span class="n">Integer</span><span class="p">,</span> <span class="n">primary_key</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
-<a id="__codelineno-16-9" name="__codelineno-16-9" href="#__codelineno-16-9"></a>    <span class="n">Column</span><span class="p">(</span><span class="s2">"title"</span><span class="p">,</span> <span class="n">String</span><span class="p">(</span><span class="mi">200</span><span class="p">),</span> <span class="n">nullable</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
-<a id="__codelineno-16-10" name="__codelineno-16-10" href="#__codelineno-16-10"></a>    <span class="n">Column</span><span class="p">(</span><span class="s2">"done"</span><span class="p">,</span> <span class="n">Boolean</span><span class="p">,</span> <span class="n">nullable</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
-<a id="__codelineno-16-11" name="__codelineno-16-11" href="#__codelineno-16-11"></a><span class="p">)</span>
-<a id="__codelineno-16-12" name="__codelineno-16-12" href="#__codelineno-16-12"></a>
-<a id="__codelineno-16-13" name="__codelineno-16-13" href="#__codelineno-16-13"></a><span class="n">metadata_obj</span><span class="o">.</span><span class="n">create_all</span><span class="p">(</span><span class="n">engine</span><span class="p">)</span>           <span class="c1"># CREATE TABLE для кожної таблиці каталогу, якої ще немає</span>
-</code></pre></div>
-<p>Журнал <code>echo=True</code> на SQLite:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>INFO sqlalchemy.engine.Engine PRAGMA main.table_info("notes")
-<a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("notes")
-<a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>INFO sqlalchemy.engine.Engine 
-<a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a>CREATE TABLE notes (
-<a id="__codelineno-17-5" name="__codelineno-17-5" href="#__codelineno-17-5"></a>    id INTEGER NOT NULL, 
-<a id="__codelineno-17-6" name="__codelineno-17-6" href="#__codelineno-17-6"></a>    title VARCHAR(200) NOT NULL, 
-<a id="__codelineno-17-7" name="__codelineno-17-7" href="#__codelineno-17-7"></a>    done BOOLEAN NOT NULL, 
-<a id="__codelineno-17-8" name="__codelineno-17-8" href="#__codelineno-17-8"></a>    PRIMARY KEY (id)
-<a id="__codelineno-17-9" name="__codelineno-17-9" href="#__codelineno-17-9"></a>)
-<a id="__codelineno-17-10" name="__codelineno-17-10" href="#__codelineno-17-10"></a>INFO sqlalchemy.engine.Engine COMMIT
-</code></pre></div>
-<p><code>create_all</code> спершу <strong>перевіряє</strong>, чи таблиця вже є (<code>PRAGMA table_info</code> у SQLite), і лише тоді створює її. Тепер запис і читання — теж через об'єкти, без рядків SQL:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">insert</span><span class="p">(</span><span class="n">notes_table</span><span class="p">),</span> <span class="p">[{</span><span class="s2">"title"</span><span class="p">:</span> <span class="s2">"Купити молоко"</span><span class="p">,</span> <span class="s2">"done"</span><span class="p">:</span> <span class="kc">False</span><span class="p">},</span>
-<a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>                                   <span class="p">{</span><span class="s2">"title"</span><span class="p">:</span> <span class="s2">"Вивчити FastAPI"</span><span class="p">,</span> <span class="s2">"done"</span><span class="p">:</span> <span class="kc">True</span><span class="p">}])</span>
-<a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a><span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">select</span><span class="p">(</span><span class="n">notes_table</span><span class="o">.</span><span class="n">c</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="n">notes_table</span><span class="o">.</span><span class="n">c</span><span class="o">.</span><span class="n">title</span><span class="p">)</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">notes_table</span><span class="o">.</span><span class="n">c</span><span class="o">.</span><span class="n">done</span><span class="o">.</span><span class="n">is_</span><span class="p">(</span><span class="kc">False</span><span class="p">)))</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>
-</code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>INFO sqlalchemy.engine.Engine INSERT INTO notes (title, done) VALUES (?, ?)
-<a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a>INFO sqlalchemy.engine.Engine [generated in 0.00244s] [('Купити молоко', 0), ('Вивчити FastAPI', 1)]
-<a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a>INFO sqlalchemy.engine.Engine SELECT notes.id, notes.title 
-<a id="__codelineno-19-4" name="__codelineno-19-4" href="#__codelineno-19-4"></a>FROM notes 
-<a id="__codelineno-19-5" name="__codelineno-19-5" href="#__codelineno-19-5"></a>WHERE notes.done IS 0
-<a id="__codelineno-19-6" name="__codelineno-19-6" href="#__codelineno-19-6"></a>rows=[(1, 'Купити молоко')]
-</code></pre></div>
-<div class="admonition warning">
-<p class="admonition-title">Пастка: ключі в списку словників</p>
-<p>Коли в <code>insert()</code> передаєш список, набір колонок береться з <strong>першого</strong> словника. Перевірка: <code>[{"a": "x"}, {"a": "y", "b": True}]</code> записує <code>[(1, 'x', False), (2, 'y', False)]</code> — <code>"b": True</code> у другому словнику мовчки пропав. Тому в кожному словнику — однакові ключі.</p>
-</div>
-<table>
-<thead>
-<tr>
-<th></th>
-<th><code>text()</code></th>
-<th><code>MetaData</code> + <code>Table</code> (Core)</th>
-<th>ORM (розділ 10)</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>таблиця</td>
-<td>рядок <code>CREATE TABLE</code></td>
-<td><code>Table("notes", metadata_obj, Column(...))</code></td>
-<td><code>class NoteRow(Base)</code></td>
-</tr>
-<tr>
-<td>каталог таблиць</td>
-<td>—</td>
-<td><code>metadata_obj</code></td>
-<td><code>Base.metadata</code> — той самий <code>MetaData</code></td>
-</tr>
-<tr>
-<td>створити таблиці</td>
-<td><code>conn.execute(text("CREATE …"))</code></td>
-<td><code>metadata_obj.create_all(engine)</code></td>
-<td><code>Base.metadata.create_all(engine)</code></td>
-</tr>
-<tr>
-<td>результат</td>
-<td>рядки</td>
-<td>рядки</td>
-<td>об'єкти <code>NoteRow</code></td>
-</tr>
-</tbody>
-</table>
-<details class="question">
-<summary>Подумай: навіщо Alembic у розділі 11 рядок <code>target_metadata = Base.metadata</code>?</summary>
-<p><code>MetaData</code> — це каталог усіх таблиць, які описав код. Щоб <code>--autogenerate</code> знайшов різницю між кодом і базою, йому потрібен саме цей каталог. В ORM його веде <code>Base.metadata</code>: кожен клас-нащадок <code>Base</code> реєструє там свою <code>Table</code>, як <code>notes_table</code> вище.</p>
-</details>
-<p>Проєкт нотаток з <code>text()</code> одразу переходить до ORM у <a href="../10_orm/">розділі 10</a>. Шар <code>Table</code> варто знати, бо на ньому стоїть ORM, і саме так описують таблиці-зв'язки «багато до багатьох» (<a href="../11b_whole_project/#anatomy">розділ 11+</a>).</p>
-<h3 id="theory-text"><code>text()</code> і іменовані параметри<a class="headerlink" href="#theory-text" title="Permanent link">&para;</a></h3>
-<p>Сирий SQL у SQLAlchemy загортають у <code>text(...)</code>, а значення передають <strong>словником</strong> з іменами:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="c1"># розділ 8</span>
-<a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a><span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"SELECT id, title, done FROM notes WHERE id = ?"</span><span class="p">,</span> <span class="p">(</span><span class="n">note_id</span><span class="p">,))</span>
-<a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a><span class="c1"># розділ 9</span>
-<a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a><span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">text</span><span class="p">(</span><span class="s2">"SELECT id, title, done FROM notes WHERE id = :id"</span><span class="p">),</span> <span class="p">{</span><span class="s2">"id"</span><span class="p">:</span> <span class="n">note_id</span><span class="p">})</span>
-</code></pre></div>
-<table>
-<thead>
-<tr>
-<th><code>sqlite3</code></th>
-<th>SQLAlchemy</th>
-<th>Що дає</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>"... WHERE id = ?"</code></td>
-<td><code>text("... WHERE id = :id")</code></td>
-<td>у параметра є <strong>ім'я</strong> — не треба рахувати знаки <code>?</code></td>
-</tr>
-<tr>
-<td><code>(note_id,)</code> — кортеж</td>
-<td><code>{"id": note_id}</code> — словник</td>
-<td>можна передати <code>model.model_dump()</code> одразу</td>
-</tr>
-<tr>
-<td><code>row["title"]</code> через <code>row_factory</code></td>
-<td><code>.mappings()</code> → <code>row["title"]</code></td>
-<td>рядок як словник</td>
-</tr>
-<tr>
-<td><code>.fetchone()</code></td>
-<td><code>.first()</code>, <code>.one()</code>, <code>.scalar_one()</code></td>
-<td><code>.one()</code> кидає помилку, якщо рядків не рівно один</td>
-</tr>
-<tr>
-<td><code>cursor.lastrowid</code></td>
-<td><code>INSERT ... RETURNING id, title, done</code></td>
-<td>база віддає новий рядок одразу; так працює і PostgreSQL</td>
-</tr>
-<tr>
-<td><code>conn.commit()</code></td>
-<td><code>conn.commit()</code></td>
-<td>так само — «commit as you go»</td>
-</tr>
-</tbody>
-</table>
-<p>Правило з <a href="../08_raw_sql/#injection">розділу 8</a> не змінилось: значення — тільки параметрами. Просто тепер вони пишуться <code>:name</code>. Як SQLAlchemy надсилає параметри — <a href="https://docs.sqlalchemy.org/en/20/tutorial/dbapi_transactions.html#sending-parameters">Sending Parameters</a>.</p>
+<p>Як обрати:</p>
+<pre class="mermaid"><code>flowchart TD
+    q1{"довго чекає&lt;br&gt;на мережу?"}
+    q1 -- ні --&gt; sync["def-ендпоінти&lt;br&gt;нотатки"]
+    q1 -- так --&gt; q2{"ланцюжок&lt;br&gt;увесь async?"}
+    q2 -- так --&gt; async["async def&lt;br&gt;агрегатор новин"]
+    q2 -- ні --&gt; trap["одна блокуюча&lt;br&gt;зупинить усе"]
+    trap --&gt; sync
+    class q1,q2 decision;
+    class sync,async success;
+    class trap warning;
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;</code></pre>
 <h2 id="change-db">Зміна в коді: <code>db.py</code><a class="headerlink" href="#change-db" title="Permanent link">&para;</a></h2>
 <p><a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_02_engine_text/notes_app/db.py"><code>notes_app/db.py</code></a>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_engine</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">Engine</span><span class="p">]:</span>                      <span class="c1"># ОДИН раз під час старту</span>
-<a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a>    <span class="n">url</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"DATABASE_URL"</span><span class="p">,</span> <span class="s2">"sqlite:///notes.db"</span><span class="p">)</span>
-<a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a>    <span class="n">engine</span> <span class="o">=</span> <span class="n">create_engine</span><span class="p">(</span><span class="n">url</span><span class="p">)</span>
-<a id="__codelineno-21-4" name="__codelineno-21-4" href="#__codelineno-21-4"></a>    <span class="n">log_sql</span><span class="p">(</span><span class="n">engine</span><span class="p">)</span>                                        <span class="c1"># друкувати кожен SQL у консоль сервера</span>
-<a id="__codelineno-21-5" name="__codelineno-21-5" href="#__codelineno-21-5"></a>    <span class="k">with</span> <span class="n">engine</span><span class="o">.</span><span class="n">begin</span><span class="p">()</span> <span class="k">as</span> <span class="n">conn</span><span class="p">:</span>                           <span class="c1"># begin(): одна транзакція, COMMIT наприкінці блоку</span>
-<a id="__codelineno-21-6" name="__codelineno-21-6" href="#__codelineno-21-6"></a>        <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">CREATE_TABLE</span><span class="p">)</span>
-<a id="__codelineno-21-7" name="__codelineno-21-7" href="#__codelineno-21-7"></a>        <span class="k">if</span> <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">text</span><span class="p">(</span><span class="s2">"SELECT COUNT(*) FROM notes"</span><span class="p">))</span><span class="o">.</span><span class="n">scalar_one</span><span class="p">()</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
-<a id="__codelineno-21-8" name="__codelineno-21-8" href="#__codelineno-21-8"></a>            <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">text</span><span class="p">(</span><span class="s2">"INSERT INTO notes (title, done) VALUES (:title, :done)"</span><span class="p">),</span> <span class="n">FIRST_NOTES</span><span class="p">)</span>
-<a id="__codelineno-21-9" name="__codelineno-21-9" href="#__codelineno-21-9"></a>    <span class="k">try</span><span class="p">:</span>
-<a id="__codelineno-21-10" name="__codelineno-21-10" href="#__codelineno-21-10"></a>        <span class="k">yield</span> <span class="n">engine</span>
-<a id="__codelineno-21-11" name="__codelineno-21-11" href="#__codelineno-21-11"></a>    <span class="k">finally</span><span class="p">:</span>
-<a id="__codelineno-21-12" name="__codelineno-21-12" href="#__codelineno-21-12"></a>        <span class="n">engine</span><span class="o">.</span><span class="n">dispose</span><span class="p">()</span>                                   <span class="c1"># закрити всі з'єднання пулу</span>
-<a id="__codelineno-21-13" name="__codelineno-21-13" href="#__codelineno-21-13"></a>
-<a id="__codelineno-21-14" name="__codelineno-21-14" href="#__codelineno-21-14"></a>
-<a id="__codelineno-21-15" name="__codelineno-21-15" href="#__codelineno-21-15"></a><span class="n">EngineDep</span> <span class="o">=</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">Engine</span><span class="p">,</span> <span class="n">Depends</span><span class="p">(</span><span class="n">get_engine</span><span class="p">,</span> <span class="n">scope</span><span class="o">=</span><span class="s2">"lifespan"</span><span class="p">)]</span>
-<a id="__codelineno-21-16" name="__codelineno-21-16" href="#__codelineno-21-16"></a>
-<a id="__codelineno-21-17" name="__codelineno-21-17" href="#__codelineno-21-17"></a>
-<a id="__codelineno-21-18" name="__codelineno-21-18" href="#__codelineno-21-18"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_connection</span><span class="p">(</span><span class="n">engine</span><span class="p">:</span> <span class="n">EngineDep</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">Connection</span><span class="p">]:</span>     <span class="c1"># НА КОЖЕН запит</span>
-<a id="__codelineno-21-19" name="__codelineno-21-19" href="#__codelineno-21-19"></a>    <span class="k">with</span> <span class="n">engine</span><span class="o">.</span><span class="n">connect</span><span class="p">()</span> <span class="k">as</span> <span class="n">conn</span><span class="p">:</span>
-<a id="__codelineno-21-20" name="__codelineno-21-20" href="#__codelineno-21-20"></a>        <span class="k">try</span><span class="p">:</span>
-<a id="__codelineno-21-21" name="__codelineno-21-21" href="#__codelineno-21-21"></a>            <span class="k">yield</span> <span class="n">conn</span>
-<a id="__codelineno-21-22" name="__codelineno-21-22" href="#__codelineno-21-22"></a>        <span class="k">finally</span><span class="p">:</span>
-<a id="__codelineno-21-23" name="__codelineno-21-23" href="#__codelineno-21-23"></a>            <span class="o">...</span>                                            <span class="c1"># лог: «повертаємо з'єднання в пул»</span>
-<a id="__codelineno-21-24" name="__codelineno-21-24" href="#__codelineno-21-24"></a>
-<a id="__codelineno-21-25" name="__codelineno-21-25" href="#__codelineno-21-25"></a>
-<a id="__codelineno-21-26" name="__codelineno-21-26" href="#__codelineno-21-26"></a><span class="n">ConnectionDep</span> <span class="o">=</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">Connection</span><span class="p">,</span> <span class="n">Depends</span><span class="p">(</span><span class="n">get_connection</span><span class="p">)]</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_engine</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">Engine</span><span class="p">]:</span>                      <span class="c1"># ОДИН раз під час старту</span>
+<a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a>    <span class="n">url</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"DATABASE_URL"</span><span class="p">,</span> <span class="s2">"sqlite:///notes.db"</span><span class="p">)</span>
+<a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a>    <span class="n">engine</span> <span class="o">=</span> <span class="n">create_engine</span><span class="p">(</span><span class="n">url</span><span class="p">)</span>
+<a id="__codelineno-22-4" name="__codelineno-22-4" href="#__codelineno-22-4"></a>    <span class="n">log_sql</span><span class="p">(</span><span class="n">engine</span><span class="p">)</span>                                        <span class="c1"># друкувати кожен SQL у консоль сервера</span>
+<a id="__codelineno-22-5" name="__codelineno-22-5" href="#__codelineno-22-5"></a>    <span class="k">with</span> <span class="n">engine</span><span class="o">.</span><span class="n">begin</span><span class="p">()</span> <span class="k">as</span> <span class="n">conn</span><span class="p">:</span>                           <span class="c1"># begin(): одна транзакція, COMMIT наприкінці блоку</span>
+<a id="__codelineno-22-6" name="__codelineno-22-6" href="#__codelineno-22-6"></a>        <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">CREATE_TABLE</span><span class="p">)</span>
+<a id="__codelineno-22-7" name="__codelineno-22-7" href="#__codelineno-22-7"></a>        <span class="k">if</span> <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">text</span><span class="p">(</span><span class="s2">"SELECT COUNT(*) FROM notes"</span><span class="p">))</span><span class="o">.</span><span class="n">scalar_one</span><span class="p">()</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+<a id="__codelineno-22-8" name="__codelineno-22-8" href="#__codelineno-22-8"></a>            <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">text</span><span class="p">(</span><span class="s2">"INSERT INTO notes (title, done) VALUES (:title, :done)"</span><span class="p">),</span> <span class="n">FIRST_NOTES</span><span class="p">)</span>
+<a id="__codelineno-22-9" name="__codelineno-22-9" href="#__codelineno-22-9"></a>    <span class="k">try</span><span class="p">:</span>
+<a id="__codelineno-22-10" name="__codelineno-22-10" href="#__codelineno-22-10"></a>        <span class="k">yield</span> <span class="n">engine</span>
+<a id="__codelineno-22-11" name="__codelineno-22-11" href="#__codelineno-22-11"></a>    <span class="k">finally</span><span class="p">:</span>
+<a id="__codelineno-22-12" name="__codelineno-22-12" href="#__codelineno-22-12"></a>        <span class="n">engine</span><span class="o">.</span><span class="n">dispose</span><span class="p">()</span>                                   <span class="c1"># закрити всі з'єднання пулу</span>
+<a id="__codelineno-22-13" name="__codelineno-22-13" href="#__codelineno-22-13"></a>
+<a id="__codelineno-22-14" name="__codelineno-22-14" href="#__codelineno-22-14"></a>
+<a id="__codelineno-22-15" name="__codelineno-22-15" href="#__codelineno-22-15"></a><span class="n">EngineDep</span> <span class="o">=</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">Engine</span><span class="p">,</span> <span class="n">Depends</span><span class="p">(</span><span class="n">get_engine</span><span class="p">,</span> <span class="n">scope</span><span class="o">=</span><span class="s2">"lifespan"</span><span class="p">)]</span>
+<a id="__codelineno-22-16" name="__codelineno-22-16" href="#__codelineno-22-16"></a>
+<a id="__codelineno-22-17" name="__codelineno-22-17" href="#__codelineno-22-17"></a>
+<a id="__codelineno-22-18" name="__codelineno-22-18" href="#__codelineno-22-18"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_connection</span><span class="p">(</span><span class="n">engine</span><span class="p">:</span> <span class="n">EngineDep</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">Connection</span><span class="p">]:</span>     <span class="c1"># НА КОЖЕН запит</span>
+<a id="__codelineno-22-19" name="__codelineno-22-19" href="#__codelineno-22-19"></a>    <span class="k">with</span> <span class="n">engine</span><span class="o">.</span><span class="n">connect</span><span class="p">()</span> <span class="k">as</span> <span class="n">conn</span><span class="p">:</span>
+<a id="__codelineno-22-20" name="__codelineno-22-20" href="#__codelineno-22-20"></a>        <span class="k">try</span><span class="p">:</span>
+<a id="__codelineno-22-21" name="__codelineno-22-21" href="#__codelineno-22-21"></a>            <span class="k">yield</span> <span class="n">conn</span>
+<a id="__codelineno-22-22" name="__codelineno-22-22" href="#__codelineno-22-22"></a>        <span class="k">finally</span><span class="p">:</span>
+<a id="__codelineno-22-23" name="__codelineno-22-23" href="#__codelineno-22-23"></a>            <span class="o">...</span>                                            <span class="c1"># лог: «повертаємо з'єднання в пул»</span>
+<a id="__codelineno-22-24" name="__codelineno-22-24" href="#__codelineno-22-24"></a>
+<a id="__codelineno-22-25" name="__codelineno-22-25" href="#__codelineno-22-25"></a>
+<a id="__codelineno-22-26" name="__codelineno-22-26" href="#__codelineno-22-26"></a><span class="n">ConnectionDep</span> <span class="o">=</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">Connection</span><span class="p">,</span> <span class="n">Depends</span><span class="p">(</span><span class="n">get_connection</span><span class="p">)]</span>
 </code></pre></div>
 <table>
 <thead>
@@ -3046,24 +3205,24 @@
 <p><code>check_same_thread=False</code> тут не потрібен: для файлової SQLite SQLAlchemy сам налаштовує пул так, щоб з'єднання можна було передавати між потоками.</p>
 <h2 id="change-storage">Зміна в коді: <code>storage.py</code> — той самий SQL<a class="headerlink" href="#change-storage" title="Permanent link">&para;</a></h2>
 <p><a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_02_engine_text/notes_app/storage.py"><code>storage.py</code></a>. SQL той самий, змінилось лише оформлення:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">get</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">note_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Note</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a>    <span class="n">row</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">text</span><span class="p">(</span><span class="s2">"SELECT id, title, done FROM notes WHERE id = :id"</span><span class="p">),</span>
-<a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a>                            <span class="p">{</span><span class="s2">"id"</span><span class="p">:</span> <span class="n">note_id</span><span class="p">})</span><span class="o">.</span><span class="n">mappings</span><span class="p">()</span><span class="o">.</span><span class="n">first</span><span class="p">()</span>
-<a id="__codelineno-22-4" name="__codelineno-22-4" href="#__codelineno-22-4"></a>    <span class="k">return</span> <span class="n">row_to_note</span><span class="p">(</span><span class="n">row</span><span class="p">)</span> <span class="k">if</span> <span class="n">row</span> <span class="k">else</span> <span class="kc">None</span>
-<a id="__codelineno-22-5" name="__codelineno-22-5" href="#__codelineno-22-5"></a>
-<a id="__codelineno-22-6" name="__codelineno-22-6" href="#__codelineno-22-6"></a><span class="k">def</span><span class="w"> </span><span class="nf">create</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">NoteCreate</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Note</span><span class="p">:</span>
-<a id="__codelineno-22-7" name="__codelineno-22-7" href="#__codelineno-22-7"></a>    <span class="n">row</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">text</span><span class="p">(</span><span class="s2">"INSERT INTO notes (title, done) VALUES (:title, :done) "</span>
-<a id="__codelineno-22-8" name="__codelineno-22-8" href="#__codelineno-22-8"></a>                                 <span class="s2">"RETURNING id, title, done"</span><span class="p">),</span>
-<a id="__codelineno-22-9" name="__codelineno-22-9" href="#__codelineno-22-9"></a>                            <span class="n">data</span><span class="o">.</span><span class="n">model_dump</span><span class="p">())</span><span class="o">.</span><span class="n">mappings</span><span class="p">()</span><span class="o">.</span><span class="n">one</span><span class="p">()</span>
-<a id="__codelineno-22-10" name="__codelineno-22-10" href="#__codelineno-22-10"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">conn</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
-<a id="__codelineno-22-11" name="__codelineno-22-11" href="#__codelineno-22-11"></a>    <span class="k">return</span> <span class="n">row_to_note</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
-<a id="__codelineno-22-12" name="__codelineno-22-12" href="#__codelineno-22-12"></a>
-<a id="__codelineno-22-13" name="__codelineno-22-13" href="#__codelineno-22-13"></a><span class="k">def</span><span class="w"> </span><span class="nf">update</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">note_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">changes</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Note</span><span class="p">:</span>
-<a id="__codelineno-22-14" name="__codelineno-22-14" href="#__codelineno-22-14"></a>    <span class="n">note</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">note_id</span><span class="p">)</span><span class="o">.</span><span class="n">model_copy</span><span class="p">(</span><span class="n">update</span><span class="o">=</span><span class="n">changes</span><span class="p">)</span>
-<a id="__codelineno-22-15" name="__codelineno-22-15" href="#__codelineno-22-15"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">text</span><span class="p">(</span><span class="s2">"UPDATE notes SET title = :title, done = :done WHERE id = :id"</span><span class="p">),</span>
-<a id="__codelineno-22-16" name="__codelineno-22-16" href="#__codelineno-22-16"></a>                      <span class="n">note</span><span class="o">.</span><span class="n">model_dump</span><span class="p">())</span>
-<a id="__codelineno-22-17" name="__codelineno-22-17" href="#__codelineno-22-17"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">conn</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
-<a id="__codelineno-22-18" name="__codelineno-22-18" href="#__codelineno-22-18"></a>    <span class="k">return</span> <span class="n">note</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">get</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">note_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Note</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a>    <span class="n">row</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">text</span><span class="p">(</span><span class="s2">"SELECT id, title, done FROM notes WHERE id = :id"</span><span class="p">),</span>
+<a id="__codelineno-23-3" name="__codelineno-23-3" href="#__codelineno-23-3"></a>                            <span class="p">{</span><span class="s2">"id"</span><span class="p">:</span> <span class="n">note_id</span><span class="p">})</span><span class="o">.</span><span class="n">mappings</span><span class="p">()</span><span class="o">.</span><span class="n">first</span><span class="p">()</span>
+<a id="__codelineno-23-4" name="__codelineno-23-4" href="#__codelineno-23-4"></a>    <span class="k">return</span> <span class="n">row_to_note</span><span class="p">(</span><span class="n">row</span><span class="p">)</span> <span class="k">if</span> <span class="n">row</span> <span class="k">else</span> <span class="kc">None</span>
+<a id="__codelineno-23-5" name="__codelineno-23-5" href="#__codelineno-23-5"></a>
+<a id="__codelineno-23-6" name="__codelineno-23-6" href="#__codelineno-23-6"></a><span class="k">def</span><span class="w"> </span><span class="nf">create</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">NoteCreate</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Note</span><span class="p">:</span>
+<a id="__codelineno-23-7" name="__codelineno-23-7" href="#__codelineno-23-7"></a>    <span class="n">row</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">text</span><span class="p">(</span><span class="s2">"INSERT INTO notes (title, done) VALUES (:title, :done) "</span>
+<a id="__codelineno-23-8" name="__codelineno-23-8" href="#__codelineno-23-8"></a>                                 <span class="s2">"RETURNING id, title, done"</span><span class="p">),</span>
+<a id="__codelineno-23-9" name="__codelineno-23-9" href="#__codelineno-23-9"></a>                            <span class="n">data</span><span class="o">.</span><span class="n">model_dump</span><span class="p">())</span><span class="o">.</span><span class="n">mappings</span><span class="p">()</span><span class="o">.</span><span class="n">one</span><span class="p">()</span>
+<a id="__codelineno-23-10" name="__codelineno-23-10" href="#__codelineno-23-10"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">conn</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
+<a id="__codelineno-23-11" name="__codelineno-23-11" href="#__codelineno-23-11"></a>    <span class="k">return</span> <span class="n">row_to_note</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
+<a id="__codelineno-23-12" name="__codelineno-23-12" href="#__codelineno-23-12"></a>
+<a id="__codelineno-23-13" name="__codelineno-23-13" href="#__codelineno-23-13"></a><span class="k">def</span><span class="w"> </span><span class="nf">update</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">note_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">changes</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Note</span><span class="p">:</span>
+<a id="__codelineno-23-14" name="__codelineno-23-14" href="#__codelineno-23-14"></a>    <span class="n">note</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">note_id</span><span class="p">)</span><span class="o">.</span><span class="n">model_copy</span><span class="p">(</span><span class="n">update</span><span class="o">=</span><span class="n">changes</span><span class="p">)</span>
+<a id="__codelineno-23-15" name="__codelineno-23-15" href="#__codelineno-23-15"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">text</span><span class="p">(</span><span class="s2">"UPDATE notes SET title = :title, done = :done WHERE id = :id"</span><span class="p">),</span>
+<a id="__codelineno-23-16" name="__codelineno-23-16" href="#__codelineno-23-16"></a>                      <span class="n">note</span><span class="o">.</span><span class="n">model_dump</span><span class="p">())</span>
+<a id="__codelineno-23-17" name="__codelineno-23-17" href="#__codelineno-23-17"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">conn</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
+<a id="__codelineno-23-18" name="__codelineno-23-18" href="#__codelineno-23-18"></a>    <span class="k">return</span> <span class="n">note</span>
 </code></pre></div>
 <details class="question">
 <summary>Подумай: у <code>update</code> ми передаємо <code>note.model_dump()</code> — словник <code>{\"id\": 4, \"title\": ..., \"done\": ...}</code>. Чому SQLAlchemy знає, яке значення куди підставити?</summary>
@@ -3073,16 +3232,16 @@
 <p><code>dependencies.py</code> змінився лише в коментарях, <code>routers/notes.py</code> і <code>schemas.py</code> — ні символу.</p>
 <h2 id="result">Результат: параметри окремо від команди<a class="headerlink" href="#result" title="Permanent link">&para;</a></h2>
 <p>З папки <code>examples/notes_api/db_02_engine_text</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements.txt<span class="w">          </span><span class="c1"># + sqlalchemy</span>
-<a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a>fastapi<span class="w"> </span>dev
+<div class="highlight"><pre><span></span><code><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements.txt<span class="w">          </span><span class="c1"># + sqlalchemy</span>
+<a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a>fastapi<span class="w"> </span>dev
 </code></pre></div>
 <details class="warning">
 <summary>Windows: <code>ImportError: DLL load failed while importing _cache_key_cy: An Application Control policy has blocked this file</code></summary>
 <p>Код тут ні до чого. SQLAlchemy має скомпільовані модулі (<code>.pyd</code>) для швидкості, а Windows (Smart App Control або інша політика безпеки) не дає Python їх завантажити. Сервер падає вже на <code>from sqlalchemy import ...</code>. Поруч лежать ті самі модулі на чистому Python, але Python бере <code>.pyd</code> першим. Є два виходи.</p>
 <p><strong>1. Збірка SQLAlchemy на чистому Python.</strong> На PyPI вона лежить поруч зі звичайною: файл <code>sqlalchemy-…-py3-none-any.whl</code>. PowerShell, у своєму <code>.venv</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a><span class="n">pip</span> <span class="n">download</span> <span class="n">sqlalchemy</span> <span class="p">-</span><span class="n">-no-deps</span> <span class="p">-</span><span class="n">-only-binary</span> <span class="p">:</span><span class="n">all</span><span class="p">:</span> <span class="p">-</span><span class="n">-platform</span> <span class="n">any</span> <span class="n">-d</span> <span class="nv">$env:TEMP</span><span class="p">\</span><span class="n">sa_wheel</span>
-<a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a><span class="n">pip</span> <span class="n">install</span> <span class="p">-</span><span class="n">-force-reinstall</span> <span class="p">-</span><span class="n">-no-deps</span> <span class="p">(</span><span class="nb">Get-ChildItem</span> <span class="nv">$env:TEMP</span><span class="p">\</span><span class="n">sa_wheel</span><span class="p">\</span><span class="n">sqlalchemy</span><span class="p">-*</span><span class="n">-py3-none-any</span><span class="p">.</span><span class="n">whl</span><span class="p">).</span><span class="n">FullName</span>
-<a id="__codelineno-24-3" name="__codelineno-24-3" href="#__codelineno-24-3"></a><span class="n">python</span> <span class="n">-c</span> <span class="s2">"from sqlalchemy.util import has_compiled_ext; print(has_compiled_ext())"</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a><span class="n">pip</span> <span class="n">download</span> <span class="n">sqlalchemy</span> <span class="p">-</span><span class="n">-no-deps</span> <span class="p">-</span><span class="n">-only-binary</span> <span class="p">:</span><span class="n">all</span><span class="p">:</span> <span class="p">-</span><span class="n">-platform</span> <span class="n">any</span> <span class="n">-d</span> <span class="nv">$env:TEMP</span><span class="p">\</span><span class="n">sa_wheel</span>
+<a id="__codelineno-25-2" name="__codelineno-25-2" href="#__codelineno-25-2"></a><span class="n">pip</span> <span class="n">install</span> <span class="p">-</span><span class="n">-force-reinstall</span> <span class="p">-</span><span class="n">-no-deps</span> <span class="p">(</span><span class="nb">Get-ChildItem</span> <span class="nv">$env:TEMP</span><span class="p">\</span><span class="n">sa_wheel</span><span class="p">\</span><span class="n">sqlalchemy</span><span class="p">-*</span><span class="n">-py3-none-any</span><span class="p">.</span><span class="n">whl</span><span class="p">).</span><span class="n">FullName</span>
+<a id="__codelineno-25-3" name="__codelineno-25-3" href="#__codelineno-25-3"></a><span class="n">python</span> <span class="n">-c</span> <span class="s2">"from sqlalchemy.util import has_compiled_ext; print(has_compiled_ext())"</span>
 </code></pre></div>
 <p>Остання команда має надрукувати <code>False</code>: скомпільованих модулів немає. Збирати SQLAlchemy з вихідного коду (<code>--no-binary sqlalchemy</code>) не допоможе: якщо на комп'ютері є компілятор, збірка знову створить ті самі <code>.pyd</code>. Для навчального проєкту різниці в швидкості не помітиш. Smart App Control заради цього не вимикай: увімкнути його знову можна лише перевстановленням Windows.</p>
 <p><strong>2. Запуск у WSL</strong> (Linux усередині Windows): там ця політика не діє. Нижче — як.</p>
@@ -3090,13 +3249,13 @@
 <details class="tip">
 <summary>Запуск через WSL</summary>
 <p>Windows-середовище <code>.venv</code> у WSL не працює: там <code>.pyd</code> і <code>python.exe</code>, а WSL потрібні Linux-пакети. Тому в WSL — окреме середовище; створи його один раз:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a>python3<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>~/.venvs/notes
+<div class="highlight"><pre><span></span><code><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a>python3<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>~/.venvs/notes
 </code></pre></div>
 <p>Далі — три кроки. Диск <code>C:</code> у WSL — це <code>/mnt/c</code>, тож шлях до папки кроку повний:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a><span class="nb">cd</span><span class="w"> </span>/mnt/c/Users/&lt;твоє_ім<span class="err">'</span>я&gt;/&lt;де_лежить&gt;/news_hub/examples/notes_api/db_02_engine_text
-<a id="__codelineno-26-2" name="__codelineno-26-2" href="#__codelineno-26-2"></a><span class="nb">source</span><span class="w"> </span>~/.venvs/notes/bin/activate
-<a id="__codelineno-26-3" name="__codelineno-26-3" href="#__codelineno-26-3"></a>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements.txt
-<a id="__codelineno-26-4" name="__codelineno-26-4" href="#__codelineno-26-4"></a>fastapi<span class="w"> </span>dev<span class="w"> </span>--port<span class="w"> </span><span class="m">8001</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a><span class="nb">cd</span><span class="w"> </span>/mnt/c/Users/&lt;твоє_ім<span class="err">'</span>я&gt;/&lt;де_лежить&gt;/news_hub/examples/notes_api/db_02_engine_text
+<a id="__codelineno-27-2" name="__codelineno-27-2" href="#__codelineno-27-2"></a><span class="nb">source</span><span class="w"> </span>~/.venvs/notes/bin/activate
+<a id="__codelineno-27-3" name="__codelineno-27-3" href="#__codelineno-27-3"></a>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements.txt
+<a id="__codelineno-27-4" name="__codelineno-27-4" href="#__codelineno-27-4"></a>fastapi<span class="w"> </span>dev<span class="w"> </span>--port<span class="w"> </span><span class="m">8001</span>
 </code></pre></div>
 <p>У браузері на Windows: http://127.0.0.1:8001/docs.</p>
 <table>
@@ -3128,54 +3287,54 @@
 <p>Наступного разу — лише <code>cd</code> до потрібного кроку, <code>source ~/.venvs/notes/bin/activate</code> і <code>fastapi dev --port 8001</code>. Для кожного нового кроку спершу <code>pip install -r requirements.txt</code> у його папці.</p>
 </details>
 <p>У <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_02_engine_text/notes_app/request_log.py"><code>request_log.py</code></a> <code>log_sql(engine)</code> підписується на подію SQLAlchemy <a href="https://docs.sqlalchemy.org/en/20/core/events.html#sqlalchemy.events.ConnectionEvents.before_cursor_execute"><code>before_cursor_execute</code></a> — «зараз виконаю SQL». Тепер лог показує SQL <strong>так, як його отримує база</strong>: зі знаками параметрів і окремо — самі параметри. Справжній лог тих самих запитів, що в розділі 8 (запити після <code>DELETE</code> пропущено, далі — зупинка сервера <code>Ctrl+C</code>):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a>INFO:     Waiting for application startup.
-<a id="__codelineno-27-2" name="__codelineno-27-2" href="#__codelineno-27-2"></a>    залежність get_engine: створюємо engine під час старту сервера
-<a id="__codelineno-27-3" name="__codelineno-27-3" href="#__codelineno-27-3"></a>    адреса бази(url='sqlite:///notes.db')
-<a id="__codelineno-27-4" name="__codelineno-27-4" href="#__codelineno-27-4"></a>    SQL  CREATE TABLE IF NOT EXISTS notes ( id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0 )
-<a id="__codelineno-27-5" name="__codelineno-27-5" href="#__codelineno-27-5"></a>    SQL  SELECT COUNT(*) FROM notes
-<a id="__codelineno-27-6" name="__codelineno-27-6" href="#__codelineno-27-6"></a>    SQL  INSERT INTO notes (title, done) VALUES (?, ?)   параметри: [('Купити молоко', False), ('Вивчити FastAPI', False), ('Подзвонити мамі', True)]
-<a id="__codelineno-27-7" name="__codelineno-27-7" href="#__codelineno-27-7"></a>    SQL  COMMIT
-<a id="__codelineno-27-8" name="__codelineno-27-8" href="#__codelineno-27-8"></a>INFO:     Application startup complete.
-<a id="__codelineno-27-9" name="__codelineno-27-9" href="#__codelineno-27-9"></a>
-<a id="__codelineno-27-10" name="__codelineno-27-10" href="#__codelineno-27-10"></a>──► GET /notes?search=мол
-<a id="__codelineno-27-11" name="__codelineno-27-11" href="#__codelineno-27-11"></a>    залежність get_connection: взяли з'єднання з пулу
-<a id="__codelineno-27-12" name="__codelineno-27-12" href="#__codelineno-27-12"></a>    ендпоінт list_notes(page=Pagination(skip=0, limit=10), search='мол', done=None)
-<a id="__codelineno-27-13" name="__codelineno-27-13" href="#__codelineno-27-13"></a>    SQL  SELECT id, title, done FROM notes WHERE title LIKE ? ORDER BY id LIMIT ? OFFSET ?   параметри: ('%мол%', 10, 0)
-<a id="__codelineno-27-14" name="__codelineno-27-14" href="#__codelineno-27-14"></a>◄── 200 GET /notes?search=мол · 28.5 мс
-<a id="__codelineno-27-15" name="__codelineno-27-15" href="#__codelineno-27-15"></a>    залежність get_connection: повертаємо з'єднання в пул
-<a id="__codelineno-27-16" name="__codelineno-27-16" href="#__codelineno-27-16"></a>
-<a id="__codelineno-27-17" name="__codelineno-27-17" href="#__codelineno-27-17"></a>──► POST /notes   тіло: {"title": "Купити хліб"}
-<a id="__codelineno-27-18" name="__codelineno-27-18" href="#__codelineno-27-18"></a>    залежність get_connection: взяли з'єднання з пулу
-<a id="__codelineno-27-19" name="__codelineno-27-19" href="#__codelineno-27-19"></a>    ендпоінт create_note(note=NoteCreate(title='Купити хліб', done=False))
-<a id="__codelineno-27-20" name="__codelineno-27-20" href="#__codelineno-27-20"></a>    SQL  INSERT INTO notes (title, done) VALUES (?, ?) RETURNING id, title, done   параметри: ('Купити хліб', False)
-<a id="__codelineno-27-21" name="__codelineno-27-21" href="#__codelineno-27-21"></a>    SQL  COMMIT
-<a id="__codelineno-27-22" name="__codelineno-27-22" href="#__codelineno-27-22"></a>◄── 201 POST /notes · 67.4 мс
-<a id="__codelineno-27-23" name="__codelineno-27-23" href="#__codelineno-27-23"></a>    залежність get_connection: повертаємо з'єднання в пул
-<a id="__codelineno-27-24" name="__codelineno-27-24" href="#__codelineno-27-24"></a>
-<a id="__codelineno-27-25" name="__codelineno-27-25" href="#__codelineno-27-25"></a>──► PATCH /notes/4   тіло: {"done": true}
-<a id="__codelineno-27-26" name="__codelineno-27-26" href="#__codelineno-27-26"></a>    залежність get_connection: взяли з'єднання з пулу
-<a id="__codelineno-27-27" name="__codelineno-27-27" href="#__codelineno-27-27"></a>    залежність get_note_or_404(note_id=4)
-<a id="__codelineno-27-28" name="__codelineno-27-28" href="#__codelineno-27-28"></a>    SQL  SELECT id, title, done FROM notes WHERE id = ?   параметри: (4,)
-<a id="__codelineno-27-29" name="__codelineno-27-29" href="#__codelineno-27-29"></a>    ендпоінт update_note(changes=NoteUpdate(title=None, done=True), note=Note(id=4, title='Купити хліб', done=False))
-<a id="__codelineno-27-30" name="__codelineno-27-30" href="#__codelineno-27-30"></a>    SQL  SELECT id, title, done FROM notes WHERE id = ?   параметри: (4,)
-<a id="__codelineno-27-31" name="__codelineno-27-31" href="#__codelineno-27-31"></a>    SQL  UPDATE notes SET title = ?, done = ? WHERE id = ?   параметри: ('Купити хліб', True, 4)
-<a id="__codelineno-27-32" name="__codelineno-27-32" href="#__codelineno-27-32"></a>    SQL  COMMIT
-<a id="__codelineno-27-33" name="__codelineno-27-33" href="#__codelineno-27-33"></a>◄── 200 PATCH /notes/4 · 51.2 мс
-<a id="__codelineno-27-34" name="__codelineno-27-34" href="#__codelineno-27-34"></a>    залежність get_connection: повертаємо з'єднання в пул
-<a id="__codelineno-27-35" name="__codelineno-27-35" href="#__codelineno-27-35"></a>
-<a id="__codelineno-27-36" name="__codelineno-27-36" href="#__codelineno-27-36"></a>──► DELETE /notes/4
-<a id="__codelineno-27-37" name="__codelineno-27-37" href="#__codelineno-27-37"></a>    залежність get_connection: взяли з'єднання з пулу
-<a id="__codelineno-27-38" name="__codelineno-27-38" href="#__codelineno-27-38"></a>    залежність get_note_or_404(note_id=4)
-<a id="__codelineno-27-39" name="__codelineno-27-39" href="#__codelineno-27-39"></a>    SQL  SELECT id, title, done FROM notes WHERE id = ?   параметри: (4,)
-<a id="__codelineno-27-40" name="__codelineno-27-40" href="#__codelineno-27-40"></a>    ендпоінт delete_note(note=Note(id=4, title='Купити хліб', done=True))
-<a id="__codelineno-27-41" name="__codelineno-27-41" href="#__codelineno-27-41"></a>    SQL  DELETE FROM notes WHERE id = ?   параметри: (4,)
-<a id="__codelineno-27-42" name="__codelineno-27-42" href="#__codelineno-27-42"></a>    SQL  COMMIT
-<a id="__codelineno-27-43" name="__codelineno-27-43" href="#__codelineno-27-43"></a>◄── 204 DELETE /notes/4 · 33.4 мс
-<a id="__codelineno-27-44" name="__codelineno-27-44" href="#__codelineno-27-44"></a>    залежність get_connection: повертаємо з'єднання в пул
-<a id="__codelineno-27-45" name="__codelineno-27-45" href="#__codelineno-27-45"></a>INFO:     Shutting down
-<a id="__codelineno-27-46" name="__codelineno-27-46" href="#__codelineno-27-46"></a>INFO:     Waiting for application shutdown.
-<a id="__codelineno-27-47" name="__codelineno-27-47" href="#__codelineno-27-47"></a>    залежність get_engine: закрили з'єднання пулу (зупинка сервера)
-<a id="__codelineno-27-48" name="__codelineno-27-48" href="#__codelineno-27-48"></a>INFO:     Application shutdown complete.
+<div class="highlight"><pre><span></span><code><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a>INFO:     Waiting for application startup.
+<a id="__codelineno-28-2" name="__codelineno-28-2" href="#__codelineno-28-2"></a>    залежність get_engine: створюємо engine під час старту сервера
+<a id="__codelineno-28-3" name="__codelineno-28-3" href="#__codelineno-28-3"></a>    адреса бази(url='sqlite:///notes.db')
+<a id="__codelineno-28-4" name="__codelineno-28-4" href="#__codelineno-28-4"></a>    SQL  CREATE TABLE IF NOT EXISTS notes ( id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0 )
+<a id="__codelineno-28-5" name="__codelineno-28-5" href="#__codelineno-28-5"></a>    SQL  SELECT COUNT(*) FROM notes
+<a id="__codelineno-28-6" name="__codelineno-28-6" href="#__codelineno-28-6"></a>    SQL  INSERT INTO notes (title, done) VALUES (?, ?)   параметри: [('Купити молоко', False), ('Вивчити FastAPI', False), ('Подзвонити мамі', True)]
+<a id="__codelineno-28-7" name="__codelineno-28-7" href="#__codelineno-28-7"></a>    SQL  COMMIT
+<a id="__codelineno-28-8" name="__codelineno-28-8" href="#__codelineno-28-8"></a>INFO:     Application startup complete.
+<a id="__codelineno-28-9" name="__codelineno-28-9" href="#__codelineno-28-9"></a>
+<a id="__codelineno-28-10" name="__codelineno-28-10" href="#__codelineno-28-10"></a>──► GET /notes?search=мол
+<a id="__codelineno-28-11" name="__codelineno-28-11" href="#__codelineno-28-11"></a>    залежність get_connection: взяли з'єднання з пулу
+<a id="__codelineno-28-12" name="__codelineno-28-12" href="#__codelineno-28-12"></a>    ендпоінт list_notes(page=Pagination(skip=0, limit=10), search='мол', done=None)
+<a id="__codelineno-28-13" name="__codelineno-28-13" href="#__codelineno-28-13"></a>    SQL  SELECT id, title, done FROM notes WHERE title LIKE ? ORDER BY id LIMIT ? OFFSET ?   параметри: ('%мол%', 10, 0)
+<a id="__codelineno-28-14" name="__codelineno-28-14" href="#__codelineno-28-14"></a>◄── 200 GET /notes?search=мол · 28.5 мс
+<a id="__codelineno-28-15" name="__codelineno-28-15" href="#__codelineno-28-15"></a>    залежність get_connection: повертаємо з'єднання в пул
+<a id="__codelineno-28-16" name="__codelineno-28-16" href="#__codelineno-28-16"></a>
+<a id="__codelineno-28-17" name="__codelineno-28-17" href="#__codelineno-28-17"></a>──► POST /notes   тіло: {"title": "Купити хліб"}
+<a id="__codelineno-28-18" name="__codelineno-28-18" href="#__codelineno-28-18"></a>    залежність get_connection: взяли з'єднання з пулу
+<a id="__codelineno-28-19" name="__codelineno-28-19" href="#__codelineno-28-19"></a>    ендпоінт create_note(note=NoteCreate(title='Купити хліб', done=False))
+<a id="__codelineno-28-20" name="__codelineno-28-20" href="#__codelineno-28-20"></a>    SQL  INSERT INTO notes (title, done) VALUES (?, ?) RETURNING id, title, done   параметри: ('Купити хліб', False)
+<a id="__codelineno-28-21" name="__codelineno-28-21" href="#__codelineno-28-21"></a>    SQL  COMMIT
+<a id="__codelineno-28-22" name="__codelineno-28-22" href="#__codelineno-28-22"></a>◄── 201 POST /notes · 67.4 мс
+<a id="__codelineno-28-23" name="__codelineno-28-23" href="#__codelineno-28-23"></a>    залежність get_connection: повертаємо з'єднання в пул
+<a id="__codelineno-28-24" name="__codelineno-28-24" href="#__codelineno-28-24"></a>
+<a id="__codelineno-28-25" name="__codelineno-28-25" href="#__codelineno-28-25"></a>──► PATCH /notes/4   тіло: {"done": true}
+<a id="__codelineno-28-26" name="__codelineno-28-26" href="#__codelineno-28-26"></a>    залежність get_connection: взяли з'єднання з пулу
+<a id="__codelineno-28-27" name="__codelineno-28-27" href="#__codelineno-28-27"></a>    залежність get_note_or_404(note_id=4)
+<a id="__codelineno-28-28" name="__codelineno-28-28" href="#__codelineno-28-28"></a>    SQL  SELECT id, title, done FROM notes WHERE id = ?   параметри: (4,)
+<a id="__codelineno-28-29" name="__codelineno-28-29" href="#__codelineno-28-29"></a>    ендпоінт update_note(changes=NoteUpdate(title=None, done=True), note=Note(id=4, title='Купити хліб', done=False))
+<a id="__codelineno-28-30" name="__codelineno-28-30" href="#__codelineno-28-30"></a>    SQL  SELECT id, title, done FROM notes WHERE id = ?   параметри: (4,)
+<a id="__codelineno-28-31" name="__codelineno-28-31" href="#__codelineno-28-31"></a>    SQL  UPDATE notes SET title = ?, done = ? WHERE id = ?   параметри: ('Купити хліб', True, 4)
+<a id="__codelineno-28-32" name="__codelineno-28-32" href="#__codelineno-28-32"></a>    SQL  COMMIT
+<a id="__codelineno-28-33" name="__codelineno-28-33" href="#__codelineno-28-33"></a>◄── 200 PATCH /notes/4 · 51.2 мс
+<a id="__codelineno-28-34" name="__codelineno-28-34" href="#__codelineno-28-34"></a>    залежність get_connection: повертаємо з'єднання в пул
+<a id="__codelineno-28-35" name="__codelineno-28-35" href="#__codelineno-28-35"></a>
+<a id="__codelineno-28-36" name="__codelineno-28-36" href="#__codelineno-28-36"></a>──► DELETE /notes/4
+<a id="__codelineno-28-37" name="__codelineno-28-37" href="#__codelineno-28-37"></a>    залежність get_connection: взяли з'єднання з пулу
+<a id="__codelineno-28-38" name="__codelineno-28-38" href="#__codelineno-28-38"></a>    залежність get_note_or_404(note_id=4)
+<a id="__codelineno-28-39" name="__codelineno-28-39" href="#__codelineno-28-39"></a>    SQL  SELECT id, title, done FROM notes WHERE id = ?   параметри: (4,)
+<a id="__codelineno-28-40" name="__codelineno-28-40" href="#__codelineno-28-40"></a>    ендпоінт delete_note(note=Note(id=4, title='Купити хліб', done=True))
+<a id="__codelineno-28-41" name="__codelineno-28-41" href="#__codelineno-28-41"></a>    SQL  DELETE FROM notes WHERE id = ?   параметри: (4,)
+<a id="__codelineno-28-42" name="__codelineno-28-42" href="#__codelineno-28-42"></a>    SQL  COMMIT
+<a id="__codelineno-28-43" name="__codelineno-28-43" href="#__codelineno-28-43"></a>◄── 204 DELETE /notes/4 · 33.4 мс
+<a id="__codelineno-28-44" name="__codelineno-28-44" href="#__codelineno-28-44"></a>    залежність get_connection: повертаємо з'єднання в пул
+<a id="__codelineno-28-45" name="__codelineno-28-45" href="#__codelineno-28-45"></a>INFO:     Shutting down
+<a id="__codelineno-28-46" name="__codelineno-28-46" href="#__codelineno-28-46"></a>INFO:     Waiting for application shutdown.
+<a id="__codelineno-28-47" name="__codelineno-28-47" href="#__codelineno-28-47"></a>    залежність get_engine: закрили з'єднання пулу (зупинка сервера)
+<a id="__codelineno-28-48" name="__codelineno-28-48" href="#__codelineno-28-48"></a>INFO:     Application shutdown complete.
 </code></pre></div>
 <details class="question">
 <summary>Подумай: у коді ми писали <code>:title</code>, а в лозі стоїть <code>?</code>. Хто їх замінив і навіщо?</summary>
@@ -3250,14 +3409,14 @@
 </table>
 <p>У Django Марта ніколи не створювала «engine»: його роль виконує сам Django за налаштуваннями <code>DATABASES</code>. FastAPI цього не робить — і тому <code>get_engine</code> пишеш ти. Зате добре видно, що саме відбувається і коли.</p>
 <h2 id="diff">Порівняння з попереднім кроком<a class="headerlink" href="#diff" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a>git<span class="w"> </span>diff<span class="w"> </span>--no-index<span class="w"> </span>--stat<span class="w"> </span>examples/notes_api/db_01_sqlite_raw/notes_app<span class="w"> </span>examples/notes_api/db_02_engine_text/notes_app
+<div class="highlight"><pre><span></span><code><a id="__codelineno-29-1" name="__codelineno-29-1" href="#__codelineno-29-1"></a>git<span class="w"> </span>diff<span class="w"> </span>--no-index<span class="w"> </span>--stat<span class="w"> </span>examples/notes_api/db_01_sqlite_raw/notes_app<span class="w"> </span>examples/notes_api/db_02_engine_text/notes_app
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-29-1" name="__codelineno-29-1" href="#__codelineno-29-1"></a> .../notes_app/db.py                                | 86 +++++++++++-----------
-<a id="__codelineno-29-2" name="__codelineno-29-2" href="#__codelineno-29-2"></a> .../notes_app/dependencies.py                      |  6 +-
-<a id="__codelineno-29-3" name="__codelineno-29-3" href="#__codelineno-29-3"></a> .../notes_app/main.py                              | 18 ++---
-<a id="__codelineno-29-4" name="__codelineno-29-4" href="#__codelineno-29-4"></a> .../notes_app/request_log.py                       | 18 ++++-
-<a id="__codelineno-29-5" name="__codelineno-29-5" href="#__codelineno-29-5"></a> .../notes_app/storage.py                           | 53 +++++++------
-<a id="__codelineno-29-6" name="__codelineno-29-6" href="#__codelineno-29-6"></a> 5 files changed, 100 insertions(+), 81 deletions(-)
+<div class="highlight"><pre><span></span><code><a id="__codelineno-30-1" name="__codelineno-30-1" href="#__codelineno-30-1"></a> .../notes_app/db.py                                | 86 +++++++++++-----------
+<a id="__codelineno-30-2" name="__codelineno-30-2" href="#__codelineno-30-2"></a> .../notes_app/dependencies.py                      |  6 +-
+<a id="__codelineno-30-3" name="__codelineno-30-3" href="#__codelineno-30-3"></a> .../notes_app/main.py                              | 18 ++---
+<a id="__codelineno-30-4" name="__codelineno-30-4" href="#__codelineno-30-4"></a> .../notes_app/request_log.py                       | 18 ++++-
+<a id="__codelineno-30-5" name="__codelineno-30-5" href="#__codelineno-30-5"></a> .../notes_app/storage.py                           | 53 +++++++------
+<a id="__codelineno-30-6" name="__codelineno-30-6" href="#__codelineno-30-6"></a> 5 files changed, 100 insertions(+), 81 deletions(-)
 </code></pre></div>
 <table>
 <thead>
@@ -3314,6 +3473,14 @@
 <details class="question">
 <summary>Чим <code>:title</code> кращий за <code>?</code>?</summary>
 <p>Параметр має ім'я: значення передаються словником, порядок не важливий, і можна віддати <code>model_dump()</code> моделі. А SQLAlchemy сам перекладе <code>:title</code> у формат драйвера конкретної бази.</p>
+</details>
+<details class="question">
+<summary>Хто перекладає <code>.ilike(...)</code> у <code>lower(...) LIKE lower(?)</code> для SQLite і в <code>ILIKE</code> для PostgreSQL?</summary>
+<p>Діалект. Він знає, що вміє конкретна база з адреси, і пише SQL її мовою. Код запиту при цьому один.</p>
+</details>
+<details class="question">
+<summary>Чим <code>metadata_obj.create_all(engine)</code> відрізняється від <code>CREATE TABLE</code> у <code>text()</code>?</summary>
+<p>Таблицю описує об'єкт <code>Table</code> у каталозі <code>MetaData</code>, а <code>CREATE TABLE</code> SQLAlchemy пише сам. Спершу він перевіряє, чи таблиця вже є, і створює лише відсутні. На тому самому <code>MetaData</code> стоять ORM (<code>Base.metadata</code>) і Alembic.</p>
 </details>
 <details class="question">
 <summary>Що з'явиться в консолі, якщо прочитати дані через <code>engine.connect()</code> і не викликати <code>commit()</code>?</summary>
