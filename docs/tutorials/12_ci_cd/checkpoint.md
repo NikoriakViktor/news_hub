@@ -8,9 +8,9 @@
 
 ```text
 $ pytest -m unit -q -p no:cacheprovider
-321 passed, 287 deselected in 11.75s
+321 passed, 296 deselected in 4.43s
 $ pytest -q -p no:cacheprovider
-600 passed, 8 deselected in 85.43s (0:01:25)
+609 passed, 8 deselected in 42.24s
 $ mypy --strict news_hub
 Success: no issues found in 43 source files
 ```
@@ -18,8 +18,8 @@ Success: no issues found in 43 source files
 Matrix `tests` — на обох версіях Python (окремі venv через `uv`, найновіші версії пакетів):
 
 ```text
-Python 3.11.17:  321 passed, 287 deselected · повний прогін зависає на test_wrong_token_does_not_stop_api
-Python 3.13.17:  321 passed, 287 deselected · 600 passed, 8 deselected in 40.26s
+Python 3.11.17:  321 passed, 296 deselected · повний прогін зависає на test_wrong_token_does_not_stop_api
+Python 3.13.17:  321 passed, 296 deselected · 609 passed, 8 deselected in 40.14s
 ```
 
 ??? question "Подумай: на 3.13 усе зелене, на 3.11 — зависання. Це проблема коду чи CI?"
@@ -29,7 +29,7 @@ Job `min-versions` (Python 3.11, `uv pip install --resolution lowest-direct`):
 
 ```text
 $ .venv/bin/pytest -q
-600 passed, 8 deselected, 1 warning in 51.51s
+609 passed, 8 deselected, 1 warning in 48.24s
 ```
 
 Job `postgres` (PostgreSQL 16 і Redis 7 у контейнерах, змінні `TEST_DATABASE_URL`, `TEST_REDIS_URL`, `DATABASE_URL`):
@@ -42,7 +42,7 @@ INFO  [alembic.runtime.migration] Running upgrade 0009 -> 0010, analytics_days �
 ...
 No new upgrade operations detected.
 $ pytest -q
-600 passed, 8 deselected in 100.64s (0:01:40)
+609 passed, 8 deselected in 89.49s (0:01:29)
 ```
 
 Job `supply-chain` (lock — з папки кроку, gitleaks — з кореня репозиторію):
@@ -63,7 +63,7 @@ Job `docker` (потрібен Docker):
 
 ```text
 $ pytest -m docker -q
-6 passed, 602 deselected in 30.09s
+6 passed, 611 deselected in 29.14s
 $ ADMIN_PASSWORD=… HTTP_PORT=18082 python scripts/make_env.py
 створено …/s12/.env
 $ ADMIN_PASSWORD=… ./scripts/smoke.sh
@@ -92,8 +92,8 @@ smoke: усе гаразд
 
 - [ ] Можеш пояснити, чому в `pull_request` немає `branches`, а в `push` — є.
 - [ ] Знаєш, які з трьох workflows запустяться на PR, що змінює лише `docs/`, і на PR, що змінює `steps/12_ci_cd/news_hub/api.py`.
-- [ ] `pytest -q` → 600 passed, `mypy --strict news_hub` → `Success` (43 файли), `pytest -m docker -q` → 6 passed.
-- [ ] Мінімальні версії через `uv` → 600 passed; знаєш, який тест упаде з межею `PyJWT>=2.4` і чому межа `fastapi>=0.163` у `requirements.txt` нічого не зламає.
+- [ ] `pytest -q` → 609 passed, `mypy --strict news_hub` → `Success` (43 файли), `pytest -m docker -q` → 6 passed.
+- [ ] Мінімальні версії через `uv` → 609 passed; знаєш, який тест упаде з межею `PyJWT>=2.4` і чому межа `fastapi>=0.163` у `requirements.txt` нічого не зламає.
 - [ ] `alembic check` на чистій базі → `No new upgrade operations detected.`
 - [ ] `./scripts/smoke.sh` закінчується `smoke: усе гаразд` (12 перевірок, зокрема `/docs` → 404, `nosniff`, `Server: nginx` без версії, WebSocket `101`), після нього `docker ps -a` не показує контейнерів стеку.
 - [ ] `uv pip compile …` не змінює `requirements.lock`; `pip-audit` по lock → `No known vulnerabilities found`; gitleaks по всій історії → `no leaks found`.
@@ -148,7 +148,7 @@ smoke: усе гаразд
 ??? success "Що покаже запуск"
 
     1. Workflow не запуститься зовсім (скрипт з [розділу 1](triggers.md#result): `pull_request  feature-a  …  ні`). У PR не буде ні галочки, ні хрестика — і його можна злити без перевірки.
-    2. `pytest · мінімальні версії (Python 3.11)`: `uv` ставить `pyjwt==2.4.0`, і `1 failed, 599 passed` — `test_clock_skew_is_tolerated_but_limited`: `DID NOT RAISE <class 'jwt.exceptions.ImmatureSignatureError'>`. Решта jobs зелені: вони ставлять найновішу PyJWT. З `fastapi>=0.163` — `600 passed`: `requirements-dev.txt` вимагає `fastapi[standard]>=0.166`, і `uv` однаково ставить 0.166 ([деталі](what_to_check.md#min-versions-broken)).
+    2. `pytest · мінімальні версії (Python 3.11)`: `uv` ставить `pyjwt==2.4.0`, і `1 failed, 608 passed` — `test_clock_skew_is_tolerated_but_limited`: `DID NOT RAISE <class 'jwt.exceptions.ImmatureSignatureError'>`. Решта jobs зелені: вони ставлять найновішу PyJWT. З `fastapi>=0.163` — `600 passed`: `requirements-dev.txt` вимагає `fastapi[standard]>=0.166`, і `uv` однаково ставить 0.166 ([деталі](what_to_check.md#min-versions-broken)).
     3. Одинадцять перевірок зелені, дванадцята — `✗ база й Redis без портів назовні: очікували , отримали 127.0.0.1:55452->5432/tcp`; далі `docker compose ps -a` і журнали, потім `down -v`. Код виходу 1 — job `docker` червоний, `publish` не запуститься.
 
 ### Спробуй самостійно: покриття як артефакт { #coverage-artifact }

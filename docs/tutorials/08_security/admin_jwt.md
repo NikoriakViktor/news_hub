@@ -543,6 +543,35 @@ LIMITS = {"scrape": (RATE_LIMIT_REQUESTS, RATE_LIMIT_WINDOW), "analyze": (ANALYZ
 
 Ключ ліміту — адреса клієнта (`request.client.host`). За проксі всі запити приходять з адреси проксі, а заголовок `X-Forwarded-For` клієнт може підробити. Як nginx передає справжню адресу — [крок 11](../11_compose_deploy/index.md).
 
+### Redis недоступний: вхід — fail-closed { #login-redis-down }
+
+У [кроці 4](../04_middleware_redis/rate_limit.md#redis-down) ліміт без Redis пропускає запит (fail-open): збір і аналіз важливіші за лічильник. Для входу цей обмін поганий — без лічильника спроб пароль підбирають перебором саме тоді, коли Redis лежить. Тому для входу політика інша, і вона записана в коді явно:
+
+```python title="news_hub/middleware.py (фрагмент)"
+# Redis недоступний: ці дії не пропускати без ліміту (503), решту — пропускати (fail-open), див. rate_limit
+FAIL_CLOSED_ACTIONS = {"login"}
+...
+    try:
+        allowed, count, ttl = await limiter.hit(client, action)
+    except RedisError as error:
+        if action in FAIL_CLOSED_ACTIONS:
+            logger.warning("rate limit %s: Redis недоступний (%s) — 503", action, error)
+            return JSONResponse(status_code=503, headers={"Retry-After": "60"},
+                                content={"detail": "вхід тимчасово недоступний: спробуй за хвилину"})
+        logger.warning("rate limit %s: Redis недоступний (%s) — запит пропущено без ліміту", action, error)
+        return await call_next(request)                     # fail-open
+```
+
+`TestClient`, `REDIS_URL` — порт, на якому нічого не слухає, пароль правильний:
+
+```text
+WARNING news_hub: rate limit login: Redis недоступний (Error 111 connecting to 127.0.0.1:6399. Connect call failed ('127.0.0.1', 6399).) — 503
+INFO news_hub: 5cca8a6c POST /api/admin/token → 503 2.5 ms
+503 {'detail': 'вхід тимчасово недоступний: спробуй за хвилину'} Retry-After: 60
+```
+
+`503` + `Retry-After`, а не `500`: клієнт знає, що це тимчасово. Токени, видані раніше, працюють — їх перевіряє підпис, а не Redis. Тест — `test_redis_down_login_fails_closed` у `tests/integration/test_redis.py`.
+
 ## Невдалі входи на одне ім'я { #login-lockout }
 
 **Задача.** Ліміт вище рахує спроби з **однієї адреси**. Адмін у `news_hub` один, його ім'я за замовчуванням — `admin`. Атакувальник з тисячею адрес (ботнет, пул проксі) має по 5 спроб на кожну за 5 хвилин — 1000 паролів за 5 хвилин, і ліміт на адресу цього не бачить. Перша версія кроку мала лише його; знайшла це рецензія безпеки, а не тест: тести перевіряли одну адресу.
@@ -636,7 +665,7 @@ editor: 401 {'detail': "неправильне ім'я або пароль"}
 
 До — від 0,16 до 1,09 с очікування (залежно від того, скільки перевірок пароля встигло стати в чергу перед `/health`), після — 2–4 мс. Останній рядок — двадцять перша невдача на ім'я `admin`: спрацював `LoginGuard`.
 
-Тестом цього не видно: якщо в копії кроку повернути прямий виклик `authenticate`, `pytest` дає `315 passed, 2 deselected`. Як і `compare_digest`, це питання часу, а не результату, — тому правило записане в `CLAUDE.md` кроку.
+Тестом цього не видно: якщо в копії кроку повернути прямий виклик `authenticate`, `pytest` дає `322 passed, 2 deselected`. Як і `compare_digest`, це питання часу, а не результату, — тому правило записане в `CLAUDE.md` кроку.
 
 ## Заголовки безпеки й /docs { #security-headers }
 

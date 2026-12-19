@@ -8,6 +8,7 @@ import json
 from collections.abc import AsyncIterator
 from pathlib import Path
 
+import fakeredis
 import httpx
 import pytest
 import pytest_asyncio
@@ -168,6 +169,18 @@ async def test_web_search_limit(aclient: httpx.AsyncClient, fake_web: FakeWeb,
     assert statuses == ["ok", "limited"]
     other = (await aclient.get("/api/search", params={"q": "ефіріум"}, headers=bot_headers(2))).json()
     assert other["web_status"] == "ok"                                             # ліміт — на людину
+
+
+async def test_web_search_limit_fails_open_without_redis(aclient: httpx.AsyncClient, fake_web: FakeWeb) -> None:
+    """Redis недоступний: ліміт пошуку не порахувати — пошук іде без нього (як rate_limit), а не 500."""
+    server = fakeredis.FakeServer()
+    server.connected = False
+    working, app.state.redis = app.state.redis, fakeredis.FakeAsyncRedis(server=server, decode_responses=True)
+    try:
+        response = await aclient.get("/api/search", params={"q": "біткоїн"}, headers=bot_headers())
+    finally:
+        app.state.redis = working
+    assert response.status_code == 200 and response.json()["web_status"] == "ok"
 
 
 @pytest_asyncio.fixture

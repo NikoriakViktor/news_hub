@@ -1,9 +1,17 @@
 """Крок 4: кеш, middleware, rate limit і фоновий збір (Redis — fakeredis або TEST_REDIS_URL)."""
+import asyncio
+from collections.abc import Iterator
+
+import fakeredis
+import pytest
 from fastapi.testclient import TestClient
 
-from news_hub.api import app, get_scrapers
+from news_hub.api import app, get_repo, get_scrapers
+from news_hub.cache import NewsCache
 from news_hub.middleware import RATE_LIMIT_REQUESTS
 from news_hub.scraper import ScrapeOutcome
+
+from .conftest import ADMIN_PASSWORD
 
 NEW = {"title": "Гривня зміцнилася до долара на міжбанку", "url": "https://www.rbc.ua/ukr/news/hryvnia-777.html"}
 
@@ -82,3 +90,85 @@ def test_job_invalidates_cache_and_unknown_job_404(client: TestClient) -> None:
     client.post("/api/scrape/jobs", json={"source": "snapshot"})
     assert client.get("/api/news/stats").json()["total"] == 168             # не застарілий 0 з кешу
     assert client.get("/api/scrape/jobs/nope").status_code == 404
+
+
+# --- Redis недоступний: кеш і ліміт — прискорення, а не умова роботи -------------------------------
+
+@pytest.fixture
+def redis_down(client: TestClient) -> Iterator[None]:
+    """Redis «упав»: кожна команда — ConnectionError (FakeServer з connected=False); база працює."""
+    server = fakeredis.FakeServer()
+    server.connected = False
+    working = app.state.redis
+    app.state.redis = fakeredis.FakeAsyncRedis(server=server, decode_responses=True)
+    yield
+    app.state.redis = working
+
+
+def test_redis_down_feed_comes_from_db(client: TestClient, redis_down: None, caplog: pytest.LogCaptureFixture) -> None:
+    with caplog.at_level("WARNING", logger="news_hub"):
+        assert client.post("/api/scrape", json={"source": "snapshot"}).status_code == 200
+        response = client.get("/api/news", params={"limit": 3}, headers={"X-Request-ID": "nored1"})
+    assert response.status_code == 200 and len(response.json()) == 3       # з бази, без кешу
+    assert (response.headers["X-Cache"], response.headers["X-Request-ID"]) == ("MISS", "nored1")
+    stats = client.get("/api/news/stats")
+    assert stats.status_code == 200 and stats.json()["total"] == 168
+    assert "Redis недоступний" in caplog.text                              # видно в журналі, а не в 500
+
+
+def test_redis_down_write_succeeds(client: TestClient, redis_down: None) -> None:
+    created = client.post("/api/news", json=NEW)
+    assert created.status_code == 201                       # COMMIT пройшов — і клієнт це бачить
+    assert client.get(f"/api/news/{created.json()['id']}").json()["url"] == NEW["url"]
+    assert client.get("/api/news/count").json() == {"count": 1}
+
+
+def test_redis_down_rate_limit_fails_open(client: TestClient, redis_down: None) -> None:
+    responses = [client.post("/api/scrape", json={"source": "snapshot"}) for _ in range(RATE_LIMIT_REQUESTS + 2)]
+    assert [r.status_code for r in responses] == [200] * (RATE_LIMIT_REQUESTS + 2)
+    assert "X-RateLimit-Remaining" not in responses[-1].headers            # ліміт не рахувався
+
+
+def test_cache_works_again_when_redis_is_back(client: TestClient) -> None:
+    client.post("/api/scrape", json={"source": "snapshot"})
+    working = app.state.redis
+    server = fakeredis.FakeServer()
+    server.connected = False
+    app.state.redis = fakeredis.FakeAsyncRedis(server=server, decode_responses=True)
+    assert client.get("/api/news/stats").headers["X-Cache"] == "MISS"
+    app.state.redis = working
+    assert [client.get("/api/news/stats").headers["X-Cache"] for _ in range(2)] == ["MISS", "HIT"]
+
+
+def test_news_cache_each_call_degrades_to_miss() -> None:
+    """Redis падає між командами: кожен метод NewsCache — промах або пропуск, а не виняток."""
+    async def scenario() -> tuple[str | None, None, int | None, bool]:
+        server = fakeredis.FakeServer()
+        redis = fakeredis.FakeAsyncRedis(server=server, decode_responses=True)
+        reader = NewsCache(redis)
+        key = await reader.key("list", {"limit": 3})                    # ще працює
+        server.connected = False
+        writer = NewsCache(redis)
+        return await reader.get(key), await writer.set(key, "[]"), await NewsCache(redis).invalidate(), \
+            reader.available or writer.available
+
+    assert asyncio.run(scenario()) == (None, None, None, False)
+
+def test_unhandled_error_is_500_with_request_id(client: TestClient) -> None:
+    def broken_repo() -> None:
+        raise RuntimeError("база впала посеред запиту")
+
+    app.dependency_overrides[get_repo] = broken_repo
+    with pytest.raises(RuntimeError, match="база впала"):                  # у тесті виняток видно як є
+        client.get("/api/news/count")
+    quiet = TestClient(app, raise_server_exceptions=False)                 # так відповідає сервер
+    response = quiet.get("/api/news/count", headers={"X-Request-ID": "err42"})
+    del app.dependency_overrides[get_repo]
+    assert (response.status_code, response.headers["X-Request-ID"]) == (500, "err42")
+    assert response.json() == {"detail": "Internal Server Error"}        # траса — у журнал, не клієнту
+
+
+def test_redis_down_login_fails_closed(anon: TestClient, redis_down: None) -> None:
+    """Вхід без лічильника спроб — необмежений підбір пароля: тут політика інша — 503, а не пропуск."""
+    response = anon.post("/api/admin/token", json={"username": "admin", "password": ADMIN_PASSWORD})
+    assert (response.status_code, response.headers["Retry-After"]) == (503, "60")

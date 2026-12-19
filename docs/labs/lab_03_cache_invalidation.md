@@ -105,7 +105,7 @@ pytest -q
 ```
 
 ```text
-41 passed in 0.85s
+47 passed in 1.16s
 ```
 
 Тести кроку 4 не потребують ні PostgreSQL, ні Redis: SQLite у пам'яті й fakeredis

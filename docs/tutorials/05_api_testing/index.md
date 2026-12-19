@@ -2,15 +2,15 @@
 
 > **Код кроку:** [`steps/05_api_testing`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/05_api_testing). Приклади до розділів: [`examples/testing/step05/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/testing/step05).
 >
-> **Передумови:** [Крок 4. Middleware, кеш і Redis](../04_middleware_redis/index.md): кеш і rate limit на Redis, фоновий збір, 41 тест (`TestClient`, SQLite у пам'яті, fakeredis).
+> **Передумови:** [Крок 4. Middleware, кеш і Redis](../04_middleware_redis/index.md): кеш і rate limit на Redis, фоновий збір, 47 тестів (`TestClient`, SQLite у пам'яті, fakeredis).
 
 > **Що ти винесеш з цього кроку.** Ти навчишся питати не «чи всі тести зелені?», а «**чого** мої тести не бачать?». Ти розкладеш тести на швидкі й повільні, перевіриш мережевий код без інтернету — спершу моком, потім справжнім локальним сервером, — надішлеш десять запитів одночасно, прочитаєш звіт покриття як список питань і проженеш тести на найстаріших дозволених версіях бібліотек. Кожен з цих прийомів знайде в `news_hub` по одній справжній помилці, яку 41 зелений тест кроку 4 пропустив.
 
 ## Де ми зараз { #where }
 
-Після кроку 4 в агрегатора 41 зелений тест у п'яти файлах: `test_models.py`, `test_parser.py`, `test_api.py`, `test_crud.py`, `test_redis.py`. Здається, перевірено все: модель, парсер, кожен ендпоінт, кеш, rate limit.
+Після кроку 4 в агрегатора 47 зелених тестів у п'яти файлах: `test_models.py`, `test_parser.py`, `test_api.py`, `test_crud.py`, `test_redis.py`. Здається, перевірено все: модель, парсер, кожен ендпоінт, кеш, rate limit.
 
-??? question "Подумай: 41 тест зелений. Що саме ця фраза гарантує про код, а що — ні?"
+??? question "Подумай: 47 тестів зелені. Що саме ця фраза гарантує про код, а що — ні?"
     Вона гарантує лише одне: **те, що тести перевіряють**, працює **на тих даних**, які тести йому дали. Вона нічого не каже про код, якого тести не виконують, про дані, яких автор тесту не придумав, і про умови, яких у тесті не було (інша версія бібліотеки, одночасні запити, «брудна» сторінка з мережі). Зелений набір — це відповідь на питання, яке поставив автор тестів. Якщо питання було неповне, відповідь теж.
 
 Подивимось, чого тести кроку 4 **не** роблять:
@@ -87,17 +87,17 @@ flowchart TD
     classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
     classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
 
-    subgraph OLD ["крок 4: 41 тест, 5 файлів поруч"]
+    subgraph OLD ["крок 4: 47 тестів, 5 файлів поруч"]
         direction LR
         T0["test_models, test_parser<br>HTML рядками в тесті"] ~~~ A0["test_api, test_crud, test_redis<br>TestClient"]
         A0 --> F0["скрапер-заглушка<br>fetch_one не виконується"]
         A0 --> G0["копія get_db<br>оригінал не виконується"]
     end
-    subgraph NEW ["крок 5: 86 тестів, 10 файлів у двох шарах"]
+    subgraph NEW ["крок 5: 92 тести, 10 файлів у двох шарах"]
         direction LR
         U["unit: 39<br>парсер, модель, конвеєр"] --> FX["fixtures/*.html"]
         US["unit: fetch_one"] --> MK["Mock ClientSession"]
-        I["integration: 47<br>TestClient і AsyncClient"] --> APP["FastAPI + SQLite<br>+ fakeredis"]
+        I["integration: 53<br>TestClient і AsyncClient"] --> APP["FastAPI + SQLite<br>+ fakeredis"]
         SV["integration: scrape_all_async"] --> TS["TestServer<br>127.0.0.1"]
         GD["integration: справжній get_db"] --> APP
     end
@@ -112,7 +112,7 @@ flowchart TD
 
 - **Два шари.** `tests/unit/` — одна функція чи клас без бази, Redis і мережі; `tests/integration/` — застосунок цілком або справжній HTTP-клієнт проти локального сервера. Маркер ставить папка, тож `pytest -m unit` займає секунду.
 - **Справжнє, підмінене, фейк.** Зелене — код застосунку, який тест справді виконує. Жовте — мок: тест сам вирішує, що він відповість. Синє — фейк: поводиться як справжній ресурс (SQL, команди Redis, HTTP), але працює локально.
-- **Нічого не видалено.** 41 тест кроку 4 переїхав у `unit/` та `integration/`; `test_crud.py` і `test_redis.py` не змінились ні на рядок.
+- **Нічого не видалено.** 47 тестів кроку 4 переїхали у `unit/` та `integration/`; `test_crud.py` і `test_redis.py` не змінились ні на рядок.
 
 ??? question "Подумай: на схемі кроку 4 два вузли червоні — «fetch_one не виконується» і «оригінал не виконується». Чому заглушки, які ми самі поставили в кроці 4, стали проблемою?"
     Заглушки були правильним рішенням для **тестів API**: ендпоінт не повинен ходити на rbc.ua під час тесту. Проблема не в заглушці, а в тому, що **крім** неї нічого не було. Код, який завжди підмінено, не виконується ніколи — і може бути зламаним, а тести цього не помітять. Крок 5 лишає заглушки в API-тестах, але додає окремі тести для того, що вони ховають: `fetch_one` під моком і проти фейкового сервера, справжній `get_db` — проти тестової бази.
@@ -135,7 +135,7 @@ flowchart TD
 | [`tests/integration/test_async_api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/tests/integration/test_async_api.py) | 3 тести через `httpx.AsyncClient` | новий |
 | [`tests/integration/test_db.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/tests/integration/test_db.py) | 4 тести: справжній `get_db`, гілка PostgreSQL | новий |
 | [`tests/integration/test_scraper_server.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/tests/integration/test_scraper_server.py) | 5 тестів: aiohttp проти `TestServer` | новий |
-| `tests/integration/test_crud.py`, `test_redis.py` | по 9 тестів | переїхали без змін |
+| `tests/integration/test_crud.py`, `test_redis.py` | 9 і 15 тестів | переїхали без змін |
 | [`news_hub/models.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/news_hub/models.py) | `is_rbc_host`, валідатор `time_from_iso_datetime` | змінено |
 | [`news_hub/scraper.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/news_hub/scraper.py) | `resp.text(errors="replace")` | змінено |
 | [`news_hub/parser.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/news_hub/parser.py) | `_classes` пропускає `None` | змінено |
@@ -161,10 +161,10 @@ flowchart TD
 
 ```bash
 pip install -r requirements.txt
-pytest -q                           # 86 passed
-pytest -q -m unit                   # 39 passed, 47 deselected
-pytest -q -m integration            # 47 passed, 39 deselected
-pytest -q --cov=news_hub            # TOTAL 633 3 84 2 99% (налаштування — .coveragerc)
+pytest -q                           # 92 passed
+pytest -q -m unit                   # 39 passed, 53 deselected
+pytest -q -m integration            # 53 passed, 39 deselected
+pytest -q --cov=news_hub            # TOTAL 674 3 88 2 99% (налаштування — .coveragerc)
 mypy --strict news_hub              # Success: no issues found in 12 source files
 ```
 
@@ -173,7 +173,7 @@ mypy --strict news_hub              # Success: no issues found in 12 source file
 ```bash
 docker compose up -d db redis
 TEST_DATABASE_URL=postgresql+asyncpg://news:news@localhost:5432/news_hub_test \
-TEST_REDIS_URL=redis://localhost:6379/15 pytest -q          # 86 passed
+TEST_REDIS_URL=redis://localhost:6379/15 pytest -q          # 92 passed
 ```
 
 Лише так ловиться гонка в rate limit: на fakeredis одночасних запитів не буває ([чому](fake_server.md#fakeredis-limit)).

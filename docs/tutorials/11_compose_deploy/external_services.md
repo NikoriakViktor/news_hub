@@ -247,7 +247,7 @@ async def test_wrong_token_does_not_stop_api(twin: TelegramTwin, monkeypatch: py
 
 ```text
 $ pytest -q -k "truncated_hash or telegram_is_down or wrong_token_does_not_stop"
-3 passed, 605 deselected in 4.77s
+3 passed, 614 deselected in 2.86s
 ```
 
 (Запуск на Python 3.12. На Python 3.11.17 з найновішими пакетами `test_wrong_token_does_not_stop_api` при перевірці цієї сторінки зависав — див. [крок 12, matrix](../12_ci_cd/what_to_check.md#matrix).)

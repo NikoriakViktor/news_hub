@@ -204,7 +204,7 @@ asyncio_default_fixture_loop_scope = function
     ```text
     tests/conftest.py:19: PytestUnknownMarkWarning: Unknown pytest.mark.unit - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
     tests/conftest.py:19: PytestUnknownMarkWarning: Unknown pytest.mark.integration - is this a typo?  ...
-    39 passed, 47 deselected, 2 warnings in 0.92s
+    39 passed, 53 deselected, 2 warnings in 0.73s
     ```
 
     pytest не знає, чи `unit` — задумана мітка, чи одруківка на кшталт `@pytest.mark.unti`. Реєстрація в `markers` знімає це питання і дає опис для `pytest --markers`.
@@ -213,7 +213,7 @@ asyncio_default_fixture_loop_scope = function
 
 ```text
 $ pytest -q -p no:cacheprovider -m unitt
-86 deselected in 2.27s
+92 deselected in 0.61s
 ```
 
 Жодного тесту не виконано, і жодної помилки. Вираз після `-m` pytest не перевіряє: просто немає тестів з міткою `unitt`. Тому дивись на підсумковий рядок: якщо в ньому немає `passed`, щось не так з командою.
@@ -223,19 +223,19 @@ $ pytest -q -p no:cacheprovider -m unitt
 ```text
 $ pytest -q -p no:cacheprovider -m unit
 .......................................                                  [100%]
-39 passed, 47 deselected in 1.47s
+39 passed, 53 deselected in 0.74s
 $ pytest -q -p no:cacheprovider -m integration
-...............................................                          [100%]
-47 passed, 39 deselected in 5.02s
+.....................................................                    [100%]
+53 passed, 39 deselected in 3.24s
 $ pytest -q -p no:cacheprovider
-........................................................................ [ 83%]
-..............                                                           [100%]
-86 passed in 3.92s
+........................................................................ [ 78%]
+....................                                                     [100%]
+92 passed in 3.08s
 ```
 
 **deselected** — «не вибрано»: тести, які pytest зібрав, але пропустив через фільтр `-m`.
 
-Час залежить від машини: повторний запуск дав `86 passed in 6.13s` і `39 passed, 47 deselected in 1.87s`. Співвідношення лишається: unit — секунда, integration — у кілька разів довше, бо кожен тест піднімає застосунок, базу і Redis.
+Час залежить від машини: повторний запуск дав `92 passed in 3.15s` і `39 passed, 53 deselected in 0.70s`. Співвідношення лишається: unit — секунда, integration — у кілька разів довше, бо кожен тест піднімає застосунок, базу і Redis.
 
 | Файл | Тестів | Шар |
 |---|---|---|
@@ -245,13 +245,13 @@ $ pytest -q -p no:cacheprovider
 | `unit/test_scraper.py` | 6 | unit |
 | `integration/test_api.py` | 17 | integration |
 | `integration/test_crud.py` | 9 | integration |
-| `integration/test_redis.py` | 9 | integration |
+| `integration/test_redis.py` | 15 | integration |
 | `integration/test_async_api.py` | 3 | integration |
 | `integration/test_db.py` | 4 | integration |
 | `integration/test_scraper_server.py` | 5 | integration |
-| **усього** | **86** | 39 + 47 |
+| **усього** | **92** | 39 + 53 |
 
-`-m` приймає вираз: `-m "unit and not asyncio"` — лише синхронні unit-тести (33 passed, 53 deselected), `-m "not integration"` — те саме, що `-m unit`.
+`-m` приймає вираз: `-m "unit and not asyncio"` — лише синхронні unit-тести (33 passed, 59 deselected), `-m "not integration"` — те саме, що `-m unit`.
 
 ## Що справжнє, а що підмінене { #what-is-real }
 
@@ -311,7 +311,7 @@ flowchart LR
 
 1. Ти створив `tests/unit/test_cache.py`. Чи потрібно писати в ньому `@pytest.mark.unit`? Чому?
 2. Unit-тест падає з `fixture 'client' not found`. Що це означає і що переносити: фікстуру чи тест?
-3. `pytest -m integraton` виводить `86 deselected`. Що сталося?
+3. `pytest -m integraton` виводить `92 deselected`. Що сталося?
 4. Навіщо `Path('tests') / layer`, а не просто рядок `"tests/unit"`?
 
 ??? success "Відповіді"

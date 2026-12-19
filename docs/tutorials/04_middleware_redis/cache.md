@@ -114,13 +114,14 @@ asyncio.run(ttl_demo())
 
 ```python title="news_hub/cache.py (фрагмент)"
 REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
+REDIS_CONNECT_TIMEOUT = 2.0         # секунд: Redis на іншій машині не відповідає — не чекати хвилинами
 
 
 def make_redis(url: str = REDIS_URL) -> "Redis":
     if url.startswith("fakeredis://"):
         import fakeredis
         return fakeredis.FakeAsyncRedis(decode_responses=True)
-    return Redis.from_url(url, decode_responses=True)
+    return Redis.from_url(url, decode_responses=True, socket_connect_timeout=REDIS_CONNECT_TIMEOUT)
 
 
 def get_redis(request: Request) -> "Redis":
@@ -160,6 +161,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 | `redis.asyncio.Redis` | асинхронний клієнт: кожна команда — `await`, цикл подій не блокується |
 | `decode_responses=True` | Redis повертає `str`, а не `bytes` |
 | `Redis.from_url(...)` | клієнт тримає пул з'єднань; створити один раз, а не на кожен запит |
+| `socket_connect_timeout=2.0` | Redis не відповідає — помилка за 2 с, а не очікування без кінця; що далі робить кеш — [Redis недоступний](#redis-down) |
 | `fakeredis://` | `FakeAsyncRedis` — Redis у пам'яті процесу з тими самими командами; `conftest.py` ставить його в `REDIS_URL` до імпорту `news_hub` |
 
 **Пул з'єднань** — кілька вже відкритих з'єднань з Redis, які клієнт по черзі видає командам. Відкрити з'єднання — це обмін повідомленнями мережею; робити його на кожен запит було б дорожче, ніж сама команда `GET`.
@@ -170,28 +172,57 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 ```python title="news_hub/cache.py (фрагмент)"
 class NewsCache:
-    """Cache-aside: GET → є (hit) — віддати; немає (miss) — порахувати, SET з TTL, віддати."""
+    """Cache-aside: GET → є (hit) — віддати; немає (miss) — порахувати, SET з TTL, віддати.
+
+    Redis недоступний → кожен метод поводиться як промах: key() дає ключ, get() — None, set() і
+    invalidate() нічого не роблять. Один екземпляр — на один запит (Depends), а key() — завжди перший
+    виклик, тож після його помилки get() і set() у цьому запиті Redis уже не чіпають.
+    """
 
     TTL = 60                        # секунд: скільки стрічка може «відставати» від бази
     VERSION_KEY = "news:version"
 
     def __init__(self, redis: "Redis") -> None:
         self._redis = redis
+        self.available = True
+
+    def _down(self, action: str, error: RedisError) -> None:
+        self.available = False
+        logger.warning("кеш: Redis недоступний (%s), працюємо без кешу: %s", action, error)
 
     async def key(self, name: str, params: dict[str, Any]) -> str:
-        version = _text(await self._redis.get(self.VERSION_KEY)) or "0"
+        version = "0"
+        try:
+            version = _text(await self._redis.get(self.VERSION_KEY)) or "0"
+        except RedisError as error:
+            self._down("версія", error)
         digest = hashlib.sha1(json.dumps(params, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:12]
         return f"news:v{version}:{name}:{digest}"
 
     async def get(self, key: str) -> str | None:
-        return _text(await self._redis.get(key))
+        if not self.available:
+            return None
+        try:
+            return _text(await self._redis.get(key))
+        except RedisError as error:
+            self._down("GET", error)
+            return None
 
     async def set(self, key: str, payload: str) -> None:
-        await self._redis.set(key, payload, ex=self.TTL)
+        if not self.available:
+            return
+        try:
+            await self._redis.set(key, payload, ex=self.TTL)
+        except RedisError as error:
+            self._down("SET", error)
 
-    async def invalidate(self) -> int:
-        """Нова версія — усі старі ключі кешу більше не читаються."""
-        version: int = await self._redis.incr(self.VERSION_KEY)
+    async def invalidate(self) -> int | None:
+        """Нова версія — усі старі ключі кешу більше не читаються. None — Redis недоступний."""
+        try:
+            version: int = await self._redis.incr(self.VERSION_KEY)
+        except RedisError as error:
+            self._down("інвалідація", error)
+            return None
         return version
 ```
 
@@ -201,6 +232,7 @@ class NewsCache:
 - `get(key)` — читає готову відповідь або `None`.
 - `set(key, payload)` — кладе відповідь **з TTL** 60 с (`ex=self.TTL` — це `EX 60` з таблиці команд).
 - `invalidate()` — `INCR news:version`: нова версія.
+- `except RedisError` у кожному методі й прапорець `available` — кеш без Redis стає промахом, а не `500`. Навіщо й що при цьому бачить клієнт — у розділі [Redis недоступний](#redis-down).
 
 **Хеш** — короткий «відбиток» даних: з однакового тексту завжди виходить той самий хеш, з різного — різний. Ми беремо перші 12 символів, щоб ключ був коротким. `_text` — дрібна допоміжна функція: перетворює `bytes` на `str`, якщо Redis раптом повернув байти.
 
@@ -536,6 +568,96 @@ news:v2:stats:bf21a9e8fbc5 TTL 60 с
 
 Те саме перевіряють тести `test_cache_miss_then_hit`, `test_write_invalidates_cache` і `test_failed_write_keeps_cache` у [`tests/test_redis.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/04_middleware_redis/tests/test_redis.py).
 
+## Redis недоступний: промах, а не `500` { #redis-down }
+
+Кеш — **копія** даних, які вже є в базі. Отже, без Redis стрічку однаково можна віддати: повільніше, але правильно. Redis — прискорення, а не джерело правди, тому його збій не має ставати збоєм API.
+
+??? question "Подумай: Redis не відповідає. Що має статися з `GET /api/news` і з `POST /api/news`, який уже зробив COMMIT?"
+    `GET` — піти в базу й віддати `200`, ніби це промах кешу. `POST` — відповісти `201`: новина вже в базі, і клієнт має про це дізнатися. Невдала інвалідація нічого не псує: поки Redis лежить, кеш ніхто не читає, а коли повернеться — старі ключі проживуть не довше за TTL.
+
+Тому `NewsCache` ловить `RedisError` (базовий клас усіх помилок redis-py: `ConnectionError`, `TimeoutError`…):
+
+| Метод | Redis недоступний | Наслідок |
+|---|---|---|
+| `key()` | версія `0`, ключ однаково будується | ендпоінт не знає про збій |
+| `get()` | `None` | промах → база |
+| `set()` | нічого | відповідь іде клієнту без запису в кеш |
+| `invalidate()` | `None` | запис уже закомічено; старі ключі зникнуть за TTL |
+
+Прапорець `available` вимикає Redis до кінця запиту: `NewsCache` створюється на кожен запит (`Depends(get_cache)`), `key()` у ньому — завжди перший виклик, і після його помилки `get` і `set` уже не чекають ще двох тайм-аутів. У журнал іде `WARNING` — збій видно в логах і на `/health/ready` ([крок 10](../10_docker/health_shutdown.md)), а не у відповідях читачам.
+
+Перевіримо на справжньому сервері кроку: база — SQLite-файл після `alembic upgrade head`, `REDIS_URL=redis://127.0.0.1:6399/0` — порт, на якому нічого не слухає:
+
+```python
+print("scrape:", api.post("/api/scrape", json={"source": "snapshot"}).status_code)
+for attempt in (1, 2):
+    response = api.get("/api/news", params={"lang": "uk", "limit": 3})
+    print(attempt, response.status_code, response.headers["X-Cache"], len(response.json()), "новини")
+created = api.post("/api/news", json={"title": "НБУ залишив облікову ставку без змін",
+                                      "url": "https://www.rbc.ua/ukr/news/nbu-rate-778.html"})
+print("створено:", created.status_code, "count =", api.get("/api/news/count").json()["count"])
+```
+
+??? question "Подумай: що надрукує клієнт? І що з'явиться в журналі сервера?"
+    ```text
+    scrape: 200
+    1 200 MISS 3 новини
+    2 200 MISS 3 новини
+    створено: 201 count = 169
+    ```
+
+    Журнал сервера:
+
+    ```text
+    WARNING news_hub: rate limit scrape: Redis недоступний (Error 111 connecting to 127.0.0.1:6399. Connection refused.) — запит пропущено без ліміту
+    WARNING news_hub: кеш: Redis недоступний (інвалідація), працюємо без кешу: Error 111 connecting to 127.0.0.1:6399. Connection refused.
+    INFO news_hub: b5bb359f POST /api/scrape → 200 42.1 ms
+    WARNING news_hub: кеш: Redis недоступний (версія), працюємо без кешу: Error 111 connecting to 127.0.0.1:6399. Connection refused.
+    INFO news_hub: f31cfcb0 GET /api/news → 200 4.0 ms
+    WARNING news_hub: кеш: Redis недоступний (версія), працюємо без кешу: Error 111 connecting to 127.0.0.1:6399. Connection refused.
+    INFO news_hub: 0a28a6aa GET /api/news → 200 2.3 ms
+    WARNING news_hub: кеш: Redis недоступний (інвалідація), працюємо без кешу: Error 111 connecting to 127.0.0.1:6399. Connection refused.
+    INFO news_hub: a96c2d8c POST /api/news → 201 13.2 ms
+    INFO news_hub: 45533308 GET /api/news/count → 200 1.8 ms
+    ```
+
+    Обидва читання — `MISS` з бази, жодного HIT: кешу немає. `POST /api/news` — `201`, новина в базі (`count = 169`). На кожен запит — одне попередження: після першої помилки `NewsCache` Redis не чіпає. Чому `POST /api/scrape` пройшов без ліміту — [наступний розділ](rate_limit.md#redis-down).
+
+```mermaid
+flowchart TD
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+
+    subgraph D1 ["1. cache.key: версія"]
+        direction LR
+        d1["GET news:version"] --> d2["ConnectionError"] --> d3["WARNING у журнал<br>available = False"]
+    end
+    subgraph D2 ["2. cache.get: Redis не чіпаємо"]
+        direction LR
+        g1["available = False"] --> g2["None — промах"]
+    end
+    subgraph D3 ["3. база"]
+        direction LR
+        b1["repo.find(...)<br>SELECT"] --> b2["cache.set — пропуск"]
+    end
+    subgraph D4 ["4. відповідь"]
+        direction LR
+        r1["200, X-Cache: MISS<br>3 новини з бази"]
+    end
+    D1 --> D2 --> D3 --> D4
+
+    class d1,b1 step
+    class d2 error
+    class d3,g1,b2 warning
+    class g2 decision
+    class r1 success
+```
+
+Те саме перевіряють тести `test_redis_down_feed_comes_from_db`, `test_redis_down_write_succeeds`, `test_cache_works_again_when_redis_is_back` і `test_news_cache_each_call_degrades_to_miss` у [`tests/test_redis.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/04_middleware_redis/tests/test_redis.py): у них Redis «падає» через `fakeredis.FakeServer` з `connected = False` — кожна команда дає `ConnectionError`.
+
 ## Що кешувати, а що ні { #what-to-cache }
 
 Кеш не безкоштовний. Кожен запис займає пам'ять Redis, і кожен може бути застарілим. Тому кешують лише те, що читають часто і що дорого рахувати.
@@ -593,6 +715,12 @@ news:v2:stats:bf21a9e8fbc5 TTL 60 с
 
     **Правило:** кешуй те, що читають часто й однаково, і що дорого рахувати.
 
+### Справа 5: кеш як умова роботи { #cache-as-dependency }
+
+`NewsCache` без `except RedisError`: Redis перезапускається на хвилину — і `GET /api/news` відповідає `500`, а `POST /api/news` закомітив новину, але теж повернув `500`, бо `INCR` після COMMIT упав. Клієнт повторює запит і отримує `409`.
+
+**Правило:** помилка Redis у кеші — промах (`WARNING` у журнал), а не помилка запиту ([Redis недоступний](#redis-down)).
+
 ### Усі пастки разом { #mistakes-summary }
 
 | Помилка | Наслідок | Як правильно |
@@ -601,6 +729,7 @@ news:v2:stats:bf21a9e8fbc5 TTL 60 с
 | `INCR news:version` в ендпоінті | гонитва: стара стрічка під новою версією на весь TTL | інвалідація в middleware, після COMMIT |
 | `KEYS` + `DEL` для інвалідації | Redis блокується; не атомарно | версія в ключі, `INCR` |
 | кеш для довільного пошуку | майже всі запити — miss, пам'ять зайнята | кешувати часті однакові читання |
+| кеш без `except RedisError` | Redis лежить → `500`, хоча база працює; `POST` закомітив, а відповів `500` | `RedisError` → промах і `WARNING` |
 | клієнт Redis у глобальній змінній | не підміниш у тестах, не закриєш при зупинці | `lifespan` + `app.state` + `Depends(get_redis)` |
 
 ## Підсумок і правило { #rule }
@@ -610,6 +739,7 @@ news:v2:stats:bf21a9e8fbc5 TTL 60 с
 3. **TTL — страховка:** навіть якщо інвалідація не спрацює, копія застаріє не більше ніж на TTL.
 4. **Інвалідація — нова версія** (`INCR news:version`), а не видалення ключів. Старі ключі ніхто не читає, TTL їх прибирає.
 5. **Версію збільшують після COMMIT** і лише для успішних записів — тому це робить middleware.
+6. **Redis недоступний — промах, а не `500`:** кеш прискорює, але дані віддає база.
 
 !!! tip "Правило"
     Кешуй готову відповідь (JSON), ключ будуй з параметрів запиту, кожному запису давай TTL. Скидай кеш **новою версією** (`INCR`), а не видаленням ключів, і лише **після COMMIT** успішного запису.

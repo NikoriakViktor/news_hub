@@ -2,7 +2,7 @@
 
 > **Код кроку:** [`steps/07_llm_api`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/07_llm_api).
 >
-> **Передумови:** [Крок 6. AI-інструменти розробника](../06_ai_dev_tools/index.md): є друге джерело (RSS «Української правди»), `CLAUDE.md` з правилами проєкту, 107 тестів.
+> **Передумови:** [Крок 6. AI-інструменти розробника](../06_ai_dev_tools/index.md): є друге джерело (RSS «Української правди»), `CLAUDE.md` з правилами проєкту, 113 тестів.
 >
 > **Приклади до кроку:** [`examples/llm_api/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/llm_api) — виводи на сторінках кроку отримано цими скриптами або справжнім запуском сервера кроку. Жоден скрипт не ходить до справжньої моделі й не потребує ключа.
 
@@ -187,8 +187,8 @@ flowchart TD
 
 ```bash
 pip install -r requirements.txt
-pytest -q                           # 187 passed, 2 deselected — SQLite у пам'яті + fakeredis + FakeLLM
-pytest -q -m unit                   # 124 passed, 65 deselected — без бази, Redis і мережі
+pytest -q                           # 193 passed, 2 deselected — SQLite у пам'яті + fakeredis + FakeLLM
+pytest -q -m unit                   # 124 passed, 71 deselected — без бази, Redis і мережі
 mypy --strict news_hub              # Success: no issues found in 15 source files
 alembic upgrade head                # 0001 → 0002: колонки аналізу
 LLM_PROVIDER=fake fastapi dev       # без ключа й мережі → http://127.0.0.1:8000/docs

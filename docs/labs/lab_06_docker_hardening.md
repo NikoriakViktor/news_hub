@@ -48,7 +48,7 @@ pytest -q
 ```
 
 ```text
-597 passed, 8 deselected in 39.66s
+606 passed, 8 deselected in 42.19s
 ```
 
 Потрібен Docker: тести цієї лаби — `pytest -m docker`, вони збирають і запускають справжній образ.

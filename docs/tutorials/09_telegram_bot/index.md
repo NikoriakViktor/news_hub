@@ -144,7 +144,7 @@ flowchart TD
 
 ```bash
 pip install -r requirements.txt
-pytest -q                           # 592 passed, 2 deselected
+pytest -q                           # 600 passed, 2 deselected
 mypy --strict news_hub              # Success: no issues found in 43 source files
 alembic upgrade head                # … Running upgrade 0009 -> 0010, analytics_days — …
 ```

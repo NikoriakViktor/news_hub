@@ -207,7 +207,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 ```bash
 pip install -r requirements.txt
-pytest -q                           # 315 passed, 2 deselected
+pytest -q                           # 322 passed, 2 deselected
 mypy --strict news_hub              # Success: no issues found in 18 source files
 
 python -m news_hub.security         # спитає пароль → ADMIN_PASSWORD_HASH='$2b$12$…' і JWT_SECRET='…'
@@ -221,9 +221,9 @@ fastapi dev                         # → http://127.0.0.1:8000/docs, кнопк
 
 ```text
 $ pytest -q
-315 passed, 2 deselected in 20.34s
+322 passed, 2 deselected in 8.76s
 $ pytest -q -m unit
-192 passed, 125 deselected in 9.46s
+192 passed, 132 deselected in 4.29s
 $ mypy --strict news_hub
 Success: no issues found in 18 source files
 ```

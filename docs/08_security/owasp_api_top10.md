@@ -270,10 +270,12 @@ class PartnerNews(BaseModel):
 | **A07** Authentication Failures | API2 | [API2](#api2) |
 | **A08** Software or Data Integrity Failures | непідписані дані й оновлення, десеріалізація | webhook з підписом і id доставки; залежності образу — з хешами в `requirements.lock`; образ з `ghcr.io` з CI; `pickle` не використовується |
 | **A09** Security Logging and Alerting Failures | немає подій безпеки в журналі | `rate limit` і `/scrape` від не-адміна — `warning` у журналі; невдалі входи й блокування за ім'ям видно лише як `401`/`429` у рядку `request_context`, окремої події немає |
-| **A10** Mishandling of Exceptional Conditions | `500` з подробицями, «fail open» | fail fast при старті; загальний `500`; LLM: тайм-аути, повтори, circuit breaker |
+| **A10** Mishandling of Exceptional Conditions | `500` з подробицями, «fail open» | fail fast при старті; загальний `500` з `X-Request-ID`; Redis недоступний — вхід закрито (`503`), кеш — промах; LLM: тайм-аути, повтори, circuit breaker |
 
 ??? question "Подумай: що таке «fail open» у рядку A10 і чому News Hub обирає «fail fast»?"
     «Fail open» — коли перевірка зламалася, а система **пропускає** далі: Redis з лічильником ліміту недоступний — «ну, тоді без ліміту»; секрету немає — «візьмемо порожній». «Fail fast» — навпаки: застосунок без `JWT_SECRET` чи з коротким секретом не стартує зовсім і пише, чого бракує. Краще помітна помилка при деплої, ніж непомітна дірка в роботі.
+
+    Під час роботи рішення приймають для кожної перевірки окремо і записують у коді явно. Ліміт **входу** без Redis — fail-closed: `503`, бо інакше пароль підбирали б перебором (`FAIL_CLOSED_ACTIONS` у `middleware.py`). Ліміти збору й аналізу — fail-open з `WARNING` у журналі: вони захищають від зловживань, а не відкривають доступ, і збій Redis не має вимикати стрічку ([Rate limiting](../06_middleware_cache_jobs/rate_limiting.md#news-hub)).
 
 Як ці самі ризики виглядають у Django-застосунку (`check --deploy`, CSRF-middleware, `ALLOWED_HOSTS`) — [OWASP Top 10 у Django-книзі](https://nikoriakviktor.github.io/notes_chat_app/07_auth_and_security/owasp_top_10_full/).
 

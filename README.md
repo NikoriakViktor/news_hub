@@ -70,7 +70,7 @@ fastapi dev                        # → http://127.0.0.1:8000/docs
 
 ```bash
 pip install -r requirements-docs.txt
-python -m mkdocs serve             # → http://127.0.0.1:8000
+zensical serve                     # → http://127.0.0.1:8000
 ```
 
 ## Див. також

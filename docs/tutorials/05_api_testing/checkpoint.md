@@ -10,23 +10,23 @@
 
 ```text
 $ pytest -q -p no:cacheprovider
-........................................................................ [ 83%]
-..............                                                           [100%]
-86 passed in 3.86s
+........................................................................ [ 78%]
+....................                                                     [100%]
+92 passed in 3.08s
 $ pytest -q -p no:cacheprovider -m unit
 .......................................                                  [100%]
-39 passed, 47 deselected in 1.25s
+39 passed, 53 deselected in 0.74s
 $ pytest -q -p no:cacheprovider --cov=news_hub --cov-report=term:skip-covered
 ...
-TOTAL                  633      3     84      2    99%
-86 passed in 10.06s
+TOTAL                  674      3     88      2    99%
+92 passed in 6.22s
 $ mypy --strict news_hub
 Success: no issues found in 12 source files
 ```
 
 Час залежить від машини; важливі числа тестів і покриття.
 
-Порівняно з кроком 4: було 41 тест у п'яти файлах, стало 86 у десяти; покриття 89% (лише рядки, без greenlet) → 99% (рядки й гілки, з greenlet).
+Порівняно з кроком 4: було 47 тестів у п'яти файлах, стало 92 у десяти; покриття 89% (лише рядки, без greenlet) → 99% (рядки й гілки, з greenlet).
 
 ??? question "Подумай: `pytest -m unit` пройшов за секунду, а ти не запускав ні Redis, ні PostgreSQL. Чи означає це, що інтеграційні тести теж не потребують серверів?"
     Так, але з іншої причини. Unit-тести не потребують серверів **за визначенням**: вони не торкаються бази, Redis і мережі. Інтеграційні тести працюють з базою і Redis, але за замовчуванням це **фейки**: SQLite у пам'яті і fakeredis. Справжні сервери вмикаються змінними `TEST_DATABASE_URL` і `TEST_REDIS_URL` — і лише вони доводять те, чого фейки не вміють ([гонки](fake_server.md#fakeredis-limit), SQL конкретної бази).
@@ -66,7 +66,7 @@ Success: no issues found in 12 source files
 | `AttributeError: 'State' object has no attribute 'redis'` в async-тесті | `httpx.AsyncClient(transport=ASGITransport(app))` не запускає `lifespan` | `async with app.router.lifespan_context(app):` навколо клієнта — як у фікстурі `aclient` |
 | `fixture 'client' not found` у тесті з `tests/unit/` | фікстури застосунку лежать в `tests/integration/conftest.py` | тест потребує застосунку — це інтеграційний тест: перенеси його в `tests/integration/` |
 | `PytestUnknownMarkWarning: Unknown pytest.mark.unit` | маркер не оголошено в `pytest.ini` | рядки `markers = unit: … integration: …` |
-| `pytest -m unitt` → `86 deselected`, жодного тесту | одруківка в імені маркера: вираз `-m` pytest не перевіряє, просто нічого не вибирає | дивись на рядок `… deselected`; список маркерів — `pytest --markers` |
+| `pytest -m unitt` → `92 deselected`, жодного тесту | одруківка в імені маркера: вираз `-m` pytest не перевіряє, просто нічого не вибирає | дивись на рядок `… deselected`; список маркерів — `pytest --markers` |
 | звіт покриття занижений: рядки сесії, `flush`, `commit` червоні, хоч тести бази зелені | coverage не стежить за greenlet, у яких async SQLAlchemy працює з базою | `concurrency = thread,greenlet` у `.coveragerc` |
 | тест rate limit зелений, а на сервері під навантаженням ліміт пропускає більше запитів | на fakeredis гонки не буває | прогін з `TEST_REDIS_URL=redis://localhost:6379/15` |
 | `FileNotFoundError: … tests/fixtures/demo_newsline.html.html` | фікстура `html` сама додає `.html`: `html("demo_newsline.html")` | без розширення: `html("demo_newsline")` |

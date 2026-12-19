@@ -10,13 +10,13 @@
 $ pytest -q -p no:cacheprovider
 ........................................................................ [ 11%]
 …
-........................                                                 [100%]
-600 passed, 8 deselected in 64.39s (0:01:04)
+.................................                                        [100%]
+609 passed, 8 deselected in 42.48s
 $ mypy --strict news_hub
 Success: no issues found in 43 source files
 ```
 
-Порівняно з кроком 10 (597 тестів) додалось 3:
+Порівняно з кроком 10 (606 тестів) додалось 3:
 
 - `tests/unit/test_security.py::test_truncated_hash_fails_at_startup` — обрізаний хеш (як після підстановки Compose) дає `RuntimeError` при старті, повний — проходить ([розділ 3](env_secrets.md#startup-check));
 - `tests/integration/test_telegram_webhook.py::test_api_starts_while_telegram_is_down` — Telegram недоступний, а API стартує; реєстрація повторюється й завершується, коли «Telegram» з'явився ([розділ 4](external_services.md#result));
@@ -26,7 +26,7 @@ Success: no issues found in 43 source files
 
 Сам стек — порядок запуску, nginx і IP клієнта, `.env`, Telegram, оновлення, копії, бекап — перевірено наживо командами з розділів кроку. Частина цього в [кроці 12](../12_ci_cd/index.md) переїде в CI.
 
-??? question "Подумай: 600 тестів зелені. Чи доводить це, що `docker-compose.yml` правильний?"
+??? question "Подумай: 609 тестів зелені. Чи доводить це, що `docker-compose.yml` правильний?"
     Ні. Жоден з цих тестів не читає `docker-compose.yml` і `nginx.conf`: вони запускають застосунок напряму, з SQLite у пам'яті й fakeredis. Порядок запуску, довіру до nginx, лапки в `.env`, закриті порти бази перевіряє лише запуск самого стеку. Тому чекліст нижче — про стек, а в кроці 12 з'явиться smoke-тест, який робить це автоматично.
 
 ## Чекліст { #checklist }

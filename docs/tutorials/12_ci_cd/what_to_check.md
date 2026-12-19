@@ -7,7 +7,7 @@
 
 ## Задача { #task }
 
-Локально `pytest -q` проходить: 600 тестів на SQLite у пам'яті й fakeredis, на тому Python і тих версіях пакетів, що стоять у тебе. Але `news_hub` обіцяє більше:
+Локально `pytest -q` проходить: 609 тестів на SQLite у пам'яті й fakeredis, на тому Python і тих версіях пакетів, що стоять у тебе. Але `news_hub` обіцяє більше:
 
 - `CLAUDE.md` кроку: «Python 3.11+»;
 - `requirements.txt`: `fastapi>=0.166`, `pydantic>=2.14`, `sqlalchemy[asyncio]>=2.1.10`, `PyJWT>=2.6`… — «працює з цими версіями й новішими»;
@@ -89,8 +89,8 @@ Matrix перевіряє не лише синтаксис мови. Той са
 |---|---|---|
 | `fastapi`, `pydantic`, `sqlalchemy` | 0.168.1, 2.14.4, 2.1.10 | 0.168.1, 2.14.4, 2.1.10 |
 | `uvicorn`, `aiogram` | 0.58.0, 3.34.0 | 0.58.0, 3.34.0 |
-| `pytest -m unit -q` | 321 passed, 287 deselected in 6.64s | 321 passed, 287 deselected in 6.42s |
-| `pytest -q` | **зависає** (див. нижче) | 600 passed, 8 deselected in 40.26s |
+| `pytest -m unit -q` | 321 passed, 296 deselected in 6.49s | 321 passed, 296 deselected in 6.29s |
+| `pytest -q` | **зависає** (див. нижче) | 609 passed, 8 deselected in 40.14s |
 
 Зараз версії збігаються. Раніше матриця починалася з 3.10, і там вони розходилися: SQLAlchemy 2.1 (`Requires-Python: >=3.11`) на 3.10 тихо ставала гілкою 2.0. Потім Python 3.10 перестали підтримувати FastAPI (з 0.162.6), uvicorn (з 0.55) і Pydantic-екосистема почала вимагати новіших версій. Тримати 3.10 означало б ніколи не отримати `max_body_size` (FastAPI 0.164) і виправлення безпеки SQLAlchemy 2.1.10. Тому найстаріший Python тепер 3.11, а нижні межі в `requirements.txt` підняті до цих версій.
 
@@ -163,7 +163,7 @@ $ uv pip install --resolution lowest-direct -r requirements-dev.txt
  + starlette==1.10.0
  + uvicorn==0.30.0
 $ .venv/bin/pytest -q
-600 passed, 8 deselected, 1 warning in 51.51s
+609 passed, 8 deselected, 1 warning in 48.24s
 ```
 
 (Вибрано рядки прямих залежностей; `pytest` — 8.2.0, а не 8.0: такої вимагає `pytest-asyncio` 0.24. Межа `aiogram>=3.32` — теж з такого прогону: `aiogram` до 3.31 включно вимагає `pydantic<2.14`, і з `pydantic>=2.14` `uv` однаково ставить 3.32 — межа 3.15 обіцяла б те, чого не буває. Одне попередження — ``PydanticDeprecatedSince212`` у `google/genai/types.py` версії 1.39: стара бібліотека користується API, застарілим у Pydantic 2.12; тести це не валить.)
@@ -179,7 +179,7 @@ $ uv pip install --resolution lowest-direct -r requirements-dev.txt     # у н�
 $ .venv/bin/pytest -q
 …
 FAILED tests/unit/test_security.py::test_clock_skew_is_tolerated_but_limited
-1 failed, 599 passed, 8 deselected, 1 warning in 50.61s
+1 failed, 608 passed, 8 deselected, 1 warning in 51.59s
 ```
 
 ```text
@@ -195,7 +195,7 @@ E       Failed: DID NOT RAISE <class 'jwt.exceptions.ImmatureSignatureError'>
 PyJWT 2.4 приймає токен, виданий «через 5 хвилин» (поле `iat` у майбутньому), — перевірку `iat` додано пізніше. Звичайні jobs із `>=2.4` лишилися б зеленими: вони ставлять найновішу PyJWT. Червоним став би лише `min-versions`. Тому в `CLAUDE.md` кроку правило: «Нижня межа в `requirements.txt` — справжня: CI ставить саме її. Підняв API залежності — підніми межу».
 
 ??? question "Подумай: а якщо знизити межу FastAPI до `fastapi>=0.163` (`max_body_size` з'явився в 0.164)? Що покаже `min-versions`?"
-    Перевірка: `uv` однаково поставив `fastapi==0.166.0`, і `600 passed, 8 deselected`. Причина — `requirements-dev.txt`: там `fastapi[standard]>=0.166` (для команди `fastapi dev`), і найменша версія, що задовольняє **обидві** межі, — 0.166. Job ставить `requirements-dev.txt`, тож межу FastAPI в `requirements.txt` він більше не перевіряє окремо — її «прикриває» dev-файл.
+    Перевірка: `uv` однаково поставив `fastapi==0.166.0`, і `609 passed, 8 deselected`. Причина — `requirements-dev.txt`: там `fastapi[standard]>=0.166` (для команди `fastapi dev`), і найменша версія, що задовольняє **обидві** межі, — 0.166. Job ставить `requirements-dev.txt`, тож межу FastAPI в `requirements.txt` він більше не перевіряє окремо — її «прикриває» dev-файл.
 
     Для образу це не страшно: він ставить `requirements.lock` (нижче), а там FastAPI новіша. Але висновок загальний: `lowest-direct` перевіряє найменшу версію, **яку справді можна поставити з усіх файлів разом**. Якщо одна й та сама залежність записана у двох файлах з різними межами, правдивість нижчої межі перевіряти нікому.
 
@@ -267,7 +267,7 @@ INFO  [alembic.runtime.migration] Running upgrade 0009 -> 0010, analytics_days �
 $ alembic check
 No new upgrade operations detected.
 $ pytest -q
-600 passed, 8 deselected in 100.64s (0:01:40)
+609 passed, 8 deselected in 89.49s (0:01:29)
 ```
 
 А тепер «забули міграцію»: у копії кроку додаємо в `NewsRow` колонку й не пишемо міграції.
@@ -277,12 +277,12 @@ $ pytest -q
     author: Mapped[str | None] = mapped_column(String(100))      # нова колонка, міграції немає
 ```
 
-??? question "Подумай: колонки немає в жодній міграції. Скільки з 600 тестів упаде?"
+??? question "Подумай: колонки немає в жодній міграції. Скільки з 609 тестів упаде?"
     Жоден — вивід нижче. Тестові бази створюються не міграціями, а з моделей, тож колонка в них з'являється сама.
 
 ```text
 $ pytest -q                                   # SQLite у пам'яті, як за замовчуванням
-600 passed, 8 deselected in 43.72s
+609 passed, 8 deselected in 42.65s
 $ alembic upgrade head && alembic check       # чиста PostgreSQL 16
 INFO  [alembic.autogenerate.compare.tables] Detected added column 'news.author'
 ERROR [alembic.util.messaging] New upgrade operations detected: [('add_column', None, 'news', Column('author', String(length=100), table=<news>))]
@@ -291,7 +291,7 @@ $ echo $?
 255
 ```
 
-Усі 600 тестів зелені: тестові бази створюються з моделей (`Base.metadata.create_all`), тож колонка в них є. У продакшні ж схему робить `migrate` (крок 11) — і першої ж вставки з `author` база не зрозуміє. Цю помилку бачить лише `alembic check`. Виправлення — `alembic revision --autogenerate -m "…"` і перечитати міграцію очима (`CLAUDE.md` кроку).
+Усі 609 тестів зелені: тестові бази створюються з моделей (`Base.metadata.create_all`), тож колонка в них є. У продакшні ж схему робить `migrate` (крок 11) — і першої ж вставки з `author` база не зрозуміє. Цю помилку бачить лише `alembic check`. Виправлення — `alembic revision --autogenerate -m "…"` і перечитати міграцію очима (`CLAUDE.md` кроку).
 
 ## `mypy --strict` { #types }
 
@@ -453,7 +453,7 @@ nh12book-postgres-1   postgres:16-alpine   "docker-entrypoint.s…"   postgres  
 nh12book-redis-1      redis:7-alpine       "docker-entrypoint.s…"   redis      31 seconds ago   Up 30 seconds (healthy)     6379/tcp
 ```
 
-Код виходу — 1. Жоден з 600 тестів цього не бачить: вони не читають `docker-compose.yml`. А `cleanup` при помилці спершу друкує `docker compose ps -a` і журнали — у CI це перше, що прочитаєш у червоному job.
+Код виходу — 1. Жоден з 609 тестів цього не бачить: вони не читають `docker-compose.yml`. А `cleanup` при помилці спершу друкує `docker compose ps -a` і журнали — у CI це перше, що прочитаєш у червоному job.
 
 ## Залежності й секрети: job `supply-chain` { #supply-chain }
 
@@ -614,7 +614,7 @@ $ bash -c 'set -e; false || true; echo "після || true код: $?"'
 - Тести знаходить pytest; швидкі `-m unit` — першими, повний прогін — другим.
 - Matrix 3.11 / 3.13 перевіряє «старий Python + нові пакети»; саме вона показала зависання одного тесту на 3.11.
 - `min-versions` (`lowest-direct`) ловить неправдиві нижні межі: `PyJWT>=2.4` → `1 failed`.
-- `postgres`: справжні PostgreSQL і Redis; `alembic check` ловить модель без міграції, якої не бачить жоден з 600 тестів.
+- `postgres`: справжні PostgreSQL і Redis; `alembic check` ловить модель без міграції, якої не бачить жоден з 609 тестів.
 - `docker`: 6 тестів образу і 12 перевірок smoke через nginx; smoke ловить відкритий порт бази.
 - `supply-chain`: lock з хешами, `pip-audit`, gitleaks по всій історії з точковим allowlist.
 - `|| true` на кроці-перевірці робить CI зеленим назавжди.
@@ -623,7 +623,7 @@ $ bash -c 'set -e; false || true; echo "після || true код: $?"'
 
 1. Чому список тестових модулів у workflow — погана ідея?
 2. Що перевіряє `min-versions` і чому звичайні jobs цього не бачать?
-3. Чому `alembic check` знаходить «забуту міграцію», а 600 тестів — ні?
+3. Чому `alembic check` знаходить «забуту міграцію», а 609 тестів — ні?
 4. Чим `requirements.lock` відрізняється від `requirements.txt` і що з них ставить образ?
 5. Де `|| true` допустимий, а де небезпечний?
 

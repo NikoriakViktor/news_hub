@@ -33,24 +33,24 @@
 |---|---|---|---|
 | [Шари](#layers) | зміна в одному місці не ламає інших | `api.py` → `analysis.py` / `jobs.py` / `collector.py` → `repository.py` → `tables.py` | 2–3, 9 |
 | [Repository](#repository) | увесь SQL в одному місці; ендпоінт не знає SQL | `repository.py:37` `BaseRepository`, `:107` `NewsRepository` і ще чотири | 3 |
-| [Unit of Work — сесія на запит](#unit-of-work) | кілька змін — або всі, або жодної | `db.py:49` `get_db`, `api.py:327` `SessionDep` | 3 |
-| [Dependency Injection](#di) | залежність приходить ззовні → її можна підмінити | `api.py:327–444`, `dependency_overrides` у тестах; `InjectMiddleware` у боті | 2, 3, 7, 8, 9 |
+| [Unit of Work — сесія на запит](#unit-of-work) | кілька змін — або всі, або жодної | `db.py:49` `get_db`, `api.py:329` `SessionDep` | 3 |
+| [Dependency Injection](#di) | залежність приходить ззовні → її можна підмінити | `api.py:329–446`, `dependency_overrides` у тестах; `InjectMiddleware` у боті | 2, 3, 7, 8, 9 |
 | [Strategy через `Protocol`](#strategy) | кілька взаємозамінних реалізацій однієї ролі | `llm.py:108` `LLMClient` | 7 |
 | [Adapter](#adapter) | чужий інтерфейс → наш | `llm.py:126` `GeminiClient`, `:215` `AnthropicClient` | 7 |
 | [Decorator / Proxy](#decorator) | додати поведінку, не змінюючи об'єкт і його інтерфейс | `llm.py:371` `GuardedLLM` | 7 |
 | [Circuit breaker](#circuit-breaker) | не добивати провайдера, який лежить | `llm.py:329` `CircuitBreaker` | 7 |
-| [Factory](#factory) | вибір реалізації за конфігурацією — в одному місці | `llm.py:404` `make_llm`, `db.py:24`, `cache.py:24`, `bot/factory.py` | 3, 4, 7, 9 |
-| [Cache-aside з версією](#cache-aside) | швидке читання без застарілих даних після запису | `cache.py:41` `NewsCache`, `middleware.py:198` | 4 |
-| [Middleware — ланцюжок обробників](#middleware) | одне правило для всіх запитів | `api.py:315–318`, `middleware.py:60` `LIMITS`, `bot/factory.py:58–59` | 4, 9 |
+| [Factory](#factory) | вибір реалізації за конфігурацією — в одному місці | `llm.py:404` `make_llm`, `db.py:24`, `cache.py:34`, `bot/factory.py` | 3, 4, 7, 9 |
+| [Cache-aside з версією](#cache-aside) | швидке читання без застарілих даних після запису | `cache.py:51` `NewsCache`, `middleware.py:232` | 4 |
+| [Middleware — ланцюжок обробників](#middleware) | одне правило для всіх запитів | `api.py:316–319`, `middleware.py:61` `LIMITS`, `bot/factory.py:58–59` | 4, 9 |
 | [Ліміт на ціль, а не лише на джерело](#login-guard) | підбір пароля з багатьох адрес | `security.py:133` `LoginGuard` | 8 |
 | [Межа довіри](#trust-boundary) | чужі дані перевіряються один раз, на вході | `models.py` `validate_news`, `analysis.py:43` `NewsAnalysis` | 1, 7 |
 | [Fail-fast і вимкнена частина](#fail-fast) | погана конфігурація — помилка при старті, відсутня — `503` | `security.py:79`, `webhooks.py:47`, `bot/settings.py:31`, `llm.py:404`, `collector.py:77` | 8, 9, 11 |
 | [Фонова задача зі статусом](#background-job) | довга дія не тримає HTTP-запит | `jobs.py:59` `JobStore`, `:85`, `:110` | 4, 7 |
 | [Ідемпотентність](#idempotency) | повтор того самого запиту нічого не ламає | `repository.py:114`, `:301`, `webhooks.py:79`, `collector.py:131` | 3, 8, 9 |
-| [Повтор з паузою](#retry) | тимчасовий збій — не привід здаватись | `api.py:184` `register_bot`, `analysis.py:106`, `notify.py:66`, `llm.py:54` | 7, 9, 11 |
-| [Liveness і readiness](#health) | «процес живий» ≠ «може відповідати» | `api.py:610` `/health`, `:630` `/health/ready` | 10 |
+| [Повтор з паузою](#retry) | тимчасовий збій — не привід здаватись | `api.py:185` `register_bot`, `analysis.py:106`, `notify.py:66`, `llm.py:54` | 7, 9, 11 |
+| [Liveness і readiness](#health) | «процес живий» ≠ «може відповідати» | `api.py:612` `/health`, `:632` `/health/ready` | 10 |
 | [Тестові двійники](#test-doubles) | тест без мережі, ключа й справжнього Telegram | `FakeLLM` (`llm.py:295`), `tests/telegram_twin.py`, fakeredis | 5, 7, 9 |
-| [Клієнт API замість спільної бази](#api-client) | одне джерело правил для API, бота й Mini App | `bot/client.py:229` `NewsHubClient`, `api.py:173` `ASGITransport` | 9 |
+| [Клієнт API замість спільної бази](#api-client) | одне джерело правил для API, бота й Mini App | `bot/client.py:229` `NewsHubClient`, `api.py:174` `ASGITransport` | 9 |
 | [Publish/Subscribe](#pub-sub) | подія з одного процесу — клієнтам у всіх процесах | `live.py:60` `publish_news`, `:96` `listen` | 9 |
 | [Цикл розкладу і слот](#scheduler) | періодична робота без cron і без дублів | `collector.py:294` `run_schedule`, `:129` `Collector` | 9 |
 
@@ -101,7 +101,7 @@ flowchart LR
 **Де:** розподіл модулів — [Архітектура → шари](architecture.md#layers); граф імпортів — [там само](architecture.md#imports).
 
 **Навіщо:** `analyze_news` (`analysis.py:106`) не знає HTTP — тому її викликають три різні входи: ендпоінт
-`POST /api/news/{id}/analyze` (`api.py:1047`), фонова задача `run_analyze_job` (`jobs.py:127`) і збирач за
+`POST /api/news/{id}/analyze` (`api.py:1049`), фонова задача `run_analyze_job` (`jobs.py:127`) і збирач за
 розкладом (`collector.py`). Те саме з `NewsRepository`: ендпоінти, задачі, збирач і розсилка працюють з базою
 однаково.
 
@@ -149,7 +149,7 @@ async def insert_new(self, items: Iterable[NewsItem]) -> list[NewNews]:
     них пройшла б тести з фейком і впала б на сервері.
 
     Тести ходять у справжню базу — SQLite (у пам'яті чи тимчасовий файл), а в CI ще й PostgreSQL. Це дешевше за
-    другу реалізацію: 600 тестів проходять приблизно за 47 с. Ціна — тести інтеграційні, а не модульні; де
+    другу реалізацію: 609 тестів проходять приблизно за 42 с. Ціна — тести інтеграційні, а не модульні; де
     потрібна швидкість без бази, логіка винесена з репозиторію (`validate_news`, `analyze_news`, `events.rank`) і
     тестується в `tests/unit/`.
 
@@ -161,7 +161,7 @@ async def insert_new(self, items: Iterable[NewsItem]) -> list[NewNews]:
 Кошик в інтернет-магазині. Ти кладеш товари, прибираєш, змінюєш кількість — і нічого не списується, доки не
 натиснеш «Оплатити». Або оплачено все, або нічого.
 
-**Де:** `db.py:49` `get_db`; `api.py:327` `SessionDep = Annotated[AsyncSession, Depends(get_db, scope="function")]`.
+**Де:** `db.py:49` `get_db`; `api.py:329` `SessionDep = Annotated[AsyncSession, Depends(get_db, scope="function")]`.
 
 ```python title="news_hub/db.py (фрагмент)"
 async def get_db() -> AsyncIterator[AsyncSession]:
@@ -212,8 +212,8 @@ async def get_db() -> AsyncIterator[AsyncSession]:
 Розетка. Лампа не має власної електростанції — вона просить струм через стандартний роз'єм. Тому лампу можна
 перевірити від батарейки, а не від міської мережі.
 
-**Де:** `api.py:327–444` — `SessionDep`, `RepoDep`, `RedisDep`, `CacheDep`, `SessionFactoryDep`, `NotifierDep`,
-`LLMDep`, `RowDep`; `api.py:1170` `get_fetch_policy`; `security.py` `AdminDep`, `BotDep`, `ReaderDep`. У боті —
+**Де:** `api.py:329–446` — `SessionDep`, `RepoDep`, `RedisDep`, `CacheDep`, `SessionFactoryDep`, `NotifierDep`,
+`LLMDep`, `RowDep`; `api.py:1172` `get_fetch_policy`; `security.py` `AdminDep`, `BotDep`, `ReaderDep`. У боті —
 `InjectMiddleware` (`bot/middlewares.py:44`): «Depends для aiogram», кладе в параметри handler `api` (клієнт
 API від імені цієї людини), `is_admin`, `admin_ids`, `webapp_url`.
 
@@ -230,10 +230,10 @@ def install(self) -> None:
 | Що підмінюють тести | Залежність | Навіщо вона окремою функцією |
 |---|---|---|
 | базу | `get_db` | SQLite або `TEST_DATABASE_URL` |
-| сесію фонових задач | `get_session_factory` (`api.py:346`) | задача відкриває свою сесію — і має відкрити її в тестовій базі |
-| збирача сторінок | `get_scrapers` (`api.py:334`) | без мережі |
-| клієнта LLM | `get_llm_client` (`api.py:408`) | `FakeLLM` зі сценарієм; `get_llm` (`api.py:418`) однаково загортає його в breaker |
-| що можна завантажувати | `get_fetch_policy` (`api.py:1170`) | локальний тестовий сервер дозволяється **явно**, а не змінною середовища |
+| сесію фонових задач | `get_session_factory` (`api.py:348`) | задача відкриває свою сесію — і має відкрити її в тестовій базі |
+| збирача сторінок | `get_scrapers` (`api.py:336`) | без мережі |
+| клієнта LLM | `get_llm_client` (`api.py:410`) | `FakeLLM` зі сценарієм; `get_llm` (`api.py:420`) однаково загортає його в breaker |
+| що можна завантажувати | `get_fetch_policy` (`api.py:1172`) | локальний тестовий сервер дозволяється **явно**, а не змінною середовища |
 
 `InjectMiddleware` робить для бота те саме, що `Depends` для FastAPI, і з тієї самої причини: handler не створює
 клієнта, а отримує готовий, уже «підписаний» від імені людини (`client.for_user(user_id, admin=is_admin)`).
@@ -295,7 +295,7 @@ class LLMClient(Protocol):
 | anthropic | `client.messages.create` | будь-яка `anthropic.APIError` → `LLMUnavailable` | `usage.input_tokens`, `usage.output_tokens` |
 
 Решта застосунку бачить лише `LLMUnavailable`, `InvalidLLMOutput` і `CircuitOpen` — і `llm_error_handler`
-(`api.py:427`) перетворює їх на `502` і `503`.
+(`api.py:429`) перетворює їх на `502` і `503`.
 
 **Крок:** 7, [Пул моделей Gemini](../tutorials/07_llm_api/gemini_pool.md), [JSON Schema](../tutorials/07_llm_api/json_schema.md).
 
@@ -304,7 +304,7 @@ class LLMClient(Protocol):
 Чохол для телефону. Телефон той самий, дзвонить так само, але тепер не б'ється, коли падає. Чохол додає
 поведінку, не змінюючи телефон.
 
-**Де:** `llm.py:371` `GuardedLLM`; збирається в `get_llm` (`api.py:418`), в `explain_news` і в збирачі.
+**Де:** `llm.py:371` `GuardedLLM`; збирається в `get_llm` (`api.py:420`), в `explain_news` і в збирачі.
 
 **Навіщо:** breaker потрібен **будь-якому** провайдеру. `GuardedLLM` має той самий інтерфейс `LLMClient`, тож
 код, що викликає, не змінюється, а поведінка додається обгорткою: перевірити breaker → викликати справжній
@@ -380,7 +380,7 @@ flowchart TD
 |---|---|---|
 | `make_llm()` (`llm.py:404`) | `GeminiClient`, `AnthropicClient`, `FakeLLM` або `None` | `LLM_PROVIDER` і ключі |
 | `make_engine()` (`db.py:24`) | пул PostgreSQL або SQLite з `_unicode_lower` | початок `DATABASE_URL` |
-| `make_redis()` (`cache.py:24`) | `Redis.from_url` або `fakeredis.FakeAsyncRedis` | `REDIS_URL` (`fakeredis://`) |
+| `make_redis()` (`cache.py:34`) | `Redis.from_url` або `fakeredis.FakeAsyncRedis` | `REDIS_URL` (`fakeredis://`) |
 | `create_bot()`, `create_dispatcher()` (`bot/factory.py:47`, `:52`) | бот на api.telegram.org чи на двійника; диспетчер з `RedisStorage`, middleware і роутером | параметри, не глобальний `config` |
 | `build_router()` (`bot/handlers.py:651`) | **новий** `Router` на кожен диспетчер | aiogram не дає підключити один `Router` до двох `Dispatcher` |
 
@@ -395,8 +395,8 @@ flowchart TD
 Шпаргалка біля телефону з номерами, які часто набираєш. Спершу дивишся на шпаргалку; немає номера — шукаєш у
 довіднику й дописуєш. Хтось змінив номер — простіше викинути всю шпаргалку й почати нову, ніж шукати рядок.
 
-**Де:** `cache.py:41` `NewsCache`; використання — `api.py:689` `list_news`, `api.py:759` `news_stats`, аналітика;
-інвалідація — `middleware.py:198` `invalidate_cache`, `jobs.py:97`, `jobs.py:145`, збирач. Інші кеші того самого
+**Де:** `cache.py:51` `NewsCache`; використання — `api.py:691` `list_news`, `api.py:761` `news_stats`, аналітика;
+інвалідація — `middleware.py:232` `invalidate_cache`, `jobs.py:97`, `jobs.py:145`, збирач. Інші кеші того самого
 виду — за хешем тексту і `PROMPT_VERSION`: `AnalysisCache` (`analysis.py:77`), `assist.py` (пояснення, питання,
 аналіз події, підсумок дня), `describe.py`, `search.py`, `websearch.py`.
 
@@ -408,15 +408,16 @@ flowchart TD
 `PROMPT_VERSION` — та сама ідея для кешу відповідей моделі: змінили промпт чи модель відповіді — нова версія в
 хеші, старі відповіді більше не читаються (`test_analysis.py::test_cache_key_depends_on_prompt_version`).
 
-??? question "Подумай: кеш аналізу без Redis просто «промахується» (`except RedisError`), а кеш стрічки й rate limit — падають з `500`. Чому б і стрічці не йти в базу, коли Redis лежить?"
-    Технічно можна. Але подивися, що це означає під навантаженням: Redis упав → **кожен** запит стрічки йде в
-    базу, кеш більше не амортизує трафік — і база отримує в десятки разів більше запитів саме тоді, коли
-    система й так хвора. Кеш, який «тихо зникає», маскує аварію, доки не впаде друга частина.
+??? question "Подумай: Redis упав. Кеш стрічки, кеш аналізу й ліміти — що з кожним має статися, і чому не однаково?"
+    Кеші — промах: `NewsCache` і `AnalysisCache` ловлять `RedisError`, пишуть `WARNING`, і дані йдуть з бази
+    (чи від моделі) — повільніше, але правильно. Кеш — копія, а не джерело правди; `500` для читачів через
+    недоступну копію нічого не захищає. Ціна теж видна: без кешу база отримує весь трафік стрічки, тому збій
+    має бути помітним — `WARNING` у журналі й чесний `503` на `/health/ready`, який бачить Compose
+    ([Модель даних → Redis упав](data_model.md#redis-down)).
 
-    Для rate limit ще гірше: «Redis лежить → пропускаємо всіх» означає, що ліміт входу і збору вимикається саме
-    тоді, коли його найлегше обійти. Тому ліміти навмисно «fail closed». А кеш аналізу — інша історія: без
-    нього кожен виклик просто дорожчий, але ні база, ні безпека не страждають. `/health/ready` при цьому чесно
-    каже `503` — і Compose бачить проблему ([Модель даних → Redis упав](data_model.md#redis-down)).
+    Ліміти — інше питання: «пропустити всіх» вимикає захист. Тому політика обрана для кожної дії явно: збір,
+    аналіз і пошук у мережі — fail-open з `WARNING` (ліміт — від зловживань, а не умова роботи), вхід —
+    fail-closed, `503` (`FAIL_CLOSED_ACTIONS`): без лічильника спроб пароль підбирають перебором.
 
 **Крок:** 4 (стрічка), 7 (аналіз), 9 (кеші `assist`, `describe`, пошук).
 
@@ -425,7 +426,7 @@ flowchart TD
 Пункти контролю в аеропорту: реєстрація, перевірка паспорта, огляд багажу. Кожен пункт або пропускає далі,
 або зупиняє тебе сам — і жоден не знає, куди ти летиш.
 
-**Де:** HTTP — `api.py:315–318`: `request_context` → `SecurityHeadersMiddleware` → `rate_limit` →
+**Де:** HTTP — `api.py:316–319`: `request_context` → `SecurityHeadersMiddleware` → `rate_limit` →
 `invalidate_cache`. Бот — `bot/factory.py:58–59`: `RateLimitMiddleware` (outer) → фільтри роутера →
 `InjectMiddleware` (inner) → handler.
 
@@ -434,8 +435,8 @@ flowchart TD
 — як `rate_limit` з `429`. Шар заголовків безпеки — інший вид middleware: чистий ASGI, який лише загортає `send`;
 чому не ще одна функція з `call_next` — [Життєвий цикл → чистий ASGI](request_lifecycle.md#pure-asgi).
 
-`RateLimiter` (`middleware.py:118`) спільний для всіх входів, а ліміти — одна таблиця `LIMITS`
-(`middleware.py:60`): дія → (запитів, секунд). HTTP рахує `rate:<дія>:<клієнт>`; бот — загальний ліміт
+`RateLimiter` (`middleware.py:139`) спільний для всіх входів, а ліміти — одна таблиця `LIMITS`
+(`middleware.py:61`): дія → (запитів, секунд). HTTP рахує `rate:<дія>:<клієнт>`; бот — загальний ліміт
 повідомлень `rate:bot:tg<user_id>` у своєму middleware. А `/scrape` у боті — це просто `POST /api/scrape` через
 клієнт API: його рахує той самий `rate_limit` API, з ключем `rate:scrape:tg<user_id>` (`rate_client` бачить
 перевірений токен ролі `bot` і `X-Bot-User`). Окремої «копії» ліміту для бота більше немає — тест
@@ -452,7 +453,7 @@ flowchart TD
 
 ## Ліміт на ціль, а не лише на джерело { #login-guard }
 
-**Де:** `security.py:133` `LoginGuard`, виклик — в `admin_token` (`api.py:1145–1162`).
+**Де:** `security.py:133` `LoginGuard`, виклик — в `admin_token` (`api.py:1147–1164`).
 
 **Було → стало.** Вхід адміна мав один лічильник — `rate:login:<адреса>`, 5 спроб за 300 с. Він рахує **звідки**
 прийшла спроба. Атака на єдиного адміна з тисячі адрес його не помічає: кожна адреса робить свої 5 спроб.
@@ -471,7 +472,7 @@ flowchart TD
 рядок від клієнта, а для чужого імені відповідь та сама — ім'я так не вгадаєш.
 
 Поруч — ще дві зміни того самого ендпоінта: bcrypt (~0,17 с у [запуску](request_lifecycle.md#run), `t02`, `t22`)
-іде в `run_in_threadpool` (`api.py:1157`) — інакше кожна спроба входу зупиняла б цикл подій для всіх запитів;
+іде в `run_in_threadpool` (`api.py:1159`) — інакше кожна спроба входу зупиняла б цикл подій для всіх запитів;
 відповідь з токеном має `Cache-Control: no-store`.
 
 **Тест:** `test_admin_api.py::test_login_lockout_counts_failures_per_name_from_any_address`,
@@ -505,12 +506,12 @@ flowchart TD
 | Функція | Нічого не задано | Задано погано |
 |---|---|---|
 | `load_admin_settings` (`security.py:79`) | `None` → запис, бот і дії з моделлю — `503` (`security.py:217`) | `JWT_SECRET` < 32 символів чи не bcrypt-хеш → `RuntimeError` при старті; `BOT_ADMIN_IDS` не числа або задано без адмінки → `RuntimeError` |
-| `load_webhook_secret` (`webhooks.py:47`) | `None` → `503` (`api.py:1352`) | < 32 символів → `RuntimeError` |
+| `load_webhook_secret` (`webhooks.py:47`) | `None` → `503` (`api.py:1354`) | < 32 символів → `RuntimeError` |
 | `load_bot_settings` (`bot/settings.py:31`) | `None` → бота немає | webhook не `https://`, поганий секрет → `RuntimeError` |
 | `load_webapp_url` (`bot/settings.py:24`) | кнопки Mini App немає | не `https://` → `RuntimeError` |
-| `make_llm` (`llm.py:404`) | `None` → аналіз `503` (`api.py:412`), дії «для людей» — `analysis: false` | невідомий `LLM_PROVIDER` → `ValueError` |
+| `make_llm` (`llm.py:404`) | `None` → аналіз `503` (`api.py:414`), дії «для людей» — `analysis: false` | невідомий `LLM_PROVIDER` → `ValueError` |
 | `load_collect_interval` (`collector.py:77`) | збирача немає | не ціле чи < 5 хвилин → `RuntimeError` |
-| `docs_enabled` (`api.py:226`) | `true` — `/docs` є | `0` / `false` / `no` / `off` → `/docs`, `/redoc`, `/openapi.json` вимкнено (`404`); у Compose за замовчуванням `false` |
+| `docs_enabled` (`api.py:227`) | `true` — `/docs` є | `0` / `false` / `no` / `off` → `/docs`, `/redoc`, `/openapi.json` вимкнено (`404`); у Compose за замовчуванням `false` |
 
 **Навіщо:** «не налаштовано» і «налаштовано погано» — різні ситуації. Перше — нормальний стан (ключа LLM немає —
 решта працює). Друге — помилка, яку краще побачити одразу в журналі старту, ніж як `500` на кожному вході
@@ -528,7 +529,7 @@ flowchart TD
     зараз лежить. Якщо API впаде — Compose перезапускатиме його по колу, і новини будуть недоступні всім, хоча
     вони від Telegram не залежать. Так і було до кроку 11.
 
-    Тому `register_bot` іде фоновою задачею з повторами (`api.py:184`), а API стартує одразу. Єдиний виняток —
+    Тому `register_bot` іде фоновою задачею з повторами (`api.py:185`), а API стартує одразу. Єдиний виняток —
     `401`: неправильний токен повтор не виправить, тож лише запис у журнал і бот вимкнений. Fail-fast — для
     **нашої** помилки конфігурації; для чужої недоступності — повтор з паузою ([нижче](#retry)).
 
@@ -559,9 +560,9 @@ flowchart TD
 |---|---|---|
 | збір тих самих новин | `INSERT … ON CONFLICT (url) DO NOTHING` — у журналі `t17`: `news_saved: 0` | `repository.py:114` |
 | підписка на те саме слово | `ON CONFLICT (chat_id, keyword) DO NOTHING` → «Підписка … уже є» | `repository.py:301` |
-| та сама доставка webhook — і точний повтор, і переслана з новим часом і підписом | `SET webhook:delivery:<id> <job_id> NX EX 600` → повтор отримує `200` з **тим самим** завданням, збір не запускається вдруге | `webhooks.py:79`, `api.py:1408` |
-| повторний аналіз | `analyzed_at` уже є → `"source":"db"`, модель не викликається | `api.py:1043` |
-| update Telegram, надісланий повторно | відповідь одразу `{"ok": true}`, обробка — після, тож Telegram не має причини повторювати | `api.py:1462` |
+| та сама доставка webhook — і точний повтор, і переслана з новим часом і підписом | `SET webhook:delivery:<id> <job_id> NX EX 600` → повтор отримує `200` з **тим самим** завданням, збір не запускається вдруге | `webhooks.py:79`, `api.py:1410` |
+| повторний аналіз | `analyzed_at` уже є → `"source":"db"`, модель не викликається | `api.py:1045` |
+| update Telegram, надісланий повторно | відповідь одразу `{"ok": true}`, обробка — після, тож Telegram не має причини повторювати | `api.py:1464` |
 | збирач у кількох процесах | `SET collector:slot 1 NX EX <інтервал>` — у слот потрапляє лише один | `collector.py:131` |
 | ранковий дайджест у кількох процесах | `UPDATE … WHERE last_digest_on < today RETURNING chat_id` — кожен чат забирає один процес | `repository.py:359` |
 
@@ -583,7 +584,7 @@ Webhook — найкращий приклад «було → стало». Ра�
 
 | Що | Скільки разів | Пауза | Де |
 |---|---|---|---|
-| реєстрація бота в Telegram | безкінечно, доки не відповість (крім `401`) | 1, 2, 5, 10, 30, далі 30 с (`TELEGRAM_RETRY_DELAYS`) | `api.py:181–205` |
+| реєстрація бота в Telegram | безкінечно, доки не відповість (крім `401`) | 1, 2, 5, 10, 30, далі 30 с (`TELEGRAM_RETRY_DELAYS`) | `api.py:182–206` |
 | невалідна відповідь моделі | 1 повтор, з текстом помилки в промпті | — | `analysis.py:120–132` |
 | Gemini: наступна модель пулу | до кінця пулу; лише для кодів `RETRY_NEXT_MODEL` і мережевих збоїв | — | `llm.py:141–200` |
 | Anthropic | SDK сам: `max_retries=2` | SDK | `llm.py:229` |
@@ -596,7 +597,7 @@ Webhook — найкращий приклад «було → стало». Ра�
 
 ## Liveness і readiness { #health }
 
-**Де:** `api.py:610` `GET /health` — `{"status": "ok"}` без бази; `api.py:630` `GET /health/ready` — `SELECT 1` і
+**Де:** `api.py:612` `GET /health` — `{"status": "ok"}` без бази; `api.py:632` `GET /health/ready` — `SELECT 1` і
 `PING`, інакше `503`.
 
 **Навіщо:** `HEALTHCHECK` образу питає `/health`: якщо PostgreSQL упав, перезапуск API не допоможе — тож
@@ -617,7 +618,7 @@ Webhook — найкращий приклад «було → стало». Ра�
 fakeredis; `fake_scraper` (`tests/integration/conftest.py`); `FetchPolicy` з явним дозволом локального сервера;
 фікстура `telegram` (`BotHarness`) — справжній диспетчер бота над справжнім API через `ASGITransport`.
 
-**Навіщо:** 600 тестів без мережі, ключа й справжнього Telegram. Двійник — не мок: він відхиляє невалідний HTML
+**Навіщо:** 609 тестів без мережі, ключа й справжнього Telegram. Двійник — не мок: він відхиляє невалідний HTML
 так само, як Telegram (`can't parse entities`), тож тест ловить справжню помилку екранування. Детально —
 [Карта тестів](test_map.md#doubles).
 
@@ -632,7 +633,7 @@ fakeredis; `fake_scraper` (`tests/integration/conftest.py`); `FetchPolicy` з я
 **Де:** `bot/client.py:229` `NewsHubClient` — HTTP-клієнт з моделями відповідей; `UserApi` (`bot/client.py:270`)
 — запити від імені конкретної людини; `TokenSigner` (`security.py:183`) — бот сам підписує короткі JWT ролі
 `bot` чи `admin`; `X-Bot-User` — id людини. Webhook — `NewsHubClient("http://news_hub", signer,
-transport=httpx.ASGITransport(app=app))` (`api.py:173`), polling — справжній HTTP до `API_URL`.
+transport=httpx.ASGITransport(app=app))` (`api.py:174`), polling — справжній HTTP до `API_URL`.
 
 **Навіщо:** у кроці 9 бот спершу працював з базою напряму — і кожне правило API (ліміти, перевірка слова, хто
 адмін) довелося б дублювати в боті. Тепер бот — такий самий клієнт, як Mini App чи Postman. Це ідея **BFF**

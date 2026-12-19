@@ -175,11 +175,20 @@ asyncio.run(old_vs_new())
 
 ```python title="news_hub/middleware.py (фрагмент)"
 async def rate_limit(request: Request, call_next: CallNext) -> Response:
+    """Ліміт «дорогих» дій. Redis недоступний — ліміт не порахувати; політика — fail-open: запит
+    проходить без ліміту (без заголовків X-RateLimit-*), у журналі попередження. Для API новин доступність
+    важливіша за лічильник; лежачий Redis видно в журналі й моніторингу, а не в 500 для читачів.
+    """
     if request.method != "POST" or not request.url.path.startswith("/api/scrape"):
         return await call_next(request)
     limiter = RateLimiter(get_redis(request))
     client = request.client.host if request.client else "unknown"
-    allowed, count, ttl = await limiter.hit(client, "scrape")
+    try:
+        allowed, count, ttl = await limiter.hit(client, "scrape")
+    except RedisError as error:
+        # fail-open: див. docstring
+        logger.warning("rate limit scrape: Redis недоступний (%s) — запит пропущено без ліміту", error)
+        return await call_next(request)
     headers = {"X-RateLimit-Limit": str(limiter.limit),
                "X-RateLimit-Remaining": str(max(limiter.limit - count, 0))}
     if not allowed:
@@ -196,7 +205,7 @@ async def rate_limit(request: Request, call_next: CallNext) -> Response:
 
 1. Не `POST` або шлях не `/api/scrape…` — пропустити далі без жодного ліміту.
 2. `request.client.host` — адреса того, хто підключився. Це і є «хто» з нашої задачі.
-3. `limiter.hit(client, "scrape")` — `+1` до лічильника.
+3. `limiter.hit(client, "scrape")` — `+1` до лічильника. Redis недоступний (`RedisError`) — запит іде далі без ліміту, у журнал — попередження ([Redis недоступний](#redis-down)).
 4. `headers` — два інформаційні заголовки, які отримає **кожна** відповідь на збір.
 5. Не дозволено — запис у журнал і `429` з `Retry-After`. `call_next` не викликається: ні ендпоінт, ні база не працюють.
 6. Дозволено — далі по ланцюгу, а до готової відповіді додати заголовки.
@@ -398,6 +407,39 @@ flowchart TD
 
 Для захисту від спаму зборами фіксованого вікна досить — простота важить більше. Ковзне вікно — завдання в [контрольній точці](checkpoint.md#try-yourself).
 
+## Redis недоступний: fail-open { #redis-down }
+
+Лічильник живе в Redis. Коли Redis не відповідає, порахувати запит неможливо, і middleware мусить обрати одне з двох:
+
+| Політика | Що бачить клієнт | Чим платимо |
+|---|---|---|
+| **fail-open** — пропустити без ліміту | збір працює | поки Redis лежить, збір можна смикати без меж |
+| **fail-closed** — відмовити | `503` на кожен збір | збій допоміжного сервісу вимикає основну функцію |
+
+Для агрегатора новин обрано **fail-open**: ліміт захищає від зловживань, а не є умовою роботи API. Рішення записане явно — у docstring `rate_limit` і в `except RedisError`, а кожен пропущений запит лишає `WARNING` у журналі. Для входу адміна в [кроці 8](../08_security/admin_jwt.md) політика інша — там без лічильника пароль підбирали б перебором.
+
+Сервер кроку з `REDIS_URL` на порт, де нічого не слухає, — сім зборів поспіль при ліміті 5:
+
+```python
+responses = [api.post("/api/scrape", json={"source": "snapshot"}) for _ in range(7)]
+print([r.status_code for r in responses])
+print("X-RateLimit-Remaining" in responses[-1].headers)
+```
+
+??? question "Подумай: що надрукує клієнт?"
+    ```text
+    [200, 200, 200, 200, 200, 200, 200]
+    False
+    ```
+
+    Усі сім пройшли: ліміт не рахувався, тому й заголовків `X-RateLimit-*` немає. У журналі сервера — сім рядків:
+
+    ```text
+    WARNING news_hub: rate limit scrape: Redis недоступний (Error 111 connecting to 127.0.0.1:6399. Connection refused.) — запит пропущено без ліміту
+    ```
+
+Тест — `test_redis_down_rate_limit_fails_open` у [`tests/test_redis.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/04_middleware_redis/tests/test_redis.py).
+
 ## За проксі { #proxy }
 
 ??? question "Подумай: перед агрегатором поставили nginx, і всі запити приходять від нього. Чию адресу тепер бачить `request.client.host`?"
@@ -484,6 +526,12 @@ flowchart TD
 
     **Правило:** ліміт — у middleware, до ендпоінта і до розбору тіла.
 
+### Справа 5: ліміт без рішення про збій Redis { #case-redis-down }
+
+`limiter.hit` викликано без `try`: Redis недоступний — і кожен `POST /api/scrape` відповідає `500`. Ліміт, що мав захищати збір, сам його вимикає, а політики ніхто не обирав.
+
+**Правило:** вирішуй явно, що робить ліміт без Redis: fail-open з `WARNING` чи fail-closed з `503` ([Redis недоступний](#redis-down)).
+
 ### Усі пастки разом { #mistakes-summary }
 
 | Помилка | Наслідок | Як правильно |
@@ -492,6 +540,7 @@ flowchart TD
 | `EXPIRE` без `NX` | вікно продовжується з кожним запитом | `EXPIRE … NX` |
 | ліміт за `request.client.host` за проксі | усі клієнти ділять один лічильник | `X-Forwarded-For` лише від свого проксі |
 | ліміт в ендпоінті | невалідні запити (`422`) не рахуються | middleware |
+| `limiter.hit` без `except RedisError` | Redis лежить → `500` на кожен обмежений запит | явна політика: fail-open + `WARNING` (вхід — fail-closed, `503`) |
 | назвати фіксоване вікно ковзним | очікують «не більше ліміту за будь-які N секунд», а на межі буває 2× | знай межу свого алгоритму |
 
 ## Підсумок і правило { #rule }
@@ -501,6 +550,7 @@ flowchart TD
 3. **Відповідає middleware сам**, не викликаючи `call_next`: ендпоінт і база не працюють, невалідні запити теж рахуються.
 4. **`Retry-After`** — скільки секунд до нового вікна; `X-RateLimit-*` — правила й залишок.
 5. **Фіксоване вікно** на межі пропускає до 2× ліміту. Для захисту від спаму цього досить.
+6. **Redis недоступний — fail-open:** збір іде без ліміту, у журналі `WARNING`. Політику обирають явно.
 
 !!! tip "Правило"
     Лічильник ліміту — `INCR` і `EXPIRE … NX` **однією транзакцією**, щоб ключ ніколи не лишився без TTL. Понад ліміт — `429` з `Retry-After`, і відповідає middleware сам, не доходячи до ендпоінта. Знай межу свого алгоритму: фіксоване вікно на стику пропускає до 2× ліміту.

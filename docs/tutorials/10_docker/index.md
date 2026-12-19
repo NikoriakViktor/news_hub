@@ -175,7 +175,7 @@ flowchart TD
 
 ```bash
 pip install -r requirements-dev.txt   # застосунок + pytest, mypy, fakeredis
-pytest -q                             # 597 passed, 8 deselected (6 docker + 2 llm)
+pytest -q                             # 606 passed, 8 deselected (6 docker + 2 llm)
 mypy --strict news_hub                # Success: no issues found in 43 source files
 pytest -m docker                      # 6 passed — потрібен Docker, хвилина-дві
 ```

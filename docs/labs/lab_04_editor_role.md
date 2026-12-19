@@ -46,7 +46,7 @@ pytest -q
 ```
 
 ```text
-315 passed, 2 deselected in 8.80s
+322 passed, 2 deselected in 8.76s
 ```
 
 Перечитайте [`news_hub/security.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/news_hub/security.py) (`require_admin`, `decode_token` з `require: ["exp", "sub", "role"]`, `LoginGuard`), вхід `admin_token` у [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/news_hub/api.py) (лічильник невдач на ім'я, bcrypt у `run_in_threadpool`, `Cache-Control: no-store`) і [`tests/integration/test_admin_api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/tests/integration/test_admin_api.py): там `test_every_other_endpoint_requires_admin` обходить усі маршрути й шукає `require_admin` у залежностях.

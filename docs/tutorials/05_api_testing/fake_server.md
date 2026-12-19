@@ -476,7 +476,7 @@ flowchart TD
 ```text
 $ TEST_DATABASE_URL=postgresql+asyncpg://news:news@localhost:5432/news_hub_test \
   TEST_REDIS_URL=redis://localhost:6379/15 pytest -q -p no:cacheprovider
-86 passed in 9.45s
+92 passed in 9.84s
 ```
 
 ## Правило { #rule }

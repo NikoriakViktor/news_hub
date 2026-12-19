@@ -318,15 +318,15 @@ addopts = -m "not llm"
 
 ```text
 $ pytest -q -p no:cacheprovider
-........................................................................ [ 38%]
-........................................................................ [ 77%]
-...........................................                              [100%]
-187 passed, 2 deselected in 13.43s
+........................................................................ [ 37%]
+........................................................................ [ 74%]
+.................................................                        [100%]
+193 passed, 2 deselected in 7.29s
 $ mypy --strict news_hub
 Success: no issues found in 15 source files
 ```
 
-`2 deselected` — два тести `tests/live/`. У кроці 6 було 107 тестів, стало 187: +44 `test_llm.py`, +20 `test_analysis.py`, +16 `test_analyze_api.py`.
+`2 deselected` — два тести `tests/live/`. У кроці 6 було 113 тестів, стало 193: +44 `test_llm.py`, +20 `test_analysis.py`, +16 `test_analyze_api.py`.
 
 ## Контракт з провайдером { #contract }
 
@@ -357,7 +357,7 @@ async def test_gemini_accepts_request_shape(caplog: pytest.LogCaptureFixture) ->
 
 ```text
 $ pytest -q -p no:cacheprovider -m llm
-1 passed, 1 skipped, 187 deselected, 1 warning in 5.05s
+1 passed, 1 skipped, 193 deselected, 1 warning in 2.19s
 ```
 
 Журнал контрактного тесту (`-o log_cli=true`):
