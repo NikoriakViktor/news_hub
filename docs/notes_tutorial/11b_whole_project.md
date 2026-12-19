@@ -207,6 +207,30 @@ class Note(Base):
 
 `work.notes.append(draft)` одразу заповнив `draft.notebook`, ще до `commit()`: `back_populates` синхронізує обидва боки в пам'яті. У базі лише одна колонка, і вона заповниться під час `flush`.
 
+#### `back_populates`: два боки одного зв'язку { #back-populates }
+
+`back_populates="notebook"` каже SQLAlchemy: `Notebook.notes` і `Note.notebook` — це **один** зв'язок, побачений з двох боків. Три варіанти на тій самій парі записник ↔ нотатка ([`13_back_populates.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/13_back_populates.py)):
+
+```text
+--- 1. back_populates з обох боків
+    до commit:    draft.notebook → Робота
+    після commit: draft.notebook_id → 1 | draft.notebook → Робота
+
+--- 2. два relationship БЕЗ back_populates
+    до commit:    draft.notebook → None
+    після commit: draft.notebook_id → 1 | draft.notebook → Робота
+    SAWarning: relationship 'Note.notebook' will copy column notebooks.id to column notes.notebook_id, which conflicts with relationship(s): 'Notebook.notes' (copies notebooks.id to notes.notebook_id).
+
+--- 3. backref — relationship лише в Notebook
+    до commit:    draft.notebook → Робота
+    після commit: draft.notebook_id → 1 | draft.notebook → Робота
+```
+
+- **Без `back_populates`** два `relationship` нічого не знають один про одного. Після `work.notes.append(draft)` бік `draft.notebook` до `commit()` порожній. У базу все одно записується правильно, але SQLAlchemy попереджає: два зв'язки пишуть в одну колонку.
+- **`backref="notebook"`** — старіший запис: `relationship` лише з одного боку, а другий атрибут SQLAlchemy додає сам. Працює так само, але `Note.notebook` не видно в класі `Note`, і редактор не підкаже ні атрибут, ні його тип.
+
+Тому в новому коді — `back_populates` з обох боків. Django робить це сам: `ForeignKey(related_name="notes")` одразу дає обидва боки, `note.notebook` і `notebook.notes`.
+
 **Один до одного тримається на `unique=True`.** З ним база сама не пустить другий профіль:
 
 ```text
