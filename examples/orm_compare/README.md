@@ -5,7 +5,7 @@
 - `django_side/` — Django ORM + вбудовані міграції;
 - `sqlalchemy_side/` — ті самі таблиці на SQLAlchemy 2 + міграції Alembic.
 
-Обидві сторони проходять один сценарій за **п'ятьма підмовами SQL** і друкують кожен SQL, який пішов у базу. Інфографіка з усіма результатами — `Django ORM і SQLAlchemy.html` (відкривається в браузері, працює офлайн).
+Обидві сторони проходять один сценарій за **п'ятьма підмовами SQL** і друкують кожен SQL, який пішов у базу. Інфографіка з усіма результатами — `docs/notes_tutorial/orm_compare.html` (у книзі — [Django ORM і SQLAlchemy](https://nikoriakviktor.github.io/news_hub/notes_tutorial/orm_compare.html); локально відкривається в браузері, працює офлайн).
 
 ## П'ять підмов: хто їх пише
 

@@ -461,6 +461,33 @@ DDL кожної з тринадцяти таблиць поруч з обома
 
     `alembic revision --autogenerate` порівнює `Base.metadata` з **живою базою**: читає з неї, які таблиці й колонки є насправді. Немає бази — нема з чим порівнювати. Тому перед autogenerate база має бути на `head`.
 
+```mermaid
+flowchart TD
+    subgraph DJ["Django: makemigrations"]
+        direction LR
+        DJa["models.py"] --> DJc{"порівняти"}
+        DJb["стан, відтворений<br>з 0001_initial.py"] --> DJc
+        DJc --> DJd["0002_note_due_date.py"]
+    end
+    subgraph AL["Alembic: revision --autogenerate"]
+        direction LR
+        ALa["Base.metadata"] --> ALc{"жива база<br>доступна?"}
+        ALc -- так --> ALd["порівняти з таблицями<br>бази на head"] --> ALe["нова версія<br>у versions/"]
+        ALc -- ні --> ALf["OperationalError:<br>Connection refused"]
+    end
+    DJ ~~~ AL
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+    class DJa,ALa,ALd step;
+    class DJc,ALc decision;
+    class DJb warning;
+    class DJd,ALe success;
+    class ALf error;
+```
+
 ### Перейменування: де губляться дані { #rename }
 
 Тарас просить перейменувати `Notebook.description` на `about`. Марта змінює ім'я атрибута в обох класах:
@@ -636,6 +663,49 @@ INSERT INTO tags (user_id, name, color) SELECT p0::INTEGER, p1::VARCHAR, p2::VAR
 
 Ось де видно каскад з [DDL](#ddl): Django сам шле `DELETE` у кожну залежну таблицю. SQLAlchemy з `passive_deletes=True` шле один `DELETE`, а нагадування й рядки `note_tags` стирає база через `ON DELETE CASCADE`. (`SELECT` перед ним — сесія перечитує об'єкт, бо раніше в сценарії був `rollback()`, після якого всі об'єкти вважаються застарілими.)
 
+Хто стирає залежні рядки, крок за кроком — для того самого «Звіту» (`id = 2`):
+
+```mermaid
+flowchart TD
+    subgraph D1["Django: report.delete()"]
+        direction LR
+        D1a["note id = 2"] --> D1b["Collector шукає<br>залежні рядки"]
+    end
+    subgraph D2["Django шле DELETE у кожну таблицю"]
+        direction LR
+        D2a["hello_app_note_tags<br>note_id IN (2)"] --> D2b["hello_app_reminder<br>note_id IN (2)"] --> D2c["hello_app_note<br>id IN (2)"]
+    end
+    subgraph D3["PostgreSQL"]
+        direction LR
+        D3a["FK без ON DELETE:<br>база нічого не стирає сама"]
+    end
+    subgraph S1["SQLAlchemy: session.delete() + commit()"]
+        direction LR
+        S1a["notes id = 2"] --> S1b["passive_deletes=True:<br>залежних не вантажить"]
+    end
+    subgraph S2["SQLAlchemy шле один DELETE"]
+        direction LR
+        S2a["DELETE FROM notes<br>WHERE id = 2"]
+    end
+    subgraph S3["PostgreSQL: ON DELETE CASCADE"]
+        direction LR
+        S3a["reminders<br>note_id = 2"] ~~~ S3b["note_tags<br>note_id = 2"]
+    end
+    D1 --> D2 --> D3
+    S1 --> S2 --> S3
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+    class D1a,S1a step;
+    class D1b,S1b warning;
+    class D2a,D2b,D2c,S2a,S3a,S3b success;
+    class D3a decision;
+```
+
+Наслідок: рядок, видалений **повз ORM** (сирий `DELETE`, інший сервіс, `psql`), у SQLAlchemy-версії все одно забере свої нагадування. У Django-версії такий `DELETE` упаде на зовнішньому ключі: у базі каскаду немає, а обмеження `DEFERRABLE INITIALLY DEFERRED` перевіряється на `COMMIT`.
+
 ## DQL: прочитати { #dql }
 
 **Закріплені нотатки Олени.**
@@ -784,6 +854,38 @@ SELECT tags.name, count(note_tags.note_id) AS count_1 FROM tags LEFT OUTER JOIN 
     ```
 
 В обох лишилось `['Головна', 'Звіт', 'Купити молоко']`.
+
+Вкладена транзакція SQLAlchemy крок за кроком, за журналом вище:
+
+```mermaid
+flowchart TD
+    subgraph T1["session.add(Головна) → begin_nested()"]
+        direction LR
+        T1a["begin_nested()<br>спершу робить flush"] --> T1b["INSERT «Головна»"] --> T1c["у транзакції:<br>Головна"]
+    end
+    subgraph T2["SAVEPOINT sa_savepoint_1"]
+        direction LR
+        T2a["INSERT «Чернетка»"] --> T2b["у транзакції:<br>Головна, Чернетка"]
+    end
+    subgraph T3["RuntimeError всередині with"]
+        direction LR
+        T3a["ROLLBACK TO SAVEPOINT<br>sa_savepoint_1"] --> T3b["у транзакції:<br>Головна"]
+    end
+    subgraph T4["session.commit()"]
+        direction LR
+        T4a["COMMIT"] --> T4b["у базі: Головна,<br>Звіт, Купити молоко"]
+    end
+    T1 --> T2 --> T3 --> T4
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+    class T1a,T1b,T2a step;
+    class T1c,T2b,T3b decision;
+    class T3a error;
+    class T4a,T4b success;
+```
 
 ## DCL: хто що може { #dcl }
 
