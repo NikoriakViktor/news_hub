@@ -1570,6 +1570,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#eager-limit" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>contains_eager</code> з лімітом: «по 2 останні нотатки в кожному записнику»
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2747,6 +2758,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         <code>lazy=</code> у моделі і <code>contains_eager</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#eager-limit" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>contains_eager</code> з лімітом: «по 2 останні нотатки в кожному записнику»
       </span>
     </span>
   </a>
@@ -4650,26 +4672,69 @@
 <a id="__codelineno-155-3" name="__codelineno-155-3" href="#__codelineno-155-3"></a>з populate_existing=True: ['Звіт', 'План']
 </code></pre></div>
 <p>Звідси й <code>execution_options(populate_existing=True)</code>. Після нього в сесії залишається «обрізана» колекція: якщо через неї щось змінити, працюєш не з усіма нотатками. Тому <code>contains_eager</code> з фільтром — для читання й відповіді API, а не для змін. Django: <code>prefetch_related(Prefetch("notes", queryset=…filter(is_pinned=True)))</code> кладе результат в окремий атрибут через <code>to_attr="pinned"</code> і основну колекцію не чіпає.</p>
+<h4 id="eager-limit"><code>contains_eager</code> з лімітом: «по 2 останні нотатки в кожному записнику»<a class="headerlink" href="#eager-limit" title="Permanent link">&para;</a></h4>
+<p><code>.limit(2)</code> у головному запиті обрізає <strong>записники</strong>, а не нотатки в кожному. Ліміт «на кожного батька» робить корельований підзапит: для кожного записника він вибирає <code>id</code> його двох останніх нотаток, а <code>contains_eager</code> кладе саме їх у <code>notebook.notes</code> (<a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/16_eager_limit.py"><code>16_eager_limit.py</code></a>):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-156-1" name="__codelineno-156-1" href="#__codelineno-156-1"></a><span class="n">subq</span> <span class="o">=</span> <span class="p">(</span>
+<a id="__codelineno-156-2" name="__codelineno-156-2" href="#__codelineno-156-2"></a>    <span class="n">select</span><span class="p">(</span><span class="n">Note</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
+<a id="__codelineno-156-3" name="__codelineno-156-3" href="#__codelineno-156-3"></a>    <span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">Note</span><span class="o">.</span><span class="n">notebook_id</span> <span class="o">==</span> <span class="n">Notebook</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>   <span class="c1"># зв'язок із зовнішнім записником</span>
+<a id="__codelineno-156-4" name="__codelineno-156-4" href="#__codelineno-156-4"></a>    <span class="o">.</span><span class="n">order_by</span><span class="p">(</span><span class="n">Note</span><span class="o">.</span><span class="n">id</span><span class="o">.</span><span class="n">desc</span><span class="p">())</span>                 <span class="c1"># сортуємо НОТАТКИ</span>
+<a id="__codelineno-156-5" name="__codelineno-156-5" href="#__codelineno-156-5"></a>    <span class="o">.</span><span class="n">limit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+<a id="__codelineno-156-6" name="__codelineno-156-6" href="#__codelineno-156-6"></a>    <span class="o">.</span><span class="n">scalar_subquery</span><span class="p">()</span>
+<a id="__codelineno-156-7" name="__codelineno-156-7" href="#__codelineno-156-7"></a>    <span class="o">.</span><span class="n">correlate</span><span class="p">(</span><span class="n">Notebook</span><span class="p">)</span>                      <span class="c1"># Notebook береться із зовнішнього запиту</span>
+<a id="__codelineno-156-8" name="__codelineno-156-8" href="#__codelineno-156-8"></a><span class="p">)</span>
+<a id="__codelineno-156-9" name="__codelineno-156-9" href="#__codelineno-156-9"></a><span class="n">query</span> <span class="o">=</span> <span class="p">(</span>
+<a id="__codelineno-156-10" name="__codelineno-156-10" href="#__codelineno-156-10"></a>    <span class="n">select</span><span class="p">(</span><span class="n">Notebook</span><span class="p">)</span>
+<a id="__codelineno-156-11" name="__codelineno-156-11" href="#__codelineno-156-11"></a>    <span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">Note</span><span class="p">,</span> <span class="n">Note</span><span class="o">.</span><span class="n">id</span><span class="o">.</span><span class="n">in_</span><span class="p">(</span><span class="n">subq</span><span class="p">))</span>
+<a id="__codelineno-156-12" name="__codelineno-156-12" href="#__codelineno-156-12"></a>    <span class="o">.</span><span class="n">options</span><span class="p">(</span><span class="n">contains_eager</span><span class="p">(</span><span class="n">Notebook</span><span class="o">.</span><span class="n">notes</span><span class="p">))</span>
+<a id="__codelineno-156-13" name="__codelineno-156-13" href="#__codelineno-156-13"></a><span class="p">)</span>
+<a id="__codelineno-156-14" name="__codelineno-156-14" href="#__codelineno-156-14"></a><span class="n">session</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">query</span><span class="p">)</span><span class="o">.</span><span class="n">unique</span><span class="p">()</span><span class="o">.</span><span class="n">scalars</span><span class="p">()</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-157-1" name="__codelineno-157-1" href="#__codelineno-157-1"></a>→ [('Робота', [(2, 'Дзвінок'), (3, 'План')]), ('Дім', [(6, 'Сир'), (7, 'Ремонт')])]
+<a id="__codelineno-157-2" name="__codelineno-157-2" href="#__codelineno-157-2"></a>запитів: 1
+<a id="__codelineno-157-3" name="__codelineno-157-3" href="#__codelineno-157-3"></a>SQL: SELECT notes.id, notes.title, notes.notebook_id, notebooks.id AS id_1, notebooks.title AS title_1 FROM notebooks JOIN notes ON notes.id IN (SELECT notes.id FROM notes WHERE notes.notebook_id = notebooks.id ORDER BY notes.id DESC LIMIT %(param_1)s::INTEGER) ORDER BY notebooks.id
+</code></pre></div>
+<p>Однаково на SQLite і PostgreSQL. <code>.correlate(Notebook)</code> каже: «<code>notebooks</code> у підзапиті — це рядок зовнішнього запиту, а не нова таблиця у <code>FROM</code>».</p>
+<details class="question">
+<summary>Подумай: у поширеному прикладі в підзапиті стоїть <code>order_by(WorkersOrm.id.desc())</code>. Що він сортує?</summary>
+<p>Нічого корисного. Підзапит виконується для <strong>одного</strong> зовнішнього записника, і <code>Notebook.id</code> у всіх його рядках однаковий. Перевірка з <code>order_by(Notebook.id.desc())</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-158-1" name="__codelineno-158-1" href="#__codelineno-158-1"></a>PostgreSQL: → [('Робота', [(1, 'Звіт'), (2, 'Дзвінок')]), ('Дім', [(4, 'Молоко'), (5, 'Хліб')])]
+<a id="__codelineno-158-2" name="__codelineno-158-2" href="#__codelineno-158-2"></a>SQLite:     OperationalError: (sqlite3.OperationalError) no such column: notebooks.id
+</code></pre></div>
+<p>PostgreSQL повернув <strong>перші</strong> нотатки, а не останні: порядок не визначено, і результат збігся випадково. SQLite такий запит взагалі не прийняв. Сортувати треба те, що обмежуєш: <code>Note.id.desc()</code> або <code>Note.created_at.desc()</code>.</p>
+</details>
+<p>У Django те саме — <code>Prefetch("notes", queryset=Note.objects.order_by("-id")[:2])</code>: з Django 4.2 <code>Prefetch</code> приймає зріз і сам будує віконну функцію.</p>
+<p><strong>Ланцюжок завантажень.</strong> Щоб підвантажити записник, його нотатки і теги кожної нотатки, опції з'єднують через крапку:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-159-1" name="__codelineno-159-1" href="#__codelineno-159-1"></a><span class="n">select</span><span class="p">(</span><span class="n">Notebook</span><span class="p">)</span><span class="o">.</span><span class="n">options</span><span class="p">(</span><span class="n">joinedload</span><span class="p">(</span><span class="n">Notebook</span><span class="o">.</span><span class="n">notes</span><span class="p">)</span><span class="o">.</span><span class="n">joinedload</span><span class="p">(</span><span class="n">Note</span><span class="o">.</span><span class="n">tags</span><span class="p">))</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-160-1" name="__codelineno-160-1" href="#__codelineno-160-1"></a>Робота [('Звіт', ['терміново']), ('Дзвінок', []), ('План', ['терміново', 'ідея'])]
+<a id="__codelineno-160-2" name="__codelineno-160-2" href="#__codelineno-160-2"></a>Дім [('Молоко', []), ('Хліб', ['терміново']), ('Сир', []), ('Ремонт', ['ідея'])]
+<a id="__codelineno-160-3" name="__codelineno-160-3" href="#__codelineno-160-3"></a>запитів: 1
+</code></pre></div>
+<p>Django: <code>prefetch_related("notes__tags")</code>.</p>
+<p><strong>Не додавай <code>select_from(Notebook, Note)</code> «для певності».</strong> Кілька таблиць без умови з'єднання дають декартів добуток, кожен рядок з кожним:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-161-1" name="__codelineno-161-1" href="#__codelineno-161-1"></a>рядків: 14 (2 записники × 7 нотаток — кожен з кожним)
+<a id="__codelineno-161-2" name="__codelineno-161-2" href="#__codelineno-161-2"></a>SAWarning: SELECT statement has a cartesian product between FROM element(s) "notebooks" and FROM element "notes".  Apply join condition(s) between each element to resolve.
+</code></pre></div>
 <h2 id="tcl">TCL: все або нічого<a class="headerlink" href="#tcl" title="Permanent link">&para;</a></h2>
 <p>«Замовлення» й «Оплата» записані, а третя дія падає.</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="35:2"><input checked="checked" id="__tabbed_35_1" name="__tabbed_35" type="radio" /><input id="__tabbed_35_2" name="__tabbed_35" type="radio" /><div class="tabbed-labels"><label for="__tabbed_35_1">Django</label><label for="__tabbed_35_2">SQLAlchemy</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-156-1" name="__codelineno-156-1" href="#__codelineno-156-1"></a><span class="k">with</span> <span class="n">transaction</span><span class="o">.</span><span class="n">atomic</span><span class="p">():</span>
-<a id="__codelineno-156-2" name="__codelineno-156-2" href="#__codelineno-156-2"></a>    <span class="n">Note</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">create</span><span class="p">(</span><span class="n">user</span><span class="o">=</span><span class="n">olena</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s2">"Замовлення"</span><span class="p">)</span>
-<a id="__codelineno-156-3" name="__codelineno-156-3" href="#__codelineno-156-3"></a>    <span class="n">Note</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">create</span><span class="p">(</span><span class="n">user</span><span class="o">=</span><span class="n">olena</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s2">"Оплата"</span><span class="p">)</span>
-<a id="__codelineno-156-4" name="__codelineno-156-4" href="#__codelineno-156-4"></a>    <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">"доставка не вдалася"</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-162-1" name="__codelineno-162-1" href="#__codelineno-162-1"></a><span class="k">with</span> <span class="n">transaction</span><span class="o">.</span><span class="n">atomic</span><span class="p">():</span>
+<a id="__codelineno-162-2" name="__codelineno-162-2" href="#__codelineno-162-2"></a>    <span class="n">Note</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">create</span><span class="p">(</span><span class="n">user</span><span class="o">=</span><span class="n">olena</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s2">"Замовлення"</span><span class="p">)</span>
+<a id="__codelineno-162-3" name="__codelineno-162-3" href="#__codelineno-162-3"></a>    <span class="n">Note</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">create</span><span class="p">(</span><span class="n">user</span><span class="o">=</span><span class="n">olena</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s2">"Оплата"</span><span class="p">)</span>
+<a id="__codelineno-162-4" name="__codelineno-162-4" href="#__codelineno-162-4"></a>    <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">"доставка не вдалася"</span><span class="p">)</span>
 </code></pre></div>
 <p>Після цього <code>Note.objects.filter(title="Замовлення").count()</code> → <code>0</code>.</p>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-157-1" name="__codelineno-157-1" href="#__codelineno-157-1"></a><span class="n">session</span><span class="o">.</span><span class="n">add_all</span><span class="p">([</span><span class="n">Note</span><span class="p">(</span><span class="n">user_id</span><span class="o">=</span><span class="n">uid</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s2">"Замовлення"</span><span class="p">),</span> <span class="n">Note</span><span class="p">(</span><span class="n">user_id</span><span class="o">=</span><span class="n">uid</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s2">"Оплата"</span><span class="p">)])</span>
-<a id="__codelineno-157-2" name="__codelineno-157-2" href="#__codelineno-157-2"></a><span class="n">session</span><span class="o">.</span><span class="n">flush</span><span class="p">()</span>               <span class="c1"># INSERT пішли, транзакція ще відкрита</span>
-<a id="__codelineno-157-3" name="__codelineno-157-3" href="#__codelineno-157-3"></a><span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">"доставка не вдалася"</span><span class="p">)</span>   <span class="c1"># → session.rollback()</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-163-1" name="__codelineno-163-1" href="#__codelineno-163-1"></a><span class="n">session</span><span class="o">.</span><span class="n">add_all</span><span class="p">([</span><span class="n">Note</span><span class="p">(</span><span class="n">user_id</span><span class="o">=</span><span class="n">uid</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s2">"Замовлення"</span><span class="p">),</span> <span class="n">Note</span><span class="p">(</span><span class="n">user_id</span><span class="o">=</span><span class="n">uid</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s2">"Оплата"</span><span class="p">)])</span>
+<a id="__codelineno-163-2" name="__codelineno-163-2" href="#__codelineno-163-2"></a><span class="n">session</span><span class="o">.</span><span class="n">flush</span><span class="p">()</span>               <span class="c1"># INSERT пішли, транзакція ще відкрита</span>
+<a id="__codelineno-163-3" name="__codelineno-163-3" href="#__codelineno-163-3"></a><span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">"доставка не вдалася"</span><span class="p">)</span>   <span class="c1"># → session.rollback()</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-158-1" name="__codelineno-158-1" href="#__codelineno-158-1"></a>BEGIN
-<a id="__codelineno-158-2" name="__codelineno-158-2" href="#__codelineno-158-2"></a>INSERT INTO notes (…) SELECT … FROM (VALUES (…), (…)) … RETURNING notes.id, …
-<a id="__codelineno-158-3" name="__codelineno-158-3" href="#__codelineno-158-3"></a>ROLLBACK
+<div class="highlight"><pre><span></span><code><a id="__codelineno-164-1" name="__codelineno-164-1" href="#__codelineno-164-1"></a>BEGIN
+<a id="__codelineno-164-2" name="__codelineno-164-2" href="#__codelineno-164-2"></a>INSERT INTO notes (…) SELECT … FROM (VALUES (…), (…)) … RETURNING notes.id, …
+<a id="__codelineno-164-3" name="__codelineno-164-3" href="#__codelineno-164-3"></a>ROLLBACK
 </code></pre></div>
 <p>Кількість «Замовлень» після цього → <code>0</code>.</p>
 </div>
@@ -4684,30 +4749,30 @@
 <div class="tabbed-set tabbed-alternate" data-tabs="36:2"><input checked="checked" id="__tabbed_36_1" name="__tabbed_36" type="radio" /><input id="__tabbed_36_2" name="__tabbed_36" type="radio" /><div class="tabbed-labels"><label for="__tabbed_36_1">Django</label><label for="__tabbed_36_2">SQLAlchemy</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-159-1" name="__codelineno-159-1" href="#__codelineno-159-1"></a><span class="k">with</span> <span class="n">transaction</span><span class="o">.</span><span class="n">atomic</span><span class="p">():</span>
-<a id="__codelineno-159-2" name="__codelineno-159-2" href="#__codelineno-159-2"></a>    <span class="n">Note</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">create</span><span class="p">(</span><span class="n">user</span><span class="o">=</span><span class="n">olena</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s2">"Головна"</span><span class="p">)</span>
-<a id="__codelineno-159-3" name="__codelineno-159-3" href="#__codelineno-159-3"></a>    <span class="k">with</span> <span class="n">transaction</span><span class="o">.</span><span class="n">atomic</span><span class="p">():</span>        <span class="c1"># SAVEPOINT</span>
-<a id="__codelineno-159-4" name="__codelineno-159-4" href="#__codelineno-159-4"></a>        <span class="n">Note</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">create</span><span class="p">(</span><span class="n">user</span><span class="o">=</span><span class="n">olena</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s2">"Чернетка"</span><span class="p">)</span>
-<a id="__codelineno-159-5" name="__codelineno-159-5" href="#__codelineno-159-5"></a>        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">"чернетку скасовано"</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-165-1" name="__codelineno-165-1" href="#__codelineno-165-1"></a><span class="k">with</span> <span class="n">transaction</span><span class="o">.</span><span class="n">atomic</span><span class="p">():</span>
+<a id="__codelineno-165-2" name="__codelineno-165-2" href="#__codelineno-165-2"></a>    <span class="n">Note</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">create</span><span class="p">(</span><span class="n">user</span><span class="o">=</span><span class="n">olena</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s2">"Головна"</span><span class="p">)</span>
+<a id="__codelineno-165-3" name="__codelineno-165-3" href="#__codelineno-165-3"></a>    <span class="k">with</span> <span class="n">transaction</span><span class="o">.</span><span class="n">atomic</span><span class="p">():</span>        <span class="c1"># SAVEPOINT</span>
+<a id="__codelineno-165-4" name="__codelineno-165-4" href="#__codelineno-165-4"></a>        <span class="n">Note</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">create</span><span class="p">(</span><span class="n">user</span><span class="o">=</span><span class="n">olena</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s2">"Чернетка"</span><span class="p">)</span>
+<a id="__codelineno-165-5" name="__codelineno-165-5" href="#__codelineno-165-5"></a>        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">"чернетку скасовано"</span><span class="p">)</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-160-1" name="__codelineno-160-1" href="#__codelineno-160-1"></a>SAVEPOINT "s128353570513024_x1"
-<a id="__codelineno-160-2" name="__codelineno-160-2" href="#__codelineno-160-2"></a>INSERT INTO "hello_app_note" (…) VALUES (1, NULL, 'Чернетка', …)
-<a id="__codelineno-160-3" name="__codelineno-160-3" href="#__codelineno-160-3"></a>ROLLBACK TO SAVEPOINT "s128353570513024_x1"
-<a id="__codelineno-160-4" name="__codelineno-160-4" href="#__codelineno-160-4"></a>RELEASE SAVEPOINT "s128353570513024_x1"
+<div class="highlight"><pre><span></span><code><a id="__codelineno-166-1" name="__codelineno-166-1" href="#__codelineno-166-1"></a>SAVEPOINT "s128353570513024_x1"
+<a id="__codelineno-166-2" name="__codelineno-166-2" href="#__codelineno-166-2"></a>INSERT INTO "hello_app_note" (…) VALUES (1, NULL, 'Чернетка', …)
+<a id="__codelineno-166-3" name="__codelineno-166-3" href="#__codelineno-166-3"></a>ROLLBACK TO SAVEPOINT "s128353570513024_x1"
+<a id="__codelineno-166-4" name="__codelineno-166-4" href="#__codelineno-166-4"></a>RELEASE SAVEPOINT "s128353570513024_x1"
 </code></pre></div>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-161-1" name="__codelineno-161-1" href="#__codelineno-161-1"></a><span class="n">session</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">Note</span><span class="p">(</span><span class="n">user_id</span><span class="o">=</span><span class="n">uid</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s2">"Головна"</span><span class="p">))</span>
-<a id="__codelineno-161-2" name="__codelineno-161-2" href="#__codelineno-161-2"></a><span class="k">with</span> <span class="n">session</span><span class="o">.</span><span class="n">begin_nested</span><span class="p">():</span>          <span class="c1"># SAVEPOINT</span>
-<a id="__codelineno-161-3" name="__codelineno-161-3" href="#__codelineno-161-3"></a>    <span class="n">session</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">Note</span><span class="p">(</span><span class="n">user_id</span><span class="o">=</span><span class="n">uid</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s2">"Чернетка"</span><span class="p">))</span>
-<a id="__codelineno-161-4" name="__codelineno-161-4" href="#__codelineno-161-4"></a>    <span class="n">session</span><span class="o">.</span><span class="n">flush</span><span class="p">()</span>
-<a id="__codelineno-161-5" name="__codelineno-161-5" href="#__codelineno-161-5"></a>    <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">"чернетку скасовано"</span><span class="p">)</span>
-<a id="__codelineno-161-6" name="__codelineno-161-6" href="#__codelineno-161-6"></a><span class="n">session</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-167-1" name="__codelineno-167-1" href="#__codelineno-167-1"></a><span class="n">session</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">Note</span><span class="p">(</span><span class="n">user_id</span><span class="o">=</span><span class="n">uid</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s2">"Головна"</span><span class="p">))</span>
+<a id="__codelineno-167-2" name="__codelineno-167-2" href="#__codelineno-167-2"></a><span class="k">with</span> <span class="n">session</span><span class="o">.</span><span class="n">begin_nested</span><span class="p">():</span>          <span class="c1"># SAVEPOINT</span>
+<a id="__codelineno-167-3" name="__codelineno-167-3" href="#__codelineno-167-3"></a>    <span class="n">session</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">Note</span><span class="p">(</span><span class="n">user_id</span><span class="o">=</span><span class="n">uid</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s2">"Чернетка"</span><span class="p">))</span>
+<a id="__codelineno-167-4" name="__codelineno-167-4" href="#__codelineno-167-4"></a>    <span class="n">session</span><span class="o">.</span><span class="n">flush</span><span class="p">()</span>
+<a id="__codelineno-167-5" name="__codelineno-167-5" href="#__codelineno-167-5"></a>    <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">"чернетку скасовано"</span><span class="p">)</span>
+<a id="__codelineno-167-6" name="__codelineno-167-6" href="#__codelineno-167-6"></a><span class="n">session</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-162-1" name="__codelineno-162-1" href="#__codelineno-162-1"></a>SAVEPOINT sa_savepoint_1
-<a id="__codelineno-162-2" name="__codelineno-162-2" href="#__codelineno-162-2"></a>INSERT INTO notes (…) VALUES (…)
-<a id="__codelineno-162-3" name="__codelineno-162-3" href="#__codelineno-162-3"></a>ROLLBACK TO SAVEPOINT sa_savepoint_1
-<a id="__codelineno-162-4" name="__codelineno-162-4" href="#__codelineno-162-4"></a>COMMIT
+<div class="highlight"><pre><span></span><code><a id="__codelineno-168-1" name="__codelineno-168-1" href="#__codelineno-168-1"></a>SAVEPOINT sa_savepoint_1
+<a id="__codelineno-168-2" name="__codelineno-168-2" href="#__codelineno-168-2"></a>INSERT INTO notes (…) VALUES (…)
+<a id="__codelineno-168-3" name="__codelineno-168-3" href="#__codelineno-168-3"></a>ROLLBACK TO SAVEPOINT sa_savepoint_1
+<a id="__codelineno-168-4" name="__codelineno-168-4" href="#__codelineno-168-4"></a>COMMIT
 </code></pre></div>
 </div>
 </div>
@@ -4718,23 +4783,23 @@
 <div class="tabbed-set tabbed-alternate" data-tabs="37:2"><input checked="checked" id="__tabbed_37_1" name="__tabbed_37" type="radio" /><input id="__tabbed_37_2" name="__tabbed_37" type="radio" /><div class="tabbed-labels"><label for="__tabbed_37_1">Django</label><label for="__tabbed_37_2">SQLAlchemy</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-163-1" name="__codelineno-163-1" href="#__codelineno-163-1"></a><span class="k">with</span> <span class="n">connection</span><span class="o">.</span><span class="n">cursor</span><span class="p">()</span> <span class="k">as</span> <span class="n">cur</span><span class="p">:</span>
-<a id="__codelineno-163-2" name="__codelineno-163-2" href="#__codelineno-163-2"></a>    <span class="n">cur</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"CREATE ROLE analyst_dj LOGIN PASSWORD 'analyst'"</span><span class="p">)</span>
-<a id="__codelineno-163-3" name="__codelineno-163-3" href="#__codelineno-163-3"></a>    <span class="n">cur</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"GRANT SELECT ON hello_app_note TO analyst_dj"</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-169-1" name="__codelineno-169-1" href="#__codelineno-169-1"></a><span class="k">with</span> <span class="n">connection</span><span class="o">.</span><span class="n">cursor</span><span class="p">()</span> <span class="k">as</span> <span class="n">cur</span><span class="p">:</span>
+<a id="__codelineno-169-2" name="__codelineno-169-2" href="#__codelineno-169-2"></a>    <span class="n">cur</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"CREATE ROLE analyst_dj LOGIN PASSWORD 'analyst'"</span><span class="p">)</span>
+<a id="__codelineno-169-3" name="__codelineno-169-3" href="#__codelineno-169-3"></a>    <span class="n">cur</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"GRANT SELECT ON hello_app_note TO analyst_dj"</span><span class="p">)</span>
 </code></pre></div>
 <p>Друге підключення від імені цієї ролі (<code>DATABASES["analyst"]</code> у <code>settings.py</code>):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-164-1" name="__codelineno-164-1" href="#__codelineno-164-1"></a>analyst_dj читає: 2 нотатки
-<a id="__codelineno-164-2" name="__codelineno-164-2" href="#__codelineno-164-2"></a>analyst_dj видаляє: InsufficientPrivilege — permission denied for table hello_app_note_tags
+<div class="highlight"><pre><span></span><code><a id="__codelineno-170-1" name="__codelineno-170-1" href="#__codelineno-170-1"></a>analyst_dj читає: 2 нотатки
+<a id="__codelineno-170-2" name="__codelineno-170-2" href="#__codelineno-170-2"></a>analyst_dj видаляє: InsufficientPrivilege — permission denied for table hello_app_note_tags
 </code></pre></div>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-165-1" name="__codelineno-165-1" href="#__codelineno-165-1"></a><span class="n">session</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">text</span><span class="p">(</span><span class="s2">"CREATE ROLE analyst_sa LOGIN PASSWORD 'analyst'"</span><span class="p">))</span>
-<a id="__codelineno-165-2" name="__codelineno-165-2" href="#__codelineno-165-2"></a><span class="n">session</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">text</span><span class="p">(</span><span class="s2">"GRANT SELECT ON notes TO analyst_sa"</span><span class="p">))</span>
-<a id="__codelineno-165-3" name="__codelineno-165-3" href="#__codelineno-165-3"></a><span class="n">session</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-171-1" name="__codelineno-171-1" href="#__codelineno-171-1"></a><span class="n">session</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">text</span><span class="p">(</span><span class="s2">"CREATE ROLE analyst_sa LOGIN PASSWORD 'analyst'"</span><span class="p">))</span>
+<a id="__codelineno-171-2" name="__codelineno-171-2" href="#__codelineno-171-2"></a><span class="n">session</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">text</span><span class="p">(</span><span class="s2">"GRANT SELECT ON notes TO analyst_sa"</span><span class="p">))</span>
+<a id="__codelineno-171-3" name="__codelineno-171-3" href="#__codelineno-171-3"></a><span class="n">session</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
 </code></pre></div>
 <p>Окремий <code>engine</code> від імені цієї ролі:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-166-1" name="__codelineno-166-1" href="#__codelineno-166-1"></a>analyst_sa читає: 2 нотатки
-<a id="__codelineno-166-2" name="__codelineno-166-2" href="#__codelineno-166-2"></a>analyst_sa видаляє: InsufficientPrivilege — permission denied for table notes
+<div class="highlight"><pre><span></span><code><a id="__codelineno-172-1" name="__codelineno-172-1" href="#__codelineno-172-1"></a>analyst_sa читає: 2 нотатки
+<a id="__codelineno-172-2" name="__codelineno-172-2" href="#__codelineno-172-2"></a>analyst_sa видаляє: InsufficientPrivilege — permission denied for table notes
 </code></pre></div>
 </div>
 </div>
