@@ -2025,18 +2025,21 @@ FastAPI і Pydantic, і повний знімок міг би впасти на 
    <code>telegram</code>, <code>assist</code>, <code>bot</code>, <code>events</code>, <code>webapp</code> — по одному на кожен тег з <code>openapi_tags</code>. У кожному
    <code>router = APIRouter()</code> з ендпоінтами <strong>лише свого</strong> тегу. <code>GET /</code> (переадресація на Mini App, без тегу й поза
    схемою) живе в <code>webapp</code>, WebSocket <code>/ws/news</code> — у <code>news</code>.</li>
-<li><strong>Спільне.</strong> <code>news_hub/deps.py</code> — залежності й допоміжні функції, потрібні кільком роутерам (<code>SessionDep</code>, <code>RepoDep</code>,
-   <code>get_scrapers</code>, <code>get_session_factory</code>, <code>collect</code>, <code>error_doc</code>, …). <code>news_hub/schemas.py</code> — моделі, якими
-   користуються кілька роутерів. Те, чим користується лише один роутер (його моделі, описи для <code>/docs</code>, залежності),
-   може жити в ньому. Роутери <strong>не</strong> імпортують <code>api.py</code>.</li>
+<li><strong>Спільне.</strong> <code>news_hub/deps.py</code> — залежності й допоміжні функції, потрібні кільком роутерам (<code>SessionDep</code>,
+   <code>get_repo</code> і <code>RepoDep</code>, <code>get_scrapers</code>, <code>get_session_factory</code>, <code>collect</code>, <code>error_doc</code>, …).
+   <code>news_hub/schemas.py</code> — моделі, якими користуються кілька роутерів. Те, чим користується лише один роутер
+   (його моделі, описи для <code>/docs</code>, залежності), може жити в ньому. Роутери <strong>не</strong> імпортують <code>api.py</code>.</li>
 <li><strong><code>api.py</code>:</strong> docstring, lifespan і реєстрація бота, <code>docs_enabled()</code> і <code>app = FastAPI(...)</code>, middleware <strong>у тому
    самому порядку</strong>, обробник <code>LLMError</code>, <code>include_router</code> для кожного роутера. Жодного <code>@app.get/post/...</code>, менше 350
    рядків.</li>
-<li><strong>Тести не змінюються</strong> (крім двох місць нижче). Вони імпортують з <code>news_hub.api</code> дванадцять імен: <code>app</code>,
-   <code>docs_enabled</code>, <code>get_scrapers</code>, <code>get_session_factory</code>, <code>get_llm_client</code>, <code>get_fetch_policy</code>, <code>fanout_for</code>,
-   <code>NewsFanout</code>, <code>MAX_BODY_SIZE</code>, <code>NUMBERS_FAILED</code>, <code>NOT_READY</code>, <code>ONE_SOURCE</code>. Ці імпорти мають працювати й далі: <code>api.py</code>
-   реекспортує їх через <code>__all__</code>. <code>monkeypatch.setattr("news_hub.api.TELEGRAM_RETRY_DELAYS", …)</code> теж має працювати,
-   тож <code>register_bot</code> лишається в <code>api.py</code>.</li>
+<li><strong>Тести не змінюються</strong> (крім двох місць нижче). Вони імпортують з <code>news_hub.api</code> тринадцять імен: <code>app</code>,
+   <code>docs_enabled</code>, <code>get_repo</code>, <code>get_scrapers</code>, <code>get_session_factory</code>, <code>get_llm_client</code>, <code>get_fetch_policy</code>,
+   <code>fanout_for</code>, <code>NewsFanout</code>, <code>MAX_BODY_SIZE</code>, <code>NUMBERS_FAILED</code>, <code>NOT_READY</code>, <code>ONE_SOURCE</code>. <code>get_repo</code> легко
+   пропустити: його імпортує лише <code>tests/integration/test_redis.py</code> (тест відповіді 500 підміняє його через
+   <code>dependency_overrides</code>), і без реекспорту цей файл падає ще під час збору тестів з <code>ImportError</code>. Ці імпорти
+   мають працювати й далі: <code>api.py</code> реекспортує їх через <code>__all__</code>.
+   <code>monkeypatch.setattr("news_hub.api.TELEGRAM_RETRY_DELAYS", …)</code> теж має працювати, тож <code>register_bot</code> лишається
+   в <code>api.py</code>.</li>
 <li>Шляхи <code>/api/news/search</code>, <code>/count</code>, <code>/stats</code> зареєстровано <strong>до</strong> <code>/api/news/{news_id}</code>.</li>
 <li>Знімок OpenAPI збігається. <code>pytest -q</code> і <code>mypy --strict news_hub</code> зелені.</li>
 </ol>
@@ -2333,7 +2336,7 @@ circular import)</code>. Тому першими переносяться <code>
 <a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>    <span class="n">system</span><span class="p">,</span> <span class="n">news</span><span class="p">,</span> <span class="n">scrape</span><span class="p">,</span> <span class="n">analyze</span><span class="p">,</span> <span class="n">admin</span><span class="p">,</span> <span class="n">webhooks</span><span class="p">,</span> <span class="n">telegram</span><span class="p">,</span> <span class="n">assist</span><span class="p">,</span> <span class="n">bot</span><span class="p">,</span> <span class="n">events</span><span class="p">,</span> <span class="n">webapp</span><span class="p">))</span>
 </code></pre></div>
 <p><code>api.py</code> — імпорти для реекспорту й кінець файлу:</p>
-<div class="highlight"><span class="filename">news_hub/api.py (фрагменти)</span><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">.deps</span><span class="w"> </span><span class="kn">import</span> <span class="n">MAX_BODY_SIZE</span><span class="p">,</span> <span class="n">ONE_SOURCE</span><span class="p">,</span> <span class="n">NewsFanout</span><span class="p">,</span> <span class="n">fanout_for</span><span class="p">,</span> <span class="n">get_scrapers</span><span class="p">,</span> <span class="n">get_session_factory</span>
+<div class="highlight"><span class="filename">news_hub/api.py (фрагменти)</span><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">.deps</span><span class="w"> </span><span class="kn">import</span> <span class="n">MAX_BODY_SIZE</span><span class="p">,</span> <span class="n">ONE_SOURCE</span><span class="p">,</span> <span class="n">NewsFanout</span><span class="p">,</span> <span class="n">fanout_for</span><span class="p">,</span> <span class="n">get_repo</span><span class="p">,</span> <span class="n">get_scrapers</span><span class="p">,</span> <span class="n">get_session_factory</span>
 <a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">.routers</span><span class="w"> </span><span class="kn">import</span> <span class="n">ROUTERS</span>
 <a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">.routers.admin</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_fetch_policy</span>
 <a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">.routers.analyze</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_llm_client</span>
@@ -2342,8 +2345,8 @@ circular import)</code>. Тому першими переносяться <code>
 <a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a>
 <a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a><span class="c1"># Тести імпортують ці імена з news_hub.api (dependency_overrides, константи) — реекспорт.</span>
 <a id="__codelineno-14-9" name="__codelineno-14-9" href="#__codelineno-14-9"></a><span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"MAX_BODY_SIZE"</span><span class="p">,</span> <span class="s2">"NOT_READY"</span><span class="p">,</span> <span class="s2">"NUMBERS_FAILED"</span><span class="p">,</span> <span class="s2">"NewsFanout"</span><span class="p">,</span> <span class="s2">"ONE_SOURCE"</span><span class="p">,</span> <span class="s2">"TELEGRAM_RETRY_DELAYS"</span><span class="p">,</span>
-<a id="__codelineno-14-10" name="__codelineno-14-10" href="#__codelineno-14-10"></a>           <span class="s2">"app"</span><span class="p">,</span> <span class="s2">"docs_enabled"</span><span class="p">,</span> <span class="s2">"fanout_for"</span><span class="p">,</span> <span class="s2">"get_fetch_policy"</span><span class="p">,</span> <span class="s2">"get_llm_client"</span><span class="p">,</span> <span class="s2">"get_scrapers"</span><span class="p">,</span>
-<a id="__codelineno-14-11" name="__codelineno-14-11" href="#__codelineno-14-11"></a>           <span class="s2">"get_session_factory"</span><span class="p">]</span>
+<a id="__codelineno-14-10" name="__codelineno-14-10" href="#__codelineno-14-10"></a>           <span class="s2">"app"</span><span class="p">,</span> <span class="s2">"docs_enabled"</span><span class="p">,</span> <span class="s2">"fanout_for"</span><span class="p">,</span> <span class="s2">"get_fetch_policy"</span><span class="p">,</span> <span class="s2">"get_llm_client"</span><span class="p">,</span> <span class="s2">"get_repo"</span><span class="p">,</span>
+<a id="__codelineno-14-11" name="__codelineno-14-11" href="#__codelineno-14-11"></a>           <span class="s2">"get_scrapers"</span><span class="p">,</span> <span class="s2">"get_session_factory"</span><span class="p">]</span>
 <a id="__codelineno-14-12" name="__codelineno-14-12" href="#__codelineno-14-12"></a><span class="o">...</span>
 <a id="__codelineno-14-13" name="__codelineno-14-13" href="#__codelineno-14-13"></a>
 <a id="__codelineno-14-14" name="__codelineno-14-14" href="#__codelineno-14-14"></a><span class="c1"># Middleware: останній зареєстрований — зовнішній. Запит іде request_context → SecurityHeaders → rate_limit</span>

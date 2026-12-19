@@ -5040,13 +5040,13 @@
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>39 passed, 53 deselected in 0.74s
 <a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>$ pytest -q -p no:cacheprovider --cov=news_hub --cov-report=term:skip-covered
 <a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>...
-<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>TOTAL                  674      3     88      2    99%
-<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>92 passed in 6.22s
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>TOTAL                  681      3     94      2    99%
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>92 passed in 4.89s
 <a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>$ mypy --strict news_hub
 <a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>Success: no issues found in 12 source files
 </code></pre></div>
 <p>Час залежить від машини; важливі числа тестів і покриття.</p>
-<p>Порівняно з кроком 4: було 47 тестів у п'яти файлах, стало 92 у десяти; покриття 89% (лише рядки, без greenlet) → 99% (рядки й гілки, з greenlet).</p>
+<p>Порівняно з кроком 4: було 47 тестів у п'яти файлах, стало 92 у десяти; покриття 90% (лише рядки, без greenlet) → 99% (рядки й гілки, з greenlet).</p>
 <details class="question">
 <summary>Подумай: <code>pytest -m unit</code> пройшов за секунду, а ти не запускав ні Redis, ні PostgreSQL. Чи означає це, що інтеграційні тести теж не потребують серверів?</summary>
 <p>Так, але з іншої причини. Unit-тести не потребують серверів <strong>за визначенням</strong>: вони не торкаються бази, Redis і мережі. Інтеграційні тести працюють з базою і Redis, але за замовчуванням це <strong>фейки</strong>: SQLite у пам'яті і fakeredis. Справжні сервери вмикаються змінними <code>TEST_DATABASE_URL</code> і <code>TEST_REDIS_URL</code> — і лише вони доводять те, чого фейки не вміють (<a href="../fake_server/#fakeredis-limit">гонки</a>, SQL конкретної бази).</p>
@@ -5334,7 +5334,7 @@
 <li>Чому <code>aclient</code> запускає <code>lifespan</code> сам, а <code>client</code> — ні?</li>
 <li>Що змінює <code>concurrency = thread,greenlet</code> у звіті покриття?</li>
 <li>Навіщо тестувати справжній <code>get_db</code>, якщо API-тести працюють?</li>
-<li>Чому <code>parser.py:110</code> не покрито, і чи треба це виправляти?</li>
+<li>Чому <code>parser.py:123</code> не покрито, і чи треба це виправляти?</li>
 </ol>
 <details class="success">
 <summary>Відповіді</summary>
@@ -5346,7 +5346,7 @@
 <li>fakeredis не віддає керування циклу подій між командами — одночасні корутини не перемежовуються, гонки не буває. «Наївний» лічильник на ньому теж проходить. Доводить лише прогін зі справжнім Redis: там наївний лічильник пропустив усі 10 запитів (<code>At index 5 diff: 422 != 429</code>).</li>
 <li>Тіло <code>{"source": "ftp"}</code> навмисно неправильне. <code>422</code> показує, що запит дійшов до перевірки тіла, тобто rate limit його вже порахував. Ліміт рахує й помилкові запити, інакше ними можна засипати сервер.</li>
 <li><code>with TestClient(app)</code> запускає <code>lifespan</code> сам. <code>httpx.ASGITransport</code> лише передає запити в застосунок, тож <code>lifespan</code> (і <code>app.state.redis</code>) запускає фікстура через <code>app.router.lifespan_context(app)</code>.</li>
-<li>coverage починає бачити рядки, виконані в greenlet, — так async SQLAlchemy працює з базою. Без цього звіт занижений: на тестах кроку 4 — 70 непокритих рядків замість 54 (89% замість 91%).</li>
+<li>coverage починає бачити рядки, виконані в greenlet, — так async SQLAlchemy працює з базою. Без цього звіт занижений: на тестах кроку 4 — 70 непокритих рядків замість 54 (90% замість 92%).</li>
 <li>API-тести підміняють <code>get_db</code> копією з <code>conftest.py</code>, тож оригінал не виконується ніколи. Копія може розійтися з оригіналом (наприклад, загубити <code>rollback</code>), а тести лишаться зеленими.</li>
 <li>Це <code>if not isinstance(a, Tag): continue</code> — перевірка для mypy: <code>find_all("a", href=True)</code> повертає лише <code>Tag</code>, тож на справжніх даних гілка не виконується. Виправляти не треба: рядок непокритий свідомо, і причина відома.</li>
 </ol>
