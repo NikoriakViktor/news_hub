@@ -61,7 +61,7 @@ python -c "import json; from news_hub.api import app; s = app.openapi(); print(j
 У знімку 38 шляхів з 47 операціями і назви 57 схем. Вміст схем у знімок не потрапляє: він трохи залежить від версій
 FastAPI і Pydantic, і повний знімок міг би впасти на мінімальних версіях (job `min-versions`) без жодної зміни в коді.
 А `paths` і список назв схем однакові: знімок, знятий на FastAPI 0.168.1, проходить і на Python 3.11 з FastAPI 0.166.0
-(перевірено: `616 passed, 8 deselected, 1 warning`).
+(перевірено: `625 passed, 8 deselected, 1 warning`).
 
 ## Вимоги { #requirements }
 
@@ -208,7 +208,7 @@ FAILED tests/integration/test_routers.py::test_each_tag_lives_in_its_own_router[
 FAILED tests/integration/test_routers.py::test_each_tag_lives_in_its_own_router[events]
 FAILED tests/integration/test_routers.py::test_each_tag_lives_in_its_own_router[webapp]
 FAILED tests/integration/test_routers.py::test_api_py_only_assembles_the_app
-12 failed, 604 passed, 8 deselected in 41.93s
+12 failed, 613 passed, 8 deselected
 ```
 
 Одинадцять тестів падають з `ModuleNotFoundError: No module named 'news_hub.routers'`, дванадцятий — з
@@ -220,7 +220,7 @@ FAILED tests/integration/test_routers.py::test_api_py_only_assembles_the_app
 
 ```text
 $ pytest -q
-616 passed, 8 deselected in 40.87s
+625 passed, 8 deselected
 $ mypy --strict news_hub
 Success: no issues found in 57 source files
 ```
@@ -228,12 +228,12 @@ Success: no issues found in 57 source files
 Ті самі тести з мінімальними версіями залежностей, як у job `min-versions` (Python 3.11.17, FastAPI 0.166.0):
 
 ```text
-616 passed, 8 deselected, 1 warning in 47.07s
+625 passed, 8 deselected, 1 warning
 ```
 
 **Лаба готова, коли:**
 
-- [ ] `tests/integration/test_routers.py` і знімок OpenAPI лежать у проєкті, і всі 616 тестів зелені;
+- [ ] `tests/integration/test_routers.py` і знімок OpenAPI лежать у проєкті, і всі 625 тестів зелені;
 - [ ] у наявних тестах змінено лише обхід маршрутів у `test_admin_api.py`, і там знову `49 passed`, без `skipped`;
 - [ ] `mypy --strict news_hub` чистий, `python -c "import news_hub.api"` не падає з циклом імпортів;
 - [ ] `git diff tests/openapi_snapshot.json` після рефакторингу порожній.
@@ -448,7 +448,7 @@ FastAPI 0.16x. `include_router` більше не копіює маршрути 
 
 - [ ] Знімок OpenAPI знято **до** першої зміни в `api.py`, і `git diff tests/openapi_snapshot.json` після рефакторингу
       порожній.
-- [ ] `pytest -q` → `616 passed`, у `test_admin_api.py` знову `49 passed` і жодного `skipped`.
+- [ ] `pytest -q` → `625 passed`, у `test_admin_api.py` знову `49 passed` і жодного `skipped`.
 - [ ] Перестав місцями `/api/news/search` і `/api/news/{news_id}` у `routers/news.py` і подивився, що впаде: тест
       порядку чи наявні тести пошуку. Потім повернув як було.
 - [ ] Можеш пояснити, чому характеризаційний тест (знімок) пишуть **до** рефакторингу і чому в ньому лише `paths` і

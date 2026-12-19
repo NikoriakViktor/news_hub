@@ -46,7 +46,7 @@ FAILED tests/integration/test_api.py::test_bad_input_is_422[post-/api/scrape-kwa
 FAILED tests/integration/test_scraper_server.py::test_undecodable_page_does_not_kill_scrape
 FAILED tests/unit/test_pipeline.py::test_every_parsed_item_passes_the_model[demo_newsline-expected1]
 ERROR tests/unit/test_models.py
-3 failed, 61 passed, 1 error in 5.56s
+3 failed, 67 passed, 1 error in 2.95s
 ```
 
 Четверту помилку (beautifulsoup4 4.12) на свіжих версіях не видно взагалі. Її показує лише [прогін на мінімальних версіях](min_versions.md).
@@ -57,7 +57,7 @@ ERROR tests/unit/test_models.py
 
 | Технічний огляд | Крок 5 |
 |---|---|
-| «заводиться — їде» | 41 зелений тест кроку 4 |
+| «заводиться — їде» | 47 зелених тестів кроку 4 |
 | підйомник: подивитися знизу | звіт покриття: куди тести не ходили |
 | стенд для гальм під навантаженням | одночасні запити до rate limit |
 | перевірка в різних умовах (мороз, спека) | прогін на мінімальних версіях і на справжніх PostgreSQL і Redis |

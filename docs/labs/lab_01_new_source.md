@@ -307,7 +307,7 @@ ERROR tests/unit/test_atom.py
 
 ```text
 $ pytest -q
-122 passed in 3.05s
+128 passed in 4.09s
 $ mypy --strict news_hub
 Success: no issues found in 15 source files
 ```

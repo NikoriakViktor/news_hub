@@ -169,9 +169,9 @@ FAILED tests/integration/test_migrations_roundtrip.py::test_round_trip_on_sqlite
 $ pytest -q tests/unit/test_ci_migrations_job.py tests/integration/test_migrations_roundtrip.py
 4 passed in 7.97s
 $ pytest -q
-604 passed, 8 deselected
+613 passed, 8 deselected
 $ pytest -m unit -q
-324 passed, 288 deselected
+324 passed, 297 deselected
 $ mypy --strict news_hub
 Success: no issues found in 43 source files
 ```
@@ -347,7 +347,7 @@ asyncpg.exceptions.DuplicateTableError: relation "subscriptions" already exists
 
 ## Що перевірити самому { #self-check }
 
-- [ ] Обидва тести зелені, `pytest -q` — `604 passed`, `mypy --strict news_hub` чистий.
+- [ ] Обидва тести зелені, `pytest -q` — `613 passed`, `mypy --strict news_hub` чистий.
 - [ ] Скрипт пройшов на PostgreSQL у контейнері, і в журналі є `Running downgrade 0001 -> ,`.
 - [ ] Зламав `downgrade` міграції 0004 і побачив червоний скрипт і червоний `test_round_trip_on_sqlite`, а потім
       повернув як було.

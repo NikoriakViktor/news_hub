@@ -189,7 +189,7 @@ FAILED tests/docker/test_hardening.py::test_no_package_installer_in_the_image
 FAILED tests/docker/test_hardening.py::test_no_setuid_or_setgid_binaries - As...
 FAILED tests/docker/test_hardening.py::test_code_is_read_only_whatever_the_host_permissions
 FAILED tests/docker/test_hardening.py::test_oci_labels - AssertionError: {}
-4 failed, 1 passed in 16.28s
+4 failed, 1 passed in 18.14s
 ```
 
 `test_app_still_works_on_a_read_only_root` зелений з самого початку: `PYTHONDONTWRITEBYTECODE=1` і база на томі
@@ -201,9 +201,9 @@ FAILED tests/docker/test_hardening.py::test_oci_labels - AssertionError: {}
 ```text
 $ pytest -m docker -q
 ...........                                                              [100%]
-11 passed, 599 deselected in 106.79s (0:01:46)
+11 passed, 608 deselected in 107.02s (0:01:47)
 $ pytest -q
-597 passed, 13 deselected
+606 passed, 13 deselected
 ```
 
 **Лаба готова, коли:**

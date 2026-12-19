@@ -266,14 +266,14 @@ E         ('POST', '/api/news')
 E         ('POST', '/api/news/{news_id}/analyze')
 E         ('PATCH', '/api/news/{news_id}')
 FAILED tests/integration/test_admin_api.py::test_every_other_endpoint_requires_admin
-1 failed, 334 passed, 2 deselected in 9.18s
+1 failed, 341 passed, 2 deselected in 13.19s
 ```
 
 **Після** еталонного розв'язку:
 
 ```text
 $ pytest -q
-335 passed, 2 deselected in 9.16s
+342 passed, 2 deselected in 12.74s
 $ mypy --strict news_hub
 Success: no issues found in 18 source files
 ```
