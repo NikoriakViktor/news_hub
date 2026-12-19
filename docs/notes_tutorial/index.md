@@ -88,6 +88,7 @@ flowchart LR
 | [9. SQLAlchemy: перекладач](09_engine.md) | `engine`, пул з'єднань, `text()`, `:name` | `db_02_engine_text` |
 | [10. ORM: клас = таблиця](10_orm.md) | `NoteRow`, `select()`, сесія, `from_attributes` | `db_03_orm` |
 | [11. Міграції](11_migrations.md) | Alembic, нове поле без втрати даних | `db_04_alembic` |
+| [11+. Увесь проєкт: Django ORM і SQLAlchemy](11b_whole_project.md) | усі таблиці Django-проєкту нотаток на SQLAlchemy; п'ять підмов SQL (DDL, DML, DQL, TCL, DCL) на PostgreSQL; міграції Django ↔ Alembic | `orm_compare` |
 | [12. Middleware](12_middleware.md) | код до і після кожного запиту, «цибуля», CORS, GZip; ті самі middleware у Django | `mw_01_middleware`, `mw_02_builtin`, `django_mw` |
 | [13. Кеш у Redis](13_cache.md) | Redis, однаковий запит без SQL, скидання кешу версією | `mw_03_redis_cache` |
 | [14. Rate limit](14_rate_limit.md) | не більше N змін за хвилину, `429`, `Retry-After` | `mw_04_rate_limit` |

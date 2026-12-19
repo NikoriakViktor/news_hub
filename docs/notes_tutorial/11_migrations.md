@@ -413,21 +413,7 @@ fastapi dev
 
 ### З чим порівнюють: файли чи жива база { #compare-source }
 
-Ще одна різниця — з чим інструмент порівнює твої класи, коли пише чернетку.
-
-- `makemigrations` порівнює класи зі станом, **відтвореним із файлів міграцій**. База йому не потрібна: вимкнена база дає лише попередження `RuntimeWarning: Got an error checking a consistent migration history…`, а файл `0002_note_due_date.py` створюється.
-- `alembic revision --autogenerate` порівнює класи з **живою базою**. Вимкнена база — і файлу немає: `psycopg.OperationalError: connection failed`.
-
-Звідси пастка з перейменуванням. Поле `Notebook.description` перейменували на `about`:
-
-| | Що згенерувалось |
-|---|---|
-| Django | питає `Was notebook.description renamed to notebook.about (a TextField)? [y/N]` → `RenameField` (а з `--noinput` — видалити + додати) |
-| Alembic | не питає: `op.add_column('notebooks', …'about'…)` + `op.drop_column('notebooks', 'description')` — тексти записників зникли б |
-
-Правильна міграція Alembic для перейменування пишеться руками: `op.alter_column('notebooks', 'description', new_column_name='about')`. Тому згенерований файл — завжди чернетка, яку читають перед `upgrade`.
-
-Обидві перевірки, обидві міграції і повний набір таблиць Django-проєкту нотаток на Django і на SQLAlchemy — в інфографіці [Django ORM і SQLAlchemy → Міграції](orm_compare.html#migrations); код — [`examples/orm_compare`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/orm_compare). Як міграції влаштовані в Django — у Django-книзі: [Міграції Django](https://nikoriakviktor.github.io/notes_chat_app/03_database_and_orm/django_migrations_full/); офіційно — [Migrations](https://docs.djangoproject.com/en/5.2/topics/migrations/).
+Ще одна різниця: `makemigrations` порівнює класи зі станом, відтвореним із файлів міграцій, і працює навіть без бази, а `alembic revision --autogenerate` порівнює класи з **живою базою**. Звідси пастка з перейменуванням: Django питає «Was … renamed …?», а Alembic генерує «видалити + додати». Обидва досліди — зі справжніми виводами і на всіх таблицях Django-проєкту нотаток — у [розділі 11+](11b_whole_project.md#compare-source).
 
 ## Порівняння з попереднім кроком { #diff }
 
@@ -479,6 +465,6 @@ git diff --no-index --stat examples/notes_api/db_03_orm/notes_app examples/notes
 
 ## Що далі { #next }
 
-Нотатки пройшли весь шлях: словник у пам'яті → SQL руками → SQLAlchemy Core → ORM → міграції. Кожен крок Марта порівнювала з Django. Тепер можна чесно відповісти на питання, з якого вона почала: [розділ 20 — Django чи FastAPI](django_or_fastapi.md); а перед тим — що обгортає кожен запит (middleware, кеш, rate limit, з [розділу 12](12_middleware.md)) хто його робить (паролі, токени, свої нотатки, з [розділу 15](15_auth.md)) як це довести тестами ([розділ 17](17_testing.md)) як доручити частину роботи AI-агентові ([розділ 18](18_ai_agent.md)) і як вбудувати мовну модель у сам застосунок ([розділ 19](19_llm.md)).
+Нотатки пройшли весь шлях: словник у пам'яті → SQL руками → SQLAlchemy Core → ORM → міграції. Кожен крок Марта порівнювала з Django. Перенести на SQLAlchemy **весь** Django-проєкт нотаток — записники, теги, нагадування, списки — і пройти його за п'ятьма підмовами SQL: [розділ 11+](11b_whole_project.md). Тепер можна чесно відповісти на питання, з якого вона почала: [розділ 20 — Django чи FastAPI](django_or_fastapi.md); а перед тим — що обгортає кожен запит (middleware, кеш, rate limit, з [розділу 12](12_middleware.md)) хто його робить (паролі, токени, свої нотатки, з [розділу 15](15_auth.md)) як це довести тестами ([розділ 17](17_testing.md)) як доручити частину роботи AI-агентові ([розділ 18](18_ai_agent.md)) і як вбудувати мовну модель у сам застосунок ([розділ 19](19_llm.md)).
 
 Документація: [Alembic Tutorial](https://alembic.sqlalchemy.org/en/latest/tutorial.html), [Autogenerate](https://alembic.sqlalchemy.org/en/latest/autogenerate.html), [Batch-міграції для SQLite](https://alembic.sqlalchemy.org/en/latest/batch.html). Міграції для PostgreSQL, з асинхронним `env.py` і пасткою «міграція пройшла, а сервер не бачить таблиці» — у [Міграціях](../05_databases/migrations.md) і розділі новинного агрегатора [Alembic](../tutorials/03_sqlalchemy_alembic/alembic.md).
