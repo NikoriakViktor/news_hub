@@ -1354,6 +1354,56 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#env-pitfalls" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Коли проєкт більший: три пастки <code>env.py</code>
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Коли проєкт більший: три пастки env.py">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#pitfall-import" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Пастка 1: <code>env.py</code> не імпортує моделі → міграція видаляє таблицю
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pitfall-async" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Пастка 2: async-адреса у звичайному <code>env.py</code> → <code>MissingGreenlet</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pitfall-percent" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Пастка 3: <code>set_main_option</code> і <code>%</code> у паролі → <code>ValueError</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#rule" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2370,6 +2420,56 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#env-pitfalls" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Коли проєкт більший: три пастки <code>env.py</code>
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Коли проєкт більший: три пастки env.py">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#pitfall-import" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Пастка 1: <code>env.py</code> не імпортує моделі → міграція видаляє таблицю
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pitfall-async" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Пастка 2: async-адреса у звичайному <code>env.py</code> → <code>MissingGreenlet</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pitfall-percent" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Пастка 3: <code>set_main_option</code> і <code>%</code> у паролі → <code>ValueError</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#rule" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2957,6 +3057,105 @@
 <p>Нове поле пройшло через увесь шлях — Pydantic, ORM, SQL, — а в <code>storage.py</code> і роутері не змінилося жодного рядка. Тарас отримав свій текст нотатки.</p>
 <h3 id="tests">Тести і міграції<a class="headerlink" href="#tests" title="Permanent link">&para;</a></h3>
 <p>Тести кроку (<a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_04_alembic/tests/conftest.py"><code>tests/conftest.py</code></a>) готують тимчасову базу <strong>тими самими міграціями</strong>: виставляють <code>DATABASE_URL</code> на тимчасовий файл і викликають <code>alembic upgrade head</code> з Python (<code>command.upgrade(config, "head")</code>). Так тести перевіряють і код, і журнал змін: зламана міграція — червоні тести.</p>
+<h2 id="env-pitfalls">Коли проєкт більший: три пастки <code>env.py</code><a class="headerlink" href="#env-pitfalls" title="Permanent link">&para;</a></h2>
+<p>У нашому кроці все просто: <code>Base</code> і <code>NoteRow</code> лежать в одному файлі <code>tables.py</code>, драйвер синхронний, адресу <code>env.py</code> передає прямо в <code>create_engine</code>. Через пів року проєкт Марти виріс. <code>Base</code> переїхав у <code>database.py</code>, моделі — у <code>models.py</code>, а застосунок перейшов на async-драйвер (<code>asyncpg</code>). <code>env.py</code> вона переписала так, як його часто пишуть у таких проєктах:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">database</span><span class="w"> </span><span class="kn">import</span> <span class="n">Base</span>
+<a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">models</span><span class="w"> </span><span class="kn">import</span> <span class="n">Note</span>  <span class="c1"># noqa: F401</span>
+<a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a>
+<a id="__codelineno-22-4" name="__codelineno-22-4" href="#__codelineno-22-4"></a><span class="n">config</span><span class="o">.</span><span class="n">set_main_option</span><span class="p">(</span><span class="s2">"sqlalchemy.url"</span><span class="p">,</span> <span class="n">settings</span><span class="o">.</span><span class="n">DATABASE_URL_asyncpg</span><span class="p">)</span>
+<a id="__codelineno-22-5" name="__codelineno-22-5" href="#__codelineno-22-5"></a><span class="n">target_metadata</span> <span class="o">=</span> <span class="n">Base</span><span class="o">.</span><span class="n">metadata</span>
+</code></pre></div>
+<p>Тут три рядки і три пастки. Усі виводи нижче — справжні запуски <code>alembic</code> зі скрипта <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/19_alembic_env.py"><code>examples/engine_basics/19_alembic_env.py</code></a> (SQLAlchemy 2.1.10, Alembic 1.20.1). Скрипт сам створює маленькі проєкти з <code>database.py</code> і <code>models.py</code> і запускає в них команди.</p>
+<h3 id="pitfall-import">Пастка 1: <code>env.py</code> не імпортує моделі → міграція видаляє таблицю<a class="headerlink" href="#pitfall-import" title="Permanent link">&para;</a></h3>
+<p>Рядок <code>from models import Note</code> у <code>env.py</code> ніде не використовується, тому редактор пропонує його прибрати, а <code># noqa</code> вимикає це попередження лінтера. Навіщо він? <code>Base.metadata</code> дізнається про таблицю <strong>в момент, коли Python виконує клас</strong> <code>Note</code>. Хто не імпортував <code>models.py</code>, той має порожній <code>Base.metadata</code>.</p>
+<p>Таблиця <code>notes</code> уже в базі. Прибираємо імпорт і просимо чернетку:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a>$ alembic revision --autogenerate -m oops   → код виходу 0
+<a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a>    Generating no_models_import/migrations/versions/78d43f9eaff1_oops.py ...  done
+<a id="__codelineno-23-3" name="__codelineno-23-3" href="#__codelineno-23-3"></a>    INFO  [alembic.autogenerate.compare.tables] Detected removed table 'notes'
+<a id="__codelineno-23-4" name="__codelineno-23-4" href="#__codelineno-23-4"></a>    upgrade() у новій міграції:
+<a id="__codelineno-23-5" name="__codelineno-23-5" href="#__codelineno-23-5"></a>        op.drop_table('notes')
+</code></pre></div>
+<p>Жодної помилки. Alembic порівняв «класи» (порожньо) з базою (є <code>notes</code>) і чесно написав: таблицю треба видалити. <code>upgrade head</code> знищив би всі нотатки. Ось навіщо правило «<strong>прочитай</strong> чернетку».</p>
+<details class="question">
+<summary>Подумай: у кроці <code>db_04_alembic</code> немає рядка <code>from ... import NoteRow  # noqa</code>. Чому там цієї пастки немає?</summary>
+<p><code>env.py</code> імпортує <code>Base</code> з <code>notes_app.tables</code>, а клас <code>NoteRow</code> лежить у тому самому файлі. Імпорт <code>Base</code> виконує весь <code>tables.py</code>, тож <code>NoteRow</code> реєструється сам. Пастка з'являється, щойно <code>Base</code> і моделі живуть у різних файлах. Тоді кожен модуль з моделями треба імпортувати в <code>env.py</code>, або зібрати їх в одному <code>models/__init__.py</code> і імпортувати його.</p>
+</details>
+<h3 id="pitfall-async">Пастка 2: async-адреса у звичайному <code>env.py</code> → <code>MissingGreenlet</code><a class="headerlink" href="#pitfall-async" title="Permanent link">&para;</a></h3>
+<p><code>alembic init migrations</code> створює <code>env.py</code> під <strong>синхронний</strong> engine: він викликає <code>engine_from_config(...)</code> і <code>with connectable.connect()</code>, без жодного <code>await</code>. Даємо йому async-адресу (<code>postgresql+asyncpg://…</code> або <code>sqlite+aiosqlite://…</code>):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a>$ alembic revision --autogenerate -m create notes   → код виходу 1
+<a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a>        raise exc.MissingGreenlet(
+<a id="__codelineno-24-3" name="__codelineno-24-3" href="#__codelineno-24-3"></a>    sqlalchemy.exc.MissingGreenlet: greenlet_spawn has not been called; can't call await_() here. Was IO attempted in an unexpected place?
+</code></pre></div>
+<p>Async-драйвер уміє працювати лише всередині <code>await</code>, а синхронний код Alembic його туди не кличе. Та сама помилка, що в <a href="../11b_whole_project/#lazy-contains-eager">розділі 11+</a>, коли до лінивого зв'язку звертаються без <code>await</code>.</p>
+<p>Три способи, всі перевірені:</p>
+<table>
+<thead>
+<tr>
+<th>Спосіб</th>
+<th>Що зробити</th>
+<th>Результат</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>синхронна адреса тієї ж бази</strong></td>
+<td><code>postgresql+psycopg://…</code> замість <code>+asyncpg</code>, <code>sqlite:///…</code> замість <code>+aiosqlite</code></td>
+<td>✅ <code>Detected added table 'notes'</code>, <code>upgrade head</code> пройшов</td>
+</tr>
+<tr>
+<td><strong>шаблон для async</strong></td>
+<td><code>alembic init -t async migrations</code>: <code>env.py</code> з <code>async_engine_from_config</code>, <code>await connection.run_sync(do_run_migrations)</code> і <code>asyncio.run(...)</code></td>
+<td>✅ з тією самою async-адресою</td>
+</tr>
+<tr>
+<td><code>?async_fallback=True</code> в адресі</td>
+<td>у SQLAlchemy 2.0 — працює з <code>SADeprecationWarning: The async_fallback dialect argument is deprecated and will be removed in SQLAlchemy 2.1</code></td>
+<td>❌ у 2.1: PostgreSQL — <code>TypeError: connect() got an unexpected keyword argument 'async_fallback'</code>; SQLite — параметр ігнорується, знову <code>MissingGreenlet</code></td>
+</tr>
+</tbody>
+</table>
+<p>Міграції запускаються з термінала по одній: async їм нічого не дає. Найпростіше — синхронний драйвер для Alembic і async для застосунку, обидва з однієї адреси: <code>settings.DATABASE_URL_psycopg</code> поруч із <code>DATABASE_URL_asyncpg</code>. Якщо в проєкті лише async-драйвер, бери <code>alembic init -t async</code>. <code>async_fallback</code> у нових проєктах не використовуй: у SQLAlchemy 2.1 його вже немає.</p>
+<details class="question">
+<summary>Подумай: застосунок на <code>asyncpg</code>, Alembic на <code>psycopg</code>. Чи не вийде так, що вони дивляться в різні бази?</summary>
+<p>Ні, якщо обидві адреси складено з тих самих частин: хост, порт, ім'я бази, користувач. Різниться лише назва драйвера після <code>+</code>. Тому в налаштуваннях їх роблять двома властивостями одного класу (<code>DATABASE_URL_asyncpg</code>, <code>DATABASE_URL_psycopg</code>), а не двома окремими рядками в <code>.env</code>.</p>
+</details>
+<h3 id="pitfall-percent">Пастка 3: <code>set_main_option</code> і <code>%</code> у паролі → <code>ValueError</code><a class="headerlink" href="#pitfall-percent" title="Permanent link">&para;</a></h3>
+<p><code>config.set_main_option("sqlalchemy.url", ...)</code> записує адресу в налаштування з <code>alembic.ini</code>. Ці налаштування читає <code>configparser</code>, а для нього <code>%</code> — початок підстановки (<code>%(here)s</code>). Пароль <code>p@ss</code> в адресі кодують як <code>p%40ss</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a>$ alembic current   → код виходу 1
+<a id="__codelineno-25-2" name="__codelineno-25-2" href="#__codelineno-25-2"></a>    ValueError: invalid interpolation syntax in 'postgresql+psycopg://user:p%40ss@127.0.0.1:1/notes' at position 27
+</code></pre></div>
+<p>Ліки: <code>url.replace("%", "%%")</code> перед <code>set_main_option</code>. Тоді Alembic іде вже до бази (у скрипті порт 1, бази там немає):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a>$ alembic current   → код виходу 1
+<a id="__codelineno-26-2" name="__codelineno-26-2" href="#__codelineno-26-2"></a>    sqlalchemy.exc.OperationalError: (psycopg.OperationalError) connection failed: connection to server at "127.0.0.1", port 1 failed: Connection refused
+</code></pre></div>
+<p>Наш <code>db_04_alembic</code> обходить цю пастку інакше: адреса взагалі не йде в <code>config</code>, <code>env.py</code> передає її прямо в <code>create_engine(DATABASE_URL)</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Пастка</th>
+<th>Як помітити</th>
+<th>Ліки</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>моделі не імпортовано</td>
+<td>помилки немає; у чернетці <code>op.drop_table</code> / порожній <code>upgrade()</code></td>
+<td>імпортувати всі модулі з моделями в <code>env.py</code></td>
+</tr>
+<tr>
+<td>async-адреса</td>
+<td><code>MissingGreenlet</code></td>
+<td>синхронний драйвер для міграцій або <code>alembic init -t async</code></td>
+</tr>
+<tr>
+<td><code>%</code> в адресі</td>
+<td><code>ValueError: invalid interpolation syntax</code></td>
+<td><code>.replace("%", "%%")</code> або адреса прямо в <code>create_engine</code></td>
+</tr>
+</tbody>
+</table>
+<p>Django: <code>migrate</code> завжди синхронний, моделі він знаходить сам за <code>INSTALLED_APPS</code>, адресу бере з <code>settings.DATABASES</code>. Жодної з трьох пасток там немає: це саме те, що Django робить за тебе.</p>
 <h2 id="rule">Підсумок і правило<a class="headerlink" href="#rule" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Схему бази змінюють <strong>лише міграції</strong>; <code>create_all</code> у застосунку з міграціями не використовують.</li>
@@ -2964,6 +3163,7 @@
 <li>Нова <code>NOT NULL</code> колонка в таблиці з даними — тільки з <code>server_default</code>.</li>
 <li>База пам'ятає свою версію в <code>alembic_version</code>; <code>upgrade head</code> виконує лише те, чого там ще немає.</li>
 <li><code>env.py</code> бере адресу бази з того самого <code>DATABASE_URL</code>, що й застосунок.</li>
+<li><code>env.py</code> імпортує <strong>всі</strong> модулі з моделями; міграціям — синхронний драйвер (або <code>alembic init -t async</code>).</li>
 <li>Перед міграцією сервера — <code>--sql</code>, щоб побачити, що буде виконано.</li>
 </ul>
 <h2 id="django">Як це в Django<a class="headerlink" href="#django" title="Permanent link">&para;</a></h2>
@@ -3037,13 +3237,13 @@
 <h3 id="compare-source">З чим порівнюють: файли чи жива база<a class="headerlink" href="#compare-source" title="Permanent link">&para;</a></h3>
 <p>Ще одна різниця: <code>makemigrations</code> порівнює класи зі станом, відтвореним із файлів міграцій, і працює навіть без бази, а <code>alembic revision --autogenerate</code> порівнює класи з <strong>живою базою</strong>. Звідси пастка з перейменуванням: Django питає «Was … renamed …?», а Alembic генерує «видалити + додати». Обидва досліди — зі справжніми виводами і на всіх таблицях Django-проєкту нотаток — у <a href="../11b_whole_project/#compare-source">розділі 11+</a>.</p>
 <h2 id="diff">Порівняння з попереднім кроком<a class="headerlink" href="#diff" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>git<span class="w"> </span>diff<span class="w"> </span>--no-index<span class="w"> </span>--stat<span class="w"> </span>examples/notes_api/db_03_orm/notes_app<span class="w"> </span>examples/notes_api/db_04_alembic/notes_app
+<div class="highlight"><pre><span></span><code><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a>git<span class="w"> </span>diff<span class="w"> </span>--no-index<span class="w"> </span>--stat<span class="w"> </span>examples/notes_api/db_03_orm/notes_app<span class="w"> </span>examples/notes_api/db_04_alembic/notes_app
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a> .../{db_03_orm =&gt; db_04_alembic}/notes_app/db.py   | 29 ++++++++--------------
-<a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a> .../{db_03_orm =&gt; db_04_alembic}/notes_app/main.py | 19 +++++++-------
-<a id="__codelineno-23-3" name="__codelineno-23-3" href="#__codelineno-23-3"></a> .../notes_app/schemas.py                           |  6 ++++-
-<a id="__codelineno-23-4" name="__codelineno-23-4" href="#__codelineno-23-4"></a> .../notes_app/tables.py                            |  9 +++++--
-<a id="__codelineno-23-5" name="__codelineno-23-5" href="#__codelineno-23-5"></a> 4 files changed, 33 insertions(+), 30 deletions(-)
+<div class="highlight"><pre><span></span><code><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a> .../{db_03_orm =&gt; db_04_alembic}/notes_app/db.py   | 29 ++++++++--------------
+<a id="__codelineno-28-2" name="__codelineno-28-2" href="#__codelineno-28-2"></a> .../{db_03_orm =&gt; db_04_alembic}/notes_app/main.py | 19 +++++++-------
+<a id="__codelineno-28-3" name="__codelineno-28-3" href="#__codelineno-28-3"></a> .../notes_app/schemas.py                           |  6 ++++-
+<a id="__codelineno-28-4" name="__codelineno-28-4" href="#__codelineno-28-4"></a> .../notes_app/tables.py                            |  9 +++++--
+<a id="__codelineno-28-5" name="__codelineno-28-5" href="#__codelineno-28-5"></a> 4 files changed, 33 insertions(+), 30 deletions(-)
 </code></pre></div>
 <table>
 <thead>
