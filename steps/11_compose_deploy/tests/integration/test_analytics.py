@@ -181,7 +181,9 @@ async def test_summary_without_model_and_with_model(aclient: httpx.AsyncClient, 
 
 @pytest.mark.asyncio
 async def test_summary_with_only_invented_numbers_falls_back(aclient: httpx.AsyncClient, factory: object) -> None:
-    await seed(factory, [news(1, datetime.now(timezone.utc).date(), "Війна", "негативна")])
+    row = news(1, datetime.now(timezone.utc).date(), "Війна", "негативна")
+    row.scraped_at = datetime.now(timezone.utc) - timedelta(seconds=1)   # не «09:00 сьогодні»: до 07:00 UTC це майбутнє
+    await seed(factory, [row])
     llm = FakeLLM([json.dumps({"text": "Усе змінилось на 77% за 3 дні.", "state": "Індекс виріс на 40 пунктів.",
                                "watch": ["Ще 5 подій"]}, ensure_ascii=False)])
     llm.name = "scripted"
