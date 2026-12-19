@@ -386,7 +386,9 @@ fastapi dev
 
 ## Коли проєкт більший: три пастки `env.py` { #env-pitfalls }
 
-У нашому кроці все просто: `Base` і `NoteRow` лежать в одному файлі `tables.py`, драйвер синхронний, адресу `env.py` передає прямо в `create_engine`. Через пів року проєкт Марти виріс. `Base` переїхав у `database.py`, моделі — у `models.py`, а застосунок перейшов на async-драйвер (`asyncpg`). `env.py` вона переписала так, як його часто пишуть у таких проєктах:
+У нашому кроці все просто: `Base` і `NoteRow` лежать в одному файлі `tables.py`, драйвер синхронний, а адресу `env.py` передає прямо в `create_engine`.
+
+Минуло пів року. Проєкт Марти виріс: `Base` переїхав у `database.py`, моделі — у `models.py`, а застосунок перейшов на async-драйвер `asyncpg`. Марта переписала `env.py` під нову будову:
 
 ```python
 from database import Base
@@ -396,13 +398,18 @@ config.set_main_option("sqlalchemy.url", settings.DATABASE_URL_asyncpg)
 target_metadata = Base.metadata
 ```
 
-Тут три рядки і три пастки. Усі виводи нижче — справжні запуски `alembic` зі скрипта [`examples/engine_basics/19_alembic_env.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/19_alembic_env.py) (SQLAlchemy 2.1.10, Alembic 1.20.1). Скрипт сам створює маленькі проєкти з `database.py` і `models.py` і запускає в них команди.
+Виглядає охайно. Але тут три рядки — і в кожному своя пастка. Жодна з них не з'являється, поки проєкт маленький, тому про них дізнаються вже на великому проєкті, і зазвичай не в найкращий момент.
+
+Усі виводи нижче — справжні запуски `alembic` зі скрипта [`examples/engine_basics/19_alembic_env.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/19_alembic_env.py) (SQLAlchemy 2.1.10, Alembic 1.20.1). Скрипт сам створює маленькі проєкти з `database.py` і `models.py` і запускає в них команди — на SQLite і на PostgreSQL.
 
 ### Пастка 1: `env.py` не імпортує моделі → міграція видаляє таблицю { #pitfall-import }
 
-Рядок `from models import Note` у `env.py` ніде не використовується, тому редактор пропонує його прибрати, а `# noqa` вимикає це попередження лінтера. Навіщо він? `Base.metadata` дізнається про таблицю **в момент, коли Python виконує клас** `Note`. Хто не імпортував `models.py`, той має порожній `Base.metadata`.
+Колега Марти чистить код. Рядок `from models import Note` у `env.py` ніде не використовується: `Note` далі в файлі ні разу не згадано. Редактор підсвічує його сірим і пропонує прибрати. `# noqa: F401` якраз і просить лінтер про це мовчати. Колега вирішує, що це сміття, і видаляє рядок разом з `# noqa`.
 
-Таблиця `notes` уже в базі. Прибираємо імпорт і просимо чернетку:
+??? question "Подумай: рядок нічого не робить. Що може змінитися, якщо його прибрати?"
+    Він робить одну річ: **виконує** файл `models.py`. `Base.metadata` — каталог таблиць, і таблиця потрапляє в нього в ту мить, коли Python виконує рядок `class Note(Base)`. Не імпортували `models.py` — клас не виконався, і каталог **порожній**. А `--autogenerate` порівнює саме цей каталог з базою.
+
+Таблиця `notes` уже в базі, з нотатками. Імпорту немає. Марта просить нову чернетку:
 
 ```text
 $ alembic revision --autogenerate -m oops   → код виходу 0
@@ -412,14 +419,47 @@ $ alembic revision --autogenerate -m oops   → код виходу 0
         op.drop_table('notes')
 ```
 
-Жодної помилки. Alembic порівняв «класи» (порожньо) з базою (є `notes`) і чесно написав: таблицю треба видалити. `upgrade head` знищив би всі нотатки. Ось навіщо правило «**прочитай** чернетку».
+Код виходу 0, жодної помилки. Alembic порівняв каталог (порожній) з базою (є `notes`) і чесно написав: таблицю треба видалити. Наступний `alembic upgrade head` знищив би всі нотатки. Ось навіщо правило «**прочитай** чернетку».
+
+```mermaid
+flowchart TD
+    subgraph E["env.py виконується"]
+        direction LR
+        e1["from database import Base"] --> e2["models.py<br>не імпортовано"]
+    end
+    subgraph M["Base.metadata"]
+        direction LR
+        m1["class Note(Base)<br>не виконувався"] --> m2["таблиць: 0"]
+    end
+    subgraph C["--autogenerate: класи проти бази"]
+        direction LR
+        c1["у класах:<br>нічого"] --> c2["у базі:<br>notes"] --> c3["Detected removed<br>table 'notes'"]
+    end
+    subgraph D["чернетка 78d43f9eaff1_oops.py"]
+        direction LR
+        d1["upgrade():<br>op.drop_table('notes')"] --> d2["upgrade head —<br>нотаток немає"]
+    end
+    E --> M --> C --> D
+    class e1,c1,c2 step;
+    class e2,m1,m2 warning;
+    class c3,d1,d2 error;
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+```
+
+На PostgreSQL — те саме: `Detected removed table 'notes'` і `op.drop_table('notes')` у чернетці.
 
 ??? question "Подумай: у кроці `db_04_alembic` немає рядка `from ... import NoteRow  # noqa`. Чому там цієї пастки немає?"
     `env.py` імпортує `Base` з `notes_app.tables`, а клас `NoteRow` лежить у тому самому файлі. Імпорт `Base` виконує весь `tables.py`, тож `NoteRow` реєструється сам. Пастка з'являється, щойно `Base` і моделі живуть у різних файлах. Тоді кожен модуль з моделями треба імпортувати в `env.py`, або зібрати їх в одному `models/__init__.py` і імпортувати його.
 
 ### Пастка 2: async-адреса у звичайному `env.py` → `MissingGreenlet` { #pitfall-async }
 
-`alembic init migrations` створює `env.py` під **синхронний** engine: він викликає `engine_from_config(...)` і `with connectable.connect()`, без жодного `await`. Даємо йому async-адресу (`postgresql+asyncpg://…` або `sqlite+aiosqlite://…`):
+Застосунок тепер на `asyncpg`, і Марта логічно дає Alembic ту саму адресу: `settings.DATABASE_URL_asyncpg`. А `env.py` у неї — той, що створила команда `alembic init migrations`. Він написаний під **синхронний** engine: `engine_from_config(...)` і `with connectable.connect()`, без жодного `await`.
+
+Уяви водія, якому дали машину з автоматичною коробкою, а він шукає ногою зчеплення. Машина справна, водій теж уміє їздити, просто вони з різних світів. Синхронний `env.py` з async-драйвером — саме такий випадок. На SQLite (`sqlite+aiosqlite://…`) і на PostgreSQL (`postgresql+asyncpg://…`) результат однаковий:
 
 ```text
 $ alembic revision --autogenerate -m create notes   → код виходу 1
@@ -427,9 +467,12 @@ $ alembic revision --autogenerate -m create notes   → код виходу 1
     sqlalchemy.exc.MissingGreenlet: greenlet_spawn has not been called; can't call await_() here. Was IO attempted in an unexpected place?
 ```
 
-Async-драйвер уміє працювати лише всередині `await`, а синхронний код Alembic його туди не кличе. Та сама помилка, що в [розділі 11+](11b_whole_project.md#lazy-contains-eager), коли до лінивого зв'язку звертаються без `await`.
+Async-драйвер уміє працювати лише всередині `await`, а синхронний код Alembic його туди не кличе. Ця помилка тобі ще зустрінеться: у [розділі 11+](11b_whole_project.md#lazy-contains-eager) вона з'являється, коли до лінивого зв'язку звертаються без `await`.
 
-Три способи, всі перевірені:
+??? question "Подумай: застосунку async потрібен, бо він обслуговує сотні запитів одночасно. А міграціям?"
+    Ні. Міграції запускають з термінала, по одній, і поки вони йдуть, більше нічого не відбувається. Чекати «паралельно» нема на що, тож async їм нічого не дає. Тому найпростіший вихід — не змушувати Alembic говорити async.
+
+Три способи вийти з пастки, всі перевірені запуском:
 
 | Спосіб | Що зробити | Результат |
 |---|---|---|
@@ -437,28 +480,87 @@ Async-драйвер уміє працювати лише всередині `aw
 | **шаблон для async** | `alembic init -t async migrations`: `env.py` з `async_engine_from_config`, `await connection.run_sync(do_run_migrations)` і `asyncio.run(...)` | ✅ з тією самою async-адресою |
 | `?async_fallback=True` в адресі | у SQLAlchemy 2.0 — працює з `SADeprecationWarning: The async_fallback dialect argument is deprecated and will be removed in SQLAlchemy 2.1` | ❌ у 2.1: PostgreSQL — `TypeError: connect() got an unexpected keyword argument 'async_fallback'`; SQLite — параметр ігнорується, знову `MissingGreenlet` |
 
-Міграції запускаються з термінала по одній: async їм нічого не дає. Найпростіше — синхронний драйвер для Alembic і async для застосунку, обидва з однієї адреси: `settings.DATABASE_URL_psycopg` поруч із `DATABASE_URL_asyncpg`. Якщо в проєкті лише async-драйвер, бери `alembic init -t async`. `async_fallback` у нових проєктах не використовуй: у SQLAlchemy 2.1 його вже немає.
+Найпростіше — синхронний драйвер для Alembic і async для застосунку, обидва з однієї адреси: `settings.DATABASE_URL_psycopg` поруч із `DATABASE_URL_asyncpg`. Якщо в проєкті встановлено лише async-драйвер, бери `alembic init -t async`. `async_fallback` у нових проєктах не використовуй: у SQLAlchemy 2.1 його вже немає.
+
+Як обрати:
+
+```mermaid
+flowchart TD
+    Q0{"адреса в env.py<br>async: +asyncpg?"} -->|ні| OK["звичайний env.py<br>працює"]
+    Q0 -->|так| Q1{"синхронний драйвер<br>psycopg встановлено?"}
+    Q1 -->|так| SYNC["DATABASE_URL_psycopg<br>для Alembic"]
+    Q1 -->|ні| ASYNC["alembic init -t async<br>run_sync(...)"]
+    Q0 -->|"так, і нічого<br>не міняти"| FB["async_fallback=True<br>в адресі"]
+    FB --> ERR["SQLAlchemy 2.1:<br>TypeError / MissingGreenlet"]
+    class Q0,Q1 decision;
+    class OK,SYNC,ASYNC success;
+    class FB warning;
+    class ERR error;
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+```
 
 ??? question "Подумай: застосунок на `asyncpg`, Alembic на `psycopg`. Чи не вийде так, що вони дивляться в різні бази?"
     Ні, якщо обидві адреси складено з тих самих частин: хост, порт, ім'я бази, користувач. Різниться лише назва драйвера після `+`. Тому в налаштуваннях їх роблять двома властивостями одного класу (`DATABASE_URL_asyncpg`, `DATABASE_URL_psycopg`), а не двома окремими рядками в `.env`.
 
 ### Пастка 3: `set_main_option` і `%` у паролі → `ValueError` { #pitfall-percent }
 
-`config.set_main_option("sqlalchemy.url", ...)` записує адресу в налаштування з `alembic.ini`. Ці налаштування читає `configparser`, а для нього `%` — початок підстановки (`%(here)s`). Пароль `p@ss` в адресі кодують як `p%40ss`:
+Міграції на ноутбуці Марти йдуть без проблем. На сервері адміністратор ставить базі пароль з символом `@`: `p@ss`. Символ `@` в адресі бази вже зайнятий: він відділяє пароль від хоста. Тому пароль кодують, і `@` стає `%40`: `user:p%40ss@127.0.0.1`. `create_engine` таку адресу розуміє, а Alembic падає, ще не дійшовши до бази:
 
 ```text
 $ alembic current   → код виходу 1
     ValueError: invalid interpolation syntax in 'postgresql+psycopg://user:p%40ss@127.0.0.1:1/notes' at position 27
 ```
 
-Ліки: `url.replace("%", "%%")` перед `set_main_option`. Тоді Alembic іде вже до бази (у скрипті порт 1, бази там немає):
+??? question "Подумай: адреса та сама, що в застосунку. Чому падає лише Alembic?"
+    Через `config.set_main_option("sqlalchemy.url", ...)`. Він записує адресу в налаштування з `alembic.ini`, а їх читає модуль `configparser`. Для `configparser` знак `%` — початок підстановки, як `%(here)s` в `alembic.ini`. Він бачить `%40`, не знаходить після `%` ні `(`, ні другого `%` і зупиняється на позиції 27 — саме там, де стоїть `%`.
+
+Ліки: подвоїти `%` перед `set_main_option`. `configparser` прочитає `%%` як один `%` і віддасть адресу без змін:
+
+```python
+config.set_main_option("sqlalchemy.url", url.replace("%", "%%"))
+```
+
+Тепер Alembic іде вже до бази. У скрипті на порту 1 бази немає, тож помилка інша — і це добрий знак: адресу прочитано правильно.
 
 ```text
 $ alembic current   → код виходу 1
     sqlalchemy.exc.OperationalError: (psycopg.OperationalError) connection failed: connection to server at "127.0.0.1", port 1 failed: Connection refused
 ```
 
+```mermaid
+flowchart TD
+    subgraph A["set_main_option(url)"]
+        direction LR
+        a1["user:p%40ss@..."] --> a2["configparser:<br>%4 — не підстановка"] --> a3["ValueError<br>position 27"]
+    end
+    subgraph B["set_main_option(url.replace('%', '%%'))"]
+        direction LR
+        b1["user:p%%40ss@..."] --> b2["configparser:<br>%% → %"] --> b3["create_engine<br>user:p%40ss@..."]
+    end
+    subgraph C["з'єднання з базою"]
+        direction LR
+        c1["пароль<br>p@ss"] --> c2["127.0.0.1:1<br>Connection refused"]
+    end
+    A --> B --> C
+    class a1,b1 step;
+    class a2 warning;
+    class a3 error;
+    class b2,b3,c1 success;
+    class c2 step;
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+```
+
 Наш `db_04_alembic` обходить цю пастку інакше: адреса взагалі не йде в `config`, `env.py` передає її прямо в `create_engine(DATABASE_URL)`.
+
+Три пастки поруч — щоб упізнати їх за симптомом:
 
 | Пастка | Як помітити | Ліки |
 |---|---|---|
@@ -466,7 +568,7 @@ $ alembic current   → код виходу 1
 | async-адреса | `MissingGreenlet` | синхронний драйвер для міграцій або `alembic init -t async` |
 | `%` в адресі | `ValueError: invalid interpolation syntax` | `.replace("%", "%%")` або адреса прямо в `create_engine` |
 
-Django: `migrate` завжди синхронний, моделі він знаходить сам за `INSTALLED_APPS`, адресу бере з `settings.DATABASES`. Жодної з трьох пасток там немає: це саме те, що Django робить за тебе.
+А в Django Марта жодної з трьох не зустрічала. `migrate` завжди синхронний, моделі Django знаходить сам за `INSTALLED_APPS`, а адресу бере з `settings.DATABASES`, без `configparser`. Усе, що в Alembic лежить в `env.py` і що там можна зламати, Django робить за тебе.
 
 ## Підсумок і правило { #rule }
 
@@ -498,7 +600,40 @@ Django: `migrate` завжди синхронний, моделі він зна�
 
 ### З чим порівнюють: файли чи жива база { #compare-source }
 
-Ще одна різниця: `makemigrations` порівнює класи зі станом, відтвореним із файлів міграцій, і працює навіть без бази, а `alembic revision --autogenerate` порівнює класи з **живою базою**. Звідси пастка з перейменуванням: Django питає «Was … renamed …?», а Alembic генерує «видалити + додати». Обидва досліди — зі справжніми виводами і на всіх таблицях Django-проєкту нотаток — у [розділі 11+](11b_whole_project.md#compare-source).
+Пастка 1 показала: autogenerate дивиться в **живу базу**. Порожній каталог класів проти бази з таблицею `notes` — і чернетка пропонує `drop_table`.
+
+`makemigrations` у Django дивиться в інше місце. Він бере файли міграцій (`0001_initial.py`, …), «програє» їх у пам'яті і отримує, якою схема **має бути** після них. З цим і порівнює моделі. До бази він не звертається, тож працює навіть без неї.
+
+```mermaid
+graph LR
+    subgraph DJ["makemigrations"]
+        direction TB
+        dm["моделі<br>models.py"] --> dc{"порівняти"}
+        df["стан з файлів<br>0001, 0002, ..."] --> dc
+        dc --> dr["нова міграція;<br>база не потрібна"]
+    end
+    subgraph AL["alembic revision --autogenerate"]
+        direction TB
+        am["класи<br>Base.metadata"] --> ac{"порівняти"}
+        ab["жива база<br>notes, alembic_version"] --> ac
+        ac --> ar["чернетка;<br>база потрібна"]
+    end
+    DJ ~~~ AL
+    class dm,df,am,ab step;
+    class dc,ac decision;
+    class dr success;
+    class ar warning;
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+```
+
+??? question "Подумай: ти перейменував колонку `title` → `name`. Хто з двох швидше помітить, що це перейменування, а не нова колонка?"
+    Django. Він бачить у своєму стані з файлів колонку `title`, у моделі — `name`, з тим самим типом, і питає: «Was … renamed …?». Alembic бачить у базі `title`, у класах `name` і генерує «видалити + додати» — разом з даними колонки. Тому чернетку Alembic після перейменування правлять руками: `op.alter_column('notes', 'title', new_column_name='name')`.
+
+Обидва досліди — зі справжніми виводами і на всіх таблицях Django-проєкту нотаток — у [розділі 11+](11b_whole_project.md#compare-source).
 
 ## Порівняння з попереднім кроком { #diff }
 
@@ -544,6 +679,12 @@ git diff --no-index --stat examples/notes_api/db_03_orm/notes_app examples/notes
 
 ??? question "Які три речі треба змінити в `env.py` після `alembic init`?"
     Адресу бази — з того самого `DATABASE_URL`, що в застосунку; `target_metadata = Base.metadata`, щоб autogenerate бачив класи; `render_as_batch=True` для SQLite.
+
+??? question "У `env.py` є рядок `from models import Note  # noqa: F401`, який ніде не використовується. Навіщо він?"
+    Імпорт виконує `models.py`, і клас `Note` реєструє свою таблицю в `Base.metadata`. Без нього каталог порожній, і autogenerate на базі з таблицею `notes` пише чернетку з `op.drop_table('notes')`.
+
+??? question "Застосунок на `asyncpg`. Яку адресу дати Alembic зі звичайним `env.py`?"
+    Синхронну адресу тієї ж бази: `postgresql+psycopg://…`. З async-адресою звичайний `env.py` падає з `MissingGreenlet`. Інший вихід — `alembic init -t async`.
 
 ??? question "Чому міграцію з autogenerate треба читати?"
     Це чернетка з різниці між класами і базою. Вона не бачить перейменувань (запропонує видалити колонку разом з даними), не пише даних і не знає, чим заповнити наявні рядки.

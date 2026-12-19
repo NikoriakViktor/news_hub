@@ -3,7 +3,7 @@
 > Нотатки · частина 2, після кроків бази. Код: [`examples/orm_compare`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/orm_compare) — [`django_side/hello_app/models.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/orm_compare/django_side/hello_app/models.py), [`sqlalchemy_side/notes_app/tables.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/orm_compare/sqlalchemy_side/notes_app/tables.py), [`five_django.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/orm_compare/django_side/five_django.py), [`five_sqlalchemy.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/orm_compare/sqlalchemy_side/five_sqlalchemy.py), [`expected_output/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/orm_compare/expected_output).
 > Інфографіка з усіма таблицями і журналами SQL, які можна гортати: [Django ORM і SQLAlchemy](orm_compare.html).
 
-> **Що ти винесеш з цього розділу.** Ти перенесеш на SQLAlchemy не одну таблицю, а **весь** Django-проєкт нотаток: записники, теги, зв'язок «багато до багатьох», нагадування, списки справ і покупок. Ти пройдеш його за п'ятьма підмовами SQL — DDL, DML, DQL, TCL, DCL — і для кожної побачиш, який SQL реально пішов у PostgreSQL від Django і від SQLAlchemy. Ти розберешся, що таке `Mapped`, `mapped_column()` і `relationship()`, як описати `choices` через `Enum` чи `CHECK` і час створення з поясом, чим Alembic відрізняється від міграцій Django, і де SQLAlchemy не допоможе зовсім.
+> **Що ти винесеш з цього розділу.** Ти перенесеш на SQLAlchemy не одну таблицю, а **весь** Django-проєкт нотаток: записники, теги, зв'язок «багато до багатьох», нагадування, списки справ і покупок. Ти пройдеш його за п'ятьма підмовами SQL — DDL, DML, DQL, TCL, DCL — і для кожної побачиш, який SQL реально пішов у PostgreSQL від Django і від SQLAlchemy. Ти розберешся, що таке `Mapped`, `mapped_column()` і `relationship()`, як описати `choices` через `Enum` чи `CHECK` і час створення з поясом, чим Alembic відрізняється від міграцій Django, і де SQLAlchemy не допоможе зовсім. А ще порахуєш, скільки `SELECT` іде в базу, коли код звертається до `notebook.notes`, і проведеш об'єкт ORM через Pydantic-DTO до JSON-відповіді.
 
 ## Де ми зараз { #where-we-are }
 
@@ -51,6 +51,50 @@ SQL ділиться на п'ять підмов за роллю — як пра
 Одним реченням: **SQLAlchemy керує вмістом таблиць, Alembic — історією змін їхньої структури.** У Django обидві ролі в одній коробці.
 
 Усе далі отримано запуском на PostgreSQL 16 (Django 5.2.20, SQLAlchemy 2.1.10, Alembic 1.20.1). Чому не SQLite: у SQLite немає користувачів, отже немає DCL, а деякі `ALTER TABLE` він не вміє.
+
+## Що ми додаємо: архітектура до і після { #architecture }
+
+Марта не вигадує нову схему. Вона бере ті самі дванадцять моделей і будує їх удруге, поруч, у прикладі [`examples/orm_compare`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/orm_compare):
+
+```text
+orm_compare/
+├── django_side/hello_app/models.py        як було: Django-моделі + міграції 0001, 0002
+├── sqlalchemy_side/notes_app/tables.py    ті самі таблиці: Mapped, mapped_column, relationship
+├── sqlalchemy_side/migrations/versions/   міграції Alembic 0001, 0002
+├── django_side/five_django.py             один сценарій за п'ятьма підмовами SQL…
+└── sqlalchemy_side/five_sqlalchemy.py     …і той самий на SQLAlchemy
+```
+
+Обидві сторони працюють з однією PostgreSQL, кожна зі своєю базою. Що змінюється в дорозі від класу до таблиці:
+
+```mermaid
+flowchart TD
+    subgraph BEFORE["До: Django-проєкт нотаток"]
+        direction LR
+        Dm["models.py<br>12 моделей + User"] --> Dmk["makemigrations<br>0001_initial.py"] --> Dmg["migrate"] --> Ddb["PostgreSQL<br>hello_app_* + auth_*"]
+        Dorm["note.save()<br>каскад у Python"] --> Ddb
+    end
+    subgraph AFTER["Після: SQLAlchemy + Alembic"]
+        direction LR
+        Sm["tables.py<br>Base + Mapped"] --> Sal["alembic revision<br>--autogenerate"] --> Sup["alembic<br>upgrade head"] --> Sdb["PostgreSQL<br>notes, users, note_tags…"]
+        Sses["Session: add → commit<br>каскад у базі"] --> Sdb
+    end
+    BEFORE --> AFTER
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+    class Dm,Dmk,Dmg,Dorm step;
+    class Sm,Sal,Sup step;
+    class Sses warning;
+    class Ddb,Sdb success;
+```
+
+Ендпоінтів тут немає: це розділ про шар даних. Сторінка, що віддає ці таблиці як JSON, з'явиться в [кінці розділу](#dto).
+
+??? question "Подумай: на схемі «після» з'явився новий вузол «каскад у базі». Чим це відрізняється від «каскаду в Python»?"
+    У Django залежні рядки видаляє сам Django, окремими `DELETE`. Видали нотатку повз Django, наприклад у `psql`, і база відмовить: каскаду в ній немає. У SQLAlchemy-версії правило `ON DELETE CASCADE` записане в самій таблиці, і база виконає його, хоч би хто видаляв. Справжній SQL обох — у [DDL](#ddl) і [DML](#dml).
 
 ## Теорія: анатомія класу { #anatomy }
 
@@ -151,246 +195,21 @@ SQL ділиться на п'ять підмов за роллю — як пра
 - **`choices`** — у Django в базу не потрапляють, їх перевіряє форма чи серіалізатор. Тут — що опишеш: у [`tables.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/orm_compare/sqlalchemy_side/notes_app/tables.py) для `Reminder` і `ShopItem` стоїть `CheckConstraint`, і перевіряє вже база.
 - **`Meta.ordering`** — у SQLAlchemy порядку за замовчуванням немає: `.order_by(...)` у кожному запиті.
 
-### `__table_args__`: індекси й обмеження { #table-args }
+## Колонки: що насправді лягає в таблицю { #columns }
 
-У Django індекси й обмеження живуть у `class Meta: indexes / constraints`. У SQLAlchemy це кортеж `__table_args__` у класі моделі ([`17_table_args.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/17_table_args.py)):
+Клас написано, `create_all` пройшов. Марта вже готова переносити дані зі старої бази, але Тарас зупиняє її трьома питаннями:
 
-```python
-class Note(Base):
-    __tablename__ = "notes"
-    __table_args__ = (
-        Index("ix_notes_title", "title"),
-        CheckConstraint("priority > 0", name="ck_notes_priority_positive"),
-        UniqueConstraint("notebook_id", "title", name="uq_notes_notebook_title"),
-        {"comment": "нотатки користувача"},          # словник — лише ОСТАННІМ
-    )
-    priority: Mapped[int | None]
+— Час у Django-базі записаний з поясом. А в новій? Нагадування не зсунуться на дві години?
 
+— `repeat_pattern` у Django — `choices`. Хто тепер не пустить у базу `'yearly'`?
 
-class Notebook(Base):
-    title: Mapped[str] = mapped_column(String(50), index=True)   # скорочення для одного стовпця
-```
+— І чому в тебе `created_at` з `server_default` переписаний у кожному з дванадцяти класів?
 
-DDL, який з цього будує SQLAlchemy (однаковий для SQLite і PostgreSQL, лише `id INTEGER` / `SERIAL`):
-
-```text
-CREATE TABLE notes (
-	id SERIAL NOT NULL,
-	title VARCHAR(200) NOT NULL,
-	priority INTEGER,
-	notebook_id INTEGER NOT NULL,
-	PRIMARY KEY (id),
-	CONSTRAINT ck_notes_priority_positive CHECK (priority > 0),
-	CONSTRAINT uq_notes_notebook_title UNIQUE (notebook_id, title),
-	FOREIGN KEY(notebook_id) REFERENCES notebooks (id)
-)
-CREATE INDEX ix_notebooks_title ON notebooks (title)
-CREATE INDEX ix_notes_title ON notes (title)
-```
-
-`CheckConstraint` і `UniqueConstraint` потрапляють у `CREATE TABLE`. `Index` — окрема команда: індекс не обмежує дані, а лише прискорює пошук. Словник не на останньому місці SQLAlchemy не приймає: `ArgumentError: 'SchemaItem' object, such as a 'Column' or a 'Constraint' expected, got {'comment': 'x'}`.
-
-Що пропускає база:
-
-| Вставка | SQLite | PostgreSQL |
-|---|---|---|
-| `priority=2` | записано | записано |
-| `priority=-1` | `CHECK constraint failed: ck_notes_priority_positive` | `new row for relation "notes" violates check constraint "ck_notes_priority_positive"` |
-| `priority=None` | **записано** | **записано** |
-| той самий `title` у тому ж записнику | `UNIQUE constraint failed: notes.notebook_id, notes.title` | `duplicate key value violates unique constraint "uq_notes_notebook_title"` |
-
-??? question "Подумай: чому `priority=None` пройшов `CHECK (priority > 0)`?"
-    `NULL > 0` — це не `False`, а `NULL` («невідомо»). `CHECK` відкидає рядок лише тоді, коли умова **хибна**, а «невідомо» пропускає. У поширеному прикладі `compensation: Mapped[Optional[int]]` з `CHECK (compensation > 0)` резюме без зарплати теж записується. Якщо `NULL` не можна — колонка без `| None` (це `NOT NULL`) або умова `priority IS NOT NULL AND priority > 0`.
-
-**Ім'я обмеження — частина повідомлення про помилку.** Саме його бачиш у логах і саме його Alembic пише в `op.drop_constraint(...)`. Тому імена пишуть чітко й за шаблоном: `ck_<таблиця>_<суть>`, `uq_…`, `ix_…` (одрук в імені, як-от `checl_…` замість `ck_…`, житиме в базі, поки не перейменуєш його міграцією).
-
-**Чи працює індекс** — питай у бази (500 нотаток, `WHERE title = 'нотатка 7'`):
-
-```text
-SQLite:      SEARCH notes USING COVERING INDEX ix_notes_title (title=?)
-PostgreSQL:  Index Scan using ix_notes_title on notes  (cost=0.27..8.29 rows=1 width=4)
-               Index Cond: ((title)::text = 'нотатка 7'::text)
-```
-
-Django ↔ SQLAlchemy:
-
-| Django `Meta` | SQLAlchemy |
-|---|---|
-| `db_index=True` | `mapped_column(index=True)` |
-| `indexes = [models.Index(fields=["title"], name="…")]` | `Index("…", "title")` у `__table_args__` |
-| `constraints = [models.CheckConstraint(condition=Q(priority__gt=0), name="…")]` | `CheckConstraint("priority > 0", name="…")` |
-| `constraints = [models.UniqueConstraint(fields=["notebook", "title"], name="…")]` | `UniqueConstraint("notebook_id", "title", name="…")` |
-| `db_table_comment = "…"` | `{"comment": "…"}` останнім у `__table_args__` |
-
-`CHECK` у Django — це той самий SQL, але ти пишеш його через `Q`. У SQLAlchemy — рядком SQL, тому одрук у назві колонки з'явиться лише на `create_all` чи в міграції, не раніше.
-
-### `ForeignKey` — для бази, `relationship` — для Python { #fk-vs-relationship }
-
-У Django `ForeignKey` робить дві роботи одразу: колонку `notebook_id` і атрибут `note.notebook`. У SQLAlchemy це два рядки. Перевірка:
-
-```python
-note = Note(user_id=nb.user_id, notebook=nb, title="План на тиждень")
-session.add(note); session.flush()
-print("note.notebook_id →", note.notebook_id)
-print("note.notebook    →", note.notebook)
-print("nb.notes         →", [n.title for n in nb.notes])
-```
-
-```text
-note.notebook_id → 1
-note.notebook    → <notes_app.tables.Notebook object at 0x7d319ed75e50>
-nb.notes         → ['План на тиждень']
-```
-
-А в самій таблиці `notes` колонок `notebook` чи `tags` немає: `[c.name for c in Note.__table__.columns]` повертає `['id', 'user_id', 'notebook_id', 'title', 'content', 'priority', 'is_pinned', 'is_archived', 'due_date', 'created_at', 'updated_at']`, а `relationship` у класі чотири: `['user', 'notebook', 'tags', 'reminders']`.
-
-### Чотири види зв'язків { #relationship-kinds }
-
-У Django вид зв'язку видно з назви поля: `OneToOneField`, `ForeignKey`, `ManyToManyField`. У SQLAlchemy його задають два рішення: **де стоїть `ForeignKey`** (і чи він `unique`) і **що стоїть у `Mapped[...]` для `relationship`** — один об'єкт чи `list[...]` ([`10_relationships.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/10_relationships.py)):
-
-| Вид | У проєкті | Django | SQLAlchemy: колонка | SQLAlchemy: `relationship` |
-|---|---|---|---|---|
-| один до одного | `User` ── `UserProfile` | `OneToOneField(User)` | `ForeignKey("users.id"), unique=True` | `profile: Mapped["UserProfile \| None"]` — один об'єкт з обох боків |
-| багато до одного | `Note` → `Notebook` | `ForeignKey(Notebook)` | `notebook_id: Mapped[int \| None] = mapped_column(ForeignKey("notebooks.id"))` | `notebook: Mapped[Notebook \| None]` |
-| один до багатьох | `Notebook` → `notes` | `related_name='notes'` | та сама колонка `notebook_id` — нової немає | `notes: Mapped[list["Note"]]` |
-| багато до багатьох | `Note` ── `Tag` | `ManyToManyField(Tag)` | окрема `Table("note_tags", …)` з двома FK | `tags: Mapped[list[Tag]] = relationship(secondary=note_tags)` |
-
-«Багато до одного» й «один до багатьох» — **один і той самий зв'язок**, на який дивляться з різних боків: колонка одна (`notes.notebook_id`), а `relationship` два. `back_populates` пов'язує їх між собою.
-
-```python
-class Notebook(Base):
-    notes: Mapped[list["Note"]] = relationship(back_populates="notebook")          # 1:N — список
-
-
-class Note(Base):
-    notebook_id: Mapped[int | None] = mapped_column(ForeignKey("notebooks.id", ondelete="SET NULL"))
-    notebook: Mapped[Notebook | None] = relationship(back_populates="notes")       # N:1 — один об'єкт
-```
-
-Справжній вивід:
-
-```text
-=== 1:1  olena.profile → 'люблю списки' | profile.user → olena
-=== N:1  milk.notebook → Робота
-=== 1:N  work.notes → ['Купити молоко', 'Звіт']
-=== M:N  milk.tags → ['дім', 'покупки'] | home.notes → ['Звіт', 'Купити молоко']
-=== back_populates: додали нотатку з одного боку — видно з іншого
-    draft.notebook → Робота (ще до commit)
-```
-
-`work.notes.append(draft)` одразу заповнив `draft.notebook`, ще до `commit()`: `back_populates` синхронізує обидва боки в пам'яті. У базі лише одна колонка, і вона заповниться під час `flush`.
-
-#### `back_populates`: два боки одного зв'язку { #back-populates }
-
-`back_populates="notebook"` каже SQLAlchemy: `Notebook.notes` і `Note.notebook` — це **один** зв'язок, побачений з двох боків. Три варіанти на тій самій парі записник ↔ нотатка ([`13_back_populates.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/13_back_populates.py)):
-
-```text
---- 1. back_populates з обох боків
-    до commit:    draft.notebook → Робота
-    після commit: draft.notebook_id → 1 | draft.notebook → Робота
-
---- 2. два relationship БЕЗ back_populates
-    до commit:    draft.notebook → None
-    після commit: draft.notebook_id → 1 | draft.notebook → Робота
-    SAWarning: relationship 'Note.notebook' will copy column notebooks.id to column notes.notebook_id, which conflicts with relationship(s): 'Notebook.notes' (copies notebooks.id to notes.notebook_id).
-
---- 3. backref — relationship лише в Notebook
-    до commit:    draft.notebook → Робота
-    після commit: draft.notebook_id → 1 | draft.notebook → Робота
-```
-
-- **Без `back_populates`** два `relationship` нічого не знають один про одного. Після `work.notes.append(draft)` бік `draft.notebook` до `commit()` порожній. У базу все одно записується правильно, але SQLAlchemy попереджає: два зв'язки пишуть в одну колонку.
-- **`backref="notebook"`** — старіший запис: `relationship` лише з одного боку, а другий атрибут SQLAlchemy додає сам. Працює так само, але `Note.notebook` не видно в класі `Note`, і редактор не підкаже ні атрибут, ні його тип.
-
-Тому в новому коді — `back_populates` з обох боків. Django робить це сам: `ForeignKey(related_name="notes")` одразу дає обидва боки, `note.notebook` і `notebook.notes`.
-
-#### Фільтрований зв'язок: `primaryjoin` { #primaryjoin }
-
-Інколи потрібен не весь список, а частина: «лише закріплені нотатки записника», як `resumes_parttime` у поширеному прикладі. `primaryjoin` задає умову зв'язку замість звичайної `Notebook.id == Note.notebook_id` ([`14_primaryjoin.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/14_primaryjoin.py)). Записник «Робота»: Звіт (закріплена), Дзвінок, План (закріплена).
-
-=== "A. `primaryjoin` + `back_populates`"
-
-    ```python
-    pinned_notes: Mapped[list["Note"]] = relationship(
-        back_populates="notebook",
-        primaryjoin="and_(Notebook.id == Note.notebook_id, Note.is_pinned == True)",
-    )
-    ```
-
-    ```text
-    pinned_notes → ['Звіт', 'План']
-    append у pinned_notes → ValueError: Bidirectional attribute conflict detected: Passing object <Note at 0x…> to attribute "Notebook.pinned_notes" triggers a modify event on attribute "Notebook.notes" via the backref "Note.notebook".
-    SAWarning: relationship 'Notebook.pinned_notes' will copy column notebooks.id to column notes.notebook_id, which conflicts with relationship(s): 'Notebook.notes' (copies notebooks.id to notes.notebook_id).
-    ```
-
-    Читання працює. Але `Note.notebook` тепер має **два** зворотні боки, `notes` і `pinned_notes`, і перший же `append` падає.
-
-=== "B. `primaryjoin` + `viewonly=True`"
-
-    ```python
-    pinned_notes: Mapped[list["Note"]] = relationship(
-        primaryjoin="and_(Notebook.id == Note.notebook_id, Note.is_pinned == True)",
-        order_by="Note.id.desc()",
-        viewonly=True,
-    )
-    ```
-
-    ```text
-    pinned_notes → ['План', 'Звіт']
-    SQL: SELECT notebooks_1.id, notes.id, notes.title, notes.is_pinned, notes.notebook_id FROM notebooks AS notebooks_1 JOIN notes ON notebooks_1.id = notes.notebook_id AND notes.is_pinned = 1 WHERE notebooks_1.id IN (?) ORDER BY notes.id DESC
-    append «Чернетка» у viewonly: помилки немає, але в базі записника → ['Звіт', 'Дзвінок', 'План']
-    ```
-
-    Зв'язок лише для читання: попереджень немає, `order_by` задає порядок, `selectinload` працює. Але `append` у нього мовчки ігнорується. Записують через основний зв'язок `notes`.
-
-=== "C. `.and_()` у запиті"
-
-    ```python
-    session.scalars(select(Notebook).options(selectinload(Notebook.notes.and_(Note.is_pinned))))
-    ```
-
-    ```text
-    notes (лише закріплені в цьому запиті) → ['Звіт', 'План']
-    SQL: SELECT notes.notebook_id, notes.id, notes.title, notes.is_pinned FROM notes WHERE notes.notebook_id IN (?) AND notes.is_pinned = 1 ORDER BY notes.id
-    ```
-
-    Нового атрибута немає: фільтр діє лише в цьому запиті. Django робить те саме через `prefetch_related(Prefetch("notes", queryset=Note.objects.filter(is_pinned=True)))`.
-
-**Що обрати.** Фільтрований зв'язок, потрібний у багатьох місцях, — це варіант B з `viewonly=True`. Фільтр для одного запиту — варіант C. `back_populates` на фільтрованому зв'язку (варіант A) не ставлять.
-
-**Один до одного тримається на `unique=True`.** З ним база сама не пустить другий профіль:
-
-```text
-CREATE TABLE user_profiles (
-	...
-	UNIQUE (user_id), 
-	FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE
-)
-=== 1:1: другий профіль для olena — unique=True не пускає
-    IntegrityError: UNIQUE constraint failed: user_profiles.user_id
-```
-
-??? question "Подумай: а якщо `unique=True` забути, а `relationship` залишити з одним об'єктом?"
-    Тоді зв'язок «один до одного» лише в Python, а в базі це звичайне «один до багатьох». База прийме два профілі, а SQLAlchemy віддасть один з них і попередить:
-
-    ```text
-    profile → 1 (з двох)
-    SAWarning: Multiple rows returned with uselist=False for lazily-loaded attribute 'U2.profile'
-    ```
-
-    Django `OneToOneField` додає `UNIQUE` сам. У SQLAlchemy це твоє рішення, тому `unique=True` у FK — обов'язкова половина зв'язку «один до одного».
-
-**Багато до багатьох** — таблиця-зв'язка з двох FK, і обидва разом утворюють первинний ключ. Після `milk.tags = [home, buy]` і `report.tags = [home]` у ній лежать пари `(note_id, tag_id)`:
-
-```text
-[(2, 1), (1, 1), (1, 2)]
-```
-
-Django створює таку таблицю сам (`hello_app_note_tags`, з окремим `id`), тут описуєш її ти. Коли зв'язку потрібні власні дані (наприклад, «коли тег додано»), таблицю-зв'язку роблять повноцінним класом — у Django це `ManyToManyField(through=...)`.
+Відповідь на всі три одна: дивись, який DDL вийшов, а не який клас написано.
 
 ### Типи: що реально виходить у PostgreSQL { #types }
 
-Та сама «модель товару» на обох ORM, DDL — з генерації під PostgreSQL:
+Та сама «модель товару» на обох ORM. DDL взято з генерації під PostgreSQL:
 
 | Python | Django → PostgreSQL | SQLAlchemy → PostgreSQL |
 |---|---|---|
@@ -424,7 +243,7 @@ Django створює таку таблицю сам (`hello_app_note_tags`, з 
 
 ### Старий і новий синтаксис — не одне й те саме { #old-new }
 
-В інтернеті багато коду в стилі SQLAlchemy 1.x. Він працює, але дає інший DDL:
+Марта шукає приклади зв'язків в інтернеті і бачить, що половина з них виглядає інакше: `id = Column(Integer, primary_key=True)`, без `Mapped`. Це стиль SQLAlchemy 1.x. Він досі працює, тож здається, що різниця лише в записі. Перевіримо на двох однакових на вигляд класах:
 
 === "Старий: `Column(...)`"
 
@@ -460,23 +279,38 @@ Django створює таку таблицю сам (`hello_app_note_tags`, з 
     )
     ```
 
-`Column(...)` за замовчуванням дозволяє `NULL`, а `Mapped[str]` — ні. Переписуєш старий код на новий стиль — звір `nullable` для кожної колонки.
+`name` у старому класі став `NULL`-колонкою, у новому — `NOT NULL`. `Column(...)` за замовчуванням дозволяє `NULL`, а `Mapped[str]` — ні. Тож коли переписуєш старий код на новий стиль, звір `nullable` для кожної колонки, інакше перша ж міграція змінить таблицю.
+
+### `NULL`: три записи одного й того самого { #nullable }
+
+Звідки ж береться `NULL` у новому стилі? У чужому коді Марта бачить три різні записи і не розуміє, чи це три різні колонки:
+
+```python
+a: Mapped[Optional[int]]                          # старий запис з typing
+b: Mapped[int | None]                             # новий запис, Python 3.10+
+c: Mapped[int] = mapped_column(nullable=True)     # явно в mapped_column
+d: Mapped[int]                                    # NOT NULL
+```
+
+```text
+a INTEGER, 
+b INTEGER, 
+c INTEGER, 
+d INTEGER NOT NULL, 
+```
+
+`Optional[int]` і `int | None` однакові. Варіант `c` теж працює, але бреше: тип каже `int`, а з бази прийде `None`. Пиши `Mapped[int | None]`, і тип у Python збігатиметься з таблицею.
 
 ### Обмежений набір значень: `choices`, `CHECK` чи `Enum` { #enum }
 
-У Django-моделі `Reminder` поле `repeat_pattern` має `choices`. У SQLAlchemy для цього є кілька варіантів. Поширений приклад з туторіалів:
+Друге питання Тараса: у Django-моделі `Reminder` поле `repeat_pattern` має `choices`, тобто «нічого», «щодня» або «щотижня». Хто в новій версії не пустить у базу `'yearly'`?
 
-```python
-class Workload(enum.Enum):
-    parttime = "parttime"
-    fulltime = "fulltime"
+`choices` у Django — це випадний список у формі. Він підказує людині, що обрати, але двері до бази не замикає: сирий `INSERT` чи інший сервіс запише що завгодно. SQLAlchemy пропонує і список, і замок, і обидва разом. Найчастіше в прикладах трапляється `Mapped[SomeEnum]`, але це лише один з чотирьох варіантів.
 
+??? question "Подумай: що краще зберігати в базі для «щодня» — `'daily'` чи `'DAILY'`? І чи це взагалі важливо?"
+    Важливо, якщо в базі вже є дані. У Django-базі Марти лежать значення з `choices`, тобто `'daily'`. Новий код має читати саме їх, інакше перенесення даних зламається на першому ж нагадуванні. Нижче видно, що один з варіантів SQLAlchemy за замовчуванням пише `'DAILY'`.
 
-class ResumesOrm(Base):
-    workload: Mapped[Workload]
-```
-
-Ось чотири варіанти на нашому `repeat_pattern`. Усі запущено на PostgreSQL 16 і SQLite ([`06_column_variants.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/06_column_variants.py)):
+Ось чотири варіанти на `repeat_pattern`. Усі запущено на PostgreSQL 16 і SQLite ([`06_column_variants.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/06_column_variants.py)):
 
 ```python
 class RepeatPattern(enum.Enum):
@@ -510,7 +344,7 @@ class RepeatPattern(enum.Enum):
     repeat_pattern repeatpattern NOT NULL
     ```
 
-    Так, як `workload: Mapped[Workload]`. У SQLite окремого типу немає: `VARCHAR(6)`.
+    Найкоротший запис: SQLAlchemy сам бере `Enum` з анотації. У SQLite окремого типу немає: `VARCHAR(6)`.
 
 === "3. `Enum` зі значеннями"
 
@@ -563,7 +397,7 @@ R4EnumVarchar  у базі: 'daily'   у Python: <RepeatPattern.DAILY: 'daily'>
 ```
 
 ??? question "Подумай: чому варіант 2 записав `'DAILY'`, а не `'daily'`?"
-    За замовчуванням `Enum` зберігає **ім'я** члена (`DAILY`), а не його значення (`"daily"`). У прикладі з `Workload` імена й значення однакові, тому різниці не видно. У Марти в Django-базі лежать значення (`'daily'`), тож при перенесенні даних потрібні варіанти 3 або 4 з `values_callable`.
+    За замовчуванням `Enum` зберігає **ім'я** члена (`DAILY`), а не його значення (`"daily"`). Якщо імена й значення однакові (`parttime = "parttime"`), різниці не видно, тому в прикладах з інтернету цю пастку й не помічають. У Марти в Django-базі лежать значення (`'daily'`), тож при перенесенні даних потрібні варіанти 3 або 4 з `values_callable`.
 
 **Хто зупинить неправильне значення.** Спершу — сирий SQL `INSERT … VALUES ('yearly')` в обхід Python, потім — рядок `"yearly"` з Python замість члена `RepeatPattern`:
 
@@ -636,13 +470,37 @@ Autogenerate не помічає ні нового значення `Enum`, ні
 
 **Що обрати.** Для більшості випадків — **варіант 4**: член `Enum` у Python, у базі звичайний `VARCHAR` зі значеннями, як у Django, і перевірка `CHECK` на будь-якій базі. Вхідні дані від клієнта все одно перевіряє Pydantic: `repeat_pattern: RepeatPattern` у схемі відповідає `422` ще до бази.
 
+```mermaid
+flowchart TD
+    Q1{"неправильне значення<br>має зупинити база?"}
+    Q1 -- ні --> V0["String без CHECK<br>як Django choices"]
+    Q1 -- так --> Q2{"у Python потрібен<br>член RepeatPattern?"}
+    Q2 -- ні --> V1["1. String + CHECK<br>як у tables.py"]
+    Q2 -- так --> Q3{"окремий тип ENUM<br>у PostgreSQL?"}
+    Q3 -- ні --> V4["4. Enum як VARCHAR + CHECK<br>значення 'daily' на будь-якій базі"]
+    Q3 -- так --> Q4{"у базі мають бути<br>значення 'daily'?"}
+    Q4 -- так --> V3["3. Enum + values_callable<br>нове значення: ALTER TYPE"]
+    Q4 -- ні --> V2["2. Mapped[RepeatPattern]<br>пише імена 'DAILY'"]
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+    class Q1,Q2,Q3,Q4 decision;
+    class V0,V2 warning;
+    class V1,V3 step;
+    class V4 success;
+```
+
 ### Час створення: п'ять варіантів { #timestamps }
 
-Ще одне поле з того самого прикладу:
+Тепер перше питання Тараса, про час. У прикладах з інтернету Марта найчастіше бачить такий рядок:
 
 ```python
 created_at: Mapped[datetime.datetime] = mapped_column(server_default=text("TIMEZONE('utc', now())"))
 ```
+
+Виглядає надійно: «записуй в UTC». Але час без поясу — як фото годинника без підпису міста. Стрілки видно, а котра це година насправді, сказати не можна.
 
 П'ять варіантів запущено на PostgreSQL. Часовий пояс сесії бази — `Europe/Kyiv`, різниця з UTC — дві години:
 
@@ -659,33 +517,45 @@ created_at: Mapped[datetime.datetime] = mapped_column(server_default=text("TIMEZ
 
     T3 і T4 зберігають **момент часу** разом з поясом (`tzinfo`), і помилитися неможливо. Так працює Django з `USE_TZ = True`. Наші таблиці мають `type_annotation_map = {datetime: DateTime(timezone=True)}`, тож кожен `Mapped[datetime]` — це T3.
 
+Та сама мить у трьох колонках:
+
+```mermaid
+flowchart TD
+    subgraph M1["Одна мить: запис о 07:49 у Києві"]
+        direction LR
+        now["now() у сесії<br>Europe/Kyiv"]
+    end
+    subgraph M2["Що лягло в колонку"]
+        direction LR
+        t1["T1: 05:49<br>без поясу"] ~~~ t2["T2: 07:49<br>без поясу"] ~~~ t3["T3: 07:49+02:00<br>з поясом"]
+    end
+    subgraph M3["Що можна сказати, прочитавши"]
+        direction LR
+        r12["T1, T2: стрілки є,<br>міста немає"] ~~~ r3["T3: 05:49 UTC,<br>на будь-якому сервері"]
+    end
+    M1 --> M2 --> M3
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+    class now step;
+    class t1,t2 warning;
+    class t3,r3 success;
+    class r12 error;
+```
+
 Ще три речі, які показав запуск:
 
 - **`TIMEZONE('utc', now())` — лише PostgreSQL.** На SQLite той самий клас падає під час запису: `OperationalError: unknown function: TIMEZONE()`. `func.now()` діалект перекладає для кожної бази (`CURRENT_TIMESTAMP` у SQLite).
 - **`now()` у PostgreSQL — час початку транзакції.** Між записом T5 і його `UPDATE` скрипт чекав 1,1 секунди, а `updated_at` змінився лише на 11 мс (`07:49:10.663433` → `07:49:10.674081`), бо транзакція почалась раніше. Справжній «зараз» — `clock_timestamp()`.
 - **T4 — час ставить Python, як `auto_now_add` у Django.** У таблиці немає `DEFAULT`, тож рядок, вставлений сирим SQL, лишиться без часу (а з `NOT NULL` — не вставиться).
 
-### `NULL`: три записи одного й того самого { #nullable }
-
-```python
-a: Mapped[Optional[int]]                          # як compensation у прикладі
-b: Mapped[int | None]                             # новий запис, Python 3.10+
-c: Mapped[int] = mapped_column(nullable=True)     # явно в mapped_column
-d: Mapped[int]                                    # NOT NULL
-```
-
-```text
-a INTEGER, 
-b INTEGER, 
-c INTEGER, 
-d INTEGER NOT NULL, 
-```
-
-`Optional[int]` і `int | None` однакові. Варіант `c` теж працює, але бреше: тип каже `int`, а з бази прийде `None`. Пиши `Mapped[int | None]`, і тип у Python збігатиметься з таблицею.
-
 ### `Annotated`: колонка-шаблон { #annotated }
 
-У [`tables.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/orm_compare/sqlalchemy_side/notes_app/tables.py) рядок `mapped_column(primary_key=True)` повторено 16 разів, а `created_at` з `server_default` — у кожній таблиці. Повтор прибирає той самий `Annotated`, що вже знайомий з FastAPI (`Annotated[str, Query(...)]`): **тип + налаштування**, описані один раз ([`07_annotated.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/07_annotated.py)):
+Третє питання Тараса — про повтори. Він має рацію: у [`tables.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/orm_compare/sqlalchemy_side/notes_app/tables.py) рядок `mapped_column(primary_key=True)` повторено 16 разів, а `created_at` з `server_default` — у кожній таблиці. Змінити поведінку часу означає пройти всі дванадцять класів і не пропустити жодного.
+
+Повтор прибирає той самий `Annotated`, що вже знайомий з FastAPI (`Annotated[str, Query(...)]`): **тип + налаштування**, описані один раз ([`07_annotated.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/07_annotated.py)):
 
 ```python
 from typing import Annotated
@@ -725,7 +595,7 @@ CREATE TABLE notes (
 ??? question "Подумай: у шаблоні `created_at` немає `timezone=True`. Звідки `WITH TIME ZONE`?"
     З `type_annotation_map` у `Base`: він каже, що кожен `datetime` — це `DateTime(timezone=True)`. Шаблон описує **поведінку** колонки (значення за замовчуванням), а `Base` — **тип** для всього проєкту. Так налаштування не дублюються ні між колонками, ні між таблицями.
 
-Поширений варіант шаблону — `onupdate=datetime.datetime.utcnow`. На Python 3.12 запуск показує:
+У чужих шаблонах часто трапляється `onupdate=datetime.datetime.utcnow`. Марта пробує його на Python 3.12:
 
 ```text
 DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
@@ -753,13 +623,13 @@ class Note(Base):
 
 ### `__repr__` в `Base` { #repr }
 
-Без власного `__repr__` об'єкт у консолі чи налагоджувачі нічого не каже:
+Марта друкує список нотаток, щоб перевірити перенесення, і бачить:
 
 ```text
 <__main__.NoReprNote object at 0x…>
 ```
 
-У Django для цього пишуть `__str__` у кожній моделі. У SQLAlchemy зручно написати `__repr__` **один раз** у `Base` — його успадкують усі моделі:
+Ні id, ні назви — лише адреса в пам'яті. У Django для цього пишуть `__str__` у кожній моделі. У SQLAlchemy зручно написати `__repr__` **один раз** у `Base` — його успадкують усі моделі:
 
 ```python
 class Base(DeclarativeBase):
@@ -807,6 +677,346 @@ DetachedInstanceError: Parent instance <Note at 0x…> is not bound to a Session
 
 ??? question "Подумай: чим небезпечний `repr`, який ходить у базу?"
     `repr` викликають неявно: `print`, лог, налагоджувач, повідомлення про помилку. Якщо він звертається до `relationship`, кожен такий виклик — прихований `SELECT` (у списку зі ста нотаток — сто запитів), а поза сесією — нова помилка замість зрозумілого повідомлення про стару. А в `AsyncSession` такий `repr` падає завжди (`MissingGreenlet`).
+
+### `__table_args__`: індекси й обмеження { #table-args }
+
+Дані перенесено. Через тиждень Тарас знаходить у записнику «Робота» дві нотатки «Звіт» і нотатку з пріоритетом `-1`. Форма такого не пропустила б, але один скрипт імпорту писав у базу напряму.
+
+Правило, яке живе лише у формі, — як табличка «не заходити» без замка. Замок — це обмеження в самій таблиці. У Django індекси й обмеження живуть у `class Meta: indexes / constraints`. У SQLAlchemy це кортеж `__table_args__` у класі моделі ([`17_table_args.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/17_table_args.py)):
+
+```python
+class Note(Base):
+    __tablename__ = "notes"
+    __table_args__ = (
+        Index("ix_notes_title", "title"),
+        CheckConstraint("priority > 0", name="ck_notes_priority_positive"),
+        UniqueConstraint("notebook_id", "title", name="uq_notes_notebook_title"),
+        {"comment": "нотатки користувача"},          # словник — лише ОСТАННІМ
+    )
+    priority: Mapped[int | None]
+
+
+class Notebook(Base):
+    title: Mapped[str] = mapped_column(String(50), index=True)   # скорочення для одного стовпця
+```
+
+DDL, який з цього будує SQLAlchemy (однаковий для SQLite і PostgreSQL, лише `id INTEGER` / `SERIAL`):
+
+```text
+CREATE TABLE notes (
+	id SERIAL NOT NULL,
+	title VARCHAR(200) NOT NULL,
+	priority INTEGER,
+	notebook_id INTEGER NOT NULL,
+	PRIMARY KEY (id),
+	CONSTRAINT ck_notes_priority_positive CHECK (priority > 0),
+	CONSTRAINT uq_notes_notebook_title UNIQUE (notebook_id, title),
+	FOREIGN KEY(notebook_id) REFERENCES notebooks (id)
+)
+CREATE INDEX ix_notebooks_title ON notebooks (title)
+CREATE INDEX ix_notes_title ON notes (title)
+```
+
+`CheckConstraint` і `UniqueConstraint` потрапляють у `CREATE TABLE`. `Index` — окрема команда: індекс не обмежує дані, а лише прискорює пошук. Словник не на останньому місці SQLAlchemy не приймає: `ArgumentError: 'SchemaItem' object, such as a 'Column' or a 'Constraint' expected, got {'comment': 'x'}`.
+
+Що пропускає база:
+
+| Вставка | SQLite | PostgreSQL |
+|---|---|---|
+| `priority=2` | записано | записано |
+| `priority=-1` | `CHECK constraint failed: ck_notes_priority_positive` | `new row for relation "notes" violates check constraint "ck_notes_priority_positive"` |
+| `priority=None` | **записано** | **записано** |
+| той самий `title` у тому ж записнику | `UNIQUE constraint failed: notes.notebook_id, notes.title` | `duplicate key value violates unique constraint "uq_notes_notebook_title"` |
+
+??? question "Подумай: чому `priority=None` пройшов `CHECK (priority > 0)`?"
+    `NULL > 0` — це не `False`, а `NULL` («невідомо»). `CHECK` відкидає рядок лише тоді, коли умова **хибна**, а «невідомо» пропускає. Якщо `NULL` не можна — колонка без `| None` (це `NOT NULL`) або умова `priority IS NOT NULL AND priority > 0`.
+
+**Ім'я обмеження — частина повідомлення про помилку.** Саме його бачиш у логах і саме його Alembic пише в `op.drop_constraint(...)`. Тому імена пишуть чітко й за шаблоном: `ck_<таблиця>_<суть>`, `uq_…`, `ix_…` (одрук в імені, як-от `checl_…` замість `ck_…`, житиме в базі, поки не перейменуєш його міграцією).
+
+**Чи працює індекс** — питай у бази (500 нотаток, `WHERE title = 'нотатка 7'`):
+
+```text
+SQLite:      SEARCH notes USING COVERING INDEX ix_notes_title (title=?)
+PostgreSQL:  Index Scan using ix_notes_title on notes  (cost=0.27..8.29 rows=1 width=4)
+               Index Cond: ((title)::text = 'нотатка 7'::text)
+```
+
+Django ↔ SQLAlchemy:
+
+| Django `Meta` | SQLAlchemy |
+|---|---|
+| `db_index=True` | `mapped_column(index=True)` |
+| `indexes = [models.Index(fields=["title"], name="…")]` | `Index("…", "title")` у `__table_args__` |
+| `constraints = [models.CheckConstraint(condition=Q(priority__gt=0), name="…")]` | `CheckConstraint("priority > 0", name="…")` |
+| `constraints = [models.UniqueConstraint(fields=["notebook", "title"], name="…")]` | `UniqueConstraint("notebook_id", "title", name="…")` |
+| `db_table_comment = "…"` | `{"comment": "…"}` останнім у `__table_args__` |
+
+`CHECK` у Django — це той самий SQL, але ти пишеш його через `Q`. У SQLAlchemy — рядком SQL, тому одрук у назві колонки з'явиться лише на `create_all` чи в міграції, не раніше.
+
+## Зв'язки: `ForeignKey` і `relationship` { #relationships }
+
+Колонки готові. Тепер перший пункт зі списку Марти: зв'язки. У Django вона писала `notebook = models.ForeignKey(Notebook, ...)` і отримувала все одразу. У SQLAlchemy в класі `Note` два рядки про той самий записник, і спершу це виглядає як повтор.
+
+### `ForeignKey` — для бази, `relationship` — для Python { #fk-vs-relationship }
+
+Уяви картку в картотеці. На ній написано номер шухляди, де лежить записник: це `ForeignKey`, звичайне число в колонці. А `relationship` — рука, яка за цим номером сама відкриває шухляду й дає тобі записник. Номер потрібен базі, рука — тобі в Python.
+
+??? question "Подумай: якщо `relationship` не створює колонки, навіщо він узагалі?"
+    Без нього в тебе є лише `note.notebook_id == 1`. Щоб отримати назву записника, довелося б щоразу писати `session.get(Notebook, note.notebook_id)`. `relationship` робить це за тебе: `note.notebook.title`. А ще він знає зворотний бік (`nb.notes`), уміє додавати в колекцію і каже сесії, у якому порядку робити `INSERT`.
+
+У Django `ForeignKey` робить дві роботи одразу: колонку `notebook_id` і атрибут `note.notebook`. У SQLAlchemy це два рядки. Перевірка:
+
+```python
+note = Note(user_id=nb.user_id, notebook=nb, title="План на тиждень")
+session.add(note); session.flush()
+print("note.notebook_id →", note.notebook_id)
+print("note.notebook    →", note.notebook)
+print("nb.notes         →", [n.title for n in nb.notes])
+```
+
+```text
+note.notebook_id → 1
+note.notebook    → <notes_app.tables.Notebook object at 0x7d319ed75e50>
+nb.notes         → ['План на тиждень']
+```
+
+А в самій таблиці `notes` колонок `notebook` чи `tags` немає: `[c.name for c in Note.__table__.columns]` повертає `['id', 'user_id', 'notebook_id', 'title', 'content', 'priority', 'is_pinned', 'is_archived', 'due_date', 'created_at', 'updated_at']`, а `relationship` у класі чотири: `['user', 'notebook', 'tags', 'reminders']`.
+
+```mermaid
+graph LR
+    subgraph PY["Клас Note у Python"]
+        fk["notebook_id: Mapped[int | None]<br>mapped_column(ForeignKey)"]
+        rel["notebook: Mapped[Notebook | None]<br>relationship()"]
+    end
+    subgraph DB["Таблиця notes у базі: колонки notebook немає"]
+        col["notebook_id INTEGER<br>REFERENCES notebooks(id)"]
+    end
+    obj["об'єкт Notebook<br>«Робота»"]
+    fk -- "колонка" --> col
+    rel -- "читає notebook_id,<br>дає об'єкт" --> obj
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+    class fk,col step;
+    class rel warning;
+    class obj success;
+```
+
+### Чотири види зв'язків { #relationship-kinds }
+
+У Django вид зв'язку видно з назви поля: `OneToOneField`, `ForeignKey`, `ManyToManyField`. У SQLAlchemy його задають два рішення: **де стоїть `ForeignKey`** (і чи він `unique`) і **що стоїть у `Mapped[...]` для `relationship`** — один об'єкт чи `list[...]` ([`10_relationships.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/10_relationships.py)):
+
+| Вид | У проєкті | Django | SQLAlchemy: колонка | SQLAlchemy: `relationship` |
+|---|---|---|---|---|
+| один до одного | `User` ── `UserProfile` | `OneToOneField(User)` | `ForeignKey("users.id"), unique=True` | <code>profile: Mapped["UserProfile &#124; None"]</code> — один об'єкт з обох боків |
+| багато до одного | `Note` → `Notebook` | `ForeignKey(Notebook)` | <code>notebook_id: Mapped[int &#124; None] = mapped_column(ForeignKey("notebooks.id"))</code> | <code>notebook: Mapped[Notebook &#124; None]</code> |
+| один до багатьох | `Notebook` → `notes` | `related_name='notes'` | та сама колонка `notebook_id` — нової немає | `notes: Mapped[list["Note"]]` |
+| багато до багатьох | `Note` ── `Tag` | `ManyToManyField(Tag)` | окрема `Table("note_tags", …)` з двома FK | `tags: Mapped[list[Tag]] = relationship(secondary=note_tags)` |
+
+Ті самі зв'язки на таблицях проєкту. Кожна лінія — це колонка з `ForeignKey`, а не `relationship`:
+
+```mermaid
+erDiagram
+    users ||--o| user_profiles : "1:1, user_id UNIQUE"
+    users ||--o{ notebooks : "1:N, user_id"
+    notebooks |o--o{ notes : "N:1, notebook_id SET NULL"
+    notes ||--o{ note_tags : "note_id CASCADE"
+    tags ||--o{ note_tags : "tag_id CASCADE"
+    notes ||--o{ reminders : "note_id CASCADE"
+    note_tags {
+        INTEGER note_id PK
+        INTEGER tag_id PK
+    }
+```
+
+«Багато до одного» й «один до багатьох» — **один і той самий зв'язок**, на який дивляться з різних боків: колонка одна (`notes.notebook_id`), а `relationship` два. `back_populates` пов'язує їх між собою.
+
+```python
+class Notebook(Base):
+    notes: Mapped[list["Note"]] = relationship(back_populates="notebook")          # 1:N — список
+
+
+class Note(Base):
+    notebook_id: Mapped[int | None] = mapped_column(ForeignKey("notebooks.id", ondelete="SET NULL"))
+    notebook: Mapped[Notebook | None] = relationship(back_populates="notes")       # N:1 — один об'єкт
+```
+
+Справжній вивід:
+
+```text
+=== 1:1  olena.profile → 'люблю списки' | profile.user → olena
+=== N:1  milk.notebook → Робота
+=== 1:N  work.notes → ['Купити молоко', 'Звіт']
+=== M:N  milk.tags → ['дім', 'покупки'] | home.notes → ['Звіт', 'Купити молоко']
+=== back_populates: додали нотатку з одного боку — видно з іншого
+    draft.notebook → Робота (ще до commit)
+```
+
+`work.notes.append(draft)` одразу заповнив `draft.notebook`, ще до `commit()`: `back_populates` синхронізує обидва боки в пам'яті. У базі лише одна колонка, і вона заповниться під час `flush`.
+
+**Один до одного тримається на `unique=True`.** З ним база сама не пустить другий профіль:
+
+```text
+CREATE TABLE user_profiles (
+	...
+	UNIQUE (user_id), 
+	FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE
+)
+=== 1:1: другий профіль для olena — unique=True не пускає
+    IntegrityError: UNIQUE constraint failed: user_profiles.user_id
+```
+
+??? question "Подумай: а якщо `unique=True` забути, а `relationship` залишити з одним об'єктом?"
+    Тоді зв'язок «один до одного» лише в Python, а в базі це звичайне «один до багатьох». База прийме два профілі, а SQLAlchemy віддасть один з них і попередить:
+
+    ```text
+    profile → 1 (з двох)
+    SAWarning: Multiple rows returned with uselist=False for lazily-loaded attribute 'U2.profile'
+    ```
+
+    Django `OneToOneField` додає `UNIQUE` сам. У SQLAlchemy це твоє рішення, тому `unique=True` у FK — обов'язкова половина зв'язку «один до одного».
+
+**Багато до багатьох** — таблиця-зв'язка з двох FK, і обидва разом утворюють первинний ключ. Після `milk.tags = [home, buy]` і `report.tags = [home]` у ній лежать пари `(note_id, tag_id)`:
+
+```text
+[(2, 1), (1, 1), (1, 2)]
+```
+
+Django створює таку таблицю сам (`hello_app_note_tags`, з окремим `id`), тут описуєш її ти. Коли зв'язку потрібні власні дані (наприклад, «коли тег додано»), таблицю-зв'язку роблять повноцінним класом — у Django це `ManyToManyField(through=...)`.
+
+### `back_populates`: два боки одного зв'язку { #back-populates }
+
+Марта додає чернетку в записник «Робота» через список: `work.notes.append(draft)`. І одразу, ще до `commit()`, питає `draft.notebook`.
+
+??? question "Подумай: колонка `notebook_id` заповниться лише під час `flush`. Що поверне `draft.notebook` до нього?"
+    Залежить від того, чи знають два `relationship` один про одного. Якщо їх пов'язано через `back_populates`, SQLAlchemy заповнить другий бік у пам'яті одразу: `Робота`. Якщо ні — `None`, аж до `commit()`. Перевіримо всі три варіанти.
+
+`back_populates="notebook"` каже SQLAlchemy: `Notebook.notes` і `Note.notebook` — це **один** зв'язок, побачений з двох боків. Три варіанти на тій самій парі записник ↔ нотатка ([`13_back_populates.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/13_back_populates.py)):
+
+```text
+--- 1. back_populates з обох боків
+    до commit:    draft.notebook → Робота
+    після commit: draft.notebook_id → 1 | draft.notebook → Робота
+
+--- 2. два relationship БЕЗ back_populates
+    до commit:    draft.notebook → None
+    після commit: draft.notebook_id → 1 | draft.notebook → Робота
+    SAWarning: relationship 'Note.notebook' will copy column notebooks.id to column notes.notebook_id, which conflicts with relationship(s): 'Notebook.notes' (copies notebooks.id to notes.notebook_id).
+
+--- 3. backref — relationship лише в Notebook
+    до commit:    draft.notebook → Робота
+    після commit: draft.notebook_id → 1 | draft.notebook → Робота
+```
+
+- **Без `back_populates`** два `relationship` нічого не знають один про одного. Після `work.notes.append(draft)` бік `draft.notebook` до `commit()` порожній. У базу все одно записується правильно, але SQLAlchemy попереджає: два зв'язки пишуть в одну колонку.
+- **`backref="notebook"`** — старіший запис: `relationship` лише з одного боку, а другий атрибут SQLAlchemy додає сам. Працює так само, але `Note.notebook` не видно в класі `Note`, і редактор не підкаже ні атрибут, ні його тип.
+
+Перший варіант крок за кроком:
+
+```mermaid
+flowchart TD
+    subgraph B1["work.notes.append(draft)"]
+        direction LR
+        b1a["work.notes<br>+ Чернетка"] --> b1b["back_populates:<br>draft.notebook = Робота"]
+    end
+    subgraph B2["до commit()"]
+        direction LR
+        b2a["draft.notebook → Робота"] ~~~ b2b["notebook_id у базі<br>ще не записано"]
+    end
+    subgraph B3["commit(): flush"]
+        direction LR
+        b3a["INSERT INTO notes<br>notebook_id = 1"]
+    end
+    subgraph B4["після commit()"]
+        direction LR
+        b4a["draft.notebook_id → 1<br>draft.notebook → Робота"]
+    end
+    B1 --> B2 --> B3 --> B4
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+    class b1a,b3a step;
+    class b1b warning;
+    class b2a,b4a success;
+    class b2b decision;
+```
+
+Тому в новому коді — `back_populates` з обох боків. Django робить це сам: `ForeignKey(related_name="notes")` одразу дає обидва боки, `note.notebook` і `notebook.notes`.
+
+### Фільтрований зв'язок: `primaryjoin` { #primaryjoin }
+
+Тарас хоче на головній сторінці записника бачити лише закріплені нотатки. Марта думає: «Зроблю окремий атрибут `notebook.pinned_notes`, як `notes`, тільки з умовою». `primaryjoin` задає умову зв'язку замість звичайної `Notebook.id == Note.notebook_id` ([`14_primaryjoin.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/14_primaryjoin.py)). Записник «Робота»: Звіт (закріплена), Дзвінок, План (закріплена).
+
+=== "A. `primaryjoin` + `back_populates`"
+
+    ```python
+    pinned_notes: Mapped[list["Note"]] = relationship(
+        back_populates="notebook",
+        primaryjoin="and_(Notebook.id == Note.notebook_id, Note.is_pinned == True)",
+    )
+    ```
+
+    ```text
+    pinned_notes → ['Звіт', 'План']
+    append у pinned_notes → ValueError: Bidirectional attribute conflict detected: Passing object <Note at 0x…> to attribute "Notebook.pinned_notes" triggers a modify event on attribute "Notebook.notes" via the backref "Note.notebook".
+    SAWarning: relationship 'Notebook.pinned_notes' will copy column notebooks.id to column notes.notebook_id, which conflicts with relationship(s): 'Notebook.notes' (copies notebooks.id to notes.notebook_id).
+    ```
+
+    Читання працює. Але `Note.notebook` тепер має **два** зворотні боки, `notes` і `pinned_notes`, і перший же `append` падає.
+
+=== "B. `primaryjoin` + `viewonly=True`"
+
+    ```python
+    pinned_notes: Mapped[list["Note"]] = relationship(
+        primaryjoin="and_(Notebook.id == Note.notebook_id, Note.is_pinned == True)",
+        order_by="Note.id.desc()",
+        viewonly=True,
+    )
+    ```
+
+    ```text
+    pinned_notes → ['План', 'Звіт']
+    SQL: SELECT notebooks_1.id, notes.id, notes.title, notes.is_pinned, notes.notebook_id FROM notebooks AS notebooks_1 JOIN notes ON notebooks_1.id = notes.notebook_id AND notes.is_pinned = 1 WHERE notebooks_1.id IN (?) ORDER BY notes.id DESC
+    append «Чернетка» у viewonly: помилки немає, але в базі записника → ['Звіт', 'Дзвінок', 'План']
+    ```
+
+    Зв'язок лише для читання: попереджень немає, `order_by` задає порядок, `selectinload` працює. Але `append` у нього мовчки ігнорується. Записують через основний зв'язок `notes`.
+
+=== "C. `.and_()` у запиті"
+
+    ```python
+    session.scalars(select(Notebook).options(selectinload(Notebook.notes.and_(Note.is_pinned))))
+    ```
+
+    ```text
+    notes (лише закріплені в цьому запиті) → ['Звіт', 'План']
+    SQL: SELECT notes.notebook_id, notes.id, notes.title, notes.is_pinned FROM notes WHERE notes.notebook_id IN (?) AND notes.is_pinned = 1 ORDER BY notes.id
+    ```
+
+    Нового атрибута немає: фільтр діє лише в цьому запиті. Django робить те саме через `prefetch_related(Prefetch("notes", queryset=Note.objects.filter(is_pinned=True)))`.
+
+**Що обрати.** Фільтрований зв'язок, потрібний у багатьох місцях, — це варіант B з `viewonly=True`. Фільтр для одного запиту — варіант C. `back_populates` на фільтрованому зв'язку (варіант A) не ставлять.
+
+```mermaid
+flowchart TD
+    Q1{"«лише закріплені»<br>потрібні в багатьох місцях?"}
+    Q1 -- ні --> C["C. selectinload(<br>Notebook.notes.and_(...))"]
+    Q1 -- так --> Q2{"додавати нотатки<br>через pinned_notes?"}
+    Q2 -- ні --> B["B. primaryjoin<br>+ viewonly=True"]
+    Q2 -- так --> A["A. back_populates:<br>ValueError на append"]
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+    class Q1,Q2 decision;
+    class B,C success;
+    class A error;
+```
 
 ## DDL: що опинилось у базі { #ddl }
 
@@ -1345,9 +1555,11 @@ SELECT tags.name, count(note_tags.note_id) AS count_1 FROM tags LEFT OUTER JOIN 
 
 ### SELECT для кожного виду зв'язку { #relationship-selects }
 
-Ті самі чотири зв'язки, тепер — запити до них. Дані: в Олени записники «Робота» (Купити молоко, Звіт, Чернетка) і «Дім» (Полити квіти), у Тараса — «Спорт» (Біг) і порожній «Ідеї»; тег «дім» мають Купити молоко, Звіт і Полити квіти, тег «покупки» — лише Купити молоко. Кожен SQL і результат — справжній вивід [`11_relationship_selects.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/11_relationship_selects.py).
+Тарас надсилає Марті список питань, на які API має відповідати: «Хто з користувачів з Києва?», «У яких записниках є молоко?», «Які записники порожні?», «Які нотатки мають обидва теги, "дім" і "покупки"?». У Django кожне — це `filter()` з подвійним підкресленням. Тут Марта пише кожне через зв'язки, які щойно описала.
 
-Два способи пройти по зв'язку:
+Дані: в Олени записники «Робота» (Купити молоко, Звіт, Чернетка) і «Дім» (Полити квіти), у Тараса — «Спорт» (Біг) і порожній «Ідеї»; тег «дім» мають Купити молоко, Звіт і Полити квіти, тег «покупки» — лише Купити молоко. Кожен SQL і результат — справжній вивід [`11_relationship_selects.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/11_relationship_selects.py).
+
+Пройти по зв'язку можна двома способами. Різницю видно на простому питанні «у яких записниках є молоко?». Можна виписати пару «записник — нотатка» для кожної нотатки з молоком, і записник повториться стільки разів, скільки в ньому таких нотаток. А можна для кожного записника лише спитати «так чи ні?».
 
 - **`.join(Note.tags)`** — `JOIN`, як `tags__name` у Django. Можна фільтрувати й рахувати по колонках обох таблиць.
 - **`.any(...)` для колекцій, `.has(...)` для «одного»** — `EXISTS (SELECT 1 …)`. Рядок батька не повторюється, тож `distinct()` не потрібен.
@@ -1625,17 +1837,44 @@ SELECT tags.name, count(note_tags.note_id) AS count_1 FROM tags LEFT OUTER JOIN 
 ```text
 SELECT notes.id, notes.notebook_id, notes.title FROM notes ORDER BY notes.id
 SELECT note_tags.note_id, tags.id, tags.name FROM note_tags JOIN tags ON tags.id = note_tags.tag_id WHERE note_tags.note_id IN (?, ?, ?, ?, ?) ORDER BY tags.id   (1, 2, 3, 4, 5)
-SELECT tags.id, tags.name FROM tags, note_tags WHERE ? = note_tags.note_id AND tags.id = note_tags.tag_id ORDER BY tags.id   (2,)
-DELETE FROM note_tags WHERE note_tags.note_id = ? AND note_tags.tag_id = ?   (2, 2)
-SELECT tags.id, tags.name FROM tags, note_tags WHERE ? = note_tags.note_id AND tags.id = note_tags.tag_id ORDER BY tags.id   (4,)
-INSERT INTO note_tags (note_id, tag_id) VALUES (?, ?)   (4, 2)
 → [('Біг', []), ('Купити молоко', ['дім', 'покупки']), ('Полити квіти', ['дім']), ('Звіт', ['дім']), ('Чернетка', [])]
 ```
 
 ??? question "Подумай: чому для «нотатки з обома тегами» не підходить `.where(Tag.name == "дім", Tag.name == "покупки")`?"
     `WHERE` перевіряє **один рядок** JOIN-у, а в одному рядку тег має одну назву — умова ніколи не справдиться. Тому беруть рядки з будь-яким із двох тегів (`IN`), групують за нотаткою і лишають ті, де тегів два (`HAVING count(...) = 2`). Django робить те саме двома `.filter()` поспіль — кожен додає свій JOIN.
 
+Як `group_by` + `having` знаходить «Купити молоко», рядок за рядком:
+
+```mermaid
+flowchart TD
+    subgraph H1["JOIN + WHERE tags.name IN (дім, покупки)"]
+        direction LR
+        h1a["Купити молоко · дім"] ~~~ h1b["Купити молоко · покупки"] ~~~ h1c["Полити квіти · дім"] ~~~ h1d["Звіт · дім"]
+    end
+    subgraph H2["GROUP BY notes.id: count(tags.id)"]
+        direction LR
+        h2a["Купити молоко: 2"] ~~~ h2b["Полити квіти: 1"] ~~~ h2c["Звіт: 1"]
+    end
+    subgraph H3["HAVING count = 2"]
+        direction LR
+        h3a["Купити молоко"] ~~~ h3b["Полити квіти, Звіт<br>відкинуто"]
+    end
+    H1 --> H2 --> H3
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+    class h1a,h1b,h1c,h1d step;
+    class h2a warning;
+    class h2b,h2c step;
+    class h3a success;
+    class h3b error;
+```
+
 #### Додати й прибрати тег
+
+Тарас передумав: «молоко» більше не покупка, а «Звіт» — так. У Django Марта написала б `remove` і `add` на менеджері тегів. Тут теги — звичайний список:
 
 ```python
 milk.tags.remove(buy)        # Django: milk.tags.remove(buy)
@@ -1663,9 +1902,18 @@ INSERT INTO note_tags (note_id, tag_id) VALUES (?, ?)   (4, 2)
 | завантажити разом | `select_related` / `prefetch_related` | `joinedload` / `selectinload` |
 | змінити M:N | `.add()`, `.remove()`, `.set()` | `.append()`, `.remove()`, присвоїти список |
 
-### N+1, `joinedload` і `selectinload` { #loading }
+## DQL: скільки запитів іде в базу { #loading }
 
-Зв'язок «записник — нотатки» (`Notebook 1 ── N Note`), три записники й шість нотаток. Порахуймо, скільки SQL іде в базу за різних способів завантаження ([`09_loading.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/09_loading.py)).
+Марта показує Тарасу сторінку зі списком записників і нотаток у кожному. Сторінка працює, але Тарас дивиться в журнал SQL:
+
+— Чому тут стіна однакових `SELECT … FROM notes`? У мене лише три записники.
+
+Уяви офіціанта, який приносить замовлення столу з трьох людей. Можна ходити на кухню за кожною тарілкою окремо. Можна принести все однією тацею, але тоді таця важка й на ній купа зайвого. А можна сходити двічі: спершу по напої, потім по всі страви разом. Це і є три способи завантажити зв'язані об'єкти: `lazy`, `joinedload` і `selectinload`.
+
+??? question "Подумай: код просто звертається до `nb.notes` у циклі. Звідки береться окремий `SELECT` на кожен записник?"
+    `nb.notes` — це `relationship`, а не колонка. Поки його не прочитали, нотаток у пам'яті немає. За замовчуванням SQLAlchemy підвантажує їх у момент першого звертання (`lazy="select"`), окремим запитом для цього записника. Цикл по трьох записниках дає три такі звертання і три запити, плюс один перший на самі записники.
+
+Зв'язок «записник — нотатки» (`Notebook 1 ── N Note`), три записники й шість нотаток: «Робота» (Звіт, Дзвінок), «Дім» (Купити молоко), «Навчання» (FastAPI, SQLAlchemy, Alembic). Порахуймо, скільки SQL іде в базу за різних способів завантаження ([`09_loading.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/09_loading.py)).
 
 **1. Нічого не вказали — N+1.**
 
@@ -1680,11 +1928,12 @@ notebooks = session.scalars(select(Notebook)).all()
     SELECT notes.id, notes.title, notes.notebook_id FROM notes WHERE ? = notes.notebook_id
     SELECT notes.id, notes.title, notes.notebook_id FROM notes WHERE ? = notes.notebook_id
     SELECT notes.id, notes.title, notes.notebook_id FROM notes WHERE ? = notes.notebook_id
+    → [('Робота', ['Звіт', 'Дзвінок']), ('Дім', ['Купити молоко']), ('Навчання', ['FastAPI', 'SQLAlchemy', 'Alembic'])]
 ```
 
 Один запит на записники і ще по одному на **кожен** записник, коли код звертається до `nb.notes`. На ста записниках буде 101 запит. У Django те саме, якщо забути `prefetch_related`.
 
-**2. `joinedload` на колекції** — як у поширеному прикладі `select(WorkersOrm).options(joinedload(WorkersOrm.resumes))`:
+**2. `joinedload` на колекції** — один запит з `JOIN`:
 
 ```python
 session.execute(select(Notebook).options(joinedload(Notebook.notes))).scalars().all()
@@ -1717,6 +1966,36 @@ session.execute(select(Notebook).options(joinedload(Notebook.notes))).unique().s
 
 Один запит. Але порядок нотаток усередині записника змінився: `['Дзвінок', 'Звіт']` замість `['Звіт', 'Дзвінок']`. `ORDER BY` у запиті немає, тож порядок визначає план виконання бази. Потрібен порядок — `relationship(order_by=Note.id)` або `.order_by(...)`.
 
+Що відбувається з шістьма рядками `JOIN`, поки вони стануть трьома записниками:
+
+```mermaid
+flowchart TD
+    subgraph U1["LEFT OUTER JOIN notes: 6 рядків"]
+        direction LR
+        u1a["Робота × 2<br>Звіт, Дзвінок"] ~~~ u1b["Дім × 1<br>Купити молоко"] ~~~ u1c["Навчання × 3<br>FastAPI, SQLAlchemy, Alembic"]
+    end
+    subgraph U2["Результат: .unique()?"]
+        direction LR
+        u2a{".unique()"} -- ні --> u2b["InvalidRequestError"]
+        u2a -- так --> u2c["3 записники,<br>кожен один раз"]
+    end
+    subgraph U3["Нотатки всередині записника"]
+        direction LR
+        u3a["Робота: Дзвінок, Звіт<br>без ORDER BY — як вийде"]
+    end
+    U1 --> U2 --> U3
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+    class u1a,u1b,u1c step;
+    class u2a decision;
+    class u2b error;
+    class u2c success;
+    class u3a warning;
+```
+
 **3. `selectinload` — два запити, без повторів:**
 
 ```python
@@ -1727,9 +2006,43 @@ session.scalars(select(Notebook).options(selectinload(Notebook.notes))).all()
 --- 5. selectinload на колекції — другий запит з IN (…): запитів 2
     SELECT notebooks.id, notebooks.title FROM notebooks
     SELECT notes.notebook_id, notes.id, notes.title FROM notes WHERE notes.notebook_id IN (?, ?, ?)
+    → [('Робота', ['Звіт', 'Дзвінок']), ('Дім', ['Купити молоко']), ('Навчання', ['FastAPI', 'SQLAlchemy', 'Alembic'])]
 ```
 
 **4. `joinedload` на «один»** (`Note.notebook`, багато до одного) — один запит, і `.unique()` не потрібен: кожна нотатка в JOIN трапляється один раз.
+
+```text
+--- 6. joinedload на «один» (Note.notebook) — unique не потрібен: запитів 1
+    → [('Звіт', 'Робота'), ('Дзвінок', 'Робота'), ('Купити молоко', 'Дім'), ('FastAPI', 'Навчання'), ('SQLAlchemy', 'Навчання'), ('Alembic', 'Навчання')]
+```
+
+Ті самі три записники й шість нотаток, три способи — і скільки разів код ходив у базу:
+
+```mermaid
+flowchart TD
+    subgraph L["lazy за замовчуванням: 4 запити"]
+        direction LR
+        l1["SELECT notebooks<br>3 записники"] --> l2["SELECT notes<br>Робота"] --> l3["SELECT notes<br>Дім"] --> l4["SELECT notes<br>Навчання"]
+    end
+    subgraph J["joinedload: 1 запит"]
+        direction LR
+        j1["SELECT … LEFT OUTER<br>JOIN notes"] --> j2["6 рядків"] --> j3[".unique()<br>3 записники"]
+    end
+    subgraph S["selectinload: 2 запити"]
+        direction LR
+        s1["SELECT notebooks<br>3 записники"] --> s2["SELECT notes WHERE<br>notebook_id IN (?, ?, ?)"]
+    end
+    L ~~~ J ~~~ S
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+    class l1,j1,s1 step;
+    class l2,l3,l4 error;
+    class j2 warning;
+    class j3,s2 success;
+```
 
 | | Запитів | Коли | Django |
 |---|---|---|---|
@@ -1743,9 +2056,11 @@ session.scalars(select(Notebook).options(selectinload(Notebook.notes))).all()
 ??? question "Подумай: а що буде з lazy-завантаженням в асинхронній сесії?"
     `nb.notes` без `await` мав би піти в базу посеред звичайного звертання до атрибута, а async так не вміє. Перевірка в `AsyncSession`: `StatementError (sqlalchemy.exc.MissingGreenlet) greenlet_spawn has not been called; can't call await_() here`. Тому в async-коді зв'язки завантажують явно — `selectinload` / `joinedload` у запиті.
 
-#### `lazy=` у моделі і `contains_eager` { #lazy-contains-eager }
+### `lazy=` у моделі і `contains_eager` { #lazy-contains-eager }
 
-`selectinload` / `joinedload` у `options()` діють на один запит. Стратегію можна записати й у саму модель: `relationship(lazy="selectin")`. Тоді кожен `select(Notebook)` підвантажує нотатки сам, без `options()` ([`15_lazy_contains_eager.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/15_lazy_contains_eager.py)). Два записники, той самий `select(Notebook)`, а потім звертання до `nb.notes`:
+Через тиждень Марта помічає, що пише `options(selectinload(Notebook.notes))` у кожному запиті до записників. Забуде один раз — і знову N+1.
+
+`selectinload` / `joinedload` у `options()` діють на один запит. Стратегію можна записати й у саму модель: `relationship(lazy="selectin")`. Тоді кожен `select(Notebook)` підвантажує нотатки сам, без `options()` ([`15_lazy_contains_eager.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/15_lazy_contains_eager.py)). Тут два записники: «Робота» (Звіт і План закріплені, Дзвінок — ні) і «Дім» (Купити молоко). Той самий `select(Notebook)`, а потім звертання до `nb.notes`:
 
 | `lazy=` у моделі | Запитів | Що сталося |
 |---|---|---|
@@ -1756,7 +2071,7 @@ session.scalars(select(Notebook).options(selectinload(Notebook.notes))).all()
 
 `lazy="raise"` корисний в async-коді: замість прихованого запиту (і `MissingGreenlet`) одразу зрозуміла помилка «ти забув `selectinload`». `lazy="joined"` у моделі небезпечний для колекцій: кожен запит, навіть чужий, мусить пам'ятати про `.unique()`.
 
-**`contains_eager`: колекцію заповнює твій `JOIN`.** `joinedload` додає власний `LEFT OUTER JOIN notes AS notes_1` і бере всі нотатки. Якщо ти вже приєднав `notes` і відфільтрував, `contains_eager` каже: «заповни `notebook.notes` з цих рядків»:
+**`contains_eager`: колекцію заповнює твій `JOIN`.** Тарас просить картку записника, де видно лише закріплені нотатки, і все одним запитом. `joinedload` тут не допоможе: він додає власний `LEFT OUTER JOIN notes AS notes_1` і бере всі нотатки. Якщо ти вже приєднав `notes` і відфільтрував, `contains_eager` каже: «заповни `notebook.notes` з цих рядків»:
 
 ```python
 query = (select(Notebook).join(Notebook.notes).where(Note.is_pinned)
@@ -1776,6 +2091,34 @@ session.execute(query).unique().scalars().all()
 
 Без `contains_eager` `JOIN` лише відбирає записники. Нотатки потім підвантажуються окремим запитом, і серед них знову з'являється незакріплений «Дзвінок».
 
+```mermaid
+flowchart TD
+    subgraph C1["JOIN notes WHERE is_pinned"]
+        direction LR
+        c1a["Робота · Звіт"] ~~~ c1b["Робота · План"] ~~~ c1c["відкинуто: Дзвінок,<br>Купити молоко"]
+    end
+    subgraph C2["з contains_eager: 1 запит"]
+        direction TB
+        c2a["notes беруться<br>з рядків JOIN"] --> c2b["Робота:<br>Звіт, План"]
+    end
+    subgraph C3["без contains_eager: 2 запити"]
+        direction TB
+        c3a["JOIN лише відібрав<br>записник Робота"] --> c3b["SELECT notes<br>WHERE notebook = Робота"] --> c3c["Робота: Звіт,<br>Дзвінок, План"]
+    end
+    C1 --> C2
+    C1 --> C3
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+    class c1a,c1b,c2a,c3a step;
+    class c1c decision;
+    class c2b success;
+    class c3b warning;
+    class c3c error;
+```
+
 **Пастка.** Якщо `notes` цього записника вже завантажені в сесії, `contains_eager` їх не перезапише:
 
 ```text
@@ -1786,9 +2129,11 @@ session.execute(query).unique().scalars().all()
 
 Звідси й `execution_options(populate_existing=True)`. Після нього в сесії залишається «обрізана» колекція: якщо через неї щось змінити, працюєш не з усіма нотатками. Тому `contains_eager` з фільтром — для читання й відповіді API, а не для змін. Django: `prefetch_related(Prefetch("notes", queryset=…filter(is_pinned=True)))` кладе результат в окремий атрибут через `to_attr="pinned"` і основну колекцію не чіпає.
 
-#### `contains_eager` з лімітом: «по 2 останні нотатки в кожному записнику» { #eager-limit }
+### `contains_eager` з лімітом: «по 2 останні нотатки в кожному записнику» { #eager-limit }
 
-`.limit(2)` у головному запиті обрізає **записники**, а не нотатки в кожному. Ліміт «на кожного батька» робить корельований підзапит: для кожного записника він вибирає `id` його двох останніх нотаток, а `contains_eager` кладе саме їх у `notebook.notes` ([`16_eager_limit.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/16_eager_limit.py)):
+Наступне прохання Тараса: на картці кожного записника показувати дві останні нотатки. Марта дописує `.limit(2)` і отримує два записники замість усіх.
+
+`.limit(2)` у головному запиті обрізає **записники**, а не нотатки в кожному. Ліміт «на кожного батька» робить корельований підзапит: для кожного записника він вибирає `id` його двох останніх нотаток, а `contains_eager` кладе саме їх у `notebook.notes` ([`16_eager_limit.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/16_eager_limit.py)). Записники: «Робота» (1 Звіт, 2 Дзвінок, 3 План) і «Дім» (4 Молоко, 5 Хліб, 6 Сир, 7 Ремонт):
 
 ```python
 subq = (
@@ -1815,7 +2160,35 @@ SQL: SELECT notes.id, notes.title, notes.notebook_id, notebooks.id AS id_1, note
 
 Однаково на SQLite і PostgreSQL. `.correlate(Notebook)` каже: «`notebooks` у підзапиті — це рядок зовнішнього запиту, а не нова таблиця у `FROM`».
 
-??? question "Подумай: у поширеному прикладі в підзапиті стоїть `order_by(WorkersOrm.id.desc())`. Що він сортує?"
+Підзапит виконується окремо для кожного записника:
+
+```mermaid
+flowchart TD
+    subgraph E1["Рядок notebooks: Робота"]
+        direction LR
+        e1a["нотатки 1, 2, 3"] --> e1b["ORDER BY id DESC<br>LIMIT 2"] --> e1c["id IN (3, 2)"]
+    end
+    subgraph E2["Рядок notebooks: Дім"]
+        direction LR
+        e2a["нотатки 4, 5, 6, 7"] --> e2b["ORDER BY id DESC<br>LIMIT 2"] --> e2c["id IN (7, 6)"]
+    end
+    subgraph E3["contains_eager заповнює notes"]
+        direction LR
+        e3a["Робота: Дзвінок, План"] ~~~ e3b["Дім: Сир, Ремонт"]
+    end
+    E1 --> E2 --> E3
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+    class e1a,e2a step;
+    class e1b,e2b warning;
+    class e1c,e2c decision;
+    class e3a,e3b success;
+```
+
+??? question "Подумай: в інтернеті Марта бачить той самий підзапит, але з `order_by(Notebook.id.desc())`. Що він сортує?"
     Нічого корисного. Підзапит виконується для **одного** зовнішнього записника, і `Notebook.id` у всіх його рядках однаковий. Перевірка з `order_by(Notebook.id.desc())`:
 
     ```text
@@ -1827,7 +2200,7 @@ SQL: SELECT notes.id, notes.title, notes.notebook_id, notebooks.id AS id_1, note
 
 У Django те саме — `Prefetch("notes", queryset=Note.objects.order_by("-id")[:2])`: з Django 4.2 `Prefetch` приймає зріз і сам будує віконну функцію.
 
-**Ланцюжок завантажень.** Щоб підвантажити записник, його нотатки і теги кожної нотатки, опції з'єднують через крапку:
+**Ланцюжок завантажень.** Тарас хоче бачити ще й теги кожної нотатки. Щоб підвантажити записник, його нотатки і теги кожної нотатки, опції з'єднують через крапку:
 
 ```python
 select(Notebook).options(joinedload(Notebook.notes).joinedload(Note.tags))
@@ -1848,18 +2221,47 @@ Django: `prefetch_related("notes__tags")`.
 SAWarning: SELECT statement has a cartesian product between FROM element(s) "notebooks" and FROM element "notes".  Apply join condition(s) between each element to resolve.
 ```
 
-### Об'єкт ORM → DTO → JSON { #dto }
+### Як обрати спосіб завантаження { #loading-choose }
 
-У [розділі 10](10_orm.md#from-attributes) `Note.model_validate(row)` перетворював один рядок. Тепер повний шлях до відповіді API: записники з нотатками, агрегати і пастки на цьому шляху. Код і повний вивід — у [`18_dto.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/18_dto.py).
+```mermaid
+flowchart TD
+    Q1{"зв'язок «до одного»?<br>Note.notebook"}
+    Q1 -- так --> A1["joinedload<br>1 запит, без .unique()"]
+    Q1 -- ні --> Q2{"потрібна лише частина<br>колекції?"}
+    Q2 -- так, за умовою --> A2["join + where<br>+ contains_eager"]
+    Q2 -- так, по N на батька --> A3["корельований підзапит<br>+ contains_eager"]
+    Q2 -- ні, уся колекція --> A4["selectinload<br>2 запити"]
+    A4 ~~~ W["AsyncSession: lazy='raise'<br>ловить забутий selectinload"]
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+    class Q1,Q2 decision;
+    class A1,A4 success;
+    class A2,A3 step;
+    class W warning;
+```
 
-**Чому не `json.dumps` одразу.**
+## Відповідь API: об'єкт ORM → DTO → JSON { #dto }
+
+Запити готові. Тарас пише:
+
+— Мобільному застосунку потрібен JSON: записники, а в кожному — його нотатки. Віддаси?
+
+У [розділі 10](10_orm.md#from-attributes) `Note.model_validate(row)` перетворював один рядок. Тепер Марта проходить увесь шлях до відповіді API: записники з нотатками, агрегати і пастки на цьому шляху. Код і повний вивід — у [`18_dto.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/18_dto.py). Дані: «Робота» (Звіт, Дзвінок) і «Дім» (Купити молоко).
+
+**Спершу найпростіше — `json.dumps`.**
 
 ```text
 TypeError: Object of type Note is not JSON serializable
 TypeError: Object of type datetime is not JSON serializable      ← навіть якщо зібрати словник руками
 ```
 
-**DTO** (Data Transfer Object) — Pydantic-модель, яка описує, що саме йде назовні. Їх роблять сходинками, як `WorkersAddDTO` → `WorkersDTO` → `WorkersRelDTO` у поширеному прикладі:
+??? question "Подумай: чому `json` не вміє перетворити об'єкт `Note`, хоча в нього лише кілька простих полів?"
+    Бо «простих полів» у нього не кілька. Об'єкт ORM пов'язаний із сесією, тримає стан змін і `relationship`, які можуть піти в базу. `json` не знає, які атрибути з цього всього — дані для клієнта. А навіть у зібраному руками словнику лишається `datetime`, для якого в JSON немає типу.
+
+Об'єкт ORM — це картка на складі з усіма внутрішніми позначками. Клієнту ж потрібна накладна: лише ті поля, які він має отримати, і в зрозумілому йому вигляді. Така накладна називається **DTO** (Data Transfer Object). У FastAPI це Pydantic-модель, яка описує, що саме йде назовні. Їх роблять сходинками: що надсилає клієнт → що повертає API → те саме разом зі зв'язком:
 
 ```python
 class NoteAddDTO(BaseModel):          # тіло POST: що надсилає клієнт
@@ -1890,7 +2292,40 @@ class NotebookRelDTO(NotebookDTO):    # + зв'язок
 | `dto.model_dump_json()` | `"2026-12-19T06:46:36"` у рядку JSON |
 | `TypeAdapter(list[NoteDTO]).dump_json(dtos)` | один JSON-масив зі списку DTO |
 
-**Вкладені DTO не можуть іти по колу.** `NotebookRelDTO.notes: list[NoteDTO]` — плоский DTO другого боку. Якщо зробити `notes: list[NoteLoopDTO]`, а в нотатці `notebook: NotebookLoopDTO`, Pydantic упреться у той самий об'єкт:
+Увесь шлях записника «Робота» до JSON, і де на ньому можна впасти:
+
+```mermaid
+flowchart TD
+    subgraph D1["Запит у сесії"]
+        direction LR
+        d1a["select(Notebook)<br>.options(selectinload)"] --> d1b["Notebook «Робота»<br>notes: Звіт, Дзвінок"]
+    end
+    subgraph D2["NotebookRelDTO.model_validate(nb)"]
+        direction LR
+        d2a["from_attributes:<br>читає nb.id, nb.title, nb.notes"] --> d2b["NotebookRelDTO<br>notes: 2 × NoteDTO"]
+    end
+    subgraph D3["model_dump_json()"]
+        direction LR
+        d3a["created_at → рядок<br>'2026-12-19T06:46:36'"] --> d3b["JSON: {title: Робота,<br>notes: [...]}"]
+    end
+    subgraph D4["Де ламається"]
+        direction LR
+        f1["json.dumps(nb)<br>TypeError"] ~~~ f2["сесію закрито до DTO<br>DetachedInstanceError"] ~~~ f3["DTO по колу<br>recursion_loop"]
+    end
+    D1 --> D2 --> D3
+    D3 ~~~ D4
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
+    class d1a,d1b,d2b step;
+    class d2a,d3a warning;
+    class d3b success;
+    class f1,f2,f3 error;
+```
+
+**Вкладені DTO не можуть іти по колу.** `NotebookRelDTO.notes: list[NoteDTO]` — плоский DTO другого боку. Марта пробує зробити «повніше»: `notes: list[NoteLoopDTO]`, а в нотатці `notebook: NotebookLoopDTO`. Pydantic упирається у той самий об'єкт:
 
 ```text
 ValidationError: 6 помилок
@@ -1905,9 +2340,9 @@ recursion_loop ('notes', 0, 'notebook', 'notes', 0) — Recursion error - cyclic
 після закриття сесії: ValidationError → Error extracting attribute: DetachedInstanceError: Parent instance <Notebook at 0x…> is not bound to a Session; lazy load operation of attribute 'notes' cannot proceed
 ```
 
-Правило: зв'язки, що є в DTO, завантажуй у тому самому запиті (`selectinload` / `joinedload`), а перетворюй **до** закриття сесії. У FastAPI достатньо `-> list[NotebookRelDTO]`: ендпоінт повертає об'єкти ORM, а FastAPI сам проганяє їх через DTO.
+Це той самий N+1 з [попереднього розділу](#loading), лише схований усередині Pydantic. Правило: зв'язки, що є в DTO, завантажуй у тому самому запиті (`selectinload` / `joinedload`), а перетворюй **до** закриття сесії. У FastAPI достатньо `-> list[NotebookRelDTO]`: ендпоінт повертає об'єкти ORM, а FastAPI сам проганяє їх через DTO.
 
-**DTO для рядка з агрегатом.** `select(Notebook.title, func.count(...).label("notes_count"), func.avg(...).label("avg_priority"))` повертає не об'єкти, а `Row`. Поля `Row` беруть імена з `label`:
+**DTO для рядка з агрегатом.** Тарас хоче ще й статистику: скільки нотаток у записнику і який середній пріоритет. `select(Notebook.title, func.count(...).label("notes_count"), func.avg(...).label("avg_priority"))` повертає не об'єкти, а `Row`. Поля `Row` беруть імена з `label`:
 
 ```text
 result_orm=[('Робота', 2, 2.5), ('Дім', 1, 1.0)]
@@ -1922,7 +2357,24 @@ missing ('notes_count',) — Field required
 ??? question "Подумай: `result_dto = [...]`, а потім `print(f\"{result_orm=}\")`. Що надрукується?"
     Знову кортежі з бази, а не DTO. Вивід виглядає правдоподібно, тож помилку легко пропустити. Друкуй `result_dto` або одразу JSON: у ньому видно імена полів.
 
-**Подивитися в браузері.** [`examples/dto_api`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/dto_api) — ті самі DTO у FastAPI-проєкті зі сторінкою `/`: кнопки запитів, JSON деревом і лічильник SQL на кожну відповідь (`selectinload` — 2, без нього — 4, `joinedload` — 1). У README — що там зроблено інакше, ніж у поширеному прикладі з `index.html` (`def` замість `async def` для синхронного ORM, сесія через `Depends`, CORS), і готові інструменти: `/docs`, SQLModel, SQLAdmin, fastapi-pagination.
+**Подивитися в браузері.** [`examples/dto_api`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/dto_api) — ті самі DTO у FastAPI-проєкті зі сторінкою `/`: кнопки запитів, JSON деревом і лічильник SQL на кожну відповідь (`selectinload` — 2, без нього — 4, `joinedload` — 1). Один запит `GET /api/notebooks` у часі:
+
+```mermaid
+sequenceDiagram
+    participant B as Браузер
+    participant F as FastAPI<br>list_notebooks
+    participant S as Session
+    participant DB as SQLite
+    B->>F: GET /api/notebooks
+    F->>S: select(Notebook)<br>.options(selectinload(notes))
+    S->>DB: SELECT notebooks
+    S->>DB: SELECT notes WHERE<br>notebook_id IN (?, ?, ?)
+    S-->>F: об'єкти Notebook з notes
+    F->>F: -> list[NotebookRelDTO]<br>from_attributes
+    F-->>B: 200 JSON, SQL: 2
+```
+
+У README прикладу — чому ендпоінти там `def`, а не `async def` (синхронний ORM), чому сесія приходить через `Depends`, коли потрібен CORS, і готові інструменти: `/docs`, SQLModel, SQLAdmin, fastapi-pagination.
 
 Django ↔ SQLAlchemy:
 
@@ -2114,6 +2566,7 @@ flowchart TD
 2. Прибери `type_annotation_map` з `Base`, згенеруй міграцію: що Alembic побачить у колонках часу?
 3. Додай у Django-модель `Tag` поле `description = models.TextField(blank=True)`, а в SQLAlchemy — `description: Mapped[str]`. Згенеруй обидві міграції для бази, де вже є теги. Що спитає Django, що запише в чернетку Alembic і що станеться на `upgrade`? Підказка — `server_default` з [розділу 11](11_migrations.md).
 4. Дай `analyst_dj` ще `GRANT SELECT ON hello_app_note_tags`. Чи зможе він тепер видалити нотатки? Чому?
+5. Запусти [`examples/dto_api`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/dto_api) і відкрий по черзі `/api/notebooks` і `/api/notebooks/lazy`. Відповідь однакова, а лічильник SQL — ні. Додай четвертий записник: як зміниться кожне число?
 
 ## Перевір себе { #questions }
 
@@ -2156,7 +2609,7 @@ flowchart TD
 ??? question "Чим `contains_eager` відрізняється від `joinedload`?"
     `joinedload` додає власний `LEFT OUTER JOIN` і завантажує всю колекцію. `contains_eager` нічого не додає: колекцію заповнюють рядки твого `join`, разом з його `where`. Тому `notebook.notes` після нього містить лише відфільтровані нотатки.
 
-??? question "Чому `CHECK (compensation > 0)` пропускає резюме без зарплати?"
+??? question "Чому `CHECK (priority > 0)` пропускає нотатку без пріоритету?"
     Для `NULL` умова дає `NULL`, а не `False`, і `CHECK` такий рядок пропускає. Перевірка: `priority=None` записано і в SQLite, і в PostgreSQL. Щоб заборонити — `NOT NULL` на колонці або `IS NOT NULL AND …` в умові.
 
 ??? question "Чим `transaction.atomic()` відрізняється від сесії SQLAlchemy?"
