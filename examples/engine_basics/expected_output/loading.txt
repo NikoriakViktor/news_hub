@@ -1,0 +1,27 @@
+--- 1. lazy (за замовчуванням): N+1: запитів 4
+    SELECT notebooks.id, notebooks.title FROM notebooks
+    SELECT notes.id, notes.title, notes.notebook_id FROM notes WHERE ? = notes.notebook_id
+    SELECT notes.id, notes.title, notes.notebook_id FROM notes WHERE ? = notes.notebook_id
+    SELECT notes.id, notes.title, notes.notebook_id FROM notes WHERE ? = notes.notebook_id
+    → [('Робота', ['Звіт', 'Дзвінок']), ('Дім', ['Купити молоко']), ('Навчання', ['FastAPI', 'SQLAlchemy', 'Alembic'])]
+
+--- 2. joinedload на колекції БЕЗ .unique(): InvalidRequestError
+    The unique() method must be invoked on this Result, as it contains results that include joined eager loads against collections
+
+--- 3. joinedload на колекції з .unique(): запитів 1
+    SELECT notebooks.id, notebooks.title, notes_1.id AS id_1, notes_1.title AS title_1, notes_1.notebook_id FROM notebooks LEFT OUTER JOIN notes AS notes_…
+    → [('Робота', ['Дзвінок', 'Звіт']), ('Дім', ['Купити молоко']), ('Навчання', ['Alembic', 'FastAPI', 'SQLAlchemy'])]
+
+--- 4. joinedload: що повернув би JOIN без unique — рядків стільки, скільки нотаток: запитів 1
+    SELECT notebooks.title, notes.title AS title_1 FROM notebooks JOIN notes ON notebooks.id = notes.notebook_id
+    → [('Робота', 'Звіт'), ('Робота', 'Дзвінок'), ('Дім', 'Купити молоко'), ('Навчання', 'FastAPI'), ('Навчання', 'SQLAlchemy'), ('Навчання', 'Alembic')]
+
+--- 5. selectinload на колекції — другий запит з IN (…): запитів 2
+    SELECT notebooks.id, notebooks.title FROM notebooks
+    SELECT notes.notebook_id, notes.id, notes.title FROM notes WHERE notes.notebook_id IN (?, ?, ?)
+    → [('Робота', ['Звіт', 'Дзвінок']), ('Дім', ['Купити молоко']), ('Навчання', ['FastAPI', 'SQLAlchemy', 'Alembic'])]
+
+--- 6. joinedload на «один» (Note.notebook) — unique не потрібен: запитів 1
+    SELECT notes.id, notes.title, notes.notebook_id, notebooks_1.id AS id_1, notebooks_1.title AS title_1 FROM notes LEFT OUTER JOIN notebooks AS notebook…
+    → [('Звіт', 'Робота'), ('Дзвінок', 'Робота'), ('Купити молоко', 'Дім'), ('FastAPI', 'Навчання'), ('SQLAlchemy', 'Навчання'), ('Alembic', 'Навчання')]
+

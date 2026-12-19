@@ -171,6 +171,72 @@ nb.notes         → ['План на тиждень']
 
 А в самій таблиці `notes` колонок `notebook` чи `tags` немає: `[c.name for c in Note.__table__.columns]` повертає `['id', 'user_id', 'notebook_id', 'title', 'content', 'priority', 'is_pinned', 'is_archived', 'due_date', 'created_at', 'updated_at']`, а `relationship` у класі чотири: `['user', 'notebook', 'tags', 'reminders']`.
 
+### Чотири види зв'язків { #relationship-kinds }
+
+У Django вид зв'язку видно з назви поля: `OneToOneField`, `ForeignKey`, `ManyToManyField`. У SQLAlchemy його задають два рішення: **де стоїть `ForeignKey`** (і чи він `unique`) і **що стоїть у `Mapped[...]` для `relationship`** — один об'єкт чи `list[...]` ([`10_relationships.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/10_relationships.py)):
+
+| Вид | У проєкті | Django | SQLAlchemy: колонка | SQLAlchemy: `relationship` |
+|---|---|---|---|---|
+| один до одного | `User` ── `UserProfile` | `OneToOneField(User)` | `ForeignKey("users.id"), unique=True` | `profile: Mapped["UserProfile \| None"]` — один об'єкт з обох боків |
+| багато до одного | `Note` → `Notebook` | `ForeignKey(Notebook)` | `notebook_id: Mapped[int \| None] = mapped_column(ForeignKey("notebooks.id"))` | `notebook: Mapped[Notebook \| None]` |
+| один до багатьох | `Notebook` → `notes` | `related_name='notes'` | та сама колонка `notebook_id` — нової немає | `notes: Mapped[list["Note"]]` |
+| багато до багатьох | `Note` ── `Tag` | `ManyToManyField(Tag)` | окрема `Table("note_tags", …)` з двома FK | `tags: Mapped[list[Tag]] = relationship(secondary=note_tags)` |
+
+«Багато до одного» й «один до багатьох» — **один і той самий зв'язок**, на який дивляться з різних боків: колонка одна (`notes.notebook_id`), а `relationship` два. `back_populates` пов'язує їх між собою.
+
+```python
+class Notebook(Base):
+    notes: Mapped[list["Note"]] = relationship(back_populates="notebook")          # 1:N — список
+
+
+class Note(Base):
+    notebook_id: Mapped[int | None] = mapped_column(ForeignKey("notebooks.id", ondelete="SET NULL"))
+    notebook: Mapped[Notebook | None] = relationship(back_populates="notes")       # N:1 — один об'єкт
+```
+
+Справжній вивід:
+
+```text
+=== 1:1  olena.profile → 'люблю списки' | profile.user → olena
+=== N:1  milk.notebook → Робота
+=== 1:N  work.notes → ['Купити молоко', 'Звіт']
+=== M:N  milk.tags → ['дім', 'покупки'] | home.notes → ['Звіт', 'Купити молоко']
+=== back_populates: додали нотатку з одного боку — видно з іншого
+    draft.notebook → Робота (ще до commit)
+```
+
+`work.notes.append(draft)` одразу заповнив `draft.notebook`, ще до `commit()`: `back_populates` синхронізує обидва боки в пам'яті. У базі лише одна колонка, і вона заповниться під час `flush`.
+
+**Один до одного тримається на `unique=True`.** З ним база сама не пустить другий профіль:
+
+```text
+CREATE TABLE user_profiles (
+	...
+	UNIQUE (user_id), 
+	FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE
+)
+=== 1:1: другий профіль для olena — unique=True не пускає
+    IntegrityError: UNIQUE constraint failed: user_profiles.user_id
+```
+
+??? question "Подумай: а якщо `unique=True` забути, а `relationship` залишити з одним об'єктом?"
+    Тоді зв'язок «один до одного» лише в Python, а в базі це звичайне «один до багатьох». База прийме два профілі, а SQLAlchemy віддасть один з них і попередить:
+
+    ```text
+    profile → 1 (з двох)
+    SAWarning: Multiple rows returned with uselist=False for lazily-loaded attribute 'U2.profile'
+    ```
+
+    Django `OneToOneField` додає `UNIQUE` сам. У SQLAlchemy це твоє рішення, тому `unique=True` у FK — обов'язкова половина зв'язку «один до одного».
+
+**Багато до багатьох** — таблиця-зв'язка з двох FK, і обидва разом утворюють первинний ключ. Після `milk.tags = [home, buy]` і `report.tags = [home]` у ній лежать пари `(note_id, tag_id)`:
+
+```text
+[(2, 1), (1, 1), (1, 2)]
+```
+
+Django створює таку таблицю сам (`hello_app_note_tags`, з окремим `id`), тут описуєш її ти. Коли зв'язку потрібні власні дані (наприклад, «коли тег додано»), таблицю-зв'язку роблять повноцінним класом — у Django це `ManyToManyField(through=...)`.
+
 ### Типи: що реально виходить у PostgreSQL { #types }
 
 Та сама «модель товару» на обох ORM, DDL — з генерації під PostgreSQL:
@@ -517,6 +583,79 @@ DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for r
 ```
 
 `utcnow()` дає UTC **без** позначки поясу — та сама проблема, що й у T1 вище. Якщо час має ставити Python — `lambda: datetime.datetime.now(datetime.UTC)`; якщо база — `func.now()`.
+
+Ще один варіант шаблону — **мітка типу** без `mapped_column` всередині: `Annotated` несе лише число, а тип колонки для мітки задає `type_annotation_map` у `Base` ([`12_repr.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/12_repr.py)):
+
+```python
+str_256 = Annotated[str, 256]                     # мітка: «рядок до 256»
+
+
+class Base(DeclarativeBase):
+    type_annotation_map = {str_256: String(256)}  # мітка → тип колонки
+
+
+class Note(Base):
+    title: Mapped[str_256]                        # → title VARCHAR(256) NOT NULL
+```
+
+Різниця з `str200` вище: `str200` несе цілий `mapped_column(...)` (можна додати `default`, `index`), а `str_256` — лише тип. Обидва варіанти робочі.
+
+### `__repr__` в `Base` { #repr }
+
+Без власного `__repr__` об'єкт у консолі чи налагоджувачі нічого не каже:
+
+```text
+<__main__.NoReprNote object at 0x…>
+```
+
+У Django для цього пишуть `__str__` у кожній моделі. У SQLAlchemy зручно написати `__repr__` **один раз** у `Base` — його успадкують усі моделі:
+
+```python
+class Base(DeclarativeBase):
+    repr_cols_num = 3                    # показати перші N колонок
+    repr_cols: tuple[str, ...] = ()      # і ще ці — для конкретної моделі
+
+    def __repr__(self) -> str:
+        """Лише колонки: relationship у repr може піти в базу."""
+        cols = [f"{col}={getattr(self, col)!r}"
+                for idx, col in enumerate(self.__table__.columns.keys())
+                if col in self.repr_cols or idx < self.repr_cols_num]
+        return f"<{self.__class__.__name__} {', '.join(cols)}>"
+
+
+class Note(Base):
+    repr_cols_num = 2
+    repr_cols = ("done",)
+    ...
+```
+
+```text
+<Notebook id=1, title='Робота'>
+[<Note id=1, title='Звіт', done=False>, <Note id=2, title='Дзвінок', done=True>]
+```
+
+`self.__table__.columns.keys()` — це колонки таблиці, а не `relationship`. Це зроблено навмисно, і ось чому:
+
+```python
+print(f"<Note id={note.id} notebook={note.notebook!r}>")
+```
+
+```text
+<Note id=1 notebook=<Notebook id=1, title='Робота'>>
+    додаткових SQL лише заради repr: 1
+    SELECT notebooks.id, notebooks.title FROM notebooks WHERE notebooks.id = ?
+```
+
+Після закриття сесії той самий рядок падає:
+
+```text
+DetachedInstanceError: Parent instance <Note at 0x…> is not bound to a Session; lazy load operation of attribute 'notebook' cannot proceed
+```
+
+А `repr` з `Base`, який показує лише колонки, працює і після закриття: `<Note id=2, title='Дзвінок', done=True>`.
+
+??? question "Подумай: чим небезпечний `repr`, який ходить у базу?"
+    `repr` викликають неявно: `print`, лог, налагоджувач, повідомлення про помилку. Якщо він звертається до `relationship`, кожен такий виклик — прихований `SELECT` (у списку зі ста нотаток — сто запитів), а поза сесією — нова помилка замість зрозумілого повідомлення про стару. А в `AsyncSession` такий `repr` падає завжди (`MissingGreenlet`).
 
 ## DDL: що опинилось у базі { #ddl }
 
@@ -983,6 +1122,406 @@ SELECT tags.name, count(note_tags.note_id) AS count_1 FROM tags LEFT OUTER JOIN 
 
 Обидва: `[('дім', 1), ('покупки', 1)]`. Django ховає таблицю-зв'язку за `Count("notes")`, у SQLAlchemy вона на виду: `note_tags.c.note_id`.
 
+### SELECT для кожного виду зв'язку { #relationship-selects }
+
+Ті самі чотири зв'язки, тепер — запити до них. Дані: в Олени записники «Робота» (Купити молоко, Звіт, Чернетка) і «Дім» (Полити квіти), у Тараса — «Спорт» (Біг) і порожній «Ідеї»; тег «дім» мають Купити молоко, Звіт і Полити квіти, тег «покупки» — лише Купити молоко. Кожен SQL і результат — справжній вивід [`11_relationship_selects.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/11_relationship_selects.py).
+
+Два способи пройти по зв'язку:
+
+- **`.join(Note.tags)`** — `JOIN`, як `tags__name` у Django. Можна фільтрувати й рахувати по колонках обох таблиць.
+- **`.any(...)` для колекцій, `.has(...)` для «одного»** — `EXISTS (SELECT 1 …)`. Рядок батька не повторюється, тож `distinct()` не потрібен.
+
+#### Один до одного: `User` ── `UserProfile`
+
+**Користувачі з Києва (фільтр через профіль)**
+
+=== "SQLAlchemy"
+
+    ```python
+    select(User).join(User.profile).where(UserProfile.city == "Київ")
+    ```
+
+=== "Django"
+
+    ```python
+    User.objects.filter(profile__city="Київ")
+    ```
+
+```text
+SELECT users.id, users.username FROM users JOIN user_profiles ON users.id = user_profiles.user_id WHERE user_profiles.city = ?   ('Київ',)
+→ ['olena']
+```
+
+**Користувач разом з профілем — один запит**
+
+=== "SQLAlchemy"
+
+    ```python
+    select(User).options(joinedload(User.profile))
+    ```
+
+=== "Django"
+
+    ```python
+    User.objects.select_related("profile")
+    ```
+
+```text
+SELECT users.id, users.username, user_profiles_1.id AS id_1, user_profiles_1.user_id, user_profiles_1.city FROM users LEFT OUTER JOIN user_profiles AS user_profiles_1 ON users.id = user_profiles_1.user_id
+→ [('taras', 'Львів'), ('olena', 'Київ')]
+```
+
+#### Багато до одного: `Note` → `Notebook`
+
+**Нотатки із записника «Робота»**
+
+=== "SQLAlchemy"
+
+    ```python
+    select(Note).join(Note.notebook).where(Notebook.title == "Робота")
+    ```
+
+=== "Django"
+
+    ```python
+    Note.objects.filter(notebook__title="Робота")
+    ```
+
+```text
+SELECT notes.id, notes.notebook_id, notes.title FROM notes JOIN notebooks ON notebooks.id = notes.notebook_id WHERE notebooks.title = ?   ('Робота',)
+→ ['Купити молоко', 'Звіт', 'Чернетка']
+```
+
+**Те саме через has() — EXISTS замість JOIN**
+
+=== "SQLAlchemy"
+
+    ```python
+    select(Note).where(Note.notebook.has(Notebook.title == "Робота"))
+    ```
+
+=== "Django"
+
+    ```python
+    Note.objects.filter(notebook__title="Робота")
+    ```
+
+```text
+SELECT notes.id, notes.notebook_id, notes.title FROM notes WHERE EXISTS (SELECT 1 FROM notebooks WHERE notebooks.id = notes.notebook_id AND notebooks.title = ?)   ('Робота',)
+→ ['Купити молоко', 'Звіт', 'Чернетка']
+```
+
+**Нотатки Олени — через два зв'язки: Note → Notebook → User**
+
+=== "SQLAlchemy"
+
+    ```python
+    select(Note).join(Note.notebook).join(Notebook.user).where(User.username == "olena")
+    ```
+
+=== "Django"
+
+    ```python
+    Note.objects.filter(notebook__user__username="olena")
+    ```
+
+```text
+SELECT notes.id, notes.notebook_id, notes.title FROM notes JOIN notebooks ON notebooks.id = notes.notebook_id JOIN users ON users.id = notebooks.user_id WHERE users.username = ? ORDER BY notes.id   ('olena',)
+→ ['Купити молоко', 'Полити квіти', 'Звіт', 'Чернетка']
+```
+
+#### Один до багатьох: `Notebook` → `notes`
+
+**Записники, де є нотатка зі словом «молоко» — any()**
+
+=== "SQLAlchemy"
+
+    ```python
+    select(Notebook).where(Notebook.notes.any(Note.title.contains("молоко")))
+    ```
+
+=== "Django"
+
+    ```python
+    Notebook.objects.filter(notes__title__contains="молоко").distinct()
+    ```
+
+```text
+SELECT notebooks.id, notebooks.user_id, notebooks.title FROM notebooks WHERE EXISTS (SELECT 1 FROM notes WHERE notebooks.id = notes.notebook_id AND (notes.title LIKE '%' || ? || '%'))   ('молоко',)
+→ ['Робота']
+```
+
+**Скільки нотаток у кожному записнику — outerjoin + group_by**
+
+=== "SQLAlchemy"
+
+    ```python
+    select(Notebook.title, func.count(Note.id)).outerjoin(Notebook.notes).group_by(Notebook.id)
+    ```
+
+=== "Django"
+
+    ```python
+    Notebook.objects.annotate(n=Count("notes"))
+    ```
+
+```text
+SELECT notebooks.title, count(notes.id) AS count_1 FROM notebooks LEFT OUTER JOIN notes ON notebooks.id = notes.notebook_id GROUP BY notebooks.id ORDER BY notebooks.id
+→ [('Ідеї', 0), ('Спорт', 1), ('Робота', 3), ('Дім', 1)]
+```
+
+**Записники без жодної нотатки — ~any()**
+
+=== "SQLAlchemy"
+
+    ```python
+    select(Notebook).where(~Notebook.notes.any())
+    ```
+
+=== "Django"
+
+    ```python
+    Notebook.objects.filter(notes__isnull=True)
+    ```
+
+```text
+SELECT notebooks.id, notebooks.user_id, notebooks.title FROM notebooks WHERE NOT (EXISTS (SELECT 1 FROM notes WHERE notebooks.id = notes.notebook_id))
+→ ['Ідеї']
+```
+
+#### Багато до багатьох: `Note` ── `Tag`
+
+**Нотатки з тегом «дім» — JOIN через таблицю-зв'язку**
+
+=== "SQLAlchemy"
+
+    ```python
+    select(Note).join(Note.tags).where(Tag.name == "дім")
+    ```
+
+=== "Django"
+
+    ```python
+    Note.objects.filter(tags__name="дім")
+    ```
+
+```text
+SELECT notes.id, notes.notebook_id, notes.title FROM notes JOIN note_tags AS note_tags_1 ON notes.id = note_tags_1.note_id JOIN tags ON tags.id = note_tags_1.tag_id WHERE tags.name = ? ORDER BY notes.id   ('дім',)
+→ ['Купити молоко', 'Полити квіти', 'Звіт']
+```
+
+**Нотатки з тегом «покупки» — any()**
+
+=== "SQLAlchemy"
+
+    ```python
+    select(Note).where(Note.tags.any(Tag.name == "покупки"))
+    ```
+
+=== "Django"
+
+    ```python
+    Note.objects.filter(tags__name="покупки")
+    ```
+
+```text
+SELECT notes.id, notes.notebook_id, notes.title FROM notes WHERE EXISTS (SELECT 1 FROM tags, note_tags WHERE notes.id = note_tags.note_id AND tags.id = note_tags.tag_id AND tags.name = ?)   ('покупки',)
+→ ['Купити молоко']
+```
+
+**Нотатки з ОБОМА тегами «дім» і «покупки» — group_by + having**
+
+=== "SQLAlchemy"
+
+    ```python
+    select(Note).join(Note.tags).where(Tag.name.in_(["дім", "покупки"]))
+        .group_by(Note.id).having(func.count(Tag.id) == 2)
+    ```
+
+=== "Django"
+
+    ```python
+    Note.objects.filter(tags__name="дім").filter(tags__name="покупки")
+    ```
+
+```text
+SELECT notes.id, notes.notebook_id, notes.title FROM notes JOIN note_tags AS note_tags_1 ON notes.id = note_tags_1.note_id JOIN tags ON tags.id = note_tags_1.tag_id WHERE tags.name IN (?, ?) GROUP BY notes.id HAVING count(tags.id) = ?   ('дім', 'покупки', 2)
+→ ['Купити молоко']
+```
+
+**Нотатки без тегів**
+
+=== "SQLAlchemy"
+
+    ```python
+    select(Note).where(~Note.tags.any())
+    ```
+
+=== "Django"
+
+    ```python
+    Note.objects.filter(tags__isnull=True)
+    ```
+
+```text
+SELECT notes.id, notes.notebook_id, notes.title FROM notes WHERE NOT (EXISTS (SELECT 1 FROM tags, note_tags WHERE notes.id = note_tags.note_id AND tags.id = note_tags.tag_id)) ORDER BY notes.id
+→ ['Біг', 'Чернетка']
+```
+
+**Скільки нотаток на тег**
+
+=== "SQLAlchemy"
+
+    ```python
+    select(Tag.name, func.count(note_tags.c.note_id)).outerjoin(note_tags).group_by(Tag.id)
+    ```
+
+=== "Django"
+
+    ```python
+    Tag.objects.annotate(n=Count("notes"))
+    ```
+
+```text
+SELECT tags.name, count(note_tags.note_id) AS count_1 FROM tags LEFT OUTER JOIN note_tags ON tags.id = note_tags.tag_id GROUP BY tags.id ORDER BY tags.id
+→ [('дім', 3), ('покупки', 1)]
+```
+
+**Нотатки з тегами — selectinload, без N+1**
+
+=== "SQLAlchemy"
+
+    ```python
+    select(Note).options(selectinload(Note.tags))
+    ```
+
+=== "Django"
+
+    ```python
+    Note.objects.prefetch_related("tags")
+    ```
+
+```text
+SELECT notes.id, notes.notebook_id, notes.title FROM notes ORDER BY notes.id
+SELECT note_tags.note_id, tags.id, tags.name FROM note_tags JOIN tags ON tags.id = note_tags.tag_id WHERE note_tags.note_id IN (?, ?, ?, ?, ?) ORDER BY tags.id   (1, 2, 3, 4, 5)
+SELECT tags.id, tags.name FROM tags, note_tags WHERE ? = note_tags.note_id AND tags.id = note_tags.tag_id ORDER BY tags.id   (2,)
+DELETE FROM note_tags WHERE note_tags.note_id = ? AND note_tags.tag_id = ?   (2, 2)
+SELECT tags.id, tags.name FROM tags, note_tags WHERE ? = note_tags.note_id AND tags.id = note_tags.tag_id ORDER BY tags.id   (4,)
+INSERT INTO note_tags (note_id, tag_id) VALUES (?, ?)   (4, 2)
+→ [('Біг', []), ('Купити молоко', ['дім', 'покупки']), ('Полити квіти', ['дім']), ('Звіт', ['дім']), ('Чернетка', [])]
+```
+
+??? question "Подумай: чому для «нотатки з обома тегами» не підходить `.where(Tag.name == "дім", Tag.name == "покупки")`?"
+    `WHERE` перевіряє **один рядок** JOIN-у, а в одному рядку тег має одну назву — умова ніколи не справдиться. Тому беруть рядки з будь-яким із двох тегів (`IN`), групують за нотаткою і лишають ті, де тегів два (`HAVING count(...) = 2`). Django робить те саме двома `.filter()` поспіль — кожен додає свій JOIN.
+
+#### Додати й прибрати тег
+
+```python
+milk.tags.remove(buy)        # Django: milk.tags.remove(buy)
+report.tags.append(buy)      # Django: report.tags.add(buy)
+session.commit()
+```
+
+```text
+SELECT tags.id, tags.name FROM tags, note_tags WHERE ? = note_tags.note_id AND tags.id = note_tags.tag_id ORDER BY tags.id   (2,)
+DELETE FROM note_tags WHERE note_tags.note_id = ? AND note_tags.tag_id = ?   (2, 2)
+SELECT tags.id, tags.name FROM tags, note_tags WHERE ? = note_tags.note_id AND tags.id = note_tags.tag_id ORDER BY tags.id   (4,)
+INSERT INTO note_tags (note_id, tag_id) VALUES (?, ?)   (4, 2)
+→ [('Купити молоко', 'дім'), ('Полити квіти', 'дім'), ('Звіт', 'дім'), ('Звіт', 'покупки')]
+```
+
+Список `milk.tags` поводиться як звичайний список Python, а сесія перекладає `remove` у `DELETE FROM note_tags`, `append` — у `INSERT INTO note_tags`. Перед кожною зміною SQLAlchemy читає поточні теги (`SELECT … FROM tags, note_tags`), бо колекція ще не була завантажена.
+
+| Що | Django | SQLAlchemy |
+|---|---|---|
+| фільтр через зв'язок | `filter(tags__name="дім")` | `.join(Note.tags).where(Tag.name == "дім")` або `.where(Note.tags.any(Tag.name == "дім"))` |
+| «до одного» | `filter(notebook__title=...)` | `.join(Note.notebook)` або `.where(Note.notebook.has(...))` |
+| через кілька зв'язків | `notebook__user__username` | `.join(Note.notebook).join(Notebook.user)` |
+| немає жодного | `filter(tags__isnull=True)` | `.where(~Note.tags.any())` |
+| порахувати | `annotate(n=Count("tags"))` | `func.count(...)` + `outerjoin` + `group_by` |
+| завантажити разом | `select_related` / `prefetch_related` | `joinedload` / `selectinload` |
+| змінити M:N | `.add()`, `.remove()`, `.set()` | `.append()`, `.remove()`, присвоїти список |
+
+### N+1, `joinedload` і `selectinload` { #loading }
+
+Зв'язок «записник — нотатки» (`Notebook 1 ── N Note`), три записники й шість нотаток. Порахуймо, скільки SQL іде в базу за різних способів завантаження ([`09_loading.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/09_loading.py)).
+
+**1. Нічого не вказали — N+1.**
+
+```python
+notebooks = session.scalars(select(Notebook)).all()
+[(nb.title, [n.title for n in nb.notes]) for nb in notebooks]
+```
+
+```text
+--- 1. lazy (за замовчуванням): N+1: запитів 4
+    SELECT notebooks.id, notebooks.title FROM notebooks
+    SELECT notes.id, notes.title, notes.notebook_id FROM notes WHERE ? = notes.notebook_id
+    SELECT notes.id, notes.title, notes.notebook_id FROM notes WHERE ? = notes.notebook_id
+    SELECT notes.id, notes.title, notes.notebook_id FROM notes WHERE ? = notes.notebook_id
+```
+
+Один запит на записники і ще по одному на **кожен** записник, коли код звертається до `nb.notes`. На ста записниках буде 101 запит. У Django те саме, якщо забути `prefetch_related`.
+
+**2. `joinedload` на колекції** — як у поширеному прикладі `select(WorkersOrm).options(joinedload(WorkersOrm.resumes))`:
+
+```python
+session.execute(select(Notebook).options(joinedload(Notebook.notes))).scalars().all()
+```
+
+```text
+--- 2. joinedload на колекції БЕЗ .unique(): InvalidRequestError
+    The unique() method must be invoked on this Result, as it contains results that include joined eager loads against collections
+```
+
+??? question "Подумай: чому SQLAlchemy вимагає `.unique()`?"
+    `joinedload` робить один `LEFT OUTER JOIN`, а JOIN повторює записник у кожному рядку — стільки разів, скільки в ньому нотаток:
+
+    ```text
+    [('Робота', 'Звіт'), ('Робота', 'Дзвінок'), ('Дім', 'Купити молоко'),
+     ('Навчання', 'FastAPI'), ('Навчання', 'SQLAlchemy'), ('Навчання', 'Alembic')]
+    ```
+
+    Шість рядків на три записники. `.unique()` прибирає повтори й лишає кожен записник один раз. SQLAlchemy 1.x робив це мовчки; у 2.x — лише за явним `.unique()`, щоб ти бачив, що відбувається.
+
+```python
+session.execute(select(Notebook).options(joinedload(Notebook.notes))).unique().scalars().all()
+```
+
+```text
+--- 3. joinedload на колекції з .unique(): запитів 1
+    SELECT notebooks.id, notebooks.title, notes_1.id AS id_1, notes_1.title AS title_1, notes_1.notebook_id FROM notebooks LEFT OUTER JOIN notes AS notes_1 ON notebooks.id = notes_1.notebook_id
+    → [('Робота', ['Дзвінок', 'Звіт']), ('Дім', ['Купити молоко']), ('Навчання', ['Alembic', 'FastAPI', 'SQLAlchemy'])]
+```
+
+Один запит. Але порядок нотаток усередині записника змінився: `['Дзвінок', 'Звіт']` замість `['Звіт', 'Дзвінок']`. `ORDER BY` у запиті немає, тож порядок визначає план виконання бази. Потрібен порядок — `relationship(order_by=Note.id)` або `.order_by(...)`.
+
+**3. `selectinload` — два запити, без повторів:**
+
+```python
+session.scalars(select(Notebook).options(selectinload(Notebook.notes))).all()
+```
+
+```text
+--- 5. selectinload на колекції — другий запит з IN (…): запитів 2
+    SELECT notebooks.id, notebooks.title FROM notebooks
+    SELECT notes.notebook_id, notes.id, notes.title FROM notes WHERE notes.notebook_id IN (?, ?, ?)
+```
+
+**4. `joinedload` на «один»** (`Note.notebook`, багато до одного) — один запит, і `.unique()` не потрібен: кожна нотатка в JOIN трапляється один раз.
+
+| | Запитів | Коли | Django |
+|---|---|---|---|
+| lazy (за замовчуванням) | 1 + N | коли зв'язані об'єкти потрібні рідко | без `select_related` / `prefetch_related` |
+| `joinedload` на «один» (FK) | 1 | `Note.notebook`, `Reminder.note` | `select_related("notebook")` |
+| `joinedload` на колекції | 1, але рядків стільки, скільки дочірніх; потрібен `.unique()` | маленькі колекції | — |
+| `selectinload` на колекції | 2 (`IN (…)`) | колекції, M:N (`Note.tags`) | `prefetch_related("notes")` |
+
+**Правило:** `joinedload` — для зв'язків «багато до одного» й «один до одного», `selectinload` — для «один до багатьох» і «багато до багатьох». `.unique()` потрібен лише `joinedload` на колекції: `selectinload` повторів не дає (вище він спрацював без `.unique()`), тож `res.unique()` після нього зайвий, хоч і не шкодить. Саме так зроблено в [DQL вище](#dql): `joinedload(Note.notebook)` + `selectinload(Note.tags)`.
+
+??? question "Подумай: а що буде з lazy-завантаженням в асинхронній сесії?"
+    `nb.notes` без `await` мав би піти в базу посеред звичайного звертання до атрибута, а async так не вміє. Перевірка в `AsyncSession`: `StatementError (sqlalchemy.exc.MissingGreenlet) greenlet_spawn has not been called; can't call await_() here`. Тому в async-коді зв'язки завантажують явно — `selectinload` / `joinedload` у запиті.
+
 ## TCL: все або нічого { #tcl }
 
 «Замовлення» й «Оплата» записані, а третя дія падає.
@@ -1155,6 +1694,18 @@ SELECT tags.name, count(note_tags.note_id) AS count_1 FROM tags LEFT OUTER JOIN 
 
 ??? question "Що дає `intpk = Annotated[int, mapped_column(primary_key=True)]`?"
     Шаблон колонки: тип і налаштування описані один раз, а в класі лишається `id: Mapped[intpk]`. Кожна таблиця все одно отримує свою колонку. Це той самий `Annotated`, що в параметрах FastAPI.
+
+??? question "Як у SQLAlchemy зробити «один до одного» і що без цього зламається?"
+    `ForeignKey(..., unique=True)` і `relationship` з одним об'єктом (`Mapped["UserProfile | None"]`, не `list`). Без `unique=True` база прийме два профілі, а SQLAlchemy мовчки візьме один і видасть `SAWarning: Multiple rows returned with uselist=False`.
+
+??? question "Чому `joinedload` на колекції вимагає `.unique()`?"
+    JOIN повторює батьківський рядок для кожного дочірнього: три записники з шістьма нотатками дають шість рядків. `.unique()` лишає кожен записник один раз. Для колекцій зазвичай краще `selectinload` — два запити без повторів.
+
+??? question "Чим `.join(Note.tags)` відрізняється від `.where(Note.tags.any(...))`?"
+    `join` дає `JOIN`: можна фільтрувати й рахувати по колонках обох таблиць, але нотатка з кількома відповідними тегами повториться. `any()` дає `EXISTS (SELECT 1 …)`: лише перевірка «чи є хоч один», без повторів. Для «одного» — `has()`.
+
+??? question "Чому в `__repr__` з `Base` беруть `__table__.columns`, а не всі атрибути?"
+    Бо `relationship` у `repr` іде в базу: зайвий `SELECT` на кожен `print`, а після закриття сесії — `DetachedInstanceError`. Колонки вже завантажені, тож такий `repr` безпечний завжди.
 
 ??? question "Чим `transaction.atomic()` відрізняється від сесії SQLAlchemy?"
     Django за замовчуванням фіксує кожен запит сам; `atomic()` об'єднує кілька в одну транзакцію. Сесія SQLAlchemy завжди всередині транзакції, і нічого не потрапить у базу без `commit()`.

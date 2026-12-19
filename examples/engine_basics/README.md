@@ -13,6 +13,10 @@
 | `06_column_variants.py` | варіанти колонок: 4 способи `choices` (`CHECK`, `Mapped[Enum]`, `Enum` зі значеннями, `Enum` як `VARCHAR` + `CHECK`), 5 способів `created_at`/`updated_at`, 3 записи `NULL`; що зупиняє неправильне значення |
 | `07_annotated.py` | `Annotated` для колонок: `intpk`, `str200`, `created_at`, `updated_at` — один раз на проєкт; `datetime.utcnow` застарів у Python 3.12 |
 | `08_results.py` | що повертає запит: `Row` проти `scalars()`, кілька колонок, `scalar`, `first`, `one`, `one_or_none`, `get`, `mappings()` |
+| `09_loading.py` | N+1 і стратегії завантаження: lazy, `joinedload` на колекції (потрібен `.unique()`), `selectinload`, `joinedload` на «один»; кількість SQL |
+| `10_relationships.py` | чотири види зв'язків: 1:1 (`unique=True`), N:1, 1:N, M:N (`secondary`); `back_populates`; що буде без `unique=True` |
+| `11_relationship_selects.py` | SELECT для кожного виду зв'язку з Django-аналогом: `join`, `has`/`any`, через два зв'язки, `~any()`, `count` + `group_by`, обидва теги (`having`), `selectinload`; додати й прибрати тег у M:N |
+| `12_repr.py` | `__repr__` в `Base` з `repr_cols_num` / `repr_cols`; чому без `relationship` (зайвий `SELECT`, `DetachedInstanceError`); `Annotated[str, 256]` + `type_annotation_map` |
 | `expected_output/` | справжні виводи на SQLite і PostgreSQL 16 |
 
 ```text
@@ -39,6 +43,10 @@ python 05_sessionmaker.py
 python 06_column_variants.py
 python 07_annotated.py
 python 08_results.py
+python 09_loading.py
+python 10_relationships.py
+python 11_relationship_selects.py
+python 12_repr.py
 ```
 
 PostgreSQL (тимчасовий контейнер):
