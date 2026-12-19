@@ -95,15 +95,16 @@ def test_real_rbc_markup_links_strategy(html: Callable[[str], str]) -> None:
 
 Фікстура повертає функцію, а не рядок: так один тест може прочитати кілька сторінок.
 
-Рядки в коді тесту не зникли зовсім. Для крихітних випадків — «посилання без заголовка», «той самий `url` двічі» — короткий рядок у `parametrize` читається краще за окремий файл:
+Рядки в коді тесту не зникли зовсім. Для крихітних випадків — «картка без заголовка чи посилання», «той самий `url` двічі» — короткий рядок у `parametrize` читається краще за окремий файл:
 
 ```python title="tests/unit/test_parser.py (фрагмент)"
 @pytest.mark.parametrize(("html_page", "titles"), [
-    (item("<span>без посилання й заголовка</span>") + GOOD, ["Уряд затвердив новий бюджет"]),
+    (item("<span>без посилання й заголовка</span>") + item("<h3>Заголовок картки без посилання</h3>") + GOOD,
+     ["Уряд затвердив новий бюджет"]),                                          # картка без <a href> — теж
     (item('<a class="title" href="/ukr/news/s.html">Коротко</a>') + GOOD, ["Уряд затвердив новий бюджет"]),
     (GOOD + GOOD, ["Уряд затвердив новий бюджет"]),                              # той самий url двічі
     ...
-], ids=["no-title-tag", "short-title", "duplicate-url", "links-skip-rules"])
+], ids=["no-title-or-link", "short-title", "duplicate-url", "links-skip-rules"])
 def test_what_parser_skips(html_page: str, titles: list[str]) -> None:
 ```
 

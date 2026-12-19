@@ -29,7 +29,7 @@
 
 ## Файл і запуск { #files }
 
-Увесь парсер — один файл, 120 рядків: [`news_hub/parser.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_fastapi_basics/news_hub/parser.py). Працюватимемо з двома збереженими сторінками, на яких у [кроці 5](../05_api_testing/html_fixtures.md) запрацюють тести:
+Увесь парсер — один файл, 130 рядків: [`news_hub/parser.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_fastapi_basics/news_hub/parser.py). Працюватимемо з двома збереженими сторінками, на яких у [кроці 5](../05_api_testing/html_fixtures.md) запрацюють тести:
 
 | Файл | Що там |
 |---|---|
@@ -243,6 +243,10 @@ def _find_tag(item: Tag, match: Callable[[Tag], bool]) -> Tag | None:
             or _find_tag(item, lambda t: t.name == "a")
         )
         ...
+        href = _item_href(title_tag, item)
+        if not href:                          # картка без жодного посилання — новину нікуди вести
+            continue
+        ...
         cat_tag = _find_tag(item, lambda t: t.name in ("span", "div", "a") and any(
             key in _classes(t) for key in ("categor", "rubric", "section")))
         ...
@@ -261,7 +265,7 @@ from pathlib import Path
 
 from bs4 import BeautifulSoup
 
-from news_hub.parser import _classes, _find_tag
+from news_hub.parser import _classes, _find_tag, _item_href
 
 html = Path("../05_api_testing/tests/fixtures/demo_newsline.html").read_text(encoding="utf-8")
 soup = BeautifulSoup(html, "html.parser")
@@ -269,6 +273,7 @@ item = soup.find_all("div", class_="newsline__item")[0]
 
 title_tag = _find_tag(item, lambda t: t.name == "a" and "title" in _classes(t))
 print("title_tag:", title_tag.name, title_tag.get_attribute_list("class"), "→", repr(title_tag.get_text(strip=True)))
+print("href:     ", repr(_item_href(title_tag, item)))
 cat_tag = _find_tag(item, lambda t: t.name in ("span", "div", "a") and any(
     key in _classes(t) for key in ("categor", "rubric", "section")))
 print("cat_tag:  ", cat_tag.name, cat_tag.get_attribute_list("class"), "→", repr(cat_tag.get_text(strip=True)))
@@ -279,12 +284,14 @@ print("time_tag: ", repr(time_tag.get("datetime")), "| текст:", repr(time_t
 
 ```text
 title_tag: a ['newsline__item-title'] → 'Уряд затвердив новий бюджет на 2024 рік'
+href:      '/ukr/news/2024/1234/'
 cat_tag:   span ['newsline__item-category'] → 'Економіка'
 desc_tag:  None
 time_tag:  '2024-05-08T10:30:00' | текст: '08 травня 2024, 10:30'
 ```
 
 - **Заголовок** — три спроби по черзі через `or`: посилання з «title» у класі, потім `h2`/`h3`, потім будь-яке посилання. `"title" in _classes(t)` — пошук **підрядка**: `newsline__item-title` підходить, хоч класу `title` там немає.
+- **Адреса** — `_item_href`: якщо заголовок сам є посиланням, `href` береться з нього; якщо це `h2`/`h3`, — з `<a href>` усередині заголовка, а якщо й там немає, — з першого `<a href>` контейнера. Контейнер без жодного посилання пропускається. Розбір на трьох картках — у теорії: [адреса новини](../../01_http_and_rest/html_parsing.md#item-href).
 - **Рубрика** — тег, у класах якого є `categor`, `rubric` чи `section`. Підрядок `categor` ловить і `category`, і `categories`.
 - **Опис** — `p` або `div` з `desc`/`lead`/`anons`/`text` у класі. У демо-розмітці його немає: `description` — `""`. Якщо опис дослівно збігся із заголовком, парсер теж ставить `""`.
 - **Час** — спершу атрибут `datetime` (машинний формат), і лише якщо його немає — текст тегу. «08 травня 2024, 10:30» довелося б розбирати з назвою місяця, а `2024-05-08T10:30:00` уже готовий. `dt[:19]` при записі обрізає пояс і частки секунди.
@@ -361,7 +368,7 @@ print(tail[0]["title"], "| datetime:", repr(tail[0]["datetime"]))
 
 ## Тести парсера { #tests }
 
-У кроці 1 парсер має два тести — по одному на стратегію ([`tests/test_parser.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_fastapi_basics/tests/test_parser.py)): `test_containers_strategy` на демо-розмітці в рядку і `test_links_strategy_splits_time` на одному посиланні «14:19 У Путіна заявили…».
+У кроці 1 парсер має два тести — по одному на стратегію ([`tests/test_parser.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_fastapi_basics/tests/test_parser.py)): `test_containers_strategy` на демо-розмітці в рядку (і на двох картках `div.news-feed__item > h3 > a`: у кожної своя адреса) і `test_links_strategy_splits_time` на одному посиланні «14:19 У Путіна заявили…».
 
 ```bash
 pytest tests/test_parser.py -q
@@ -417,5 +424,9 @@ HTML у цих тестах — рядки, які автор тесту нап�
     3. `"10:30"`: атрибута немає, тож береться `get_text(strip=True)`.
     4. Лише перша, без часу: адреса вже в `seen_urls`, друга згадка пропускається.
     5. Їх зібрала стратегія посилань, а вона рубрики не знає: контейнерів зі списку `ITEM_SELECTORS` на сторінках rbc.ua немає.
+
+## Помилки та проблеми { #pitfalls }
+
+**Адреса з тегу заголовка.** Здається природним брати `href` з того ж тегу, що дав заголовок. Але заголовок буває `<h3>` без `href`: тоді кожна картка отримує адресу `https://www.rbc.ua`, і `seen_urls` залишає лише першу новину — без жодної помилки. Тому адресу шукає окрема функція `_item_href` (див. [Зміну 3](#containers)), а `test_containers_strategy` перевіряє дві картки `h3 > a` з різними адресами. Докладніше — [у теорії](../../01_http_and_rest/html_parsing.md#pitfalls).
 
 **Далі:** [Збір через API](scrape_endpoint.md) — `POST /api/scrape`. Тепер ти знаєш, що робить парсер; час дати Андрієві кнопку «оновити», яка запускає скрапер і парсер за HTTP-запитом.
