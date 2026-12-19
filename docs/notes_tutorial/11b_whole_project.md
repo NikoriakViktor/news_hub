@@ -231,6 +231,60 @@ class Note(Base):
 
 Тому в новому коді — `back_populates` з обох боків. Django робить це сам: `ForeignKey(related_name="notes")` одразу дає обидва боки, `note.notebook` і `notebook.notes`.
 
+#### Фільтрований зв'язок: `primaryjoin` { #primaryjoin }
+
+Інколи потрібен не весь список, а частина: «лише закріплені нотатки записника», як `resumes_parttime` у поширеному прикладі. `primaryjoin` задає умову зв'язку замість звичайної `Notebook.id == Note.notebook_id` ([`14_primaryjoin.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/14_primaryjoin.py)). Записник «Робота»: Звіт (закріплена), Дзвінок, План (закріплена).
+
+=== "A. `primaryjoin` + `back_populates`"
+
+    ```python
+    pinned_notes: Mapped[list["Note"]] = relationship(
+        back_populates="notebook",
+        primaryjoin="and_(Notebook.id == Note.notebook_id, Note.is_pinned == True)",
+    )
+    ```
+
+    ```text
+    pinned_notes → ['Звіт', 'План']
+    append у pinned_notes → ValueError: Bidirectional attribute conflict detected: Passing object <Note at 0x…> to attribute "Notebook.pinned_notes" triggers a modify event on attribute "Notebook.notes" via the backref "Note.notebook".
+    SAWarning: relationship 'Notebook.pinned_notes' will copy column notebooks.id to column notes.notebook_id, which conflicts with relationship(s): 'Notebook.notes' (copies notebooks.id to notes.notebook_id).
+    ```
+
+    Читання працює. Але `Note.notebook` тепер має **два** зворотні боки, `notes` і `pinned_notes`, і перший же `append` падає.
+
+=== "B. `primaryjoin` + `viewonly=True`"
+
+    ```python
+    pinned_notes: Mapped[list["Note"]] = relationship(
+        primaryjoin="and_(Notebook.id == Note.notebook_id, Note.is_pinned == True)",
+        order_by="Note.id.desc()",
+        viewonly=True,
+    )
+    ```
+
+    ```text
+    pinned_notes → ['План', 'Звіт']
+    SQL: SELECT notebooks_1.id, notes.id, notes.title, notes.is_pinned, notes.notebook_id FROM notebooks AS notebooks_1 JOIN notes ON notebooks_1.id = notes.notebook_id AND notes.is_pinned = 1 WHERE notebooks_1.id IN (?) ORDER BY notes.id DESC
+    append «Чернетка» у viewonly: помилки немає, але в базі записника → ['Звіт', 'Дзвінок', 'План']
+    ```
+
+    Зв'язок лише для читання: попереджень немає, `order_by` задає порядок, `selectinload` працює. Але `append` у нього мовчки ігнорується. Записують через основний зв'язок `notes`.
+
+=== "C. `.and_()` у запиті"
+
+    ```python
+    session.scalars(select(Notebook).options(selectinload(Notebook.notes.and_(Note.is_pinned))))
+    ```
+
+    ```text
+    notes (лише закріплені в цьому запиті) → ['Звіт', 'План']
+    SQL: SELECT notes.notebook_id, notes.id, notes.title, notes.is_pinned FROM notes WHERE notes.notebook_id IN (?) AND notes.is_pinned = 1 ORDER BY notes.id
+    ```
+
+    Нового атрибута немає: фільтр діє лише в цьому запиті. Django робить те саме через `prefetch_related(Prefetch("notes", queryset=Note.objects.filter(is_pinned=True)))`.
+
+**Що обрати.** Фільтрований зв'язок, потрібний у багатьох місцях, — це варіант B з `viewonly=True`. Фільтр для одного запиту — варіант C. `back_populates` на фільтрованому зв'язку (варіант A) не ставлять.
+
 **Один до одного тримається на `unique=True`.** З ним база сама не пустить другий профіль:
 
 ```text
@@ -1730,6 +1784,9 @@ session.scalars(select(Notebook).options(selectinload(Notebook.notes))).all()
 
 ??? question "Чому в `__repr__` з `Base` беруть `__table__.columns`, а не всі атрибути?"
     Бо `relationship` у `repr` іде в базу: зайвий `SELECT` на кожен `print`, а після закриття сесії — `DetachedInstanceError`. Колонки вже завантажені, тож такий `repr` безпечний завжди.
+
+??? question "Чому фільтрованому зв'язку (`primaryjoin` з умовою) ставлять `viewonly=True`, а не `back_populates`?"
+    З `back_populates` у `Note.notebook` з'являються два зворотні боки, і перший `append` падає з `ValueError: Bidirectional attribute conflict detected`. `viewonly=True` робить зв'язок лише для читання, а записують через основний `notes`.
 
 ??? question "Чим `transaction.atomic()` відрізняється від сесії SQLAlchemy?"
     Django за замовчуванням фіксує кожен запит сам; `atomic()` об'єднує кілька в одну транзакцію. Сесія SQLAlchemy завжди всередині транзакції, і нічого не потрапить у базу без `commit()`.

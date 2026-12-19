@@ -18,6 +18,7 @@
 | `11_relationship_selects.py` | SELECT для кожного виду зв'язку з Django-аналогом: `join`, `has`/`any`, через два зв'язки, `~any()`, `count` + `group_by`, обидва теги (`having`), `selectinload`; додати й прибрати тег у M:N |
 | `12_repr.py` | `__repr__` в `Base` з `repr_cols_num` / `repr_cols`; чому без `relationship` (зайвий `SELECT`, `DetachedInstanceError`); `Annotated[str, 256]` + `type_annotation_map` |
 | `13_back_populates.py` | `back_populates` з обох боків, без нього (`None` до commit + `SAWarning`) і `backref` |
+| `14_primaryjoin.py` | фільтрований зв'язок (`primaryjoin`): з `back_populates` — `ValueError` на `append`, з `viewonly=True` — лише читання, `.and_()` у запиті |
 | `expected_output/` | справжні виводи на SQLite і PostgreSQL 16 |
 
 ```text
@@ -49,6 +50,7 @@ python 10_relationships.py
 python 11_relationship_selects.py
 python 12_repr.py
 python 13_back_populates.py
+python 14_primaryjoin.py
 ```
 
 PostgreSQL (тимчасовий контейнер):

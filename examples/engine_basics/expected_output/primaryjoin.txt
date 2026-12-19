@@ -1,0 +1,17 @@
+=== A. primaryjoin + back_populates (як resumes_parttime на відео)
+    pinned_notes → ['Звіт', 'План']
+    append у pinned_notes → ValueError: Bidirectional attribute conflict detected: Passing object <Note at 0x…> to attribute "Notebook.pinned_notes" triggers a modify event on attribute "Notebook.notes" via the backref "Note.notebook".
+    після перечитування pinned_notes → ['Звіт', 'План']
+    а notes → [('Звіт', True), ('Дзвінок', False), ('План', True)]
+    SAWarning: relationship 'Notebook.pinned_notes' will copy column notebooks.id to column notes.notebook_id, which conflicts with relationship(s): 'Notebook.notes' (copies notebooks.id to notes.notebook_id).
+
+=== B. primaryjoin + viewonly=True + order_by
+    pinned_notes → ['План', 'Звіт']
+    SQL: SELECT notebooks.id, notebooks.title FROM notebooks
+    SQL: SELECT notebooks_1.id, notes.id, notes.title, notes.is_pinned, notes.notebook_id FROM notebooks AS notebooks_1 JOIN notes ON notebooks_1.id = notes.notebook_id AND notes.is_pinned = 1 WHERE notebooks_1.id IN (?) ORDER BY notes.id DESC
+    append «Чернетка» у viewonly: помилки немає, але в базі записника → ['Звіт', 'Дзвінок', 'План']
+
+=== C. без окремого relationship: .and_() у запиті
+    notes (лише закріплені в цьому запиті) → ['Звіт', 'План']
+    SQL: SELECT notebooks.id, notebooks.title FROM notebooks
+    SQL: SELECT notes.notebook_id, notes.id, notes.title, notes.is_pinned FROM notes WHERE notes.notebook_id IN (?) AND notes.is_pinned = 1 ORDER BY notes.id
