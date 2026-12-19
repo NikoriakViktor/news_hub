@@ -1,0 +1,61 @@
+# engine_basics — engine, `echo=True`, шари SQLAlchemy, sync і async
+
+Три маленькі скрипти без FastAPI: лише engine і SQL. Кожен працює на SQLite одразу,
+а з `DATABASE_URL` — на PostgreSQL.
+
+| Файл | Що показує |
+|---|---|
+| `01_sync_echo.py` | `create_engine(url, echo=True)`: SQLAlchemy друкує кожен SQL, `BEGIN`, `COMMIT`/`ROLLBACK` і параметри окремо |
+| `02_async_engine.py` | `create_async_engine`, `async with engine.connect()`, `await conn.execute(...)`, `asyncio.run`; що буде, якщо забути `await` |
+| `03_layers.py` | шари Core на одному engine: діалект, драйвер (DBAPI), пул; той самий `select()` для SQLite і PostgreSQL |
+| `04_metadata.py` | `MetaData` і `Table`: таблиця як об'єкт, `create_all`, `insert()` / `select()` без рядків SQL; пастка з ключами в списку словників |
+| `expected_output/` | справжні виводи на SQLite і PostgreSQL 16 |
+
+```text
+SQLAlchemy ORM        Session, класи-моделі                 (розділ 10)
+─────────────────────────────────────────────────────────────────────
+SQLAlchemy Core       Schema/Types       Table, Column, String
+                      SQL Expression     select(), text()
+                      Engine             create_engine(url)
+                        ├─ Pool          QueuePool: тримає з'єднання
+                        └─ Dialect       sqlite / postgresql: як писати SQL
+─────────────────────────────────────────────────────────────────────
+DBAPI (драйвер)       sqlite3 · psycopg · aiosqlite · asyncpg
+```
+
+## Запуск
+
+```bash
+pip install -r requirements.txt
+python 01_sync_echo.py
+python 02_async_engine.py
+python 03_layers.py
+python 04_metadata.py
+```
+
+PostgreSQL (тимчасовий контейнер):
+
+```bash
+docker run -d --rm --name engine-pg -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=notes -p 127.0.0.1:55440:5432 postgres:16-alpine
+DATABASE_URL=postgresql+psycopg://postgres:postgres@127.0.0.1:55440/notes python 01_sync_echo.py
+DATABASE_URL=postgresql+asyncpg://postgres:postgres@127.0.0.1:55440/notes python 02_async_engine.py
+DATABASE_URL=postgresql+psycopg://postgres:postgres@127.0.0.1:55440/notes python 03_layers.py
+docker stop engine-pg
+```
+
+PowerShell: `$env:DATABASE_URL="postgresql+psycopg://..."`, потім `python 01_sync_echo.py`.
+
+## Що помітити
+
+- Після блоку `with engine.connect()` без `commit()` у журналі — `ROLLBACK`: з'єднання завжди в транзакції.
+- Параметри йдуть окремо від SQL: `(?)` + `('Купити молоко',)` у SQLite, `%(title)s` + `{'title': ...}` у PostgreSQL.
+- PostgreSQL на першому з'єднанні виконує три службові запити (`select pg_catalog.version()` …) — так діалект дізнається версію сервера.
+- Sync і async дають той самий SQL; різниця — у драйвері (`psycopg` / `asyncpg`) і в `await`.
+- `create_all` спершу перевіряє, чи є таблиця (`PRAGMA table_info`), і лише тоді пише `CREATE TABLE`.
+- У `insert(table)` зі списком словників колонки беруться з першого словника: тримай однакові ключі.
+- Без `await` `conn.execute(...)` повертає корутину, а не результат: `AttributeError: 'coroutine' object has no attribute 'first'`.
+
+Документація: [Engine Configuration](https://docs.sqlalchemy.org/en/20/core/engines.html),
+[Configuring Logging (`echo`)](https://docs.sqlalchemy.org/en/20/core/engines.html#configuring-logging),
+[Asynchronous I/O](https://docs.sqlalchemy.org/en/20/orm/extensions/asyncio.html),
+[Connection Pooling](https://docs.sqlalchemy.org/en/20/core/pooling.html).
