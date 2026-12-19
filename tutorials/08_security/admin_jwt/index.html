@@ -3148,6 +3148,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Ліміт спроб входу">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#login-redis-down" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Redis недоступний: вхід — fail-closed
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -4791,6 +4808,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Ліміт спроб входу">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#login-redis-down" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Redis недоступний: вхід — fail-closed
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -5517,6 +5551,27 @@
 <p>П'ять <code>401</code>, далі <code>429</code>. Восьма спроба з правильним паролем теж отримає <code>429</code>: лічильник middleware рахує <strong>всі</strong> спроби входу, і вдалі теж, а перевірка йде до того, як ендпоінт узагалі подивиться на пароль. Тест <code>test_login_brute_force_is_rate_limited</code> перевіряє саме це: <code>[401] * 5 + [429, 429]</code>, а потім правильний пароль — <code>429</code>.</p>
 </details>
 <p>Ключ ліміту — адреса клієнта (<code>request.client.host</code>). За проксі всі запити приходять з адреси проксі, а заголовок <code>X-Forwarded-For</code> клієнт може підробити. Як nginx передає справжню адресу — <a href="../../11_compose_deploy/">крок 11</a>.</p>
+<h3 id="login-redis-down">Redis недоступний: вхід — fail-closed<a class="headerlink" href="#login-redis-down" title="Permanent link">&para;</a></h3>
+<p>У <a href="../../04_middleware_redis/rate_limit/#redis-down">кроці 4</a> ліміт без Redis пропускає запит (fail-open): збір і аналіз важливіші за лічильник. Для входу цей обмін поганий — без лічильника спроб пароль підбирають перебором саме тоді, коли Redis лежить. Тому для входу політика інша, і вона записана в коді явно:</p>
+<div class="highlight"><span class="filename">news_hub/middleware.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a><span class="c1"># Redis недоступний: ці дії не пропускати без ліміту (503), решту — пропускати (fail-open), див. rate_limit</span>
+<a id="__codelineno-28-2" name="__codelineno-28-2" href="#__codelineno-28-2"></a><span class="n">FAIL_CLOSED_ACTIONS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"login"</span><span class="p">}</span>
+<a id="__codelineno-28-3" name="__codelineno-28-3" href="#__codelineno-28-3"></a><span class="o">...</span>
+<a id="__codelineno-28-4" name="__codelineno-28-4" href="#__codelineno-28-4"></a>    <span class="k">try</span><span class="p">:</span>
+<a id="__codelineno-28-5" name="__codelineno-28-5" href="#__codelineno-28-5"></a>        <span class="n">allowed</span><span class="p">,</span> <span class="n">count</span><span class="p">,</span> <span class="n">ttl</span> <span class="o">=</span> <span class="k">await</span> <span class="n">limiter</span><span class="o">.</span><span class="n">hit</span><span class="p">(</span><span class="n">client</span><span class="p">,</span> <span class="n">action</span><span class="p">)</span>
+<a id="__codelineno-28-6" name="__codelineno-28-6" href="#__codelineno-28-6"></a>    <span class="k">except</span> <span class="n">RedisError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+<a id="__codelineno-28-7" name="__codelineno-28-7" href="#__codelineno-28-7"></a>        <span class="k">if</span> <span class="n">action</span> <span class="ow">in</span> <span class="n">FAIL_CLOSED_ACTIONS</span><span class="p">:</span>
+<a id="__codelineno-28-8" name="__codelineno-28-8" href="#__codelineno-28-8"></a>            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"rate limit </span><span class="si">%s</span><span class="s2">: Redis недоступний (</span><span class="si">%s</span><span class="s2">) — 503"</span><span class="p">,</span> <span class="n">action</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+<a id="__codelineno-28-9" name="__codelineno-28-9" href="#__codelineno-28-9"></a>            <span class="k">return</span> <span class="n">JSONResponse</span><span class="p">(</span><span class="n">status_code</span><span class="o">=</span><span class="mi">503</span><span class="p">,</span> <span class="n">headers</span><span class="o">=</span><span class="p">{</span><span class="s2">"Retry-After"</span><span class="p">:</span> <span class="s2">"60"</span><span class="p">},</span>
+<a id="__codelineno-28-10" name="__codelineno-28-10" href="#__codelineno-28-10"></a>                                <span class="n">content</span><span class="o">=</span><span class="p">{</span><span class="s2">"detail"</span><span class="p">:</span> <span class="s2">"вхід тимчасово недоступний: спробуй за хвилину"</span><span class="p">})</span>
+<a id="__codelineno-28-11" name="__codelineno-28-11" href="#__codelineno-28-11"></a>        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"rate limit </span><span class="si">%s</span><span class="s2">: Redis недоступний (</span><span class="si">%s</span><span class="s2">) — запит пропущено без ліміту"</span><span class="p">,</span> <span class="n">action</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+<a id="__codelineno-28-12" name="__codelineno-28-12" href="#__codelineno-28-12"></a>        <span class="k">return</span> <span class="k">await</span> <span class="n">call_next</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>                     <span class="c1"># fail-open</span>
+</code></pre></div>
+<p><code>TestClient</code>, <code>REDIS_URL</code> — порт, на якому нічого не слухає, пароль правильний:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-29-1" name="__codelineno-29-1" href="#__codelineno-29-1"></a>WARNING news_hub: rate limit login: Redis недоступний (Error 111 connecting to 127.0.0.1:6399. Connect call failed ('127.0.0.1', 6399).) — 503
+<a id="__codelineno-29-2" name="__codelineno-29-2" href="#__codelineno-29-2"></a>INFO news_hub: 5cca8a6c POST /api/admin/token → 503 2.5 ms
+<a id="__codelineno-29-3" name="__codelineno-29-3" href="#__codelineno-29-3"></a>503 {'detail': 'вхід тимчасово недоступний: спробуй за хвилину'} Retry-After: 60
+</code></pre></div>
+<p><code>503</code> + <code>Retry-After</code>, а не <code>500</code>: клієнт знає, що це тимчасово. Токени, видані раніше, працюють — їх перевіряє підпис, а не Redis. Тест — <code>test_redis_down_login_fails_closed</code> у <code>tests/integration/test_redis.py</code>.</p>
 <h2 id="login-lockout">Невдалі входи на одне ім'я<a class="headerlink" href="#login-lockout" title="Permanent link">&para;</a></h2>
 <p><strong>Задача.</strong> Ліміт вище рахує спроби з <strong>однієї адреси</strong>. Адмін у <code>news_hub</code> один, його ім'я за замовчуванням — <code>admin</code>. Атакувальник з тисячею адрес (ботнет, пул проксі) має по 5 спроб на кожну за 5 хвилин — 1000 паролів за 5 хвилин, і ліміт на адресу цього не бачить. Перша версія кроку мала лише його; знайшла це рецензія безпеки, а не тест: тести перевіряли одну адресу.</p>
 <details class="question">
@@ -5524,34 +5579,34 @@
 <p>Рахувати не за адресою, а за тим, <strong>що</strong> атакують: за ім'ям користувача. Тисяча адрес б'є в одне ім'я <code>admin</code> — значить, лічильник на ім'я бачить усі спроби разом. Аналогія з банкоматом: картку блокують після трьох неправильних PIN, хоч би з яких банкоматів їх вводили.</p>
 </details>
 <p><strong>Зміна.</strong> Другий лічильник — на <strong>ім'я</strong>, з усіх адрес разом. Рахуються лише невдалі входи; вдалий скидає лічильник:</p>
-<div class="highlight"><span class="filename">news_hub/security.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a><span class="n">LOGIN_FAIL_LIMIT</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s2">"LOGIN_FAIL_LIMIT"</span><span class="p">,</span> <span class="s2">"20"</span><span class="p">))</span>       <span class="c1"># невдалих входів на одне ім'я за вікно</span>
-<a id="__codelineno-28-2" name="__codelineno-28-2" href="#__codelineno-28-2"></a><span class="n">LOGIN_FAIL_WINDOW</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s2">"LOGIN_FAIL_WINDOW"</span><span class="p">,</span> <span class="s2">"900"</span><span class="p">))</span>    <span class="c1"># секунд</span>
-<a id="__codelineno-28-3" name="__codelineno-28-3" href="#__codelineno-28-3"></a>
-<a id="__codelineno-28-4" name="__codelineno-28-4" href="#__codelineno-28-4"></a>
-<a id="__codelineno-28-5" name="__codelineno-28-5" href="#__codelineno-28-5"></a><span class="k">class</span><span class="w"> </span><span class="nc">LoginGuard</span><span class="p">:</span>
-<a id="__codelineno-28-6" name="__codelineno-28-6" href="#__codelineno-28-6"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">redis</span><span class="p">:</span> <span class="n">Redis</span><span class="p">,</span> <span class="n">limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">LOGIN_FAIL_LIMIT</span><span class="p">,</span> <span class="n">window</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">LOGIN_FAIL_WINDOW</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-28-7" name="__codelineno-28-7" href="#__codelineno-28-7"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_redis</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">limit</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">window</span> <span class="o">=</span> <span class="n">redis</span><span class="p">,</span> <span class="n">limit</span><span class="p">,</span> <span class="n">window</span>
-<a id="__codelineno-28-8" name="__codelineno-28-8" href="#__codelineno-28-8"></a>
-<a id="__codelineno-28-9" name="__codelineno-28-9" href="#__codelineno-28-9"></a>    <span class="nd">@staticmethod</span>
-<a id="__codelineno-28-10" name="__codelineno-28-10" href="#__codelineno-28-10"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">key</span><span class="p">(</span><span class="n">username</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<a id="__codelineno-28-11" name="__codelineno-28-11" href="#__codelineno-28-11"></a>        <span class="k">return</span> <span class="s2">"login:fail:"</span> <span class="o">+</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">username</span><span class="o">.</span><span class="n">casefold</span><span class="p">()</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()[:</span><span class="mi">32</span><span class="p">]</span>
-<a id="__codelineno-28-12" name="__codelineno-28-12" href="#__codelineno-28-12"></a>
-<a id="__codelineno-28-13" name="__codelineno-28-13" href="#__codelineno-28-13"></a>    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">retry_after</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">username</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-<a id="__codelineno-28-14" name="__codelineno-28-14" href="#__codelineno-28-14"></a><span class="w">        </span><span class="sd">"""0 — можна пробувати; інакше — скільки секунд вхід під цим іменем закритий."""</span>
-<a id="__codelineno-28-15" name="__codelineno-28-15" href="#__codelineno-28-15"></a>        <span class="n">key</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">key</span><span class="p">(</span><span class="n">username</span><span class="p">)</span>
-<a id="__codelineno-28-16" name="__codelineno-28-16" href="#__codelineno-28-16"></a>        <span class="n">count</span> <span class="o">=</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">_redis</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
-<a id="__codelineno-28-17" name="__codelineno-28-17" href="#__codelineno-28-17"></a>        <span class="k">if</span> <span class="n">count</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="nb">int</span><span class="p">(</span><span class="n">count</span><span class="p">)</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">limit</span><span class="p">:</span>
-<a id="__codelineno-28-18" name="__codelineno-28-18" href="#__codelineno-28-18"></a>            <span class="k">return</span> <span class="mi">0</span>
-<a id="__codelineno-28-19" name="__codelineno-28-19" href="#__codelineno-28-19"></a>        <span class="k">return</span> <span class="nb">max</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">_redis</span><span class="o">.</span><span class="n">ttl</span><span class="p">(</span><span class="n">key</span><span class="p">)),</span> <span class="mi">1</span><span class="p">)</span>
-<a id="__codelineno-28-20" name="__codelineno-28-20" href="#__codelineno-28-20"></a>
-<a id="__codelineno-28-21" name="__codelineno-28-21" href="#__codelineno-28-21"></a>    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">failed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">username</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-28-22" name="__codelineno-28-22" href="#__codelineno-28-22"></a>        <span class="k">async</span> <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_redis</span><span class="o">.</span><span class="n">pipeline</span><span class="p">(</span><span class="n">transaction</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="k">as</span> <span class="n">pipe</span><span class="p">:</span>      <span class="c1"># INCR + EXPIRE NX — разом, як у RateLimiter</span>
-<a id="__codelineno-28-23" name="__codelineno-28-23" href="#__codelineno-28-23"></a>            <span class="n">pipe</span><span class="o">.</span><span class="n">incr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">key</span><span class="p">(</span><span class="n">username</span><span class="p">))</span>
-<a id="__codelineno-28-24" name="__codelineno-28-24" href="#__codelineno-28-24"></a>            <span class="n">pipe</span><span class="o">.</span><span class="n">expire</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">key</span><span class="p">(</span><span class="n">username</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">window</span><span class="p">,</span> <span class="n">nx</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<a id="__codelineno-28-25" name="__codelineno-28-25" href="#__codelineno-28-25"></a>            <span class="k">await</span> <span class="n">pipe</span><span class="o">.</span><span class="n">execute</span><span class="p">()</span>
-<a id="__codelineno-28-26" name="__codelineno-28-26" href="#__codelineno-28-26"></a>
-<a id="__codelineno-28-27" name="__codelineno-28-27" href="#__codelineno-28-27"></a>    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">succeeded</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">username</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-28-28" name="__codelineno-28-28" href="#__codelineno-28-28"></a>        <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">_redis</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">key</span><span class="p">(</span><span class="n">username</span><span class="p">))</span>
+<div class="highlight"><span class="filename">news_hub/security.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-30-1" name="__codelineno-30-1" href="#__codelineno-30-1"></a><span class="n">LOGIN_FAIL_LIMIT</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s2">"LOGIN_FAIL_LIMIT"</span><span class="p">,</span> <span class="s2">"20"</span><span class="p">))</span>       <span class="c1"># невдалих входів на одне ім'я за вікно</span>
+<a id="__codelineno-30-2" name="__codelineno-30-2" href="#__codelineno-30-2"></a><span class="n">LOGIN_FAIL_WINDOW</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s2">"LOGIN_FAIL_WINDOW"</span><span class="p">,</span> <span class="s2">"900"</span><span class="p">))</span>    <span class="c1"># секунд</span>
+<a id="__codelineno-30-3" name="__codelineno-30-3" href="#__codelineno-30-3"></a>
+<a id="__codelineno-30-4" name="__codelineno-30-4" href="#__codelineno-30-4"></a>
+<a id="__codelineno-30-5" name="__codelineno-30-5" href="#__codelineno-30-5"></a><span class="k">class</span><span class="w"> </span><span class="nc">LoginGuard</span><span class="p">:</span>
+<a id="__codelineno-30-6" name="__codelineno-30-6" href="#__codelineno-30-6"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">redis</span><span class="p">:</span> <span class="n">Redis</span><span class="p">,</span> <span class="n">limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">LOGIN_FAIL_LIMIT</span><span class="p">,</span> <span class="n">window</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">LOGIN_FAIL_WINDOW</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-30-7" name="__codelineno-30-7" href="#__codelineno-30-7"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_redis</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">limit</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">window</span> <span class="o">=</span> <span class="n">redis</span><span class="p">,</span> <span class="n">limit</span><span class="p">,</span> <span class="n">window</span>
+<a id="__codelineno-30-8" name="__codelineno-30-8" href="#__codelineno-30-8"></a>
+<a id="__codelineno-30-9" name="__codelineno-30-9" href="#__codelineno-30-9"></a>    <span class="nd">@staticmethod</span>
+<a id="__codelineno-30-10" name="__codelineno-30-10" href="#__codelineno-30-10"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">key</span><span class="p">(</span><span class="n">username</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<a id="__codelineno-30-11" name="__codelineno-30-11" href="#__codelineno-30-11"></a>        <span class="k">return</span> <span class="s2">"login:fail:"</span> <span class="o">+</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">username</span><span class="o">.</span><span class="n">casefold</span><span class="p">()</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()[:</span><span class="mi">32</span><span class="p">]</span>
+<a id="__codelineno-30-12" name="__codelineno-30-12" href="#__codelineno-30-12"></a>
+<a id="__codelineno-30-13" name="__codelineno-30-13" href="#__codelineno-30-13"></a>    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">retry_after</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">username</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<a id="__codelineno-30-14" name="__codelineno-30-14" href="#__codelineno-30-14"></a><span class="w">        </span><span class="sd">"""0 — можна пробувати; інакше — скільки секунд вхід під цим іменем закритий."""</span>
+<a id="__codelineno-30-15" name="__codelineno-30-15" href="#__codelineno-30-15"></a>        <span class="n">key</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">key</span><span class="p">(</span><span class="n">username</span><span class="p">)</span>
+<a id="__codelineno-30-16" name="__codelineno-30-16" href="#__codelineno-30-16"></a>        <span class="n">count</span> <span class="o">=</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">_redis</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+<a id="__codelineno-30-17" name="__codelineno-30-17" href="#__codelineno-30-17"></a>        <span class="k">if</span> <span class="n">count</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="nb">int</span><span class="p">(</span><span class="n">count</span><span class="p">)</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">limit</span><span class="p">:</span>
+<a id="__codelineno-30-18" name="__codelineno-30-18" href="#__codelineno-30-18"></a>            <span class="k">return</span> <span class="mi">0</span>
+<a id="__codelineno-30-19" name="__codelineno-30-19" href="#__codelineno-30-19"></a>        <span class="k">return</span> <span class="nb">max</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">_redis</span><span class="o">.</span><span class="n">ttl</span><span class="p">(</span><span class="n">key</span><span class="p">)),</span> <span class="mi">1</span><span class="p">)</span>
+<a id="__codelineno-30-20" name="__codelineno-30-20" href="#__codelineno-30-20"></a>
+<a id="__codelineno-30-21" name="__codelineno-30-21" href="#__codelineno-30-21"></a>    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">failed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">username</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-30-22" name="__codelineno-30-22" href="#__codelineno-30-22"></a>        <span class="k">async</span> <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_redis</span><span class="o">.</span><span class="n">pipeline</span><span class="p">(</span><span class="n">transaction</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="k">as</span> <span class="n">pipe</span><span class="p">:</span>      <span class="c1"># INCR + EXPIRE NX — разом, як у RateLimiter</span>
+<a id="__codelineno-30-23" name="__codelineno-30-23" href="#__codelineno-30-23"></a>            <span class="n">pipe</span><span class="o">.</span><span class="n">incr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">key</span><span class="p">(</span><span class="n">username</span><span class="p">))</span>
+<a id="__codelineno-30-24" name="__codelineno-30-24" href="#__codelineno-30-24"></a>            <span class="n">pipe</span><span class="o">.</span><span class="n">expire</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">key</span><span class="p">(</span><span class="n">username</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">window</span><span class="p">,</span> <span class="n">nx</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<a id="__codelineno-30-25" name="__codelineno-30-25" href="#__codelineno-30-25"></a>            <span class="k">await</span> <span class="n">pipe</span><span class="o">.</span><span class="n">execute</span><span class="p">()</span>
+<a id="__codelineno-30-26" name="__codelineno-30-26" href="#__codelineno-30-26"></a>
+<a id="__codelineno-30-27" name="__codelineno-30-27" href="#__codelineno-30-27"></a>    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">succeeded</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">username</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-30-28" name="__codelineno-30-28" href="#__codelineno-30-28"></a>        <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">_redis</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">key</span><span class="p">(</span><span class="n">username</span><span class="p">))</span>
 </code></pre></div>
 <ul>
 <li><strong>Перевірка — до bcrypt.</strong> Закрите ім'я відповідає <code>429</code> одразу: перебір не витрачає навіть процесорного часу сервера.</li>
@@ -5560,12 +5615,12 @@
 <li><strong><code>INCR</code> + <code>EXPIRE NX</code> в одній транзакції</strong> — той самий прийом, що в rate limit <a href="../../04_middleware_redis/rate_limit/#two-commands">кроку 4</a>: лічильник атомарний, а вікно відраховується від першої невдачі.</li>
 </ul>
 <p><strong>Результат.</strong> <code>TestClient</code>; у другій частині ліміт на адресу піднято до 1000 (<code>middleware.LIMITS["login"] = (1000, 300)</code>) — так одна адреса прикладу імітує тисячу:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-29-1" name="__codelineno-29-1" href="#__codelineno-29-1"></a>--- «тисяча адрес»: ліміт на адресу знято, лишається лічильник на ім'я
-<a id="__codelineno-29-2" name="__codelineno-29-2" href="#__codelineno-29-2"></a>20 невдалих: [401] × 20
-<a id="__codelineno-29-3" name="__codelineno-29-3" href="#__codelineno-29-3"></a>429 {'detail': 'забагато невдалих входів під цим іменем; спробуй через 900 с'} Retry-After: 900
-<a id="__codelineno-29-4" name="__codelineno-29-4" href="#__codelineno-29-4"></a>ADMIN: 429
-<a id="__codelineno-29-5" name="__codelineno-29-5" href="#__codelineno-29-5"></a>editor: 401 {'detail': "неправильне ім'я або пароль"}
-<a id="__codelineno-29-6" name="__codelineno-29-6" href="#__codelineno-29-6"></a>ключі в Redis: ['login:fail:1553cc62ff246044c683a61e203e6554', 'login:fail:8c6976e5b5410415bde908bd4dee15df']
+<div class="highlight"><pre><span></span><code><a id="__codelineno-31-1" name="__codelineno-31-1" href="#__codelineno-31-1"></a>--- «тисяча адрес»: ліміт на адресу знято, лишається лічильник на ім'я
+<a id="__codelineno-31-2" name="__codelineno-31-2" href="#__codelineno-31-2"></a>20 невдалих: [401] × 20
+<a id="__codelineno-31-3" name="__codelineno-31-3" href="#__codelineno-31-3"></a>429 {'detail': 'забагато невдалих входів під цим іменем; спробуй через 900 с'} Retry-After: 900
+<a id="__codelineno-31-4" name="__codelineno-31-4" href="#__codelineno-31-4"></a>ADMIN: 429
+<a id="__codelineno-31-5" name="__codelineno-31-5" href="#__codelineno-31-5"></a>editor: 401 {'detail': "неправильне ім'я або пароль"}
+<a id="__codelineno-31-6" name="__codelineno-31-6" href="#__codelineno-31-6"></a>ключі в Redis: ['login:fail:1553cc62ff246044c683a61e203e6554', 'login:fail:8c6976e5b5410415bde908bd4dee15df']
 </code></pre></div>
 <p>Двадцять перша спроба — з <strong>правильним</strong> паролем, і все одно <code>429</code>: інакше підбір просто чекав би на вгаданий пароль. <code>ADMIN</code> — той самий лічильник, <code>editor</code> — свій, ще відкритий. Тести — <code>test_login_lockout_counts_failures_per_name_from_any_address</code> (API: 20 × <code>401</code>, потім <code>429</code> з <code>Retry-After</code>, інше ім'я не закрите) і <code>test_login_guard_counts_per_name_and_resets_on_success</code> (unit: регістр, скидання, хеш у ключі). Якщо в копії кроку прибрати <code>await guard.failed(...)</code>, падає перший: <code>1 failed, 314 passed</code>.</p>
 <p><strong>Ціна.</strong> Атакувальник може навмисно закрити вхід і справжньому адміну — на 15 хвилин, поки живе ключ. Для єдиного адміна це краще, ніж необмежений підбір; <code>LOGIN_FAIL_LIMIT</code> і <code>LOGIN_FAIL_WINDOW</code> — змінні середовища.</p>
@@ -5601,21 +5656,21 @@
 </details>
 <p><strong>Зміна.</strong> <code>await run_in_threadpool(authenticate, settings, body.username, body.password)</code>: bcrypt іде в пул потоків, а цикл подій вільний (дослід з bcrypt у циклі подій — <a href="../../../04_async/blocking_code/#bcrypt">Блокуючий код</a>).</p>
 <p><strong>Результат.</strong> uvicorn, хеш з 12 раундами, 5 входів одночасно і <code>GET /health</code> через 50 мс після них; по 5 запусків (вимірювання на копії кроку):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-30-1" name="__codelineno-30-1" href="#__codelineno-30-1"></a>до (bcrypt у циклі подій):
-<a id="__codelineno-30-2" name="__codelineno-30-2" href="#__codelineno-30-2"></a>входи: [401, 401, 401, 401, 401]; GET /health → 200 за 1.091 с
-<a id="__codelineno-30-3" name="__codelineno-30-3" href="#__codelineno-30-3"></a>входи: [401, 401, 401, 401, 401]; GET /health → 200 за 0.158 с
-<a id="__codelineno-30-4" name="__codelineno-30-4" href="#__codelineno-30-4"></a>входи: [401, 401, 401, 401, 401]; GET /health → 200 за 1.051 с
-<a id="__codelineno-30-5" name="__codelineno-30-5" href="#__codelineno-30-5"></a>входи: [401, 401, 401, 401, 401]; GET /health → 200 за 0.159 с
-<a id="__codelineno-30-6" name="__codelineno-30-6" href="#__codelineno-30-6"></a>входи: [401, 401, 401, 401, 401]; GET /health → 200 за 0.978 с
-<a id="__codelineno-30-7" name="__codelineno-30-7" href="#__codelineno-30-7"></a>після (run_in_threadpool):
-<a id="__codelineno-30-8" name="__codelineno-30-8" href="#__codelineno-30-8"></a>входи: [401, 401, 401, 401, 401]; GET /health → 200 за 0.003 с
-<a id="__codelineno-30-9" name="__codelineno-30-9" href="#__codelineno-30-9"></a>входи: [401, 401, 401, 401, 401]; GET /health → 200 за 0.003 с
-<a id="__codelineno-30-10" name="__codelineno-30-10" href="#__codelineno-30-10"></a>входи: [401, 401, 401, 401, 401]; GET /health → 200 за 0.003 с
-<a id="__codelineno-30-11" name="__codelineno-30-11" href="#__codelineno-30-11"></a>входи: [401, 401, 401, 401, 401]; GET /health → 200 за 0.004 с
-<a id="__codelineno-30-12" name="__codelineno-30-12" href="#__codelineno-30-12"></a>входи: [429, 429, 429, 429, 429]; GET /health → 200 за 0.002 с
+<div class="highlight"><pre><span></span><code><a id="__codelineno-32-1" name="__codelineno-32-1" href="#__codelineno-32-1"></a>до (bcrypt у циклі подій):
+<a id="__codelineno-32-2" name="__codelineno-32-2" href="#__codelineno-32-2"></a>входи: [401, 401, 401, 401, 401]; GET /health → 200 за 1.091 с
+<a id="__codelineno-32-3" name="__codelineno-32-3" href="#__codelineno-32-3"></a>входи: [401, 401, 401, 401, 401]; GET /health → 200 за 0.158 с
+<a id="__codelineno-32-4" name="__codelineno-32-4" href="#__codelineno-32-4"></a>входи: [401, 401, 401, 401, 401]; GET /health → 200 за 1.051 с
+<a id="__codelineno-32-5" name="__codelineno-32-5" href="#__codelineno-32-5"></a>входи: [401, 401, 401, 401, 401]; GET /health → 200 за 0.159 с
+<a id="__codelineno-32-6" name="__codelineno-32-6" href="#__codelineno-32-6"></a>входи: [401, 401, 401, 401, 401]; GET /health → 200 за 0.978 с
+<a id="__codelineno-32-7" name="__codelineno-32-7" href="#__codelineno-32-7"></a>після (run_in_threadpool):
+<a id="__codelineno-32-8" name="__codelineno-32-8" href="#__codelineno-32-8"></a>входи: [401, 401, 401, 401, 401]; GET /health → 200 за 0.003 с
+<a id="__codelineno-32-9" name="__codelineno-32-9" href="#__codelineno-32-9"></a>входи: [401, 401, 401, 401, 401]; GET /health → 200 за 0.003 с
+<a id="__codelineno-32-10" name="__codelineno-32-10" href="#__codelineno-32-10"></a>входи: [401, 401, 401, 401, 401]; GET /health → 200 за 0.003 с
+<a id="__codelineno-32-11" name="__codelineno-32-11" href="#__codelineno-32-11"></a>входи: [401, 401, 401, 401, 401]; GET /health → 200 за 0.004 с
+<a id="__codelineno-32-12" name="__codelineno-32-12" href="#__codelineno-32-12"></a>входи: [429, 429, 429, 429, 429]; GET /health → 200 за 0.002 с
 </code></pre></div>
 <p>До — від 0,16 до 1,09 с очікування (залежно від того, скільки перевірок пароля встигло стати в чергу перед <code>/health</code>), після — 2–4 мс. Останній рядок — двадцять перша невдача на ім'я <code>admin</code>: спрацював <code>LoginGuard</code>.</p>
-<p>Тестом цього не видно: якщо в копії кроку повернути прямий виклик <code>authenticate</code>, <code>pytest</code> дає <code>315 passed, 2 deselected</code>. Як і <code>compare_digest</code>, це питання часу, а не результату, — тому правило записане в <code>CLAUDE.md</code> кроку.</p>
+<p>Тестом цього не видно: якщо в копії кроку повернути прямий виклик <code>authenticate</code>, <code>pytest</code> дає <code>322 passed, 2 deselected</code>. Як і <code>compare_digest</code>, це питання часу, а не результату, — тому правило записане в <code>CLAUDE.md</code> кроку.</p>
 <h2 id="security-headers">Заголовки безпеки й /docs<a class="headerlink" href="#security-headers" title="Permanent link">&para;</a></h2>
 <p><strong>Задача.</strong> API віддає JSON, але відповідь читає браузер (теорія — <a href="../../../08_security/secrets_and_headers/#security-headers">Заголовки безпеки</a>). Без підказок він може «вгадати», що JSON — це HTML (і виконати скрипт з поля новини), вбудувати сторінку API в чужий фрейм або передати адресу в <code>Referer</code> стороннім сайтам. А <code>/docs</code> і <code>/openapi.json</code> на публічному сервері — карта всіх ендпоінтів для будь-кого.</p>
 <details class="question">
@@ -5623,102 +5678,102 @@
 <p>В ендпоінтах — ні: їх десятки, і <code>429</code> від rate limit узагалі не доходить до ендпоінта. Потрібне місце, через яке проходить <strong>кожна</strong> відповідь, — middleware. І воно має стояти <strong>зовні</strong> від <code>rate_limit</code>, щоб обгорнути і його відповіді. Порядок middleware у FastAPI — «останній зареєстрований — зовнішній».</p>
 </details>
 <p><strong>Зміна 1: заголовки на кожній відповіді.</strong> Окремий middleware між <code>request_context</code> (зовнішній) і <code>rate_limit</code>, тож заголовки отримує і <code>429</code>, і <code>401</code>:</p>
-<div class="highlight"><span class="filename">news_hub/middleware.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-31-1" name="__codelineno-31-1" href="#__codelineno-31-1"></a><span class="n">SECURITY_HEADERS</span> <span class="o">=</span> <span class="p">{</span>
-<a id="__codelineno-31-2" name="__codelineno-31-2" href="#__codelineno-31-2"></a>    <span class="s2">"X-Content-Type-Options"</span><span class="p">:</span> <span class="s2">"nosniff"</span><span class="p">,</span>        <span class="c1"># JSON — це JSON, а не «може, HTML»</span>
-<a id="__codelineno-31-3" name="__codelineno-31-3" href="#__codelineno-31-3"></a>    <span class="s2">"X-Frame-Options"</span><span class="p">:</span> <span class="s2">"DENY"</span><span class="p">,</span>                  <span class="c1"># не вбудовувати в чужі сторінки (clickjacking)</span>
-<a id="__codelineno-31-4" name="__codelineno-31-4" href="#__codelineno-31-4"></a>    <span class="s2">"Referrer-Policy"</span><span class="p">:</span> <span class="s2">"no-referrer"</span><span class="p">,</span>
-<a id="__codelineno-31-5" name="__codelineno-31-5" href="#__codelineno-31-5"></a>    <span class="s2">"Cross-Origin-Opener-Policy"</span><span class="p">:</span> <span class="s2">"same-origin"</span><span class="p">,</span>
-<a id="__codelineno-31-6" name="__codelineno-31-6" href="#__codelineno-31-6"></a><span class="p">}</span>
-<a id="__codelineno-31-7" name="__codelineno-31-7" href="#__codelineno-31-7"></a><span class="n">API_CSP</span> <span class="o">=</span> <span class="s2">"default-src 'none'; frame-ancestors 'none'"</span>   <span class="c1"># API віддає дані, а не сторінки: нічого не вантажити</span>
-<a id="__codelineno-31-8" name="__codelineno-31-8" href="#__codelineno-31-8"></a><span class="n">DOCS_PATHS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"/docs"</span><span class="p">,</span> <span class="s2">"/redoc"</span><span class="p">)</span>
-<a id="__codelineno-31-9" name="__codelineno-31-9" href="#__codelineno-31-9"></a>
-<a id="__codelineno-31-10" name="__codelineno-31-10" href="#__codelineno-31-10"></a>
-<a id="__codelineno-31-11" name="__codelineno-31-11" href="#__codelineno-31-11"></a><span class="k">class</span><span class="w"> </span><span class="nc">SecurityHeadersMiddleware</span><span class="p">:</span>
-<a id="__codelineno-31-12" name="__codelineno-31-12" href="#__codelineno-31-12"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">app</span><span class="p">:</span> <span class="n">ASGIApp</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-31-13" name="__codelineno-31-13" href="#__codelineno-31-13"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">app</span> <span class="o">=</span> <span class="n">app</span>
-<a id="__codelineno-31-14" name="__codelineno-31-14" href="#__codelineno-31-14"></a>
-<a id="__codelineno-31-15" name="__codelineno-31-15" href="#__codelineno-31-15"></a>    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">scope</span><span class="p">:</span> <span class="n">Scope</span><span class="p">,</span> <span class="n">receive</span><span class="p">:</span> <span class="n">Receive</span><span class="p">,</span> <span class="n">send</span><span class="p">:</span> <span class="n">Send</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-31-16" name="__codelineno-31-16" href="#__codelineno-31-16"></a>        <span class="k">if</span> <span class="n">scope</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span> <span class="o">!=</span> <span class="s2">"http"</span><span class="p">:</span>
-<a id="__codelineno-31-17" name="__codelineno-31-17" href="#__codelineno-31-17"></a>            <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">app</span><span class="p">(</span><span class="n">scope</span><span class="p">,</span> <span class="n">receive</span><span class="p">,</span> <span class="n">send</span><span class="p">)</span>
-<a id="__codelineno-31-18" name="__codelineno-31-18" href="#__codelineno-31-18"></a>            <span class="k">return</span>
-<a id="__codelineno-31-19" name="__codelineno-31-19" href="#__codelineno-31-19"></a>        <span class="n">is_docs</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">scope</span><span class="p">[</span><span class="s2">"path"</span><span class="p">])</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">DOCS_PATHS</span><span class="p">)</span>
-<a id="__codelineno-31-20" name="__codelineno-31-20" href="#__codelineno-31-20"></a>
-<a id="__codelineno-31-21" name="__codelineno-31-21" href="#__codelineno-31-21"></a>        <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">send_with_headers</span><span class="p">(</span><span class="n">message</span><span class="p">:</span> <span class="n">Message</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-31-22" name="__codelineno-31-22" href="#__codelineno-31-22"></a>            <span class="k">if</span> <span class="n">message</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"http.response.start"</span><span class="p">:</span>
-<a id="__codelineno-31-23" name="__codelineno-31-23" href="#__codelineno-31-23"></a>                <span class="n">headers</span> <span class="o">=</span> <span class="n">MutableHeaders</span><span class="p">(</span><span class="n">scope</span><span class="o">=</span><span class="n">message</span><span class="p">)</span>
-<a id="__codelineno-31-24" name="__codelineno-31-24" href="#__codelineno-31-24"></a>                <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">SECURITY_HEADERS</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-<a id="__codelineno-31-25" name="__codelineno-31-25" href="#__codelineno-31-25"></a>                    <span class="n">headers</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
-<a id="__codelineno-31-26" name="__codelineno-31-26" href="#__codelineno-31-26"></a>                <span class="k">if</span> <span class="ow">not</span> <span class="n">is_docs</span><span class="p">:</span>
-<a id="__codelineno-31-27" name="__codelineno-31-27" href="#__codelineno-31-27"></a>                    <span class="n">headers</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"Content-Security-Policy"</span><span class="p">,</span> <span class="n">API_CSP</span><span class="p">)</span>
-<a id="__codelineno-31-28" name="__codelineno-31-28" href="#__codelineno-31-28"></a>            <span class="k">await</span> <span class="n">send</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
-<a id="__codelineno-31-29" name="__codelineno-31-29" href="#__codelineno-31-29"></a>
-<a id="__codelineno-31-30" name="__codelineno-31-30" href="#__codelineno-31-30"></a>        <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">app</span><span class="p">(</span><span class="n">scope</span><span class="p">,</span> <span class="n">receive</span><span class="p">,</span> <span class="n">send_with_headers</span><span class="p">)</span>
+<div class="highlight"><span class="filename">news_hub/middleware.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-33-1" name="__codelineno-33-1" href="#__codelineno-33-1"></a><span class="n">SECURITY_HEADERS</span> <span class="o">=</span> <span class="p">{</span>
+<a id="__codelineno-33-2" name="__codelineno-33-2" href="#__codelineno-33-2"></a>    <span class="s2">"X-Content-Type-Options"</span><span class="p">:</span> <span class="s2">"nosniff"</span><span class="p">,</span>        <span class="c1"># JSON — це JSON, а не «може, HTML»</span>
+<a id="__codelineno-33-3" name="__codelineno-33-3" href="#__codelineno-33-3"></a>    <span class="s2">"X-Frame-Options"</span><span class="p">:</span> <span class="s2">"DENY"</span><span class="p">,</span>                  <span class="c1"># не вбудовувати в чужі сторінки (clickjacking)</span>
+<a id="__codelineno-33-4" name="__codelineno-33-4" href="#__codelineno-33-4"></a>    <span class="s2">"Referrer-Policy"</span><span class="p">:</span> <span class="s2">"no-referrer"</span><span class="p">,</span>
+<a id="__codelineno-33-5" name="__codelineno-33-5" href="#__codelineno-33-5"></a>    <span class="s2">"Cross-Origin-Opener-Policy"</span><span class="p">:</span> <span class="s2">"same-origin"</span><span class="p">,</span>
+<a id="__codelineno-33-6" name="__codelineno-33-6" href="#__codelineno-33-6"></a><span class="p">}</span>
+<a id="__codelineno-33-7" name="__codelineno-33-7" href="#__codelineno-33-7"></a><span class="n">API_CSP</span> <span class="o">=</span> <span class="s2">"default-src 'none'; frame-ancestors 'none'"</span>   <span class="c1"># API віддає дані, а не сторінки: нічого не вантажити</span>
+<a id="__codelineno-33-8" name="__codelineno-33-8" href="#__codelineno-33-8"></a><span class="n">DOCS_PATHS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"/docs"</span><span class="p">,</span> <span class="s2">"/redoc"</span><span class="p">)</span>
+<a id="__codelineno-33-9" name="__codelineno-33-9" href="#__codelineno-33-9"></a>
+<a id="__codelineno-33-10" name="__codelineno-33-10" href="#__codelineno-33-10"></a>
+<a id="__codelineno-33-11" name="__codelineno-33-11" href="#__codelineno-33-11"></a><span class="k">class</span><span class="w"> </span><span class="nc">SecurityHeadersMiddleware</span><span class="p">:</span>
+<a id="__codelineno-33-12" name="__codelineno-33-12" href="#__codelineno-33-12"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">app</span><span class="p">:</span> <span class="n">ASGIApp</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-33-13" name="__codelineno-33-13" href="#__codelineno-33-13"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">app</span> <span class="o">=</span> <span class="n">app</span>
+<a id="__codelineno-33-14" name="__codelineno-33-14" href="#__codelineno-33-14"></a>
+<a id="__codelineno-33-15" name="__codelineno-33-15" href="#__codelineno-33-15"></a>    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">scope</span><span class="p">:</span> <span class="n">Scope</span><span class="p">,</span> <span class="n">receive</span><span class="p">:</span> <span class="n">Receive</span><span class="p">,</span> <span class="n">send</span><span class="p">:</span> <span class="n">Send</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-33-16" name="__codelineno-33-16" href="#__codelineno-33-16"></a>        <span class="k">if</span> <span class="n">scope</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span> <span class="o">!=</span> <span class="s2">"http"</span><span class="p">:</span>
+<a id="__codelineno-33-17" name="__codelineno-33-17" href="#__codelineno-33-17"></a>            <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">app</span><span class="p">(</span><span class="n">scope</span><span class="p">,</span> <span class="n">receive</span><span class="p">,</span> <span class="n">send</span><span class="p">)</span>
+<a id="__codelineno-33-18" name="__codelineno-33-18" href="#__codelineno-33-18"></a>            <span class="k">return</span>
+<a id="__codelineno-33-19" name="__codelineno-33-19" href="#__codelineno-33-19"></a>        <span class="n">is_docs</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">scope</span><span class="p">[</span><span class="s2">"path"</span><span class="p">])</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">DOCS_PATHS</span><span class="p">)</span>
+<a id="__codelineno-33-20" name="__codelineno-33-20" href="#__codelineno-33-20"></a>
+<a id="__codelineno-33-21" name="__codelineno-33-21" href="#__codelineno-33-21"></a>        <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">send_with_headers</span><span class="p">(</span><span class="n">message</span><span class="p">:</span> <span class="n">Message</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-33-22" name="__codelineno-33-22" href="#__codelineno-33-22"></a>            <span class="k">if</span> <span class="n">message</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"http.response.start"</span><span class="p">:</span>
+<a id="__codelineno-33-23" name="__codelineno-33-23" href="#__codelineno-33-23"></a>                <span class="n">headers</span> <span class="o">=</span> <span class="n">MutableHeaders</span><span class="p">(</span><span class="n">scope</span><span class="o">=</span><span class="n">message</span><span class="p">)</span>
+<a id="__codelineno-33-24" name="__codelineno-33-24" href="#__codelineno-33-24"></a>                <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">SECURITY_HEADERS</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+<a id="__codelineno-33-25" name="__codelineno-33-25" href="#__codelineno-33-25"></a>                    <span class="n">headers</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+<a id="__codelineno-33-26" name="__codelineno-33-26" href="#__codelineno-33-26"></a>                <span class="k">if</span> <span class="ow">not</span> <span class="n">is_docs</span><span class="p">:</span>
+<a id="__codelineno-33-27" name="__codelineno-33-27" href="#__codelineno-33-27"></a>                    <span class="n">headers</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"Content-Security-Policy"</span><span class="p">,</span> <span class="n">API_CSP</span><span class="p">)</span>
+<a id="__codelineno-33-28" name="__codelineno-33-28" href="#__codelineno-33-28"></a>            <span class="k">await</span> <span class="n">send</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
+<a id="__codelineno-33-29" name="__codelineno-33-29" href="#__codelineno-33-29"></a>
+<a id="__codelineno-33-30" name="__codelineno-33-30" href="#__codelineno-33-30"></a>        <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">app</span><span class="p">(</span><span class="n">scope</span><span class="p">,</span> <span class="n">receive</span><span class="p">,</span> <span class="n">send_with_headers</span><span class="p">)</span>
 </code></pre></div>
-<div class="highlight"><span class="filename">news_hub/api.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-32-1" name="__codelineno-32-1" href="#__codelineno-32-1"></a><span class="c1"># Middleware: останній зареєстрований — зовнішній. Запит іде request_context → SecurityHeaders → rate_limit</span>
-<a id="__codelineno-32-2" name="__codelineno-32-2" href="#__codelineno-32-2"></a><span class="c1"># → invalidate_cache → ендпоінт, відповідь — у зворотному порядку (тож і 429 отримує заголовки безпеки).</span>
-<a id="__codelineno-32-3" name="__codelineno-32-3" href="#__codelineno-32-3"></a><span class="n">app</span><span class="o">.</span><span class="n">middleware</span><span class="p">(</span><span class="s2">"http"</span><span class="p">)(</span><span class="n">invalidate_cache</span><span class="p">)</span>
-<a id="__codelineno-32-4" name="__codelineno-32-4" href="#__codelineno-32-4"></a><span class="n">app</span><span class="o">.</span><span class="n">middleware</span><span class="p">(</span><span class="s2">"http"</span><span class="p">)(</span><span class="n">rate_limit</span><span class="p">)</span>
-<a id="__codelineno-32-5" name="__codelineno-32-5" href="#__codelineno-32-5"></a><span class="n">app</span><span class="o">.</span><span class="n">add_middleware</span><span class="p">(</span><span class="n">SecurityHeadersMiddleware</span><span class="p">)</span>
-<a id="__codelineno-32-6" name="__codelineno-32-6" href="#__codelineno-32-6"></a><span class="n">app</span><span class="o">.</span><span class="n">middleware</span><span class="p">(</span><span class="s2">"http"</span><span class="p">)(</span><span class="n">request_context</span><span class="p">)</span>
+<div class="highlight"><span class="filename">news_hub/api.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-34-1" name="__codelineno-34-1" href="#__codelineno-34-1"></a><span class="c1"># Middleware: останній зареєстрований — зовнішній. Запит іде request_context → SecurityHeaders → rate_limit</span>
+<a id="__codelineno-34-2" name="__codelineno-34-2" href="#__codelineno-34-2"></a><span class="c1"># → invalidate_cache → ендпоінт, відповідь — у зворотному порядку (тож і 429 отримує заголовки безпеки).</span>
+<a id="__codelineno-34-3" name="__codelineno-34-3" href="#__codelineno-34-3"></a><span class="n">app</span><span class="o">.</span><span class="n">middleware</span><span class="p">(</span><span class="s2">"http"</span><span class="p">)(</span><span class="n">invalidate_cache</span><span class="p">)</span>
+<a id="__codelineno-34-4" name="__codelineno-34-4" href="#__codelineno-34-4"></a><span class="n">app</span><span class="o">.</span><span class="n">middleware</span><span class="p">(</span><span class="s2">"http"</span><span class="p">)(</span><span class="n">rate_limit</span><span class="p">)</span>
+<a id="__codelineno-34-5" name="__codelineno-34-5" href="#__codelineno-34-5"></a><span class="n">app</span><span class="o">.</span><span class="n">add_middleware</span><span class="p">(</span><span class="n">SecurityHeadersMiddleware</span><span class="p">)</span>
+<a id="__codelineno-34-6" name="__codelineno-34-6" href="#__codelineno-34-6"></a><span class="n">app</span><span class="o">.</span><span class="n">middleware</span><span class="p">(</span><span class="s2">"http"</span><span class="p">)(</span><span class="n">request_context</span><span class="p">)</span>
 </code></pre></div>
 <p><code>/docs</code> і <code>/redoc</code> — без CSP: Swagger UI вантажить скрипти й стилі з CDN, і <code>default-src 'none'</code> зробив би сторінку порожньою. Інші заголовки на них є.</p>
 <p><strong>Чому чистий ASGI, а не ще один <code>@app.middleware("http")</code>.</strong> Перша версія цього middleware була третім шаром <code>app.middleware("http")</code>. Кожен такий шар (<code>BaseHTTPMiddleware</code>) змінює, <strong>коли</strong> закінчуються фонові задачі відносно відповіді, — і тести фонового аналізу іноді почали падати з <code>KeyError: 'job_id'</code>. Виміряно на кроці 8, <code>pytest -m integration</code>: старий код — 0 падінь з 8 запусків, з третім шаром <code>BaseHTTPMiddleware</code> — 3 з 20, з чистим ASGI — 0 з 25. Це гонка за часом: на повному <code>pytest</code> кроку 12 і з <code>BaseHTTPMiddleware</code> випало 0 з 6, тож один зелений запуск нічого не доводить. Цьому шару не потрібне ні тіло запиту, ні тіло відповіді: він лише дописує заголовки в перше ASGI-повідомлення <code>http.response.start</code> і нічого не змінює в тому, як іде відповідь. Нестабільний тест тут був не «шумом», а сигналом: зміна торкнулась порядку виконання, навіть якщо кожен окремий запуск міг пройти.</p>
 <p><strong>Результат.</strong> <code>TestClient</code>, чотири відповіді:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-33-1" name="__codelineno-33-1" href="#__codelineno-33-1"></a>--- заголовки безпеки
-<a id="__codelineno-33-2" name="__codelineno-33-2" href="#__codelineno-33-2"></a>GET /api/news → 200
-<a id="__codelineno-33-3" name="__codelineno-33-3" href="#__codelineno-33-3"></a>    x-content-type-options: nosniff
-<a id="__codelineno-33-4" name="__codelineno-33-4" href="#__codelineno-33-4"></a>    x-frame-options: DENY
-<a id="__codelineno-33-5" name="__codelineno-33-5" href="#__codelineno-33-5"></a>    referrer-policy: no-referrer
-<a id="__codelineno-33-6" name="__codelineno-33-6" href="#__codelineno-33-6"></a>    cross-origin-opener-policy: same-origin
-<a id="__codelineno-33-7" name="__codelineno-33-7" href="#__codelineno-33-7"></a>    content-security-policy: default-src 'none'; frame-ancestors 'none'
-<a id="__codelineno-33-8" name="__codelineno-33-8" href="#__codelineno-33-8"></a>GET /api/news/999999 → 404
-<a id="__codelineno-33-9" name="__codelineno-33-9" href="#__codelineno-33-9"></a>    x-content-type-options: nosniff
-<a id="__codelineno-33-10" name="__codelineno-33-10" href="#__codelineno-33-10"></a>    x-frame-options: DENY
-<a id="__codelineno-33-11" name="__codelineno-33-11" href="#__codelineno-33-11"></a>    referrer-policy: no-referrer
-<a id="__codelineno-33-12" name="__codelineno-33-12" href="#__codelineno-33-12"></a>    cross-origin-opener-policy: same-origin
-<a id="__codelineno-33-13" name="__codelineno-33-13" href="#__codelineno-33-13"></a>    content-security-policy: default-src 'none'; frame-ancestors 'none'
-<a id="__codelineno-33-14" name="__codelineno-33-14" href="#__codelineno-33-14"></a>DELETE /api/news → 401
-<a id="__codelineno-33-15" name="__codelineno-33-15" href="#__codelineno-33-15"></a>    x-content-type-options: nosniff
-<a id="__codelineno-33-16" name="__codelineno-33-16" href="#__codelineno-33-16"></a>    x-frame-options: DENY
-<a id="__codelineno-33-17" name="__codelineno-33-17" href="#__codelineno-33-17"></a>    referrer-policy: no-referrer
-<a id="__codelineno-33-18" name="__codelineno-33-18" href="#__codelineno-33-18"></a>    cross-origin-opener-policy: same-origin
-<a id="__codelineno-33-19" name="__codelineno-33-19" href="#__codelineno-33-19"></a>    content-security-policy: default-src 'none'; frame-ancestors 'none'
-<a id="__codelineno-33-20" name="__codelineno-33-20" href="#__codelineno-33-20"></a>GET /docs → 200
-<a id="__codelineno-33-21" name="__codelineno-33-21" href="#__codelineno-33-21"></a>    x-content-type-options: nosniff
-<a id="__codelineno-33-22" name="__codelineno-33-22" href="#__codelineno-33-22"></a>    x-frame-options: DENY
-<a id="__codelineno-33-23" name="__codelineno-33-23" href="#__codelineno-33-23"></a>    referrer-policy: no-referrer
-<a id="__codelineno-33-24" name="__codelineno-33-24" href="#__codelineno-33-24"></a>    cross-origin-opener-policy: same-origin
-<a id="__codelineno-33-25" name="__codelineno-33-25" href="#__codelineno-33-25"></a>    content-security-policy: —
+<div class="highlight"><pre><span></span><code><a id="__codelineno-35-1" name="__codelineno-35-1" href="#__codelineno-35-1"></a>--- заголовки безпеки
+<a id="__codelineno-35-2" name="__codelineno-35-2" href="#__codelineno-35-2"></a>GET /api/news → 200
+<a id="__codelineno-35-3" name="__codelineno-35-3" href="#__codelineno-35-3"></a>    x-content-type-options: nosniff
+<a id="__codelineno-35-4" name="__codelineno-35-4" href="#__codelineno-35-4"></a>    x-frame-options: DENY
+<a id="__codelineno-35-5" name="__codelineno-35-5" href="#__codelineno-35-5"></a>    referrer-policy: no-referrer
+<a id="__codelineno-35-6" name="__codelineno-35-6" href="#__codelineno-35-6"></a>    cross-origin-opener-policy: same-origin
+<a id="__codelineno-35-7" name="__codelineno-35-7" href="#__codelineno-35-7"></a>    content-security-policy: default-src 'none'; frame-ancestors 'none'
+<a id="__codelineno-35-8" name="__codelineno-35-8" href="#__codelineno-35-8"></a>GET /api/news/999999 → 404
+<a id="__codelineno-35-9" name="__codelineno-35-9" href="#__codelineno-35-9"></a>    x-content-type-options: nosniff
+<a id="__codelineno-35-10" name="__codelineno-35-10" href="#__codelineno-35-10"></a>    x-frame-options: DENY
+<a id="__codelineno-35-11" name="__codelineno-35-11" href="#__codelineno-35-11"></a>    referrer-policy: no-referrer
+<a id="__codelineno-35-12" name="__codelineno-35-12" href="#__codelineno-35-12"></a>    cross-origin-opener-policy: same-origin
+<a id="__codelineno-35-13" name="__codelineno-35-13" href="#__codelineno-35-13"></a>    content-security-policy: default-src 'none'; frame-ancestors 'none'
+<a id="__codelineno-35-14" name="__codelineno-35-14" href="#__codelineno-35-14"></a>DELETE /api/news → 401
+<a id="__codelineno-35-15" name="__codelineno-35-15" href="#__codelineno-35-15"></a>    x-content-type-options: nosniff
+<a id="__codelineno-35-16" name="__codelineno-35-16" href="#__codelineno-35-16"></a>    x-frame-options: DENY
+<a id="__codelineno-35-17" name="__codelineno-35-17" href="#__codelineno-35-17"></a>    referrer-policy: no-referrer
+<a id="__codelineno-35-18" name="__codelineno-35-18" href="#__codelineno-35-18"></a>    cross-origin-opener-policy: same-origin
+<a id="__codelineno-35-19" name="__codelineno-35-19" href="#__codelineno-35-19"></a>    content-security-policy: default-src 'none'; frame-ancestors 'none'
+<a id="__codelineno-35-20" name="__codelineno-35-20" href="#__codelineno-35-20"></a>GET /docs → 200
+<a id="__codelineno-35-21" name="__codelineno-35-21" href="#__codelineno-35-21"></a>    x-content-type-options: nosniff
+<a id="__codelineno-35-22" name="__codelineno-35-22" href="#__codelineno-35-22"></a>    x-frame-options: DENY
+<a id="__codelineno-35-23" name="__codelineno-35-23" href="#__codelineno-35-23"></a>    referrer-policy: no-referrer
+<a id="__codelineno-35-24" name="__codelineno-35-24" href="#__codelineno-35-24"></a>    cross-origin-opener-policy: same-origin
+<a id="__codelineno-35-25" name="__codelineno-35-25" href="#__codelineno-35-25"></a>    content-security-policy: —
 </code></pre></div>
 <p>Тест — <code>test_security_headers_on_every_answer</code>: ті самі три відповіді API і <code>/docs</code> без CSP. Без <code>app.add_middleware(SecurityHeadersMiddleware)</code> він падає: <code>1 failed, 314 passed</code>.</p>
 <p>HSTS (<code>Strict-Transport-Security</code>) застосунок не ставить: його ставить той, хто знімає TLS (nginx, крок 11), і лише на <code>https</code>.</p>
 <p><strong>Зміна 2: <code>/docs</code> вимикається змінною середовища.</strong></p>
-<div class="highlight"><span class="filename">news_hub/api.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-34-1" name="__codelineno-34-1" href="#__codelineno-34-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">docs_enabled</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<a id="__codelineno-34-2" name="__codelineno-34-2" href="#__codelineno-34-2"></a><span class="w">    </span><span class="sd">"""/docs, /redoc і /openapi.json: локально — так; на публічному сервері — DOCS_ENABLED=false (Compose)."""</span>
-<a id="__codelineno-34-3" name="__codelineno-34-3" href="#__codelineno-34-3"></a>    <span class="n">value</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s2">"DOCS_ENABLED"</span><span class="p">,</span> <span class="s2">"true"</span><span class="p">)</span> <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">value</span>
-<a id="__codelineno-34-4" name="__codelineno-34-4" href="#__codelineno-34-4"></a>    <span class="k">return</span> <span class="n">value</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">"0"</span><span class="p">,</span> <span class="s2">"false"</span><span class="p">,</span> <span class="s2">"no"</span><span class="p">,</span> <span class="s2">"off"</span><span class="p">}</span>
-<a id="__codelineno-34-5" name="__codelineno-34-5" href="#__codelineno-34-5"></a>
-<a id="__codelineno-34-6" name="__codelineno-34-6" href="#__codelineno-34-6"></a>
-<a id="__codelineno-34-7" name="__codelineno-34-7" href="#__codelineno-34-7"></a><span class="n">DOCS</span> <span class="o">=</span> <span class="n">docs_enabled</span><span class="p">()</span>
-<a id="__codelineno-34-8" name="__codelineno-34-8" href="#__codelineno-34-8"></a>
-<a id="__codelineno-34-9" name="__codelineno-34-9" href="#__codelineno-34-9"></a><span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">(</span>
-<a id="__codelineno-34-10" name="__codelineno-34-10" href="#__codelineno-34-10"></a>    <span class="n">title</span><span class="o">=</span><span class="s2">"news_hub API"</span><span class="p">,</span>
-<a id="__codelineno-34-11" name="__codelineno-34-11" href="#__codelineno-34-11"></a>    <span class="n">docs_url</span><span class="o">=</span><span class="s2">"/docs"</span> <span class="k">if</span> <span class="n">DOCS</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-34-12" name="__codelineno-34-12" href="#__codelineno-34-12"></a>    <span class="n">redoc_url</span><span class="o">=</span><span class="s2">"/redoc"</span> <span class="k">if</span> <span class="n">DOCS</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-34-13" name="__codelineno-34-13" href="#__codelineno-34-13"></a>    <span class="n">openapi_url</span><span class="o">=</span><span class="s2">"/openapi.json"</span> <span class="k">if</span> <span class="n">DOCS</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-34-14" name="__codelineno-34-14" href="#__codelineno-34-14"></a>    <span class="o">...</span>
-<a id="__codelineno-34-15" name="__codelineno-34-15" href="#__codelineno-34-15"></a><span class="p">)</span>
+<div class="highlight"><span class="filename">news_hub/api.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-36-1" name="__codelineno-36-1" href="#__codelineno-36-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">docs_enabled</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<a id="__codelineno-36-2" name="__codelineno-36-2" href="#__codelineno-36-2"></a><span class="w">    </span><span class="sd">"""/docs, /redoc і /openapi.json: локально — так; на публічному сервері — DOCS_ENABLED=false (Compose)."""</span>
+<a id="__codelineno-36-3" name="__codelineno-36-3" href="#__codelineno-36-3"></a>    <span class="n">value</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s2">"DOCS_ENABLED"</span><span class="p">,</span> <span class="s2">"true"</span><span class="p">)</span> <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">value</span>
+<a id="__codelineno-36-4" name="__codelineno-36-4" href="#__codelineno-36-4"></a>    <span class="k">return</span> <span class="n">value</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">"0"</span><span class="p">,</span> <span class="s2">"false"</span><span class="p">,</span> <span class="s2">"no"</span><span class="p">,</span> <span class="s2">"off"</span><span class="p">}</span>
+<a id="__codelineno-36-5" name="__codelineno-36-5" href="#__codelineno-36-5"></a>
+<a id="__codelineno-36-6" name="__codelineno-36-6" href="#__codelineno-36-6"></a>
+<a id="__codelineno-36-7" name="__codelineno-36-7" href="#__codelineno-36-7"></a><span class="n">DOCS</span> <span class="o">=</span> <span class="n">docs_enabled</span><span class="p">()</span>
+<a id="__codelineno-36-8" name="__codelineno-36-8" href="#__codelineno-36-8"></a>
+<a id="__codelineno-36-9" name="__codelineno-36-9" href="#__codelineno-36-9"></a><span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">(</span>
+<a id="__codelineno-36-10" name="__codelineno-36-10" href="#__codelineno-36-10"></a>    <span class="n">title</span><span class="o">=</span><span class="s2">"news_hub API"</span><span class="p">,</span>
+<a id="__codelineno-36-11" name="__codelineno-36-11" href="#__codelineno-36-11"></a>    <span class="n">docs_url</span><span class="o">=</span><span class="s2">"/docs"</span> <span class="k">if</span> <span class="n">DOCS</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-36-12" name="__codelineno-36-12" href="#__codelineno-36-12"></a>    <span class="n">redoc_url</span><span class="o">=</span><span class="s2">"/redoc"</span> <span class="k">if</span> <span class="n">DOCS</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-36-13" name="__codelineno-36-13" href="#__codelineno-36-13"></a>    <span class="n">openapi_url</span><span class="o">=</span><span class="s2">"/openapi.json"</span> <span class="k">if</span> <span class="n">DOCS</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-36-14" name="__codelineno-36-14" href="#__codelineno-36-14"></a>    <span class="o">...</span>
+<a id="__codelineno-36-15" name="__codelineno-36-15" href="#__codelineno-36-15"></a><span class="p">)</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-35-1" name="__codelineno-35-1" href="#__codelineno-35-1"></a>DOCS_ENABLED не задано:
-<a id="__codelineno-35-2" name="__codelineno-35-2" href="#__codelineno-35-2"></a>/docs           → 200
-<a id="__codelineno-35-3" name="__codelineno-35-3" href="#__codelineno-35-3"></a>/redoc          → 200
-<a id="__codelineno-35-4" name="__codelineno-35-4" href="#__codelineno-35-4"></a>/openapi.json   → 200
-<a id="__codelineno-35-5" name="__codelineno-35-5" href="#__codelineno-35-5"></a>/api/news/count → 200
-<a id="__codelineno-35-6" name="__codelineno-35-6" href="#__codelineno-35-6"></a>DOCS_ENABLED=false:
-<a id="__codelineno-35-7" name="__codelineno-35-7" href="#__codelineno-35-7"></a>/docs           → 404
-<a id="__codelineno-35-8" name="__codelineno-35-8" href="#__codelineno-35-8"></a>/redoc          → 404
-<a id="__codelineno-35-9" name="__codelineno-35-9" href="#__codelineno-35-9"></a>/openapi.json   → 404
-<a id="__codelineno-35-10" name="__codelineno-35-10" href="#__codelineno-35-10"></a>/api/news/count → 200
+<div class="highlight"><pre><span></span><code><a id="__codelineno-37-1" name="__codelineno-37-1" href="#__codelineno-37-1"></a>DOCS_ENABLED не задано:
+<a id="__codelineno-37-2" name="__codelineno-37-2" href="#__codelineno-37-2"></a>/docs           → 200
+<a id="__codelineno-37-3" name="__codelineno-37-3" href="#__codelineno-37-3"></a>/redoc          → 200
+<a id="__codelineno-37-4" name="__codelineno-37-4" href="#__codelineno-37-4"></a>/openapi.json   → 200
+<a id="__codelineno-37-5" name="__codelineno-37-5" href="#__codelineno-37-5"></a>/api/news/count → 200
+<a id="__codelineno-37-6" name="__codelineno-37-6" href="#__codelineno-37-6"></a>DOCS_ENABLED=false:
+<a id="__codelineno-37-7" name="__codelineno-37-7" href="#__codelineno-37-7"></a>/docs           → 404
+<a id="__codelineno-37-8" name="__codelineno-37-8" href="#__codelineno-37-8"></a>/redoc          → 404
+<a id="__codelineno-37-9" name="__codelineno-37-9" href="#__codelineno-37-9"></a>/openapi.json   → 404
+<a id="__codelineno-37-10" name="__codelineno-37-10" href="#__codelineno-37-10"></a>/api/news/count → 200
 </code></pre></div>
 <p>Локально документація лишається увімкненою — нею користуються весь цей крок. На сервері її вимикає Compose (<a href="../../11_compose_deploy/env_secrets/">крок 11</a>). Вимкнений <code>/docs</code> — не захист сам по собі: закриті ендпоінти однаково вимагають токен. Але карта API не лежить у відкритому доступі. Тест — <code>test_docs_enabled</code> (7 значень: <code>true</code>, <code>1</code>, порожнє, <code>false</code>, <code>0</code>, <code>Off</code>, <code>no</code>).</p>
 <h2 id="limits">Межі цього рішення<a class="headerlink" href="#limits" title="Permanent link">&para;</a></h2>

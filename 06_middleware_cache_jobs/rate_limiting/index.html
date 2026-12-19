@@ -5148,6 +5148,29 @@
 </tbody>
 </table>
 <p>Ключ — <code>rate:&lt;дія&gt;:&lt;клієнт&gt;</code>. Клієнт за замовчуванням — адреса з <code>request.client.host</code>, а справжньою вона стає завдяки nginx, який перезаписує <code>X-Forwarded-For</code>, і <code>FORWARDED_ALLOW_IPS=172.28.0.10</code> (<a href="../../tutorials/11_compose_deploy/nginx_real_ip/">крок 11</a>). З кроку 9 функція <code>rate_client</code> уточнює клієнта за перевіреним токеном: бот приходить з однієї адреси за всіх своїх користувачів, тож з токеном ролі <code>bot</code> ключем стає id людини із заголовка <code>X-Bot-User</code>, а з токеном Mini App — її <code>sub</code>. Без такого токена заголовок ігнорується, інакше будь-хто обходив би ліміт, вигадуючи id. <code>limit_req</code> у nginx News Hub не налаштовано.</p>
+<p>Коли Redis недоступний, політика записана в коді явно, для кожної дії окремо:</p>
+<table>
+<thead>
+<tr>
+<th>Дія</th>
+<th>Redis недоступний</th>
+<th>Чому</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>scrape</code>, <code>analyze</code>, <code>web</code></td>
+<td><strong>fail-open</strong>: запит проходить без ліміту, у журналі <code>WARNING … Redis недоступний — запит пропущено без ліміту</code></td>
+<td>ліміт захищає від зловживань, а не є умовою роботи; збій допоміжного сервісу не вимикає основну функцію</td>
+</tr>
+<tr>
+<td><code>login</code></td>
+<td><strong>fail-closed</strong>: <code>503</code> з <code>Retry-After: 60</code> (<code>FAIL_CLOSED_ACTIONS = {"login"}</code>)</td>
+<td>без лічильника спроб пароль підбирають перебором</td>
+</tr>
+</tbody>
+</table>
+<p>Тести — <code>test_redis_down_rate_limit_fails_open</code>, <code>test_redis_down_login_fails_closed</code> (<code>tests/integration/test_redis.py</code>) і <code>test_web_search_limit_fails_open_without_redis</code> (<code>test_search_world.py</code>). Ціна fail-open для <code>analyze</code>: поки Redis лежить, виклики LLM обмежує лише circuit breaker і квота провайдера — тому Redis-збій має бути видно одразу (<code>/health/ready</code> → <code>503</code>, <code>WARNING</code> у журналі).</p>
 <p>Фіксованого вікна досить: межа «до 2× ліміту» для захисту від спаму зборами і перебору пароля некритична (<a href="../../tutorials/04_middleware_redis/rate_limit/#fixed-window">крок 4</a>). Ковзне вікно — вправа в <a href="../../tutorials/04_middleware_redis/checkpoint/#try-yourself">контрольній точці кроку 4</a>.</p>
 <details class="question">
 <summary>Подумай: <code>rate_limit</code> — middleware. Залежностей через <code>Depends</code> він не отримує. Звідки він бере клієнт Redis?</summary>
@@ -5228,7 +5251,7 @@
 <li><strong>Ліміт входу</strong> — обов'язковий: без нього пароль підбирають перебором. Ліміт поєднують з повільним хешем (bcrypt), щоб кожна спроба була дорогою, а кількість спроб — обмеженою (<a href="../../tutorials/08_security/admin_jwt/">крок 8</a>).</li>
 <li><strong>Ліміт за адресою не зупиняє розподілену атаку</strong> (ботнет, тисячі адрес). Захист від DDoS — на рівні мережі й CDN. Ліміт у застосунку захищає ресурси й гроші від окремих зловживань.</li>
 <li><strong>Ключі з даних клієнта</strong> (адреса IPv6, API-ключ) займають пам'ять. Кожен має мати TTL, а для IPv6 часто рахують за підмережею <code>/64</code>: інакше одна машина має мільярди адрес.</li>
-<li><strong>Redis недоступний</strong> — свідоме рішення: «пропустити всіх» вимикає захист, «відмовити всім» вимикає сервіс. Для входу безпечніше відмовити, для читання — пропустити й записати в журнал.</li>
+<li><strong>Redis недоступний</strong> — свідоме рішення: «пропустити всіх» вимикає захист, «відмовити всім» вимикає сервіс. Для входу безпечніше відмовити, для читання — пропустити й записати в журнал. News Hub так і робить: <code>login</code> — <code>503</code>, решта — fail-open з <code>WARNING</code> (<a href="#news-hub">вище</a>).</li>
 <li><strong>Ліміти на дорогі зовнішні виклики</strong> (LLM, SMS) — це захист грошей: без них один клієнт витратить місячну квоту за хвилину.</li>
 </ul>
 <h2 id="questions">Питання<a class="headerlink" href="#questions" title="Permanent link">&para;</a></h2>

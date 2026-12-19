@@ -2134,17 +2134,17 @@ Redis назовні немає зовсім — це перевіряє ост�
 </tr>
 <tr>
 <td>що робити з новими новинами</td>
-<td><code>NewsFanout</code> (<code>api.py:362</code>): події → канал Redis → підписники на слова → підписники на теми</td>
+<td><code>NewsFanout</code> (<code>api.py:364</code>): події → канал Redis → підписники на слова → підписники на теми</td>
 <td>після COMMIT збору — фоновою задачею запиту, з фонового збору або зі збирача</td>
 </tr>
 <tr>
 <td>бот (режим webhook)</td>
-<td><code>POST /api/telegram/webhook</code> → <code>dispatcher.feed_update</code> через <code>BackgroundTasks</code> (<code>api.py:1462</code>)</td>
+<td><code>POST /api/telegram/webhook</code> → <code>dispatcher.feed_update</code> через <code>BackgroundTasks</code> (<code>api.py:1464</code>)</td>
 <td>після відповіді Telegram <code>{"ok": true}</code></td>
 </tr>
 <tr>
 <td>реєстрація бота в Telegram</td>
-<td><code>register_bot</code> (<code>api.py:184</code>) — <code>asyncio.create_task</code></td>
+<td><code>register_bot</code> (<code>api.py:185</code>) — <code>asyncio.create_task</code></td>
 <td>у фоні від старту, з повторами 1, 2, 5, 10, 30 с</td>
 </tr>
 <tr>
@@ -2164,7 +2164,7 @@ Redis назовні немає зовсім — це перевіряє ост�
 задачі, немає; ключ зникне сам через добу (<code>JOB_TTL</code>, <code>jobs.py:32</code>). Для навчального агрегатора це свідомо простіше
 за чергу задач; коли задач стане багато або вони стануть довгими — це перше місце для окремого worker
 (<a href="../../06_middleware_cache_jobs/background_jobs/#queue">черги задач</a>).</p>
-<p><code>lifespan</code> (<code>api.py:130</code>) збирає все, що потрібне на весь час роботи процесу, і кладе в <code>app.state</code>:</p>
+<p><code>lifespan</code> (<code>api.py:131</code>) збирає все, що потрібне на весь час роботи процесу, і кладе в <code>app.state</code>:</p>
 <pre class="mermaid"><code>sequenceDiagram
     participant U as uvicorn
     participant L as lifespan
@@ -2184,7 +2184,7 @@ Redis назовні немає зовсім — це перевіряє ост�
     L-&gt;&gt;L: cancel: розклад, слухач; bot_setup.cancel()
     L-&gt;&gt;L: bot_client.aclose(), bot.session.close()
     L-&gt;&gt;L: llm.aclose(), redis.aclose(), engine.dispose()</code></pre>
-<p>Webhook бота при зупинці <strong>не</strong> видаляється (коментар у <code>api.py:153</code>): під час перезапуску його вже міг поставити
+<p>Webhook бота при зупинці <strong>не</strong> видаляється (коментар у <code>api.py:154</code>): під час перезапуску його вже міг поставити
 новий процес. Engine бази в <code>app.state</code> не лежить — це змінна модуля <code>db.py</code>, як і <code>SessionFactory</code>.</p>
 <details class="question">
 <summary>Подумай: у кроці 1 сховище новин стало lifespan-залежністю — <code>Depends(get_store, scope=\"lifespan\")</code>. Чому ж у фінальній версії Redis, клієнт LLM і бот лежать в <code>app.state</code>, а не в таких самих залежностях?</summary>
@@ -2206,7 +2206,7 @@ lifespan-залежність простіша. Обидва способи — 
 <p>А тепер відповідь для Тараса. Розсилку робить <code>NewsFanout</code>, а він існує <strong>лише в процесі <code>api</code></strong>: і в режимі
 webhook, і в режимі polling. Бот у polling — окремий клієнт без розсилки. Тож «бот відповідає, а сповіщень
 немає» найчастіше означає, що <code>BOT_TOKEN</code> задано сервісу <code>bot</code>, але не сервісу <code>api</code> — і <code>notifier_for</code>
-(<code>api.py:355</code>) повертає <code>None</code>, бо <code>app.state.bot</code> у <code>api</code> порожній. Саме про це попереджає коментар у
+(<code>api.py:357</code>) повертає <code>None</code>, бо <code>app.state.bot</code> у <code>api</code> порожній. Саме про це попереджає коментар у
 <code>bot/__main__.py</code>: «сповіщення підписникам, збір за розкладом і ранковий дайджест робить API — їм теж потрібен
 <code>BOT_TOKEN</code> у середовищі API».</p>
 <h3 id="bot-client">Бот — клієнт API<a class="headerlink" href="#bot-client" title="Permanent link">&para;</a></h3>
@@ -2224,7 +2224,7 @@ Postman і Mini App (<code>bot/client.py</code>). Різниця між режи
 <tbody>
 <tr>
 <td>webhook (<code>TELEGRAM_WEBHOOK_URL</code>)</td>
-<td>у процесі <code>api</code> (<code>start_bot</code>, <code>api.py:161</code>)</td>
+<td>у процесі <code>api</code> (<code>start_bot</code>, <code>api.py:162</code>)</td>
 <td><code>httpx.ASGITransport(app)</code> — у той самий застосунок, через усі middleware, <strong>без мережі</strong></td>
 <td><code>ASGITransport</code></td>
 </tr>
@@ -2939,7 +2939,7 @@ Django-книзі такий є — <code>tests_architecture.py</code>). Іде�
 </tr>
 <tr>
 <td><code>REDIS_URL</code></td>
-<td><code>cache.py:21</code></td>
+<td><code>cache.py:30</code></td>
 <td><code>redis://localhost:6379/0</code>; <code>fakeredis://</code> — у пам'яті</td>
 <td>—</td>
 <td><code>/health/ready</code> = 503, стрічка — 500 (<a href="../data_model/#redis-down">Модель даних</a>)</td>
@@ -3016,21 +3016,21 @@ Django-книзі такий є — <code>tests_architecture.py</code>). Іде�
 </tr>
 <tr>
 <td><code>RATE_LIMIT_REQUESTS</code>, <code>RATE_LIMIT_WINDOW</code></td>
-<td><code>middleware.py:50</code> (імпорт)</td>
+<td><code>middleware.py:51</code> (імпорт)</td>
 <td><code>5</code>, <code>60</code></td>
 <td>—</td>
 <td>не число → помилка імпорту</td>
 </tr>
 <tr>
 <td><code>ANALYZE_RATE_LIMIT</code>, <code>WEB_RATE_LIMIT</code></td>
-<td><code>middleware.py:52</code>, <code>:56</code></td>
+<td><code>middleware.py:53</code>, <code>:57</code></td>
 <td><code>10</code>, <code>10</code></td>
 <td>—</td>
 <td>те саме</td>
 </tr>
 <tr>
 <td><code>LOGIN_RATE_LIMIT</code>, <code>LOGIN_RATE_WINDOW</code></td>
-<td><code>middleware.py:53</code></td>
+<td><code>middleware.py:54</code></td>
 <td><code>5</code>, <code>300</code></td>
 <td>—</td>
 <td>те саме</td>
@@ -3086,7 +3086,7 @@ Django-книзі такий є — <code>tests_architecture.py</code>). Іде�
 </tr>
 <tr>
 <td><code>WEB_SEARCH</code></td>
-<td><code>api.py:220</code></td>
+<td><code>api.py:221</code></td>
 <td><code>on</code></td>
 <td>—</td>
 <td><code>0</code> / <code>false</code> / <code>no</code> / <code>off</code> → пошук лише в базі</td>
@@ -3100,7 +3100,7 @@ Django-книзі такий є — <code>tests_architecture.py</code>). Іде�
 </tr>
 <tr>
 <td><code>DOCS_ENABLED</code></td>
-<td><code>api.py:226</code> (імпорт)</td>
+<td><code>api.py:227</code> (імпорт)</td>
 <td><code>true</code>; у Compose — <code>${DOCS_ENABLED:-false}</code></td>
 <td>—</td>
 <td><code>0</code> / <code>false</code> / <code>no</code> / <code>off</code> → <code>/docs</code>, <code>/redoc</code>, <code>/openapi.json</code> віддають <code>404</code></td>

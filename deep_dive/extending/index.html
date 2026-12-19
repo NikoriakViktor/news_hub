@@ -1990,7 +1990,7 @@ skill — <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/12
 <li><strong>збирач за розкладом</strong> читає <code>FOREIGN_FEEDS</code> (усі <code>feed</code> з реєстру, крім групи <code>ua</code>) загальним
   <code>parse_feed</code> (<code>rss.py:98</code>: RSS 2.0, RSS 1.0, Atom), а українські RSS-джерела з таблиці <code>sources</code> —
   <code>parse_pravda_rss</code> (<code>rss.py:125</code>);</li>
-<li><strong>адмін через API</strong> — <code>POST /api/sources</code> + <code>POST /api/sources/{id}/fetch</code> (<code>api.py:1323</code>): завантаження через
+<li><strong>адмін через API</strong> — <code>POST /api/sources</code> + <code>POST /api/sources/{id}/fetch</code> (<code>api.py:1325</code>): завантаження через
   <code>safe_fetch</code>, розбір <code>parse_pravda_rss</code>.</li>
 </ul>
 <p>Новина з нового домену не пройде <code>NewsItem</code>: <code>only_allowed</code> (<code>models.py:136</code>) відхилить її з причиною
@@ -2065,7 +2065,7 @@ skill — <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/12
 <tbody>
 <tr>
 <td><code>POST /api/scrape</code></td>
-<td><code>ScrapeRequest.source</code> (<code>api.py:499</code>) — новий <code>Literal</code>; <code>collect()</code> (<code>api.py:772</code>) — нова гілка; валідатор <code>only_rbc</code> (<code>api.py:505</code>)</td>
+<td><code>ScrapeRequest.source</code> (<code>api.py:501</code>) — новий <code>Literal</code>; <code>collect()</code> (<code>api.py:774</code>) — нова гілка; валідатор <code>only_rbc</code> (<code>api.py:507</code>)</td>
 <td><code>only_rbc</code> — захист від SSRF: сервер завантажує лише rbc.ua. Новий сайт тут — новий домен, куди сервер піде на прохання адміна; <code>test_scrape_request_still_accepts_only_rbc_pages</code> стане неправдою, а змінювати тести, щоб вони пройшли, правила проєкту забороняють — спершу пояснити рішення</td>
 </tr>
 <tr>
@@ -2119,7 +2119,7 @@ skill — <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/12
 <tr>
 <td>3</td>
 <td>моделі</td>
-<td>Pydantic-класи тіла й відповіді в <code>api.py</code> (як <code>NewsPatch</code>, <code>NewsOut</code> — <code>api.py:451</code>); параметри — <code>Annotated[T, Query(...)] = default</code></td>
+<td>Pydantic-класи тіла й відповіді в <code>api.py</code> (як <code>NewsPatch</code>, <code>NewsOut</code> — <code>api.py:453</code>); параметри — <code>Annotated[T, Query(...)] = default</code></td>
 <td><code>422</code> — від FastAPI, без ручних <code>if</code></td>
 </tr>
 <tr>
@@ -2131,32 +2131,32 @@ skill — <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/12
 <tr>
 <td>5</td>
 <td>порядок маршрутів</td>
-<td>статичні шляхи (<code>/api/news/search</code> — <code>api.py:726</code>) — <strong>до</strong> <code>/api/news/{news_id}</code> (<code>api.py:951</code>)</td>
+<td>статичні шляхи (<code>/api/news/search</code> — <code>api.py:728</code>) — <strong>до</strong> <code>/api/news/{news_id}</code> (<code>api.py:953</code>)</td>
 <td>інакше <code>search</code> потрапить у <code>news_id</code> і отримає <code>422</code></td>
 </tr>
 <tr>
 <td>6</td>
 <td>кеш</td>
-<td><code>invalidate_cache</code> (<code>middleware.py:198</code>)</td>
+<td><code>invalidate_cache</code> (<code>middleware.py:232</code>)</td>
 <td>скидає кеш лише для шляхів <code>/api/news…</code>, <code>/api/scrape</code> і <code>/api/sources/…/fetch</code>; запис деінде (наприклад, <code>/api/pins</code>) кеш стрічки <strong>не</strong> скине</td>
 </tr>
 <tr>
 <td>7</td>
 <td>rate limit</td>
-<td><code>limited_action</code> (<code>middleware.py:138</code>) і таблиця <code>LIMITS</code> (<code>middleware.py:60</code>)</td>
+<td><code>limited_action</code> (<code>middleware.py:159</code>) і таблиця <code>LIMITS</code> (<code>middleware.py:61</code>)</td>
 <td>дорога дія (мережа, LLM) — нова дія в <code>limited_action</code> і її ліміт у <code>LIMITS</code>; бот і Mini App отримають ліміт на людину самі — через <code>rate_client</code></td>
 </tr>
 <tr>
 <td>8</td>
 <td>помилки LLM</td>
-<td>нічого: <code>llm_error_handler</code> (<code>api.py:427</code>) спільний</td>
+<td>нічого: <code>llm_error_handler</code> (<code>api.py:429</code>) спільний</td>
 <td>—</td>
 </tr>
 <tr>
 <td>9</td>
 <td>заголовки безпеки</td>
 <td>нічого: <code>SecurityHeadersMiddleware</code> дописує їх до <strong>кожної</strong> відповіді</td>
-<td>ендпоінт, що віддає HTML-сторінку зі своїми скриптами, CSP <code>default-src 'none'</code> зламає — такий шлях треба додати до <code>DOCS_PATHS</code> чи <code>FRAMEABLE_PATHS</code> (<code>middleware.py:70–71</code>), як <code>/docs</code> і <code>/app</code></td>
+<td>ендпоінт, що віддає HTML-сторінку зі своїми скриптами, CSP <code>default-src 'none'</code> зламає — такий шлях треба додати до <code>DOCS_PATHS</code> чи <code>FRAMEABLE_PATHS</code> (<code>middleware.py:74–75</code>), як <code>/docs</code> і <code>/app</code></td>
 </tr>
 <tr>
 <td>10</td>
@@ -2409,7 +2409,7 @@ skill — <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/12
 <p>Цикл «upgrade → downgrade → upgrade» за секунди доводить дві речі: що відкат справді відкочує, і що після
 відкату міграцію можна застосувати знову (вона не лишила по собі «сміття» — індекс, таблицю, тип).</p>
 </details>
-<p><strong>7. Далі по шарах:</strong> поле в <code>NewsOut</code> (<code>api.py:451</code>), якщо його має бачити клієнт; поле в <code>NewNews</code> і <code>RETURNING</code>
+<p><strong>7. Далі по шарах:</strong> поле в <code>NewsOut</code> (<code>api.py:453</code>), якщо його має бачити клієнт; поле в <code>NewNews</code> і <code>RETURNING</code>
 <code>insert_new</code>, якщо воно потрібне розсилці чи WebSocket; модель у <code>bot/client.py</code>, якщо його показує бот; тест в
 <code>test_crud.py</code>.</p>
 <h2 id="env-var">Нова змінна середовища<a class="headerlink" href="#env-var" title="Permanent link">&para;</a></h2>
@@ -2434,7 +2434,7 @@ skill — <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/12
 </tr>
 <tr>
 <td>3</td>
-<td>виклик — у <code>lifespan</code> (<code>api.py:130</code>), результат — у <code>app.state</code>, доступ — через залежність</td>
+<td>виклик — у <code>lifespan</code> (<code>api.py:131</code>), результат — у <code>app.state</code>, доступ — через залежність</td>
 <td>так її підмінить тест; чому <code>app.state</code>, а не <code>Depends(..., scope="lifespan")</code>, коли значення потрібне й middleware чи фоновим задачам, — <a href="../architecture/#inside-api">Архітектура</a></td>
 </tr>
 <tr>
@@ -2459,7 +2459,7 @@ skill — <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/12
 </tr>
 </tbody>
 </table>
-<p>Константи, які читаються під час імпорту (<code>RATE_LIMIT_REQUESTS</code> у <code>middleware.py:50</code>, <code>LLM_TIMEOUT</code> у <code>llm.py:50</code>),
+<p>Константи, які читаються під час імпорту (<code>RATE_LIMIT_REQUESTS</code> у <code>middleware.py:51</code>, <code>LLM_TIMEOUT</code> у <code>llm.py:50</code>),
 простіші, але тест їх уже не змінить без перезапуску інтерпретатора — для нових налаштувань краще <code>load_…</code>.</p>
 <h2 id="architecture-test">Тест на шари<a class="headerlink" href="#architecture-test" title="Permanent link">&para;</a></h2>
 <p>Шари в News Hub — домовленість (<a href="../architecture/#layers">Архітектура</a>): тесту, який заборонив би, скажімо,

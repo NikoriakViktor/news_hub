@@ -2213,7 +2213,7 @@
 <p>Рішення кроку 9 — порахувати «текст для пошуку» <strong>один раз під час запису</strong>, у Python, де <code>casefold()</code> знає
 будь-яку абетку, і шукати <code>search_text LIKE '%нбу%'</code> без жодного <code>lower()</code> — однаково в SQLite і PostgreSQL.
 Ціна дублювання — обов'язок оновлювати стовпець після кожної зміни: тому <code>refresh_search_text(row)</code>
-викликають <code>PATCH</code> (<code>api.py:982</code>), <code>save_analysis</code> і <code>fill_leads</code>. <code>_unicode_lower</code> у <code>db.py</code> лишився, але
+викликають <code>PATCH</code> (<code>api.py:984</code>), <code>save_analysis</code> і <code>fill_leads</code>. <code>_unicode_lower</code> у <code>db.py</code> лишився, але
 запити репозиторію на нього вже не спираються.</p>
 </details>
 <h3 id="news-forms">Одна новина — шість форм<a class="headerlink" href="#news-forms" title="Permanent link">&para;</a></h3>
@@ -2266,7 +2266,7 @@
 </tr>
 <tr>
 <td><code>NewsOut</code></td>
-<td><code>api.py:451</code></td>
+<td><code>api.py:453</code></td>
 <td><code>NewsItem</code> + поля бази; <code>from_attributes=True</code> — будується прямо з <code>NewsRow</code></td>
 </tr>
 <tr>
@@ -2588,8 +2588,8 @@ SQLite пояса не зберігає: значення, прочитане з
 <td><code>news:version</code></td>
 <td>рядок-число</td>
 <td>немає</td>
-<td><code>NewsCache.invalidate</code> — <code>INCR</code> (<code>cache.py:63</code>)</td>
-<td><code>NewsCache.key</code> (<code>cache.py:53</code>)</td>
+<td><code>NewsCache.invalidate</code> — <code>INCR</code> (<code>cache.py:99</code>)</td>
+<td><code>NewsCache.key</code> (<code>cache.py:77</code>)</td>
 <td>4</td>
 </tr>
 <tr>
@@ -2604,7 +2604,7 @@ SQLite пояса не зберігає: значення, прочитане з
 <td><code>rate:&lt;дія&gt;:&lt;клієнт&gt;</code> — <code>scrape</code>, <code>analyze</code>, <code>login</code>, <code>web</code></td>
 <td>лічильник</td>
 <td>вікно з <code>LIMITS</code> (60 чи 300)</td>
-<td><code>RateLimiter.hit</code> — <code>INCR</code> + <code>EXPIRE NX</code> в одній транзакції (<code>middleware.py:124</code>)</td>
+<td><code>RateLimiter.hit</code> — <code>INCR</code> + <code>EXPIRE NX</code> в одній транзакції (<code>middleware.py:145</code>)</td>
 <td>те саме</td>
 <td>4, 7, 8, 9</td>
 </tr>
@@ -2873,7 +2873,7 @@ API. <code>news_saved: 0</code> — бо ті самі 168 новин уже з�
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>$ cd steps/12_ci_cd &amp;&amp; python ../../examples/deep_dive/redis_down.py
 <a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>GET /health              → 200 {"status":"ok"}
 <a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>GET /health/ready        → 503 {"status":"unavailable","checks":{"database":"ok","redis":"ConnectionError"}}
-<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>GET /api/news?limit=1    → 500 Internal Server Error
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>GET /api/news?limit=1    → 200 []
 <a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>GET /api/news/count      → 200 {"count":0}
 <a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>GET /api/events/top      → 200 {"hours":24,"events":[],"more":[]}
 </code></pre></div>
@@ -2882,8 +2882,8 @@ API. <code>news_saved: 0</code> — бо ті самі 168 новин уже з�
 <p>Бо <code>make_redis()</code> лише створює клієнт — з'єднання відкривається при першій команді. Тому <code>/health</code> (процес
 живий) відповідає <code>200</code>, а <code>/health/ready</code> (чи можна приймати трафік) — чесні <code>503</code> з назвою винятку. Так і
 задумано в <a href="../../tutorials/10_docker/health_shutdown/">кроці 10</a>: «живий» і «готовий» — різні питання.</p>
-<p>Стрічка (<code>/api/news</code>) падає з <code>500</code>: кеш-aside без Redis не перехоплює винятку. А лічильник і «головне
-зараз» працюють — їм Redis не потрібен.</p>
+<p>Стрічка (<code>/api/news</code>) відповідає <code>200</code> з бази (база в запуску порожня — тому <code>[]</code>): <code>NewsCache</code> ловить
+<code>RedisError</code>, пише <code>WARNING</code> і працює як промах. Лічильник і «головне зараз» працюють — їм Redis не потрібен.</p>
 </details>
 <table>
 <thead>
@@ -2897,12 +2897,27 @@ API. <code>news_saved: 0</code> — бо ті самі 168 новин уже з�
 <tr>
 <td><code>/health/ready</code></td>
 <td><code>503</code>, <code>"redis": "&lt;назва винятку&gt;"</code></td>
-<td><code>api.py:630</code></td>
+<td><code>api.py:632</code></td>
+</tr>
+<tr>
+<td><code>NewsCache</code> (стрічка, статистика, аналітика)</td>
+<td>промах кешу: дані з бази, <code>WARNING</code>; запис відповідає <code>201</code>, інвалідація пропускається</td>
+<td><code>cache.py</code> — <code>except RedisError</code> у <code>key</code>, <code>get</code>, <code>set</code>, <code>invalidate</code></td>
 </tr>
 <tr>
 <td><code>AnalysisCache</code>, кеші <code>assist</code>, <code>describe</code>, <code>search</code>, <code>websearch</code></td>
 <td>промах кешу; робота йде далі, лише дорожче</td>
 <td><code>except RedisError</code> у <code>analysis.py:88</code>, <code>:98</code>, <code>assist.py:90</code>, <code>:97</code>, <code>describe.py:133</code>, <code>search.py:149</code>, <code>websearch.py:115</code></td>
+</tr>
+<tr>
+<td><code>rate_limit</code>: збір, аналіз; ліміт пошуку в мережі</td>
+<td>fail-open: запит без ліміту, <code>WARNING</code></td>
+<td><code>middleware.py:196</code>, <code>web_lookup</code> в <code>api.py</code></td>
+</tr>
+<tr>
+<td><code>rate_limit</code>: вхід</td>
+<td>fail-closed: <code>503</code> + <code>Retry-After: 60</code></td>
+<td><code>FAIL_CLOSED_ACTIONS</code> у <code>middleware.py</code></td>
 </tr>
 <tr>
 <td><code>CircuitBreaker</code></td>
@@ -2915,9 +2930,9 @@ API. <code>news_saved: 0</code> — бо ті самі 168 новин уже з�
 <td><code>GET /api/news/count</code>, <code>/api/events/top</code> у запуску вище</td>
 </tr>
 <tr>
-<td><code>NewsCache</code>, <code>RateLimiter</code>, <code>JobStore</code>, <code>LoginGuard</code>, <code>claim_delivery</code>, <code>collector:slot</code></td>
-<td>виняток не перехоплюється → <code>500</code> (чи збій збору в журналі)</td>
-<td><code>cache.py</code>, <code>middleware.py</code>, <code>jobs.py</code>, <code>security.py</code>, <code>webhooks.py</code>, <code>collector.py</code></td>
+<td><code>JobStore</code>, <code>LoginGuard</code>, <code>claim_delivery</code>, <code>collector:slot</code></td>
+<td>виняток не перехоплюється → <code>500</code> з <code>X-Request-ID</code> (чи збій збору в журналі)</td>
+<td><code>jobs.py</code>, <code>security.py</code>, <code>webhooks.py</code>, <code>collector.py</code></td>
 </tr>
 <tr>
 <td>бот</td>
@@ -2926,8 +2941,9 @@ API. <code>news_saved: 0</code> — бо ті самі 168 новин уже з�
 </tr>
 </tbody>
 </table>
-<p>Тобто кеші відповідей моделі й breaker — «прискорення, а не умова роботи», а кеш стрічки, ліміти й бот без
-Redis не працюють. Чому ліміти навмисно не «пропускають усе», коли Redis упав, — <a href="../patterns/#cache-aside">Каталог патернів</a>.
+<p>Тобто кеші — «прискорення, а не умова роботи», ліміти мають явну політику (вхід закривається, решта
+пропускає з попередженням), а статуси задач, доставки webhook і бот без Redis не працюють: там Redis — не
+копія, а єдине місце, де лежить стан. Чому кеш і ліміти поводяться по-різному — <a href="../patterns/#cache-aside">Каталог патернів</a>.
 У Compose <code>api</code> стартує лише після <code>redis: service_healthy</code>; якщо Redis зникне вже під час роботи, healthcheck
 <code>api</code> (той самий <code>/health/ready</code>) за кілька перевірок покаже <code>unhealthy</code> у <code>docker compose ps</code>. Сам Compose трафік
 від такого контейнера не відводить — nginx і далі проксіює на <code>api:8000</code>.</p>
@@ -2962,7 +2978,7 @@ Redis не працюють. Чому ліміти навмисно не «пр�
 </tr>
 <tr>
 <td>Redis упав</td>
-<td><code>/health/ready</code> 503; кеші LLM і breaker — далі без кешу; стрічка, ліміти, бот — ні</td>
+<td><code>/health/ready</code> 503; кеші (стрічка, LLM) і breaker — далі без кешу; ліміти — fail-open, вхід — <code>503</code>; задачі, webhook, бот — ні</td>
 </tr>
 </tbody>
 </table>

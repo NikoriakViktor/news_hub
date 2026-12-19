@@ -2180,76 +2180,76 @@ id довелося б зіставляти записи за часом, а з�
 </tr>
 <tr>
 <td>3 · <code>request_context</code></td>
-<td><code>middleware.py:74</code></td>
+<td><code>middleware.py:78</code></td>
 <td>найзовнішній middleware: бачить увесь час, зокрема інших middleware</td>
 <td>—</td>
 </tr>
 <tr>
 <td>— · <code>SecurityHeadersMiddleware</code></td>
-<td><code>middleware.py:87</code></td>
+<td><code>middleware.py:108</code></td>
 <td>до ендпоінта нічого не робить: лише загортає <code>send</code></td>
 <td>—</td>
 </tr>
 <tr>
 <td>4 · <code>rate_limit</code></td>
-<td><code>middleware.py:175</code>, <code>limited_action</code> — <code>middleware.py:138</code></td>
+<td><code>middleware.py:196</code>, <code>limited_action</code> — <code>middleware.py:159</code></td>
 <td>лише <code>POST</code>: вхід, збір, дії з моделлю; решта — без лічильника</td>
-<td>понад ліміт → <code>429</code> <strong>без</strong> виклику ендпоінта (<a href="#rate-limit">нижче</a>)</td>
+<td>понад ліміт → <code>429</code> <strong>без</strong> виклику ендпоінта (<a href="#rate-limit">нижче</a>); Redis недоступний → запит іде далі без ліміту з <code>WARNING</code>, вхід — <code>503</code></td>
 </tr>
 <tr>
 <td>— · <code>invalidate_cache</code></td>
-<td><code>middleware.py:198</code></td>
+<td><code>middleware.py:232</code></td>
 <td>до ендпоінта нічого не робить, лише <code>call_next</code></td>
 <td>—</td>
 </tr>
 <tr>
 <td>5 · <code>Depends</code></td>
-<td><code>api.py:974</code> — <code>dependencies=[AdminDep]</code>, <code>RowDep</code></td>
+<td><code>api.py:976</code> — <code>dependencies=[AdminDep]</code>, <code>RowDep</code></td>
 <td>залежності маршруту (<code>AdminDep</code>) — <strong>першими</strong>, потім параметри ендпоінта; <code>get_news_or_404</code> → <code>get_repo</code> → <code>get_db</code> відкриває сесію</td>
 <td>немає токена → <code>401</code> ще до сесії бази; немає новини → <code>404</code> і <code>ROLLBACK</code></td>
 </tr>
 <tr>
 <td>6 · ендпоінт</td>
-<td><code>api.py:977</code> <code>update_news</code></td>
+<td><code>api.py:979</code> <code>update_news</code></td>
 <td><code>model_dump(exclude_unset=True)</code> — лише передані поля; <code>refresh_search_text(row)</code> — новий рядок пошуку; FastAPI одразу будує <code>NewsOut</code> з об'єкта</td>
-<td><code>{"category": null}</code> → <code>422</code> від валідатора <code>not_null</code> (<code>api.py:490</code>)</td>
+<td><code>{"category": null}</code> → <code>422</code> від валідатора <code>not_null</code> (<code>api.py:492</code>)</td>
 </tr>
 <tr>
 <td>7 · COMMIT</td>
-<td><code>db.py:49</code> <code>get_db</code>, <code>api.py:327</code> <code>scope="function"</code></td>
+<td><code>db.py:49</code> <code>get_db</code>, <code>api.py:329</code> <code>scope="function"</code></td>
 <td>вихід з <code>get_db</code> — <strong>до</strong> відправлення відповіді; <code>autoflush=False</code>, тож <code>UPDATE</code> іде саме тут, разом з COMMIT</td>
 <td>COMMIT не вдався → <code>500</code>, а не <code>200</code> (<code>test_crud.py::test_failed_commit_is_500_not_200</code>)</td>
 </tr>
 <tr>
 <td>8 · <code>invalidate_cache</code></td>
-<td><code>middleware.py:198</code></td>
+<td><code>middleware.py:232</code></td>
 <td>метод запису, статус &lt; 400, шлях <code>/api/news…</code>, <code>/api/scrape</code> чи <code>/api/sources/…/fetch</code> → нова версія кешу</td>
-<td><code>409</code>, <code>422</code>, <code>401</code> версію не чіпають — кеш лишається чинним</td>
+<td><code>409</code>, <code>422</code>, <code>401</code> версію не чіпають — кеш лишається чинним; Redis недоступний → <code>WARNING</code>, відповідь та сама (<code>201</code>/<code>200</code>)</td>
 </tr>
 <tr>
 <td>9 · заголовки безпеки</td>
-<td><code>middleware.py:105</code> <code>send_with_headers</code></td>
-<td>у повідомленні <code>http.response.start</code> дописує <code>SECURITY_HEADERS</code> (<code>middleware.py:63</code>) і, крім <code>/docs</code> і <code>/redoc</code>, <code>Content-Security-Policy</code>; на <code>/app</code> (Mini App у фреймі Telegram) — без <code>X-Frame-Options</code></td>
+<td><code>middleware.py:126</code> <code>send_with_headers</code></td>
+<td>у повідомленні <code>http.response.start</code> дописує <code>SECURITY_HEADERS</code> (<code>middleware.py:67</code>) і, крім <code>/docs</code> і <code>/redoc</code>, <code>Content-Security-Policy</code>; на <code>/app</code> (Mini App у фреймі Telegram) — без <code>X-Frame-Options</code></td>
 <td><code>setdefault</code>: заголовок, який поставив ендпоінт, не перезаписується</td>
 </tr>
 <tr>
 <td>10 · журнал</td>
-<td><code>middleware.py:74</code></td>
+<td><code>middleware.py:78</code></td>
 <td>один рядок на запит: id, метод, шлях, статус, мс</td>
-<td>—</td>
+<td>необроблений виняток → рядок <code>ERROR … → 500 &lt;назва винятку&gt;</code>, а відповідь <code>500</code> з тим самим <code>X-Request-ID</code> будує <code>internal_error</code> (<code>api.py:320</code>)</td>
 </tr>
 </tbody>
 </table>
 <details class="question">
 <summary>Подумай: ендпоінт уже повернув <code>row</code>, FastAPI вже збудував з нього JSON. Що, як <code>COMMIT</code> на кроці 7 впаде — наприклад, база саме перезапускається?</summary>
-<p>Клієнт отримає <code>500</code>, а не <code>200</code>. Ось чому <code>SessionDep</code> оголошено з <code>scope="function"</code> (<code>api.py:327</code>): з ним
+<p>Клієнт отримає <code>500</code>, а не <code>200</code>. Ось чому <code>SessionDep</code> оголошено з <code>scope="function"</code> (<code>api.py:329</code>): з ним
 FastAPI виходить з <code>get_db</code> — і виконує <code>COMMIT</code> — <strong>до</strong> того, як надіслати відповідь. Без нього (типовий
 <code>scope="request"</code> з FastAPI 0.118) код після <code>yield</code> ішов би вже після відповіді: клієнт побачив би <code>200</code>,
 Оксана — «збережено», а в базі — стара категорія. Тест <code>test_crud.py::test_failed_commit_is_500_not_200</code>
 стоїть саме на цій межі (<a href="../../tutorials/03_sqlalchemy_alembic/session_per_request/#scope">крок 3, <code>scope</code></a>).</p>
 </details>
 <h3 id="middleware-order">Порядок middleware<a class="headerlink" href="#middleware-order" title="Permanent link">&para;</a></h3>
-<p><code>api.py:315–318</code> реєструє middleware знизу вгору: <strong>останній зареєстрований — зовнішній</strong>.</p>
+<p><code>api.py:316–319</code> реєструє middleware знизу вгору: <strong>останній зареєстрований — зовнішній</strong>.</p>
 <div class="highlight"><span class="filename">news_hub/api.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">app</span><span class="o">.</span><span class="n">middleware</span><span class="p">(</span><span class="s2">"http"</span><span class="p">)(</span><span class="n">invalidate_cache</span><span class="p">)</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">app</span><span class="o">.</span><span class="n">middleware</span><span class="p">(</span><span class="s2">"http"</span><span class="p">)(</span><span class="n">rate_limit</span><span class="p">)</span>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">app</span><span class="o">.</span><span class="n">add_middleware</span><span class="p">(</span><span class="n">SecurityHeadersMiddleware</span><span class="p">)</span>
@@ -2312,7 +2312,7 @@ FastAPI виходить з <code>get_db</code> — і виконує <code>COMM
 <p>Це гонка, і вона залежить від швидкості машини: повторний вимір того самого варіанта з
 <code>@app.middleware("http")</code> на іншій машині дав 0 падінь з 6 повних запусків. Тобто «зелено в мене» не доводить,
 що гонки немає, — і саме тому виправлення не в тестах, а в шарі.</p>
-<p><code>SecurityHeadersMiddleware</code> (<code>middleware.py:87</code>) не потребує ні тіла запиту, ні тіла відповіді: він підміняє
+<p><code>SecurityHeadersMiddleware</code> (<code>middleware.py:108</code>) не потребує ні тіла запиту, ні тіла відповіді: він підміняє
 <code>send</code> і в першому повідомленні <code>http.response.start</code> дописує заголовки. Окремої задачі, потоку й копії
 відповіді немає — порядок «відповідь → фонові задачі» лишається таким, яким його дають три інші шари. І
 WebSocket він пропускає без змін (<code>scope["type"] != "http"</code>).</p>
@@ -2382,7 +2382,7 @@ WebSocket він пропускає без змін (<code>scope["type"] != "htt
 <td><code>POST /api/admin/token</code></td>
 <td>200</td>
 <td>—</td>
-<td>174.3 ms — це bcrypt, 12 раундів; він іде в пулі потоків (<code>run_in_threadpool</code>, <code>api.py:1157</code>), тож цикл подій тим часом обслуговує інші запити; <code>Cache-Control: no-store</code></td>
+<td>174.3 ms — це bcrypt, 12 раундів; він іде в пулі потоків (<code>run_in_threadpool</code>, <code>api.py:1159</code>), тож цикл подій тим часом обслуговує інші запити; <code>Cache-Control: no-store</code></td>
 </tr>
 <tr>
 <td><code>t03</code></td>
@@ -2581,7 +2581,7 @@ WebSocket він пропускає без змін (<code>scope["type"] != "htt
 видно, на якому етапі народжується кожен.</p>
 </details>
 <h3 id="webhook-replay">Повтор webhook: те саме завдання<a class="headerlink" href="#webhook-replay" title="Permanent link">&para;</a></h3>
-<p><code>t19</code>–<code>t21</code> — захист від повтору, як він працює у фінальній версії (<code>api.py:1391</code> <code>scrape_webhook</code>):</p>
+<p><code>t19</code>–<code>t21</code> — захист від повтору, як він працює у фінальній версії (<code>api.py:1393</code> <code>scrape_webhook</code>):</p>
 <pre class="mermaid"><code>flowchart TD
     classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
     classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
@@ -2629,7 +2629,7 @@ WebSocket він пропускає без змін (<code>scope["type"] != "htt
 завдання (<code>test_webhooks_api.py::test_resent_delivery_with_new_signature_does_not_scrape_twice</code>,
 <code>test_webhooks.py::test_same_delivery_is_claimed_once</code>).</p>
 <h3 id="cache">Кеш: MISS, HIT, нова версія<a class="headerlink" href="#cache" title="Permanent link">&para;</a></h3>
-<p><code>list_news</code> (<code>api.py:689</code>) — cache-aside: спершу ключ, потім Redis, і лише на промаху — база.</p>
+<p><code>list_news</code> (<code>api.py:691</code>) — cache-aside: спершу ключ, потім Redis, і лише на промаху — база.</p>
 <pre class="mermaid"><code>flowchart TD
     classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px;
     classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px;
@@ -2677,7 +2677,7 @@ WebSocket він пропускає без змін (<code>scope["type"] != "htt
 «та сама адреса» — це справді той самий клієнт. Чому вікно фіксоване і де його межа —
 <a href="../../tutorials/04_middleware_redis/rate_limit/#fixed-window">крок 4</a>.</p>
 </details>
-<p>Що таке «клієнт» у ключі, вирішує <code>rate_client</code> (<code>middleware.py:156</code>). Зазвичай — адреса. Але бот — клієнт API, і
+<p>Що таке «клієнт» у ключі, вирішує <code>rate_client</code> (<code>middleware.py:177</code>). Зазвичай — адреса. Але бот — клієнт API, і
 всі його користувачі приходять з однієї адреси; ділити один ліміт на всіх було б несправедливо. Тому з
 перевіреним токеном ролі <code>bot</code> ключ — <code>tg&lt;X-Bot-User&gt;</code>, а з токеном людини з Mini App — її <code>sub</code>. Без чинного
 токена заголовок <code>X-Bot-User</code> ігнорується: інакше будь-хто обходив би ліміт, вигадуючи id.</p>
@@ -2686,7 +2686,7 @@ WebSocket він пропускає без змін (<code>scope["type"] != "htt
 <tr>
 <th>Дія (<code>limited_action</code>)</th>
 <th>Які запити</th>
-<th>Ліміт (<code>LIMITS</code>, <code>middleware.py:60</code>)</th>
+<th>Ліміт (<code>LIMITS</code>, <code>middleware.py:61</code>)</th>
 </tr>
 </thead>
 <tbody>
@@ -2713,7 +2713,7 @@ WebSocket він пропускає без змін (<code>scope["type"] != "htt
 </tbody>
 </table>
 <p>Вхід адміна має <strong>два</strong> лічильники. <code>rate_limit</code> рахує спроби з однієї адреси (<code>rate:login:&lt;адреса&gt;</code>) — атаку з
-тисячі адрес він не помічає. Тому в ендпоінті є ще <code>LoginGuard</code> (<code>security.py:133</code>, виклик — <code>api.py:1152</code>): він
+тисячі адрес він не помічає. Тому в ендпоінті є ще <code>LoginGuard</code> (<code>security.py:133</code>, виклик — <code>api.py:1154</code>): він
 рахує лише <strong>невдалі</strong> входи на одне ім'я з усіх адрес разом (<code>login:fail:&lt;sha256 імені&gt;</code>, 20 за 900 с). Понад
 ліміт — <code>429</code> з <code>Retry-After</code>, і bcrypt навіть не запускається; успішний вхід лічильник видаляє
 (<a href="../patterns/#login-guard">Каталог патернів</a>).</p>
@@ -2728,7 +2728,7 @@ WebSocket він пропускає без змін (<code>scope["type"] != "htt
 <p><code>BackgroundTasks</code> виконуються, коли відповідь уже відправлена. Тому <code>run_scrape_job</code> відкриває <strong>власну</strong> сесію
 (<code>jobs.py:85</code>): сесія запиту на цей момент закрита.</p>
 <p><code>t03</code> — синхронний збір, але й у нього є «хвіст» після відповіді. Ендпоінт додає фоновою задачею <code>NewsFanout</code>
-(<code>api.py:818</code>) — і вже після рядка <code>t03 … → 200</code> у журналі йдуть 168 рядків
+(<code>api.py:820</code>) — і вже після рядка <code>t03 … → 200</code> у журналі йдуть 168 рядків
 <code>UPDATE news SET event_id=? WHERE news.id = ?</code> (розбір по подіях), а потім клієнт WebSocket, підключений заздалегідь,
 отримує повідомлення:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>ws     /ws/news — type=news items=168 first={"id": 1, "title": "Реформа ЗСУ", "url": "https://www.rbc.ua/rus/news/reforma-zsu-kih-zmin-armiyi-chekati-vzhe-177764421
@@ -2790,12 +2790,12 @@ WebSocket він пропускає без змін (<code>scope["type"] != "htt
 <tbody>
 <tr>
 <td><code>400</code></td>
-<td><code>api.py:1210</code> <code>unsafe()</code> — <code>UnsafeURL</code> з <code>safe_fetch</code>; <code>api.py:1461</code> — тіло не update Telegram</td>
+<td><code>api.py:1212</code> <code>unsafe()</code> — <code>UnsafeURL</code> з <code>safe_fetch</code>; <code>api.py:1463</code> — тіло не update Telegram</td>
 <td><code>POST /api/sources</code> з <code>http://169.254.169.254/</code></td>
 </tr>
 <tr>
 <td><code>401</code></td>
-<td><code>security.py:235</code> <code>_payload</code> — немає токена, прострочений, недійсний; <code>api.py:1159</code> — неправильний пароль; <code>WebhookRejected</code> (<code>webhooks.py:39</code>); <code>api.py:1457</code> — секрет Telegram; <code>api.py:2280</code> — підроблений <code>initData</code> Mini App</td>
+<td><code>security.py:235</code> <code>_payload</code> — немає токена, прострочений, недійсний; <code>api.py:1161</code> — неправильний пароль; <code>WebhookRejected</code> (<code>webhooks.py:39</code>); <code>api.py:1459</code> — секрет Telegram; <code>api.py:2286</code> — підроблений <code>initData</code> Mini App</td>
 <td><code>t15</code>, <code>t16</code>, <code>t22</code></td>
 </tr>
 <tr>
@@ -2805,42 +2805,42 @@ WebSocket він пропускає без змін (<code>scope["type"] != "htt
 </tr>
 <tr>
 <td><code>404</code></td>
-<td><code>api.py:440</code> новина, <code>:873</code> задача збору, <code>:1100</code> задача аналізу, <code>:1217</code> джерело, <code>:1736</code> підписка, <code>:1816</code> тема, <code>:1996</code> подія</td>
+<td><code>api.py:442</code> новина, <code>:875</code> задача збору, <code>:1102</code> задача аналізу, <code>:1219</code> джерело, <code>:1742</code> підписка, <code>:1822</code> тема, <code>:2002</code> подія</td>
 <td><code>t08</code></td>
 </tr>
 <tr>
 <td><code>409</code></td>
-<td><code>api.py:940</code> — url новини вже є; <code>:1259</code> — джерело вже є; <code>:1411</code> — та сама доставка webhook ще обробляється; <code>:1722</code>, <code>:1801</code> — забагато підписок чи тем</td>
+<td><code>api.py:942</code> — url новини вже є; <code>:1261</code> — джерело вже є; <code>:1413</code> — та сама доставка webhook ще обробляється; <code>:1728</code>, <code>:1807</code> — забагато підписок чи тем</td>
 <td><code>t10</code></td>
 </tr>
 <tr>
 <td><code>413</code></td>
-<td>FastAPI: <code>max_body_size=MAX_BODY_SIZE</code> (1 МіБ, <code>api.py:237</code>) — ще до розбору JSON і перевірки токена</td>
+<td>FastAPI: <code>max_body_size=MAX_BODY_SIZE</code> (1 МіБ, <code>api.py:238</code>) — ще до розбору JSON і перевірки токена</td>
 <td><code>test_api.py</code></td>
 </tr>
 <tr>
 <td><code>422</code></td>
-<td>FastAPI — query, path, body; <code>api.py:935</code> — <code>NewsItem</code> не прийняв новину з <code>POST /api/news</code>; <code>api.py:490</code> — <code>null</code> у <code>PATCH</code>; <code>:1404</code> — тіло webhook; <code>:1715</code>, <code>:1804</code> — слово чи тема</td>
+<td>FastAPI — query, path, body; <code>api.py:937</code> — <code>NewsItem</code> не прийняв новину з <code>POST /api/news</code>; <code>api.py:492</code> — <code>null</code> у <code>PATCH</code>; <code>:1406</code> — тіло webhook; <code>:1721</code>, <code>:1810</code> — слово чи тема</td>
 <td><code>t09</code></td>
 </tr>
 <tr>
 <td><code>429</code></td>
-<td><code>middleware.py:175</code> — до ендпоінта; <code>api.py:1155</code> — <code>LoginGuard</code>: забагато невдалих входів під іменем</td>
+<td><code>middleware.py:196</code> — до ендпоінта; <code>api.py:1157</code> — <code>LoginGuard</code>: забагато невдалих входів під іменем</td>
 <td><code>t18</code></td>
 </tr>
 <tr>
 <td><code>500</code></td>
-<td>невдалий COMMIT (виняток з <code>get_db</code>) і будь-який неперехоплений виняток — наприклад, кеш стрічки без Redis</td>
-<td><code>test_crud.py::test_failed_commit_is_500_not_200</code>; <a href="../data_model/#redis-down">Redis упав</a></td>
+<td>невдалий COMMIT (виняток з <code>get_db</code>) і будь-який неперехоплений виняток; тіло — <code>{"detail": "Internal Server Error"}</code> з <code>X-Request-ID</code> (<code>internal_error</code>, <code>middleware.py:96</code>)</td>
+<td><code>test_crud.py::test_failed_commit_is_500_not_200</code>; <code>test_redis.py::test_unhandled_error_is_500_with_request_id</code></td>
 </tr>
 <tr>
 <td><code>502</code></td>
-<td><code>api.py:433</code> — провайдер LLM не відповів (<code>LLMUnavailable</code>) або двічі невалідна відповідь (<code>InvalidLLMOutput</code>); <code>api.py:1331</code>, <code>:1335</code> — RSS-джерело недоступне чи не RSS</td>
+<td><code>api.py:435</code> — провайдер LLM не відповів (<code>LLMUnavailable</code>) або двічі невалідна відповідь (<code>InvalidLLMOutput</code>); <code>api.py:1333</code>, <code>:1337</code> — RSS-джерело недоступне чи не RSS</td>
 <td><code>test_analyze_api.py::test_provider_down_502</code></td>
 </tr>
 <tr>
 <td><code>503</code></td>
-<td><code>security.py:217</code> — адмінку не налаштовано; <code>api.py:412</code> — немає ключа LLM; <code>api.py:430</code> — breaker відкритий (з <code>Retry-After</code>); <code>api.py:1352</code> — немає <code>WEBHOOK_SECRET</code>; <code>api.py:1455</code> — бот вимкнений; <code>api.py:2275</code> — Mini App без бота; <code>api.py:647</code> — <code>/health/ready</code></td>
+<td><code>security.py:217</code> — адмінку не налаштовано; <code>middleware.py:196</code> — вхід, коли Redis недоступний (з <code>Retry-After</code>); <code>api.py:414</code> — немає ключа LLM; <code>api.py:432</code> — breaker відкритий (з <code>Retry-After</code>); <code>api.py:1354</code> — немає <code>WEBHOOK_SECRET</code>; <code>api.py:1457</code> — бот вимкнений; <code>api.py:2281</code> — Mini App без бота; <code>api.py:649</code> — <code>/health/ready</code></td>
 <td><a href="../#run">запуск без адмінки</a></td>
 </tr>
 </tbody>
@@ -2888,7 +2888,7 @@ WebSocket він пропускає без змін (<code>scope["type"] != "htt
 <a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w"> </span><span class="nt">"analysis"</span><span class="p">:{</span><span class="nt">"summary"</span><span class="p">:</span><span class="s2">"У Путіна заявили, що вихід на мирну угоду з Україною \"займе багато часу\""</span><span class="p">,</span>
 <a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">             </span><span class="nt">"category"</span><span class="p">:</span><span class="s2">"Інше"</span><span class="p">,</span><span class="nt">"sentiment"</span><span class="p">:</span><span class="s2">"нейтральна"</span><span class="p">,</span><span class="nt">"keywords"</span><span class="p">:[</span><span class="s2">"путіна"</span><span class="p">,</span><span class="s2">"заявили"</span><span class="p">,</span><span class="s2">"вихід"</span><span class="p">,</span><span class="s2">"мирну"</span><span class="p">,</span><span class="s2">"угоду"</span><span class="p">]}}</span>
 </code></pre></div>
-<p>Другий виклик (<code>t12</code>) до моделі не дійшов: <code>row.analyzed_at</code> уже є → <code>"source":"db"</code> (<code>api.py:1043</code>). Третій
+<p>Другий виклик (<code>t12</code>) до моделі не дійшов: <code>row.analyzed_at</code> уже є → <code>"source":"db"</code> (<code>api.py:1045</code>). Третій
 шлях — <code>"source":"cache"</code>: новину видалили й зібрали знову, рядок новий, а заголовок той самий — аналіз з Redis за
 хешем тексту, без платного виклику (<code>test_analyze_api.py::test_same_title_after_rescrape_comes_from_cache</code>).</p>
 <details class="question">
@@ -2935,7 +2935,7 @@ uvicorn з Python і вмикає логер SQLAlchemy:</p>
 <tbody>
 <tr>
 <td>порядок middleware</td>
-<td><code>api.py:315–318</code>: <code>request_context</code> → <code>SecurityHeadersMiddleware</code> → <code>rate_limit</code> → <code>invalidate_cache</code></td>
+<td><code>api.py:316–319</code>: <code>request_context</code> → <code>SecurityHeadersMiddleware</code> → <code>rate_limit</code> → <code>invalidate_cache</code></td>
 </tr>
 <tr>
 <td>сесія й COMMIT</td>
@@ -2943,7 +2943,7 @@ uvicorn з Python і вмикає логер SQLAlchemy:</p>
 </tr>
 <tr>
 <td>ліміти</td>
-<td><code>LIMITS</code> (<code>middleware.py:60</code>); ключ — <code>rate:&lt;дія&gt;:&lt;клієнт&gt;</code>, клієнт — адреса, <code>tg&lt;id&gt;</code> (бот) чи <code>sub</code> (Mini App)</td>
+<td><code>LIMITS</code> (<code>middleware.py:61</code>); ключ — <code>rate:&lt;дія&gt;:&lt;клієнт&gt;</code>, клієнт — адреса, <code>tg&lt;id&gt;</code> (бот) чи <code>sub</code> (Mini App)</td>
 </tr>
 <tr>
 <td>кеш стрічки</td>

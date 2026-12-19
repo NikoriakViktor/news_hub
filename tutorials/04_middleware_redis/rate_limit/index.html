@@ -2155,6 +2155,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#redis-down" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Redis недоступний: fail-open
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#proxy" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2215,6 +2226,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         Справа 4: ліміт в ендпоінті, після перевірки тіла
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#case-redis-down" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Справа 5: ліміт без рішення про збій Redis
       </span>
     </span>
   </a>
@@ -4845,6 +4867,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#redis-down" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Redis недоступний: fail-open
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#proxy" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -4905,6 +4938,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         Справа 4: ліміт в ендпоінті, після перевірки тіла
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#case-redis-down" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Справа 5: ліміт без рішення про збій Redis
       </span>
     </span>
   </a>
@@ -5294,27 +5338,36 @@
 </div>
 <p>Лічильник готовий. Тепер треба вирішити, <strong>де</strong> його викликати. Ми хочемо відмовляти ще до того, як почнеться дорога робота — збір. Тому рішення приймає middleware: він бачить запит раніше за ендпоінт і може відповісти сам, взагалі не викликаючи <code>call_next</code>.</p>
 <div class="highlight"><span class="filename">news_hub/middleware.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">rate_limit</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">Request</span><span class="p">,</span> <span class="n">call_next</span><span class="p">:</span> <span class="n">CallNext</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Response</span><span class="p">:</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>    <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">method</span> <span class="o">!=</span> <span class="s2">"POST"</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">request</span><span class="o">.</span><span class="n">url</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"/api/scrape"</span><span class="p">):</span>
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>        <span class="k">return</span> <span class="k">await</span> <span class="n">call_next</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>    <span class="n">limiter</span> <span class="o">=</span> <span class="n">RateLimiter</span><span class="p">(</span><span class="n">get_redis</span><span class="p">(</span><span class="n">request</span><span class="p">))</span>
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>    <span class="n">client</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">client</span><span class="o">.</span><span class="n">host</span> <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">client</span> <span class="k">else</span> <span class="s2">"unknown"</span>
-<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>    <span class="n">allowed</span><span class="p">,</span> <span class="n">count</span><span class="p">,</span> <span class="n">ttl</span> <span class="o">=</span> <span class="k">await</span> <span class="n">limiter</span><span class="o">.</span><span class="n">hit</span><span class="p">(</span><span class="n">client</span><span class="p">,</span> <span class="s2">"scrape"</span><span class="p">)</span>
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>    <span class="n">headers</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"X-RateLimit-Limit"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">limiter</span><span class="o">.</span><span class="n">limit</span><span class="p">),</span>
-<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>               <span class="s2">"X-RateLimit-Remaining"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">limiter</span><span class="o">.</span><span class="n">limit</span> <span class="o">-</span> <span class="n">count</span><span class="p">,</span> <span class="mi">0</span><span class="p">))}</span>
-<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="n">allowed</span><span class="p">:</span>
-<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"rate limit: </span><span class="si">%s</span><span class="s2"> count=</span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">client</span><span class="p">,</span> <span class="n">count</span><span class="p">)</span>
-<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>        <span class="k">return</span> <span class="n">JSONResponse</span><span class="p">(</span><span class="n">status_code</span><span class="o">=</span><span class="mi">429</span><span class="p">,</span> <span class="n">headers</span><span class="o">=</span><span class="p">{</span><span class="o">**</span><span class="n">headers</span><span class="p">,</span> <span class="s2">"Retry-After"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">ttl</span><span class="p">)},</span>
-<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>                            <span class="n">content</span><span class="o">=</span><span class="p">{</span><span class="s2">"detail"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"забагато запитів: </span><span class="si">{</span><span class="n">limiter</span><span class="o">.</span><span class="n">limit</span><span class="si">}</span><span class="s2"> за </span><span class="si">{</span><span class="n">limiter</span><span class="o">.</span><span class="n">window</span><span class="si">}</span><span class="s2"> с; "</span>
-<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>                                               <span class="sa">f</span><span class="s2">"спробуй через </span><span class="si">{</span><span class="n">ttl</span><span class="si">}</span><span class="s2"> с"</span><span class="p">})</span>
-<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>    <span class="n">response</span> <span class="o">=</span> <span class="k">await</span> <span class="n">call_next</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
-<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>    <span class="n">response</span><span class="o">.</span><span class="n">headers</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">headers</span><span class="p">)</span>
-<a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>    <span class="k">return</span> <span class="n">response</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">    </span><span class="sd">"""Ліміт «дорогих» дій. Redis недоступний — ліміт не порахувати; політика — fail-open: запит</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="sd">    проходить без ліміту (без заголовків X-RateLimit-*), у журналі попередження. Для API новин доступність</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="sd">    важливіша за лічильник; лежачий Redis видно в журналі й моніторингу, а не в 500 для читачів.</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="sd">    """</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>    <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">method</span> <span class="o">!=</span> <span class="s2">"POST"</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">request</span><span class="o">.</span><span class="n">url</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"/api/scrape"</span><span class="p">):</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>        <span class="k">return</span> <span class="k">await</span> <span class="n">call_next</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>    <span class="n">limiter</span> <span class="o">=</span> <span class="n">RateLimiter</span><span class="p">(</span><span class="n">get_redis</span><span class="p">(</span><span class="n">request</span><span class="p">))</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>    <span class="n">client</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">client</span><span class="o">.</span><span class="n">host</span> <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">client</span> <span class="k">else</span> <span class="s2">"unknown"</span>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>    <span class="k">try</span><span class="p">:</span>
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>        <span class="n">allowed</span><span class="p">,</span> <span class="n">count</span><span class="p">,</span> <span class="n">ttl</span> <span class="o">=</span> <span class="k">await</span> <span class="n">limiter</span><span class="o">.</span><span class="n">hit</span><span class="p">(</span><span class="n">client</span><span class="p">,</span> <span class="s2">"scrape"</span><span class="p">)</span>
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>    <span class="k">except</span> <span class="n">RedisError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>        <span class="c1"># fail-open: див. docstring</span>
+<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"rate limit scrape: Redis недоступний (</span><span class="si">%s</span><span class="s2">) — запит пропущено без ліміту"</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>        <span class="k">return</span> <span class="k">await</span> <span class="n">call_next</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
+<a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>    <span class="n">headers</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"X-RateLimit-Limit"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">limiter</span><span class="o">.</span><span class="n">limit</span><span class="p">),</span>
+<a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a>               <span class="s2">"X-RateLimit-Remaining"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">limiter</span><span class="o">.</span><span class="n">limit</span> <span class="o">-</span> <span class="n">count</span><span class="p">,</span> <span class="mi">0</span><span class="p">))}</span>
+<a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="n">allowed</span><span class="p">:</span>
+<a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a>        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"rate limit: </span><span class="si">%s</span><span class="s2"> count=</span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">client</span><span class="p">,</span> <span class="n">count</span><span class="p">)</span>
+<a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a>        <span class="k">return</span> <span class="n">JSONResponse</span><span class="p">(</span><span class="n">status_code</span><span class="o">=</span><span class="mi">429</span><span class="p">,</span> <span class="n">headers</span><span class="o">=</span><span class="p">{</span><span class="o">**</span><span class="n">headers</span><span class="p">,</span> <span class="s2">"Retry-After"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">ttl</span><span class="p">)},</span>
+<a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a>                            <span class="n">content</span><span class="o">=</span><span class="p">{</span><span class="s2">"detail"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"забагато запитів: </span><span class="si">{</span><span class="n">limiter</span><span class="o">.</span><span class="n">limit</span><span class="si">}</span><span class="s2"> за </span><span class="si">{</span><span class="n">limiter</span><span class="o">.</span><span class="n">window</span><span class="si">}</span><span class="s2"> с; "</span>
+<a id="__codelineno-4-22" name="__codelineno-4-22" href="#__codelineno-4-22"></a>                                               <span class="sa">f</span><span class="s2">"спробуй через </span><span class="si">{</span><span class="n">ttl</span><span class="si">}</span><span class="s2"> с"</span><span class="p">})</span>
+<a id="__codelineno-4-23" name="__codelineno-4-23" href="#__codelineno-4-23"></a>    <span class="n">response</span> <span class="o">=</span> <span class="k">await</span> <span class="n">call_next</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
+<a id="__codelineno-4-24" name="__codelineno-4-24" href="#__codelineno-4-24"></a>    <span class="n">response</span><span class="o">.</span><span class="n">headers</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">headers</span><span class="p">)</span>
+<a id="__codelineno-4-25" name="__codelineno-4-25" href="#__codelineno-4-25"></a>    <span class="k">return</span> <span class="n">response</span>
 </code></pre></div>
 <p>Рядок за рядком:</p>
 <ol>
 <li>Не <code>POST</code> або шлях не <code>/api/scrape…</code> — пропустити далі без жодного ліміту.</li>
 <li><code>request.client.host</code> — адреса того, хто підключився. Це і є «хто» з нашої задачі.</li>
-<li><code>limiter.hit(client, "scrape")</code> — <code>+1</code> до лічильника.</li>
+<li><code>limiter.hit(client, "scrape")</code> — <code>+1</code> до лічильника. Redis недоступний (<code>RedisError</code>) — запит іде далі без ліміту, у журнал — попередження (<a href="#redis-down">Redis недоступний</a>).</li>
 <li><code>headers</code> — два інформаційні заголовки, які отримає <strong>кожна</strong> відповідь на збір.</li>
 <li>Не дозволено — запис у журнал і <code>429</code> з <code>Retry-After</code>. <code>call_next</code> не викликається: ні ендпоінт, ні база не працюють.</li>
 <li>Дозволено — далі по ланцюгу, а до готової відповіді додати заголовки.</li>
@@ -5527,6 +5580,45 @@
 </table>
 <p><strong>Sorted set</strong> — тип даних Redis: набір значень, кожне з числовою «оцінкою», упорядкований за нею. Для ковзного вікна оцінка — час запиту.</p>
 <p>Для захисту від спаму зборами фіксованого вікна досить — простота важить більше. Ковзне вікно — завдання в <a href="../checkpoint/#try-yourself">контрольній точці</a>.</p>
+<h2 id="redis-down">Redis недоступний: fail-open<a class="headerlink" href="#redis-down" title="Permanent link">&para;</a></h2>
+<p>Лічильник живе в Redis. Коли Redis не відповідає, порахувати запит неможливо, і middleware мусить обрати одне з двох:</p>
+<table>
+<thead>
+<tr>
+<th>Політика</th>
+<th>Що бачить клієнт</th>
+<th>Чим платимо</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>fail-open</strong> — пропустити без ліміту</td>
+<td>збір працює</td>
+<td>поки Redis лежить, збір можна смикати без меж</td>
+</tr>
+<tr>
+<td><strong>fail-closed</strong> — відмовити</td>
+<td><code>503</code> на кожен збір</td>
+<td>збій допоміжного сервісу вимикає основну функцію</td>
+</tr>
+</tbody>
+</table>
+<p>Для агрегатора новин обрано <strong>fail-open</strong>: ліміт захищає від зловживань, а не є умовою роботи API. Рішення записане явно — у docstring <code>rate_limit</code> і в <code>except RedisError</code>, а кожен пропущений запит лишає <code>WARNING</code> у журналі. Для входу адміна в <a href="../../08_security/admin_jwt/">кроці 8</a> політика інша — там без лічильника пароль підбирали б перебором.</p>
+<p>Сервер кроку з <code>REDIS_URL</code> на порт, де нічого не слухає, — сім зборів поспіль при ліміті 5:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="n">responses</span> <span class="o">=</span> <span class="p">[</span><span class="n">api</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/api/scrape"</span><span class="p">,</span> <span class="n">json</span><span class="o">=</span><span class="p">{</span><span class="s2">"source"</span><span class="p">:</span> <span class="s2">"snapshot"</span><span class="p">})</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">7</span><span class="p">)]</span>
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="nb">print</span><span class="p">([</span><span class="n">r</span><span class="o">.</span><span class="n">status_code</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">responses</span><span class="p">])</span>
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"X-RateLimit-Remaining"</span> <span class="ow">in</span> <span class="n">responses</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">headers</span><span class="p">)</span>
+</code></pre></div>
+<details class="question">
+<summary>Подумай: що надрукує клієнт?</summary>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>[200, 200, 200, 200, 200, 200, 200]
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>False
+</code></pre></div>
+<p>Усі сім пройшли: ліміт не рахувався, тому й заголовків <code>X-RateLimit-*</code> немає. У журналі сервера — сім рядків:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>WARNING news_hub: rate limit scrape: Redis недоступний (Error 111 connecting to 127.0.0.1:6399. Connection refused.) — запит пропущено без ліміту
+</code></pre></div>
+</details>
+<p>Тест — <code>test_redis_down_rate_limit_fails_open</code> у <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/04_middleware_redis/tests/test_redis.py"><code>tests/test_redis.py</code></a>.</p>
 <h2 id="proxy">За проксі<a class="headerlink" href="#proxy" title="Permanent link">&para;</a></h2>
 <details class="question">
 <summary>Подумай: перед агрегатором поставили nginx, і всі запити приходять від нього. Чию адресу тепер бачить <code>request.client.host</code>?</summary>
@@ -5548,36 +5640,36 @@
 <details class="question">
 <summary>Подумай: клієнт надсилає запит кожні пів секунди, вікно — 2 секунди. Коли його лічильник обнулиться?</summary>
 <p>Ніколи. Кожен запит знову ставить TTL на повні 2 секунди, тож ключ не встигає зникнути. Перевірено на Redis 7: та сама транзакція з <code>nx=True</code> і з <code>nx=False</code>, вікно 2 с, запит кожні 0.5 с протягом 5 с:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
-<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>
-<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">redis.asyncio</span><span class="w"> </span><span class="kn">import</span> <span class="n">Redis</span>
-<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>
-<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>
-<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">hit</span><span class="p">(</span><span class="n">redis</span><span class="p">:</span> <span class="n">Redis</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">nx</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>    <span class="k">async</span> <span class="k">with</span> <span class="n">redis</span><span class="o">.</span><span class="n">pipeline</span><span class="p">(</span><span class="n">transaction</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="k">as</span> <span class="n">pipe</span><span class="p">:</span>
-<a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a>        <span class="n">pipe</span><span class="o">.</span><span class="n">incr</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
-<a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a>        <span class="n">pipe</span><span class="o">.</span><span class="n">expire</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">nx</span><span class="o">=</span><span class="n">nx</span><span class="p">)</span>          <span class="c1"># nx=False — TTL оновлюється на кожен запит</span>
-<a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a>        <span class="n">count</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="k">await</span> <span class="n">pipe</span><span class="o">.</span><span class="n">execute</span><span class="p">()</span>
-<a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a>    <span class="k">return</span> <span class="n">count</span>
-<a id="__codelineno-12-12" name="__codelineno-12-12" href="#__codelineno-12-12"></a>
-<a id="__codelineno-12-13" name="__codelineno-12-13" href="#__codelineno-12-13"></a>
-<a id="__codelineno-12-14" name="__codelineno-12-14" href="#__codelineno-12-14"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">nx_demo</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-12-15" name="__codelineno-12-15" href="#__codelineno-12-15"></a>    <span class="n">redis</span> <span class="o">=</span> <span class="n">Redis</span><span class="o">.</span><span class="n">from_url</span><span class="p">(</span><span class="s2">"redis://localhost:6379/0"</span><span class="p">,</span> <span class="n">decode_responses</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<a id="__codelineno-12-16" name="__codelineno-12-16" href="#__codelineno-12-16"></a>    <span class="k">for</span> <span class="n">nx</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">True</span><span class="p">,</span> <span class="kc">False</span><span class="p">):</span>
-<a id="__codelineno-12-17" name="__codelineno-12-17" href="#__codelineno-12-17"></a>        <span class="n">key</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"rate:nx:</span><span class="si">{</span><span class="n">nx</span><span class="si">}</span><span class="s2">"</span>
-<a id="__codelineno-12-18" name="__codelineno-12-18" href="#__codelineno-12-18"></a>        <span class="k">await</span> <span class="n">redis</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
-<a id="__codelineno-12-19" name="__codelineno-12-19" href="#__codelineno-12-19"></a>        <span class="n">counts</span> <span class="o">=</span> <span class="p">[]</span>
-<a id="__codelineno-12-20" name="__codelineno-12-20" href="#__codelineno-12-20"></a>        <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">10</span><span class="p">):</span>                   <span class="c1"># запит кожні 0.5 с протягом 5 с, вікно 2 с</span>
-<a id="__codelineno-12-21" name="__codelineno-12-21" href="#__codelineno-12-21"></a>            <span class="n">counts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="k">await</span> <span class="n">hit</span><span class="p">(</span><span class="n">redis</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">nx</span><span class="p">))</span>
-<a id="__codelineno-12-22" name="__codelineno-12-22" href="#__codelineno-12-22"></a>            <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mf">0.5</span><span class="p">)</span>
-<a id="__codelineno-12-23" name="__codelineno-12-23" href="#__codelineno-12-23"></a>        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"nx=</span><span class="si">{</span><span class="n">nx</span><span class="si">}</span><span class="s2">:"</span><span class="p">,</span> <span class="n">counts</span><span class="p">)</span>
-<a id="__codelineno-12-24" name="__codelineno-12-24" href="#__codelineno-12-24"></a>    <span class="k">await</span> <span class="n">redis</span><span class="o">.</span><span class="n">aclose</span><span class="p">()</span>
-<a id="__codelineno-12-25" name="__codelineno-12-25" href="#__codelineno-12-25"></a>
-<a id="__codelineno-12-26" name="__codelineno-12-26" href="#__codelineno-12-26"></a>
-<a id="__codelineno-12-27" name="__codelineno-12-27" href="#__codelineno-12-27"></a><span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">nx_demo</span><span class="p">())</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">redis.asyncio</span><span class="w"> </span><span class="kn">import</span> <span class="n">Redis</span>
+<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a>
+<a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a>
+<a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">hit</span><span class="p">(</span><span class="n">redis</span><span class="p">:</span> <span class="n">Redis</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">nx</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a>    <span class="k">async</span> <span class="k">with</span> <span class="n">redis</span><span class="o">.</span><span class="n">pipeline</span><span class="p">(</span><span class="n">transaction</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="k">as</span> <span class="n">pipe</span><span class="p">:</span>
+<a id="__codelineno-15-8" name="__codelineno-15-8" href="#__codelineno-15-8"></a>        <span class="n">pipe</span><span class="o">.</span><span class="n">incr</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+<a id="__codelineno-15-9" name="__codelineno-15-9" href="#__codelineno-15-9"></a>        <span class="n">pipe</span><span class="o">.</span><span class="n">expire</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">nx</span><span class="o">=</span><span class="n">nx</span><span class="p">)</span>          <span class="c1"># nx=False — TTL оновлюється на кожен запит</span>
+<a id="__codelineno-15-10" name="__codelineno-15-10" href="#__codelineno-15-10"></a>        <span class="n">count</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="k">await</span> <span class="n">pipe</span><span class="o">.</span><span class="n">execute</span><span class="p">()</span>
+<a id="__codelineno-15-11" name="__codelineno-15-11" href="#__codelineno-15-11"></a>    <span class="k">return</span> <span class="n">count</span>
+<a id="__codelineno-15-12" name="__codelineno-15-12" href="#__codelineno-15-12"></a>
+<a id="__codelineno-15-13" name="__codelineno-15-13" href="#__codelineno-15-13"></a>
+<a id="__codelineno-15-14" name="__codelineno-15-14" href="#__codelineno-15-14"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">nx_demo</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-15-15" name="__codelineno-15-15" href="#__codelineno-15-15"></a>    <span class="n">redis</span> <span class="o">=</span> <span class="n">Redis</span><span class="o">.</span><span class="n">from_url</span><span class="p">(</span><span class="s2">"redis://localhost:6379/0"</span><span class="p">,</span> <span class="n">decode_responses</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<a id="__codelineno-15-16" name="__codelineno-15-16" href="#__codelineno-15-16"></a>    <span class="k">for</span> <span class="n">nx</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">True</span><span class="p">,</span> <span class="kc">False</span><span class="p">):</span>
+<a id="__codelineno-15-17" name="__codelineno-15-17" href="#__codelineno-15-17"></a>        <span class="n">key</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"rate:nx:</span><span class="si">{</span><span class="n">nx</span><span class="si">}</span><span class="s2">"</span>
+<a id="__codelineno-15-18" name="__codelineno-15-18" href="#__codelineno-15-18"></a>        <span class="k">await</span> <span class="n">redis</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+<a id="__codelineno-15-19" name="__codelineno-15-19" href="#__codelineno-15-19"></a>        <span class="n">counts</span> <span class="o">=</span> <span class="p">[]</span>
+<a id="__codelineno-15-20" name="__codelineno-15-20" href="#__codelineno-15-20"></a>        <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">10</span><span class="p">):</span>                   <span class="c1"># запит кожні 0.5 с протягом 5 с, вікно 2 с</span>
+<a id="__codelineno-15-21" name="__codelineno-15-21" href="#__codelineno-15-21"></a>            <span class="n">counts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="k">await</span> <span class="n">hit</span><span class="p">(</span><span class="n">redis</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">nx</span><span class="p">))</span>
+<a id="__codelineno-15-22" name="__codelineno-15-22" href="#__codelineno-15-22"></a>            <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mf">0.5</span><span class="p">)</span>
+<a id="__codelineno-15-23" name="__codelineno-15-23" href="#__codelineno-15-23"></a>        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"nx=</span><span class="si">{</span><span class="n">nx</span><span class="si">}</span><span class="s2">:"</span><span class="p">,</span> <span class="n">counts</span><span class="p">)</span>
+<a id="__codelineno-15-24" name="__codelineno-15-24" href="#__codelineno-15-24"></a>    <span class="k">await</span> <span class="n">redis</span><span class="o">.</span><span class="n">aclose</span><span class="p">()</span>
+<a id="__codelineno-15-25" name="__codelineno-15-25" href="#__codelineno-15-25"></a>
+<a id="__codelineno-15-26" name="__codelineno-15-26" href="#__codelineno-15-26"></a>
+<a id="__codelineno-15-27" name="__codelineno-15-27" href="#__codelineno-15-27"></a><span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">nx_demo</span><span class="p">())</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>nx=True: [1, 2, 3, 4, 1, 2, 3, 4, 1, 2]
-<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>nx=False: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>nx=True: [1, 2, 3, 4, 1, 2, 3, 4, 1, 2]
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>nx=False: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 </code></pre></div>
 <p>З <code>NX</code> лічильник обнуляється кожні 2 секунди. Без <code>NX</code> він лише росте: вікно щоразу продовжується, і клієнт, що раз перевищив ліміт, не вийде з блокування, поки не зробить паузу довшу за вікно. (Точне місце, де <code>nx=True</code> повертається до <code>1</code>, залежить від того, як запити лягають відносно кінця вікна, і між трьома запусками трохи відрізнялося. Рядок <code>nx=False</code> був однаковим усі три рази.)</p>
 <p><strong>Правило:</strong> TTL ставить лише перший запит вікна — <code>EXPIRE … NX</code>.</p>
@@ -5596,6 +5688,9 @@
 <p>Ендпоінт викликається лише після того, як FastAPI перевірив тіло. Невалідний запит отримає <code>422</code> і <strong>не</strong> потрапить у лічильник. Скрипт з помилкою в тілі може засипати сервер без жодного обмеження. А ще ліміт доведеться копіювати в кожен обмежений ендпоінт.</p>
 <p><strong>Правило:</strong> ліміт — у middleware, до ендпоінта і до розбору тіла.</p>
 </details>
+<h3 id="case-redis-down">Справа 5: ліміт без рішення про збій Redis<a class="headerlink" href="#case-redis-down" title="Permanent link">&para;</a></h3>
+<p><code>limiter.hit</code> викликано без <code>try</code>: Redis недоступний — і кожен <code>POST /api/scrape</code> відповідає <code>500</code>. Ліміт, що мав захищати збір, сам його вимикає, а політики ніхто не обирав.</p>
+<p><strong>Правило:</strong> вирішуй явно, що робить ліміт без Redis: fail-open з <code>WARNING</code> чи fail-closed з <code>503</code> (<a href="#redis-down">Redis недоступний</a>).</p>
 <h3 id="mistakes-summary">Усі пастки разом<a class="headerlink" href="#mistakes-summary" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -5627,6 +5722,11 @@
 <td>middleware</td>
 </tr>
 <tr>
+<td><code>limiter.hit</code> без <code>except RedisError</code></td>
+<td>Redis лежить → <code>500</code> на кожен обмежений запит</td>
+<td>явна політика: fail-open + <code>WARNING</code> (вхід — fail-closed, <code>503</code>)</td>
+</tr>
+<tr>
 <td>назвати фіксоване вікно ковзним</td>
 <td>очікують «не більше ліміту за будь-які N секунд», а на межі буває 2×</td>
 <td>знай межу свого алгоритму</td>
@@ -5640,6 +5740,7 @@
 <li><strong>Відповідає middleware сам</strong>, не викликаючи <code>call_next</code>: ендпоінт і база не працюють, невалідні запити теж рахуються.</li>
 <li><strong><code>Retry-After</code></strong> — скільки секунд до нового вікна; <code>X-RateLimit-*</code> — правила й залишок.</li>
 <li><strong>Фіксоване вікно</strong> на межі пропускає до 2× ліміту. Для захисту від спаму цього досить.</li>
+<li><strong>Redis недоступний — fail-open:</strong> збір іде без ліміту, у журналі <code>WARNING</code>. Політику обирають явно.</li>
 </ol>
 <div class="admonition tip">
 <p class="admonition-title">Правило</p>

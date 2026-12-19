@@ -4986,23 +4986,23 @@
 <h2 id="check">Перевір, що крок робочий<a class="headerlink" href="#check" title="Permanent link">&para;</a></h2>
 <p>З папки <code>steps/06_ai_dev_tools</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>$ pytest -q -p no:cacheprovider
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>........................................................................ [ 67%]
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>...................................                                      [100%]
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>107 passed in 3.66s
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>........................................................................ [ 63%]
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>.........................................                                [100%]
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>113 passed in 3.19s
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>$ pytest -m unit -q -p no:cacheprovider
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>............................................................             [100%]
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>60 passed, 47 deselected in 0.85s
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>60 passed, 53 deselected in 0.79s
 <a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>$ mypy --strict news_hub
 <a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>Success: no issues found in 13 source files
 </code></pre></div>
-<p>Порівняно з кроком 5 (86 тестів) додалось 21: 18 тестів специфікації <code>test_pravda.py</code> (порядок і дублікати, чисті поля, київський час, конвеєр «RSS → модель», 11 доменів, <code>POST /api/scrape</code> лише для rbc.ua, заборона мережі, битий XML) і 3 тести рецензента <code>test_pravda_review.py</code> (немає <code>&lt;category&gt;</code>, немає чи битий <code>&lt;pubDate&gt;</code>, немає системної бази поясів). Усі 21 — <code>unit</code>: hook запускає їх після кожної правки <code>.py</code>.</p>
+<p>Порівняно з кроком 5 (92 тести) додалось 21: 18 тестів специфікації <code>test_pravda.py</code> (порядок і дублікати, чисті поля, київський час, конвеєр «RSS → модель», 11 доменів, <code>POST /api/scrape</code> лише для rbc.ua, заборона мережі, битий XML) і 3 тести рецензента <code>test_pravda_review.py</code> (немає <code>&lt;category&gt;</code>, немає чи битий <code>&lt;pubDate&gt;</code>, немає системної бази поясів). Усі 21 — <code>unit</code>: hook запускає їх після кожної правки <code>.py</code>.</p>
 <details class="question">
 <summary>Подумай: чому всі 21 нові тести — <code>unit</code>, а жодного <code>integration</code>?</summary>
 <p>Бо <code>parse_pravda_rss</code> працює з рядком, а не з мережею, і повертає звичайні словники <code>RawNews</code>; <code>NewsItem</code> — звичайна модель Pydantic. Ні бази, ні Redis, ні HTTP для їх перевірки не треба. Тому вони потрапили в <code>tests/unit/</code>, отримали маркер від папки (<a href="../../05_api_testing/test_layers/">крок 5</a>) і запускаються hook'ом після кожної правки — саме там, де агент працює найчастіше. Один тест навіть <strong>доводить</strong>, що мережі немає: <code>test_parser_does_not_touch_network</code> забороняє <code>socket.create_connection</code>.</p>
 </details>
 <h2 id="checklist">Чекліст<a class="headerlink" href="#checklist" title="Permanent link">&para;</a></h2>
 <ul class="task-list">
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> <code>pytest -q</code> — <code>107 passed</code>; <code>pytest -m unit</code> — <code>60 passed, 47 deselected</code>; <code>mypy --strict news_hub</code> чистий.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> <code>pytest -q</code> — <code>113 passed</code>; <code>pytest -m unit</code> — <code>60 passed, 53 deselected</code>; <code>mypy --strict news_hub</code> чистий.</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Hook, запущений руками з подією для <code>news_hub/rss.py</code>, завершується з кодом <code>0</code>; для <code>README.md</code> — <code>0</code> без прогону тестів.</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Можеш пояснити кожен рядок <code>.claude/settings.json</code>: чому <code>pytest</code> — в <code>allow</code>, правка <code>tests/</code> — в <code>ask</code>, а <code>pip install</code> і <code>WebFetch</code> — в <code>deny</code>.</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Можеш пояснити, чому <code>allow</code> з репозиторію не діє в недовіреній папці, а <code>deny</code> і hook — діють.</li>
@@ -5025,7 +5025,7 @@
 <td><code>pip install -r requirements.txt</code> — там <code>tzdata&gt;=2024.1</code></td>
 </tr>
 <tr>
-<td>падає лише <code>test_rss_module_imports_without_system_tz_database</code> (<code>1 failed, 106 passed</code>)</td>
+<td>падає лише <code>test_rss_module_imports_without_system_tz_database</code> (<code>1 failed, 112 passed</code>)</td>
 <td>у віртуальному оточенні немає <code>tzdata</code> — на Linux теж</td>
 <td>те саме: <code>pip install -r requirements.txt</code></td>
 </tr>

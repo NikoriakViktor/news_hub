@@ -4957,7 +4957,7 @@
 </tr>
 <tr>
 <td><a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/04_middleware_redis/tests/test_redis.py"><code>tests/test_redis.py</code></a></td>
-<td>9 тестів: кеш, інвалідація, заголовки, <code>429</code>, фоновий збір</td>
+<td>15 тестів: кеш, інвалідація, заголовки, <code>429</code>, фоновий збір, робота без Redis, <code>500</code> з <code>X-Request-ID</code></td>
 <td>новий</td>
 </tr>
 <tr>
@@ -4999,7 +4999,7 @@
 <h2 id="run">Запуск<a class="headerlink" href="#run" title="Permanent link">&para;</a></h2>
 <p>З папки кроку <code>steps/04_middleware_redis</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements.txt
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>pytest<span class="w"> </span>-q<span class="w">                           </span><span class="c1"># 41 passed: SQLite у пам'яті + fakeredis</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>pytest<span class="w"> </span>-q<span class="w">                           </span><span class="c1"># 47 passed: SQLite у пам'яті + fakeredis</span>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>mypy<span class="w"> </span>--strict<span class="w"> </span>news_hub<span class="w">              </span><span class="c1"># Success: no issues found in 12 source files</span>
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>
 <a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>docker<span class="w"> </span>compose<span class="w"> </span>up<span class="w"> </span>-d<span class="w"> </span>redis<span class="w">          </span><span class="c1"># Redis 7 на localhost:6379 (db — PostgreSQL з кроку 3, якщо потрібен)</span>
@@ -5010,16 +5010,17 @@
 <p>Без <code>REDIS_URL</code> застосунок підключається до <code>redis://localhost:6379/0</code>. <code>fakeredis://</code> тримає дані в пам'яті процесу: кеш і ліміти працюють, але зникають з перезапуском і не спільні між процесами — це для тестів і пробних запусків, не для сервера.</p>
 <details class="question">
 <summary>Подумай: що буде, якщо забути <code>docker compose up -d redis</code> і одразу запустити uvicorn без <code>REDIS_URL</code>?</summary>
-<p>Сервер стартує, і <code>/health</code> відповідає <code>200</code>: клієнт Redis підключається лише з першою командою. А от <code>GET /api/news</code> уже ходить у кеш і повертає <code>500</code>. У журналі uvicorn:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>redis.exceptions.ConnectionError: Error 111 connecting to localhost:6397. Connection refused.
+<p>Сервер стартує, і <code>/health</code> відповідає <code>200</code>: клієнт Redis підключається лише з першою командою. <code>GET /api/news</code> теж відповідає <code>200</code>: кеш без Redis — це промах, тож дані йдуть з бази (<code>X-Cache: MISS</code> щоразу). Помітно це лише в журналі uvicorn — на кожен запит до стрічки:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>WARNING news_hub: кеш: Redis недоступний (версія), працюємо без кешу: Error 111 connecting to localhost:6397. Connection refused.
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>INFO news_hub: 68670e9b GET /api/news → 200 6.8 ms
 </code></pre></div>
-<p>(Для досліду <code>REDIS_URL</code> вказував на порт <code>6397</code>, де нічого не слухає; без <code>REDIS_URL</code> у повідомленні буде <code>6379</code>.) Що з цим робити — у <a href="checkpoint/#mistakes">типових помилках</a>.</p>
+<p>(Для досліду <code>REDIS_URL</code> вказував на порт <code>6397</code>, де нічого не слухає; без <code>REDIS_URL</code> у повідомленні буде <code>6379</code>.) Статуси зелені, але кешу й ліміту зборів немає — тому журнал читають, а не лише статуси. Чому так задумано — у <a href="cache/#redis-down">кеші</a>; що з цим робити — у <a href="checkpoint/#mistakes">типових помилках</a>.</p>
 </details>
 <p>Ті самі тести на справжніх серверах (Redis-база 15 очищується перед кожним тестом; базу <code>news_hub_test</code> створи заздалегідь):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nv">TEST_DATABASE_URL</span><span class="o">=</span>postgresql+asyncpg://news:news@localhost:5432/news_hub_test<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nv">TEST_REDIS_URL</span><span class="o">=</span>redis://localhost:6379/15<span class="w"> </span>pytest
 </code></pre></div>
-<p>На справжньому Redis 7 (<code>TEST_REDIS_URL</code>, база — SQLite у пам'яті) результат той самий: <code>41 passed</code>.</p>
+<p>На справжньому Redis 7 (<code>TEST_REDIS_URL</code>, база — SQLite у пам'яті) результат той самий: <code>47 passed</code>.</p>
 <h2 id="diff">Порівняння з кроком 3<a class="headerlink" href="#diff" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>git<span class="w"> </span>diff<span class="w"> </span>--no-index<span class="w"> </span>--stat<span class="w"> </span>steps/03_sqlalchemy_alembic<span class="w"> </span>steps/04_middleware_redis
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>git<span class="w"> </span>diff<span class="w"> </span>--no-index<span class="w"> </span>steps/03_sqlalchemy_alembic/news_hub<span class="w"> </span>steps/04_middleware_redis/news_hub

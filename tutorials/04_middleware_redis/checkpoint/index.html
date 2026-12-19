@@ -4989,13 +4989,13 @@
 <p>Почнемо з найпростішого: чи все зібране в кроці справді працює. Тести за замовчуванням ідуть на SQLite у пам'яті й <code>fakeredis</code> — Redis, який живе в пам'яті процесу тестів. Сервер Redis для них не потрібен.</p>
 <p>З папки <code>steps/04_middleware_redis</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>$ pytest -q -p no:cacheprovider
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>.........................................                                [100%]
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>41 passed in 2.41s
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>...............................................                          [100%]
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>47 passed in 1.29s
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>$ mypy --strict news_hub
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>Success: no issues found in 12 source files
 </code></pre></div>
-<p>Час залежить від машини: повторний запуск дав <code>41 passed in 1.59s</code>.</p>
-<p>Порівняно з кроком 3 (32 тести) додалось 9 тестів у <code>tests/test_redis.py</code>:</p>
+<p>Час залежить від машини: повторний запуск дав <code>47 passed in 1.16s</code>.</p>
+<p>Порівняно з кроком 3 (32 тести) додалось 15 тестів у <code>tests/test_redis.py</code>:</p>
 <table>
 <thead>
 <tr>
@@ -5040,13 +5040,37 @@
 <td><code>test_job_invalidates_cache_and_unknown_job_404</code></td>
 <td>після фонового збору статистика не застаріла; невідома задача — <code>404</code></td>
 </tr>
+<tr>
+<td><code>test_redis_down_feed_comes_from_db</code></td>
+<td>Redis недоступний: збір <code>200</code>, стрічка <code>200</code> з бази (<code>X-Cache: MISS</code>), у журналі — попередження</td>
+</tr>
+<tr>
+<td><code>test_redis_down_write_succeeds</code></td>
+<td>Redis недоступний: <code>POST /api/news</code> → <code>201</code>, рядок у базі є</td>
+</tr>
+<tr>
+<td><code>test_redis_down_rate_limit_fails_open</code></td>
+<td>Redis недоступний: збори проходять без ліміту й без <code>X-RateLimit-*</code></td>
+</tr>
+<tr>
+<td><code>test_cache_works_again_when_redis_is_back</code></td>
+<td>Redis повернувся — знову <code>MISS</code> → <code>HIT</code></td>
+</tr>
+<tr>
+<td><code>test_news_cache_each_call_degrades_to_miss</code></td>
+<td>кожен метод <code>NewsCache</code> без Redis — промах, а не виняток</td>
+</tr>
+<tr>
+<td><code>test_unhandled_error_is_500_with_request_id</code></td>
+<td>неперехоплений виняток → <code>500</code> з <code>X-Request-ID</code></td>
+</tr>
 </tbody>
 </table>
-<p>Кожен тест перевіряє одну обіцянку кроку. Перші три — кеш: він спрацьовує, скидається після успішного запису й <strong>не</strong> скидається після невдалого. Четвертий — middleware з <a href="../middleware/">першого розділу</a>. Два наступні — rate limit. Останні три — фоновий збір, зокрема його помилки.</p>
-<p>Redis у тестах — <code>fakeredis</code>. На справжньому Redis 7 (<code>TEST_REDIS_URL=redis://localhost:6379/15 pytest</code>) — теж <code>41 passed</code>.</p>
+<p>Кожен тест перевіряє одну обіцянку кроку. Перші три — кеш: він спрацьовує, скидається після успішного запису й <strong>не</strong> скидається після невдалого. Четвертий — middleware з <a href="../middleware/">першого розділу</a>. Два наступні — rate limit. Ще три — фоновий збір, зокрема його помилки. Останні шість — що буде, коли Redis недоступний (кеш і ліміт пропускаються, запит обслуговує база), і що навіть <code>500</code> має <code>X-Request-ID</code>.</p>
+<p>Redis у тестах — <code>fakeredis</code>. На справжньому Redis 7 (<code>TEST_REDIS_URL=redis://localhost:6379/15 pytest</code>) — теж <code>47 passed</code>.</p>
 <details class="question">
 <summary>Подумай: навіщо запускати ті самі тести ще й на справжньому Redis, якщо на <code>fakeredis</code> вони вже проходять?</summary>
-<p><code>fakeredis</code> — імітація. Вона дуже схожа на Redis, але її написали інші люди, і в деталях вона може поводитися інакше. Наприклад, підтримувати не всі параметри команд. Тести на справжньому сервері перевіряють, що код працює з тим Redis, який стоятиме в робочому середовищі. Повторний запуск на Redis 7 у Docker: <code>41 passed in 2.02s</code>.</p>
+<p><code>fakeredis</code> — імітація. Вона дуже схожа на Redis, але її написали інші люди, і в деталях вона може поводитися інакше. Наприклад, підтримувати не всі параметри команд. Тести на справжньому сервері перевіряють, що код працює з тим Redis, який стоятиме в робочому середовищі. Повторний запуск на Redis 7 у Docker: <code>47 passed in 1.26s</code>.</p>
 </details>
 <h2 id="solution">Розгадка історії<a class="headerlink" href="#solution" title="Permanent link">&para;</a></h2>
 <p>Пора повернутися до досліду з <a href="../#problem">огляду кроку</a>. Там код кроку 3 на сто однакових <code>GET /api/news</code> виконав сто <code>SELECT</code>. Запустимо той самий <code>count_sql.py</code> з папки кроку 4 (<code>DATABASE_URL</code> — файл SQLite після <code>alembic upgrade head</code>, <code>REDIS_URL=fakeredis://</code>).</p>
@@ -5081,8 +5105,8 @@
 </thead>
 <tbody>
 <tr>
-<td><code>/health</code> → <code>200</code>, а <code>GET /api/news</code> → <code>500</code>; у консолі <code>redis.exceptions.ConnectionError: Error 111 connecting to localhost:6379</code></td>
-<td>Redis не запущений: клієнт підключається лише з першою командою, тому старт і <code>/health</code> проходять</td>
+<td>усе <code>200</code>, але <code>X-Cache</code> завжди <code>MISS</code>, ліміт зборів не спрацьовує; у консолі <code>WARNING … Redis недоступний … Error 111 connecting to localhost:6379</code></td>
+<td>Redis не запущений: клієнт підключається лише з першою командою, а кеш і ліміт без Redis пропускаються — запити обслуговує база</td>
 <td><code>docker compose up -d redis</code> або <code>REDIS_URL=fakeredis://</code> для пробного запуску</td>
 </tr>
 <tr>
@@ -5112,7 +5136,7 @@
 </tr>
 </tbody>
 </table>
-<p>Перший рядок перевірено наживо: з <code>REDIS_URL</code>, що вказує на порт, де нічого не слухає, <code>/health</code> відповів <code>200</code>, <code>GET /api/news</code> — <code>500</code>, а в журналі uvicorn було <code>redis.exceptions.ConnectionError: Error 111 connecting to localhost:6397. Connection refused.</code> (порт <code>6397</code> — той, що вказали для досліду).</p>
+<p>Перший рядок перевірено наживо: з <code>REDIS_URL</code>, що вказує на порт, де нічого не слухає, <code>/health</code> відповів <code>200</code>, <code>GET /api/news</code> — <code>200</code> з <code>X-Cache: MISS</code>, а в журналі uvicorn на кожен запит до стрічки було <code>WARNING news_hub: кеш: Redis недоступний (версія), працюємо без кешу: Error 111 connecting to localhost:6397. Connection refused.</code> (порт <code>6397</code> — той, що вказали для досліду).</p>
 <h2 id="practice">Практика<a class="headerlink" href="#practice" title="Permanent link">&para;</a></h2>
 <h3 id="worked-example">Розібраний приклад: кеш для <code>GET /api/news/{news_id}</code><a class="headerlink" href="#worked-example" title="Permanent link">&para;</a></h3>
 <p>Задача: картку новини відкривають частіше, ніж стрічку. Закешувати і її.</p>

@@ -5137,13 +5137,14 @@
 <tr>
 <td><strong>A10</strong> Mishandling of Exceptional Conditions</td>
 <td><code>500</code> з подробицями, «fail open»</td>
-<td>fail fast при старті; загальний <code>500</code>; LLM: тайм-аути, повтори, circuit breaker</td>
+<td>fail fast при старті; загальний <code>500</code> з <code>X-Request-ID</code>; Redis недоступний — вхід закрито (<code>503</code>), кеш — промах; LLM: тайм-аути, повтори, circuit breaker</td>
 </tr>
 </tbody>
 </table>
 <details class="question">
 <summary>Подумай: що таке «fail open» у рядку A10 і чому News Hub обирає «fail fast»?</summary>
 <p>«Fail open» — коли перевірка зламалася, а система <strong>пропускає</strong> далі: Redis з лічильником ліміту недоступний — «ну, тоді без ліміту»; секрету немає — «візьмемо порожній». «Fail fast» — навпаки: застосунок без <code>JWT_SECRET</code> чи з коротким секретом не стартує зовсім і пише, чого бракує. Краще помітна помилка при деплої, ніж непомітна дірка в роботі.</p>
+<p>Під час роботи рішення приймають для кожної перевірки окремо і записують у коді явно. Ліміт <strong>входу</strong> без Redis — fail-closed: <code>503</code>, бо інакше пароль підбирали б перебором (<code>FAIL_CLOSED_ACTIONS</code> у <code>middleware.py</code>). Ліміти збору й аналізу — fail-open з <code>WARNING</code> у журналі: вони захищають від зловживань, а не відкривають доступ, і збій Redis не має вимикати стрічку (<a href="../../06_middleware_cache_jobs/rate_limiting/#news-hub">Rate limiting</a>).</p>
 </details>
 <p>Як ці самі ризики виглядають у Django-застосунку (<code>check --deploy</code>, CSRF-middleware, <code>ALLOWED_HOSTS</code>) — <a href="https://nikoriakviktor.github.io/notes_chat_app/07_auth_and_security/owasp_top_10_full/">OWASP Top 10 у Django-книзі</a>.</p>
 <h2 id="mistakes">Типові помилки<a class="headerlink" href="#mistakes" title="Permanent link">&para;</a></h2>

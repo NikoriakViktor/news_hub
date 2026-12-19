@@ -5197,7 +5197,8 @@
 <a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>з try/except RedisError → Стара назва з бази
 </code></pre></div>
 </details>
-<p>Недоступний кеш — це просто miss. <code>try/except RedisError</code> навколо <code>get</code> і <code>set</code> залишає API працювати повільніше, але працювати. Обов'язково з <code>socket_connect_timeout</code>: без таймауту запит висітиме, доки ОС не здасться. І <strong>не</strong> так для лімітів і черг: «Redis недоступний — пропускаємо всіх» вимикає захист саме тоді, коли щось пішло не так. Для них рішення свідоме: <code>503</code> або пропуск із записом у журнал (<a href="../rate_limiting/#security">Rate limit</a>).</p>
+<p>Недоступний кеш — це просто miss. <code>try/except RedisError</code> навколо <code>get</code> і <code>set</code> залишає API працювати повільніше, але працювати. Обов'язково з <code>socket_connect_timeout</code>: без таймауту запит висітиме, доки ОС не здасться. Інвалідація після COMMIT — так само: запис уже в базі, і клієнт має отримати <code>201</code>, а не <code>500</code>; поки Redis лежить, кеш ніхто не читає, а після повернення старі ключі проживуть не довше за TTL. Так влаштовано <code>NewsCache</code> у News Hub (<a href="../../tutorials/04_middleware_redis/cache/#redis-down">крок 4</a>): кожна помилка Redis — <code>WARNING</code> у журналі й промах, а після першої помилки решта викликів у тому самому запиті Redis уже не чіпає.</p>
+<p>Для лімітів і черг рішення інше — свідоме: «Redis недоступний — пропускаємо всіх» вимикає захист саме тоді, коли щось пішло не так. Тому політику обирають явно для кожної дії: <code>503</code> або пропуск із записом у журнал (<a href="../rate_limiting/#security">Rate limit</a>).</p>
 <h2 id="what-to-cache">Що кешувати<a class="headerlink" href="#what-to-cache" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -5283,7 +5284,7 @@
 </tr>
 <tr>
 <td>Redis недоступний</td>
-<td><code>NewsCache</code> винятків не ловить: <code>GET /api/news</code> відповість <code>500</code>. <code>AnalysisCache</code> (<a href="../../tutorials/07_llm_api/db_cache_cost/#cache">крок 7</a>) ловить <code>RedisError</code> і працює без кешу</td>
+<td>промах: <code>NewsCache</code> ловить <code>RedisError</code>, пише <code>WARNING</code>, стрічка йде з бази, запис відповідає <code>201</code>; так само <code>AnalysisCache</code> (<a href="../../tutorials/07_llm_api/db_cache_cost/#cache">крок 7</a>). <code>/health/ready</code> при цьому чесно каже <code>503</code></td>
 </tr>
 <tr>
 <td>HTTP-кеш</td>
@@ -5424,7 +5425,7 @@
 </tr>
 <tr>
 <td>Redis недоступний</td>
-<td><code>try/except RedisError</code> + <code>socket_connect_timeout</code>: кеш — це miss</td>
+<td><code>try/except RedisError</code> + <code>socket_connect_timeout</code>: кеш — це miss; у журналі <code>WARNING … Redis недоступний</code></td>
 </tr>
 </tbody>
 </table>
