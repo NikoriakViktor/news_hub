@@ -3076,55 +3076,106 @@
 <div class="highlight"><pre><span></span><code><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements.txt<span class="w">          </span><span class="c1"># + sqlalchemy</span>
 <a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a>fastapi<span class="w"> </span>dev
 </code></pre></div>
+<details class="warning">
+<summary>Windows: <code>ImportError: DLL load failed while importing _cache_key_cy: An Application Control policy has blocked this file</code></summary>
+<p>Код тут ні до чого. SQLAlchemy має скомпільовані модулі (<code>.pyd</code>) для швидкості, а Windows (Smart App Control або інша політика безпеки) не дає Python їх завантажити. Сервер падає вже на <code>from sqlalchemy import ...</code>. Поруч лежать ті самі модулі на чистому Python, але Python бере <code>.pyd</code> першим. Є два виходи.</p>
+<p><strong>1. Збірка SQLAlchemy на чистому Python.</strong> На PyPI вона лежить поруч зі звичайною: файл <code>sqlalchemy-…-py3-none-any.whl</code>. PowerShell, у своєму <code>.venv</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a><span class="n">pip</span> <span class="n">download</span> <span class="n">sqlalchemy</span> <span class="p">-</span><span class="n">-no-deps</span> <span class="p">-</span><span class="n">-only-binary</span> <span class="p">:</span><span class="n">all</span><span class="p">:</span> <span class="p">-</span><span class="n">-platform</span> <span class="n">any</span> <span class="n">-d</span> <span class="nv">$env:TEMP</span><span class="p">\</span><span class="n">sa_wheel</span>
+<a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a><span class="n">pip</span> <span class="n">install</span> <span class="p">-</span><span class="n">-force-reinstall</span> <span class="p">-</span><span class="n">-no-deps</span> <span class="p">(</span><span class="nb">Get-ChildItem</span> <span class="nv">$env:TEMP</span><span class="p">\</span><span class="n">sa_wheel</span><span class="p">\</span><span class="n">sqlalchemy</span><span class="p">-*</span><span class="n">-py3-none-any</span><span class="p">.</span><span class="n">whl</span><span class="p">).</span><span class="n">FullName</span>
+<a id="__codelineno-24-3" name="__codelineno-24-3" href="#__codelineno-24-3"></a><span class="n">python</span> <span class="n">-c</span> <span class="s2">"from sqlalchemy.util import has_compiled_ext; print(has_compiled_ext())"</span>
+</code></pre></div>
+<p>Остання команда має надрукувати <code>False</code>: скомпільованих модулів немає. Збирати SQLAlchemy з вихідного коду (<code>--no-binary sqlalchemy</code>) не допоможе: якщо на комп'ютері є компілятор, збірка знову створить ті самі <code>.pyd</code>. Для навчального проєкту різниці в швидкості не помітиш. Smart App Control заради цього не вимикай: увімкнути його знову можна лише перевстановленням Windows.</p>
+<p><strong>2. Запуск у WSL</strong> (Linux усередині Windows): там ця політика не діє. Нижче — як.</p>
+</details>
+<details class="tip">
+<summary>Запуск через WSL</summary>
+<p>Windows-середовище <code>.venv</code> у WSL не працює: там <code>.pyd</code> і <code>python.exe</code>, а WSL потрібні Linux-пакети. Тому в WSL — окреме середовище; створи його один раз:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a>python3<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>~/.venvs/notes
+</code></pre></div>
+<p>Далі — три кроки. Диск <code>C:</code> у WSL — це <code>/mnt/c</code>, тож шлях до папки кроку повний:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a><span class="nb">cd</span><span class="w"> </span>/mnt/c/Users/&lt;твоє_ім<span class="err">'</span>я&gt;/&lt;де_лежить&gt;/news_hub/examples/notes_api/db_02_engine_text
+<a id="__codelineno-26-2" name="__codelineno-26-2" href="#__codelineno-26-2"></a><span class="nb">source</span><span class="w"> </span>~/.venvs/notes/bin/activate
+<a id="__codelineno-26-3" name="__codelineno-26-3" href="#__codelineno-26-3"></a>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements.txt
+<a id="__codelineno-26-4" name="__codelineno-26-4" href="#__codelineno-26-4"></a>fastapi<span class="w"> </span>dev<span class="w"> </span>--port<span class="w"> </span><span class="m">8001</span>
+</code></pre></div>
+<p>У браузері на Windows: http://127.0.0.1:8001/docs.</p>
+<table>
+<thead>
+<tr>
+<th>Що</th>
+<th>Навіщо</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cd /mnt/c/...</code> повним шляхом</td>
+<td>після відкриття WSL ти в домашній папці <code>~</code>; відносний шлях <code>examples/...</code> звідти не знайдеться</td>
+</tr>
+<tr>
+<td>середовище в <code>~/.venvs</code>, а не в папці проєкту</td>
+<td>файли на <code>/mnt/c</code> з WSL читаються повільно; встановлення туди займає в рази довше</td>
+</tr>
+<tr>
+<td>запуск з папки кроку, а не з <code>notes_app</code></td>
+<td>там <code>pyproject.toml</code>, з якого <code>fastapi dev</code> бере застосунок</td>
+</tr>
+<tr>
+<td><code>--port 8001</code></td>
+<td>якщо 8000 уже зайнятий (наприклад, сервером з Windows), буде <code>Address already in use</code></td>
+</tr>
+</tbody>
+</table>
+<p>Наступного разу — лише <code>cd</code> до потрібного кроку, <code>source ~/.venvs/notes/bin/activate</code> і <code>fastapi dev --port 8001</code>. Для кожного нового кроку спершу <code>pip install -r requirements.txt</code> у його папці.</p>
+</details>
 <p>У <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_02_engine_text/notes_app/request_log.py"><code>request_log.py</code></a> <code>log_sql(engine)</code> підписується на подію SQLAlchemy <a href="https://docs.sqlalchemy.org/en/20/core/events.html#sqlalchemy.events.ConnectionEvents.before_cursor_execute"><code>before_cursor_execute</code></a> — «зараз виконаю SQL». Тепер лог показує SQL <strong>так, як його отримує база</strong>: зі знаками параметрів і окремо — самі параметри. Справжній лог тих самих запитів, що в розділі 8 (запити після <code>DELETE</code> пропущено, далі — зупинка сервера <code>Ctrl+C</code>):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a>INFO:     Waiting for application startup.
-<a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a>    залежність get_engine: створюємо engine під час старту сервера
-<a id="__codelineno-24-3" name="__codelineno-24-3" href="#__codelineno-24-3"></a>    адреса бази(url='sqlite:///notes.db')
-<a id="__codelineno-24-4" name="__codelineno-24-4" href="#__codelineno-24-4"></a>    SQL  CREATE TABLE IF NOT EXISTS notes ( id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0 )
-<a id="__codelineno-24-5" name="__codelineno-24-5" href="#__codelineno-24-5"></a>    SQL  SELECT COUNT(*) FROM notes
-<a id="__codelineno-24-6" name="__codelineno-24-6" href="#__codelineno-24-6"></a>    SQL  INSERT INTO notes (title, done) VALUES (?, ?)   параметри: [('Купити молоко', False), ('Вивчити FastAPI', False), ('Подзвонити мамі', True)]
-<a id="__codelineno-24-7" name="__codelineno-24-7" href="#__codelineno-24-7"></a>    SQL  COMMIT
-<a id="__codelineno-24-8" name="__codelineno-24-8" href="#__codelineno-24-8"></a>INFO:     Application startup complete.
-<a id="__codelineno-24-9" name="__codelineno-24-9" href="#__codelineno-24-9"></a>
-<a id="__codelineno-24-10" name="__codelineno-24-10" href="#__codelineno-24-10"></a>──► GET /notes?search=мол
-<a id="__codelineno-24-11" name="__codelineno-24-11" href="#__codelineno-24-11"></a>    залежність get_connection: взяли з'єднання з пулу
-<a id="__codelineno-24-12" name="__codelineno-24-12" href="#__codelineno-24-12"></a>    ендпоінт list_notes(page=Pagination(skip=0, limit=10), search='мол', done=None)
-<a id="__codelineno-24-13" name="__codelineno-24-13" href="#__codelineno-24-13"></a>    SQL  SELECT id, title, done FROM notes WHERE title LIKE ? ORDER BY id LIMIT ? OFFSET ?   параметри: ('%мол%', 10, 0)
-<a id="__codelineno-24-14" name="__codelineno-24-14" href="#__codelineno-24-14"></a>◄── 200 GET /notes?search=мол · 28.5 мс
-<a id="__codelineno-24-15" name="__codelineno-24-15" href="#__codelineno-24-15"></a>    залежність get_connection: повертаємо з'єднання в пул
-<a id="__codelineno-24-16" name="__codelineno-24-16" href="#__codelineno-24-16"></a>
-<a id="__codelineno-24-17" name="__codelineno-24-17" href="#__codelineno-24-17"></a>──► POST /notes   тіло: {"title": "Купити хліб"}
-<a id="__codelineno-24-18" name="__codelineno-24-18" href="#__codelineno-24-18"></a>    залежність get_connection: взяли з'єднання з пулу
-<a id="__codelineno-24-19" name="__codelineno-24-19" href="#__codelineno-24-19"></a>    ендпоінт create_note(note=NoteCreate(title='Купити хліб', done=False))
-<a id="__codelineno-24-20" name="__codelineno-24-20" href="#__codelineno-24-20"></a>    SQL  INSERT INTO notes (title, done) VALUES (?, ?) RETURNING id, title, done   параметри: ('Купити хліб', False)
-<a id="__codelineno-24-21" name="__codelineno-24-21" href="#__codelineno-24-21"></a>    SQL  COMMIT
-<a id="__codelineno-24-22" name="__codelineno-24-22" href="#__codelineno-24-22"></a>◄── 201 POST /notes · 67.4 мс
-<a id="__codelineno-24-23" name="__codelineno-24-23" href="#__codelineno-24-23"></a>    залежність get_connection: повертаємо з'єднання в пул
-<a id="__codelineno-24-24" name="__codelineno-24-24" href="#__codelineno-24-24"></a>
-<a id="__codelineno-24-25" name="__codelineno-24-25" href="#__codelineno-24-25"></a>──► PATCH /notes/4   тіло: {"done": true}
-<a id="__codelineno-24-26" name="__codelineno-24-26" href="#__codelineno-24-26"></a>    залежність get_connection: взяли з'єднання з пулу
-<a id="__codelineno-24-27" name="__codelineno-24-27" href="#__codelineno-24-27"></a>    залежність get_note_or_404(note_id=4)
-<a id="__codelineno-24-28" name="__codelineno-24-28" href="#__codelineno-24-28"></a>    SQL  SELECT id, title, done FROM notes WHERE id = ?   параметри: (4,)
-<a id="__codelineno-24-29" name="__codelineno-24-29" href="#__codelineno-24-29"></a>    ендпоінт update_note(changes=NoteUpdate(title=None, done=True), note=Note(id=4, title='Купити хліб', done=False))
-<a id="__codelineno-24-30" name="__codelineno-24-30" href="#__codelineno-24-30"></a>    SQL  SELECT id, title, done FROM notes WHERE id = ?   параметри: (4,)
-<a id="__codelineno-24-31" name="__codelineno-24-31" href="#__codelineno-24-31"></a>    SQL  UPDATE notes SET title = ?, done = ? WHERE id = ?   параметри: ('Купити хліб', True, 4)
-<a id="__codelineno-24-32" name="__codelineno-24-32" href="#__codelineno-24-32"></a>    SQL  COMMIT
-<a id="__codelineno-24-33" name="__codelineno-24-33" href="#__codelineno-24-33"></a>◄── 200 PATCH /notes/4 · 51.2 мс
-<a id="__codelineno-24-34" name="__codelineno-24-34" href="#__codelineno-24-34"></a>    залежність get_connection: повертаємо з'єднання в пул
-<a id="__codelineno-24-35" name="__codelineno-24-35" href="#__codelineno-24-35"></a>
-<a id="__codelineno-24-36" name="__codelineno-24-36" href="#__codelineno-24-36"></a>──► DELETE /notes/4
-<a id="__codelineno-24-37" name="__codelineno-24-37" href="#__codelineno-24-37"></a>    залежність get_connection: взяли з'єднання з пулу
-<a id="__codelineno-24-38" name="__codelineno-24-38" href="#__codelineno-24-38"></a>    залежність get_note_or_404(note_id=4)
-<a id="__codelineno-24-39" name="__codelineno-24-39" href="#__codelineno-24-39"></a>    SQL  SELECT id, title, done FROM notes WHERE id = ?   параметри: (4,)
-<a id="__codelineno-24-40" name="__codelineno-24-40" href="#__codelineno-24-40"></a>    ендпоінт delete_note(note=Note(id=4, title='Купити хліб', done=True))
-<a id="__codelineno-24-41" name="__codelineno-24-41" href="#__codelineno-24-41"></a>    SQL  DELETE FROM notes WHERE id = ?   параметри: (4,)
-<a id="__codelineno-24-42" name="__codelineno-24-42" href="#__codelineno-24-42"></a>    SQL  COMMIT
-<a id="__codelineno-24-43" name="__codelineno-24-43" href="#__codelineno-24-43"></a>◄── 204 DELETE /notes/4 · 33.4 мс
-<a id="__codelineno-24-44" name="__codelineno-24-44" href="#__codelineno-24-44"></a>    залежність get_connection: повертаємо з'єднання в пул
-<a id="__codelineno-24-45" name="__codelineno-24-45" href="#__codelineno-24-45"></a>INFO:     Shutting down
-<a id="__codelineno-24-46" name="__codelineno-24-46" href="#__codelineno-24-46"></a>INFO:     Waiting for application shutdown.
-<a id="__codelineno-24-47" name="__codelineno-24-47" href="#__codelineno-24-47"></a>    залежність get_engine: закрили з'єднання пулу (зупинка сервера)
-<a id="__codelineno-24-48" name="__codelineno-24-48" href="#__codelineno-24-48"></a>INFO:     Application shutdown complete.
+<div class="highlight"><pre><span></span><code><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a>INFO:     Waiting for application startup.
+<a id="__codelineno-27-2" name="__codelineno-27-2" href="#__codelineno-27-2"></a>    залежність get_engine: створюємо engine під час старту сервера
+<a id="__codelineno-27-3" name="__codelineno-27-3" href="#__codelineno-27-3"></a>    адреса бази(url='sqlite:///notes.db')
+<a id="__codelineno-27-4" name="__codelineno-27-4" href="#__codelineno-27-4"></a>    SQL  CREATE TABLE IF NOT EXISTS notes ( id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0 )
+<a id="__codelineno-27-5" name="__codelineno-27-5" href="#__codelineno-27-5"></a>    SQL  SELECT COUNT(*) FROM notes
+<a id="__codelineno-27-6" name="__codelineno-27-6" href="#__codelineno-27-6"></a>    SQL  INSERT INTO notes (title, done) VALUES (?, ?)   параметри: [('Купити молоко', False), ('Вивчити FastAPI', False), ('Подзвонити мамі', True)]
+<a id="__codelineno-27-7" name="__codelineno-27-7" href="#__codelineno-27-7"></a>    SQL  COMMIT
+<a id="__codelineno-27-8" name="__codelineno-27-8" href="#__codelineno-27-8"></a>INFO:     Application startup complete.
+<a id="__codelineno-27-9" name="__codelineno-27-9" href="#__codelineno-27-9"></a>
+<a id="__codelineno-27-10" name="__codelineno-27-10" href="#__codelineno-27-10"></a>──► GET /notes?search=мол
+<a id="__codelineno-27-11" name="__codelineno-27-11" href="#__codelineno-27-11"></a>    залежність get_connection: взяли з'єднання з пулу
+<a id="__codelineno-27-12" name="__codelineno-27-12" href="#__codelineno-27-12"></a>    ендпоінт list_notes(page=Pagination(skip=0, limit=10), search='мол', done=None)
+<a id="__codelineno-27-13" name="__codelineno-27-13" href="#__codelineno-27-13"></a>    SQL  SELECT id, title, done FROM notes WHERE title LIKE ? ORDER BY id LIMIT ? OFFSET ?   параметри: ('%мол%', 10, 0)
+<a id="__codelineno-27-14" name="__codelineno-27-14" href="#__codelineno-27-14"></a>◄── 200 GET /notes?search=мол · 28.5 мс
+<a id="__codelineno-27-15" name="__codelineno-27-15" href="#__codelineno-27-15"></a>    залежність get_connection: повертаємо з'єднання в пул
+<a id="__codelineno-27-16" name="__codelineno-27-16" href="#__codelineno-27-16"></a>
+<a id="__codelineno-27-17" name="__codelineno-27-17" href="#__codelineno-27-17"></a>──► POST /notes   тіло: {"title": "Купити хліб"}
+<a id="__codelineno-27-18" name="__codelineno-27-18" href="#__codelineno-27-18"></a>    залежність get_connection: взяли з'єднання з пулу
+<a id="__codelineno-27-19" name="__codelineno-27-19" href="#__codelineno-27-19"></a>    ендпоінт create_note(note=NoteCreate(title='Купити хліб', done=False))
+<a id="__codelineno-27-20" name="__codelineno-27-20" href="#__codelineno-27-20"></a>    SQL  INSERT INTO notes (title, done) VALUES (?, ?) RETURNING id, title, done   параметри: ('Купити хліб', False)
+<a id="__codelineno-27-21" name="__codelineno-27-21" href="#__codelineno-27-21"></a>    SQL  COMMIT
+<a id="__codelineno-27-22" name="__codelineno-27-22" href="#__codelineno-27-22"></a>◄── 201 POST /notes · 67.4 мс
+<a id="__codelineno-27-23" name="__codelineno-27-23" href="#__codelineno-27-23"></a>    залежність get_connection: повертаємо з'єднання в пул
+<a id="__codelineno-27-24" name="__codelineno-27-24" href="#__codelineno-27-24"></a>
+<a id="__codelineno-27-25" name="__codelineno-27-25" href="#__codelineno-27-25"></a>──► PATCH /notes/4   тіло: {"done": true}
+<a id="__codelineno-27-26" name="__codelineno-27-26" href="#__codelineno-27-26"></a>    залежність get_connection: взяли з'єднання з пулу
+<a id="__codelineno-27-27" name="__codelineno-27-27" href="#__codelineno-27-27"></a>    залежність get_note_or_404(note_id=4)
+<a id="__codelineno-27-28" name="__codelineno-27-28" href="#__codelineno-27-28"></a>    SQL  SELECT id, title, done FROM notes WHERE id = ?   параметри: (4,)
+<a id="__codelineno-27-29" name="__codelineno-27-29" href="#__codelineno-27-29"></a>    ендпоінт update_note(changes=NoteUpdate(title=None, done=True), note=Note(id=4, title='Купити хліб', done=False))
+<a id="__codelineno-27-30" name="__codelineno-27-30" href="#__codelineno-27-30"></a>    SQL  SELECT id, title, done FROM notes WHERE id = ?   параметри: (4,)
+<a id="__codelineno-27-31" name="__codelineno-27-31" href="#__codelineno-27-31"></a>    SQL  UPDATE notes SET title = ?, done = ? WHERE id = ?   параметри: ('Купити хліб', True, 4)
+<a id="__codelineno-27-32" name="__codelineno-27-32" href="#__codelineno-27-32"></a>    SQL  COMMIT
+<a id="__codelineno-27-33" name="__codelineno-27-33" href="#__codelineno-27-33"></a>◄── 200 PATCH /notes/4 · 51.2 мс
+<a id="__codelineno-27-34" name="__codelineno-27-34" href="#__codelineno-27-34"></a>    залежність get_connection: повертаємо з'єднання в пул
+<a id="__codelineno-27-35" name="__codelineno-27-35" href="#__codelineno-27-35"></a>
+<a id="__codelineno-27-36" name="__codelineno-27-36" href="#__codelineno-27-36"></a>──► DELETE /notes/4
+<a id="__codelineno-27-37" name="__codelineno-27-37" href="#__codelineno-27-37"></a>    залежність get_connection: взяли з'єднання з пулу
+<a id="__codelineno-27-38" name="__codelineno-27-38" href="#__codelineno-27-38"></a>    залежність get_note_or_404(note_id=4)
+<a id="__codelineno-27-39" name="__codelineno-27-39" href="#__codelineno-27-39"></a>    SQL  SELECT id, title, done FROM notes WHERE id = ?   параметри: (4,)
+<a id="__codelineno-27-40" name="__codelineno-27-40" href="#__codelineno-27-40"></a>    ендпоінт delete_note(note=Note(id=4, title='Купити хліб', done=True))
+<a id="__codelineno-27-41" name="__codelineno-27-41" href="#__codelineno-27-41"></a>    SQL  DELETE FROM notes WHERE id = ?   параметри: (4,)
+<a id="__codelineno-27-42" name="__codelineno-27-42" href="#__codelineno-27-42"></a>    SQL  COMMIT
+<a id="__codelineno-27-43" name="__codelineno-27-43" href="#__codelineno-27-43"></a>◄── 204 DELETE /notes/4 · 33.4 мс
+<a id="__codelineno-27-44" name="__codelineno-27-44" href="#__codelineno-27-44"></a>    залежність get_connection: повертаємо з'єднання в пул
+<a id="__codelineno-27-45" name="__codelineno-27-45" href="#__codelineno-27-45"></a>INFO:     Shutting down
+<a id="__codelineno-27-46" name="__codelineno-27-46" href="#__codelineno-27-46"></a>INFO:     Waiting for application shutdown.
+<a id="__codelineno-27-47" name="__codelineno-27-47" href="#__codelineno-27-47"></a>    залежність get_engine: закрили з'єднання пулу (зупинка сервера)
+<a id="__codelineno-27-48" name="__codelineno-27-48" href="#__codelineno-27-48"></a>INFO:     Application shutdown complete.
 </code></pre></div>
 <details class="question">
 <summary>Подумай: у коді ми писали <code>:title</code>, а в лозі стоїть <code>?</code>. Хто їх замінив і навіщо?</summary>
@@ -3199,14 +3250,14 @@
 </table>
 <p>У Django Марта ніколи не створювала «engine»: його роль виконує сам Django за налаштуваннями <code>DATABASES</code>. FastAPI цього не робить — і тому <code>get_engine</code> пишеш ти. Зате добре видно, що саме відбувається і коли.</p>
 <h2 id="diff">Порівняння з попереднім кроком<a class="headerlink" href="#diff" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a>git<span class="w"> </span>diff<span class="w"> </span>--no-index<span class="w"> </span>--stat<span class="w"> </span>examples/notes_api/db_01_sqlite_raw/notes_app<span class="w"> </span>examples/notes_api/db_02_engine_text/notes_app
+<div class="highlight"><pre><span></span><code><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a>git<span class="w"> </span>diff<span class="w"> </span>--no-index<span class="w"> </span>--stat<span class="w"> </span>examples/notes_api/db_01_sqlite_raw/notes_app<span class="w"> </span>examples/notes_api/db_02_engine_text/notes_app
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a> .../notes_app/db.py                                | 86 +++++++++++-----------
-<a id="__codelineno-26-2" name="__codelineno-26-2" href="#__codelineno-26-2"></a> .../notes_app/dependencies.py                      |  6 +-
-<a id="__codelineno-26-3" name="__codelineno-26-3" href="#__codelineno-26-3"></a> .../notes_app/main.py                              | 18 ++---
-<a id="__codelineno-26-4" name="__codelineno-26-4" href="#__codelineno-26-4"></a> .../notes_app/request_log.py                       | 18 ++++-
-<a id="__codelineno-26-5" name="__codelineno-26-5" href="#__codelineno-26-5"></a> .../notes_app/storage.py                           | 53 +++++++------
-<a id="__codelineno-26-6" name="__codelineno-26-6" href="#__codelineno-26-6"></a> 5 files changed, 100 insertions(+), 81 deletions(-)
+<div class="highlight"><pre><span></span><code><a id="__codelineno-29-1" name="__codelineno-29-1" href="#__codelineno-29-1"></a> .../notes_app/db.py                                | 86 +++++++++++-----------
+<a id="__codelineno-29-2" name="__codelineno-29-2" href="#__codelineno-29-2"></a> .../notes_app/dependencies.py                      |  6 +-
+<a id="__codelineno-29-3" name="__codelineno-29-3" href="#__codelineno-29-3"></a> .../notes_app/main.py                              | 18 ++---
+<a id="__codelineno-29-4" name="__codelineno-29-4" href="#__codelineno-29-4"></a> .../notes_app/request_log.py                       | 18 ++++-
+<a id="__codelineno-29-5" name="__codelineno-29-5" href="#__codelineno-29-5"></a> .../notes_app/storage.py                           | 53 +++++++------
+<a id="__codelineno-29-6" name="__codelineno-29-6" href="#__codelineno-29-6"></a> 5 files changed, 100 insertions(+), 81 deletions(-)
 </code></pre></div>
 <table>
 <thead>
