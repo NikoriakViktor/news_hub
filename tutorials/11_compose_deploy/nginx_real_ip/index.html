@@ -5052,8 +5052,8 @@
 <p><strong>Що ти винесеш з цього розділу.</strong> Ти поставиш nginx перед API і зрозумієш, чому після цього застосунок «бачить» лише одного клієнта — сам nginx. Ти побачиш, як одним заголовком обходять захист від перебору пароля, і закриєш цю дірку двома шарами: перезаписом у nginx і довірою лише nginx в uvicorn. Кожне твердження перевірено на справжньому стеку.</p>
 </blockquote>
 <h2 id="task">Задача<a class="headerlink" href="#task" title="Permanent link">&para;</a></h2>
-<p>Олена — адмінка News Hub. Вона входить у <code>POST /api/admin/token</code> своїм паролем. Хтось інший перебирає паролі до того самого входу. З кроку 8 від перебору захищає rate limit: п'ять невдалих спроб з <strong>однієї адреси</strong> за п'ять хвилин — далі <code>429</code>.</p>
-<p>Тепер перед API стає nginx: він приймає з'єднання ззовні, а сам API назовні не відкритий. Rate limit має й далі рахувати спроби <strong>кожного клієнта окремо</strong>: зловмисник має впертися в <code>429</code>, а Олена — входити спокійно.</p>
+<p>Дмитро — адмін News Hub. Він входить у <code>POST /api/admin/token</code> своїм паролем. Хтось інший перебирає паролі до того самого входу. З кроку 8 від перебору захищає rate limit: п'ять невдалих спроб з <strong>однієї адреси</strong> за п'ять хвилин — далі <code>429</code>.</p>
+<p>Тепер перед API стає nginx: він приймає з'єднання ззовні, а сам API назовні не відкритий. Rate limit має й далі рахувати спроби <strong>кожного клієнта окремо</strong>: зловмисник має впертися в <code>429</code>, а Дмитро — входити спокійно.</p>
 <p>Ось як rate limit визначає «клієнта»:</p>
 <div class="highlight"><span class="filename">news_hub/middleware.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">LOGIN_RATE_LIMIT</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s2">"LOGIN_RATE_LIMIT"</span><span class="p">,</span> <span class="s2">"5"</span><span class="p">))</span>         <span class="c1"># крок 8: спроб входу за вікно</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="n">LOGIN_RATE_WINDOW</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s2">"LOGIN_RATE_WINDOW"</span><span class="p">,</span> <span class="s2">"300"</span><span class="p">))</span>     <span class="c1"># секунд</span>
@@ -5066,8 +5066,8 @@
 </code></pre></div>
 <p>Ключ у Redis — <code>rate:login:&lt;адреса клієнта&gt;</code>, а адреса — <code>request.client.host</code>: той, хто відкрив TCP-з'єднання з uvicorn.</p>
 <details class="question">
-<summary>Подумай: nginx і API — два різні контейнери. Хто відкриває TCP-з'єднання з uvicorn, коли Олена входить через nginx?</summary>
-<p>nginx. Олена відкриває з'єднання з nginx, а nginx — <strong>своє</strong>, окреме з'єднання з <code>api:8000</code>. Для uvicorn клієнт — це nginx. А отже, <code>request.client.host</code> — адреса nginx, однакова для Олени, для зловмисника і для всіх інших.</p>
+<summary>Подумай: nginx і API — два різні контейнери. Хто відкриває TCP-з'єднання з uvicorn, коли Дмитро входить через nginx?</summary>
+<p>nginx. Дмитро відкриває з'єднання з nginx, а nginx — <strong>своє</strong>, окреме з'єднання з <code>api:8000</code>. Для uvicorn клієнт — це nginx. А отже, <code>request.client.host</code> — адреса nginx, однакова для Дмитра, для зловмисника і для всіх інших.</p>
 </details>
 <h2 id="idea">Ідея: охорона на вході й перепустка<a class="headerlink" href="#idea" title="Permanent link">&para;</a></h2>
 <p>Уяви офісну будівлю. На вході — охоронець (nginx). Він бачить кожного відвідувача в обличчя і пише на перепустці його ім'я. Усередині працівники (API) самі відвідувачів не бачать — лише перепустки.</p>
@@ -5106,10 +5106,10 @@
 <a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>зловмисник напряму на api:8000: peer=10.28.0.3, X-Forwarded-For: 6.6.6.6
 <a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>    лише peer → 10.28.0.3      вірити всім → 6.6.6.6        вірити лише nginx → 10.28.0.3
 </code></pre></div>
-<p>Зловмисник — <code>203.0.113.66</code>, а <code>6.6.6.6</code> він написав у заголовок сам.</p>
+<p>Зловмисник — <code>203.0.113.66</code>, а <code>6.6.6.6</code> він написав у заголовок сам. Чесного клієнта скрипт підписує «Олена»: так само через nginx заходить і мама Дмитра, і сам Дмитро, — для nginx це той самий випадок.</p>
 <details class="question">
 <summary>Подумай: яка колонка правильна в усіх чотирьох рядках? І що не так з двома іншими?</summary>
-<p>Лише «вірити лише nginx». «Лише peer» усіх, хто йде через nginx, бачить як <code>10.28.0.10</code> — Олена й зловмисник стають однією людиною. «Вірити всім» у двох рядках з чотирьох повертає вигадане <code>6.6.6.6</code>: зловмисник сам обирає, ким бути для rate limit.</p>
+<p>Лише «вірити лише nginx». «Лише peer» усіх, хто йде через nginx, бачить як <code>10.28.0.10</code> — чесний клієнт і зловмисник стають однією людиною. «Вірити всім» у двох рядках з чотирьох повертає вигадане <code>6.6.6.6</code>: зловмисник сам обирає, ким бути для rate limit.</p>
 <p>Але і «вірити лише nginx» у рядку «nginx ДОПИСУЄ» дає правильну відповідь лише тому, що функція бере <strong>крайню праву</strong> адресу. Інший читач заголовка (журнал, інший сервер) може взяти крайню ліву. Тому nginx краще не дописувати, а <strong>перезаписувати</strong> — тоді в заголовку одна адреса, і помилитися нема в чому.</p>
 </details>
 <p>Те саме вміє uvicorn: його <code>ProxyHeadersMiddleware</code> читає <code>X-Forwarded-For</code> від адрес зі списку <code>FORWARDED_ALLOW_IPS</code>. Друга частина скрипта проганяє ті самі чотири випадки через справжній middleware uvicorn 0.58:</p>
@@ -5138,7 +5138,7 @@
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>$ docker compose exec redis redis-cli --scan --pattern 'rate:*'
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>rate:login:10.28.0.10                    ← адреса контейнера nginx
 </code></pre></div>
-<p>Для застосунку всі клієнти — одна адреса. Один зловмисник, п'ять неправильних паролів — і <strong>ніхто</strong>, зокрема Олена, не може увійти п'ять хвилин.</p>
+<p>Для застосунку всі клієнти — одна адреса. Один зловмисник, п'ять неправильних паролів — і <strong>ніхто</strong>, зокрема Дмитро, не може увійти п'ять хвилин.</p>
 <h2 id="trust-all">Проблема 2: «довіряти всім» — ліміту немає зовсім<a class="headerlink" href="#trust-all" title="Permanent link">&para;</a></h2>
 <p>Перше, що спадає на думку, — <code>FORWARDED_ALLOW_IPS=*</code>. А в nginx за звичкою пишуть <code>$proxy_add_x_forwarded_for</code> — <strong>дописати</strong> адресу до того, що надіслав клієнт. Перевірка: вісім спроб, у кожній клієнт сам надсилає <code>X-Forwarded-For: 10.66.0.&lt;номер&gt;</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="k">for</span><span class="w"> </span>i<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="k">$(</span>seq<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">8</span><span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="k">do</span>
@@ -5161,7 +5161,7 @@
 <p>Клієнт сам пише собі будь-яку «адресу», і кожна спроба — з «нового IP». Захист від перебору пароля обійдено одним заголовком.</p>
 <details class="question">
 <summary>Подумай: ліміт у кроці 8 — п'ять спроб на адресу. Скільки спроб за п'ять хвилин отримає зловмисник з цією конфігурацією?</summary>
-<p>Скільки завгодно: кожна спроба — з нової «адреси», і в кожної свій лічильник з одиницею. У кроці 8 є ще другий лічильник — невдачі на <strong>ім'я</strong> (<code>LOGIN_FAIL_LIMIT</code>, <code>login:fail:…</code>), і він від адреси не залежить. Він рано чи пізно закриє вхід під <code>admin</code> — але вже для всіх, разом з Оленою. Ліміт на адресу якраз і потрібен, щоб зловмисник упирався першим, а не всі разом.</p>
+<p>Скільки завгодно: кожна спроба — з нової «адреси», і в кожної свій лічильник з одиницею. У кроці 8 є ще другий лічильник — невдачі на <strong>ім'я</strong> (<code>LOGIN_FAIL_LIMIT</code>, <code>login:fail:…</code>), і він від адреси не залежить. Він рано чи пізно закриє вхід під <code>admin</code> — але вже для всіх, разом з Дмитром. Ліміт на адресу якраз і потрібен, щоб зловмисник упирався першим, а не всі разом.</p>
 </details>
 <h2 id="change">Зміна: nginx перезаписує, uvicorn вірить лише nginx<a class="headerlink" href="#change" title="Permanent link">&para;</a></h2>
 <p>Дві речі разом. У nginx — <strong>перезаписати</strong> заголовок адресою того, хто підключився до nginx:</p>
@@ -5310,7 +5310,7 @@
 <p>Запит на <code>localhost:8091</code> потрапляє в nginx через перенаправлення порту Docker, і для nginx він приходить зі <strong>шлюзу</strong> мережі <code>edge</code> — першої адреси підмережі <code>10.28.0.0/24</code>. З типовою підмережею це було б <code>172.28.0.1</code>. На сервері тут буде публічний IP клієнта.</p>
 </details>
 <p>Вигадані <code>10.66.0.x</code> до Redis не дійшли зовсім, і правильний пароль з <strong>цієї</strong> адреси теж чекає п'ять хвилин — так і має бути: з цієї адреси перебирали пароль.</p>
-<p>Інший клієнт — окремий контейнер у мережі <code>edge</code>, наприклад Олена з іншого комп'ютера, — у цей самий час входить через nginx без перешкод, хоч і теж надсилає вигаданий заголовок:</p>
+<p>Інший клієнт — окремий контейнер у мережі <code>edge</code>, наприклад Дмитро з іншого комп'ютера, — у цей самий час входить через nginx без перешкод, хоч і теж надсилає вигаданий заголовок:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>$ docker run --rm --network nh11book_edge curlimages/curl:8.11.1 sh -c '…'
 <a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>    inet 10.28.0.3/24 brd 10.28.0.255 scope global eth0
 <a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>{"access_token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdW…

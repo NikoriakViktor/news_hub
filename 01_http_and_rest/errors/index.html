@@ -4856,14 +4856,14 @@
 </blockquote>
 <h2 id="problem">Історія: три формати однієї помилки<a class="headerlink" href="#problem" title="Permanent link">&para;</a></h2>
 <p>Андрій робить у мобільному застосунку показ помилок: якщо сервер відповів не <code>2xx</code>, треба показати людині зрозуміле повідомлення. Код відповіді каже, <strong>що</strong> пішло не так. А тіло має пояснити <strong>чому</strong> і що з цим робити.</p>
-<p>Андрій дивиться, що повертає API Марти. Стандартний FastAPI відповідає так:</p>
+<p>Андрій дивиться, що повертає API Дмитра. Стандартний FastAPI відповідає так:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>raise HTTPException(404) → 404 application/json {"detail":"Item not found"}
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>невідомий маршрут → 404 application/json {"detail":"Not Found"}
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>короткий пароль → 422 application/json {"detail":[{"type":"string_too_short","loc":["body","password"],"msg":"String should have at least 12 characters","input":"hunter2","ctx":{"min_length":12}}]}
 </code></pre></div>
 <p>У <code>404</code> поле <code>detail</code> — рядок, а у <code>422</code> — список словників. Андрієві доводиться розбирати обидва випадки окремо.</p>
-<p>Марта вирішує допомогти: пише власні обробники помилок, щоб формат став «зручнішим». Після цього Андрій бачить уже <strong>три</strong> різні формати, а одна помилка користувача раптом перетворюється на <code>500 Internal Server Error</code>. Ще й тестувальник помічає, що пароль, який людина ввела у формі реєстрації, повертається назад у тілі відповіді.</p>
-<p>Що пішло не так у Марти? І як зробити один формат на весь API, нічого не зламавши? Ти розберешся сам; <a href="#solution">розгадка</a> — далі.</p>
+<p>Дмитро вирішує допомогти: пише власні обробники помилок, щоб формат став «зручнішим». Після цього Андрій бачить уже <strong>три</strong> різні формати, а одна помилка користувача раптом перетворюється на <code>500 Internal Server Error</code>. Ще й тестувальник помічає, що пароль, який людина ввела у формі реєстрації, повертається назад у тілі відповіді.</p>
+<p>Що пішло не так у Дмитра? І як зробити один формат на весь API, нічого не зламавши? Ти розберешся сам; <a href="#solution">розгадка</a> — далі.</p>
 <h2 id="idea">Ідея: європротокол<a class="headerlink" href="#idea" title="Permanent link">&para;</a></h2>
 <p>Уяви дрібну аварію на дорозі. Два водії не чекають поліцію, а заповнюють <strong>європротокол</strong> — однаковий бланк для всіх страхових компаній. У ньому є фіксовані графи: що сталося, де, коли, хто учасники, і місце для подробиць.</p>
 <details class="question">
@@ -4967,7 +4967,7 @@
     class H3 error</code></pre>
 <p>Зверни увагу на верхню гілку. І твій <code>raise HTTPException</code>, і маршрутизатор приходять до класу <code>StarletteHTTPException</code>. Це базовий клас. А <code>fastapi.HTTPException</code>, який ти імпортуєш у своєму коді, — його <strong>підклас</strong>. Запам'ятай це: зараз воно вистрелить.</p>
 <h2 id="naive">Крок 2. Як підмінити обробники неправильно<a class="headerlink" href="#naive" title="Permanent link">&para;</a></h2>
-<p>Ось що написала Марта — так зазвичай роблять уперше. Повний код — <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/errors/naive_app.py"><code>examples/errors/naive_app.py</code></a>:</p>
+<p>Ось що написав Дмитро — так зазвичай роблять уперше. Повний код — <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/errors/naive_app.py"><code>examples/errors/naive_app.py</code></a>:</p>
 <div class="highlight"><span class="filename">naive_app.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nd">@app</span><span class="o">.</span><span class="n">exception_handler</span><span class="p">(</span><span class="n">HTTPException</span><span class="p">)</span>                      <span class="c1"># fastapi.HTTPException — підклас starlette</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">http_handler</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">Request</span><span class="p">,</span> <span class="n">exc</span><span class="p">:</span> <span class="n">HTTPException</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">JSONResponse</span><span class="p">:</span>
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>    <span class="k">return</span> <span class="n">JSONResponse</span><span class="p">({</span><span class="s2">"problem"</span><span class="p">:</span> <span class="n">exc</span><span class="o">.</span><span class="n">detail</span><span class="p">},</span> <span class="n">status_code</span><span class="o">=</span><span class="n">exc</span><span class="o">.</span><span class="n">status_code</span><span class="p">)</span>
@@ -5007,7 +5007,7 @@
 </code></pre></div>
 <p>Pydantic поклав <strong>сам об'єкт винятку</strong> <code>ValueError</code> у <code>ctx.error</code>. <code>JSONResponse</code> не вміє перетворити такий об'єкт на JSON і падає. Помилка клієнта стала помилкою сервера. Стандартний обробник FastAPI проганяє помилки через <code>jsonable_encoder</code>, а саморобний — ні.</p>
 </details>
-<p>Три помилки Марти:</p>
+<p>Три помилки Дмитра:</p>
 <ol>
 <li><strong>Обробник на <code>fastapi.HTTPException</code></strong> ловить лише те, що кидає твій код. <code>404</code>/<code>405</code> маршрутизатора пройшли повз.</li>
 <li><strong><code>exc.errors()</code> як є</strong> містить <code>input</code>, тобто паролі й токени.</li>
@@ -5107,7 +5107,7 @@
 <details class="question">
 <summary>Подумай: назви всі причини, чому в Андрія було три формати, <code>500</code> і пароль у відповіді.</summary>
 <ol>
-<li><strong>Два формати замість одного.</strong> Обробник Марти стояв на <code>fastapi.HTTPException</code>, тож <code>404</code>/<code>405</code> маршрутизатора лишилися у форматі <code>{"detail": ...}</code>. Третій формат — <code>{"errors": ...}</code> для <code>422</code>.</li>
+<li><strong>Два формати замість одного.</strong> Обробник Дмитра стояв на <code>fastapi.HTTPException</code>, тож <code>404</code>/<code>405</code> маршрутизатора лишилися у форматі <code>{"detail": ...}</code>. Третій формат — <code>{"errors": ...}</code> для <code>422</code>.</li>
 <li><strong>Пароль у відповіді.</strong> <code>exc.errors()</code> віддано як є, разом з полем <code>input</code>.</li>
 <li><strong><code>500</code> замість <code>422</code>.</strong> У <code>ctx</code> лежав об'єкт <code>ValueError</code>, і <code>JSONResponse</code> не зміг його серіалізувати.</li>
 </ol>
@@ -5115,13 +5115,13 @@
 </details>
 <h2 id="mistakes">Пастки<a class="headerlink" href="#mistakes" title="Permanent link">&para;</a></h2>
 <h3 id="випадок-1-зручне-повідомлення-для-500">Випадок 1: «зручне» повідомлення для <code>500</code><a class="headerlink" href="#випадок-1-зручне-повідомлення-для-500" title="Permanent link">&para;</a></h3>
-<p>Марта хоче, щоб на <code>500</code> клієнт бачив, що сталося, і пише обробник <code>Exception</code>, який повертає <code>str(exc)</code>.</p>
+<p>Дмитро хоче, щоб на <code>500</code> клієнт бачив, що сталося, і пише обробник <code>Exception</code>, який повертає <code>str(exc)</code>.</p>
 <details class="question">
 <summary>Подумай: що побачить клієнт на ендпоінті <code>/boom</code>?</summary>
 <p><code>str(exc)</code> — це текст винятку. Для <code>/boom</code> це <code>password=secret host=db.internal</code>, як у журналі вище. Повідомлення винятків часто містять рядки підключення, SQL і шляхи до файлів. <strong>Правило:</strong> клієнтові — загальне повідомлення, подробиці — у журнал.</p>
 </details>
 <h3 id="випадок-2-правильне-тіло-неправильний-тип">Випадок 2: правильне тіло, неправильний тип<a class="headerlink" href="#випадок-2-правильне-тіло-неправильний-тип" title="Permanent link">&para;</a></h3>
-<p>Марта будує тіло за RFC 9457, але віддає його через звичайний <code>JSONResponse</code> без <code>media_type</code>.</p>
+<p>Дмитро будує тіло за RFC 9457, але віддає його через звичайний <code>JSONResponse</code> без <code>media_type</code>.</p>
 <details class="question">
 <summary>Подумай: що побачить шлюз API, який уміє обробляти Problem Details?</summary>
 <p>Він перевіряє <code>Content-Type</code>. Там <code>application/json</code>, а не <code>application/problem+json</code>, тож шлюз не впізнає формат. <strong>Правило:</strong> <code>media_type="application/problem+json"</code>.</p>

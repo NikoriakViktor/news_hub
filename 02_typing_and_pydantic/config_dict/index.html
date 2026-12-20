@@ -5049,15 +5049,15 @@
 <p><strong>Що ти винесеш з цього розділу.</strong> Ти знатимеш, як налаштування моделі вирішують три питання: що робити з полями, яких у моделі немає; чи можна змінювати модель після перевірки; і як будувати модель з рядка бази, а не зі словника. Ти побачиш на справжніх запусках, як одне слово в налаштуваннях робить клієнта адміністратором, а інше перетворює <code>200</code> на <code>500</code>.</p>
 </blockquote>
 <h2 id="story">Історія: три нові адміни<a class="headerlink" href="#story" title="Permanent link">&para;</a></h2>
-<p>Марта й Андрій роблять реєстрацію користувачів. Модель тіла запиту в Марти проста — лише ім'я:</p>
+<p>Дмитро й Андрій роблять реєстрацію користувачів. Модель тіла запиту в Дмитра проста — лише ім'я:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">UserCreate</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span>
 </code></pre></div>
 <p>А в базі в користувача є ще поле <code>is_admin</code>, за замовчуванням <code>False</code>. Ендпоінт створює рядок бази одним рядком коду: <code>UserRow(**body.model_dump())</code>.</p>
-<p>Тестувальниця надсилає <code>{"name": "mallory", "is_admin": true}</code>. Нічого не відбувається: <code>mallory</code> — звичайний користувач. «Безпечно», — каже Марта.</p>
+<p>Тестувальниця надсилає <code>{"name": "mallory", "is_admin": true}</code>. Нічого не відбувається: <code>mallory</code> — звичайний користувач. «Безпечно», — каже Дмитро.</p>
 <p>Через місяць Андрій хоче бачити в журналі, які зайві поля шлють старі версії клієнта. Він додає до <code>UserCreate</code> один рядок налаштувань: <code>model_config = ConfigDict(extra="allow")</code>. Тести зелені, код рев'ю пройшов.</p>
 <p>Ще через тиждень у базі три нові адміністратори, яких ніхто не призначав.</p>
-<p>Хто винен: Андрій з одним рядком налаштувань чи Марта з <code>UserRow(**body.model_dump())</code>? Розгадку отримаєш <a href="#solution">наприкінці</a>, і до неї ти дійдеш сам.</p>
+<p>Хто винен: Андрій з одним рядком налаштувань чи Дмитро з <code>UserRow(**body.model_dump())</code>? Розгадку отримаєш <a href="#solution">наприкінці</a>, і до неї ти дійдеш сам.</p>
 <h2 id="idea">Крок 1. Ідея: інструкція для охоронця<a class="headerlink" href="#idea" title="Permanent link">&para;</a></h2>
 <p>Уяви охоронця на вході до офісу. У нього є список запрошених і <strong>інструкція</strong>. Інструкція відповідає на питання, яких у списку немає:</p>
 <ul>
@@ -5215,12 +5215,12 @@
 <p>Окремі моделі на вхід (<code>UserCreate</code>) і вихід (<code>UserOut</code>) з явним списком полів — головний захист; <code>"forbid"</code> додає видимість.</p>
 <p><strong>OWASP</strong> — відкрита спільнота з безпеки вебзастосунків. Її список «API Security Top 10» — десять найчастіших дір в API. Масове присвоєння там на третьому місці.</p>
 <h2 id="solution">Розгадка історії<a class="headerlink" href="#solution" title="Permanent link">&para;</a></h2>
-<p>Повернімось до Марти й Андрія.</p>
+<p>Повернімось до Дмитра й Андрія.</p>
 <details class="question">
 <summary>Подумай: хто винен у трьох нових адмінах?</summary>
 <p>Обоє, і ось як саме.</p>
 <ul>
-<li>Код Марти <code>UserRow(**body.model_dump())</code> був безпечним <strong>лише випадково</strong>: поки в моделі немає <code>is_admin</code> і <code>extra</code> не <code>"allow"</code>. Безпека трималася на одному налаштуванні, про яке ніхто не думав.</li>
+<li>Код Дмитра <code>UserRow(**body.model_dump())</code> був безпечним <strong>лише випадково</strong>: поки в моделі немає <code>is_admin</code> і <code>extra</code> не <code>"allow"</code>. Безпека трималася на одному налаштуванні, про яке ніхто не думав.</li>
 <li>Андрій змінив це налаштування. <code>extra="allow"</code> поклав <code>is_admin</code> у <code>model_dump()</code>, а звідти — прямо в конструктор рядка бази.</li>
 </ul>
 <p>Що виправити:</p>
@@ -5407,7 +5407,7 @@
 <li><code>PATCH /api/news/{id}</code> робить <code>setattr(row, field, value)</code> для кожного поля з <code>body.model_dump(exclude_unset=True)</code>. Це масове присвоєння, і безпечне воно лише тому, що в <code>NewsPatch</code> два поля і <code>extra</code> не <code>"allow"</code>. Змінити <code>NewsPatch</code> на <code>extra="allow"</code> — і клієнт зможе переписати <code>id</code> чи <code>scraped_at</code>.</li>
 <li>Для <code>NewsAnalysis</code> <code>extra="forbid"</code> має ціну: <code>additionalProperties: false</code> у JSON Schema, яку бачить і модель LLM. Коментар у <code>llm.py</code> фіксує, що старіше поле Gemini <code>response_schema</code> таку схему відхиляє з 400, тому News Hub передає її в <code>response_json_schema</code>, яке приймає повну JSON Schema.</li>
 </ul>
-<p>Третя деталь — це рівно історія Марти й Андрія, лише з <code>setattr</code> замість конструктора. Тепер ти знаєш, яке одне слово відділяє <code>PATCH</code> від дірки.</p>
+<p>Третя деталь — це рівно історія Дмитра й Андрія, лише з <code>setattr</code> замість конструктора. Тепер ти знаєш, яке одне слово відділяє <code>PATCH</code> від дірки.</p>
 <h2 id="mistakes">Пастки<a class="headerlink" href="#mistakes" title="Permanent link">&para;</a></h2>
 <p>Кожна пастка тут — налаштування, від якого чекали більшого, ніж воно дає. Спробуй передбачити наслідок.</p>
 <h3 id="frozen-shallow">Справа 1: «заморожена» новина, яку змінили<a class="headerlink" href="#frozen-shallow" title="Permanent link">&para;</a></h3>

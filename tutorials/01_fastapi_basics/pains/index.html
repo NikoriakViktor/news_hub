@@ -4960,7 +4960,7 @@
 <p><strong>Що ти винесеш з цього розділу.</strong> Ти побачиш на справжніх запусках, що пропускає сервіс з цього кроку, і зрозумієш чому: FastAPI перевіряє те, що описано типами, а новина в нас — словник без опису. Наприкінці буде чесний перелік того, що FastAPI сам по собі не вирішить, і місток до кроку 2.</p>
 </blockquote>
 <h2 id="story">Історія: тиждень по запуску<a class="headerlink" href="#story" title="Permanent link">&para;</a></h2>
-<p>Андрій підключив <code>GET /api/news</code> до свого застосунку. Через тиждень він приходить з чотирма скаргами:</p>
+<p>Тарас підключив <code>GET /api/news</code> до свого застосунку. Через тиждень він приходить з чотирма скаргами:</p>
 <ol>
 <li>«У стрічці новина із заголовком <strong>„Коротко“</strong>. Що це?»</li>
 <li>«Я відкрив <code>/docs</code>, щоб дізнатися поля новини. Там написано „object“. Які поля? Чи завжди є <code>datetime</code>?»</li>
@@ -4969,7 +4969,7 @@
 </ol>
 <p>Жодна з цих скарг не про параметри запиту. Їх FastAPI перевіряє бездоганно: <code>limit=0</code> чи <code>lang=en</code> до нашого коду не доходять. Усі чотири — про <strong>дані, які ми віддаємо</strong>.</p>
 <details class="question">
-<summary>Подумай: на вході в нас <code>Query(ge=1)</code>, <code>Literal</code>, тіло <code>ScrapeRequest</code>. Що стоїть на виході — між парсером і відповіддю Андрієві?</summary>
+<summary>Подумай: на вході в нас <code>Query(ge=1)</code>, <code>Literal</code>, тіло <code>ScrapeRequest</code>. Що стоїть на виході — між парсером і відповіддю Тарасові?</summary>
 <p>Нічого. Парсер повертає <code>list[dict]</code>, сховище зберігає ці словники, ендпоінт повертає <code>list[dict]</code>. Жодна ланка не каже, які ключі мають бути в словнику і що в них може лежати. FastAPI бачить анотацію <code>-&gt; list[dict]</code> і чесно віддає що є.</p>
 </details>
 <p>Розберімо кожну скаргу на справжньому запуску. Скрапер підмінено (як у <a href="../depends_and_lifespan/#tests">тестах</a>): він «знайшов» на сторінці три новини, як міг би знайти після чергової зміни верстки rbc.ua.</p>
@@ -4984,7 +4984,7 @@
 </code></pre></div>
 <h2 id="garbage">Біль 1: сміття доходить до клієнта<a class="headerlink" href="#garbage" title="Permanent link">&para;</a></h2>
 <details class="question">
-<summary>Подумай: <code>POST /api/scrape</code> з цим скрапером. Скільки новин збережеться і що побачить Андрій у <code>GET /api/news</code>?</summary>
+<summary>Подумай: <code>POST /api/scrape</code> з цим скрапером. Скільки новин збережеться і що побачить Тарас у <code>GET /api/news</code>?</summary>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>{'news_found': 3, 'news_saved': 3, 'news_total': 3}
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>{'title': 'Уряд затвердив новий бюджет на рік', 'url': 'https://www.rbc.ua/ukr/news/budget-1.html', 'category': '', 'description': '', 'datetime': '10:30'}
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>{'title': 'Коротко', 'url': 'https://www.rbc.ua/ukr/news/short-2.html', 'category': '', 'description': '', 'datetime': ''}
@@ -4992,9 +4992,9 @@
 </code></pre></div>
 <p>Усі три. «Коротко» — підпис блоку з верстки, а не заголовок, але хто б це перевірив? Час <code>25:99</code> — неіснуючий. У третьої новини немає ключа <code>category</code> взагалі, і форма відповіді різна для різних новин.</p>
 </details>
-<p>Звіт збору каже «знайдено 3, збережено 3», і це правда. Але Андрій хотів <strong>новини</strong>, а отримав усе, що парсер витягнув зі сторінки.</p>
+<p>Звіт збору каже «знайдено 3, збережено 3», і це правда. Але Тарас хотів <strong>новини</strong>, а отримав усе, що парсер витягнув зі сторінки.</p>
 <h2 id="keyerror">Біль 2: словник нічого не обіцяє<a class="headerlink" href="#keyerror" title="Permanent link">&para;</a></h2>
-<p>Третя новина без ключа <code>category</code> лежить у сховищі. Андрій фільтрує за категорією:</p>
+<p>Третя новина без ключа <code>category</code> лежить у сховищі. Тарас фільтрує за категорією:</p>
 <details class="question">
 <summary>Подумай: <code>GET /api/news?category=Економіка</code>. Порожній список, <code>422</code> чи щось інше?</summary>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>500 Internal Server Error
@@ -5004,7 +5004,7 @@
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>                        ~~~~^^^^^^^^^^^^
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>KeyError: 'category'
 </code></pre></div>
-<p>Те саме з <code>GET /api/news/stats</code>. Одна крива новина ламає два ендпоінти для всіх клієнтів. А без фільтра все працює, тож помилку легко не помітити, поки її не знайде Андрій.</p>
+<p>Те саме з <code>GET /api/news/stats</code>. Одна крива новина ламає два ендпоінти для всіх клієнтів. А без фільтра все працює, тож помилку легко не помітити, поки її не знайде Тарас.</p>
 </details>
 <p>Код сховища <strong>припускає</strong>, що в кожному словнику є <code>category</code>. Звідки це припущення? З парсера, в іншому файлі. Ніщо в коді не зв'язує одне з одним. Змінився парсер — зламалося сховище, а дізнаємося ми про це з <code>500</code> у продакшені.</p>
 <p><code>mypy --strict</code> бачить проблему ще до запуску, але назвати її не може: <code>Found 21 errors in 5 files</code>, майже всі — <code>Missing type arguments for generic type "dict"</code>. Тип <code>dict</code> не каже, які в ньому ключі.</p>
@@ -5012,7 +5012,7 @@
 <p>Параметри запиту в <code>/docs</code> описано до останнього <code>maximum</code>. А відповідь <code>GET /api/news</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>{'type': 'array', 'items': {'type': 'object', 'additionalProperties': True}, 'title': 'Response List News Api News Get'}
 </code></pre></div>
-<p>«Масив об'єктів з будь-якими полями». Опис не бреше: <code>-&gt; list[dict]</code> — це рівно стільки, скільки ми сказали FastAPI. Андрієві доводиться вгадувати поля з прикладу відповіді, а приклад, як ми бачили, буває різним.</p>
+<p>«Масив об'єктів з будь-якими полями». Опис не бреше: <code>-&gt; list[dict]</code> — це рівно стільки, скільки ми сказали FastAPI. Тарасові доводиться вгадувати поля з прикладу відповіді, а приклад, як ми бачили, буває різним.</p>
 <p>Тест <code>test_pain_docs_do_not_know_fields</code> фіксує цей факт: у схемі елемента немає <code>properties</code>.</p>
 <h2 id="guessing">Біль 4: мова, джерело й категорія — вгадані з рядка<a class="headerlink" href="#guessing" title="Permanent link">&para;</a></h2>
 <p>У словнику від парсера немає мови й джерела. Сховище <strong>вгадує</strong> їх з URL:</p>

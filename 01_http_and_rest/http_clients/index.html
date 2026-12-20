@@ -5287,8 +5287,8 @@
 <p><strong>Що ти винесеш з цього розділу.</strong> Досі наш сервер лише відповідав. Тепер він сам піде до чужих серверів. Ти побачиш, що ховається за одним рядком <code>requests.get(url)</code>, де саме запит може зависнути чи впасти і як цьому запобігти. Ти зможеш обрати між <code>requests</code>, <code>httpx</code> і <code>aiohttp</code> і написати клієнт, який не підведе News Hub уночі.</p>
 </blockquote>
 <h2 id="problem">Історія: збирач, який то повільний, то вічний<a class="headerlink" href="#problem" title="Permanent link">&para;</a></h2>
-<p>Марта пише для News Hub збирач новин. Він має забирати сторінки з чужого новинного сайту. Поки сторінок сім, але редакція хоче двадцять, а згодом сотні.</p>
-<p>Перша версія Марти — звичайний цикл:</p>
+<p>Дмитро пише для News Hub збирач новин. Він має забирати сторінки з чужого новинного сайту. Поки сторінок сім, але редакція хоче двадцять, а згодом сотні.</p>
+<p>Перша версія Дмитра — звичайний цикл:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">pages</span> <span class="o">=</span> <span class="p">[]</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="k">for</span> <span class="n">url</span> <span class="ow">in</span> <span class="n">urls</span><span class="p">:</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">pages</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">requests</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">url</span><span class="p">)</span><span class="o">.</span><span class="n">json</span><span class="p">())</span>
@@ -5367,7 +5367,7 @@
 <li><strong><code>404</code> чи <code>503</code> — не виняток.</strong> Запит відбувся, відповідь прийшла. Виняток буде лише після <code>raise_for_status()</code> (крок 5 схеми).</li>
 </ul>
 <p>Тепер видно, чому <code>requests.get(url)</code> лише <strong>виглядає</strong> як виклик функції. Насправді це DNS, TCP, TLS, очікування, читання тіла й декодування. На кожному кроці щось може піти не так. І тоді або програма зависає назавжди, або один збій валить увесь збір, або повтор створює дубль замовлення. Усі три сценарії ми побачимо наживо.</p>
-<p>Три бібліотеки, між якими обирає Марта, — три кур'єрські служби з різним характером. Головна різниця між ними — <strong>модель роботи</strong>. Синхронний клієнт поки чекає відповідь, тримає весь потік: нічого іншого цей потік не робить. Асинхронний клієнт на час очікування віддає керування циклу подій, і той встигає обслужити інші задачі.</p>
+<p>Три бібліотеки, між якими обирає Дмитро, — три кур'єрські служби з різним характером. Головна різниця між ними — <strong>модель роботи</strong>. Синхронний клієнт поки чекає відповідь, тримає весь потік: нічого іншого цей потік не робить. Асинхронний клієнт на час очікування віддає керування циклу подій, і той встигає обслужити інші задачі.</p>
 <table>
 <thead>
 <tr>
@@ -5446,7 +5446,7 @@
 </code></pre></div>
 <p><strong>Жодна бібліотека не кидає виняток на <code>404</code>.</strong> З погляду кур'єра все добре: лист доставлено, відповідь принесено. Те, що у відповіді написано «такого немає», — вже твоя справа. <code>missing.ok</code> дорівнює <code>False</code>, а в тілі <code>{'detail': ...}</code>, а не новина. Виняток з'являється лише після <code>raise_for_status()</code>.</p>
 </details>
-<p>Це вже пояснює третю біду Марти. Програма не перевірила статус, взяла <code>{'detail': ...}</code> за новину і впала з <code>KeyError</code> в іншому місці. Цю справу ми ще <a href="#practice">розберемо до кінця</a>.</p>
+<p>Це вже пояснює третю біду Дмитра. Програма не перевірила статус, взяла <code>{'detail': ...}</code> за новину і впала з <code>KeyError</code> в іншому місці. Цю справу ми ще <a href="#practice">розберемо до кінця</a>.</p>
 <p>У виводі є ще кілька корисних дрібниць:</p>
 <ul>
 <li><strong><code>params=</code></strong> кодує рядок запиту сам. Кирилиця стала байтами UTF-8 через <code>%</code>. Склеювати <code>?district=</code> руками не треба.</li>
@@ -5515,7 +5515,7 @@
 </table>
 <p><code>aiohttp</code> за тайм-аут <code>total</code> кидає <code>asyncio.TimeoutError</code>. З Python 3.11 це той самий клас, що <code>TimeoutError</code>; у 3.10 — окремий, тому News Hub ловить обидва (<code>except (aiohttp.ClientError, asyncio.TimeoutError)</code>).</p>
 <h2 id="timeouts">Крок 2. Скільки чекати: тайм-аути<a class="headerlink" href="#timeouts" title="Permanent link">&para;</a></h2>
-<p>Тепер друга біда Марти: збір, що стояв вічно.</p>
+<p>Тепер друга біда Дмитра: збір, що стояв вічно.</p>
 <h3 id="no-timeout">Без тайм-ауту — вічно<a class="headerlink" href="#no-timeout" title="Permanent link">&para;</a></h3>
 <p><a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/http_clients/timeouts.py"><code>timeouts.py</code></a> запускає <code>requests.get</code> без <code>timeout</code> на сторінку, яка відповідає за 30 с, і перевіряє через 3 с, чи запит ще чекає.</p>
 <details class="question">
@@ -5529,7 +5529,7 @@
 <li><strong><code>httpx</code></strong> дає 5 с на кожну фазу: з'єднання, читання, запис, пул.</li>
 <li><strong><code>aiohttp</code></strong> дає <code>total=300</code> (5 хвилин на весь запит) і <code>sock_connect=30</code>.</li>
 </ul>
-<p>Ось і причина «вічного» збору Марти: <code>requests.get(url)</code> без <code>timeout</code>.</p>
+<p>Ось і причина «вічного» збору Дмитра: <code>requests.get(url)</code> без <code>timeout</code>.</p>
 </details>
 <table>
 <thead>
@@ -5615,7 +5615,7 @@
 <li>синхронні <code>requests</code> і <code>httpx.Client</code> загальної стелі не мають. Її дає лише стеля розміру тіла (див. <a href="#streaming">Великі відповіді</a>) або окремий потік чи процес із власним тайм-аутом.</li>
 </ul>
 <h2 id="pooling">Крок 3. Не будувати дорогу щоразу: пул з'єднань<a class="headerlink" href="#pooling" title="Permanent link">&para;</a></h2>
-<p>Перша біда Марти — повільність. Почнемо з того, що відбувається між двома запитами до того самого сайту.</p>
+<p>Перша біда Дмитра — повільність. Почнемо з того, що відбувається між двома запитами до того самого сайту.</p>
 <pre class="mermaid"><code>sequenceDiagram
     participant C as клієнт
     participant S as сервер :443
@@ -5667,7 +5667,7 @@
 </code></pre></div>
 <p>Lifespan-залежності докладно — у <a href="../../tutorials/01_fastapi_basics/depends_and_lifespan/">кроці 1</a> і <a href="../../03_fastapi_core/dependencies_lifecycle/#lifespan-deps">розділі про час життя залежностей</a>. Незакритий <code>aiohttp.ClientSession</code> виводить попередження <code>Unclosed client session</code>, а незакриті з'єднання тримають сокети, доки їх не прибере збирач сміття.</p>
 <h2 id="concurrency">Крок 4. Багато сторінок одночасно<a class="headerlink" href="#concurrency" title="Permanent link">&para;</a></h2>
-<p>Пул прискорив кожен запит. Але Марта все одно чекає кожну сторінку по черзі. Ось тут і з'являється порада колеги про <code>gather</code>.</p>
+<p>Пул прискорив кожен запит. Але Дмитро все одно чекає кожну сторінку по черзі. Ось тут і з'являється порада колеги про <code>gather</code>.</p>
 <details class="question">
 <summary>Подумай: 20 сторінок, кожна відповідає 0,5 с. Що програма робить ці 10 секунд, коли запитує їх по черзі: рахує чи чекає?</summary>
 <p>Чекає. Процесор майже нічого не робить: запит пішов, і програма стоїть, поки відповідь повертається мережею. А чекати можна на всі відповіді <strong>одразу</strong>.</p>
@@ -5905,7 +5905,7 @@
 </details>
 <p>Відповідь, яку читають потоком, треба закрити (<code>with</code> / <code>async with</code>). Інакше з'єднання не повернеться в пул.</p>
 <h2 id="api-client">Крок 7. Свій клієнт до чужого API<a class="headerlink" href="#api-client" title="Permanent link">&para;</a></h2>
-<p>Тепер Марта вміє все: тайм-аути, пул, обмеження одночасності, повтори. Але якщо запити до одного API розкидані по коду, у кожному місці повторюються адреса, токен, тайм-аут, перевірка статусу й повтори.</p>
+<p>Тепер Дмитро вміє все: тайм-аути, пул, обмеження одночасності, повтори. Але якщо запити до одного API розкидані по коду, у кожному місці повторюються адреса, токен, тайм-аут, перевірка статусу й повтори.</p>
 <details class="question">
 <summary>Подумай: як зробити, щоб решта програми взагалі не знала, що за даними ходять по HTTP?</summary>
 <p>Зібрати все HTTP в <strong>один клас-клієнт</strong>. Решта програми викликає його методи (<code>news()</code>, <code>one(42)</code>) і отримує дані або <strong>свої</strong> винятки (<code>NotFound</code>). Як особистий секретар: ти кажеш «принеси новину 42», а як він туди їде, скільки чекає і що робить, коли дорогу перекрито, — його турбота.</p>
@@ -6072,7 +6072,7 @@
 </table>
 <p>Бібліотеки <code>respx</code> (для <code>httpx</code>) і <code>aioresponses</code> (для <code>aiohttp</code>) роблять те саме, що <code>MockTransport</code>: реєструєш «на <code>GET /news</code> відповісти так», і вони перехоплюють запити без зміни коду. Мок відповідає тим, що йому сказали, тож усе між байтами й рядком він не перевіряє: для цього потрібен справжній сервер на <code>127.0.0.1</code>.</p>
 <h2 id="solution">Розгадка історії<a class="headerlink" href="#solution" title="Permanent link">&para;</a></h2>
-<p>Повернімося до збирача Марти і трьох порад колег.</p>
+<p>Повернімося до збирача Дмитра і трьох порад колег.</p>
 <details class="question">
 <summary>Подумай: чому збір був повільним, чому зависав і чому падав з <code>KeyError</code>? Що з порад колег правильно?</summary>
 <ul>
@@ -6087,7 +6087,7 @@
 <li>«Бери <code>httpx</code> чи <code>aiohttp</code>» — так, якщо збирач працює всередині <code>async def</code> FastAPI. Тоді синхронний <code>requests</code> заблокує цикл подій (<a href="../../tutorials/01_fastapi_basics/async_measurements/">виміри</a>).</li>
 </ul>
 </details>
-<p>Ось як Марта обирає бібліотеку:</p>
+<p>Ось як Дмитро обирає бібліотеку:</p>
 <table>
 <thead>
 <tr>
@@ -6117,7 +6117,7 @@
 <p>А в самому News Hub скрапер rbc.ua зроблено на <code>aiohttp</code>. Одна <code>ClientSession</code> на збір, <code>gather</code>, <code>ClientTimeout(total=15)</code> на сторінку, <code>raise_for_status()</code>, помилка сторінки — у <code>PageResult.error</code>, свій <code>User-Agent</code>. Тобто все, до чого ти щойно дійшов сам. Подробиці — у <a href="#news-hub">Довідці</a>.</p>
 <h2 id="practice">Пастки: маленькі детективні справи<a class="headerlink" href="#practice" title="Permanent link">&para;</a></h2>
 <h3 id="find-the-bug">Справа 1. Дві помилки в трьох рядках<a class="headerlink" href="#find-the-bug" title="Permanent link">&para;</a></h3>
-<p>Ось функція, схожа на першу версію Марти:</p>
+<p>Ось функція, схожа на першу версію Дмитра:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">news_title</span><span class="p">(</span><span class="n">news_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a>    <span class="n">response</span> <span class="o">=</span> <span class="n">requests</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">BASE</span><span class="si">}</span><span class="s2">/news/</span><span class="si">{</span><span class="n">news_id</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 <a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a>    <span class="k">return</span> <span class="n">response</span><span class="o">.</span><span class="n">json</span><span class="p">()[</span><span class="s2">"title"</span><span class="p">]</span>
@@ -6145,7 +6145,7 @@
 <p><strong>Правило:</strong> спочатку статус, потім <code>.json()</code>. І <code>timeout=</code> у кожному запиті.</p>
 <p>Схожа пастка: <code>json()</code> не дивиться на статус. Для <code>502</code> від проксі з HTML-сторінкою він кине <code>JSONDecodeError</code>. Спочатку статус і <code>Content-Type</code>, потім <code>json()</code>.</p>
 <h3 id="redirects">Справа 2. Код переїхав з requests на httpx і отримує порожнечу<a class="headerlink" href="#redirects" title="Permanent link">&para;</a></h3>
-<p>Марта замінила <code>requests</code> на <code>httpx</code>. Адреса <code>/old-news</code> віддавна відповідає <code>301</code> («переїхало назавжди») на <code>/news</code>. Раніше все працювало, а тепер замість новин — порожнє тіло. <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/http_clients/redirects_encodings.py"><code>redirects_encodings.py</code></a>:</p>
+<p>Дмитро замінив <code>requests</code> на <code>httpx</code>. Адреса <code>/old-news</code> віддавна відповідає <code>301</code> («переїхало назавжди») на <code>/news</code>. Раніше все працювало, а тепер замість новин — порожнє тіло. <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/http_clients/redirects_encodings.py"><code>redirects_encodings.py</code></a>:</p>
 <details class="question">
 <summary>Подумай: що повертає кожна бібліотека на <code>301</code>: саму переадресацію чи сторінку, на яку вона вказує? А що буде, якщо переадресації ходять по колу?</summary>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a>--- 301 /old-news → /news

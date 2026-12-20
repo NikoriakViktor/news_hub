@@ -2572,13 +2572,13 @@
 </table>
 <h2 id="story">Історія: галочка «виконано»<a class="headerlink" href="#story" title="Permanent link">&para;</a></h2>
 <p>Користувач Тараса купив молоко й ставить галочку. Застосунок має сказати серверу: «у нотатці 1 тепер <code>done: true</code>». Більше нічого не змінилось — назва та сама.</p>
-<p>Тарас питає Марту: «Мені надсилати всю нотатку — <code>{"title": "Купити молоко", "done": true}</code>? Тоді я мушу спершу її завантажити, щоб знати назву. А якщо інший телефон тим часом змінив назву — я її затру старою».</p>
+<p>Тарас питає Дмитра: «Мені надсилати всю нотатку — <code>{"title": "Купити молоко", "done": true}</code>? Тоді я мушу спершу її завантажити, щоб знати назву. А якщо інший телефон тим часом змінив назву — я її затру старою».</p>
 <details class="question">
 <summary>Подумай: що надсилати для зміни — усю нотатку чи лише те, що змінилось? Чи підійде для цього модель <code>NoteCreate</code>?</summary>
 <p>Зручніше — <strong>лише те, що змінилось</strong>: <code>{"done": true}</code>. Клієнту не треба знати решту полів, і він не затре чужі зміни.</p>
 <p><code>NoteCreate</code> не підійде: у ній <code>title</code> <strong>обов'язковий</strong>. <code>{"done": true}</code> дасть <code>422 missing title</code>. А <code>done: bool = False</code> ще гірше: якщо клієнт змінює лише назву, <code>done</code> тихо стане <code>False</code>.</p>
 <p>Потрібна модель, де <strong>кожне</strong> поле необов'язкове, і спосіб відрізнити «поле не надіслали» від «надіслали значення».</p>
-<p>У HTTP для цього два методи: <strong><code>PUT</code></strong> — замінити ресурс цілком (надіслати все), <strong><code>PATCH</code></strong> — змінити частину (надіслати лише змінене). Марта обирає <code>PATCH</code>.</p>
+<p>У HTTP для цього два методи: <strong><code>PUT</code></strong> — замінити ресурс цілком (надіслати все), <strong><code>PATCH</code></strong> — змінити частину (надіслати лише змінене). Дмитро обирає <code>PATCH</code>.</p>
 </details>
 <h2 id="idea">Ідея: виправлення в анкеті<a class="headerlink" href="#idea" title="Permanent link">&para;</a></h2>
 <p>Ти переїхав і хочеш змінити адресу в анкеті. Не заповнюєш нову анкету з нуля (<code>PUT</code>) — береш бланк змін і пишеш лише «адреса: ...» (<code>PATCH</code>). Порожні рядки бланка означають «не чіпати», а не «стерти».</p>
@@ -2699,7 +2699,7 @@
 </ul>
 <p>Подивись на перший і третій рядок: об'єкти моделі <strong>однакові</strong> (<code>title=None done=...</code>), але <code>exclude_unset</code> їх розрізняє. Друкований об'єкт не показує, що саме прийшло, — запам'ятай це, знадобиться за хвилину.</p>
 <h3 id="find-note"><code>find_note</code>: одна перевірка для трьох ендпоінтів<a class="headerlink" href="#find-note" title="Permanent link">&para;</a></h3>
-<p><code>GET</code>, <code>PATCH</code> і <code>DELETE</code> одної нотатки починаються однаково: «є така? нема — <code>404</code>». Три однакові <code>if</code> — три місця, де можна помилитися. Марта виносить перевірку у звичайну функцію <code>find_note</code>.</p>
+<p><code>GET</code>, <code>PATCH</code> і <code>DELETE</code> одної нотатки починаються однаково: «є така? нема — <code>404</code>». Три однакові <code>if</code> — три місця, де можна помилитися. Дмитро виносить перевірку у звичайну функцію <code>find_note</code>.</p>
 <p>Тут і стає зрозуміло, чому <code>raise</code>, а не <code>return</code> (<a href="../02_reading/#not-found">розділ 2</a>): <code>HTTPException</code> летить з <code>find_note</code> <strong>крізь</strong> ендпоінт, що її викликав, аж до FastAPI. Ендпоінту не треба перевіряти, що повернула <code>find_note</code>.</p>
 <h3 id="no-content"><code>204 No Content</code><a class="headerlink" href="#no-content" title="Permanent link">&para;</a></h3>
 <p>Після видалення показувати нічого: нотатки вже немає. Статус <strong><code>204 No Content</code></strong> означає «успіх, тіла відповіді нема». Функція <code>delete_note</code> нічого не повертає — і правильно.</p>
@@ -2775,7 +2775,7 @@
 </code></pre></div>
 <p><code>requests</code> <strong>не кидає виняток</strong> на <code>404</code> чи <code>422</code>: відповідь з помилкою — теж відповідь, перевіряй <code>r.status_code</code>. Якщо помилка означає «далі йти нема сенсу», виклич <code>r.raise_for_status()</code> — він кине <code>HTTPError</code> для кодів <code>4xx</code> і <code>5xx</code>. Після <code>204</code> не викликай <code>r.json()</code>: тіла нема, розбирати нічого.</p>
 <h2 id="pitfall-null">Пастка: <code>{"title": null}</code> і <code>500</code><a class="headerlink" href="#pitfall-null" title="Permanent link">&para;</a></h2>
-<p>Марта перевіряє крайні випадки:</p>
+<p>Дмитро перевіряє крайні випадки:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>$ curl -X PATCH http://127.0.0.1:8000/notes/2 -H 'Content-Type: application/json' -d '{}'
 <a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>{"id":2,"title":"Вивчити FastAPI","done":false}
 <a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>[HTTP 200]

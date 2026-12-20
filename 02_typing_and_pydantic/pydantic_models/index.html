@@ -5242,16 +5242,16 @@
 </table>
 <p>Модель <strong>перевіряє</strong> дані на вході (<code>model_validate</code>) і <strong>віддає</strong> їх на виході (<code>model_dump</code>). Обидва напрямки — далі в цьому розділі. А FastAPI потім лише викликає цю саму модель для тіла кожного запиту — <a href="../../03_fastapi_core/request_body/#plain-python">тіло запиту і валідація</a>.</p>
 <h2 id="story">Історія: оновлення, яке зіпсувало новину<a class="headerlink" href="#story" title="Permanent link">&para;</a></h2>
-<p>Марта й Андрій роблять стрічку новин. У Марти є ендпоінт <code>PATCH /news/{id}</code>: він має змінити <strong>лише</strong> ті поля, які надіслав клієнт. Модель тіла проста — усі поля необов'язкові:</p>
+<p>Дмитро й Андрій роблять стрічку новин. У Дмитра є ендпоінт <code>PATCH /news/{id}</code>: він має змінити <strong>лише</strong> ті поля, які надіслав клієнт. Модель тіла проста — усі поля необов'язкові:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">NewsPatch</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>    <span class="n">title</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">min_length</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>    <span class="n">category</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
 <a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>    <span class="n">pinned</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
 </code></pre></div>
 <p>Андрій надсилає <code>{"category": "Спорт"}</code>. Категорія змінилась. Але заголовок новини став <code>null</code>, а закріплена новина раптом відкріпилась.</p>
-<p>Марта читає код і бачить: вона записує в базу <code>patch.model_dump()</code>. Вона міняє його на <code>model_dump(exclude_none=True)</code> — «не записувати <code>None</code>». Заголовок більше не зникає. Але новина й далі відкріплюється після кожної зміни категорії: <code>pinned: False</code> записується, хоча його ніхто не надсилав.</p>
-<p>Тоді Марта пробує <code>model_dump(exclude_defaults=True)</code> — «не записувати значення за замовчуванням». Зміна категорії тепер чиста. Зате Андрій більше не може відкріпити новину: тіло <code>{"pinned": false}</code> просто нічого не змінює.</p>
-<p>До того ж Марта хоче покласти готову модель у кеш Redis через <code>json.dumps(model.model_dump())</code> і отримує <code>TypeError</code>.</p>
+<p>Дмитро читає код і бачить: він записує в базу <code>patch.model_dump()</code>. Він міняє його на <code>model_dump(exclude_none=True)</code> — «не записувати <code>None</code>». Заголовок більше не зникає. Але новина й далі відкріплюється після кожної зміни категорії: <code>pinned: False</code> записується, хоча його ніхто не надсилав.</p>
+<p>Тоді Дмитро пробує <code>model_dump(exclude_defaults=True)</code> — «не записувати значення за замовчуванням». Зміна категорії тепер чиста. Зате Андрій більше не може відкріпити новину: тіло <code>{"pinned": false}</code> просто нічого не змінює.</p>
+<p>До того ж Дмитро хоче покласти готову модель у кеш Redis через <code>json.dumps(model.model_dump())</code> і отримує <code>TypeError</code>.</p>
 <p>Три проблеми — і всі про те, як модель <strong>віддає</strong> дані. Розгадку отримаєш <a href="#solution">наприкінці</a>, і до неї ти дійдеш сам.</p>
 <h2 id="idea">Крок 1. Ідея: приймальня і пакувальня<a class="headerlink" href="#idea" title="Permanent link">&para;</a></h2>
 <p>Уяви пункт прийому посилок.</p>
@@ -5482,7 +5482,7 @@
 </ul>
 <details class="question">
 <summary>Подумай: тіло <code>{"category": "Спорт"}</code>. Який з чотирьох варіантів дасть рівно <code>{'category': 'Спорт'}</code>?</summary>
-<p>Два — <code>exclude_unset</code> і <code>exclude_defaults</code>. <code>model_dump()</code> дав <code>title: None</code> і <code>pinned: False</code>, яких ніхто не надсилав. Саме це й затерло новину Марти. <code>exclude_none</code> лишив <code>pinned: False</code>.</p>
+<p>Два — <code>exclude_unset</code> і <code>exclude_defaults</code>. <code>model_dump()</code> дав <code>title: None</code> і <code>pinned: False</code>, яких ніхто не надсилав. Саме це й затерло новину Дмитра. <code>exclude_none</code> лишив <code>pinned: False</code>.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>   тіло {"category": "Спорт"}  model_dump()={'title': None, 'category': 'Спорт', 'pinned': False}
 <a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>                               exclude_unset={'category': 'Спорт'}  exclude_defaults={'category': 'Спорт'}  exclude_none={'category': 'Спорт', 'pinned': False}  fields_set={'category'}
 </code></pre></div>
@@ -5588,9 +5588,9 @@
 <li><strong><code>Field(exclude=True)</code></strong> — поле є в моделі, але ніколи не потрапляє у вивід. Надійніше — окрема модель відповіді без цього поля, як <code>NewsOut</code> у News Hub.</li>
 </ul>
 <h2 id="solution">Розгадка історії<a class="headerlink" href="#solution" title="Permanent link">&para;</a></h2>
-<p>Повернімось до Марти.</p>
+<p>Повернімось до Дмитра.</p>
 <details class="question">
-<summary>Подумай: як Марті записати в базу лише те, що надіслав Андрій, і нічого не втратити?</summary>
+<summary>Подумай: як Дмитрові записати в базу лише те, що надіслав Андрій, і нічого не втратити?</summary>
 <ul>
 <li><strong><code>model_dump(exclude_unset=True)</code>.</strong> Він відкидає лише ті поля, яких не було в тілі. <code>{"category": "Спорт"}</code> дасть рівно <code>{'category': 'Спорт'}</code>, а <code>{"pinned": false}</code> — рівно <code>{'pinned': False}</code>.</li>
 <li><code>exclude_none</code> не підходить: він лишає <code>pinned: False</code>, якого ніхто не надсилав. <code>exclude_defaults</code> не підходить: він губить свідоме <code>{"pinned": false}</code>.</li>

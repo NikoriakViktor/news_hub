@@ -2577,23 +2577,24 @@
 <p><strong>Що ти винесеш з цього розділу.</strong> Ти зрозумієш, чому словник у пам'яті не годиться для справжнього API, і переселиш нотатки у файл бази SQLite. Ти напишеш таблицю і чотири команди SQL руками, відкриватимеш з'єднання з базою на кожен запит і побачиш у консолі сервера кожну команду, яку отримує база, разом з <code>BEGIN</code> і <code>COMMIT</code>. А ще — побачиш, як один неправильно складений рядок SQL видаляє всі нотатки, і запам'ятаєш правило, яке від цього захищає.</p>
 </blockquote>
 <h2 id="where-we-are">Де ми зараз<a class="headerlink" href="#where-we-are" title="Permanent link">&para;</a></h2>
-<p>Після <a href="../07_project/">розділу 7</a> у Марти справжній маленький проєкт: пакет <code>notes_app/</code> з роутером, моделями, сховищем <code>NoteStorage</code> і залежностями. Сховище одне на весь час роботи сервера (<code>scope="lifespan"</code>), а всередині нього — звичайний словник:</p>
+<p>Після <a href="../07_project/">розділу 7</a> у Дмитра справжній маленький проєкт: пакет <code>notes_app/</code> з роутером, моделями, сховищем <code>NoteStorage</code> і залежностями. Сховище одне на весь час роботи сервера (<code>scope="lifespan"</code>), а всередині нього — звичайний словник:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="bp">self</span><span class="o">.</span><span class="n">_notes</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Note</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="mi">1</span><span class="p">:</span> <span class="n">Note</span><span class="p">(</span><span class="o">...</span><span class="p">),</span> <span class="mi">2</span><span class="p">:</span> <span class="n">Note</span><span class="p">(</span><span class="o">...</span><span class="p">),</span> <span class="mi">3</span><span class="p">:</span> <span class="n">Note</span><span class="p">(</span><span class="o">...</span><span class="p">)}</span>
 </code></pre></div>
 <p>Роутер не знає, що всередині словник. Він знає лише методи <code>list</code>, <code>get</code>, <code>create</code>, <code>update</code>, <code>delete</code>. Саме це зараз нас і врятує.</p>
 <h2 id="story">Історія: «Де мої нотатки?»<a class="headerlink" href="#story" title="Permanent link">&para;</a></h2>
-<p>У понеділок Тарас пише Марті:</p>
+<p>У понеділок Тарас пише Дмитрові:</p>
 <p>— У п'ятницю я створив у застосунку десять нотаток для тестів. Сьогодні відкриваю — є тільки «Купити молоко», «Вивчити FastAPI» і «Подзвонити мамі». Решта зникли. Хтось видалив?</p>
-<p>Марта перевіряє логи. Ніхто нічого не видаляв. Зате у вихідні вона оновила код і перезапустила сервер. А ще <code>fastapi dev</code> сам перезапускає сервер щоразу, коли вона зберігає файл.</p>
+<p>Дмитро перевіряє логи. Ніхто нічого не видаляв. Зате у вихідні він оновив код і перезапустив сервер. А ще <code>fastapi dev</code> сам перезапускає сервер щоразу, коли він зберігає файл.</p>
 <details class="question">
 <summary>Подумай: чому перезапуск сервера стер нотатки? Куди вони поділись?</summary>
 <p>Нотатки жили в словнику <code>self._notes</code>, а словник — у <strong>пам'яті процесу</strong> сервера. Поки процес працює, пам'ять його. Процес зупинився — операційна система забрала пам'ять назад, і словник зник разом з усім, що в ньому було.</p>
 <p>Новий процес створює <code>NoteStorage()</code> заново — з трьома стартовими нотатками з <code>__init__</code>. Ніхто нічого не видаляв: нотатки просто ніде не були записані.</p>
 </details>
 <p>Перевір сам на кроці <a href="https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_12_project"><code>api_12_project</code></a>: створи нотатку в <code>/docs</code>, зупини сервер <code>Ctrl+C</code>, запусти знову і відкрий <code>GET /notes</code>. Нотатки немає.</p>
+<p>Дмитро дописує ще рядок до своєї ідеї з новинним ботом: боту теж треба пам'ятати, які новини він уже бачив, інакше після кожного перезапуску він показуватиме ту саму новину вдруге. Словника в пам'яті для цього не вистачить.</p>
 <h2 id="idea">Ідея: записник у кишені і шафа з картотекою<a class="headerlink" href="#idea" title="Permanent link">&para;</a></h2>
 <p>Словник у пам'яті — це <strong>записник у кишені піджака</strong>. Він завжди під рукою, писати в нього швидко. Але піджак здали в хімчистку — і записника немає.</p>
-<p>Марті потрібна <strong>шафа з картотекою</strong> в кабінеті: картки лежать там, навіть коли в кабінеті нікого немає. Щоб знайти картку, не треба перебирати всю шафу — шухляди підписані. А якщо двоє одночасно беруть різні картки, вони не заважають одне одному.</p>
+<p>Дмитрові потрібна <strong>шафа з картотекою</strong> в кабінеті: картки лежать там, навіть коли в кабінеті нікого немає. Щоб знайти картку, не треба перебирати всю шафу — шухляди підписані. А якщо двоє одночасно беруть різні картки, вони не заважають одне одному.</p>
 <details class="question">
 <summary>Подумай: а чому б просто не записувати словник у JSON-файл після кожної зміни і не читати його під час старту?</summary>
 <p>Для однієї людини і десятка нотаток це спрацює. Але:</p>
@@ -2605,7 +2606,7 @@
 </ul>
 <p>База даних — це саме та шафа, яка розв'язує ці проблеми: змінює один рядок, а не весь файл, тримає <strong>транзакції</strong> («усе або нічого»), шукає за умовою без читання всього.</p>
 </details>
-<p><strong>SQLite</strong> — база даних, яка вся лежить в одному файлі. Окремий сервер бази запускати не треба: модуль <a href="https://docs.python.org/3/library/sqlite3.html"><code>sqlite3</code></a> уже є в стандартній бібліотеці Python. Якщо Марта працювала з Django, то вона вже бачила SQLite: файл <code>db.sqlite3</code> у Django-проєкті — це вона.</p>
+<p><strong>SQLite</strong> — база даних, яка вся лежить в одному файлі. Окремий сервер бази запускати не треба: модуль <a href="https://docs.python.org/3/library/sqlite3.html"><code>sqlite3</code></a> уже є в стандартній бібліотеці Python. Якщо Дмитро працював з Django, то він уже бачив SQLite: файл <code>db.sqlite3</code> у Django-проєкті — це вона.</p>
 <h2 id="theory-table">Теорія: таблиця, рядок, колонка<a class="headerlink" href="#theory-table" title="Permanent link">&para;</a></h2>
 <p>База зберігає дані в <strong>таблицях</strong>. Таблиця — як аркуш у табличному редакторі: <strong>колонки</strong> кажуть, <em>що</em> ми зберігаємо, <strong>рядки</strong> — це самі записи. Нотатка <code>Note(id=1, title="Купити молоко", done=False)</code> стає рядком таблиці <code>notes</code>:</p>
 <table>
@@ -2738,7 +2739,7 @@
 <p>Докладно про транзакції, ізоляцію і чому «усе або нічого» важливе для API — у <a href="../../05_databases/transactions_and_uow/">Транзакції й Unit of Work</a> (там async-приклади новинного агрегатора).</p>
 <h2 id="theory-connection">Теорія: з'єднання на кожен запит<a class="headerlink" href="#theory-connection" title="Permanent link">&para;</a></h2>
 <p>Щоб говорити з базою, потрібне <strong>з'єднання</strong> — як телефонна розмова: відкрив, поговорив, поклав слухавку. <code>sqlite3.connect("notes.db")</code> відкриває його, <code>conn.close()</code> закриває.</p>
-<p>У <a href="../07_project/">розділі 7</a> Марта вже бачила два «часи життя» залежностей. Тепер вони обидва знадобляться:</p>
+<p>У <a href="../07_project/">розділі 7</a> Дмитро вже бачив два «часи життя» залежностей. Тепер вони обидва знадобляться:</p>
 <table>
 <thead>
 <tr>
@@ -3017,7 +3018,7 @@
 </code></pre></div>
 <p>Тарас більше не втратить свої тестові нотатки.</p>
 <h2 id="injection">SQL-ін'єкція: чому <code>?</code>, а не f-рядок<a class="headerlink" href="#injection" title="Permanent link">&para;</a></h2>
-<p>Марта дивиться на <code>conn.execute("... WHERE id = ?", (note_id,))</code> і думає: «Навіщо ці знаки питання? f-рядок коротший: <code>f"... WHERE id = {note_id}"</code>».</p>
+<p>Дмитро дивиться на <code>conn.execute("... WHERE id = ?", (note_id,))</code> і думає: «Навіщо ці знаки питання? f-рядок коротший: <code>f"... WHERE id = {note_id}"</code>».</p>
 <details class="question">
 <summary>Подумай: функція видаляє нотатку за назвою: <code>f\"DELETE FROM notes WHERE title = '{title}'\"</code>. Що станеться, якщо користувач надішле назву <code>x' OR '1'='1</code>?</summary>
 <p>Підстав рядок у шаблон руками:</p>
@@ -3154,7 +3155,7 @@
 </tr>
 </tbody>
 </table>
-<p>Django дає все це «з коробки»: Марта ніколи не писала <code>CREATE TABLE</code> і <code>commit()</code>. FastAPI власної бази не має — ти <strong>вибираєш</strong> сам: <code>sqlite3</code>, SQLAlchemy, SQLModel, будь-що. Ціна свободи — більше коду. Наступні розділи показують, як бібліотеки забирають цю рутину. Як те саме влаштовано в Django — у Django-книзі: <a href="https://nikoriak.dev/notes_chat_app/03_database_and_orm/">Бази даних і ORM</a>.</p>
+<p>Django дає все це «з коробки»: Дмитро ніколи не писав <code>CREATE TABLE</code> і <code>commit()</code>. FastAPI власної бази не має — ти <strong>вибираєш</strong> сам: <code>sqlite3</code>, SQLAlchemy, SQLModel, будь-що. Ціна свободи — більше коду. Наступні розділи показують, як бібліотеки забирають цю рутину. Як те саме влаштовано в Django — у Django-книзі: <a href="https://nikoriak.dev/notes_chat_app/03_database_and_orm/">Бази даних і ORM</a>.</p>
 <h2 id="diff">Порівняння з попереднім кроком<a class="headerlink" href="#diff" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>git<span class="w"> </span>diff<span class="w"> </span>--no-index<span class="w"> </span>--stat<span class="w"> </span>examples/notes_api/api_12_project/notes_app<span class="w"> </span>examples/notes_api/db_01_sqlite_raw/notes_app
 </code></pre></div>

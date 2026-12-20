@@ -5049,14 +5049,14 @@
 <p><strong>Що ти винесеш з цього розділу.</strong> Ти знатимеш, що адреса, email і момент часу — не просто рядки, і які типи Pydantic перевіряють їхню будову. Ти побачиш на справжніх запусках, що <code>HttpUrl</code> — це не <code>str</code>, чому він не порівнюється з рядком і не лягає в базу, і як SQLite губить часовий пояс. І ти знатимеш, від чого ці типи <strong>не</strong> захищають.</p>
 </blockquote>
 <h2 id="story">Історія: адреса, яка перестала бути рядком<a class="headerlink" href="#story" title="Permanent link">&para;</a></h2>
-<p>Марта й Андрій зберігають у базі компанії з їхніми сайтами. Поле <code>website</code> спершу було звичайним <code>str</code>. Клієнти надсилали туди що завгодно: <code>"сайт ще робимо"</code>, <code>"ftp://old.example"</code>, порожній рядок.</p>
-<p>Марта вирішує навести лад і змінює тип поля на <code>HttpUrl</code> — «лише справжні адреси http і https». Перевірка запрацювала. Але за день зламалося три речі:</p>
+<p>Дмитро й Андрій зберігають у базі компанії з їхніми сайтами. Поле <code>website</code> спершу було звичайним <code>str</code>. Клієнти надсилали туди що завгодно: <code>"сайт ще робимо"</code>, <code>"ftp://old.example"</code>, порожній рядок.</p>
+<p>Дмитро вирішує навести лад і змінює тип поля на <code>HttpUrl</code> — «лише справжні адреси http і https». Перевірка запрацювала. Але за день зламалося три речі:</p>
 <ol>
 <li>Збереження в базу падає з <code>ProgrammingError</code>.</li>
 <li>Перевірка <code>if company.website == "https://example.com/"</code> більше ніколи не спрацьовує, навіть для цієї самої адреси.</li>
 <li>Андрій шле <code>https://Example.COM</code>, а в базі опиняється <code>https://example.com/</code> — «ти змінюєш мої дані!»</li>
 </ol>
-<p>А ще Марта заодно змінила <code>created_at</code> на <code>AwareDatetime</code> — «лише час з поясом». На продакшні з PostgreSQL усе працює, а тести на SQLite дають <code>500</code>.</p>
+<p>А ще Дмитро заодно змінив <code>created_at</code> на <code>AwareDatetime</code> — «лише час з поясом». На продакшні з PostgreSQL усе працює, а тести на SQLite дають <code>500</code>.</p>
 <p>Чому зміна типу зламала код, який з типом нічого не робив? Розгадку отримаєш <a href="#solution">наприкінці</a>, і до неї ти дійдеш сам.</p>
 <h2 id="idea">Крок 1. Ідея: картка замість напису<a class="headerlink" href="#idea" title="Permanent link">&para;</a></h2>
 <p>Уяви адресу, написану від руки на конверті: «вул. Шевченка 5, Київ». Це просто рядок. Чи правильна адреса, що в ній місто, а що вулиця — треба вгадувати.</p>
@@ -5233,7 +5233,7 @@
 <p><strong>Драйвер бази</strong> — бібліотека, яка передає значення з Python у базу. Він знає рядки, числа, дати, але не знає <code>HttpUrl</code>.</p>
 <p><strong>SQLite губить часовий пояс.</strong> <code>DateTime(timezone=True)</code> у SQLite зберігає рядок без поясу. Записали <code>12:00+02:00</code> — прочитали naive <code>12:00</code>, і вже не відомо, чи це 12:00 за Києвом, чи за UTC. PostgreSQL (<code>timestamptz</code>) зберігає момент і повертає aware <code>datetime</code> в UTC.</p>
 <h2 id="solution">Розгадка історії: перші три поломки<a class="headerlink" href="#solution" title="Permanent link">&para;</a></h2>
-<p>Повернімось до Марти. Четверту поломку — <code>500</code> на SQLite — розберемо в <a href="#aware-response">кроці 8</a>, коли дійдемо до часу.</p>
+<p>Повернімось до Дмитра. Четверту поломку — <code>500</code> на SQLite — розберемо в <a href="#aware-response">кроці 8</a>, коли дійдемо до часу.</p>
 <details class="question">
 <summary>Подумай: чому зміна типу на <code>HttpUrl</code> зламала базу, порівняння і «змінила дані» Андрія?</summary>
 <p>Причина одна: <code>HttpUrl</code> повертає <strong>не рядок</strong>, а нормалізований об'єкт-«картку».</p>
@@ -5313,7 +5313,7 @@
 <p><code>500</code>. Другий рядок — як ці поля виглядають у схемі OpenAPI: <code>HttpUrl</code> має межі довжини й <code>format: uri</code>, а час — <code>format: date-time</code>. Про пояс у схемі нічого немає.</p>
 </details>
 <p>Модель відповіді з <code>created_at: AwareDatetime</code> отримала з SQLite naive <code>datetime</code> → <code>ResponseValidationError</code> → <code>500</code>. На PostgreSQL той самий код працює. Тому News Hub у <code>NewsOut</code> пише <code>scraped_at: datetime</code>, а не <code>AwareDatetime</code>: тести йдуть на SQLite, продакшн — на PostgreSQL, і відповідь має працювати з обома.</p>
-<p>Це й розгадка четвертої поломки Марти. Помилка в <strong>відповіді</strong>, а не в запиті, тому це <code>500</code>, а не <code>422</code>. Виправлень два: <code>datetime</code> у моделі відповіді, або тести на тій самій базі, що й продакшн.</p>
+<p>Це й розгадка четвертої поломки Дмитра. Помилка в <strong>відповіді</strong>, а не в запиті, тому це <code>500</code>, а не <code>422</code>. Виправлень два: <code>datetime</code> у моделі відповіді, або тести на тій самій базі, що й продакшн.</p>
 <h2 id="news-hub">У News Hub<a class="headerlink" href="#news-hub" title="Permanent link">&para;</a></h2>
 <p>Ось де в News Hub працює кожен тип і як:</p>
 <table>

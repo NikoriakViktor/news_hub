@@ -5039,11 +5039,11 @@
 <p><strong>Що ти винесеш з цього розділу.</strong> Ти знатимеш, що в одної анотації типу два читачі: <code>mypy</code> перевіряє код до запуску, а FastAPI і Pydantic перевіряють дані під час запиту. Ти побачиш на справжніх запусках, що кожен з них ловить і що пропускає. І ти більше не сплутаєш «поле може бути <code>null</code>» з «поле можна не передавати».</p>
 </blockquote>
 <h2 id="story">Історія: «необов'язкове» поле, яке вимагають<a class="headerlink" href="#story" title="Permanent link">&para;</a></h2>
-<p>Марта й Андрій роблять трекер задач. Марта пише сервер на FastAPI, Андрій — мобільний клієнт. Марта описала задачу моделлю, і термін виконання вирішила зробити необов'язковим:</p>
+<p>Дмитро й Андрій роблять трекер задач. Дмитро пише сервер на FastAPI, Андрій — мобільний клієнт. Дмитро описав задачу моделлю, і термін виконання вирішив зробити необов'язковим:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">due</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>      <span class="c1"># термін: може бути, а може й ні</span>
 </code></pre></div>
 <p>Андрій надсилає задачу без терміну: <code>{"title": "Deploy", "status": "todo"}</code>. Сервер відповідає <code>422</code>, а в тілі — <code>"missing"</code> для поля <code>due</code>.</p>
-<p>Андрій пише Марті: «У тебе ж написано <code>| None</code>. Чому ти вимагаєш поле, якого немає?» Марта перевіряє код програмою <code>mypy</code>, і та не має претензій. «Типи правильні, — каже Марта. — Мабуть, клієнт щось не так шле».</p>
+<p>Андрій пише Дмитрові: «У тебе ж написано <code>| None</code>. Чому ти вимагаєш поле, якого немає?» Дмитро перевіряє код програмою <code>mypy</code>, і та не має претензій. «Типи правильні, — каже Дмитро. — Мабуть, клієнт щось не так шле».</p>
 <p>Того ж дня Андрій пише собі маленьку допоміжну функцію <code>def double(x: int) -&gt; int</code> і випадково передає туди рядок. Python не свариться. «Дивно, — думає Андрій. — У сервері анотації перевіряються, а тут — ні?»</p>
 <p>Обидві загадки мають одну причину: анотацію читають <strong>різні</strong> читачі, і кожен бачить у ній своє. Розгадку отримаєш <a href="#solution">наприкінці</a>, і до неї ти дійдеш сам.</p>
 <h2 id="idea">Крок 1. Ідея: один напис — два читачі<a class="headerlink" href="#idea" title="Permanent link">&para;</a></h2>
@@ -5155,7 +5155,7 @@
 <li><strong>Тип відповіді.</strong> FastAPI пропускає повернене значення через цю модель: перевіряє його й відкидає зайві поля.</li>
 </ul>
 <h2 id="runtime">Крок 3. Що бачить рантайм<a class="headerlink" href="#runtime" title="Permanent link">&para;</a></h2>
-<p>Перевіримо таблицю запуском. Приклад — <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/type_hints/runtime_app.py"><code>examples/type_hints/runtime_app.py</code></a>. Це маленький трекер задач, як у Марти:</p>
+<p>Перевіримо таблицю запуском. Приклад — <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/type_hints/runtime_app.py"><code>examples/type_hints/runtime_app.py</code></a>. Це маленький трекер задач, як у Дмитра:</p>
 <div class="highlight"><span class="filename">runtime_app.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">Status</span> <span class="o">=</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"todo"</span><span class="p">,</span> <span class="s2">"in_progress"</span><span class="p">,</span> <span class="s2">"done"</span><span class="p">]</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
@@ -5541,7 +5541,7 @@
 </code></pre></div>
 <p>Чому ж тоді не <code>constr</code>? <code>constr(min_length=3)</code> — це <strong>виклик функції</strong> на місці типу. <code>mypy</code> не може зрозуміти, який тип вона поверне, і перестає перевіряти поле. <code>Annotated[str, ...]</code> для <code>mypy</code> — чесний <code>str</code>.</p>
 <h2 id="solution">Розгадка історії<a class="headerlink" href="#solution" title="Permanent link">&para;</a></h2>
-<p>Повернімось до Марти й Андрія.</p>
+<p>Повернімось до Дмитра й Андрія.</p>
 <details class="question">
 <summary>Подумай: чому сервер вимагав <code>due</code>, хоча там написано <code>| None</code>? І чому <code>mypy</code> мовчав?</summary>
 <p>Бо <code>| None</code> відповідає на інше питання. Воно каже «значення може бути <code>null</code>». А «поле можна не передавати» каже лише значення за замовчуванням <code>= None</code>. Ти бачив це на запуску: <code>due</code> без <code>= None</code> дав <code>missing</code>, а в схемі опинився в <code>required</code>.</p>
