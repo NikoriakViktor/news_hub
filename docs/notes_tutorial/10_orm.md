@@ -3,17 +3,17 @@
 > Нотатки · частина 2, крок бази 3 з 4. Код: [`examples/notes_api/db_03_orm`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/db_03_orm) — [`notes_app/tables.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_03_orm/notes_app/tables.py), [`notes_app/db.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_03_orm/notes_app/db.py), [`notes_app/storage.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_03_orm/notes_app/storage.py), [`notes_app/schemas.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_03_orm/notes_app/schemas.py).
 > Теорія: [Частина V. Бази даних](../05_databases/README.md#ladder) — «сходи абстракцій» від `sqlite3` до ORM; [SQLAlchemy 2.0 async](../05_databases/sqlalchemy_async.md) — асинхронний варіант для новинного агрегатора.
 
-> **Що ти винесеш з цього розділу.** Ти перестанеш писати SQL руками. Таблиця `notes` стане класом `NoteRow`, рядки — об'єктами з атрибутами, а запити — ланцюжками `select(...).where(...).order_by(...)`. Ти зрозумієш, чому в проєкті тепер два класи нотатки, що таке сесія і чому SQLAlchemy при `PATCH` оновлює лише змінену колонку. Усе це — з прямими паралелями з Django ORM, який Марта вже знає.
+> **Що ти винесеш з цього розділу.** Ти перестанеш писати SQL руками. Таблиця `notes` стане класом `NoteRow`, рядки — об'єктами з атрибутами, а запити — ланцюжками `select(...).where(...).order_by(...)`. Ти зрозумієш, чому в проєкті тепер два класи нотатки, що таке сесія і чому SQLAlchemy при `PATCH` оновлює лише змінену колонку. Усе це — з прямими паралелями з Django ORM, який Дмитро вже знає.
 
 ## Де ми зараз { #where-we-are }
 
-Після [розділу 9](09_engine.md) нотатки в базі, а SQLAlchemy — «перекладач»: engine з пулом під час старту, з'єднання з пулу на кожен запит, SQL у `text(...)` з параметрами `:name`. Але кожну команду SQL Марта все ще пише сама, а кожен рядок результату руками перетворює на `Note` функцією `row_to_note`.
+Після [розділу 9](09_engine.md) нотатки в базі, а SQLAlchemy — «перекладач»: engine з пулом під час старту, з'єднання з пулу на кожен запит, SQL у `text(...)` з параметрами `:name`. Але кожну команду SQL Дмитро все ще пише сам, а кожен рядок результату руками перетворює на `Note` функцією `row_to_note`.
 
 ## Історія: «Додай поле — перепиши все» { #story }
 
-Тарас просить: «Можна, щоб у нотатки був ще й текст, не лише заголовок?» Марта відкриває `storage.py` і рахує, що доведеться змінити: `CREATE TABLE`, `SELECT` у `list`, `SELECT` у `get`, `INSERT ... RETURNING`, `UPDATE`, `row_to_note`. Шість місць на одне поле. І в кожному можна помилитись так, що дізнаєшся лише під час запиту.
+Тарас просить: «Можна, щоб у нотатки був ще й текст, не лише заголовок?» Дмитро відкриває `storage.py` і рахує, що доведеться змінити: `CREATE TABLE`, `SELECT` у `list`, `SELECT` у `get`, `INSERT ... RETURNING`, `UPDATE`, `row_to_note`. Шість місць на одне поле. І в кожному можна помилитись так, що дізнаєшся лише під час запиту.
 
-??? question "Подумай: у Django Марта додала б поле одним рядком у `models.py`. Як Django обходиться без усіх цих SQL-команд?"
+??? question "Подумай: у Django Дмитро додав би поле одним рядком у `models.py`. Як Django обходиться без усіх цих SQL-команд?"
     Таблиця в Django — це **клас** `class Note(models.Model)`, колонки — його атрибути. Django сам складає з класу і `CREATE TABLE`, і кожен `SELECT`, `INSERT`, `UPDATE`. А результати повертає не рядками, а **об'єктами** `Note` з атрибутами `note.title`, `note.done`.
 
     Такий підхід зветься **ORM** — Object-Relational Mapping, «відображення між об'єктами і таблицями». SQLAlchemy має свій ORM — і він працює в будь-якому Python-проєкті, не лише в Django.
@@ -138,7 +138,7 @@ SessionDep = Annotated[Session, Depends(get_session)]
 
 У нашому кроці сесію відкривають у двох місцях: `get_engine` (перші нотатки) і `get_session` (кожен запит). В обох — просто `Session(engine)`. Поки сесія не має жодних налаштувань, цього досить.
 
-А тепер Марта хоче, щоб після `commit()` об'єкти не «забували» свої атрибути: `Session(engine, expire_on_commit=False)`. Це треба дописати в кожне місце, де відкривається сесія. Забула в одному — і одна частина застосунку поводиться інакше, ніж решта.
+А тепер Дмитро хоче, щоб після `commit()` об'єкти не «забували» свої атрибути: `Session(engine, expire_on_commit=False)`. Це треба дописати в кожне місце, де відкривається сесія. Забув в одному — і одна частина застосунку поводиться інакше, ніж решта.
 
 Згадай кав'ярню: бариста не налаштовує кавомашину перед кожною чашкою. Помел і температуру задали **один раз**, а далі машина робить скільки завгодно однакових чашок. Така «машина для сесій» у SQLAlchemy — **фабрика** `sessionmaker` ([`05_sessionmaker.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/05_sessionmaker.py)):
 
@@ -258,7 +258,7 @@ flowchart TD
 
 ### `execute` чи `scalars`: що повертає запит { #scalars }
 
-У [розділі 9](09_engine.md) Марта виконувала все через `execute`. Тепер у `storage.py` список нотаток — `session.scalars(query)`. Чому не звичне `execute`? Подивимось, що кожен з них віддає, на трьох нотатках ([`08_results.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/08_results.py)):
+У [розділі 9](09_engine.md) Дмитро виконував усе через `execute`. Тепер у `storage.py` список нотаток — `session.scalars(query)`. Чому не звичне `execute`? Подивимось, що кожен з них віддає, на трьох нотатках ([`08_results.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/08_results.py)):
 
 ```python
 session.execute(select(NoteRow)).all()
@@ -353,7 +353,7 @@ flowchart TD
     classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px,color:#1a1a1a;
 ```
 
-У `storage.py` Марта бере `session.get`: нотатку шукають лише за id, а `None` для неіснуючої перетворює на `404` залежність `get_note_or_404`.
+У `storage.py` Дмитро бере `session.get`: нотатку шукають лише за id, а `None` для неіснуючої перетворює на `404` залежність `get_note_or_404`.
 
 ## Зміна в коді: `storage.py` { #change-storage }
 
@@ -672,7 +672,7 @@ Django — це покупець, який сам несе кожну річ н�
 | «все або нічого» для кількох змін | `with transaction.atomic():` | так працює кожна сесія |
 | видалення з залежними рядками | Python сам шле `DELETE` у кожну залежну таблицю | можна віддати базі: `ON DELETE CASCADE` + `passive_deletes=True` |
 
-??? question "Подумай: Марта створює замовлення й оплату, а на доставці падає помилка. Що лишиться в базі в Django без `atomic()` і в SQLAlchemy без `commit()`?"
+??? question "Подумай: Дмитро створює замовлення й оплату, а на доставці падає помилка. Що лишиться в базі в Django без `atomic()` і в SQLAlchemy без `commit()`?"
     У Django — замовлення й оплата: кожен `create()` фіксується сам (autocommit). У SQLAlchemy — нічого: сесія весь час у транзакції, і без `commit()` вона відкотиться. Обидва результати перевірено запуском в [інфографіці](orm_compare.html#tcl).
 
 ```mermaid
@@ -701,7 +701,7 @@ graph LR
 
 Жоден з результатів не «правильний» сам по собі: замовлення без доставки може бути саме тим, що треба. Але в SQLAlchemy «все або нічого» ти отримуєш без жодного рядка коду, а в Django — лише якщо згадаєш про `atomic()`.
 
-Тут у Марти одна таблиця. Хочеш побачити ці два характери на справжньому проєкті — бери [розділ 11+](11b_whole_project.md) і **інфографіку [Django ORM і SQLAlchemy](orm_compare.html)**. Там на SQLAlchemy переїжджають **усі** таблиці Django-проєкту нотаток — записники, теги, M:N, нагадування, списки справ і покупок — і проходять п'ять підмов SQL (DDL, DML, DQL, TCL, DCL) на PostgreSQL. Там же — `Mapped`, `mapped_column()` і `relationship()`, типи колонок обох ORM і що з них виходить у базі. Кожен клас, SQL і відповідь бази — зі справжнього запуску. Код — [`examples/orm_compare`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/orm_compare). Повний огляд Django ORM — у Django-книзі: [Django ORM](https://nikoriak.dev/notes_chat_app/03_database_and_orm/django_orm_full/).
+Тут у Дмитра одна таблиця. Хочеш побачити ці два характери на справжньому проєкті — бери [розділ 11+](11b_whole_project.md) і **інфографіку [Django ORM і SQLAlchemy](orm_compare.html)**. Там на SQLAlchemy переїжджають **усі** таблиці Django-проєкту нотаток — записники, теги, M:N, нагадування, списки справ і покупок — і проходять п'ять підмов SQL (DDL, DML, DQL, TCL, DCL) на PostgreSQL. Там же — `Mapped`, `mapped_column()` і `relationship()`, типи колонок обох ORM і що з них виходить у базі. Кожен клас, SQL і відповідь бази — зі справжнього запуску. Код — [`examples/orm_compare`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/orm_compare). Повний огляд Django ORM — у Django-книзі: [Django ORM](https://nikoriak.dev/notes_chat_app/03_database_and_orm/django_orm_full/).
 
 ## Порівняння з попереднім кроком { #diff }
 
@@ -764,6 +764,6 @@ git diff --no-index --stat examples/notes_api/db_02_engine_text/notes_app exampl
 
 ## Що далі { #next }
 
-Тарас усе ще чекає на поле з текстом нотатки. У [розділі 11](11_migrations.md) Марта додасть його — не видаляючи бази і не втрачаючи жодної нотатки — за допомогою міграцій Alembic.
+Тарас усе ще чекає на поле з текстом нотатки. У [розділі 11](11_migrations.md) Дмитро додасть його — не видаляючи бази і не втрачаючи жодної нотатки — за допомогою міграцій Alembic.
 
 Документація: [SQLAlchemy ORM Quick Start](https://docs.sqlalchemy.org/en/20/orm/quickstart.html), [`select`, `where`, `order_by`](https://docs.sqlalchemy.org/en/20/tutorial/data_select.html), [зміна і видалення через ORM](https://docs.sqlalchemy.org/en/20/tutorial/orm_data_manipulation.html), [FastAPI: SQL (реляційні) бази даних](https://fastapi.tiangolo.com/tutorial/sql-databases/).

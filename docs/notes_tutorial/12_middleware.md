@@ -14,14 +14,14 @@
 
 ## Історія: «Скільки це триває і який це був запит?» { #story }
 
-Тарас пише Марті:
+Тарас пише Дмитрові:
 
 — Іноді список нотаток відкривається довго. Я не розумію — це мережа чи твій сервер? І коли щось ламається, я не знаю, як тобі пояснити, *який саме* запит зламався. «Десь о пів на третю я натиснув зберегти» — так собі опис.
 
-Марта думає: треба, щоб **кожна** відповідь мала два заголовки:
+Дмитро думає: треба, щоб **кожна** відповідь мала два заголовки:
 
 - `X-Process-Time` — скільки мілісекунд сервер обробляв запит (без мережі);
-- `X-Request-ID` — короткий номер запиту. Тарас пише в баг-репорті «запит `b5aad63c`», а Марта знаходить цей номер у консолі сервера.
+- `X-Request-ID` — короткий номер запиту. Тарас пише в баг-репорті «запит `b5aad63c`», а Дмитро знаходить цей номер у консолі сервера.
 
 Ендпоінтів шість, плюс `/health`. Плюс ті, що з'являться пізніше.
 
@@ -231,7 +231,7 @@ x-request-id: b93bc931
 
 ## Те саме в Django { #django-same }
 
-Марта знає Django, тож відкриває [`django_mw`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/django_mw) — ті самі нотатки в пам'яті і ті самі три middleware, написані «по-джангівськи». Middleware у Django — **клас**:
+Дмитро знає Django, тож відкриває [`django_mw`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/django_mw) — ті самі нотатки в пам'яті і ті самі три middleware, написані «по-джангівськи». Middleware у Django — **клас**:
 
 ```python
 class ProcessTimeMiddleware:
@@ -379,7 +379,7 @@ vary: Origin
 
 ### GZip: стиснення великих відповідей { #gzip }
 
-`GZipMiddleware` стискає відповідь, якщо клієнт надіслав `Accept-Encoding: gzip` і відповідь більша за `minimum_size`. Марта створює нотатку з довгим `content` (900 символів) і порівнює:
+`GZipMiddleware` стискає відповідь, якщо клієнт надіслав `Accept-Encoding: gzip` і відповідь більша за `minimum_size`. Дмитро створює нотатку з довгим `content` (900 символів) і порівнює:
 
 ```text
 $ curl -s -o /dev/null -D - http://127.0.0.1:8443/notes -H "Accept-Encoding: gzip" -w "%{size_download} байтів передано\n"
@@ -407,7 +407,7 @@ vary: Origin
 
 ### Пастка: GZip і порядок { #gzip-order }
 
-Спершу Марта поставила GZip так само, як CORS, — зовні від своїх middleware. І тест упав: `/health` теж приходив стиснутим. Ось пастка в мінімальному вигляді: застосунок з одним ендпоінтом `/health` і одним «прозорим» middleware `@app.middleware("http")`, а GZip — то зовні, то всередині (офіційний приклад GZip — [GZipMiddleware](https://fastapi.tiangolo.com/uk/advanced/middleware/#gzipmiddleware)):
+Спершу Дмитро поставив GZip так само, як CORS, — зовні від своїх middleware. І тест упав: `/health` теж приходив стиснутим. Ось пастка в мінімальному вигляді: застосунок з одним ендпоінтом `/health` і одним «прозорим» middleware `@app.middleware("http")`, а GZip — то зовні, то всередині (офіційний приклад GZip — [GZipMiddleware](https://fastapi.tiangolo.com/uk/advanced/middleware/#gzipmiddleware)):
 
 ```python
 async def passthrough(request, call_next):
