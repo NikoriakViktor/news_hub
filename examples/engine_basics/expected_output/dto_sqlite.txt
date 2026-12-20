@@ -1,0 +1,305 @@
+=== база: SQLite
+
+=== 2. json.dumps(об'єкт ORM)
+
+──► GET /notes/first/json-dumps
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.title, notes.done, notes.priority, notes.created_at, notes.notebook_id 
+         FROM notes ORDER BY notes.id
+    SQL  [generated in 0.00008s] ()
+    у Python: <__main__.Note object at 0x…>
+    SQL  ROLLBACK
+    помилка в ендпоінті: TypeError: Object of type Note is not JSON serializable
+◄── 500 · SQL-запитів: 1
+    Internal Server Error
+
+=== 3. Словник руками: datetime
+
+──► GET /notes/first/dict
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.title, notes.done, notes.priority, notes.created_at, notes.notebook_id 
+         FROM notes ORDER BY notes.id
+    SQL  [cached since 0.003138s ago] ()
+    SQL  ROLLBACK
+    помилка в ендпоінті: TypeError: Object of type datetime is not JSON serializable
+◄── 500 · SQL-запитів: 1
+    Internal Server Error
+
+=== 4. DTO без from_attributes читає лише dict
+
+──► GET /notes/first/no-from-attributes
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.title, notes.done, notes.priority, notes.created_at, notes.notebook_id 
+         FROM notes ORDER BY notes.id
+    SQL  [cached since 0.005625s ago] ()
+    SQL  ROLLBACK
+    помилка в ендпоінті: ValidationError: 1 validation error for NoteNoAttrsDTO
+        перша: model_type () — Input should be a valid dictionary or instance of NoteNoAttrsDTO
+◄── 500 · SQL-запитів: 1
+    Internal Server Error
+
+=== 5. model_validate(note, from_attributes=True)
+
+──► GET /notes/first/from-attributes-arg
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.title, notes.done, notes.priority, notes.created_at, notes.notebook_id 
+         FROM notes ORDER BY notes.id
+    SQL  [cached since 0.00856s ago] ()
+    у Python: NoteNoAttrsDTO(title='Звіт', done=False, id=1, created_at=datetime.datetime(2026, 12, 20, 21, 21, 53), notebook_id=1)
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 1
+    {"title": "Звіт", "done": false, "id": 1, "created_at": "2026-12-20T21:21:53", "notebook_id": 1}
+
+=== 6. ConfigDict(from_attributes=True) + response_model: FastAPI перетворює кожну нотатку
+
+──► GET /notes
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.title, notes.done, notes.priority, notes.created_at, notes.notebook_id 
+         FROM notes ORDER BY notes.id
+    SQL  [cached since 0.01117s ago] ()
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 1
+    [
+      {"title": "Звіт", "done": false, "id": 1, "created_at": "2026-12-20T21:21:53", "notebook_id": 1},
+      {"title": "Дзвінок", "done": true, "id": 2, "created_at": "2026-12-20T21:21:53", "notebook_id": 1},
+      {"title": "Купити молоко", "done": false, "id": 3, "created_at": "2026-12-20T21:21:53", "notebook_id": 2}
+    ]
+
+=== 7, 9. model_dump / model_dump(mode='json') / model_dump_json, include і exclude
+
+──► GET /notes/first/dumps
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.title, notes.done, notes.priority, notes.created_at, notes.notebook_id 
+         FROM notes ORDER BY notes.id
+    SQL  [cached since 0.01361s ago] ()
+    model_dump():            {'title': 'Звіт', 'done': False, 'id': 1, 'created_at': datetime.datetime(2026, 12, 20, 21, 21, 53), 'notebook_id': 1}
+    model_dump(mode='json'): {'title': 'Звіт', 'done': False, 'id': 1, 'created_at': '2026-12-20T21:21:53', 'notebook_id': 1}
+    model_dump_json():       {"title":"Звіт","done":false,"id":1,"created_at":"2026-12-20T21:21:53","notebook_id":1}
+    include={'id', 'title'}: {'title': 'Звіт', 'id': 1}
+    exclude={...}:           {'title': 'Звіт', 'done': False, 'id': 1}
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 1
+    {"title": "Звіт", "done": false, "id": 1, "created_at": "2026-12-20T21:21:53", "notebook_id": 1}
+
+──► GET /notes/first/short
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.title, notes.done, notes.priority, notes.created_at, notes.notebook_id 
+         FROM notes ORDER BY notes.id
+    SQL  [cached since 0.01611s ago] ()
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 1
+    {"title": "Звіт", "id": 1}
+
+=== 8. TypeAdapter(list[NoteDTO]).dump_json
+
+──► GET /notes/type-adapter
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.title, notes.done, notes.priority, notes.created_at, notes.notebook_id 
+         FROM notes ORDER BY notes.id
+    SQL  [cached since 0.01849s ago] ()
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 1
+    [
+      {"title": "Звіт", "done": false, "id": 1, "created_at": "2026-12-20T21:21:53", "notebook_id": 1},
+      {"title": "Дзвінок", "done": true, "id": 2, "created_at": "2026-12-20T21:21:53", "notebook_id": 1},
+      {"title": "Купити молоко", "done": false, "id": 3, "created_at": "2026-12-20T21:21:53", "notebook_id": 2}
+    ]
+
+=== 10. Вкладені DTO: записник з нотатками і нотатка з записником
+
+──► GET /notebooks
+    SQL  BEGIN (implicit)
+    SQL  SELECT notebooks.id, notebooks.title 
+         FROM notebooks ORDER BY notebooks.id
+    SQL  [generated in 0.00011s] ()
+    SQL  SELECT notes.notebook_id, notes.id, notes.title, notes.done, notes.priority, notes.created_at 
+         FROM notes 
+         WHERE notes.notebook_id IN (?, ?) ORDER BY notes.id
+    SQL  [generated in 0.00010s] (1, 2)
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 2
+    [
+      {
+        "title": "Робота",
+        "id": 1,
+        "notes": [
+          {"title": "Звіт", "done": false, "id": 1, "created_at": "2026-12-20T21:21:53", "notebook_id": 1},
+          {"title": "Дзвінок", "done": true, "id": 2, "created_at": "2026-12-20T21:21:53", "notebook_id": 1}
+        ]
+      },
+      {
+        "title": "Дім",
+        "id": 2,
+        "notes": [
+          {
+            "title": "Купити молоко",
+            "done": false,
+            "id": 3,
+            "created_at": "2026-12-20T21:21:53",
+            "notebook_id": 2
+          }
+        ]
+      }
+    ]
+
+──► GET /notes/with-notebook
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.title, notes.done, notes.priority, notes.created_at, notes.notebook_id 
+         FROM notes ORDER BY notes.id
+    SQL  [cached since 0.02606s ago] ()
+    SQL  SELECT notebooks.id, notebooks.title 
+         FROM notebooks 
+         WHERE notebooks.id = ?
+    SQL  [generated in 0.00006s] (1,)
+    SQL  SELECT notebooks.id, notebooks.title 
+         FROM notebooks 
+         WHERE notebooks.id = ?
+    SQL  [cached since 0.0003343s ago] (2,)
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 3
+    [
+      {
+        "title": "Звіт",
+        "done": false,
+        "id": 1,
+        "created_at": "2026-12-20T21:21:53",
+        "notebook_id": 1,
+        "notebook": {"title": "Робота", "id": 1}
+      },
+      {
+        "title": "Дзвінок",
+        "done": true,
+        "id": 2,
+        "created_at": "2026-12-20T21:21:53",
+        "notebook_id": 1,
+        "notebook": {"title": "Робота", "id": 1}
+      },
+      {
+        "title": "Купити молоко",
+        "done": false,
+        "id": 3,
+        "created_at": "2026-12-20T21:21:53",
+        "notebook_id": 2,
+        "notebook": {"title": "Дім", "id": 2}
+      }
+    ]
+
+=== 11. DTO по колу
+
+──► GET /notebooks/loop
+    SQL  BEGIN (implicit)
+    SQL  SELECT notebooks.id, notebooks.title 
+         FROM notebooks ORDER BY notebooks.id
+          LIMIT ? OFFSET ?
+    SQL  [generated in 0.00008s] (1, 0)
+    SQL  SELECT notes.id, notes.title, notes.done, notes.priority, notes.created_at, notes.notebook_id 
+         FROM notes 
+         WHERE ? = notes.notebook_id ORDER BY notes.id
+    SQL  [generated in 0.00006s] (1,)
+    SQL  ROLLBACK
+    помилка в ендпоінті: ResponseValidationError: 6 validation errors:
+        перша: recursion_loop ('response', 0, 'notes', 0, 'notebook', 'notes', 0) — Recursion error - cyclic reference detected
+◄── 500 · SQL-запитів: 2
+    Internal Server Error
+
+=== 12. N+1 при серіалізації і сесія, закрита до серіалізації
+
+──► GET /notebooks/lazy
+    SQL  BEGIN (implicit)
+    SQL  SELECT notebooks.id, notebooks.title 
+         FROM notebooks ORDER BY notebooks.id
+    SQL  [generated in 0.00005s] ()
+    SQL  SELECT notes.id, notes.title, notes.done, notes.priority, notes.created_at, notes.notebook_id 
+         FROM notes 
+         WHERE ? = notes.notebook_id ORDER BY notes.id
+    SQL  [cached since 0.003106s ago] (1,)
+    SQL  SELECT notes.id, notes.title, notes.done, notes.priority, notes.created_at, notes.notebook_id 
+         FROM notes 
+         WHERE ? = notes.notebook_id ORDER BY notes.id
+    SQL  [cached since 0.003369s ago] (2,)
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 3
+    [
+      {
+        "title": "Робота",
+        "id": 1,
+        "notes": [
+          {"title": "Звіт", "done": false, "id": 1, "created_at": "2026-12-20T21:21:53", "notebook_id": 1},
+          {"title": "Дзвінок", "done": true, "id": 2, "created_at": "2026-12-20T21:21:53", "notebook_id": 1}
+        ]
+      },
+      {
+        "title": "Дім",
+        "id": 2,
+        "notes": [
+          {
+            "title": "Купити молоко",
+            "done": false,
+            "id": 3,
+            "created_at": "2026-12-20T21:21:53",
+            "notebook_id": 2
+          }
+        ]
+      }
+    ]
+
+──► GET /notebooks/detached
+    SQL  BEGIN (implicit)
+    SQL  SELECT notebooks.id, notebooks.title 
+         FROM notebooks ORDER BY notebooks.id
+    SQL  [cached since 0.003684s ago] ()
+    SQL  ROLLBACK
+    помилка в ендпоінті: ResponseValidationError: 2 validation errors:
+        перша: get_attribute_error ('response', 0, 'notes') — Error extracting attribute: DetachedInstanceError: Parent instance <Notebook at 0x…> is not bound to a Session; lazy load operation of attribute 'notes' cannot proceed
+◄── 500 · SQL-запитів: 1
+    Internal Server Error
+
+=== 14. OpenAPI: response_model описує відповідь у /docs
+
+──► GET /openapi.json
+    схеми: ['NoteDTO', 'NoteLoopDTO', 'NoteNoAttrsDTO', 'NoteRelDTO', 'NotebookDTO', 'NotebookLoopDTO', 'NotebookRelDTO', 'NotebookStatsDTO']
+    NotebookRelDTO: {"title": {"type": "string", "title": "Title"}, "id": {"type": "integer", "title": "Id"}, "notes": {"items": {"$ref": "#/components/schemas/NoteDTO"}, "type": "array", "title": "Notes"}}
+
+=== 15, 16. Row з агрегатом: avg без cast
+
+──► GET /notebooks/stats-no-cast
+    SQL  BEGIN (implicit)
+    SQL  SELECT notebooks.title, count(notes.id) AS notes_count, avg(notes.priority) AS avg_priority 
+         FROM notebooks JOIN notes ON notebooks.id = notes.notebook_id GROUP BY notebooks.id ORDER BY notebooks.id
+    SQL  [generated in 0.00008s] ()
+    у Python: rows=[('Робота', 2, 2.5), ('Дім', 1, 1.0)]
+    тип рядка: Row | поля: ('title', 'notes_count', 'avg_priority')
+    SQL  ROLLBACK
+    помилка в ендпоінті: ResponseValidationError: 1 validation error:
+        перша: int_from_float ('response', 0, 'avg_priority') — Input should be a valid integer, got a number with a fractional part
+◄── 500 · SQL-запитів: 1
+    Internal Server Error
+
+=== 17. avg(...).cast(Integer) + label()
+
+──► GET /notebooks/stats
+    SQL  BEGIN (implicit)
+    SQL  SELECT notebooks.title, count(notes.id) AS notes_count, CAST(avg(notes.priority) AS INTEGER) AS avg_priority 
+         FROM notebooks JOIN notes ON notebooks.id = notes.notebook_id GROUP BY notebooks.id ORDER BY notebooks.id
+    SQL  [generated in 0.00008s] ()
+    у Python: rows=[('Робота', 2, 2), ('Дім', 1, 1)]
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 1
+    [
+      {"title": "Робота", "notes_count": 2, "avg_priority": 2},
+      {"title": "Дім", "notes_count": 1, "avg_priority": 1}
+    ]
+
+=== 18. Ті самі колонки без label()
+
+──► GET /notebooks/stats-no-label
+    SQL  BEGIN (implicit)
+    SQL  SELECT notebooks.title, count(notes.id) AS count_1, CAST(avg(notes.priority) AS INTEGER) AS avg_1 
+         FROM notebooks JOIN notes ON notebooks.id = notes.notebook_id GROUP BY notebooks.id ORDER BY notebooks.id
+    SQL  [generated in 0.00006s] ()
+    поля без label: ('title', 'count', 'avg')
+    SQL  ROLLBACK
+    помилка в ендпоінті: ResponseValidationError: 4 validation errors:
+        перша: missing ('response', 0, 'notes_count') — Field required
+◄── 500 · SQL-запитів: 1
+    Internal Server Error

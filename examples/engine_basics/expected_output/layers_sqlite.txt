@@ -1,7 +1,38 @@
-Engine            Engine(sqlite:///notes.db)
-Dialect           sqlite
-DBAPI (драйвер)   pysqlite → модуль sqlite3.dbapi2
-Connection Pool   QueuePool
+
+=== 1. Шари engine застосунку: діалект, драйвер, пул
+
+──► GET /engine
+◄── 200 · SQL-запитів: 0
+    {
+      "engine": "Engine(sqlite://)",
+      "dialect": "sqlite",
+      "driver": "pysqlite",
+      "dbapi_module": "sqlite3.dbapi2",
+      "pool": "StaticPool"
+    }
+
+=== 2. Ендпоінт пошуку: SQL у журналі — для бази з DATABASE_URL
+    нотатки: «Купити молоко», «Молоко для кави», «Звіт». lower() у SQLite знає лише латиницю — порівняй SQLite і PostgreSQL
+
+──► GET /notes/search?q=молоко
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.title 
+         FROM notes 
+         WHERE lower(notes.title) LIKE lower(?)
+          LIMIT ? OFFSET ?
+    SQL  [generated in 0.00017s] ('%молоко%', 5, 0)
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 1
+    ["Купити молоко"]
+
+=== 3. Той самий select() для SQLite і PostgreSQL
+
+──► GET /notes/search/sql?q=молоко
+◄── 200 · SQL-запитів: 0
+    {
+      "sqlite": "SELECT notes.title \nFROM notes \nWHERE lower(notes.title) LIKE lower(?)\n LIMIT ? OFFSET ?",
+      "postgresql": "SELECT notes.title \nFROM notes \nWHERE notes.title ILIKE %(title_1)s::VARCHAR \n LIMIT %(param_1)s::INTEGER"
+    }
 
 SQLite:     SELECT notes.title 
 FROM notes 
@@ -12,3 +43,21 @@ PostgreSQL: SELECT notes.title
 FROM notes 
 WHERE notes.title ILIKE %(title_1)s::VARCHAR 
  LIMIT %(param_1)s::INTEGER
+
+=== 4. Пул для SQLite: які бувають і чому в FastAPI це важливо
+sqlite:///notes.db (файл)       → QueuePool
+sqlite:// (у пам'яті)           → SingletonThreadPool  — своє з'єднання (і своя база!) на кожен потік
+sqlite:// + poolclass=StaticPool → StaticPool  — одне з'єднання на всіх
+
+SQLite у пам'яті з пулом за замовчуванням: create_all у lifespan, а def-ендпоінт — в іншому потоці
+    lifespan: create_all — у потоці event loop
+
+──► GET /notes
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.title 
+         FROM notes
+    SQL  [generated in 0.00010s] ()
+    SQL  ROLLBACK
+    помилка в ендпоінті: OperationalError: (sqlite3.OperationalError) no such table: notes
+◄── 500 · SQL-запитів: 1
+    Internal Server Error

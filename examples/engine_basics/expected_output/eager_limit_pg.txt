@@ -1,20 +1,62 @@
-база: postgresql
+=== база: PostgreSQL
 
---- 1. По 2 останні нотатки: order_by(Note.id.desc()) у підзапиті
-    → [('Робота', [(2, 'Дзвінок'), (3, 'План')]), ('Дім', [(6, 'Сир'), (7, 'Ремонт')])]
-    запитів: 1
-    SQL: SELECT notes.id, notes.title, notes.notebook_id, notebooks.id AS id_1, notebooks.title AS title_1 FROM notebooks JOIN notes ON notes.id IN (SELECT notes.id FROM notes WHERE notes.notebook_id = notebooks.id ORDER BY notes.id DESC LIMIT %(param_1)s::INTEGER) ORDER BY notebooks.id
+--- 1. По 2 останні нотатки: order_by(Note.id.desc()) у підзапиті — один SQL
+
+──► GET /notebooks/last-notes?limit=2
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.title, notes.notebook_id, notebooks.id AS id_1, notebooks.title AS title_1 
+         FROM notebooks JOIN notes ON notes.id IN (SELECT notes.id 
+         FROM notes 
+         WHERE notes.notebook_id = notebooks.id ORDER BY notes.id DESC 
+          LIMIT %(param_1)s::INTEGER) ORDER BY notebooks.id
+    SQL  [generated in 0.00014s] {'param_1': 2}
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 1
+    [
+      {"title": "Робота", "notes": [[2, "Дзвінок"], [3, "План"]]},
+      {"title": "Дім", "notes": [[6, "Сир"], [7, "Ремонт"]]}
+    ]
 
 --- 2. Те саме, але order_by(Notebook.id.desc()) у підзапиті
-    → [('Робота', [(1, 'Звіт'), (2, 'Дзвінок')]), ('Дім', [(4, 'Молоко'), (5, 'Хліб')])]
     у межах одного записника Notebook.id однаковий → нотатки не відсортовано, «останні» не гарантовано
 
---- 3. select_from(кількох таблиць) без умови з'єднання
-    рядків: 14 (2 записники × 7 нотаток — кожен з кожним)
+──► GET /notebooks/last-notes-parent-order?limit=2
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.title, notes.notebook_id, notebooks.id AS id_1, notebooks.title AS title_1 
+         FROM notebooks JOIN notes ON notes.id IN (SELECT notes.id 
+         FROM notes 
+         WHERE notes.notebook_id = notebooks.id ORDER BY notebooks.id DESC 
+          LIMIT %(param_1)s::INTEGER) ORDER BY notebooks.id
+    SQL  [generated in 0.00011s] {'param_1': 2}
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 1
+    [
+      {"title": "Робота", "notes": [[1, "Звіт"], [2, "Дзвінок"]]},
+      {"title": "Дім", "notes": [[4, "Молоко"], [5, "Хліб"]]}
+    ]
+
+--- 3. select_from(кількох таблиць) без умови з'єднання: 2 записники × 7 нотаток — кожен з кожним
+
+──► GET /pairs
+    SQL  BEGIN (implicit)
+    SQL  SELECT notebooks.title, notes.title AS title_1 
+         FROM notebooks, notes
+    SQL  [generated in 0.00012s] {}
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 1
+    {"рядків": 14, "перші 3": [["Робота", "Звіт"], ["Робота", "Дзвінок"], ["Робота", "План"]]}
     SAWarning: SELECT statement has a cartesian product between FROM element(s) "notebooks" and FROM element "notes".  Apply join condition(s) between each element to resolve.
 
---- 4. Ланцюжок: записник → нотатки → теги
-    Робота [('Звіт', ['терміново']), ('Дзвінок', []), ('План', ['терміново', 'ідея'])]
-    Дім [('Молоко', []), ('Хліб', ['терміново']), ('Сир', []), ('Ремонт', ['ідея'])]
-    запитів: 1
-    SQL: SELECT notebooks.id, notebooks.title, tags_1.id AS id_1, tags_1.name, notes_1.id AS id_2, notes_1.title AS title_1, notes_1.notebook_id FROM notebooks LEFT OUTER JOIN notes AS notes_1 ON notebooks.id = notes_1.notebook_id LEFT OUT…
+--- 4. Ланцюжок: записник → нотатки → теги, joinedload().joinedload() — один SQL
+
+──► GET /notebooks/with-tags
+    SQL  BEGIN (implicit)
+    SQL  SELECT notebooks.id, notebooks.title, tags_1.id AS id_1, tags_1.name, notes_1.id AS id_2, notes_1.title AS title_1, notes_1.notebook_id 
+         FROM notebooks LEFT OUTER JOIN notes AS notes_1 ON notebooks.id = notes_1.notebook_id LEFT OUTER JOIN (note_tags AS note_tags_1 JOIN tags AS tags_1 ON tags_1.id = note_tags_1.tag_id) ON notes_1.id = note_tags_1.note_id ORDER BY notebooks.id
+    SQL  [generated in 0.00017s] {}
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 1
+    [
+      {"title": "Робота", "notes": [["Звіт", ["терміново"]], ["Дзвінок", []], ["План", ["терміново", "ідея"]]]},
+      {"title": "Дім", "notes": [["Молоко", []], ["Хліб", ["терміново"]], ["Сир", []], ["Ремонт", ["ідея"]]]}
+    ]

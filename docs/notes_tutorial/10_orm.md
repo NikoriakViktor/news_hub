@@ -140,18 +140,31 @@ SessionDep = Annotated[Session, Depends(get_session)]
 
 А тепер Дмитро хоче, щоб після `commit()` об'єкти не «забували» свої атрибути: `Session(engine, expire_on_commit=False)`. Це треба дописати в кожне місце, де відкривається сесія. Забув в одному — і одна частина застосунку поводиться інакше, ніж решта.
 
-Згадай кав'ярню: бариста не налаштовує кавомашину перед кожною чашкою. Помел і температуру задали **один раз**, а далі машина робить скільки завгодно однакових чашок. Така «машина для сесій» у SQLAlchemy — **фабрика** `sessionmaker` ([`05_sessionmaker.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/05_sessionmaker.py)):
+Згадай кав'ярню: бариста не налаштовує кавомашину перед кожною чашкою. Помел і температуру задали **один раз**, а далі машина робить скільки завгодно однакових чашок. Така «машина для сесій» у SQLAlchemy — **фабрика** `sessionmaker`.
+
+Перш ніж міняти проєкт, Дмитро перевіряє фабрику в лабораторії ([`05_sessionmaker.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/05_sessionmaker.py)). Фабрика створюється один раз, поруч з engine, а залежність бере з неї нову сесію на кожен запит:
 
 === "Синхронно"
 
     ```python
     from sqlalchemy.orm import sessionmaker
 
-    SessionLocal = sessionmaker(sync_engine, expire_on_commit=False)   # один раз
+    SessionLocal = sessionmaker(sync_engine, expire_on_commit=False)          # фабрика: створюється один раз
 
-    with SessionLocal() as session:                                    # нова сесія щоразу
-        res = session.execute(text("SELECT 1, 2, 3 UNION SELECT 4, 5, 6"))
-        print(f"{res.all()=}")
+
+    def get_session() -> Iterator[Session]:
+        """Нова сесія на кожен запит; після відповіді with закриває її (незбережене відкотиться)."""
+        with SessionLocal() as session:
+            yield session
+
+
+    @app.post("/notes", status_code=201)
+    def create_note(data: NoteIn, session: SessionDep) -> NoteOut:
+        """Django: Note.objects.create(title=...). Після commit() поля читаються з пам'яті."""
+        note = Note(title=data.title)
+        session.add(note)
+        session.commit()
+        return NoteOut.model_validate(note)
     ```
 
 === "Асинхронно"
@@ -161,23 +174,95 @@ SessionDep = Annotated[Session, Depends(get_session)]
 
     AsyncSessionLocal = async_sessionmaker(async_engine, expire_on_commit=False)
 
-    async with AsyncSessionLocal() as session:
-        res = await session.execute(text("SELECT 1, 2, 3 UNION SELECT 4, 5, 6"))
-        print(f"{res.all()=}")
+
+    async def get_async_session() -> AsyncIterator[AsyncSession]:
+        async with AsyncSessionLocal() as session:
+            yield session
+
+
+    @app.get("/notes/async")
+    async def list_notes_async(session: AsyncSessionDep) -> list[NoteOut]:
+        notes = (await session.scalars(select(Note).order_by(Note.id))).all()
+        return [NoteOut.model_validate(n) for n in notes]
     ```
 
+Для порівняння в тому самому застосунку є ще залежність без фабрики, `get_plain_session` з `Session(sync_engine)`, і службовий ендпоінт `GET /factory`, який показує обидві сесії ([`sessionmaker_sqlite.txt`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/expected_output/sessionmaker_sqlite.txt)):
+
 ```text
-Session(engine): Session | SessionLocal(): Session
-expire_on_commit: True проти False
-INFO sqlalchemy.engine.Engine BEGIN (implicit)
-INFO sqlalchemy.engine.Engine SELECT 1, 2, 3 UNION SELECT 4, 5, 6
-res.all()=[(1, 2, 3), (4, 5, 6)]
-INFO sqlalchemy.engine.Engine ROLLBACK
+──► GET /factory
+◄── 200 · SQL-запитів: 0
+    {
+      "Session(engine)": "Session",
+      "SessionLocal()": "Session",
+      "expire_on_commit": {"Session(engine)": true, "SessionLocal()": false}
+    }
 ```
 
-Перші два рядки кажуть: `SessionLocal()` дає **звичайну** `Session`, той самий клас, що й `Session(engine)`. Різниця лише в налаштуваннях: `expire_on_commit` у фабричної сесії вже `False`. Далі в лозі — та сама поведінка, що в з'єднання з [розділу 9](09_engine.md): сесія, яка закрилась без `commit()`, закінчується `ROLLBACK`.
+`SessionLocal()` дає **звичайну** `Session`, той самий клас, що й `Session(engine)`. Різниця лише в налаштуваннях: `expire_on_commit` у фабричної сесії вже `False`.
 
-Асинхронний варіант (`async_sessionmaker`, `async with`, `await`) дає в лозі рівно ті самі чотири рядки. Він знадобиться новинному агрегатору в [SQLAlchemy 2.0 async](../05_databases/sqlalchemy_async.md).
+А що це налаштування змінює для API? Дмитро створює дві нотатки: першу через фабричну сесію (`POST /notes`), другу через `Session(engine)` (`POST /notes/plain`, код той самий):
+
+```text
+──► POST /notes   тіло: {"title": "Купити молоко"}
+    SQL  BEGIN (implicit)
+    SQL  INSERT INTO notes (title) VALUES (?)
+    SQL  [generated in 0.00011s] ('Купити молоко',)
+    SQL  COMMIT
+◄── 201 · SQL-запитів: 1
+    {"title": "Купити молоко", "id": 1}
+
+──► POST /notes/plain   тіло: {"title": "Вивчити FastAPI"}
+    SQL  BEGIN (implicit)
+    SQL  INSERT INTO notes (title) VALUES (?)
+    SQL  [cached since 0.01511s ago] ('Вивчити FastAPI',)
+    SQL  COMMIT
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.title 
+         FROM notes 
+         WHERE notes.id = ?
+    SQL  [generated in 0.00014s] (2,)
+    SQL  ROLLBACK
+◄── 201 · SQL-запитів: 2
+    {"title": "Вивчити FastAPI", "id": 2}
+```
+
+Відповідь однакова, а ціна різна: 1 SQL проти 2. Після `commit()` сесія з `expire_on_commit=True` (так за замовчуванням у `Session(engine)`) позначає атрибути об'єкта застарілими. `NoteOut.model_validate(note)` читає `note.title`, і сесія йде в базу по свіжий рядок: нова транзакція, `SELECT … WHERE notes.id = ?`, а наприкінці запиту `ROLLBACK`, бо після нього вже ніхто не комітив. Сесія, яка закрилась без `commit()`, закінчується `ROLLBACK` — так само, як з'єднання з [розділу 9](09_engine.md#theory-echo).
+
+Асинхронний варіант (`async_sessionmaker`, `async with`, `await`) поводиться так само:
+
+=== "SQLite"
+
+    ```text
+    ──► GET /notes/async
+        SQL  BEGIN (implicit)
+        SQL  SELECT notes.id, notes.title 
+             FROM notes ORDER BY notes.id
+        SQL  [generated in 0.00034s] ()
+        SQL  ROLLBACK
+    ◄── 200 · SQL-запитів: 1
+        [{"title": "Купити молоко", "id": 1}, {"title": "Вивчити FastAPI", "id": 2}]
+    ```
+
+=== "PostgreSQL"
+
+    ```text
+    ──► GET /notes/async
+        SQL  select pg_catalog.version()
+        SQL  [raw sql] ()
+        SQL  select current_schema()
+        SQL  [raw sql] ()
+        SQL  show standard_conforming_strings
+        SQL  [raw sql] ()
+        SQL  BEGIN (implicit)
+        SQL  SELECT notes.id, notes.title 
+             FROM notes ORDER BY notes.id
+        SQL  [generated in 0.00009s] ()
+        SQL  ROLLBACK
+    ◄── 200 · SQL-запитів: 1
+        [{"title": "Купити молоко", "id": 1}, {"title": "Вивчити FastAPI", "id": 2}]
+    ```
+
+Async-ендпоінт бачить обидві нотатки, записані синхронними сесіями: обидва engine дивляться в одну базу. На PostgreSQL перед `BEGIN` — три службові запити: це перше з'єднання async-engine, як у [розділі 9](09_engine.md#theory-echo). Асинхронні сесії знадобляться новинному агрегатору в [SQLAlchemy 2.0 async](../05_databases/sqlalchemy_async.md).
 
 ```mermaid
 graph LR
@@ -196,21 +281,41 @@ graph LR
 
 #### Пастка: одне ім'я для фабрики і сесії { #sessionmaker-name }
 
-??? question "Подумай: що надрукує третій рядок?"
+Дмитро хоче перевіряти з'єднання з базою ще під час старту і пише на рівні модуля «швидку перевірку», а потім — залежність. Обидва рядки здаються охайними, бо ім'я одне й те саме:
+
+??? question "Подумай: що відповість ендпоінт, який бере сесію з цієї залежності?"
     ```python
     session = sessionmaker(sync_engine)
-    with session() as session:
-        ...
-    session()
+    with quiet(), session() as session:     # «перевірити з'єднання під час старту»; після цього рядка session — вже сесія
+        pass
+
+
+    def get_session_module_name() -> Iterator[Session]:
+        with session() as s:                # session тут — сесія з рядка вище, а не фабрика
+            yield s
     ```
 
-    Помилку:
+    `quiet()` лише вимикає друк SQL. Ендпоінт `GET /a` бере сесію з `get_session_module_name`, і на **кожен** запит відповідає так:
 
     ```text
-    TypeError: 'Session' object is not callable
+    ──► GET /a
+        помилка в ендпоінті: TypeError: 'Session' object is not callable
+    ◄── 500 · SQL-запитів: 0
+        Internal Server Error
     ```
 
-    `with session() as session` взяв фабрику, зробив з неї сесію і **поклав сесію в те саме ім'я**. Фабрики більше немає, а сесію викликати як функцію не можна.
+    `with session() as session` взяв фабрику, зробив з неї сесію і **поклав сесію в те саме ім'я**. Фабрики більше немає, а сесію викликати як функцію не можна. Застосунок при цьому стартує без помилок: падає лише залежність, коли приходить перший запит.
+
+А якщо перейменувати змінну всередині залежності на те саме `session` — `with session() as session: yield session`, — помилка інша, але теж на кожен запит (`GET /b`):
+
+```text
+──► GET /b
+    помилка в ендпоінті: UnboundLocalError: cannot access local variable 'session' where it is not associated with a value
+◄── 500 · SQL-запитів: 0
+    Internal Server Error
+```
+
+Python бачить у функції присвоєння `as session` і вважає `session` **локальною** змінною на всю функцію. Тож `session()` праворуч звертається до локальної змінної, якій ще нічого не присвоєно.
 
 ```mermaid
 flowchart TD
@@ -222,9 +327,9 @@ flowchart TD
         direction LR
         b1["session()"] --> b2["нова Session"] --> b3["session —<br>тепер сесія"]
     end
-    subgraph C["session()"]
+    subgraph C["GET /a: session() у залежності"]
         direction LR
-        c1["Session<br>викликати не можна"] --> c2["TypeError"]
+        c1["Session<br>викликати не можна"] --> c2["TypeError<br>→ 500"]
     end
     A --> B --> C
     class a1,a2,b1,b2 step;
@@ -258,34 +363,81 @@ flowchart TD
 
 ### `execute` чи `scalars`: що повертає запит { #scalars }
 
-У [розділі 9](09_engine.md) Дмитро виконував усе через `execute`. Тепер у `storage.py` список нотаток — `session.scalars(query)`. Чому не звичне `execute`? Подивимось, що кожен з них віддає, на трьох нотатках ([`08_results.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/08_results.py)):
+У [розділі 9](09_engine.md) Дмитро виконував усе через `execute`. Тепер у `storage.py` список нотаток — `session.scalars(query)`. Чому не звичне `execute`? Дмитро перевіряє це там, де помилка болить найбільше: в ендпоінті з `response_model`. У лабораторії ([`08_results.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/08_results.py)) три нотатки, а ендпоінт обіцяє віддати `list[NoteOut]`:
 
 ```python
-session.execute(select(NoteRow)).all()
+@app.get("/notes/rows")
+def notes_rows(session: SessionDep) -> list[NoteOut]:
+    rows = session.execute(select(NoteRow)).all()
+    show("execute().all()", rows)
+    print("    rows[0]:", rows[0], "| тип:", type(rows[0]).__name__, "| rows[0][0]:", rows[0][0])
+    return rows                                           # Row не має id і title → відповідь не пройде перевірку
+```
+
+`show(...)` друкує, що отримав Python в ендпоінті, ще до того, як FastAPI перетворить це на JSON ([`results_sqlite.txt`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/expected_output/results_sqlite.txt)):
+
+```text
+──► GET /notes/rows
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.title, notes.done 
+         FROM notes
+    SQL  [generated in 0.00009s] ()
+    у Python (execute().all()): [(NoteRow(id=1, title='Купити молоко'),), (NoteRow(id=2, title='Вивчити FastAPI'),), (NoteRow(id=3, title='Подзвонити мамі'),)]
+    rows[0]: (NoteRow(id=1, title='Купити молоко'),) | тип: Row | rows[0][0]: NoteRow(id=1, title='Купити молоко')
+    SQL  ROLLBACK
+    помилка в ендпоінті: ResponseValidationError: 6 validation errors:
+        перша: missing ('response', 0, 'id') — Field required
+◄── 500 · SQL-запитів: 1
+    Internal Server Error
+```
+
+Бачиш кому в `(NoteRow(...),)`? Це кортеж з одного елемента. `execute` завжди повертає **рядки** (`Row`), як таблиця з колонками, навіть коли колонка одна. Нотатка лежить усередині рядка, як лист у конверті. SQL відпрацював правильно, а клієнт отримав `500`: Pydantic шукав у кожному елементі `id` і `title` і не знайшов їх на конверті — по дві помилки на кожну з трьох нотаток, разом шість.
+
+`scalars()` розпечатує конверти: бере з кожного рядка **перший** елемент. Ендпоінт `GET /notes` робить це обома способами:
+
+```python
+show("execute(...).scalars().all()", session.execute(select(NoteRow).order_by(NoteRow.id)).scalars().all())
+notes = session.scalars(select(NoteRow).order_by(NoteRow.id)).all()   # те саме коротше
 ```
 
 ```text
-[(NoteRow(id=1, title='Купити молоко'),), (NoteRow(id=2, title='Вивчити FastAPI'),), (NoteRow(id=3, title='Подзвонити мамі'),)]
-rows[0]: (NoteRow(id=1, title='Купити молоко'),) | тип: Row | rows[0][0]: NoteRow(id=1, title='Купити молоко')
+──► GET /notes
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.title, notes.done 
+         FROM notes ORDER BY notes.id
+    SQL  [generated in 0.00006s] ()
+    у Python (execute(...).scalars().all()): [NoteRow(id=1, title='Купити молоко'), NoteRow(id=2, title='Вивчити FastAPI'), NoteRow(id=3, title='Подзвонити мамі')]
+    SQL  SELECT notes.id, notes.title, notes.done 
+         FROM notes ORDER BY notes.id
+    SQL  [cached since 0.0004487s ago] ()
+    у Python (session.scalars(...).all()): [NoteRow(id=1, title='Купити молоко'), NoteRow(id=2, title='Вивчити FastAPI'), NoteRow(id=3, title='Подзвонити мамі')]
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 2
+    [
+      {"id": 1, "title": "Купити молоко"},
+      {"id": 2, "title": "Вивчити FastAPI"},
+      {"id": 3, "title": "Подзвонити мамі"}
+    ]
 ```
 
-Бачиш кому в `(NoteRow(...),)`? Це кортеж з одного елемента. `execute` завжди повертає **рядки** (`Row`), як таблиця з колонками, навіть коли колонка одна. Нотатка лежить усередині рядка, як лист у конверті.
-
-`scalars()` розпечатує конверти: бере з кожного рядка **перший** елемент.
-
-```python
-session.execute(select(NoteRow)).scalars().all()
-session.scalars(select(NoteRow)).all()             # те саме коротше
-```
-
-```text
-[NoteRow(id=1, title='Купити молоко'), NoteRow(id=2, title='Вивчити FastAPI'), NoteRow(id=3, title='Подзвонити мамі')]
-```
-
-Тепер у списку самі нотатки, і `Note.model_validate(row)` отримує саме `NoteRow`.
+Тепер у списку самі нотатки, і `NoteOut` (з `from_attributes`, про нього [нижче](#from-attributes)) читає з кожної `id` і `title`. `SQL-запитів: 2` — лише тому, що ендпоінт для порівняння виконав запит двічі.
 
 ??? question "Подумай: що поверне `session.scalars(select(NoteRow.id, NoteRow.title))`?"
-    Лише першу колонку — `[1, 2, 3]`, а назви мовчки загубляться. `scalars` — для запитів з **одним** стовпцем або одним класом. Для кількох колонок — `execute`: `[(1, 'Купити молоко'), (2, 'Вивчити FastAPI'), (3, 'Подзвонити мамі')]`, або `.mappings()` — `{'id': 1, 'title': 'Купити молоко'}`.
+    Лише першу колонку, а назви мовчки загубляться. `scalars` — для запитів з **одним** стовпцем або одним класом. Для кількох колонок — `execute`, або `.mappings()`, щоб отримати рядок як словник. Ендпоінти `GET /notes/columns` і `GET /notes-mappings` показують усі три варіанти:
+
+    ```text
+        у Python (execute(select(id, title))): [(1, 'Купити молоко'), (2, 'Вивчити FastAPI'), (3, 'Подзвонити мамі')]
+    ```
+
+    ```text
+        у Python (scalars(select(id, title))): [1, 2, 3]
+    ```
+
+    ```text
+        у Python (mappings().first()): {'id': 1, 'title': 'Купити молоко'}
+    ```
+
+    Цікаво, що `GET /notes/columns` повертає саме кортежі з `execute` і все одно відповідає `200`: рядок з двох колонок — це `Row` з атрибутами `id` і `title`, і `from_attributes` їх прочитає. Конверт заважав лише тоді, коли в ньому лежав цілий об'єкт.
 
 Ось що відбувається з першим рядком у кожному з трьох запитів:
 
@@ -315,21 +467,36 @@ flowchart TD
     classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px,color:#1a1a1a;
 ```
 
-З сирим SQL так само: `execute(text("SELECT id FROM notes")).all()` → `[(1,), (2,), (3,)]`, а `.scalars().all()` → `[1, 2, 3]`.
+З сирим SQL так само. У `GET /notes/raw-ids` `execute(text("SELECT id FROM notes ORDER BY id")).all()` дає `[(1,), (2,), (3,)]`, а з `.scalars().all()` ендпоінт віддає `[1, 2, 3]`.
 
 #### Одна нотатка: `first`, `one`, `get` { #one-result }
 
-Список — це просто. А коли потрібна **одна** нотатка, важливо інше: що буде, якщо рядків нуль або кілька? Тут методи поводяться по-різному (усе — справжній вивід на тих самих трьох нотатках):
+Список — це просто. А коли потрібна **одна** нотатка, важливо інше: що буде, якщо рядків нуль або кілька? Тут методи поводяться по-різному, і в API різниця — це різниця між `404` і `500`. Кожен метод у `08_results.py` стоїть у своєму ендпоінті, на тих самих трьох нотатках («Подзвонити мамі» — єдина виконана):
 
-| Метод | Результат (справжній вивід) | Аналог у Django |
-|---|---|---|
-| `session.scalar(select(func.count()).select_from(NoteRow))` | `3` | `Note.objects.count()` |
-| `session.scalars(...).first()` | перший об'єкт або `None` | `.first()` |
-| `session.scalars(...).one()` | рівно один, інакше помилка | `.get(...)` |
-| `.one()`, рядків немає | `NoResultFound: No row was found when one was required` | `Note.DoesNotExist` |
-| `.one()`, рядків кілька | `MultipleResultsFound: Multiple rows were found when exactly one was required` | `MultipleObjectsReturned` |
-| `session.scalars(...).one_or_none()` для id 99 | `None` | `.filter(...).first()` |
-| `session.get(NoteRow, 99)` | `None` — за первинним ключем | `.filter(pk=99).first()` |
+| Метод | Запит | Відповідь (справжній вивід) | Аналог у Django |
+|---|---|---|---|
+| `session.scalar(select(func.count()).select_from(NoteRow))` | `GET /notes/count` | `200 {"count": 3}` | `Note.objects.count()` |
+| `session.scalars(...).first()` | `GET /notes/first-done` | `200 {"id": 3, "title": "Подзвонити мамі"}` | `.first()` |
+| `session.scalars(...).one_or_none()` | `GET /notes/2` | `200 {"id": 2, "title": "Вивчити FastAPI"}` | `.get(...)` |
+| `.one_or_none()`, рядків немає | `GET /notes/99` | `None` → ендпоінт сам кидає `404 {"detail": "Нотатку не знайдено"}` | `get_object_or_404` |
+| `session.get(NoteRow, 99)` — за первинним ключем | `GET /notes/99/get` | `None` → `404`, так само | `get_object_or_404(Note, pk=99)` |
+| `.one()`, рядків немає | `GET /notes/99/one` | `NoResultFound: No row was found when one was required` → `500` | `Note.DoesNotExist` |
+| `.one()`, рядків кілька | `GET /notes-one` | `MultipleResultsFound: Multiple rows were found when exactly one was required` → `500` | `MultipleObjectsReturned` |
+
+SQLAlchemy нічого не знає про HTTP: `404` вирішує ендпоінт, коли отримав `None`. А виняток з `.one()`, який ніхто не перехопив, стає для клієнта безликим `500`:
+
+```text
+──► GET /notes/99/one
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.title, notes.done 
+         FROM notes 
+         WHERE notes.id = ?
+    SQL  [cached since 0.0118s ago] (99,)
+    SQL  ROLLBACK
+    помилка в ендпоінті: NoResultFound: No row was found when one was required
+◄── 500 · SQL-запитів: 1
+    Internal Server Error
+```
 
 Як обрати:
 

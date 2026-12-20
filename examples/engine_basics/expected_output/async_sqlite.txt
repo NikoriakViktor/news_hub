@@ -1,9 +1,34 @@
---- 1. async with + await
-2026-12-19 05:27:50,542 INFO sqlalchemy.engine.Engine BEGIN (implicit)
-2026-12-19 05:27:50,542 INFO sqlalchemy.engine.Engine SELECT 1, 2, 3 UNION SELECT 4, 5, 6
-2026-12-19 05:27:50,542 INFO sqlalchemy.engine.Engine [generated in 0.00026s] ()
-res.all()=[(1, 2, 3), (4, 5, 6)]
-2026-12-19 05:27:50,542 INFO sqlalchemy.engine.Engine ROLLBACK
---- 2. Забули await
-без await: <coroutine object AsyncConnection.execute at 0x…>
-AttributeError: 'coroutine' object has no attribute 'first'
+=== база: SQLite, драйвер: aiosqlite, пул: StaticPool
+--- старт (lifespan): async with engine.begin() + await
+    SQL  BEGIN (implicit)
+    SQL  CREATE TABLE notes (id INTEGER PRIMARY KEY, title VARCHAR(200))
+    SQL  [generated in 0.00023s] ()
+    SQL  INSERT INTO notes (id, title) VALUES (1, 'Купити молоко'), (2, 'Вивчити FastAPI')
+    SQL  [generated in 0.00033s] ()
+    SQL  COMMIT
+
+=== 1. async def + await session.execute(...)
+
+──► GET /notes
+    SQL  BEGIN (implicit)
+    SQL  SELECT id, title FROM notes ORDER BY id
+    SQL  [generated in 0.00063s] ()
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 1
+    [{"id": 1, "title": "Купити молоко"}, {"id": 2, "title": "Вивчити FastAPI"}]
+
+=== 2. Забули await у ендпоінті
+
+──► GET /notes/first-forgot-await
+    без await: <coroutine object AsyncSession.execute at 0x…>
+    помилка в ендпоінті: AttributeError: 'coroutine' object has no attribute 'first'
+◄── 500 · SQL-запитів: 0
+    Internal Server Error
+
+--- зупинка (lifespan): DROP TABLE і await engine.dispose()
+    SQL  BEGIN (implicit)
+    SQL  DROP TABLE notes
+    SQL  [generated in 0.00047s] ()
+    SQL  COMMIT
+sys:1: RuntimeWarning: coroutine 'AsyncSession.execute' was never awaited
+RuntimeWarning: Enable tracemalloc to get the object allocation traceback

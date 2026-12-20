@@ -1,0 +1,178 @@
+=== база: PostgreSQL
+
+=== 1. execute(select(NoteRow)).all() — рядки Row, а не нотатки → відповідь не проходить response_model
+
+──► GET /notes/rows
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.title, notes.done 
+         FROM notes
+    SQL  [generated in 0.00010s] {}
+    у Python (execute().all()): [(NoteRow(id=1, title='Купити молоко'),), (NoteRow(id=2, title='Вивчити FastAPI'),), (NoteRow(id=3, title='Подзвонити мамі'),)]
+    rows[0]: (NoteRow(id=1, title='Купити молоко'),) | тип: Row | rows[0][0]: NoteRow(id=1, title='Купити молоко')
+    SQL  ROLLBACK
+    помилка в ендпоінті: ResponseValidationError: 6 validation errors:
+        перша: missing ('response', 0, 'id') — Field required
+◄── 500 · SQL-запитів: 1
+    Internal Server Error
+
+=== 2. execute(...).scalars().all() і session.scalars(...).all() — перший елемент кожного рядка: самі об'єкти
+
+──► GET /notes
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.title, notes.done 
+         FROM notes ORDER BY notes.id
+    SQL  [generated in 0.00018s] {}
+    у Python (execute(...).scalars().all()): [NoteRow(id=1, title='Купити молоко'), NoteRow(id=2, title='Вивчити FastAPI'), NoteRow(id=3, title='Подзвонити мамі')]
+    SQL  SELECT notes.id, notes.title, notes.done 
+         FROM notes ORDER BY notes.id
+    SQL  [cached since 0.002341s ago] {}
+    у Python (session.scalars(...).all()): [NoteRow(id=1, title='Купити молоко'), NoteRow(id=2, title='Вивчити FastAPI'), NoteRow(id=3, title='Подзвонити мамі')]
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 2
+    [
+      {"id": 1, "title": "Купити молоко"},
+      {"id": 2, "title": "Вивчити FastAPI"},
+      {"id": 3, "title": "Подзвонити мамі"}
+    ]
+
+=== 3. Кілька колонок: execute — Row з атрибутами, scalars — лише ПЕРША колонка
+
+──► GET /notes/columns
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.title 
+         FROM notes ORDER BY notes.id
+    SQL  [generated in 0.00009s] {}
+    у Python (execute(select(id, title))): [(1, 'Купити молоко'), (2, 'Вивчити FastAPI'), (3, 'Подзвонити мамі')]
+    SQL  SELECT notes.id, notes.title 
+         FROM notes ORDER BY notes.id
+    SQL  [cached since 0.001259s ago] {}
+    у Python (scalars(select(id, title))): [1, 2, 3]
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 2
+    [
+      {"id": 1, "title": "Купити молоко"},
+      {"id": 2, "title": "Вивчити FastAPI"},
+      {"id": 3, "title": "Подзвонити мамі"}
+    ]
+
+=== 4. Сирий SQL: те саме з text()
+
+──► GET /notes/raw-ids
+    SQL  BEGIN (implicit)
+    SQL  SELECT id FROM notes ORDER BY id
+    SQL  [generated in 0.00009s] {}
+    у Python (execute(text(...))): [(1,), (2,), (3,)]
+    SQL  SELECT id FROM notes ORDER BY id
+    SQL  [cached since 0.001275s ago] {}
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 2
+    [1, 2, 3]
+
+=== 5. Одне значення і один об'єкт
+
+──► GET /notes/count
+    SQL  BEGIN (implicit)
+    SQL  SELECT count(*) AS count_1 
+         FROM notes
+    SQL  [generated in 0.00014s] {}
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 1
+    {"count": 3}
+
+──► GET /notes/first-done
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.title, notes.done 
+         FROM notes 
+         WHERE notes.done ORDER BY notes.id
+    SQL  [generated in 0.00010s] {}
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 1
+    {"id": 3, "title": "Подзвонити мамі"}
+
+──► GET /notes/2
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.title, notes.done 
+         FROM notes 
+         WHERE notes.id = %(id_1)s::INTEGER
+    SQL  [generated in 0.00010s] {'id_1': 2}
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 1
+    {"id": 2, "title": "Вивчити FastAPI"}
+
+=== 6. Немає такого id: one_or_none() і get() → 404; one() → 500
+
+──► GET /notes/99
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.title, notes.done 
+         FROM notes 
+         WHERE notes.id = %(id_1)s::INTEGER
+    SQL  [cached since 0.005809s ago] {'id_1': 99}
+    SQL  ROLLBACK
+◄── 404 · SQL-запитів: 1
+    {"detail": "Нотатку не знайдено"}
+
+──► GET /notes/99/get
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.title, notes.done 
+         FROM notes 
+         WHERE notes.id = %(pk_1)s::INTEGER
+    SQL  [generated in 0.00008s] {'pk_1': 99}
+    SQL  ROLLBACK
+◄── 404 · SQL-запитів: 1
+    {"detail": "Нотатку не знайдено"}
+
+──► GET /notes/99/one
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.title, notes.done 
+         FROM notes 
+         WHERE notes.id = %(id_1)s::INTEGER
+    SQL  [cached since 0.0163s ago] {'id_1': 99}
+    SQL  ROLLBACK
+    помилка в ендпоінті: NoResultFound: No row was found when one was required
+◄── 500 · SQL-запитів: 1
+    Internal Server Error
+
+──► GET /notes-one
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.title, notes.done 
+         FROM notes
+    SQL  [cached since 0.06898s ago] {}
+    SQL  ROLLBACK
+    помилка в ендпоінті: MultipleResultsFound: Multiple rows were found when exactly one was required
+◄── 500 · SQL-запитів: 1
+    Internal Server Error
+
+=== 7. get() двічі в одній сесії: один SELECT (identity map); наступний запит — нова сесія, SQL знову
+
+──► GET /notes/2/twice
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.title, notes.done 
+         FROM notes 
+         WHERE notes.id = %(pk_1)s::INTEGER
+    SQL  [cached since 0.01611s ago] {'pk_1': 2}
+    той самий об'єкт: True
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 1
+    {"id": 2, "title": "Вивчити FastAPI"}
+
+──► GET /notes/2/get
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.title, notes.done 
+         FROM notes 
+         WHERE notes.id = %(pk_1)s::INTEGER
+    SQL  [cached since 0.02335s ago] {'pk_1': 2}
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 1
+    {"id": 2, "title": "Вивчити FastAPI"}
+
+=== 8. mappings() — рядок як словник
+
+──► GET /notes-mappings
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.title 
+         FROM notes ORDER BY notes.id
+    SQL  [cached since 0.07311s ago] {}
+    у Python (mappings().first()): {'id': 1, 'title': 'Купити молоко'}
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 1
+    {"id": 1, "title": "Купити молоко"}

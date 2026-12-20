@@ -1,0 +1,246 @@
+=== база: SQLite
+
+=================== 1:1  User ── UserProfile
+
+--- користувачі з Києва (фільтр через профіль)
+    Django: User.objects.filter(profile__city="Київ")
+
+──► GET /users/by-city?city=Київ
+    SQL  BEGIN (implicit)
+    SQL  SELECT users.id, users.username 
+         FROM users JOIN user_profiles ON users.id = user_profiles.user_id 
+         WHERE user_profiles.city = ?
+    SQL  [generated in 0.00016s] ('Київ',)
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 1
+    ["olena"]
+
+--- користувач разом з профілем — один запит
+    Django: User.objects.select_related("profile")
+
+──► GET /users/with-profile
+    SQL  BEGIN (implicit)
+    SQL  SELECT users.id, users.username, user_profiles_1.id AS id_1, user_profiles_1.user_id, user_profiles_1.city 
+         FROM users LEFT OUTER JOIN user_profiles AS user_profiles_1 ON users.id = user_profiles_1.user_id
+    SQL  [generated in 0.00014s] ()
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 1
+    [["taras", "Львів"], ["olena", "Київ"]]
+
+=================== N:1  Note → Notebook
+
+--- нотатки із записника «Робота»
+    Django: Note.objects.filter(notebook__title="Робота")
+
+──► GET /notes/by-notebook?notebook=Робота
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.notebook_id, notes.title 
+         FROM notes JOIN notebooks ON notebooks.id = notes.notebook_id 
+         WHERE notebooks.title = ?
+    SQL  [generated in 0.00014s] ('Робота',)
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 1
+    ["Купити молоко", "Звіт", "Чернетка"]
+
+--- те саме через has() — EXISTS замість JOIN
+    Django: Note.objects.filter(notebook__title="Робота")
+
+──► GET /notes/by-notebook-has?notebook=Робота
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.notebook_id, notes.title 
+         FROM notes 
+         WHERE EXISTS (SELECT 1 
+         FROM notebooks 
+         WHERE notebooks.id = notes.notebook_id AND notebooks.title = ?)
+    SQL  [generated in 0.00012s] ('Робота',)
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 1
+    ["Купити молоко", "Звіт", "Чернетка"]
+
+--- нотатки Олени — через два зв'язки: Note → Notebook → User
+    Django: Note.objects.filter(notebook__user__username="olena")
+
+──► GET /notes/by-user?username=olena
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.notebook_id, notes.title 
+         FROM notes JOIN notebooks ON notebooks.id = notes.notebook_id JOIN users ON users.id = notebooks.user_id 
+         WHERE users.username = ? ORDER BY notes.id
+    SQL  [generated in 0.00014s] ('olena',)
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 1
+    ["Купити молоко", "Полити квіти", "Звіт", "Чернетка"]
+
+=================== 1:N  Notebook → notes
+
+--- записники, де є нотатка зі словом «молоко» — any()
+    Django: Notebook.objects.filter(notes__title__contains="молоко").distinct()
+
+──► GET /notebooks/with-note?contains=молоко
+    SQL  BEGIN (implicit)
+    SQL  SELECT notebooks.id, notebooks.user_id, notebooks.title 
+         FROM notebooks 
+         WHERE EXISTS (SELECT 1 
+         FROM notes 
+         WHERE notebooks.id = notes.notebook_id AND (notes.title LIKE '%' || ? || '%'))
+    SQL  [generated in 0.00014s] ('молоко',)
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 1
+    ["Робота"]
+
+--- скільки нотаток у кожному записнику — outerjoin + group_by
+    Django: Notebook.objects.annotate(n=Count("notes")).values_list("title", "n")
+
+──► GET /notebooks/counts
+    SQL  BEGIN (implicit)
+    SQL  SELECT notebooks.title, count(notes.id) AS count_1 
+         FROM notebooks LEFT OUTER JOIN notes ON notebooks.id = notes.notebook_id GROUP BY notebooks.id ORDER BY notebooks.id
+    SQL  [generated in 0.00008s] ()
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 1
+    [["Ідеї", 0], ["Спорт", 1], ["Робота", 3], ["Дім", 1]]
+
+--- записники без жодної нотатки — ~any()
+    Django: Notebook.objects.filter(notes__isnull=True)
+
+──► GET /notebooks/empty
+    SQL  BEGIN (implicit)
+    SQL  SELECT notebooks.id, notebooks.user_id, notebooks.title 
+         FROM notebooks 
+         WHERE NOT (EXISTS (SELECT 1 
+         FROM notes 
+         WHERE notebooks.id = notes.notebook_id))
+    SQL  [generated in 0.00012s] ()
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 1
+    ["Ідеї"]
+
+=================== M:N  Note ── Tag
+
+--- нотатки з тегом «дім» — JOIN через таблицю-зв'язку
+    Django: Note.objects.filter(tags__name="дім")
+
+──► GET /notes/by-tag?tag=дім
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.notebook_id, notes.title 
+         FROM notes JOIN note_tags AS note_tags_1 ON notes.id = note_tags_1.note_id JOIN tags ON tags.id = note_tags_1.tag_id 
+         WHERE tags.name = ? ORDER BY notes.id
+    SQL  [generated in 0.00013s] ('дім',)
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 1
+    ["Купити молоко", "Полити квіти", "Звіт"]
+
+--- нотатки з тегом «покупки» — any()
+    Django: Note.objects.filter(tags__name="покупки")
+
+──► GET /notes/by-tag-any?tag=покупки
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.notebook_id, notes.title 
+         FROM notes 
+         WHERE EXISTS (SELECT 1 
+         FROM tags, note_tags 
+         WHERE notes.id = note_tags.note_id AND tags.id = note_tags.tag_id AND tags.name = ?)
+    SQL  [generated in 0.00014s] ('покупки',)
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 1
+    ["Купити молоко"]
+
+--- нотатки з ОБОМА тегами «дім» і «покупки» — group_by + having
+    Django: Note.objects.filter(tags__name="дім").filter(tags__name="покупки")
+
+──► GET /notes/by-all-tags?tag=дім&tag=покупки
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.notebook_id, notes.title 
+         FROM notes JOIN note_tags AS note_tags_1 ON notes.id = note_tags_1.note_id JOIN tags ON tags.id = note_tags_1.tag_id 
+         WHERE tags.name IN (?, ?) GROUP BY notes.id 
+         HAVING count(tags.id) = ?
+    SQL  [generated in 0.00020s] ('дім', 'покупки', 2)
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 1
+    ["Купити молоко"]
+
+--- нотатки без тегів
+    Django: Note.objects.filter(tags__isnull=True)
+
+──► GET /notes/untagged
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.notebook_id, notes.title 
+         FROM notes 
+         WHERE NOT (EXISTS (SELECT 1 
+         FROM tags, note_tags 
+         WHERE notes.id = note_tags.note_id AND tags.id = note_tags.tag_id)) ORDER BY notes.id
+    SQL  [generated in 0.00011s] ()
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 1
+    ["Біг", "Чернетка"]
+
+--- скільки нотаток на тег
+    Django: Tag.objects.annotate(n=Count("notes")).values_list("name", "n")
+
+──► GET /tags/counts
+    SQL  BEGIN (implicit)
+    SQL  SELECT tags.name, count(note_tags.note_id) AS count_1 
+         FROM tags LEFT OUTER JOIN note_tags ON tags.id = note_tags.tag_id GROUP BY tags.id ORDER BY tags.id
+    SQL  [generated in 0.00011s] ()
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 1
+    [["дім", 3], ["покупки", 1]]
+
+--- нотатки з тегами — selectinload, без N+1
+    Django: Note.objects.prefetch_related("tags")
+
+──► GET /notes/with-tags
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.notebook_id, notes.title 
+         FROM notes ORDER BY notes.id
+    SQL  [generated in 0.00010s] ()
+    SQL  SELECT note_tags.note_id, tags.id, tags.name 
+         FROM note_tags JOIN tags ON tags.id = note_tags.tag_id 
+         WHERE note_tags.note_id IN (?, ?, ?, ?, ?) ORDER BY tags.id
+    SQL  [generated in 0.00022s] (1, 2, 3, 4, 5)
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 2
+    [
+      ["Біг", []],
+      ["Купити молоко", ["дім", "покупки"]],
+      ["Полити квіти", ["дім"]],
+      ["Звіт", ["дім"]],
+      ["Чернетка", []]
+    ]
+
+=================== M:N: додати й прибрати тег
+    Django: milk.tags.remove(buy); report.tags.add(buy)
+
+──► POST /tags/move?tag=покупки&from_note=Купити молоко&to_note=Звіт
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.notebook_id, notes.title 
+         FROM notes 
+         WHERE notes.title = ?
+    SQL  [generated in 0.00011s] ('Купити молоко',)
+    SQL  SELECT notes.id, notes.notebook_id, notes.title 
+         FROM notes 
+         WHERE notes.title = ?
+    SQL  [cached since 0.00059s ago] ('Звіт',)
+    SQL  SELECT tags.id, tags.name 
+         FROM tags 
+         WHERE tags.name = ?
+    SQL  [generated in 0.00007s] ('покупки',)
+    SQL  SELECT tags.id, tags.name 
+         FROM tags, note_tags 
+         WHERE ? = note_tags.note_id AND tags.id = note_tags.tag_id ORDER BY tags.id
+    SQL  [generated in 0.00010s] (2,)
+    SQL  DELETE FROM note_tags WHERE note_tags.note_id = ? AND note_tags.tag_id = ?
+    SQL  [generated in 0.00010s] (2, 2)
+    SQL  SELECT tags.id, tags.name 
+         FROM tags, note_tags 
+         WHERE ? = note_tags.note_id AND tags.id = note_tags.tag_id ORDER BY tags.id
+    SQL  [cached since 0.001563s ago] (4,)
+    SQL  INSERT INTO note_tags (note_id, tag_id) VALUES (?, ?)
+    SQL  [generated in 0.00008s] (4, 2)
+    SQL  COMMIT
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.title, tags.name 
+         FROM notes JOIN note_tags AS note_tags_1 ON notes.id = note_tags_1.note_id JOIN tags ON tags.id = note_tags_1.tag_id ORDER BY notes.id, tags.id
+    SQL  [generated in 0.00011s] ()
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 8
+    [["Купити молоко", "дім"], ["Полити квіти", "дім"], ["Звіт", "дім"], ["Звіт", "покупки"]]

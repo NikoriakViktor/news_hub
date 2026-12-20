@@ -1,4 +1,4 @@
-база: sqlite
+база: SQLite
 
 --- 1. DDL з __table_args__
 CREATE TABLE notes (
@@ -15,10 +15,51 @@ CREATE INDEX ix_notebooks_title ON notebooks (title)
 CREATE INDEX ix_notes_title ON notes (title)
 
 --- 2. Що пропускає база
-    priority=2                         → записано
-    priority=-1                        → IntegrityError: CHECK constraint failed: ck_notes_priority_positive
-    priority=None                      → записано
-    той самий title у тому ж записнику → IntegrityError: UNIQUE constraint failed: notes.notebook_id, notes.title
+
+──► POST /notes   тіло: {"title": "Звіт", "priority": 2}
+    SQL  BEGIN (implicit)
+    SQL  INSERT INTO notes (title, priority, notebook_id) VALUES (?, ?, ?)
+    SQL  [generated in 0.00012s] ('Звіт', 2, 1)
+    SQL  COMMIT
+◄── 201 · SQL-запитів: 1
+    {"id": 1, "title": "Звіт", "priority": 2}
+
+──► POST /notes   тіло: {"title": "План", "priority": -1}
+    SQL  BEGIN (implicit)
+    SQL  INSERT INTO notes (title, priority, notebook_id) VALUES (?, ?, ?)
+    SQL  [cached since 0.003783s ago] ('План', -1, 1)
+    SQL  ROLLBACK
+◄── 422 · SQL-запитів: 1
+    {"detail": "CHECK constraint failed: ck_notes_priority_positive"}
+
+──► POST /notes   тіло: {"title": "Дзвінок", "priority": null}
+    SQL  BEGIN (implicit)
+    SQL  INSERT INTO notes (title, priority, notebook_id) VALUES (?, ?, ?)
+    SQL  [cached since 0.006782s ago] ('Дзвінок', None, 1)
+    SQL  COMMIT
+◄── 201 · SQL-запитів: 1
+    {"id": 2, "title": "Дзвінок", "priority": null}
+
+    той самий title у тому ж записнику:
+
+──► POST /notes   тіло: {"title": "Звіт", "priority": 1}
+    SQL  BEGIN (implicit)
+    SQL  INSERT INTO notes (title, priority, notebook_id) VALUES (?, ?, ?)
+    SQL  [cached since 0.009814s ago] ('Звіт', 1, 1)
+    SQL  ROLLBACK
+◄── 409 · SQL-запитів: 1
+    {"detail": "UNIQUE constraint failed: notes.notebook_id, notes.title"}
 
 --- 3. Чи використовує база індекс (EXPLAIN)
-    SEARCH notes USING COVERING INDEX ix_notes_title (title=?)
+
+──► POST /notes/bulk?n=500
+◄── 201 · SQL-запитів: 500
+    {"inserted": 500}
+
+──► GET /debug/explain?title=нотатка 7
+    SQL  BEGIN (implicit)
+    SQL  EXPLAIN QUERY PLAN SELECT id FROM notes WHERE title = ?
+    SQL  [generated in 0.00008s] ('нотатка 7',)
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 1
+    ["SEARCH notes USING COVERING INDEX ix_notes_title (title=?)"]
