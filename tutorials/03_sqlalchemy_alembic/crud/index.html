@@ -5190,7 +5190,7 @@
 </ul>
 <details class="question">
 <summary>Подумай: клієнт питає <code>GET /api/news/abc</code>. Чи викличеться <code>repo.get</code>?</summary>
-<p>Ні. FastAPI спершу перетворює <code>"abc"</code> на <code>int</code> і не може цього зробити. Він відповідає <code>422</code> з <code>loc: ["path", "news_id"]</code> ще до виклику залежності. До бази запит не доходить. Справжню відповідь побачиш <a href="#result">нижче</a>.</p>
+<p>Ні. FastAPI спершу перетворює <code>"abc"</code> на <code>int</code> і не може цього зробити. Він відповідає <code>422</code> з <code>loc: ["path", "news_id"]</code> ще до виклику залежності. До бази запит не доходить. Відповідь побачиш <a href="#result">нижче</a>.</p>
 </details>
 <h2 id="create">Зміна 2: <code>POST /api/news</code> — <code>201</code>, <code>422</code>, <code>409</code><a class="headerlink" href="#create" title="Permanent link">&para;</a></h2>
 <div class="admonition tip">
@@ -5331,7 +5331,7 @@
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>fastapi.exceptions.ResponseValidationError: 1 validation error:
 <a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>  {'type': 'string_type', 'loc': ('response', 'title'), 'msg': 'Input should be a valid string', 'input': None}
 </code></pre></div>
-<p>Те саме з <code>{"category": null}</code>. Дані не псуються: виняток виникає до COMMIT, <code>get_db</code> робить ROLLBACK, і наступний <code>GET</code> показує старий заголовок (перевірено на PostgreSQL і SQLite). Але клієнт отримує <code>500</code> замість <code>422</code> з поясненням. Так поводилася перша версія кроку, без <code>not_null</code>; повний розбір — вправа в <a href="../checkpoint/#find-bug-patch">контрольній точці</a>. Валідатор не чіпає пропущені поля: значення за замовчуванням Pydantic не перевіряє, тому <code>{}</code> і <code>{"category": …}</code> працюють, як раніше.</p>
+<p>Те саме з <code>{"category": null}</code>. Дані не псуються: виняток виникає до COMMIT, <code>get_db</code> робить ROLLBACK, і наступний <code>GET</code> показує старий заголовок (і на PostgreSQL, і на SQLite). Але клієнт отримує <code>500</code> замість <code>422</code> з поясненням. Так поводилася перша версія кроку, без <code>not_null</code>; повний розбір — вправа в <a href="../checkpoint/#find-bug-patch">контрольній точці</a>. Валідатор не чіпає пропущені поля: значення за замовчуванням Pydantic не перевіряє, тому <code>{}</code> і <code>{"category": …}</code> працюють, як раніше.</p>
 </div>
 <h2 id="delete">Зміна 4: <code>DELETE</code> — <code>204</code> без тіла<a class="headerlink" href="#delete" title="Permanent link">&para;</a></h2>
 <div class="highlight"><span class="filename">news_hub/api.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nd">@app</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span><span class="s2">"/api/news/</span><span class="si">{news_id}</span><span class="s2">"</span><span class="p">,</span> <span class="n">status_code</span><span class="o">=</span><span class="n">status</span><span class="o">.</span><span class="n">HTTP_204_NO_CONTENT</span><span class="p">,</span> <span class="n">tags</span><span class="o">=</span><span class="p">[</span><span class="s2">"news"</span><span class="p">],</span> <span class="n">summary</span><span class="o">=</span><span class="s2">"Видалити новину"</span><span class="p">,</span>
@@ -5496,7 +5496,7 @@
 <details class="success">
 <summary>Відповіді</summary>
 <ol>
-<li>Спершу <code>204</code>, потім <code>404</code>: новини вже немає, і <code>RowDep</code> її не знаходить (перевірено тестовим клієнтом: <code>DELETE 204 404</code>).</li>
+<li>Спершу <code>204</code>, потім <code>404</code>: новини вже немає, і <code>RowDep</code> її не знаходить (тестовий клієнт: <code>DELETE 204 404</code>).</li>
 <li>До <code>/api/news/{news_id}</code>, як і <code>search</code>: інакше <code>"latest"</code> спробують прочитати як <code>news_id: int</code>, і клієнт отримає <code>422</code>.</li>
 <li>Нічого: <code>model_dump(exclude_unset=True)</code> порожній, цикл не виконується. Відповідь — <code>200</code> з незміненою новиною.</li>
 <li>Бо саме там <code>flush()</code> відправляє <code>INSERT</code>, і база може відхилити дублікат. Вузький <code>try</code> перетворює на <code>409</code> лише цю ситуацію і не ховає інших помилок.</li>
