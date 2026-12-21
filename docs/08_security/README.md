@@ -32,3 +32,6 @@ python token_plain_demo.py      # почни звідси: токен входу
 ## На практиці — Zero to Hero { #practice }
 
 - [Крок 8. Безпека: JWT, SSRF, webhook](../tutorials/08_security/index.md) — `steps/08_security`: усе з цієї частини на справжньому застосунку News Hub, з тестами атак.
+- Маршрут нотаток — [розділи 15–16](../notes_tutorial/15_auth.md): паролі, JWT, власник нотатки і ліміт спроб входу.
+
+Далі: [Паролі: хеш, сіль, вартість](passwords.md) — перші двері на шляху запиту.

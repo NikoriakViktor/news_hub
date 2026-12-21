@@ -343,6 +343,8 @@ Problem Details варто вводити, коли з'являються зов
 
 ## Що далі { #next }
 
-Тепер у твого API є контракт і для успішних відповідей, і для помилок. Але все це був один стиль — запит і відповідь у REST. Буває, що клієнтові потрібні оновлення без запиту, або сервер має сам повідомити інший сервіс. Які ще бувають стилі API і коли який обирати: [Які бувають API: REST, GraphQL, gRPC, WebSocket, SSE, webhook](api_styles.md).
+Тепер у твого API є контракт і для успішних відповідей, і для помилок. Досі наш сервер лише відповідав. Але News Hub має й сам ходити до чужих сайтів по новини — тобто ставати клієнтом. Як робити такі запити правильно — тайм-аути, пул з'єднань, повтори, кодування: [HTTP-клієнти: requests, httpx, aiohttp](http_clients.md).
+
+А інші стилі API, крім запиту й відповіді в REST (оновлення без запиту, webhook), — у поглибленні наприкінці частини: [Які бувають API: REST, GraphQL, gRPC, WebSocket, SSE, webhook](api_styles.md).
 
 **Джерела:** [RFC 9457 — Problem Details for HTTP APIs](https://www.rfc-editor.org/rfc/rfc9457); FastAPI — [Handling Errors](https://fastapi.tiangolo.com/tutorial/handling-errors/) (розділи «Install custom exception handlers», «Override the default exception handlers», «FastAPI's HTTPException vs Starlette's HTTPException»), [Additional Responses in OpenAPI](https://fastapi.tiangolo.com/advanced/additional-responses/); [Pydantic — Validation Errors](https://docs.pydantic.dev/latest/errors/validation_errors/).

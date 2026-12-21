@@ -1,6 +1,7 @@
 # 3. Пишемо: `POST`, тіло запиту і клієнт на Python { #writing }
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 3 з 21. Код: [`api_06_create`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_06_create), [`api_07_response_model`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_07_response_model), [`client`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/client).
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 3 з 21 · [← 2. Читаємо](02_reading.md) · [4. Змінюємо й видаляємо →](04_crud.md)
+> Код: [`api_06_create`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_06_create), [`api_07_response_model`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_07_response_model), [`client`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/client).
 > Теорія: [Тіло запиту](../03_fastapi_core/request_body.md), [Моделі Pydantic](../02_typing_and_pydantic/pydantic_models.md), [Модель відповіді](../03_fastapi_core/responses_and_errors.md#response-model), [HTTP-клієнти](../01_http_and_rest/http_clients.md).
 
 > **Що ти винесеш з цього розділу.** Ти створиш нотатку запитом `POST`, опишеш вхідні дані **моделлю Pydantic** `NoteCreate` і побачиш, як FastAPI сам перевіряє тіло запиту. Потім додаси **модель відповіді** `Note`, яка не випускає назовні службові поля. Наприкінці напишеш клієнт на `requests` і на відповідях сервера з'ясуєш, чому нотатку не можна створити, поклавши дані в адресу.

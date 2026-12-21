@@ -31,3 +31,6 @@ pytest -q demos/test_scope_leak.py # будь-який навмисно черв
 
 - [Крок 1. Сховище через `Depends` і lifespan-залежність](../tutorials/01_fastapi_basics/depends_and_lifespan.md#tests) — перший `TestClient` і перша підміна залежності.
 - [Крок 5. Тестування API](../tutorials/05_api_testing/index.md) — `steps/05_api_testing`: шари тестів, мок мережі, фейковий сервер, `AsyncClient`, покриття, мінімальні версії.
+- Маршрут нотаток — [розділ 17](../notes_tutorial/17_testing.md): шари тестів, `dependency_overrides`, покриття й CI на нотатках.
+
+Далі: [Основи pytest](pytest_basics.md) — як pytest знаходить і запускає перевірки, які ти вже писав на простому `assert`.

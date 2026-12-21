@@ -256,4 +256,6 @@ git diff --no-index steps/07_llm_api/news_hub steps/08_security/news_hub
 
 ## Що далі { #next }
 
+Почни з розділу [Адмін і JWT](admin_jwt.md) і йди за [порядком читання](#reading-order); крок закриває [контрольна точка](checkpoint.md). А після кроку — ось що далі.
+
 [Крок 9. Telegram-бот](../09_telegram_bot/index.md): бот на тому самому API. Telegram не підписує тіло webhook, а надсилає секретний заголовок — для нього вже є `verify_secret_token` з цього кроку.

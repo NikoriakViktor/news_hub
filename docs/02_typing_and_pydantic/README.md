@@ -58,3 +58,6 @@
 ## На практиці — Zero to Hero { #practice }
 
 - [Крок 2. Типи і Pydantic](../tutorials/02_typing_pydantic/index.md) — `steps/02_typing_pydantic`
+- Маршрут нотаток — [розділи 2, 3 і 5](../notes_tutorial/02_reading.md): анотація типу перевіряє параметр, `NoteCreate` перевіряє тіло, `Field` додає правила.
+
+Далі: [Анотації типів](type_hints.md) — що з анотації читає FastAPI, а що лише `mypy`.

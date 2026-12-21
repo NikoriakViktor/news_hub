@@ -1,6 +1,7 @@
 # 2. Читаємо: одна нотатка, 404 і пошук { #reading }
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 2 з 21. Код: [`api_03_path_params`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_03_path_params), [`api_04_not_found`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_04_not_found), [`api_05_query_params`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_05_query_params).
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 2 з 21 · [← 1. Перший API](01_first_api.md) · [3. Пишемо →](03_writing.md)
+> Код: [`api_03_path_params`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_03_path_params), [`api_04_not_found`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_04_not_found), [`api_05_query_params`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_05_query_params).
 > Теорія: [Параметри шляху і рядка запиту](../03_fastapi_core/path_and_query.md), [Коди відповідей](../01_http_and_rest/status_codes.md), [Помилка — це `raise`](../03_fastapi_core/responses_and_errors.md#http-exception).
 
 > **Що ти винесеш з цього розділу.** Ти навчишся брати дані з адреси запиту двома способами: зі **шляху** (`/notes/2`) і з **рядка запиту** (`/notes?search=мол&done=true`). Побачиш, як анотація типу `note_id: int` сама перевіряє вхід і дає `422`, як правильно відповісти `404`, і як FastAPI вирішує, звідки взяти кожен параметр функції.
