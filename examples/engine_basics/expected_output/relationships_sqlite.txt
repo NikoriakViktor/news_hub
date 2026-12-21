@@ -1,0 +1,230 @@
+=== DDL (PostgreSQL)
+CREATE TABLE user_profiles (
+	id SERIAL NOT NULL, 
+	user_id INTEGER NOT NULL, 
+	bio VARCHAR(200) NOT NULL, 
+	PRIMARY KEY (id), 
+	UNIQUE (user_id), 
+	FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE
+) 
+
+CREATE TABLE notes (
+	id SERIAL NOT NULL, 
+	notebook_id INTEGER, 
+	title VARCHAR(200) NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(notebook_id) REFERENCES notebooks (id) ON DELETE SET NULL
+) 
+
+CREATE TABLE note_tags (
+	note_id INTEGER NOT NULL, 
+	tag_id INTEGER NOT NULL, 
+	PRIMARY KEY (note_id, tag_id), 
+	FOREIGN KEY(note_id) REFERENCES notes (id) ON DELETE CASCADE, 
+	FOREIGN KEY(tag_id) REFERENCES tags (id) ON DELETE CASCADE
+) 
+
+=== база: SQLite
+
+=== 1. Створити: користувач з профілем (1:1), записник (N:1), нотатки з тегами (M:N)
+
+──► POST /users   тіло: {"username": "olena", "bio": "люблю списки"}
+    SQL  BEGIN (implicit)
+    SQL  INSERT INTO users (username) VALUES (?)
+    SQL  [generated in 0.00012s] ('olena',)
+    SQL  INSERT INTO user_profiles (user_id, bio) VALUES (?, ?)
+    SQL  [generated in 0.00009s] (1, 'люблю списки')
+    SQL  COMMIT
+◄── 201 · SQL-запитів: 2
+    {"id": 1}
+
+──► POST /users/1/notebooks   тіло: {"title": "Робота"}
+    SQL  BEGIN (implicit)
+    SQL  INSERT INTO notebooks (user_id, title) VALUES (?, ?)
+    SQL  [generated in 0.00008s] (1, 'Робота')
+    SQL  COMMIT
+◄── 201 · SQL-запитів: 1
+    {"id": 1}
+
+──► POST /notes   тіло: {"title": "Купити молоко", "notebook_id": 1, "tags": ["дім", "покупки"]}
+    SQL  BEGIN (implicit)
+    SQL  SELECT tags.id, tags.name 
+         FROM tags 
+         WHERE tags.name = ?
+    SQL  [generated in 0.00010s] ('дім',)
+    SQL  SELECT tags.id, tags.name 
+         FROM tags 
+         WHERE tags.name = ?
+    SQL  [cached since 0.0006106s ago] ('покупки',)
+    SQL  INSERT INTO notes (notebook_id, title) VALUES (?, ?)
+    SQL  [generated in 0.00007s] (1, 'Купити молоко')
+    SQL  INSERT INTO tags (name) VALUES (?) RETURNING id
+    SQL  [generated in 0.00004s (insertmanyvalues) 1/2 (ordered; batch not supported)] ('дім',)
+    SQL  INSERT INTO tags (name) VALUES (?) RETURNING id
+    SQL  [insertmanyvalues 2/2 (ordered; batch not supported)] ('покупки',)
+    SQL  INSERT INTO note_tags (note_id, tag_id) VALUES (?, ?)
+    SQL  [generated in 0.00010s] [(1, 1), (1, 2)]
+    SQL  COMMIT
+    SQL  BEGIN (implicit)
+    SQL  SELECT notebooks.id, notebooks.user_id, notebooks.title 
+         FROM notebooks 
+         WHERE notebooks.id = ?
+    SQL  [generated in 0.00010s] (1,)
+    SQL  ROLLBACK
+◄── 201 · SQL-запитів: 7
+    {
+      "id": 1,
+      "title": "Купити молоко",
+      "notebook": {"title": "Робота"},
+      "tags": [{"name": "дім"}, {"name": "покупки"}]
+    }
+
+──► POST /notes   тіло: {"title": "Звіт", "notebook_id": 1, "tags": ["дім"]}
+    SQL  BEGIN (implicit)
+    SQL  SELECT tags.id, tags.name 
+         FROM tags 
+         WHERE tags.name = ?
+    SQL  [cached since 0.007909s ago] ('дім',)
+    SQL  INSERT INTO notes (notebook_id, title) VALUES (?, ?)
+    SQL  [cached since 0.007087s ago] (1, 'Звіт')
+    SQL  INSERT INTO note_tags (note_id, tag_id) VALUES (?, ?)
+    SQL  [generated in 0.00006s] (2, 1)
+    SQL  COMMIT
+    SQL  BEGIN (implicit)
+    SQL  SELECT notebooks.id, notebooks.user_id, notebooks.title 
+         FROM notebooks 
+         WHERE notebooks.id = ?
+    SQL  [cached since 0.005147s ago] (1,)
+    SQL  ROLLBACK
+◄── 201 · SQL-запитів: 4
+    {"id": 2, "title": "Звіт", "notebook": {"title": "Робота"}, "tags": [{"name": "дім"}]}
+
+=== 2. 1:1 і 1:N: GET користувача — profile один об'єкт, notebooks список
+
+──► GET /users/1
+    SQL  BEGIN (implicit)
+    SQL  SELECT users.id, users.username 
+         FROM users 
+         WHERE users.id = ?
+    SQL  [generated in 0.00008s] (1,)
+    SQL  SELECT user_profiles.id, user_profiles.user_id, user_profiles.bio 
+         FROM user_profiles 
+         WHERE ? = user_profiles.user_id
+    SQL  [generated in 0.00014s] (1,)
+    SQL  SELECT notebooks.id, notebooks.user_id, notebooks.title 
+         FROM notebooks 
+         WHERE ? = notebooks.user_id
+    SQL  [generated in 0.00008s] (1,)
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 3
+    {"username": "olena", "profile": {"bio": "люблю списки"}, "notebooks": [{"title": "Робота"}]}
+
+=== 3. N:1 і M:N: GET нотатки — notebook один об'єкт, tags список
+
+──► GET /notes/1
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.notebook_id, notes.title 
+         FROM notes 
+         WHERE notes.id = ?
+    SQL  [generated in 0.00009s] (1,)
+    SQL  SELECT notebooks.id, notebooks.user_id, notebooks.title 
+         FROM notebooks 
+         WHERE notebooks.id = ?
+    SQL  [cached since 0.01625s ago] (1,)
+    SQL  SELECT tags.id, tags.name 
+         FROM tags, note_tags 
+         WHERE ? = note_tags.note_id AND tags.id = note_tags.tag_id
+    SQL  [generated in 0.00008s] (1,)
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 3
+    {
+      "id": 1,
+      "title": "Купити молоко",
+      "notebook": {"title": "Робота"},
+      "tags": [{"name": "дім"}, {"name": "покупки"}]
+    }
+
+=== 4. M:N з іншого боку: нотатки тегу «дім»
+
+──► GET /tags/дім/notes
+    SQL  BEGIN (implicit)
+    SQL  SELECT tags.id, tags.name 
+         FROM tags 
+         WHERE tags.name = ?
+    SQL  [cached since 0.02504s ago] ('дім',)
+    SQL  SELECT notes.id, notes.notebook_id, notes.title 
+         FROM notes, note_tags 
+         WHERE ? = note_tags.tag_id AND notes.id = note_tags.note_id
+    SQL  [generated in 0.00009s] (1,)
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 2
+    [{"title": "Купити молоко"}, {"title": "Звіт"}]
+
+=== 5. back_populates: додали нотатку з одного боку — видно з іншого
+
+──► POST /notebooks/1/draft
+    SQL  BEGIN (implicit)
+    SQL  SELECT notebooks.id, notebooks.user_id, notebooks.title 
+         FROM notebooks 
+         WHERE notebooks.id = ?
+    SQL  [generated in 0.00007s] (1,)
+    SQL  SELECT notes.id, notes.notebook_id, notes.title 
+         FROM notes 
+         WHERE ? = notes.notebook_id
+    SQL  [generated in 0.00006s] (1,)
+    draft.notebook → Робота (ще до commit)
+    SQL  INSERT INTO notes (notebook_id, title) VALUES (?, ?)
+    SQL  [cached since 0.0298s ago] (1, 'Чернетка')
+    SQL  COMMIT
+◄── 201 · SQL-запитів: 3
+    {"id": 3, "notebook_id": 1}
+
+=== 6. 1:1: другий профіль для olena — unique=True не пускає → 409
+
+──► POST /users/1/profile   тіло: {"bio": "другий"}
+    SQL  BEGIN (implicit)
+    SQL  INSERT INTO user_profiles (user_id, bio) VALUES (?, ?)
+    SQL  [cached since 0.043s ago] (1, 'другий')
+    SQL  ROLLBACK
+◄── 409 · SQL-запитів: 1
+    {"detail": "UNIQUE constraint failed: user_profiles.user_id"}
+
+=== 7. M:N: таблиця-зв'язка у базі
+
+──► GET /note-tags
+    SQL  BEGIN (implicit)
+    SQL  SELECT note_tags.note_id, note_tags.tag_id 
+         FROM note_tags ORDER BY note_tags.note_id, note_tags.tag_id
+    SQL  [generated in 0.00006s] ()
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 1
+    [[1, 1], [1, 2], [2, 1]]
+
+=== 8. 1:1 БЕЗ unique=True: база приймає два профілі
+
+──► POST /u2-demo
+    SQL  BEGIN (implicit)
+    SQL  INSERT INTO u2 (id) VALUES (?)
+    SQL  [generated in 0.00009s] (1,)
+    SQL  INSERT INTO p2 (user_id) VALUES (?) RETURNING id
+    SQL  [generated in 0.00005s (insertmanyvalues) 1/2 (ordered; batch not supported)] (1,)
+    SQL  INSERT INTO p2 (user_id) VALUES (?) RETURNING id
+    SQL  [insertmanyvalues 2/2 (ordered; batch not supported)] (1,)
+    SQL  COMMIT
+◄── 201 · SQL-запитів: 3
+    {"профілів у базі для u2.id=1": 2}
+
+──► GET /u2/1/profile
+    SQL  BEGIN (implicit)
+    SQL  SELECT u2.id 
+         FROM u2 
+         WHERE u2.id = ?
+    SQL  [generated in 0.00008s] (1,)
+    SQL  SELECT p2.id, p2.user_id 
+         FROM p2 
+         WHERE ? = p2.user_id
+    SQL  [generated in 0.00010s] (1,)
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 2
+    {"profile.id": 1}
+    SAWarning: Multiple rows returned with uselist=False for lazily-loaded attribute 'U2.profile' 

@@ -1,17 +1,58 @@
---- 1. Session(engine) і SessionLocal() — однакові сесії
-Session(engine): Session | SessionLocal(): Session
-expire_on_commit: True проти False
---- 2. with SessionLocal() as session
-2026-12-19 05:36:38,243 INFO sqlalchemy.engine.Engine BEGIN (implicit)
-2026-12-19 05:36:38,244 INFO sqlalchemy.engine.Engine SELECT 1, 2, 3 UNION SELECT 4, 5, 6
-2026-12-19 05:36:38,244 INFO sqlalchemy.engine.Engine [generated in 0.00022s] ()
-res.all()=[(1, 2, 3), (4, 5, 6)]
-2026-12-19 05:36:38,244 INFO sqlalchemy.engine.Engine ROLLBACK
---- 3. Пастка: те саме ім'я для фабрики і сесії
-TypeError: 'Session' object is not callable
---- 4. async with AsyncSessionLocal() as session
-2026-12-19 05:36:38,246 INFO sqlalchemy.engine.Engine BEGIN (implicit)
-2026-12-19 05:36:38,256 INFO sqlalchemy.engine.Engine SELECT 1, 2, 3 UNION SELECT 4, 5, 6
-2026-12-19 05:36:38,257 INFO sqlalchemy.engine.Engine [generated in 0.00205s] ()
-res.all()=[(1, 2, 3), (4, 5, 6)]
-2026-12-19 05:36:38,258 INFO sqlalchemy.engine.Engine ROLLBACK
+=== база: SQLite
+
+=== 1. Session(engine) і SessionLocal() — однакові сесії, різні налаштування
+
+──► GET /factory
+◄── 200 · SQL-запитів: 0
+    {
+      "Session(engine)": "Session",
+      "SessionLocal()": "Session",
+      "expire_on_commit": {"Session(engine)": true, "SessionLocal()": false}
+    }
+
+=== 2. POST через get_session (SessionLocal, expire_on_commit=False) і через Session(engine)
+
+──► POST /notes   тіло: {"title": "Купити молоко"}
+    SQL  BEGIN (implicit)
+    SQL  INSERT INTO notes (title) VALUES (?)
+    SQL  [generated in 0.00011s] ('Купити молоко',)
+    SQL  COMMIT
+◄── 201 · SQL-запитів: 1
+    {"title": "Купити молоко", "id": 1}
+
+──► POST /notes/plain   тіло: {"title": "Вивчити FastAPI"}
+    SQL  BEGIN (implicit)
+    SQL  INSERT INTO notes (title) VALUES (?)
+    SQL  [cached since 0.01511s ago] ('Вивчити FastAPI',)
+    SQL  COMMIT
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.title 
+         FROM notes 
+         WHERE notes.id = ?
+    SQL  [generated in 0.00014s] (2,)
+    SQL  ROLLBACK
+◄── 201 · SQL-запитів: 2
+    {"title": "Вивчити FastAPI", "id": 2}
+
+=== 3. async def + Depends(get_async_session) з async_sessionmaker
+
+──► GET /notes/async
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.title 
+         FROM notes ORDER BY notes.id
+    SQL  [generated in 0.00034s] ()
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 1
+    [{"title": "Купити молоко", "id": 1}, {"title": "Вивчити FastAPI", "id": 2}]
+
+=== 4. Пастка: те саме ім'я для фабрики і сесії
+
+──► GET /a
+    помилка в ендпоінті: TypeError: 'Session' object is not callable
+◄── 500 · SQL-запитів: 0
+    Internal Server Error
+
+──► GET /b
+    помилка в ендпоінті: UnboundLocalError: cannot access local variable 'session' where it is not associated with a value
+◄── 500 · SQL-запитів: 0
+    Internal Server Error

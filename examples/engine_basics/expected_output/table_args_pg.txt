@@ -1,4 +1,4 @@
-база: postgresql
+база: PostgreSQL
 
 --- 1. DDL з __table_args__
 CREATE TABLE notes (
@@ -15,11 +15,56 @@ CREATE INDEX ix_notebooks_title ON notebooks (title)
 CREATE INDEX ix_notes_title ON notes (title)
 
 --- 2. Що пропускає база
-    priority=2                         → записано
-    priority=-1                        → IntegrityError: new row for relation "notes" violates check constraint "ck_notes_priority_positive"
-    priority=None                      → записано
-    той самий title у тому ж записнику → IntegrityError: duplicate key value violates unique constraint "uq_notes_notebook_title"
+
+──► POST /notes   тіло: {"title": "Звіт", "priority": 2}
+    SQL  BEGIN (implicit)
+    SQL  INSERT INTO notes (title, priority, notebook_id) VALUES (%(title)s::VARCHAR, %(priority)s::INTEGER, %(notebook_id)s::INTEGER) RETURNING notes.id
+    SQL  [generated in 0.00012s] {'title': 'Звіт', 'priority': 2, 'notebook_id': 1}
+    SQL  COMMIT
+◄── 201 · SQL-запитів: 1
+    {"id": 1, "title": "Звіт", "priority": 2}
+
+──► POST /notes   тіло: {"title": "План", "priority": -1}
+    SQL  BEGIN (implicit)
+    SQL  INSERT INTO notes (title, priority, notebook_id) VALUES (%(title)s::VARCHAR, %(priority)s::INTEGER, %(notebook_id)s::INTEGER) RETURNING notes.id
+    SQL  [cached since 0.01072s ago] {'title': 'План', 'priority': -1, 'notebook_id': 1}
+    SQL  ROLLBACK
+◄── 422 · SQL-запитів: 1
+    {"detail": "new row for relation \"notes\" violates check constraint \"ck_notes_priority_positive\""}
+
+──► POST /notes   тіло: {"title": "Дзвінок", "priority": null}
+    SQL  BEGIN (implicit)
+    SQL  INSERT INTO notes (title, priority, notebook_id) VALUES (%(title)s::VARCHAR, %(priority)s::INTEGER, %(notebook_id)s::INTEGER) RETURNING notes.id
+    SQL  [cached since 0.0142s ago] {'title': 'Дзвінок', 'priority': None, 'notebook_id': 1}
+    SQL  COMMIT
+◄── 201 · SQL-запитів: 1
+    {"id": 3, "title": "Дзвінок", "priority": null}
+
+    той самий title у тому ж записнику:
+
+──► POST /notes   тіло: {"title": "Звіт", "priority": 1}
+    SQL  BEGIN (implicit)
+    SQL  INSERT INTO notes (title, priority, notebook_id) VALUES (%(title)s::VARCHAR, %(priority)s::INTEGER, %(notebook_id)s::INTEGER) RETURNING notes.id
+    SQL  [cached since 0.02181s ago] {'title': 'Звіт', 'priority': 1, 'notebook_id': 1}
+    SQL  ROLLBACK
+◄── 409 · SQL-запитів: 1
+    {"detail": "duplicate key value violates unique constraint \"uq_notes_notebook_title\""}
 
 --- 3. Чи використовує база індекс (EXPLAIN)
-    Index Scan using ix_notes_title on notes  (cost=0.27..8.29 rows=1 width=4)
-      Index Cond: ((title)::text = 'нотатка 7'::text)
+
+──► POST /notes/bulk?n=500
+◄── 201 · SQL-запитів: 1
+    {"inserted": 500}
+
+──► GET /debug/explain?title=нотатка 7
+    SQL  BEGIN (implicit)
+    SQL  ANALYZE notes
+    SQL  [generated in 0.00008s] {}
+    SQL  EXPLAIN SELECT id FROM notes WHERE title = %(t)s
+    SQL  [generated in 0.00009s] {'t': 'нотатка 7'}
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 2
+    [
+      "Index Scan using ix_notes_title on notes  (cost=0.27..8.29 rows=1 width=4)",
+      "  Index Cond: ((title)::text = 'нотатка 7'::text)"
+    ]

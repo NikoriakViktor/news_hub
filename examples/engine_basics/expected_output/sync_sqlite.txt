@@ -1,18 +1,44 @@
---- 1. Перше з'єднання
-2026-12-19 05:27:50,364 INFO sqlalchemy.engine.Engine BEGIN (implicit)
-2026-12-19 05:27:50,364 INFO sqlalchemy.engine.Engine SELECT 1, 2, 3 UNION SELECT 4, 5, 6
-2026-12-19 05:27:50,364 INFO sqlalchemy.engine.Engine [generated in 0.00017s] ()
-res.all()=[(1, 2, 3), (4, 5, 6)]
-2026-12-19 05:27:50,364 INFO sqlalchemy.engine.Engine ROLLBACK
---- 2. Таблиця і запис з параметром: echo показує параметри окремо
-2026-12-19 05:27:50,364 INFO sqlalchemy.engine.Engine BEGIN (implicit)
-2026-12-19 05:27:50,364 INFO sqlalchemy.engine.Engine CREATE TABLE demo_notes (title VARCHAR(200))
-2026-12-19 05:27:50,364 INFO sqlalchemy.engine.Engine [generated in 0.00004s] ()
-2026-12-19 05:27:50,364 INFO sqlalchemy.engine.Engine INSERT INTO demo_notes (title) VALUES (?)
-2026-12-19 05:27:50,364 INFO sqlalchemy.engine.Engine [generated in 0.00006s] ('Купити молоко',)
-2026-12-19 05:27:50,364 INFO sqlalchemy.engine.Engine SELECT title FROM demo_notes
-2026-12-19 05:27:50,364 INFO sqlalchemy.engine.Engine [generated in 0.00003s] ()
-[('Купити молоко',)]
-2026-12-19 05:27:50,365 INFO sqlalchemy.engine.Engine DROP TABLE demo_notes
-2026-12-19 05:27:50,365 INFO sqlalchemy.engine.Engine [generated in 0.00003s] ()
-2026-12-19 05:27:50,365 INFO sqlalchemy.engine.Engine COMMIT
+=== база: SQLite
+--- старт застосунку (lifespan): перше з'єднання engine, таблиця
+    SQL  BEGIN (implicit)
+    SQL  CREATE TABLE notes (id INTEGER PRIMARY KEY, title VARCHAR(200))
+    SQL  [generated in 0.00012s] ()
+    SQL  INSERT INTO notes (id, title) VALUES (1, 'Вивчити FastAPI')
+    SQL  [generated in 0.00007s] ()
+    SQL  COMMIT
+
+=== 1. GET: читання → BEGIN (implicit) … ROLLBACK
+
+──► GET /notes
+    SQL  BEGIN (implicit)
+    SQL  SELECT id, title FROM notes ORDER BY id
+    SQL  [generated in 0.00017s] ()
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 1
+    [{"id": 1, "title": "Вивчити FastAPI"}]
+
+=== 2. POST: запис з параметрами → BEGIN … INSERT … COMMIT
+
+──► POST /notes   тіло: {"id": 2, "title": "Купити молоко"}
+    SQL  BEGIN (implicit)
+    SQL  INSERT INTO notes (id, title) VALUES (?, ?)
+    SQL  [generated in 0.00019s] (2, 'Купити молоко')
+    SQL  COMMIT
+◄── 201 · SQL-запитів: 1
+    {"id": 2, "title": "Купити молоко"}
+
+=== 3. Ще раз GET: той самий SQL уже з кешу (cached since …), і знову BEGIN … ROLLBACK
+
+──► GET /notes
+    SQL  BEGIN (implicit)
+    SQL  SELECT id, title FROM notes ORDER BY id
+    SQL  [cached since 0.01228s ago] ()
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 1
+    [{"id": 1, "title": "Вивчити FastAPI"}, {"id": 2, "title": "Купити молоко"}]
+
+--- зупинка застосунку (lifespan): прибрати таблицю, закрити пул
+    SQL  BEGIN (implicit)
+    SQL  DROP TABLE notes
+    SQL  [generated in 0.00028s] ()
+    SQL  COMMIT

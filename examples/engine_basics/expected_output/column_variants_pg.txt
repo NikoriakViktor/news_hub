@@ -1,5 +1,6 @@
-=== база: postgresql
+=== база: PostgreSQL
 
+--- старт (lifespan): create_all надсилає такий DDL
 --- окремий тип у PostgreSQL для R2 і R3:
 CREATE TYPE repeatpattern AS ENUM ('NONE', 'DAILY', 'WEEKLY')
 CREATE TYPE repeat_pattern_v AS ENUM ('none', 'daily', 'weekly')
@@ -34,7 +35,7 @@ CREATE TABLE r4_enum_varchar (
 	CONSTRAINT r4_valid CHECK (repeat_pattern IN ('none', 'daily', 'weekly'))
 ) 
 
---- T1: Відео: TIMESTAMP без поясу, база ставить час UTC.
+--- T1: Як у поширених прикладах: TIMESTAMP без поясу, база ставить час UTC.
 CREATE TABLE t1_utc_naive (
 	id SERIAL NOT NULL, 
 	created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT TIMEZONE('utc', now()) NOT NULL, 
@@ -80,26 +81,319 @@ CREATE TABLE n1_nullable (
 	PRIMARY KEY (id)
 ) 
 
-=== 1. Enum: що лежить у базі і що повертається
-R1String       у базі: 'daily'   у Python: 'daily'
-R2Enum         у базі: 'DAILY'   у Python: <RepeatPattern.DAILY: 'daily'>
-R3EnumValues   у базі: 'daily'   у Python: <RepeatPattern.DAILY: 'daily'>
-R4EnumVarchar  у базі: 'daily'   у Python: <RepeatPattern.DAILY: 'daily'>
+=== 1. Enum: що лежить у базі і що повертається (POST з правильним значенням)
 
-=== 2. Сирий SQL пише 'yearly' в обхід Python
-R1String       база відмовила: new row for relation "r1_string_check" violates check constraint "r1_valid"
-R2Enum         база відмовила: invalid input value for enum repeatpattern: "yearly"
-R3EnumValues   база відмовила: invalid input value for enum repeat_pattern_v: "yearly"
-R4EnumVarchar  база відмовила: new row for relation "r4_enum_varchar" violates check constraint "r4_valid"
+──► POST /reminders/r1   тіло: {"repeat_pattern": "daily"}
+    SQL  BEGIN (implicit)
+    SQL  SET TIME ZONE 'Europe/Kyiv'
+    SQL  [generated in 0.00012s] {}
+    SQL  INSERT INTO r1_string_check (repeat_pattern) VALUES (%(repeat_pattern)s::VARCHAR) RETURNING r1_string_check.id
+    SQL  [generated in 0.00014s] {'repeat_pattern': 'daily'}
+    SQL  COMMIT
+    SQL  BEGIN (implicit)
+    SQL  SELECT repeat_pattern FROM r1_string_check WHERE id = %(id)s
+    SQL  [generated in 0.00010s] {'id': 1}
+    SQL  ROLLBACK
+◄── 201 · SQL-запитів: 3
+    {"id": 1, "у базі": "daily", "у Python": "'daily'"}
 
-=== 3. Python пише рядок 'yearly' замість члена Enum
-R2Enum         InvalidTextRepresentation: invalid input value for enum repeatpattern: "yearly"
-R3EnumValues   InvalidTextRepresentation: invalid input value for enum repeat_pattern_v: "yearly"
-R4EnumVarchar  CheckViolation: new row for relation "r4_enum_varchar" violates check constraint "r4_valid"
+──► POST /reminders/r2   тіло: {"repeat_pattern": "daily"}
+    SQL  BEGIN (implicit)
+    SQL  SET TIME ZONE 'Europe/Kyiv'
+    SQL  [cached since 0.01271s ago] {}
+    SQL  INSERT INTO r2_enum (repeat_pattern) VALUES (%(repeat_pattern)s) RETURNING r2_enum.id
+    SQL  [generated in 0.00009s] {'repeat_pattern': 'DAILY'}
+    SQL  COMMIT
+    SQL  BEGIN (implicit)
+    SQL  SELECT repeat_pattern FROM r2_enum WHERE id = %(id)s
+    SQL  [generated in 0.00007s] {'id': 1}
+    SQL  ROLLBACK
+◄── 201 · SQL-запитів: 3
+    {"id": 1, "у базі": "DAILY", "у Python": "<RepeatPattern.DAILY: 'daily'>"}
 
-=== 4. Час створення (часовий пояс сесії бази — Europe/Kyiv)
-T1: datetime.datetime(2026, 12, 19, 5, 49, 10, 670830)
-T2: datetime.datetime(2026, 12, 19, 7, 49, 10, 663433)
-T3: datetime.datetime(2026, 12, 19, 7, 49, 10, 663433, tzinfo=zoneinfo.ZoneInfo(key='Europe/Kyiv'))
-T4: datetime.datetime(2026, 12, 19, 7, 49, 10, 666029, tzinfo=zoneinfo.ZoneInfo(key='Europe/Kyiv'))
-T5: updated_at до 07:49:10.663433, після UPDATE 07:49:10.674081
+──► POST /reminders/r3   тіло: {"repeat_pattern": "daily"}
+    SQL  BEGIN (implicit)
+    SQL  SET TIME ZONE 'Europe/Kyiv'
+    SQL  [cached since 0.02171s ago] {}
+    SQL  INSERT INTO r3_enum_values (repeat_pattern) VALUES (%(repeat_pattern)s) RETURNING r3_enum_values.id
+    SQL  [generated in 0.00010s] {'repeat_pattern': 'daily'}
+    SQL  COMMIT
+    SQL  BEGIN (implicit)
+    SQL  SELECT repeat_pattern FROM r3_enum_values WHERE id = %(id)s
+    SQL  [generated in 0.00006s] {'id': 1}
+    SQL  ROLLBACK
+◄── 201 · SQL-запитів: 3
+    {"id": 1, "у базі": "daily", "у Python": "<RepeatPattern.DAILY: 'daily'>"}
+
+──► POST /reminders/r4   тіло: {"repeat_pattern": "daily"}
+    SQL  BEGIN (implicit)
+    SQL  SET TIME ZONE 'Europe/Kyiv'
+    SQL  [cached since 0.02922s ago] {}
+    SQL  INSERT INTO r4_enum_varchar (repeat_pattern) VALUES (%(repeat_pattern)s) RETURNING r4_enum_varchar.id
+    SQL  [generated in 0.00009s] {'repeat_pattern': 'daily'}
+    SQL  COMMIT
+    SQL  BEGIN (implicit)
+    SQL  SELECT repeat_pattern FROM r4_enum_varchar WHERE id = %(id)s
+    SQL  [generated in 0.00008s] {'id': 1}
+    SQL  ROLLBACK
+◄── 201 · SQL-запитів: 3
+    {"id": 1, "у базі": "daily", "у Python": "<RepeatPattern.DAILY: 'daily'>"}
+
+=== 2. Шар 1 — Pydantic: схема з Enum не пускає 'yearly' (422, INSERT не відправлено)
+
+──► POST /reminders/r2   тіло: {"repeat_pattern": "yearly"}
+    SQL  BEGIN (implicit)
+    SQL  SET TIME ZONE 'Europe/Kyiv'
+    SQL  [cached since 0.03948s ago] {}
+    SQL  ROLLBACK
+◄── 422 · SQL-запитів: 1
+    {
+      "detail": [
+        {
+          "type": "enum",
+          "loc": ["body", "repeat_pattern"],
+          "msg": "Input should be 'none', 'daily' or 'weekly'",
+          "input": "yearly",
+          "ctx": {"expected": "'none', 'daily' or 'weekly'"}
+        }
+      ]
+    }
+
+=== 3. Шар 2 — база: схема без Enum, рядок 'yearly' доходить до INSERT
+
+──► POST /reminders/r1/loose   тіло: {"repeat_pattern": "yearly"}
+    SQL  BEGIN (implicit)
+    SQL  SET TIME ZONE 'Europe/Kyiv'
+    SQL  [cached since 0.0431s ago] {}
+    SQL  INSERT INTO r1_string_check (repeat_pattern) VALUES (%(repeat_pattern)s::VARCHAR) RETURNING r1_string_check.id
+    SQL  [cached since 0.04093s ago] {'repeat_pattern': 'yearly'}
+    SQL  ROLLBACK
+◄── 422 · SQL-запитів: 2
+    {
+      "detail": "база відмовила",
+      "error": "CheckViolation: new row for relation \"r1_string_check\" violates check constraint \"r1_valid\""
+    }
+
+──► POST /reminders/r2/loose   тіло: {"repeat_pattern": "yearly"}
+    SQL  BEGIN (implicit)
+    SQL  SET TIME ZONE 'Europe/Kyiv'
+    SQL  [cached since 0.04731s ago] {}
+    SQL  INSERT INTO r2_enum (repeat_pattern) VALUES (%(repeat_pattern)s) RETURNING r2_enum.id
+    SQL  [cached since 0.0343s ago] {'repeat_pattern': 'yearly'}
+    SQL  ROLLBACK
+◄── 422 · SQL-запитів: 2
+    {
+      "detail": "база відмовила",
+      "error": "InvalidTextRepresentation: invalid input value for enum repeatpattern: \"yearly\""
+    }
+
+──► POST /reminders/r3/loose   тіло: {"repeat_pattern": "yearly"}
+    SQL  BEGIN (implicit)
+    SQL  SET TIME ZONE 'Europe/Kyiv'
+    SQL  [cached since 0.05134s ago] {}
+    SQL  INSERT INTO r3_enum_values (repeat_pattern) VALUES (%(repeat_pattern)s) RETURNING r3_enum_values.id
+    SQL  [cached since 0.02928s ago] {'repeat_pattern': 'yearly'}
+    SQL  ROLLBACK
+◄── 422 · SQL-запитів: 2
+    {
+      "detail": "база відмовила",
+      "error": "InvalidTextRepresentation: invalid input value for enum repeat_pattern_v: \"yearly\""
+    }
+
+──► POST /reminders/r4/loose   тіло: {"repeat_pattern": "yearly"}
+    SQL  BEGIN (implicit)
+    SQL  SET TIME ZONE 'Europe/Kyiv'
+    SQL  [cached since 0.05572s ago] {}
+    SQL  INSERT INTO r4_enum_varchar (repeat_pattern) VALUES (%(repeat_pattern)s) RETURNING r4_enum_varchar.id
+    SQL  [cached since 0.02622s ago] {'repeat_pattern': 'yearly'}
+    SQL  ROLLBACK
+◄── 422 · SQL-запитів: 2
+    {
+      "detail": "база відмовила",
+      "error": "CheckViolation: new row for relation \"r4_enum_varchar\" violates check constraint \"r4_valid\""
+    }
+
+=== 4. Сирий SQL пише 'yearly' в обхід Python, потім GET читає таблицю
+
+──► POST /reminders/r1/raw-sql
+    SQL  BEGIN (implicit)
+    SQL  SET TIME ZONE 'Europe/Kyiv'
+    SQL  [cached since 0.05956s ago] {}
+    SQL  INSERT INTO r1_string_check (repeat_pattern) VALUES ('yearly')
+    SQL  [generated in 0.00007s] {}
+    SQL  ROLLBACK
+◄── 422 · SQL-запитів: 2
+    {
+      "detail": "база відмовила",
+      "error": "CheckViolation: new row for relation \"r1_string_check\" violates check constraint \"r1_valid\""
+    }
+
+──► GET /reminders/r1
+    SQL  BEGIN (implicit)
+    SQL  SET TIME ZONE 'Europe/Kyiv'
+    SQL  [cached since 0.06327s ago] {}
+    SQL  SELECT r1_string_check.id, r1_string_check.repeat_pattern 
+         FROM r1_string_check ORDER BY r1_string_check.id
+    SQL  [generated in 0.00008s] {}
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 2
+    ["daily"]
+
+──► POST /reminders/r2/raw-sql
+    SQL  BEGIN (implicit)
+    SQL  SET TIME ZONE 'Europe/Kyiv'
+    SQL  [cached since 0.06806s ago] {}
+    SQL  INSERT INTO r2_enum (repeat_pattern) VALUES ('yearly')
+    SQL  [generated in 0.00007s] {}
+    SQL  ROLLBACK
+◄── 422 · SQL-запитів: 2
+    {
+      "detail": "база відмовила",
+      "error": "InvalidTextRepresentation: invalid input value for enum repeatpattern: \"yearly\""
+    }
+
+──► GET /reminders/r2
+    SQL  BEGIN (implicit)
+    SQL  SET TIME ZONE 'Europe/Kyiv'
+    SQL  [cached since 0.07187s ago] {}
+    SQL  SELECT r2_enum.id, r2_enum.repeat_pattern 
+         FROM r2_enum ORDER BY r2_enum.id
+    SQL  [generated in 0.00008s] {}
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 2
+    ["daily"]
+
+──► POST /reminders/r3/raw-sql
+    SQL  BEGIN (implicit)
+    SQL  SET TIME ZONE 'Europe/Kyiv'
+    SQL  [cached since 0.07645s ago] {}
+    SQL  INSERT INTO r3_enum_values (repeat_pattern) VALUES ('yearly')
+    SQL  [generated in 0.00006s] {}
+    SQL  ROLLBACK
+◄── 422 · SQL-запитів: 2
+    {
+      "detail": "база відмовила",
+      "error": "InvalidTextRepresentation: invalid input value for enum repeat_pattern_v: \"yearly\""
+    }
+
+──► GET /reminders/r3
+    SQL  BEGIN (implicit)
+    SQL  SET TIME ZONE 'Europe/Kyiv'
+    SQL  [cached since 0.07999s ago] {}
+    SQL  SELECT r3_enum_values.id, r3_enum_values.repeat_pattern 
+         FROM r3_enum_values ORDER BY r3_enum_values.id
+    SQL  [generated in 0.00007s] {}
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 2
+    ["daily"]
+
+──► POST /reminders/r4/raw-sql
+    SQL  BEGIN (implicit)
+    SQL  SET TIME ZONE 'Europe/Kyiv'
+    SQL  [cached since 0.08483s ago] {}
+    SQL  INSERT INTO r4_enum_varchar (repeat_pattern) VALUES ('yearly')
+    SQL  [generated in 0.00007s] {}
+    SQL  ROLLBACK
+◄── 422 · SQL-запитів: 2
+    {
+      "detail": "база відмовила",
+      "error": "CheckViolation: new row for relation \"r4_enum_varchar\" violates check constraint \"r4_valid\""
+    }
+
+──► GET /reminders/r4
+    SQL  BEGIN (implicit)
+    SQL  SET TIME ZONE 'Europe/Kyiv'
+    SQL  [cached since 0.08875s ago] {}
+    SQL  SELECT r4_enum_varchar.id, r4_enum_varchar.repeat_pattern 
+         FROM r4_enum_varchar ORDER BY r4_enum_varchar.id
+    SQL  [generated in 0.00008s] {}
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 2
+    ["daily"]
+
+=== 5. Час створення (часовий пояс сесії бази — Europe/Kyiv)
+
+──► POST /times/t1
+    SQL  BEGIN (implicit)
+    SQL  SET TIME ZONE 'Europe/Kyiv'
+    SQL  [cached since 0.09369s ago] {}
+    SQL  INSERT INTO t1_utc_naive DEFAULT VALUES RETURNING t1_utc_naive.id, t1_utc_naive.created_at
+    SQL  [generated in 0.00007s] {}
+    SQL  COMMIT
+◄── 201 · SQL-запитів: 2
+    {"created_at": "2026-12-20T21:32:30.188733", "repr": "datetime.datetime(2026, 12, 20, 21, 32, 30, 188733)"}
+
+──► POST /times/t2
+    SQL  BEGIN (implicit)
+    SQL  SET TIME ZONE 'Europe/Kyiv'
+    SQL  [cached since 0.1016s ago] {}
+    SQL  INSERT INTO t2_naive_now DEFAULT VALUES RETURNING t2_naive_now.id, t2_naive_now.created_at
+    SQL  [generated in 0.00008s] {}
+    SQL  COMMIT
+◄── 201 · SQL-запитів: 2
+    {"created_at": "2026-12-20T23:32:30.196792", "repr": "datetime.datetime(2026, 12, 20, 23, 32, 30, 196792)"}
+
+──► POST /times/t3
+    SQL  BEGIN (implicit)
+    SQL  SET TIME ZONE 'Europe/Kyiv'
+    SQL  [cached since 0.1103s ago] {}
+    SQL  INSERT INTO t3_tz_now DEFAULT VALUES RETURNING t3_tz_now.id, t3_tz_now.created_at
+    SQL  [generated in 0.00008s] {}
+    SQL  COMMIT
+◄── 201 · SQL-запитів: 2
+    {
+      "created_at": "2026-12-20T23:32:30.205377+02:00",
+      "repr": "datetime.datetime(2026, 12, 20, 23, 32, 30, 205377, tzinfo=zoneinfo.ZoneInfo(key='Europe/Kyiv'))"
+    }
+
+──► POST /times/t4
+    SQL  BEGIN (implicit)
+    SQL  SET TIME ZONE 'Europe/Kyiv'
+    SQL  [cached since 0.1182s ago] {}
+    SQL  INSERT INTO t4_python_default (created_at) VALUES (%(created_at)s::TIMESTAMP WITH TIME ZONE) RETURNING t4_python_default.id
+    SQL  [generated in 0.00011s] {'created_at': datetime.datetime(2026, 12, 20, 21, 32, 30, 214573, tzinfo=datetime.timezone.utc)}
+    SQL  COMMIT
+◄── 201 · SQL-запитів: 2
+    {
+      "created_at": "2026-12-20T21:32:30.214573Z",
+      "repr": "datetime.datetime(2026, 12, 20, 21, 32, 30, 214573, tzinfo=datetime.timezone.utc)"
+    }
+
+──► POST /t5
+    SQL  BEGIN (implicit)
+    SQL  SET TIME ZONE 'Europe/Kyiv'
+    SQL  [cached since 0.1272s ago] {}
+    SQL  INSERT INTO t5_updated_at (title) VALUES (%(title)s::VARCHAR) RETURNING t5_updated_at.id, t5_updated_at.updated_at
+    SQL  [generated in 0.00010s] {'title': ''}
+    SQL  COMMIT
+◄── 201 · SQL-запитів: 2
+    {"id": 1, "updated_at": "2026-12-20T23:32:30.222235+02:00"}
+
+──► PATCH /t5/1
+    SQL  BEGIN (implicit)
+    SQL  SET TIME ZONE 'Europe/Kyiv'
+    SQL  [cached since 0.1343s ago] {}
+    SQL  SELECT t5_updated_at.id, t5_updated_at.title, t5_updated_at.updated_at 
+         FROM t5_updated_at 
+         WHERE t5_updated_at.id = %(pk_1)s::INTEGER
+    SQL  [generated in 0.00009s] {'pk_1': 1}
+    SQL  UPDATE t5_updated_at SET title=%(title)s::VARCHAR, updated_at=now() WHERE t5_updated_at.id = %(t5_updated_at_id)s::INTEGER
+    SQL  [generated in 0.00016s] {'title': 'змінено', 't5_updated_at_id': 1}
+    SQL  SELECT clock_timestamp()
+    SQL  [generated in 0.00013s] {}
+    SQL  COMMIT
+    SQL  BEGIN (implicit)
+    SQL  SELECT t5_updated_at.id, t5_updated_at.title, t5_updated_at.updated_at 
+         FROM t5_updated_at 
+         WHERE t5_updated_at.id = %(pk_1)s::INTEGER
+    SQL  [generated in 0.00013s] {'pk_1': 1}
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 5
+    {
+      "до": "23:32:30.222235",
+      "після UPDATE": "23:32:30.229406",
+      "clock_timestamp() одразу після UPDATE": "23:32:31.334776"
+    }
+
+=== 6. Через пів року: MONTHLY у класах, 'monthly' у CHECK — що бачить alembic revision --autogenerate
+compare_metadata (класи ↔ база): змін 0 → []

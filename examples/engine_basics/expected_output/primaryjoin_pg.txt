@@ -1,0 +1,121 @@
+=== база: PostgreSQL
+
+=== A. primaryjoin + back_populates (як у поширених прикладах)
+
+──► GET /notebooks/1/pinned
+    SQL  BEGIN (implicit)
+    SQL  SELECT notebooks.id, notebooks.title 
+         FROM notebooks 
+         WHERE notebooks.id = %(id_1)s::INTEGER
+    SQL  [generated in 0.00011s] {'id_1': 1}
+    SQL  SELECT notebooks_1.id, notes.id, notes.title, notes.is_pinned, notes.notebook_id 
+         FROM notebooks AS notebooks_1 JOIN notes ON notebooks_1.id = notes.notebook_id AND notes.is_pinned = true 
+         WHERE notebooks_1.id IN (%(primary_keys_1)s::INTEGER)
+    SQL  [generated in 0.00014s] {'primary_keys_1': 1}
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 2
+    ["Звіт", "План"]
+
+──► POST /notebooks/1/pinned
+    SQL  BEGIN (implicit)
+    SQL  SELECT notebooks.id, notebooks.title 
+         FROM notebooks 
+         WHERE notebooks.id = %(pk_1)s::INTEGER
+    SQL  [generated in 0.00012s] {'pk_1': 1}
+    SQL  SELECT notes.id, notes.title, notes.is_pinned, notes.notebook_id 
+         FROM notes 
+         WHERE %(param_1)s::INTEGER = notes.notebook_id AND notes.is_pinned = true
+    SQL  [generated in 0.00012s] {'param_1': 1}
+    SQL  ROLLBACK
+    помилка в ендпоінті: ValueError: Bidirectional attribute conflict detected: Passing object <Note at 0x…> to attribute "Notebook.pinned_notes" triggers a modify event on attribute "Notebook.notes" via the backref "Note.notebook".
+◄── 500 · SQL-запитів: 2
+    Internal Server Error
+
+──► GET /notebooks/1/pinned
+    SQL  BEGIN (implicit)
+    SQL  SELECT notebooks.id, notebooks.title 
+         FROM notebooks 
+         WHERE notebooks.id = %(id_1)s::INTEGER
+    SQL  [cached since 0.01486s ago] {'id_1': 1}
+    SQL  SELECT notebooks_1.id, notes.id, notes.title, notes.is_pinned, notes.notebook_id 
+         FROM notebooks AS notebooks_1 JOIN notes ON notebooks_1.id = notes.notebook_id AND notes.is_pinned = true 
+         WHERE notebooks_1.id IN (%(primary_keys_1)s::INTEGER)
+    SQL  [cached since 0.01374s ago] {'primary_keys_1': 1}
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 2
+    ["Звіт", "План"]
+
+──► GET /notebooks/1/notes
+    SQL  BEGIN (implicit)
+    SQL  SELECT notebooks.id, notebooks.title 
+         FROM notebooks 
+         WHERE notebooks.id = %(pk_1)s::INTEGER
+    SQL  [cached since 0.01277s ago] {'pk_1': 1}
+    SQL  SELECT notes.id, notes.title, notes.is_pinned, notes.notebook_id 
+         FROM notes 
+         WHERE %(param_1)s::INTEGER = notes.notebook_id ORDER BY notes.id
+    SQL  [generated in 0.00009s] {'param_1': 1}
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 2
+    [["Звіт", true], ["Дзвінок", false], ["План", true]]
+    SAWarning: relationship 'Notebook.pinned_notes' will copy column notebooks.id to column notes.notebook_id, which conflicts with relationship(s): 'Notebook.notes' (copies notebooks.id to notes.notebook_id).
+
+=== B. primaryjoin + viewonly=True + order_by
+
+──► GET /notebooks/1/pinned
+    SQL  BEGIN (implicit)
+    SQL  SELECT notebooks.id, notebooks.title 
+         FROM notebooks 
+         WHERE notebooks.id = %(id_1)s::INTEGER
+    SQL  [generated in 0.00012s] {'id_1': 1}
+    SQL  SELECT notebooks_1.id, notes.id, notes.title, notes.is_pinned, notes.notebook_id 
+         FROM notebooks AS notebooks_1 JOIN notes ON notebooks_1.id = notes.notebook_id AND notes.is_pinned = true 
+         WHERE notebooks_1.id IN (%(primary_keys_1)s::INTEGER) ORDER BY notes.id DESC
+    SQL  [generated in 0.00015s] {'primary_keys_1': 1}
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 2
+    ["План", "Звіт"]
+
+──► POST /notebooks/1/pinned
+    SQL  BEGIN (implicit)
+    SQL  SELECT notebooks.id, notebooks.title 
+         FROM notebooks 
+         WHERE notebooks.id = %(pk_1)s::INTEGER
+    SQL  [generated in 0.00045s] {'pk_1': 1}
+    SQL  SELECT notes.id, notes.title, notes.is_pinned, notes.notebook_id 
+         FROM notes 
+         WHERE %(param_1)s::INTEGER = notes.notebook_id AND notes.is_pinned = true ORDER BY notes.id DESC
+    SQL  [generated in 0.00010s] {'param_1': 1}
+    SQL  COMMIT
+◄── 201 · SQL-запитів: 2
+    {"append": "без помилки"}
+
+──► GET /notebooks/1/notes
+    SQL  BEGIN (implicit)
+    SQL  SELECT notebooks.id, notebooks.title 
+         FROM notebooks 
+         WHERE notebooks.id = %(pk_1)s::INTEGER
+    SQL  [cached since 0.006196s ago] {'pk_1': 1}
+    SQL  SELECT notes.id, notes.title, notes.is_pinned, notes.notebook_id 
+         FROM notes 
+         WHERE %(param_1)s::INTEGER = notes.notebook_id ORDER BY notes.id
+    SQL  [generated in 0.00010s] {'param_1': 1}
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 2
+    [["Звіт", true], ["Дзвінок", false], ["План", true]]
+
+=== C. без окремого relationship: .and_() у запиті
+
+──► GET /notebooks/1/pinned
+    SQL  BEGIN (implicit)
+    SQL  SELECT notebooks.id, notebooks.title 
+         FROM notebooks 
+         WHERE notebooks.id = %(id_1)s::INTEGER
+    SQL  [generated in 0.00011s] {'id_1': 1}
+    SQL  SELECT notes.notebook_id, notes.id, notes.title, notes.is_pinned 
+         FROM notes 
+         WHERE notes.notebook_id IN (%(primary_keys_1)s::INTEGER) AND notes.is_pinned ORDER BY notes.id
+    SQL  [generated in 0.00018s] {'primary_keys_1': 1}
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 2
+    ["Звіт", "План"]

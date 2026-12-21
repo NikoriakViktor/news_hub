@@ -1,0 +1,56 @@
+=== база: PostgreSQL
+
+--- 1. back_populates з обох боків
+
+──► POST /notebooks/1/notes
+    SQL  BEGIN (implicit)
+    SQL  SELECT notebooks.id, notebooks.title 
+         FROM notebooks 
+         WHERE notebooks.id = %(pk_1)s::INTEGER
+    SQL  [generated in 0.00012s] {'pk_1': 1}
+    SQL  SELECT notes.id, notes.title, notes.notebook_id 
+         FROM notes 
+         WHERE %(param_1)s::INTEGER = notes.notebook_id
+    SQL  [generated in 0.00013s] {'param_1': 1}
+    SQL  INSERT INTO notes (title, notebook_id) VALUES (%(title)s::VARCHAR, %(notebook_id)s::INTEGER) RETURNING notes.id
+    SQL  [generated in 0.00009s] {'title': 'Чернетка', 'notebook_id': 1}
+    SQL  COMMIT
+◄── 201 · SQL-запитів: 3
+    {"до commit: draft.notebook": "Робота", "після commit: draft.notebook_id": 1, "draft.notebook": "Робота"}
+
+--- 2. два relationship БЕЗ back_populates
+
+──► POST /notebooks/1/notes
+    SQL  BEGIN (implicit)
+    SQL  SELECT notebooks.id, notebooks.title 
+         FROM notebooks 
+         WHERE notebooks.id = %(pk_1)s::INTEGER
+    SQL  [generated in 0.00011s] {'pk_1': 1}
+    SQL  SELECT notes.id, notes.title, notes.notebook_id 
+         FROM notes 
+         WHERE %(param_1)s::INTEGER = notes.notebook_id
+    SQL  [generated in 0.00011s] {'param_1': 1}
+    SQL  INSERT INTO notes (title, notebook_id) VALUES (%(title)s::VARCHAR, %(notebook_id)s::INTEGER) RETURNING notes.id
+    SQL  [generated in 0.00008s] {'title': 'Чернетка', 'notebook_id': 1}
+    SQL  COMMIT
+◄── 201 · SQL-запитів: 3
+    {"до commit: draft.notebook": null, "після commit: draft.notebook_id": 1, "draft.notebook": "Робота"}
+    SAWarning: relationship 'Note.notebook' will copy column notebooks.id to column notes.notebook_id, which conflicts with relationship(s): 'Notebook.notes' (copies notebooks.id to notes.notebook_id).
+
+--- 3. backref — relationship лише в Notebook
+
+──► POST /notebooks/1/notes
+    SQL  BEGIN (implicit)
+    SQL  SELECT notebooks.id, notebooks.title 
+         FROM notebooks 
+         WHERE notebooks.id = %(pk_1)s::INTEGER
+    SQL  [generated in 0.00008s] {'pk_1': 1}
+    SQL  SELECT notes.id, notes.title, notes.notebook_id 
+         FROM notes 
+         WHERE %(param_1)s::INTEGER = notes.notebook_id
+    SQL  [generated in 0.00008s] {'param_1': 1}
+    SQL  INSERT INTO notes (title, notebook_id) VALUES (%(title)s::VARCHAR, %(notebook_id)s::INTEGER) RETURNING notes.id
+    SQL  [generated in 0.00008s] {'title': 'Чернетка', 'notebook_id': 1}
+    SQL  COMMIT
+◄── 201 · SQL-запитів: 3
+    {"до commit: draft.notebook": "Робота", "після commit: draft.notebook_id": 1, "draft.notebook": "Робота"}

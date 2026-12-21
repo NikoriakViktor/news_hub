@@ -1,0 +1,64 @@
+=== база: PostgreSQL
+
+=== 1. Session(engine) і SessionLocal() — однакові сесії, різні налаштування
+
+──► GET /factory
+◄── 200 · SQL-запитів: 0
+    {
+      "Session(engine)": "Session",
+      "SessionLocal()": "Session",
+      "expire_on_commit": {"Session(engine)": true, "SessionLocal()": false}
+    }
+
+=== 2. POST через get_session (SessionLocal, expire_on_commit=False) і через Session(engine)
+
+──► POST /notes   тіло: {"title": "Купити молоко"}
+    SQL  BEGIN (implicit)
+    SQL  INSERT INTO notes (title) VALUES (%(title)s::VARCHAR) RETURNING notes.id
+    SQL  [generated in 0.00011s] {'title': 'Купити молоко'}
+    SQL  COMMIT
+◄── 201 · SQL-запитів: 1
+    {"title": "Купити молоко", "id": 1}
+
+──► POST /notes/plain   тіло: {"title": "Вивчити FastAPI"}
+    SQL  BEGIN (implicit)
+    SQL  INSERT INTO notes (title) VALUES (%(title)s::VARCHAR) RETURNING notes.id
+    SQL  [cached since 0.01049s ago] {'title': 'Вивчити FastAPI'}
+    SQL  COMMIT
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.title 
+         FROM notes 
+         WHERE notes.id = %(pk_1)s::INTEGER
+    SQL  [generated in 0.00013s] {'pk_1': 2}
+    SQL  ROLLBACK
+◄── 201 · SQL-запитів: 2
+    {"title": "Вивчити FastAPI", "id": 2}
+
+=== 3. async def + Depends(get_async_session) з async_sessionmaker
+
+──► GET /notes/async
+    SQL  select pg_catalog.version()
+    SQL  [raw sql] ()
+    SQL  select current_schema()
+    SQL  [raw sql] ()
+    SQL  show standard_conforming_strings
+    SQL  [raw sql] ()
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.title 
+         FROM notes ORDER BY notes.id
+    SQL  [generated in 0.00009s] ()
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 1
+    [{"title": "Купити молоко", "id": 1}, {"title": "Вивчити FastAPI", "id": 2}]
+
+=== 4. Пастка: те саме ім'я для фабрики і сесії
+
+──► GET /a
+    помилка в ендпоінті: TypeError: 'Session' object is not callable
+◄── 500 · SQL-запитів: 0
+    Internal Server Error
+
+──► GET /b
+    помилка в ендпоінті: UnboundLocalError: cannot access local variable 'session' where it is not associated with a value
+◄── 500 · SQL-запитів: 0
+    Internal Server Error

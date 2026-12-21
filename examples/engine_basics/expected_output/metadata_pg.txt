@@ -1,0 +1,77 @@
+=== база: PostgreSQL
+--- каталог: ['notes'] | колонки: ['id', 'title', 'done']
+--- старт (lifespan): create_all — SQLAlchemy сам пише CREATE TABLE
+    SQL  BEGIN (implicit)
+    SQL  SELECT pg_catalog.pg_class.relname 
+         FROM pg_catalog.pg_class JOIN pg_catalog.pg_namespace ON pg_catalog.pg_namespace.oid = pg_catalog.pg_class.relnamespace 
+         WHERE pg_catalog.pg_class.relname IN (%(table_names_1)s::VARCHAR) AND pg_catalog.pg_class.relkind = ANY (ARRAY[%(param_1)s::VARCHAR, %(param_2)s::VARCHAR, %(param_3)s::VARCHAR, %(param_4)s::VARCHAR, %(param_5)s::VARCHAR]) AND pg_catalog.pg_table_is_visible(pg_catalog.pg_class.oid) AND pg_catalog.pg_namespace.nspname != %(nspname_1)s::VARCHAR
+    SQL  [cached since 0.004687s ago] {'param_1': 'r', 'param_2': 'p', 'param_3': 'f', 'param_4': 'v', 'param_5': 'm', 'nspname_1': 'pg_catalog', 'table_names_1': 'notes'}
+    SQL  
+         CREATE TABLE notes (
+         	id SERIAL NOT NULL, 
+         	title VARCHAR(200) NOT NULL, 
+         	done BOOLEAN NOT NULL, 
+         	PRIMARY KEY (id)
+         )
+         
+    SQL  [no key 0.00009s] {}
+    SQL  COMMIT
+
+=== 1. insert(): однакові ключі в кожному словнику
+
+──► POST /notes/bulk-full   тіло: [{"title": "Купити молоко"}, {"title": "Вивчити FastAPI", "done": true}]
+    словники для insert(): [{'title': 'Купити молоко', 'done': False}, {'title': 'Вивчити FastAPI', 'done': True}]
+    SQL  BEGIN (implicit)
+    SQL  INSERT INTO notes (title, done) VALUES (%(title)s::VARCHAR, %(done)s)
+    SQL  [generated in 0.00016s] [{'title': 'Купити молоко', 'done': False}, {'title': 'Вивчити FastAPI', 'done': True}]
+    SQL  COMMIT
+◄── 201 · SQL-запитів: 1
+    {"inserted": 2}
+
+=== 2. select().where(...) замість рядка SQL
+
+──► GET /notes?done=false
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.title, notes.done 
+         FROM notes 
+         WHERE notes.done IS false ORDER BY notes.id
+    SQL  [generated in 0.00017s] {}
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 1
+    [{"id": 1, "title": "Купити молоко", "done": false}]
+
+=== 3. Пастка: exclude_unset → у першому словнику немає done, і done=True другого губиться
+
+──► POST /notes/bulk   тіло: [{"title": "Подзвонити мамі"}, {"title": "Здати звіт", "done": true}]
+    словники для insert(): [{'title': 'Подзвонити мамі'}, {'title': 'Здати звіт', 'done': True}]
+    SQL  BEGIN (implicit)
+    SQL  INSERT INTO notes (title, done) VALUES (%(title)s::VARCHAR, %(done)s)
+    SQL  [generated in 0.00040s] [{'title': 'Подзвонити мамі', 'done': False}, {'title': 'Здати звіт', 'done': False}]
+    SQL  COMMIT
+◄── 201 · SQL-запитів: 1
+    {"inserted": 2}
+
+──► GET /notes
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.title, notes.done 
+         FROM notes ORDER BY notes.id
+    SQL  [generated in 0.00025s] {}
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 1
+    [
+      {"id": 1, "title": "Купити молоко", "done": false},
+      {"id": 2, "title": "Вивчити FastAPI", "done": true},
+      {"id": 3, "title": "Подзвонити мамі", "done": false},
+      {"id": 4, "title": "Здати звіт", "done": false}
+    ]
+
+--- зупинка (lifespan): drop_all
+    SQL  BEGIN (implicit)
+    SQL  SELECT pg_catalog.pg_class.relname 
+         FROM pg_catalog.pg_class JOIN pg_catalog.pg_namespace ON pg_catalog.pg_namespace.oid = pg_catalog.pg_class.relnamespace 
+         WHERE pg_catalog.pg_class.relname IN (%(table_names_1)s::VARCHAR) AND pg_catalog.pg_class.relkind = ANY (ARRAY[%(param_1)s::VARCHAR, %(param_2)s::VARCHAR, %(param_3)s::VARCHAR, %(param_4)s::VARCHAR, %(param_5)s::VARCHAR]) AND pg_catalog.pg_table_is_visible(pg_catalog.pg_class.oid) AND pg_catalog.pg_namespace.nspname != %(nspname_1)s::VARCHAR
+    SQL  [cached since 0.05561s ago] {'param_1': 'r', 'param_2': 'p', 'param_3': 'f', 'param_4': 'v', 'param_5': 'm', 'nspname_1': 'pg_catalog', 'table_names_1': 'notes'}
+    SQL  
+         DROP TABLE notes
+    SQL  [no key 0.00012s] {}
+    SQL  COMMIT

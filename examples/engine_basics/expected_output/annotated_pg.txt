@@ -1,0 +1,73 @@
+--- DDL для PostgreSQL: шаблони перетворились на колонки
+CREATE TABLE notebooks (
+	id SERIAL NOT NULL, 
+	title VARCHAR(200) NOT NULL, 
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+	PRIMARY KEY (id)
+) 
+
+CREATE TABLE notes (
+	id SERIAL NOT NULL, 
+	title VARCHAR(200) NOT NULL, 
+	content VARCHAR NOT NULL, 
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+	PRIMARY KEY (id)
+) 
+
+--- колонки різних таблиць — різні об'єкти: True
+
+=== база: PostgreSQL
+
+=== 1. POST: created_at і updated_at ставить база (server_default з шаблону)
+
+──► POST /notes   тіло: {"title": "Купити молоко"}
+    SQL  BEGIN (implicit)
+    SQL  INSERT INTO notes (title, content) VALUES (%(title)s::VARCHAR, %(content)s::VARCHAR) RETURNING notes.id, notes.created_at, notes.updated_at
+    SQL  [generated in 0.00012s] {'title': 'Купити молоко', 'content': ''}
+    SQL  COMMIT
+◄── 201 · SQL-запитів: 1
+    {
+      "id": 1,
+      "title": "Купити молоко",
+      "created_at": "2026-12-20T21:21:36.549675Z",
+      "updated_at": "2026-12-20T21:21:36.549675Z"
+    }
+
+=== 2. PATCH: updated_at оновлює onupdate з шаблону
+
+──► PATCH /notes/1   тіло: {"title": "Купити молоко і хліб"}
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.title, notes.content, notes.created_at, notes.updated_at 
+         FROM notes 
+         WHERE notes.id = %(pk_1)s::INTEGER
+    SQL  [generated in 0.00022s] {'pk_1': 1}
+    SQL  UPDATE notes SET title=%(title)s::VARCHAR, updated_at=now() WHERE notes.id = %(notes_id)s::INTEGER
+    SQL  [generated in 0.00015s] {'title': 'Купити молоко і хліб', 'notes_id': 1}
+    SQL  COMMIT
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.updated_at 
+         FROM notes 
+         WHERE notes.id = %(pk_1)s::INTEGER
+    SQL  [generated in 0.00015s] {'pk_1': 1}
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 3
+    {
+      "id": 1,
+      "title": "Купити молоко і хліб",
+      "created_at": "2026-12-20T21:21:36.549675Z",
+      "updated_at": "2026-12-20T21:21:37.661454Z"
+    }
+
+=== 3. default=datetime.datetime.utcnow (як у прикладі) на Python 3.12+
+
+──► POST /reminders
+    SQL  BEGIN (implicit)
+    SQL  INSERT INTO reminders (remind_at) VALUES (%(remind_at)s::TIMESTAMP WITHOUT TIME ZONE) RETURNING reminders.id
+    SQL  [generated in 0.00018s] {'remind_at': datetime.datetime(2026, 12, 20, 21, 21, 37, 691440)}
+    SQL  COMMIT
+◄── 201 · SQL-запитів: 1
+    {"remind_at": "2026-12-20T21:21:37.691440", "repr": "datetime.datetime(2026, 12, 20, 21, 21, 37, 691440)"}
+    DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    значення без поясу → у JSON немає «Z» чи «+00:00»; клієнт не знає, що це UTC
+    замість нього: default=lambda: datetime.datetime.now(datetime.UTC) і DateTime(timezone=True)

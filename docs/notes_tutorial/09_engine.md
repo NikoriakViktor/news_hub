@@ -108,58 +108,111 @@ DBAPI (драйвер)       sqlite3 · psycopg · aiosqlite · asyncpg
 
     Тому в адресі `postgresql+psycopg://…` стоять два слова: база і драйвер. Перекладач мусить знати не лише мову, а й лінію, якою говорити.
 
-Ці шари можна побачити в живому engine. Скрипт [`03_layers.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/03_layers.py) створює engine і питає в нього, з чого той складається:
+Дмитро не хоче вірити схемі на слово. Він хоче бачити, що його ендпоінт **насправді** робить з базою. Тож поруч з проєктом нотаток він заводить лабораторію [`examples/engine_basics`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/engine_basics): у кожному файлі — маленький FastAPI-застосунок на тих самих нотатках, з одним engine і парою ендпоінтів. Сервер запускати не треба: скрипт сам робить запити до свого застосунку через `TestClient` і друкує, що сталося.
+
+!!! info "Як читати вивід лабораторії"
+    Кожен HTTP-запит у виводі має три частини:
+
+    - `──► GET /notes` — запит прийшов у FastAPI (для `POST` поруч ще й `тіло: …`);
+    - рядки `SQL  …` — журнал `echo=True`: що engine надіслав у базу і з якими параметрами (дату й назву логера на початку рядка прибрав допоміжний [`http_trace.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/http_trace.py));
+    - `◄── 200 · SQL-запитів: 1` — статус відповіді і скільки SQL-команд коштував цей запит (`BEGIN`, `COMMIT` і `ROLLBACK` не рахуються). Під ним — JSON, який отримав клієнт.
+
+    Рядки без `──►` зверху, як `--- старт (lifespan)`, — те, що застосунок робить під час старту і зупинки. Усі виводи нижче — справжні, з файлів [`expected_output/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/engine_basics/expected_output).
+
+Перший запит Дмитро робить до самого engine. У [`03_layers.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/03_layers.py) є службовий ендпоінт `GET /engine`: він питає engine застосунку, з чого той складається, і віддає відповідь JSON-ом (`layers_sqlite.txt` і `layers_pg.txt`):
 
 === "SQLite"
 
     ```text
-    Engine            Engine(sqlite:///notes.db)
-    Dialect           sqlite
-    DBAPI (драйвер)   pysqlite → модуль sqlite3.dbapi2
-    Connection Pool   QueuePool
+    ──► GET /engine
+    ◄── 200 · SQL-запитів: 0
+        {
+          "engine": "Engine(sqlite://)",
+          "dialect": "sqlite",
+          "driver": "pysqlite",
+          "dbapi_module": "sqlite3.dbapi2",
+          "pool": "StaticPool"
+        }
     ```
 
 === "PostgreSQL"
 
     ```text
-    Engine            Engine(postgresql+psycopg://postgres:***@127.0.0.1:55440/notes)
-    Dialect           postgresql
-    DBAPI (драйвер)   psycopg → модуль psycopg
-    Connection Pool   QueuePool
+    ──► GET /engine
+    ◄── 200 · SQL-запитів: 0
+        {
+          "engine": "Engine(postgresql+psycopg://postgres:***@127.0.0.1:55439/notes)",
+          "dialect": "postgresql",
+          "driver": "psycopg",
+          "dbapi_module": "psycopg",
+          "pool": "QueuePool"
+        }
     ```
 
-Зверни увагу: пароль у своєму описі engine ховає за `***`.
+`SQL-запитів: 0`: ендпоінт лише прочитав атрибути engine, у базу він не ходив. Зверни увагу: пароль у своєму описі engine ховає за `***`. А `sqlite://` без імені файлу — це база **в пам'яті**: лабораторії не потрібен файл на диску. Чому для неї пул `StaticPool`, а не `QueuePool`, як у PostgreSQL, — у пастці [нижче](#sqlite-memory-pool).
 
-Навіщо потрібен **діалект**, видно на пошуку з [розділу 8](08_raw_sql.md#case-trap). Тарас шукав «Мол» і хотів знайти «молоко». Опишемо такий пошук один раз, через `select()`:
+Навіщо потрібен **діалект**, видно на пошуку з [розділу 8](08_raw_sql.md#case-trap). Тарас шукав «Мол» і хотів знайти «молоко». Дмитро описує такий пошук один раз, через `select()`, і віддає його ендпоінту `GET /notes/search`:
 
 ```python
-stmt = select(notes.c.title).where(notes.c.title.ilike("%молоко%")).limit(5)
+def search_stmt(q: str):
+    """SQL Expression Language: запит як об'єкт Python — однаковий для будь-якої бази."""
+    return select(notes.c.title).where(notes.c.title.ilike(f"%{q}%")).limit(5)
+
+
+@app.get("/notes/search")
+def search(q: str) -> list[str]:
+    """Django: Note.objects.filter(title__icontains=q)[:5]. SQL у журналі — від діалекту ЦІЄЇ бази."""
+    with engine.connect() as conn:
+        return list(conn.scalars(search_stmt(q)))
 ```
 
-І попросимо кожен діалект перекласти його для своєї бази:
+У базі три нотатки: «Купити молоко», «Молоко для кави», «Звіт». Дмитро запускає той самий застосунок двічі: з SQLite і з `DATABASE_URL` на PostgreSQL — і шукає `молоко`:
 
 === "SQLite"
 
     ```text
-    SELECT notes.title 
-    FROM notes 
-    WHERE lower(notes.title) LIKE lower(?)
-     LIMIT ? OFFSET ?
+    ──► GET /notes/search?q=молоко
+        SQL  BEGIN (implicit)
+        SQL  SELECT notes.title 
+             FROM notes 
+             WHERE lower(notes.title) LIKE lower(?)
+              LIMIT ? OFFSET ?
+        SQL  [generated in 0.00017s] ('%молоко%', 5, 0)
+        SQL  ROLLBACK
+    ◄── 200 · SQL-запитів: 1
+        ["Купити молоко"]
     ```
 
 === "PostgreSQL"
 
     ```text
-    SELECT notes.title 
-    FROM notes 
-    WHERE notes.title ILIKE %(title_1)s::VARCHAR 
-     LIMIT %(param_1)s::INTEGER
+    ──► GET /notes/search?q=молоко
+        SQL  BEGIN (implicit)
+        SQL  SELECT notes.title 
+             FROM notes 
+             WHERE notes.title ILIKE %(title_1)s::VARCHAR 
+              LIMIT %(param_1)s::INTEGER
+        SQL  [generated in 0.00016s] {'title_1': '%молоко%', 'param_1': 5}
+        SQL  ROLLBACK
+    ◄── 200 · SQL-запитів: 1
+        ["Купити молоко", "Молоко для кави"]
     ```
 
-??? question "Подумай: чому для SQLite вийшло `lower(...) LIKE lower(?)`, а не `ILIKE`?"
+Код ендпоінта один, а SQL у журналі різний: кожен діалект переклав `.ilike(...)` мовою своєї бази. Щоб побачити обидва переклади поруч, не запускаючи двох баз, у застосунку є ще `GET /notes/search/sql`: він компілює той самий `select()` для обох діалектів і в базу не ходить:
+
+```text
+──► GET /notes/search/sql?q=молоко
+◄── 200 · SQL-запитів: 0
+    {
+      "sqlite": "SELECT notes.title \nFROM notes \nWHERE lower(notes.title) LIKE lower(?)\n LIMIT ? OFFSET ?",
+      "postgresql": "SELECT notes.title \nFROM notes \nWHERE notes.title ILIKE %(title_1)s::VARCHAR \n LIMIT %(param_1)s::INTEGER"
+    }
+```
+
+??? question "Подумай: чому для SQLite вийшло `lower(...) LIKE lower(?)`, а не `ILIKE`? І куди на SQLite зникла «Молоко для кави»?"
     У SQLite немає оператора `ILIKE`. Діалект це знає і перекладає «порівняти без урахування регістру» тим, що ця база вміє. Ти пишеш `.ilike(...)` один раз, а діалект перекладає його для кожної бази.
 
-    Але перекладач не додає базі вмінь. `lower()` у SQLite, як і `LIKE`, знає великі й малі літери лише латиниці: `SELECT lower('МОЛ')` повертає `'МОЛ'`. Тож пастка з кирилицею з розділу 8 на SQLite лишається. На PostgreSQL `ILIKE` її не має.
+    Але перекладач не додає базі вмінь. `lower()` у SQLite, як і `LIKE`, знає великі й малі літери лише латиниці. «Молоко для кави» починається з великої кириличної «М», `lower()` її не зменшив, і рядок не збігся з `%молоко%`. Тому SQLite знайшов одну нотатку, а PostgreSQL з `ILIKE` — обидві. Пастка з кирилицею з розділу 8 на SQLite лишається, на PostgreSQL її немає.
 
 Шлях цього запиту крізь шари:
 
@@ -193,80 +246,130 @@ flowchart TD
     classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px,color:#1a1a1a;
 ```
 
-### `echo=True`: SQL очима SQLAlchemy { #theory-echo }
+#### Пастка: SQLite у пам'яті і потоки FastAPI { #sqlite-memory-pool }
 
-У розділі 8 SQL у консолі показував `set_trace_callback` модуля `sqlite3`, а в проєкті цього розділу — наш `log_sql`. Обидва треба підключити кодом. А Дмитро хоче просто глянути, що engine надсилає в базу, у маленькому скрипті, без сервера.
+Пул для SQLite SQLAlchemy обирає сам, і залежить це від адреси. Кінець того самого `03_layers.py` друкує, що вийде для трьох адрес, а потім запускає ще один застосунок — з базою в пам'яті і пулом за замовчуванням (`layers_sqlite.txt`):
 
-Для цього досить попросити сам engine. `echo=True` — як гучний зв'язок на телефоні: усе, що перекладач каже в лінію, чути в кімнаті.
+```text
+sqlite:///notes.db (файл)       → QueuePool
+sqlite:// (у пам'яті)           → SingletonThreadPool  — своє з'єднання (і своя база!) на кожен потік
+sqlite:// + poolclass=StaticPool → StaticPool  — одне з'єднання на всіх
 
-```python
-engine = create_engine(
-    url,
-    echo=True,           # друкувати SQL; у продакшні — False
-    # pool_size=5,       # скільки з'єднань пул тримає відкритими
-    # max_overflow=10,   # скільки ще можна відкрити понад pool_size у пік
-)
+SQLite у пам'яті з пулом за замовчуванням: create_all у lifespan, а def-ендпоінт — в іншому потоці
+    lifespan: create_all — у потоці event loop
 
-with engine.connect() as conn:
-    res = conn.execute(text("SELECT 1, 2, 3 UNION SELECT 4, 5, 6"))
-    print(f"{res.all()=}")
+──► GET /notes
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.title 
+         FROM notes
+    SQL  [generated in 0.00010s] ()
+    SQL  ROLLBACK
+    помилка в ендпоінті: OperationalError: (sqlite3.OperationalError) no such table: notes
+◄── 500 · SQL-запитів: 1
+    Internal Server Error
 ```
 
-Справжній вивід [`01_sync_echo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/01_sync_echo.py):
+Таблицю створили, а ендпоінт її не бачить. База SQLite в пам'яті живе, поки відкрите її з'єднання, і в кожного з'єднання вона **своя**. `SingletonThreadPool` дає кожному потоку окреме з'єднання. Lifespan створив таблицю в потоці event loop, а `def`-ендпоінт FastAPI виконує в іншому потоці, тож він отримав інше з'єднання з порожньою базою.
+
+Тому лабораторія для бази в пам'яті ставить `poolclass=StaticPool` (одне з'єднання на всі потоки) і `check_same_thread=False`. Для файлу `notes.db` у проєкті нотаток нічого такого не треба: там `QueuePool`, і всі з'єднання відкривають той самий файл.
+
+### `echo=True`: SQL очима SQLAlchemy { #theory-echo }
+
+У розділі 8 SQL у консолі показував `set_trace_callback` модуля `sqlite3`, а в проєкті цього розділу — наш `log_sql`. Обидва треба підключити кодом. А Дмитро хоче просто глянути, що engine надсилає в базу на кожен запит до API, і без жодного свого коду для журналу.
+
+Для цього досить попросити сам engine. `echo=True` — як гучний зв'язок на телефоні: усе, що перекладач каже в лінію, чути в кімнаті. У [`01_sync_echo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/01_sync_echo.py) Дмитро збирає мінімальний API нотаток: engine з `echo=True`, з'єднання на запит, як `get_connection` у проєкті, і два ендпоінти.
+
+```python
+engine = create_engine(                 # ОДИН engine на весь застосунок: створюється під час імпорту
+    URL,
+    echo=True,           # друкувати SQL; у продакшні — False
+    # pool_size=5,       # скільки з'єднань пул тримає відкритими (SQLite в пам'яті пулу не має)
+    # max_overflow=10,   # скільки ще можна відкрити понад pool_size у пік
+    **memory_sqlite(URL),
+)
+
+
+def get_connection() -> Iterator[Connection]:
+    with engine.connect() as conn:                                # кінець блоку без commit() → ROLLBACK
+        yield conn
+
+
+@app.get("/notes")
+def list_notes(conn: ConnDep) -> list[dict]:
+    """Django: Note.objects.values("id", "title"). Лише читання — commit() не викликаємо."""
+    rows = conn.execute(text("SELECT id, title FROM notes ORDER BY id")).mappings().all()
+    return [dict(r) for r in rows]
+```
+
+`memory_sqlite(URL)` — це `StaticPool` для бази в пам'яті з [пастки вище](#sqlite-memory-pool); для PostgreSQL він нічого не додає. Під час старту lifespan створює таблицю і першу нотатку «Вивчити FastAPI». Дмитро робить `GET /notes` ([`sync_sqlite.txt`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/expected_output/sync_sqlite.txt), [`sync_pg.txt`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/expected_output/sync_pg.txt)):
 
 === "SQLite"
 
     ```text
-    INFO sqlalchemy.engine.Engine BEGIN (implicit)
-    INFO sqlalchemy.engine.Engine SELECT 1, 2, 3 UNION SELECT 4, 5, 6
-    INFO sqlalchemy.engine.Engine [generated in 0.00017s] ()
-    res.all()=[(1, 2, 3), (4, 5, 6)]
-    INFO sqlalchemy.engine.Engine ROLLBACK
+    ──► GET /notes
+        SQL  BEGIN (implicit)
+        SQL  SELECT id, title FROM notes ORDER BY id
+        SQL  [generated in 0.00017s] ()
+        SQL  ROLLBACK
+    ◄── 200 · SQL-запитів: 1
+        [{"id": 1, "title": "Вивчити FastAPI"}]
     ```
 
 === "PostgreSQL"
 
     ```text
-    INFO sqlalchemy.engine.Engine select pg_catalog.version()
-    INFO sqlalchemy.engine.Engine [raw sql] {}
-    INFO sqlalchemy.engine.Engine select current_schema()
-    INFO sqlalchemy.engine.Engine [raw sql] {}
-    INFO sqlalchemy.engine.Engine show standard_conforming_strings
-    INFO sqlalchemy.engine.Engine [raw sql] {}
-    INFO sqlalchemy.engine.Engine BEGIN (implicit)
-    INFO sqlalchemy.engine.Engine SELECT 1, 2, 3 UNION SELECT 4, 5, 6
-    INFO sqlalchemy.engine.Engine [generated in 0.00010s] {}
-    res.all()=[(1, 2, 3), (4, 5, 6)]
-    INFO sqlalchemy.engine.Engine ROLLBACK
+    --- старт застосунку (lifespan): перше з'єднання engine, таблиця
+        SQL  select pg_catalog.version()
+        SQL  [raw sql] {}
+        SQL  select current_schema()
+        SQL  [raw sql] {}
+        SQL  show standard_conforming_strings
+        SQL  [raw sql] {}
+        SQL  BEGIN (implicit)
+        SQL  CREATE TABLE notes (id INTEGER PRIMARY KEY, title VARCHAR(200))
+        SQL  [generated in 0.00008s] {}
+        SQL  INSERT INTO notes (id, title) VALUES (1, 'Вивчити FastAPI')
+        SQL  [generated in 0.00014s] {}
+        SQL  COMMIT
+
+    === 1. GET: читання → BEGIN (implicit) … ROLLBACK
+
+    ──► GET /notes
+        SQL  BEGIN (implicit)
+        SQL  SELECT id, title FROM notes ORDER BY id
+        SQL  [generated in 0.00018s] {}
+        SQL  ROLLBACK
+    ◄── 200 · SQL-запитів: 1
+        [{"id": 1, "title": "Вивчити FastAPI"}]
     ```
 
-(Дату й час на початку кожного рядка тут прибрано.)
+У рядку `[generated in 0.00017s] ()` — параметри запиту: тут їх немає, тому порожній кортеж (SQLite) чи словник (PostgreSQL). А `generated in` каже, що SQLAlchemy щойно склав цей SQL уперше.
 
-??? question "Подумай: ми лише читали. Звідки `BEGIN` і `ROLLBACK`?"
-    З'єднання SQLAlchemy завжди працює всередині транзакції: перший запит неявно її відкриває (`BEGIN (implicit)`). Блок `with engine.connect()` закінчився без `conn.commit()`, тож engine транзакцію **відкотив**. Для читання це не шкодить, а от записане без `commit()` пропало б.
+??? question "Подумай: ендпоінт лише читав. Звідки `BEGIN` і `ROLLBACK`?"
+    З'єднання SQLAlchemy завжди працює всередині транзакції: перший запит неявно її відкриває (`BEGIN (implicit)`). Залежність `get_connection` закінчила блок `with engine.connect()` без `conn.commit()`, тож engine транзакцію **відкотив**. Для читання це не шкодить, а от записане без `commit()` пропало б.
 
-    Три перші рядки PostgreSQL — службові: на першому з'єднанні діалект питає версію сервера й налаштування. На наступних з'єднаннях з пулу їх уже немає.
+    Три перші рядки PostgreSQL — службові: на першому з'єднанні діалект питає версію сервера й налаштування. Тут перше з'єднання відкрив lifespan під час старту застосунку. У `GET /notes` з'єднання вже взято з пулу, і службових запитів там немає.
 
-Той самий шлях крок за кроком:
+Той самий `GET /notes` крок за кроком:
 
 ```mermaid
 flowchart TD
-    subgraph S1["with engine.connect() as conn"]
+    subgraph S1["get_connection: with engine.connect()"]
         direction LR
         take["з'єднання<br>з пулу"]
     end
     subgraph S2["conn.execute(text(...))"]
         direction LR
-        begin["BEGIN (implicit)"] --> sel["SELECT 1, 2, 3<br>UNION SELECT …"]
+        begin["BEGIN (implicit)"] --> sel["SELECT id, title<br>FROM notes ORDER BY id"]
     end
-    subgraph S3["res.all()"]
+    subgraph S3["відповідь ендпоінта"]
         direction LR
-        rows["[(1, 2, 3),<br>(4, 5, 6)]"]
+        rows["200<br>id 1, 'Вивчити FastAPI'"]
     end
-    subgraph S4["кінець блоку with"]
+    subgraph S4["кінець блоку with у залежності"]
         direction LR
-        q{"був<br>conn.commit()?"} -- так --> commit["COMMIT"]
-        q -- ні --> rb["ROLLBACK<br>наш випадок"]
+        q{"був<br>conn.commit()?"} -- так --> commit["COMMIT<br>POST /notes"]
+        q -- ні --> rb["ROLLBACK<br>GET /notes"]
     end
     S1 --> S2 --> S3 --> S4
     class take,begin,sel,commit step;
@@ -280,23 +383,58 @@ flowchart TD
     classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px,color:#1a1a1a;
 ```
 
-Тепер запис з параметром. Той самий скрипт додає нотатку в таблицю `demo_notes`, а в коді для обох баз стоїть одне й те саме `VALUES (:title)`:
+Тепер запис з параметрами. Другий ендпоінт того самого застосунку бере нотатку з тіла запиту і передає її словником, а в коді для обох баз стоїть одне й те саме `VALUES (:id, :title)`:
+
+```python
+@app.post("/notes", status_code=201)
+def create_note(note: NoteIn, conn: ConnDep) -> dict:
+    """Django: Note.objects.create(...). Параметри :id, :title — echo покаже їх окремо від SQL."""
+    conn.execute(text("INSERT INTO notes (id, title) VALUES (:id, :title)"), note.model_dump())
+    conn.commit()                                                  # без нього — ROLLBACK, нотатки не буде
+    return note.model_dump()
+```
+
+Дмитро додає нотатку «Купити молоко»:
 
 === "SQLite"
 
     ```text
-    INFO sqlalchemy.engine.Engine INSERT INTO demo_notes (title) VALUES (?)
-    INFO sqlalchemy.engine.Engine [generated in 0.00006s] ('Купити молоко',)
+    ──► POST /notes   тіло: {"id": 2, "title": "Купити молоко"}
+        SQL  BEGIN (implicit)
+        SQL  INSERT INTO notes (id, title) VALUES (?, ?)
+        SQL  [generated in 0.00019s] (2, 'Купити молоко')
+        SQL  COMMIT
+    ◄── 201 · SQL-запитів: 1
+        {"id": 2, "title": "Купити молоко"}
     ```
 
 === "PostgreSQL"
 
     ```text
-    INFO sqlalchemy.engine.Engine INSERT INTO demo_notes (title) VALUES (%(title)s)
-    INFO sqlalchemy.engine.Engine [generated in 0.00007s] {'title': 'Купити молоко'}
+    ──► POST /notes   тіло: {"id": 2, "title": "Купити молоко"}
+        SQL  BEGIN (implicit)
+        SQL  INSERT INTO notes (id, title) VALUES (%(id)s, %(title)s)
+        SQL  [generated in 0.00013s] {'id': 2, 'title': 'Купити молоко'}
+        SQL  COMMIT
+    ◄── 201 · SQL-запитів: 1
+        {"id": 2, "title": "Купити молоко"}
     ```
 
-Тут добре видно дві речі. Значення йде **окремим рядком**, а не всередині команди. А `:title` діалект переклав по-різному: у `?` для `sqlite3` і в `%(title)s` для `psycopg`.
+Тут добре видно три речі. Значення йдуть **окремим рядком**, а не всередині команди. `:id` і `:title` діалект переклав по-різному: у `?` для `sqlite3` і в `%(id)s`, `%(title)s` для `psycopg`. А цього разу наприкінці `COMMIT`, а не `ROLLBACK`: ендпоінт сам викликав `conn.commit()`.
+
+Третій запит — знову `GET /notes` (SQLite):
+
+```text
+──► GET /notes
+    SQL  BEGIN (implicit)
+    SQL  SELECT id, title FROM notes ORDER BY id
+    SQL  [cached since 0.01228s ago] ()
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 1
+    [{"id": 1, "title": "Вивчити FastAPI"}, {"id": 2, "title": "Купити молоко"}]
+```
+
+Нотатка на місці, бо `POST` її закомітив. А замість `generated in` тепер `cached since 0.01228s ago`: такий SQL SQLAlchemy уже складав для першого `GET`, тож узяв готовий зі свого кешу. Кожен новий HTTP-запит — нова транзакція (`BEGIN … ROLLBACK`), але не новий переклад.
 
 У проєкті нотаток `echo` не ввімкнено. Замість нього `log_sql` з `request_log.py` друкує той самий SQL **одним рядком**, поруч з рядками про запит до API ([результат нижче](#result)). Принцип однаковий: SQLAlchemy повідомляє про кожну команду перед тим, як віддати її драйверу. `echo=True` — найшвидший спосіб подивитися, наш журнал — зручніший для читання.
 
@@ -328,10 +466,12 @@ conn.execute(text("SELECT id, title, done FROM notes WHERE id = :id"), {"id": no
 
 Згадай шафу з картотекою з розділу 8. На її дверцятах може висіти **опис**: які шухляди є і що лежить у кожній. За таким описом майстер сам збере шафу, якої ще немає. А журналіст знайде потрібну шухляду, не відчиняючи всі підряд.
 
-У Core такий опис — це `MetaData`, каталог таблиць. Кожна `Table` — рядок у ньому про одну таблицю. А SQL SQLAlchemy генерує з цього опису сам. Це середній шар між сирим SQL і ORM ([`04_metadata.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/04_metadata.py)):
+У Core такий опис — це `MetaData`, каталог таблиць. Кожна `Table` — рядок у ньому про одну таблицю. А SQL SQLAlchemy генерує з цього опису сам. Це середній шар між сирим SQL і ORM.
+
+Дмитро вирішує спробувати його на своїх нотатках, поки що в лабораторії ([`04_metadata.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/04_metadata.py)). Таблицю він описує один раз, а створює її lifespan застосунку:
 
 ```python
-from sqlalchemy import Boolean, Column, Integer, MetaData, String, Table, insert, select
+from sqlalchemy import Boolean, Column, Connection, Integer, MetaData, String, Table, create_engine, insert, select
 
 metadata_obj = MetaData()                 # каталог таблиць
 
@@ -343,53 +483,147 @@ notes_table = Table(
     Column("done", Boolean, nullable=False, default=False),
 )
 
-metadata_obj.create_all(engine)           # CREATE TABLE для кожної таблиці каталогу, якої ще немає
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    metadata_obj.create_all(engine)       # CREATE TABLE для кожної таблиці каталогу, якої ще немає
+    yield
+    metadata_obj.drop_all(engine)
+    engine.dispose()
 ```
 
-Каталог знає про таблицю ще до того, як вона з'явилась у базі. Скрипт друкує це першим рядком:
+(У файлі lifespan ще друкує заголовки і перед стартом мовчки прибирає таблицю, якщо минулий запуск упав; тут ці рядки пропущено.)
+
+Каталог знає про таблицю ще до того, як вона з'явилась у базі. Скрипт друкує це ще до старту застосунку:
 
 ```text
 --- каталог: ['notes'] | колонки: ['id', 'title', 'done']
 ```
 
-А ось що `create_all` надіслав у базу (журнал `echo=True` на SQLite):
+А ось що `create_all` надіслав у базу під час старту ([`metadata_sqlite.txt`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/expected_output/metadata_sqlite.txt), [`metadata_pg.txt`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/expected_output/metadata_pg.txt)):
 
-```text
-INFO sqlalchemy.engine.Engine PRAGMA main.table_info("notes")
-INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("notes")
-INFO sqlalchemy.engine.Engine 
-CREATE TABLE notes (
-	id INTEGER NOT NULL, 
-	title VARCHAR(200) NOT NULL, 
-	done BOOLEAN NOT NULL, 
-	PRIMARY KEY (id)
-)
-INFO sqlalchemy.engine.Engine COMMIT
-```
+=== "SQLite"
 
-??? question "Подумай: навіщо `create_all` спершу виконує `PRAGMA table_info`?"
-    Щоб **перевірити**, чи таблиця вже є. `create_all` створює лише ті таблиці каталогу, яких у базі ще немає. Тому його можна запускати під час кожного старту: удруге він нічого не зламає. Це те саме `IF NOT EXISTS`, яке Дмитро в розділі 8 писав руками.
+    ```text
+    --- старт (lifespan): create_all — SQLAlchemy сам пише CREATE TABLE
+        SQL  BEGIN (implicit)
+        SQL  PRAGMA main.table_info("notes")
+        SQL  [raw sql] ()
+        SQL  PRAGMA temp.table_info("notes")
+        SQL  [raw sql] ()
+        SQL  
+             CREATE TABLE notes (
+             	id INTEGER NOT NULL, 
+             	title VARCHAR(200) NOT NULL, 
+             	done BOOLEAN NOT NULL, 
+             	PRIMARY KEY (id)
+             )
+             
+        SQL  [no key 0.00004s] ()
+        SQL  COMMIT
+    ```
 
-Тепер запис і читання — теж через об'єкти, без рядків SQL:
+=== "PostgreSQL"
+
+    ```text
+    --- старт (lifespan): create_all — SQLAlchemy сам пише CREATE TABLE
+        SQL  BEGIN (implicit)
+        SQL  SELECT pg_catalog.pg_class.relname 
+             FROM pg_catalog.pg_class JOIN pg_catalog.pg_namespace ON pg_catalog.pg_namespace.oid = pg_catalog.pg_class.relnamespace 
+             WHERE pg_catalog.pg_class.relname IN (%(table_names_1)s::VARCHAR) AND pg_catalog.pg_class.relkind = ANY (ARRAY[%(param_1)s::VARCHAR, %(param_2)s::VARCHAR, %(param_3)s::VARCHAR, %(param_4)s::VARCHAR, %(param_5)s::VARCHAR]) AND pg_catalog.pg_table_is_visible(pg_catalog.pg_class.oid) AND pg_catalog.pg_namespace.nspname != %(nspname_1)s::VARCHAR
+        SQL  [cached since 0.004687s ago] {'param_1': 'r', 'param_2': 'p', 'param_3': 'f', 'param_4': 'v', 'param_5': 'm', 'nspname_1': 'pg_catalog', 'table_names_1': 'notes'}
+        SQL  
+             CREATE TABLE notes (
+             	id SERIAL NOT NULL, 
+             	title VARCHAR(200) NOT NULL, 
+             	done BOOLEAN NOT NULL, 
+             	PRIMARY KEY (id)
+             )
+             
+        SQL  [no key 0.00009s] {}
+        SQL  COMMIT
+    ```
+
+Опис один, а `CREATE TABLE` різний: `Integer` з `primary_key=True` у SQLite став `INTEGER`, а в PostgreSQL — `SERIAL`, лічильником, який видає номери сам.
+
+??? question "Подумай: навіщо `create_all` спершу виконує `PRAGMA table_info` (а на PostgreSQL — запит до `pg_catalog.pg_class`)?"
+    Щоб **перевірити**, чи таблиця вже є. `create_all` створює лише ті таблиці каталогу, яких у базі ще немає. Тому його можна запускати під час кожного старту: удруге він нічого не зламає. Це те саме `IF NOT EXISTS`, яке Дмитро в розділі 8 писав руками. Як перевірити, кожна база знає по-своєму: SQLite питає `PRAGMA`, PostgreSQL — свій системний каталог.
+
+Тепер запис і читання — теж через об'єкти, без рядків SQL. Тарасів застосунок надсилає кілька нотаток одним запитом, тож Дмитро робить ендпоінт для пачки, а список нотаток вміє фільтрувати за `done`:
 
 ```python
-conn.execute(insert(notes_table), [{"title": "Купити молоко", "done": False},
-                                   {"title": "Вивчити FastAPI", "done": True}])
-conn.execute(select(notes_table.c.id, notes_table.c.title).where(notes_table.c.done.is_(False))).all()
+@app.post("/notes/bulk-full", status_code=201)
+def create_many_full(notes: list[NoteIn], conn: ConnDep) -> dict:
+    """Те саме, але model_dump() без exclude_unset: однакові ключі в кожному словнику."""
+    rows = [n.model_dump() for n in notes]
+    print("    словники для insert():", rows)
+    conn.execute(insert(notes_table), rows)
+    conn.commit()
+    return {"inserted": len(rows)}
+
+
+@app.get("/notes")
+def list_notes(conn: ConnDep, done: bool | None = None) -> list[dict]:
+    """Django: Note.objects.filter(done=False).values("id", "title", "done")."""
+    stmt = select(notes_table.c.id, notes_table.c.title, notes_table.c.done).order_by(notes_table.c.id)
+    if done is not None:
+        stmt = stmt.where(notes_table.c.done.is_(done))
+    return [dict(r) for r in conn.execute(stmt).mappings()]
 ```
 
-```text
-INFO sqlalchemy.engine.Engine INSERT INTO notes (title, done) VALUES (?, ?)
-INFO sqlalchemy.engine.Engine [generated in 0.00244s] [('Купити молоко', 0), ('Вивчити FastAPI', 1)]
-INFO sqlalchemy.engine.Engine SELECT notes.id, notes.title 
-FROM notes 
-WHERE notes.done IS 0
-rows=[(1, 'Купити молоко')]
-```
+=== "SQLite"
 
-`False` у Python діалект SQLite записав як `0`: окремого логічного типу там немає, ти пам'ятаєш це з розділу 8.
+    ```text
+    ──► POST /notes/bulk-full   тіло: [{"title": "Купити молоко"}, {"title": "Вивчити FastAPI", "done": true}]
+        словники для insert(): [{'title': 'Купити молоко', 'done': False}, {'title': 'Вивчити FastAPI', 'done': True}]
+        SQL  BEGIN (implicit)
+        SQL  INSERT INTO notes (title, done) VALUES (?, ?)
+        SQL  [generated in 0.00016s] [('Купити молоко', 0), ('Вивчити FastAPI', 1)]
+        SQL  COMMIT
+    ◄── 201 · SQL-запитів: 1
+        {"inserted": 2}
 
-Увесь скрипт крок за кроком:
+    === 2. select().where(...) замість рядка SQL
+
+    ──► GET /notes?done=false
+        SQL  BEGIN (implicit)
+        SQL  SELECT notes.id, notes.title, notes.done 
+             FROM notes 
+             WHERE notes.done IS 0 ORDER BY notes.id
+        SQL  [generated in 0.00012s] ()
+        SQL  ROLLBACK
+    ◄── 200 · SQL-запитів: 1
+        [{"id": 1, "title": "Купити молоко", "done": false}]
+    ```
+
+=== "PostgreSQL"
+
+    ```text
+    ──► POST /notes/bulk-full   тіло: [{"title": "Купити молоко"}, {"title": "Вивчити FastAPI", "done": true}]
+        словники для insert(): [{'title': 'Купити молоко', 'done': False}, {'title': 'Вивчити FastAPI', 'done': True}]
+        SQL  BEGIN (implicit)
+        SQL  INSERT INTO notes (title, done) VALUES (%(title)s::VARCHAR, %(done)s)
+        SQL  [generated in 0.00016s] [{'title': 'Купити молоко', 'done': False}, {'title': 'Вивчити FastAPI', 'done': True}]
+        SQL  COMMIT
+    ◄── 201 · SQL-запитів: 1
+        {"inserted": 2}
+
+    === 2. select().where(...) замість рядка SQL
+
+    ──► GET /notes?done=false
+        SQL  BEGIN (implicit)
+        SQL  SELECT notes.id, notes.title, notes.done 
+             FROM notes 
+             WHERE notes.done IS false ORDER BY notes.id
+        SQL  [generated in 0.00017s] {}
+        SQL  ROLLBACK
+    ◄── 200 · SQL-запитів: 1
+        [{"id": 1, "title": "Купити молоко", "done": false}]
+    ```
+
+Дві нотатки — один `INSERT` зі списком параметрів, і `SQL-запитів: 1`. `False` у Python діалект SQLite записав як `0` (і в `WHERE notes.done IS 0`): окремого логічного типу там немає, ти пам'ятаєш це з розділу 8. PostgreSQL отримав справжні `False`/`True` і пише `IS false`.
+
+Увесь застосунок крок за кроком:
 
 ```mermaid
 flowchart TD
@@ -397,15 +631,15 @@ flowchart TD
         direction LR
         cat["каталог<br>['notes']"] --> cols["колонки<br>id, title, done"]
     end
-    subgraph M2["create_all(engine)"]
+    subgraph M2["lifespan: create_all(engine)"]
         direction LR
         pragma["PRAGMA<br>table_info notes"] --> q{"таблиця<br>вже є?"}
         q -- ні --> create["CREATE TABLE notes"]
         q -- так --> skip["нічого<br>не робити"]
     end
-    subgraph M3["insert() і select()"]
+    subgraph M3["POST /notes/bulk-full і GET /notes?done=false"]
         direction LR
-        ins["INSERT<br>2 рядки"] --> where["WHERE<br>notes.done IS 0"] --> rows["[(1, 'Купити<br>молоко')]"]
+        ins["INSERT<br>2 рядки"] --> where["WHERE<br>notes.done IS 0"] --> rows["200: id 1,<br>'Купити молоко'"]
     end
     M1 --> M2 --> M3
     class cat,cols,pragma,skip,ins,where step;
@@ -419,7 +653,36 @@ flowchart TD
 ```
 
 !!! warning "Пастка: ключі в списку словників"
-    Коли в `insert()` передаєш список, набір колонок береться з **першого** словника. Перевірка: `[{"a": "x"}, {"a": "y", "b": True}]` записує `[(1, 'x', False), (2, 'y', False)]` — `"b": True` у другому словнику мовчки пропав. Тому в кожному словнику — однакові ключі.
+    Коли в `insert()` передаєш список, набір колонок береться з **першого** словника. Ключ, якого в першому словнику немає, у наступних мовчки губиться. Тому в кожному словнику — однакові ключі.
+
+Саме так ламається «оптимізація», яку легко зробити в API: у PATCH Дмитро вже звик до `model_dump(exclude_unset=True)` — брати лише поля, які клієнт справді надіслав. У другому ендпоінті, `POST /notes/bulk`, він пише так само: `rows = [n.model_dump(exclude_unset=True) for n in notes]`. Тарас надсилає дві нотатки, і лише в другій є `"done": true`:
+
+```text
+──► POST /notes/bulk   тіло: [{"title": "Подзвонити мамі"}, {"title": "Здати звіт", "done": true}]
+    словники для insert(): [{'title': 'Подзвонити мамі'}, {'title': 'Здати звіт', 'done': True}]
+    SQL  BEGIN (implicit)
+    SQL  INSERT INTO notes (title, done) VALUES (?, ?)
+    SQL  [generated in 0.00013s] [('Подзвонити мамі', 0), ('Здати звіт', 0)]
+    SQL  COMMIT
+◄── 201 · SQL-запитів: 1
+    {"inserted": 2}
+
+──► GET /notes
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.title, notes.done 
+         FROM notes ORDER BY notes.id
+    SQL  [generated in 0.00012s] ()
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 1
+    [
+      {"id": 1, "title": "Купити молоко", "done": false},
+      {"id": 2, "title": "Вивчити FastAPI", "done": true},
+      {"id": 3, "title": "Подзвонити мамі", "done": false},
+      {"id": 4, "title": "Здати звіт", "done": false}
+    ]
+```
+
+Словники різні, а параметри — `('Здати звіт', 0)`: `True` другого словника пропав. Відповідь `201`, помилки немає, і лише наступний `GET` показує, що «Здати звіт» не позначено виконаним. На PostgreSQL — те саме (`metadata_pg.txt`): `{'title': 'Здати звіт', 'done': False}`. Ліки — `model_dump()` без `exclude_unset`, як у `/notes/bulk-full` вище.
 
 Три способи описати ту саму таблицю поруч:
 
@@ -443,40 +706,75 @@ flowchart TD
 
 Уяви офіціанта. Один відніс замовлення на кухню і стоїть біля віконця, поки страва не буде готова. Інший віддав замовлення і пішов до наступного столу, а по страву повернеться, коли кухня подзвонить. Другий за той самий час обслужить більше столів. Але лише тоді, коли кухня справді довго готує, і лише якщо він сам ніде не застрягне.
 
-`await` — це і є «піду до іншого столу, поки готують». В engine є асинхронний «близнюк» саме для такої роботи. SQL у нього той самий, а відрізняються драйвер і `await`:
+`await` — це і є «піду до іншого столу, поки готують». В engine є асинхронний «близнюк» саме для такої роботи. SQL у нього той самий, а відрізняються драйвер і `await`.
+
+Дмитро пробує це на знайомому API нотаток, у [`02_async_engine.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/02_async_engine.py). Ендпоінт той самий `GET /notes`, що в `01_sync_echo.py`, і SQL той самий:
 
 === "Синхронний"
 
     ```python
-    from sqlalchemy import create_engine, text
+    engine = create_engine(URL, echo=True, **memory_sqlite(URL))   # postgresql+psycopg://…
 
-    engine = create_engine("postgresql+psycopg://…", echo=True)
 
-    with engine.connect() as conn:
-        res = conn.execute(text("SELECT 1, 2, 3 UNION SELECT 4, 5, 6"))
-        print(f"{res.all()=}")
+    def get_connection() -> Iterator[Connection]:
+        with engine.connect() as conn:                                # кінець блоку без commit() → ROLLBACK
+            yield conn
+
+
+    @app.get("/notes")
+    def list_notes(conn: ConnDep) -> list[dict]:
+        """Django: Note.objects.values("id", "title"). Лише читання — commit() не викликаємо."""
+        rows = conn.execute(text("SELECT id, title FROM notes ORDER BY id")).mappings().all()
+        return [dict(r) for r in rows]
     ```
 
 === "Асинхронний"
 
     ```python
-    import asyncio
-    from sqlalchemy import text
-    from sqlalchemy.ext.asyncio import create_async_engine
-
-    async_engine = create_async_engine("postgresql+asyncpg://…", echo=True)
+    async_engine = create_async_engine(ASYNC_URL, echo=True)                 # sqlite+aiosqlite / postgresql+asyncpg
 
 
-    async def get_123():
-        async with async_engine.connect() as conn:
-            res = await conn.execute(text("SELECT 1, 2, 3 UNION SELECT 4, 5, 6"))
-            print(f"{res.all()=}")
+    async def get_session() -> AsyncIterator[AsyncSession]:
+        """Сесія на запит: async with … yield. Закриття сесії після відповіді — теж асинхронне."""
+        async with AsyncSession(async_engine) as session:
+            yield session
 
 
-    asyncio.run(get_123())
+    @app.get("/notes")
+    async def list_notes(session: SessionDep) -> list[dict]:
+        res = await session.execute(text("SELECT id, title FROM notes ORDER BY id"))   # await → результат
+        return [dict(r) for r in res.mappings().all()]
     ```
 
-Вивід [`02_async_engine.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/02_async_engine.py) на PostgreSQL з `asyncpg` збігається з синхронним рядок у рядок — від `select pg_catalog.version()` до `ROLLBACK`. База не бачить різниці: змінилось лише те, як чекає Python.
+    Lifespan теж асинхронний: `async with async_engine.begin() as conn` і `await conn.execute(...)` для таблиці та перших нотаток, а під час зупинки — `await async_engine.dispose()`.
+
+`AsyncSession` — асинхронна **сесія**, про сесії детально в [розділі 10](10_orm.md#theory-session). Тут вона лише виконує той самий `text(...)`. Ось `GET /notes` на PostgreSQL у двох застосунках ([`sync_pg.txt`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/expected_output/sync_pg.txt) і [`async_pg.txt`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/expected_output/async_pg.txt)):
+
+=== "psycopg, `def`"
+
+    ```text
+    ──► GET /notes
+        SQL  BEGIN (implicit)
+        SQL  SELECT id, title FROM notes ORDER BY id
+        SQL  [generated in 0.00018s] {}
+        SQL  ROLLBACK
+    ◄── 200 · SQL-запитів: 1
+        [{"id": 1, "title": "Вивчити FastAPI"}]
+    ```
+
+=== "asyncpg, `async def`"
+
+    ```text
+    ──► GET /notes
+        SQL  BEGIN (implicit)
+        SQL  SELECT id, title FROM notes ORDER BY id
+        SQL  [generated in 0.00007s] ()
+        SQL  ROLLBACK
+    ◄── 200 · SQL-запитів: 1
+        [{"id": 1, "title": "Купити молоко"}, {"id": 2, "title": "Вивчити FastAPI"}]
+    ```
+
+Той самий `BEGIN`, той самий `SELECT`, той самий `ROLLBACK`, і перед ними на старті — ті самі три службові запити PostgreSQL. Різниця лише в дрібницях: порожні параметри `asyncpg` друкує як `()`, а `psycopg` — як `{}`, і нотаток у async-застосунку на старті дві, а не одна. База не бачить різниці: змінилось лише те, як чекає Python. Перший рядок виводу показує, хто тепер возить запити: `=== база: PostgreSQL, драйвер: asyncpg, пул: AsyncAdaptedQueuePool`.
 
 Що саме змінюється в коді:
 
@@ -485,49 +783,59 @@ flowchart TD
 | створити | `create_engine(url)` | `create_async_engine(url)` |
 | драйвер в адресі | `sqlite://`, `postgresql+psycopg://` | `sqlite+aiosqlite://`, `postgresql+asyncpg://` |
 | з'єднання | `with engine.connect() as conn` | `async with engine.connect() as conn` |
-| виконати SQL | `conn.execute(...)` | `await conn.execute(...)` |
+| сесія на запит ([розділ 10](10_orm.md)) | `with Session(engine) as session` | `async with AsyncSession(engine) as session` |
+| виконати SQL | `conn.execute(...)` | `await conn.execute(...)`, `await session.execute(...)` |
 | закрити пул | `engine.dispose()` | `await engine.dispose()` |
-| пул | `QueuePool` | `AsyncAdaptedQueuePool` |
+| пул (PostgreSQL) | `QueuePool` | `AsyncAdaptedQueuePool` |
 | ендпоінт FastAPI | `def` — FastAPI запускає його в окремому потоці | `async def` |
 
-??? question "Подумай: що буде, якщо забути `await` перед `conn.execute(...)`?"
-    Перевіримо тим самим скриптом:
+??? question "Подумай: що буде, якщо в ендпоінті забути `await` перед `session.execute(...)`?"
+    Дмитро перевіряє це окремим ендпоінтом того самого застосунку:
 
     ```python
-    res = conn.execute(text("SELECT 1, 2, 3"))      # без await
-    print("без await:", res)
-    res.first()
+    @app.get("/notes/first-forgot-await")
+    async def first_note_forgot_await(session: SessionDep) -> dict:
+        res = session.execute(text("SELECT id, title FROM notes ORDER BY id"))         # без await
+        print("    без await:", re.sub(r"0x[0-9a-f]+", "0x…", repr(res)))
+        return dict(res.first()._mapping)                                             # у корутини немає .first()
     ```
 
     ```text
-    без await: <coroutine object AsyncConnection.execute at 0x…>
-    AttributeError: 'coroutine' object has no attribute 'first'
+    ──► GET /notes/first-forgot-await
+        без await: <coroutine object AsyncSession.execute at 0x…>
+        помилка в ендпоінті: AttributeError: 'coroutine' object has no attribute 'first'
+    ◄── 500 · SQL-запитів: 0
+        Internal Server Error
     ```
 
-    Без `await` запит навіть не відправився. `res` — лише **обіцянка** виконати його (корутина), і результату в ній ще немає. Офіціант записав замовлення в блокнот, але на кухню його не відніс.
+    `SQL-запитів: 0`: без `await` запит навіть не відправився. `res` — лише **обіцянка** виконати його (корутина), і результату в ній ще немає. Офіціант записав замовлення в блокнот, але на кухню його не відніс. Клієнт отримав `500`, а наприкінці виводу Python ще й нагадує про забуту обіцянку:
+
+    ```text
+    sys:1: RuntimeWarning: coroutine 'AsyncSession.execute' was never awaited
+    ```
 
 Два шляхи поруч:
 
 ```mermaid
 flowchart TD
-    subgraph A1["await conn.execute(text(...))"]
+    subgraph A1["await session.execute(text(...))"]
         direction LR
-        sent["SQL пішов<br>у базу"] --> result["[(1, 2, 3),<br>(4, 5, 6)]"]
+        sent["SQL пішов<br>у базу"] --> result["200<br>2 нотатки"]
     end
-    subgraph A2["conn.execute(text(...)) без await"]
+    subgraph A2["session.execute(text(...)) без await"]
         direction LR
-        coro["корутина<br>AsyncConnection.execute"] --> nosql["SQL не<br>відправлено"]
+        coro["корутина<br>AsyncSession.execute"] --> nosql["SQL не<br>відправлено"]
     end
     subgraph A3["res.first()"]
         direction LR
-        err["AttributeError<br>немає .first()"]
+        err["AttributeError<br>немає .first()"] --> e500["500<br>Internal Server Error"]
     end
     A1 ~~~ A2
     A2 --> A3
     class sent step;
     class result success;
     class coro,nosql warning;
-    class err error;
+    class err,e500 error;
     classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px,color:#1a1a1a;
     classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px,color:#1a1a1a;
     classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#1a1a1a;
@@ -827,7 +1135,7 @@ git diff --no-index --stat examples/notes_api/db_01_sqlite_raw/notes_app example
 2. Створи кілька нотаток підряд і подивись у консоль: «взяли з'єднання з пулу», нових підключень до файлу немає.
 3. Зупини сервер — останній рядок: «закрили з'єднання пулу».
 4. У `create_engine(url)` у `db.py` додай `echo=True` і створи нотатку. Порівняй журнал `echo` з рядками `log_sql`: що показує лише `echo`?
-5. Запусти скрипти з [`examples/engine_basics`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/engine_basics) на PostgreSQL (команди — у README папки). Прибери `await` перед `conn.execute` і подивись на помилку.
+5. Запусти скрипти з [`examples/engine_basics`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/engine_basics) на PostgreSQL (команди — у README папки) і порівняй свої виводи з `expected_output/`: що змінилось, крім часу в `[generated in …]`? Потім у `02_async_engine.py` прибери `await` перед `session.execute` у `list_notes` і порівняй `GET /notes` з тим, що вже показує `GET /notes/first-forgot-await`.
 
 ## Перевір себе { #questions }
 
@@ -849,8 +1157,8 @@ git diff --no-index --stat examples/notes_api/db_01_sqlite_raw/notes_app example
 ??? question "Що з'явиться в консолі, якщо прочитати дані через `engine.connect()` і не викликати `commit()`?"
     `BEGIN (implicit)`, сам запит і `ROLLBACK`: з'єднання завжди в транзакції, і без `commit()` engine її відкочує.
 
-??? question "Що поверне `conn.execute(...)` асинхронного engine без `await`?"
-    Корутину — обіцянку виконати запит. SQL не відправлено, і `.first()` на ній падає з `AttributeError`.
+??? question "Що поверне `session.execute(...)` асинхронної сесії без `await`?"
+    Корутину — обіцянку виконати запит. SQL не відправлено (`SQL-запитів: 0`), `.first()` на ній падає з `AttributeError`, і ендпоінт відповідає `500`.
 
 ??? question "Що робить `INSERT ... RETURNING`?"
     Вставляє рядок і одразу повертає його колонки — разом з id, який видала база. Окремий `SELECT` чи `lastrowid` не потрібні, і так само це працює в PostgreSQL.

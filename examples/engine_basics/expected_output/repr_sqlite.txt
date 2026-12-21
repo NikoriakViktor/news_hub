@@ -1,0 +1,86 @@
+--- 1. str_256 → VARCHAR(256)
+CREATE TABLE notes (
+	id SERIAL NOT NULL, 
+	title VARCHAR(256) NOT NULL, 
+	content VARCHAR NOT NULL, 
+	notebook_id INTEGER, 
+	done BOOLEAN NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(notebook_id) REFERENCES notebooks (id)
+)
+
+=== база: SQLite
+
+=== 2. repr без власного __repr__: у лозі нічого не зрозуміло
+
+──► GET /plain/1
+    SQL  BEGIN (implicit)
+    SQL  SELECT plain_notes.id, plain_notes.title 
+         FROM plain_notes 
+         WHERE plain_notes.id = ?
+    SQL  [generated in 0.00016s] (1,)
+    лог: завантажили <__main__.NoReprNote object at 0x…>
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 1
+    {"id": 1, "title": "Купити молоко"}
+
+=== 3. repr з Base: repr_cols_num і repr_cols
+
+──► GET /notebooks/1
+    SQL  BEGIN (implicit)
+    SQL  SELECT notebooks.id, notebooks.title 
+         FROM notebooks 
+         WHERE notebooks.id = ?
+    SQL  [generated in 0.00016s] (1,)
+    SQL  SELECT notes.id, notes.title, notes.content, notes.notebook_id, notes.done 
+         FROM notes 
+         WHERE notes.notebook_id = ? ORDER BY notes.id
+    SQL  [generated in 0.00012s] (1,)
+    лог: завантажили <Notebook id=1, title='Робота'>
+    лог: нотатки [<Note id=1, title='Звіт', done=False>, <Note id=2, title='Дзвінок', done=True>]
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 2
+    {"title": "Робота", "notes": ["Звіт", "Дзвінок"]}
+
+=== 4. А якщо в repr показати relationship (note.notebook)?
+
+──► GET /notes/1/log-relationship
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.title, notes.content, notes.notebook_id, notes.done 
+         FROM notes 
+         WHERE notes.id = ?
+    SQL  [generated in 0.00010s] (1,)
+    SQL  SELECT notebooks.id, notebooks.title 
+         FROM notebooks 
+         WHERE notebooks.id = ?
+    SQL  [generated in 0.00006s] (1,)
+    лог: <Note id=1 notebook=<Notebook id=1, title='Робота'>>
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 2
+    {"id": 1, "title": "Звіт"}
+
+    той самий лог, коли сесію вже закрила допоміжна функція:
+
+──► GET /notes/2/log-detached
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.title, notes.content, notes.notebook_id, notes.done 
+         FROM notes 
+         WHERE notes.id = ?
+    SQL  [cached since 0.002987s ago] (2,)
+    SQL  ROLLBACK
+    помилка в ендпоінті: DetachedInstanceError: Parent instance <Note at 0x…> is not bound to a Session; lazy load operation of attribute 'notebook' cannot proceed
+◄── 500 · SQL-запитів: 1
+    Internal Server Error
+
+    а repr з Base після закриття сесії:
+
+──► GET /notes/2/log-detached-base
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.title, notes.content, notes.notebook_id, notes.done 
+         FROM notes 
+         WHERE notes.id = ?
+    SQL  [cached since 0.005047s ago] (2,)
+    SQL  ROLLBACK
+    лог: завантажили <Note id=2, title='Дзвінок', done=True>
+◄── 200 · SQL-запитів: 1
+    {"id": 2, "title": "Дзвінок"}

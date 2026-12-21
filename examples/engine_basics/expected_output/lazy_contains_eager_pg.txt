@@ -1,0 +1,191 @@
+=== база: PostgreSQL
+
+=== lazy="select", ендпоінт робить просто select(Notebook)
+
+──► GET /notebooks
+    SQL  BEGIN (implicit)
+    SQL  SELECT notebooks.id, notebooks.title 
+         FROM notebooks
+    SQL  [generated in 0.00015s] {}
+    SQL  SELECT notes.id, notes.title, notes.is_pinned, notes.notebook_id 
+         FROM notes 
+         WHERE %(param_1)s::INTEGER = notes.notebook_id ORDER BY notes.id
+    SQL  [generated in 0.00012s] {'param_1': 1}
+    SQL  SELECT notes.id, notes.title, notes.is_pinned, notes.notebook_id 
+         FROM notes 
+         WHERE %(param_1)s::INTEGER = notes.notebook_id ORDER BY notes.id
+    SQL  [cached since 0.001672s ago] {'param_1': 2}
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 3
+    [
+      {"title": "Робота", "notes": [{"title": "Звіт"}, {"title": "Дзвінок"}, {"title": "План"}]},
+      {"title": "Дім", "notes": [{"title": "Купити молоко"}]}
+    ]
+
+=== lazy="selectin", ендпоінт робить просто select(Notebook)
+
+──► GET /notebooks
+    SQL  BEGIN (implicit)
+    SQL  SELECT notebooks.id, notebooks.title 
+         FROM notebooks
+    SQL  [generated in 0.00009s] {}
+    SQL  SELECT notes.notebook_id, notes.id, notes.title, notes.is_pinned 
+         FROM notes 
+         WHERE notes.notebook_id IN (%(primary_keys_1)s::INTEGER, %(primary_keys_2)s::INTEGER) ORDER BY notes.id
+    SQL  [generated in 0.00013s] {'primary_keys_1': 1, 'primary_keys_2': 2}
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 2
+    [
+      {"title": "Робота", "notes": [{"title": "Звіт"}, {"title": "Дзвінок"}, {"title": "План"}]},
+      {"title": "Дім", "notes": [{"title": "Купити молоко"}]}
+    ]
+
+=== lazy="joined", ендпоінт робить просто select(Notebook)
+
+──► GET /notebooks
+    SQL  BEGIN (implicit)
+    SQL  SELECT notebooks.id, notebooks.title, notes_1.id AS id_1, notes_1.title AS title_1, notes_1.is_pinned, notes_1.notebook_id 
+         FROM notebooks LEFT OUTER JOIN notes AS notes_1 ON notebooks.id = notes_1.notebook_id ORDER BY notes_1.id
+    SQL  [generated in 0.00011s] {}
+    SQL  ROLLBACK
+    помилка в ендпоінті: InvalidRequestError: The unique() method must be invoked on this Result, as it contains results that include joined eager loads against collections
+◄── 500 · SQL-запитів: 1
+    Internal Server Error
+
+=== lazy="raise", ендпоінт робить просто select(Notebook)
+
+──► GET /notebooks
+    SQL  BEGIN (implicit)
+    SQL  SELECT notebooks.id, notebooks.title 
+         FROM notebooks
+    SQL  [generated in 0.00008s] {}
+    SQL  ROLLBACK
+    помилка в ендпоінті: ResponseValidationError: 2 validation errors:
+        перша: get_attribute_error ('response', 0, 'notes') — Error extracting attribute: InvalidRequestError: 'Notebook.notes' is not available due to lazy='raise'
+◄── 500 · SQL-запитів: 1
+    Internal Server Error
+
+=== contains_eager: колекцію заповнює твій JOIN з фільтром (модель з lazy="select")
+
+--- join + where(Note.is_pinned) + contains_eager
+
+──► GET /notebooks/pinned
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.title, notes.is_pinned, notes.notebook_id, notebooks.id AS id_1, notebooks.title AS title_1 
+         FROM notebooks JOIN notes ON notebooks.id = notes.notebook_id 
+         WHERE notes.is_pinned
+    SQL  [generated in 0.00011s] {}
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 1
+    [{"title": "Робота", "notes": [{"title": "Звіт"}, {"title": "План"}]}]
+
+--- той самий join БЕЗ contains_eager
+
+──► GET /notebooks/pinned-no-contains-eager
+    SQL  BEGIN (implicit)
+    SQL  SELECT notebooks.id, notebooks.title 
+         FROM notebooks JOIN notes ON notebooks.id = notes.notebook_id 
+         WHERE notes.is_pinned
+    SQL  [generated in 0.00007s] {}
+    SQL  SELECT notes.id, notes.title, notes.is_pinned, notes.notebook_id 
+         FROM notes 
+         WHERE %(param_1)s::INTEGER = notes.notebook_id ORDER BY notes.id
+    SQL  [generated in 0.00016s] {'param_1': 1}
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 2
+    [{"title": "Робота", "notes": [{"title": "Звіт"}, {"title": "Дзвінок"}, {"title": "План"}]}]
+
+=== Пастка: колекція вже завантажена в цій сесії
+
+──► GET /notebooks/1/pinned-after-full
+    SQL  BEGIN (implicit)
+    SQL  SELECT notebooks.id, notebooks.title 
+         FROM notebooks 
+         WHERE notebooks.id = %(pk_1)s::INTEGER
+    SQL  [generated in 0.00007s] {'pk_1': 1}
+    SQL  SELECT notes.id, notes.title, notes.is_pinned, notes.notebook_id 
+         FROM notes 
+         WHERE %(param_1)s::INTEGER = notes.notebook_id ORDER BY notes.id
+    SQL  [cached since 0.004781s ago] {'param_1': 1}
+    SQL  SELECT notes.id, notes.title, notes.is_pinned, notes.notebook_id, notebooks.id AS id_1, notebooks.title AS title_1 
+         FROM notebooks JOIN notes ON notebooks.id = notes.notebook_id 
+         WHERE notes.is_pinned
+    SQL  [cached since 0.01197s ago] {}
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 3
+    {
+      "спершу повні notes": ["Звіт", "Дзвінок", "План"],
+      "після contains_eager з фільтром": ["Звіт", "Дзвінок", "План"]
+    }
+
+──► GET /notebooks/1/pinned-after-full?populate_existing=true
+    SQL  BEGIN (implicit)
+    SQL  SELECT notebooks.id, notebooks.title 
+         FROM notebooks 
+         WHERE notebooks.id = %(pk_1)s::INTEGER
+    SQL  [cached since 0.004659s ago] {'pk_1': 1}
+    SQL  SELECT notes.id, notes.title, notes.is_pinned, notes.notebook_id 
+         FROM notes 
+         WHERE %(param_1)s::INTEGER = notes.notebook_id ORDER BY notes.id
+    SQL  [cached since 0.009443s ago] {'param_1': 1}
+    SQL  SELECT notes.id, notes.title, notes.is_pinned, notes.notebook_id, notebooks.id AS id_1, notebooks.title AS title_1 
+         FROM notebooks JOIN notes ON notebooks.id = notes.notebook_id 
+         WHERE notes.is_pinned
+    SQL  [generated in 0.00007s] {}
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 3
+    {"спершу повні notes": ["Звіт", "Дзвінок", "План"], "після contains_eager з фільтром": ["Звіт", "План"]}
+
+=== async: AsyncSession, той самий select(Notebook) без явного завантаження
+
+--- lazy="select"
+
+──► GET /notebooks
+    SQL  BEGIN (implicit)
+    SQL  SELECT notebooks.id, notebooks.title 
+         FROM notebooks
+    SQL  [generated in 0.00008s] ()
+    SQL  SELECT notes.id, notes.title, notes.is_pinned, notes.notebook_id 
+         FROM notes 
+         WHERE $1::INTEGER = notes.notebook_id ORDER BY notes.id
+    SQL  [generated in 0.00014s] (1,)
+    SQL  SELECT notes.id, notes.title, notes.is_pinned, notes.notebook_id 
+         FROM notes 
+         WHERE $1::INTEGER = notes.notebook_id ORDER BY notes.id
+    SQL  [cached since 0.000385s ago] (2,)
+    SQL  ROLLBACK
+    помилка в ендпоінті: ResponseValidationError: 2 validation errors:
+        перша: get_attribute_error ('response', 0, 'notes') — Error extracting attribute: MissingGreenlet: greenlet_spawn has not been called; can't call await_() here. Was IO attempted in an unexpected place?
+◄── 500 · SQL-запитів: 3
+    Internal Server Error
+
+--- lazy="raise"
+
+──► GET /notebooks
+    SQL  BEGIN (implicit)
+    SQL  SELECT notebooks.id, notebooks.title 
+         FROM notebooks
+    SQL  [generated in 0.00008s] ()
+    SQL  ROLLBACK
+    помилка в ендпоінті: ResponseValidationError: 2 validation errors:
+        перша: get_attribute_error ('response', 0, 'notes') — Error extracting attribute: InvalidRequestError: 'Notebook.notes' is not available due to lazy='raise'
+◄── 500 · SQL-запитів: 1
+    Internal Server Error
+
+--- lazy="raise" + options(selectinload(...)) у запиті
+
+──► GET /notebooks/selectin
+    SQL  BEGIN (implicit)
+    SQL  SELECT notebooks.id, notebooks.title 
+         FROM notebooks
+    SQL  [generated in 0.00009s] ()
+    SQL  SELECT notes.notebook_id, notes.id, notes.title, notes.is_pinned 
+         FROM notes 
+         WHERE notes.notebook_id IN ($1::INTEGER, $2::INTEGER) ORDER BY notes.id
+    SQL  [generated in 0.00015s] (1, 2)
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 2
+    [
+      {"title": "Робота", "notes": [{"title": "Звіт"}, {"title": "Дзвінок"}, {"title": "План"}]},
+      {"title": "Дім", "notes": [{"title": "Купити молоко"}]}
+    ]

@@ -1,36 +1,75 @@
+=== база: SQLite
 --- каталог: ['notes'] | колонки: ['id', 'title', 'done']
---- 1. create_all: SQLAlchemy сам пише CREATE TABLE
-2026-12-19 05:29:21,392 INFO sqlalchemy.engine.Engine BEGIN (implicit)
-2026-12-19 05:29:21,395 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("notes")
-2026-12-19 05:29:21,400 INFO sqlalchemy.engine.Engine [raw sql] ()
-2026-12-19 05:29:21,401 INFO sqlalchemy.engine.Engine PRAGMA temp.table_info("notes")
-2026-12-19 05:29:21,401 INFO sqlalchemy.engine.Engine [raw sql] ()
-2026-12-19 05:29:21,406 INFO sqlalchemy.engine.Engine 
-CREATE TABLE notes (
-	id INTEGER NOT NULL, 
-	title VARCHAR(200) NOT NULL, 
-	done BOOLEAN NOT NULL, 
-	PRIMARY KEY (id)
-)
+--- старт (lifespan): create_all — SQLAlchemy сам пише CREATE TABLE
+    SQL  BEGIN (implicit)
+    SQL  PRAGMA main.table_info("notes")
+    SQL  [raw sql] ()
+    SQL  PRAGMA temp.table_info("notes")
+    SQL  [raw sql] ()
+    SQL  
+         CREATE TABLE notes (
+         	id INTEGER NOT NULL, 
+         	title VARCHAR(200) NOT NULL, 
+         	done BOOLEAN NOT NULL, 
+         	PRIMARY KEY (id)
+         )
+         
+    SQL  [no key 0.00004s] ()
+    SQL  COMMIT
 
+=== 1. insert(): однакові ключі в кожному словнику
 
-2026-12-19 05:29:21,408 INFO sqlalchemy.engine.Engine [no key 0.00155s] ()
-2026-12-19 05:29:21,408 INFO sqlalchemy.engine.Engine COMMIT
---- 2. insert() і select() замість рядків SQL
-2026-12-19 05:29:21,412 INFO sqlalchemy.engine.Engine BEGIN (implicit)
-2026-12-19 05:29:21,413 INFO sqlalchemy.engine.Engine INSERT INTO notes (title, done) VALUES (?, ?)
-2026-12-19 05:29:21,416 INFO sqlalchemy.engine.Engine [generated in 0.00244s] [('Купити молоко', 0), ('Вивчити FastAPI', 1)]
-2026-12-19 05:29:21,417 INFO sqlalchemy.engine.Engine SELECT notes.id, notes.title 
-FROM notes 
-WHERE notes.done IS 0
-2026-12-19 05:29:21,418 INFO sqlalchemy.engine.Engine [generated in 0.00103s] ()
-rows=[(1, 'Купити молоко')]
-2026-12-19 05:29:21,420 INFO sqlalchemy.engine.Engine COMMIT
---- 3. drop_all
-2026-12-19 05:29:21,421 INFO sqlalchemy.engine.Engine BEGIN (implicit)
-2026-12-19 05:29:21,422 INFO sqlalchemy.engine.Engine PRAGMA main.table_info("notes")
-2026-12-19 05:29:21,424 INFO sqlalchemy.engine.Engine [raw sql] ()
-2026-12-19 05:29:21,425 INFO sqlalchemy.engine.Engine 
-DROP TABLE notes
-2026-12-19 05:29:21,426 INFO sqlalchemy.engine.Engine [no key 0.00100s] ()
-2026-12-19 05:29:21,428 INFO sqlalchemy.engine.Engine COMMIT
+──► POST /notes/bulk-full   тіло: [{"title": "Купити молоко"}, {"title": "Вивчити FastAPI", "done": true}]
+    словники для insert(): [{'title': 'Купити молоко', 'done': False}, {'title': 'Вивчити FastAPI', 'done': True}]
+    SQL  BEGIN (implicit)
+    SQL  INSERT INTO notes (title, done) VALUES (?, ?)
+    SQL  [generated in 0.00016s] [('Купити молоко', 0), ('Вивчити FastAPI', 1)]
+    SQL  COMMIT
+◄── 201 · SQL-запитів: 1
+    {"inserted": 2}
+
+=== 2. select().where(...) замість рядка SQL
+
+──► GET /notes?done=false
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.title, notes.done 
+         FROM notes 
+         WHERE notes.done IS 0 ORDER BY notes.id
+    SQL  [generated in 0.00012s] ()
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 1
+    [{"id": 1, "title": "Купити молоко", "done": false}]
+
+=== 3. Пастка: exclude_unset → у першому словнику немає done, і done=True другого губиться
+
+──► POST /notes/bulk   тіло: [{"title": "Подзвонити мамі"}, {"title": "Здати звіт", "done": true}]
+    словники для insert(): [{'title': 'Подзвонити мамі'}, {'title': 'Здати звіт', 'done': True}]
+    SQL  BEGIN (implicit)
+    SQL  INSERT INTO notes (title, done) VALUES (?, ?)
+    SQL  [generated in 0.00013s] [('Подзвонити мамі', 0), ('Здати звіт', 0)]
+    SQL  COMMIT
+◄── 201 · SQL-запитів: 1
+    {"inserted": 2}
+
+──► GET /notes
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.title, notes.done 
+         FROM notes ORDER BY notes.id
+    SQL  [generated in 0.00012s] ()
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 1
+    [
+      {"id": 1, "title": "Купити молоко", "done": false},
+      {"id": 2, "title": "Вивчити FastAPI", "done": true},
+      {"id": 3, "title": "Подзвонити мамі", "done": false},
+      {"id": 4, "title": "Здати звіт", "done": false}
+    ]
+
+--- зупинка (lifespan): drop_all
+    SQL  BEGIN (implicit)
+    SQL  PRAGMA main.table_info("notes")
+    SQL  [raw sql] ()
+    SQL  
+         DROP TABLE notes
+    SQL  [no key 0.00003s] ()
+    SQL  COMMIT

@@ -1,0 +1,110 @@
+=== база: PostgreSQL
+
+=== 1. lazy (за замовчуванням): N+1 — 1 SELECT записників + по SELECT на кожен
+
+──► GET /notebooks/lazy
+    SQL  BEGIN (implicit)
+    SQL  SELECT notebooks.id, notebooks.title 
+         FROM notebooks
+    SQL  [generated in 0.00017s] {}
+    SQL  SELECT notes.id, notes.title, notes.notebook_id 
+         FROM notes 
+         WHERE %(param_1)s::INTEGER = notes.notebook_id
+    SQL  [generated in 0.00018s] {'param_1': 1}
+    SQL  SELECT notes.id, notes.title, notes.notebook_id 
+         FROM notes 
+         WHERE %(param_1)s::INTEGER = notes.notebook_id
+    SQL  [cached since 0.002372s ago] {'param_1': 2}
+    SQL  SELECT notes.id, notes.title, notes.notebook_id 
+         FROM notes 
+         WHERE %(param_1)s::INTEGER = notes.notebook_id
+    SQL  [cached since 0.004003s ago] {'param_1': 3}
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 4
+    [
+      {"title": "Робота", "notes": [{"title": "Звіт"}, {"title": "Дзвінок"}]},
+      {"title": "Дім", "notes": [{"title": "Купити молоко"}]},
+      {"title": "Навчання", "notes": [{"title": "FastAPI"}, {"title": "SQLAlchemy"}, {"title": "Alembic"}]}
+    ]
+
+=== 2. joinedload на колекції БЕЗ .unique()
+
+──► GET /notebooks/joined-no-unique
+    SQL  BEGIN (implicit)
+    SQL  SELECT notebooks.id, notebooks.title, notes_1.id AS id_1, notes_1.title AS title_1, notes_1.notebook_id 
+         FROM notebooks LEFT OUTER JOIN notes AS notes_1 ON notebooks.id = notes_1.notebook_id
+    SQL  [generated in 0.00017s] {}
+    SQL  ROLLBACK
+    помилка в ендпоінті: InvalidRequestError: The unique() method must be invoked on this Result, as it contains results that include joined eager loads against collections
+◄── 500 · SQL-запитів: 1
+    Internal Server Error
+
+=== 3. joinedload на колекції з .unique() — один запит
+
+──► GET /notebooks/joined
+    SQL  BEGIN (implicit)
+    SQL  SELECT notebooks.id, notebooks.title, notes_1.id AS id_1, notes_1.title AS title_1, notes_1.notebook_id 
+         FROM notebooks LEFT OUTER JOIN notes AS notes_1 ON notebooks.id = notes_1.notebook_id
+    SQL  [cached since 0.01215s ago] {}
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 1
+    [
+      {"title": "Робота", "notes": [{"title": "Звіт"}, {"title": "Дзвінок"}]},
+      {"title": "Дім", "notes": [{"title": "Купити молоко"}]},
+      {"title": "Навчання", "notes": [{"title": "FastAPI"}, {"title": "SQLAlchemy"}, {"title": "Alembic"}]}
+    ]
+
+=== 4. joinedload: що повернув би JOIN без unique — рядків стільки, скільки нотаток
+
+──► GET /notebooks/join-rows
+    SQL  BEGIN (implicit)
+    SQL  SELECT notebooks.title, notes.title AS title_1 
+         FROM notebooks JOIN notes ON notebooks.id = notes.notebook_id
+    SQL  [generated in 0.00019s] {}
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 1
+    [
+      ["Робота", "Звіт"],
+      ["Робота", "Дзвінок"],
+      ["Дім", "Купити молоко"],
+      ["Навчання", "FastAPI"],
+      ["Навчання", "SQLAlchemy"],
+      ["Навчання", "Alembic"]
+    ]
+
+=== 5. selectinload на колекції — другий запит з IN (…)
+
+──► GET /notebooks
+    SQL  BEGIN (implicit)
+    SQL  SELECT notebooks.id, notebooks.title 
+         FROM notebooks
+    SQL  [generated in 0.00012s] {}
+    SQL  SELECT notes.notebook_id, notes.id, notes.title 
+         FROM notes 
+         WHERE notes.notebook_id IN (%(primary_keys_1)s::INTEGER, %(primary_keys_2)s::INTEGER, %(primary_keys_3)s::INTEGER)
+    SQL  [generated in 0.00022s] {'primary_keys_1': 1, 'primary_keys_2': 2, 'primary_keys_3': 3}
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 2
+    [
+      {"title": "Робота", "notes": [{"title": "Звіт"}, {"title": "Дзвінок"}]},
+      {"title": "Дім", "notes": [{"title": "Купити молоко"}]},
+      {"title": "Навчання", "notes": [{"title": "FastAPI"}, {"title": "SQLAlchemy"}, {"title": "Alembic"}]}
+    ]
+
+=== 6. joinedload на «один» (Note.notebook) — unique не потрібен
+
+──► GET /notes
+    SQL  BEGIN (implicit)
+    SQL  SELECT notes.id, notes.title, notes.notebook_id, notebooks_1.id AS id_1, notebooks_1.title AS title_1 
+         FROM notes LEFT OUTER JOIN notebooks AS notebooks_1 ON notebooks_1.id = notes.notebook_id
+    SQL  [generated in 0.00013s] {}
+    SQL  ROLLBACK
+◄── 200 · SQL-запитів: 1
+    [
+      {"title": "Звіт", "notebook": {"title": "Робота"}},
+      {"title": "Дзвінок", "notebook": {"title": "Робота"}},
+      {"title": "Купити молоко", "notebook": {"title": "Дім"}},
+      {"title": "FastAPI", "notebook": {"title": "Навчання"}},
+      {"title": "SQLAlchemy", "notebook": {"title": "Навчання"}},
+      {"title": "Alembic", "notebook": {"title": "Навчання"}}
+    ]
