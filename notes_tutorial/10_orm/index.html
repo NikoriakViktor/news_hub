@@ -2917,17 +2917,29 @@
 <h3 id="sessionmaker"><code>sessionmaker</code>: фабрика сесій<a class="headerlink" href="#sessionmaker" title="Permanent link">&para;</a></h3>
 <p>У нашому кроці сесію відкривають у двох місцях: <code>get_engine</code> (перші нотатки) і <code>get_session</code> (кожен запит). В обох — просто <code>Session(engine)</code>. Поки сесія не має жодних налаштувань, цього досить.</p>
 <p>А тепер Дмитро хоче, щоб після <code>commit()</code> об'єкти не «забували» свої атрибути: <code>Session(engine, expire_on_commit=False)</code>. Це треба дописати в кожне місце, де відкривається сесія. Забув в одному — і одна частина застосунку поводиться інакше, ніж решта.</p>
-<p>Згадай кав'ярню: бариста не налаштовує кавомашину перед кожною чашкою. Помел і температуру задали <strong>один раз</strong>, а далі машина робить скільки завгодно однакових чашок. Така «машина для сесій» у SQLAlchemy — <strong>фабрика</strong> <code>sessionmaker</code> (<a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/05_sessionmaker.py"><code>05_sessionmaker.py</code></a>):</p>
+<p>Згадай кав'ярню: бариста не налаштовує кавомашину перед кожною чашкою. Помел і температуру задали <strong>один раз</strong>, а далі машина робить скільки завгодно однакових чашок. Така «машина для сесій» у SQLAlchemy — <strong>фабрика</strong> <code>sessionmaker</code>.</p>
+<p>Перш ніж міняти проєкт, Дмитро перевіряє фабрику в лабораторії (<a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/05_sessionmaker.py"><code>05_sessionmaker.py</code></a>). Фабрика створюється один раз, поруч з engine, а залежність бере з неї нову сесію на кожен запит:</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Синхронно</label><label for="__tabbed_1_2">Асинхронно</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">sqlalchemy.orm</span><span class="w"> </span><span class="kn">import</span> <span class="n">sessionmaker</span>
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">SessionLocal</span> <span class="o">=</span> <span class="n">sessionmaker</span><span class="p">(</span><span class="n">sync_engine</span><span class="p">,</span> <span class="n">expire_on_commit</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>   <span class="c1"># один раз</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">SessionLocal</span> <span class="o">=</span> <span class="n">sessionmaker</span><span class="p">(</span><span class="n">sync_engine</span><span class="p">,</span> <span class="n">expire_on_commit</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>          <span class="c1"># фабрика: створюється один раз</span>
 <a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="k">with</span> <span class="n">SessionLocal</span><span class="p">()</span> <span class="k">as</span> <span class="n">session</span><span class="p">:</span>                                    <span class="c1"># нова сесія щоразу</span>
-<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>    <span class="n">res</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">text</span><span class="p">(</span><span class="s2">"SELECT 1, 2, 3 UNION SELECT 4, 5, 6"</span><span class="p">))</span>
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">res</span><span class="o">.</span><span class="n">all</span><span class="p">()</span><span class="si">=}</span><span class="s2">"</span><span class="p">)</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_session</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">Session</span><span class="p">]:</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">    </span><span class="sd">"""Нова сесія на кожен запит; після відповіді with закриває її (незбережене відкотиться)."""</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>    <span class="k">with</span> <span class="n">SessionLocal</span><span class="p">()</span> <span class="k">as</span> <span class="n">session</span><span class="p">:</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>        <span class="k">yield</span> <span class="n">session</span>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="nd">@app</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/notes"</span><span class="p">,</span> <span class="n">status_code</span><span class="o">=</span><span class="mi">201</span><span class="p">)</span>
+<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="k">def</span><span class="w"> </span><span class="nf">create_note</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="n">NoteIn</span><span class="p">,</span> <span class="n">session</span><span class="p">:</span> <span class="n">SessionDep</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">NoteOut</span><span class="p">:</span>
+<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a><span class="w">    </span><span class="sd">"""Django: Note.objects.create(title=...). Після commit() поля читаються з пам'яті."""</span>
+<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>    <span class="n">note</span> <span class="o">=</span> <span class="n">Note</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="n">data</span><span class="o">.</span><span class="n">title</span><span class="p">)</span>
+<a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>    <span class="n">session</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">note</span><span class="p">)</span>
+<a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a>    <span class="n">session</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
+<a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a>    <span class="k">return</span> <span class="n">NoteOut</span><span class="o">.</span><span class="n">model_validate</span><span class="p">(</span><span class="n">note</span><span class="p">)</span>
 </code></pre></div>
 </div>
 <div class="tabbed-block">
@@ -2935,22 +2947,88 @@
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
 <a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">AsyncSessionLocal</span> <span class="o">=</span> <span class="n">async_sessionmaker</span><span class="p">(</span><span class="n">async_engine</span><span class="p">,</span> <span class="n">expire_on_commit</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 <a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>
-<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="k">async</span> <span class="k">with</span> <span class="n">AsyncSessionLocal</span><span class="p">()</span> <span class="k">as</span> <span class="n">session</span><span class="p">:</span>
-<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>    <span class="n">res</span> <span class="o">=</span> <span class="k">await</span> <span class="n">session</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">text</span><span class="p">(</span><span class="s2">"SELECT 1, 2, 3 UNION SELECT 4, 5, 6"</span><span class="p">))</span>
-<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">res</span><span class="o">.</span><span class="n">all</span><span class="p">()</span><span class="si">=}</span><span class="s2">"</span><span class="p">)</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">get_async_session</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">AsyncIterator</span><span class="p">[</span><span class="n">AsyncSession</span><span class="p">]:</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>    <span class="k">async</span> <span class="k">with</span> <span class="n">AsyncSessionLocal</span><span class="p">()</span> <span class="k">as</span> <span class="n">session</span><span class="p">:</span>
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>        <span class="k">yield</span> <span class="n">session</span>
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/notes/async"</span><span class="p">)</span>
+<a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">list_notes_async</span><span class="p">(</span><span class="n">session</span><span class="p">:</span> <span class="n">AsyncSessionDep</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">NoteOut</span><span class="p">]:</span>
+<a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>    <span class="n">notes</span> <span class="o">=</span> <span class="p">(</span><span class="k">await</span> <span class="n">session</span><span class="o">.</span><span class="n">scalars</span><span class="p">(</span><span class="n">select</span><span class="p">(</span><span class="n">Note</span><span class="p">)</span><span class="o">.</span><span class="n">order_by</span><span class="p">(</span><span class="n">Note</span><span class="o">.</span><span class="n">id</span><span class="p">)))</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>
+<a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a>    <span class="k">return</span> <span class="p">[</span><span class="n">NoteOut</span><span class="o">.</span><span class="n">model_validate</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">notes</span><span class="p">]</span>
 </code></pre></div>
 </div>
 </div>
 </div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>Session(engine): Session | SessionLocal(): Session
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>expire_on_commit: True проти False
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>INFO sqlalchemy.engine.Engine BEGIN (implicit)
-<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>INFO sqlalchemy.engine.Engine SELECT 1, 2, 3 UNION SELECT 4, 5, 6
-<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>res.all()=[(1, 2, 3), (4, 5, 6)]
-<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>INFO sqlalchemy.engine.Engine ROLLBACK
+<p>Для порівняння в тому самому застосунку є ще залежність без фабрики, <code>get_plain_session</code> з <code>Session(sync_engine)</code>, і службовий ендпоінт <code>GET /factory</code>, який показує обидві сесії (<a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/expected_output/sessionmaker_sqlite.txt"><code>sessionmaker_sqlite.txt</code></a>):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>──► GET /factory
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>◄── 200 · SQL-запитів: 0
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>    {
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>      "Session(engine)": "Session",
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>      "SessionLocal()": "Session",
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>      "expire_on_commit": {"Session(engine)": true, "SessionLocal()": false}
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>    }
 </code></pre></div>
-<p>Перші два рядки кажуть: <code>SessionLocal()</code> дає <strong>звичайну</strong> <code>Session</code>, той самий клас, що й <code>Session(engine)</code>. Різниця лише в налаштуваннях: <code>expire_on_commit</code> у фабричної сесії вже <code>False</code>. Далі в лозі — та сама поведінка, що в з'єднання з <a href="../09_engine/">розділу 9</a>: сесія, яка закрилась без <code>commit()</code>, закінчується <code>ROLLBACK</code>.</p>
-<p>Асинхронний варіант (<code>async_sessionmaker</code>, <code>async with</code>, <code>await</code>) дає в лозі рівно ті самі чотири рядки. Він знадобиться новинному агрегатору в <a href="../../05_databases/sqlalchemy_async/">SQLAlchemy 2.0 async</a>.</p>
+<p><code>SessionLocal()</code> дає <strong>звичайну</strong> <code>Session</code>, той самий клас, що й <code>Session(engine)</code>. Різниця лише в налаштуваннях: <code>expire_on_commit</code> у фабричної сесії вже <code>False</code>.</p>
+<p>А що це налаштування змінює для API? Дмитро створює дві нотатки: першу через фабричну сесію (<code>POST /notes</code>), другу через <code>Session(engine)</code> (<code>POST /notes/plain</code>, код той самий):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>──► POST /notes   тіло: {"title": "Купити молоко"}
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>    SQL  BEGIN (implicit)
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>    SQL  INSERT INTO notes (title) VALUES (?)
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>    SQL  [generated in 0.00011s] ('Купити молоко',)
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>    SQL  COMMIT
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>◄── 201 · SQL-запитів: 1
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>    {"title": "Купити молоко", "id": 1}
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>──► POST /notes/plain   тіло: {"title": "Вивчити FastAPI"}
+<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>    SQL  BEGIN (implicit)
+<a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>    SQL  INSERT INTO notes (title) VALUES (?)
+<a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a>    SQL  [cached since 0.01511s ago] ('Вивчити FastAPI',)
+<a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a>    SQL  COMMIT
+<a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a>    SQL  BEGIN (implicit)
+<a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a>    SQL  SELECT notes.id, notes.title 
+<a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a>         FROM notes 
+<a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a>         WHERE notes.id = ?
+<a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a>    SQL  [generated in 0.00014s] (2,)
+<a id="__codelineno-7-19" name="__codelineno-7-19" href="#__codelineno-7-19"></a>    SQL  ROLLBACK
+<a id="__codelineno-7-20" name="__codelineno-7-20" href="#__codelineno-7-20"></a>◄── 201 · SQL-запитів: 2
+<a id="__codelineno-7-21" name="__codelineno-7-21" href="#__codelineno-7-21"></a>    {"title": "Вивчити FastAPI", "id": 2}
+</code></pre></div>
+<p>Відповідь однакова, а ціна різна: 1 SQL проти 2. Після <code>commit()</code> сесія з <code>expire_on_commit=True</code> (так за замовчуванням у <code>Session(engine)</code>) позначає атрибути об'єкта застарілими. <code>NoteOut.model_validate(note)</code> читає <code>note.title</code>, і сесія йде в базу по свіжий рядок: нова транзакція, <code>SELECT … WHERE notes.id = ?</code>, а наприкінці запиту <code>ROLLBACK</code>, бо після нього вже ніхто не комітив. Сесія, яка закрилась без <code>commit()</code>, закінчується <code>ROLLBACK</code> — так само, як з'єднання з <a href="../09_engine/#theory-echo">розділу 9</a>.</p>
+<p>Асинхронний варіант (<code>async_sessionmaker</code>, <code>async with</code>, <code>await</code>) поводиться так само:</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">SQLite</label><label for="__tabbed_2_2">PostgreSQL</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>──► GET /notes/async
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>    SQL  BEGIN (implicit)
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>    SQL  SELECT notes.id, notes.title 
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>         FROM notes ORDER BY notes.id
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>    SQL  [generated in 0.00034s] ()
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>    SQL  ROLLBACK
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>◄── 200 · SQL-запитів: 1
+<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>    [{"title": "Купити молоко", "id": 1}, {"title": "Вивчити FastAPI", "id": 2}]
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>──► GET /notes/async
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>    SQL  select pg_catalog.version()
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>    SQL  [raw sql] ()
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>    SQL  select current_schema()
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>    SQL  [raw sql] ()
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>    SQL  show standard_conforming_strings
+<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>    SQL  [raw sql] ()
+<a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>    SQL  BEGIN (implicit)
+<a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a>    SQL  SELECT notes.id, notes.title 
+<a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a>         FROM notes ORDER BY notes.id
+<a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a>    SQL  [generated in 0.00009s] ()
+<a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a>    SQL  ROLLBACK
+<a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a>◄── 200 · SQL-запитів: 1
+<a id="__codelineno-9-14" name="__codelineno-9-14" href="#__codelineno-9-14"></a>    [{"title": "Купити молоко", "id": 1}, {"title": "Вивчити FastAPI", "id": 2}]
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>Async-ендпоінт бачить обидві нотатки, записані синхронними сесіями: обидва engine дивляться в одну базу. На PostgreSQL перед <code>BEGIN</code> — три службові запити: це перше з'єднання async-engine, як у <a href="../09_engine/#theory-echo">розділі 9</a>. Асинхронні сесії знадобляться новинному агрегатору в <a href="../../05_databases/sqlalchemy_async/">SQLAlchemy 2.0 async</a>.</p>
 <pre class="mermaid"><code>graph LR
     F["SessionLocal = sessionmaker(engine,&lt;br&gt;expire_on_commit=False)"]
     F --&gt;|"SessionLocal()"| S1["сесія запиту 1&lt;br&gt;expire_on_commit=False"]
@@ -2964,18 +3042,33 @@
     classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px,color:#1a1a1a;
     classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px,color:#1a1a1a;</code></pre>
 <h4 id="sessionmaker-name">Пастка: одне ім'я для фабрики і сесії<a class="headerlink" href="#sessionmaker-name" title="Permanent link">&para;</a></h4>
+<p>Дмитро хоче перевіряти з'єднання з базою ще під час старту і пише на рівні модуля «швидку перевірку», а потім — залежність. Обидва рядки здаються охайними, бо ім'я одне й те саме:</p>
 <details class="question">
-<summary>Подумай: що надрукує третій рядок?</summary>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">session</span> <span class="o">=</span> <span class="n">sessionmaker</span><span class="p">(</span><span class="n">sync_engine</span><span class="p">)</span>
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="k">with</span> <span class="n">session</span><span class="p">()</span> <span class="k">as</span> <span class="n">session</span><span class="p">:</span>
-<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>    <span class="o">...</span>
-<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="n">session</span><span class="p">()</span>
+<summary>Подумай: що відповість ендпоінт, який бере сесію з цієї залежності?</summary>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="n">session</span> <span class="o">=</span> <span class="n">sessionmaker</span><span class="p">(</span><span class="n">sync_engine</span><span class="p">)</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="k">with</span> <span class="n">quiet</span><span class="p">(),</span> <span class="n">session</span><span class="p">()</span> <span class="k">as</span> <span class="n">session</span><span class="p">:</span>     <span class="c1"># «перевірити з'єднання під час старту»; після цього рядка session — вже сесія</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>    <span class="k">pass</span>
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_session_module_name</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">Session</span><span class="p">]:</span>
+<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>    <span class="k">with</span> <span class="n">session</span><span class="p">()</span> <span class="k">as</span> <span class="n">s</span><span class="p">:</span>                <span class="c1"># session тут — сесія з рядка вище, а не фабрика</span>
+<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>        <span class="k">yield</span> <span class="n">s</span>
 </code></pre></div>
-<p>Помилку:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>TypeError: 'Session' object is not callable
+<p><code>quiet()</code> лише вимикає друк SQL. Ендпоінт <code>GET /a</code> бере сесію з <code>get_session_module_name</code>, і на <strong>кожен</strong> запит відповідає так:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>──► GET /a
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>    помилка в ендпоінті: TypeError: 'Session' object is not callable
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>◄── 500 · SQL-запитів: 0
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>    Internal Server Error
 </code></pre></div>
-<p><code>with session() as session</code> взяв фабрику, зробив з неї сесію і <strong>поклав сесію в те саме ім'я</strong>. Фабрики більше немає, а сесію викликати як функцію не можна.</p>
+<p><code>with session() as session</code> взяв фабрику, зробив з неї сесію і <strong>поклав сесію в те саме ім'я</strong>. Фабрики більше немає, а сесію викликати як функцію не можна. Застосунок при цьому стартує без помилок: падає лише залежність, коли приходить перший запит.</p>
 </details>
+<p>А якщо перейменувати змінну всередині залежності на те саме <code>session</code> — <code>with session() as session: yield session</code>, — помилка інша, але теж на кожен запит (<code>GET /b</code>):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>──► GET /b
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>    помилка в ендпоінті: UnboundLocalError: cannot access local variable 'session' where it is not associated with a value
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>◄── 500 · SQL-запитів: 0
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>    Internal Server Error
+</code></pre></div>
+<p>Python бачить у функції присвоєння <code>as session</code> і вважає <code>session</code> <strong>локальною</strong> змінною на всю функцію. Тож <code>session()</code> праворуч звертається до локальної змінної, якій ще нічого не присвоєно.</p>
 <pre class="mermaid"><code>flowchart TD
     subgraph A["session = sessionmaker(engine)"]
         direction LR
@@ -2985,9 +3078,9 @@
         direction LR
         b1["session()"] --&gt; b2["нова Session"] --&gt; b3["session —&lt;br&gt;тепер сесія"]
     end
-    subgraph C["session()"]
+    subgraph C["GET /a: session() у залежності"]
         direction LR
-        c1["Session&lt;br&gt;викликати не можна"] --&gt; c2["TypeError"]
+        c1["Session&lt;br&gt;викликати не можна"] --&gt; c2["TypeError&lt;br&gt;→ 500"]
     end
     A --&gt; B --&gt; C
     class a1,a2,b1,b2 step;
@@ -3060,23 +3153,62 @@
 <p>У Django схоже: <code>Note.objects.filter(...)</code> теж не йде в базу одразу — <code>QuerySet</code> ледачий.</p>
 </details>
 <h3 id="scalars"><code>execute</code> чи <code>scalars</code>: що повертає запит<a class="headerlink" href="#scalars" title="Permanent link">&para;</a></h3>
-<p>У <a href="../09_engine/">розділі 9</a> Дмитро виконував усе через <code>execute</code>. Тепер у <code>storage.py</code> список нотаток — <code>session.scalars(query)</code>. Чому не звичне <code>execute</code>? Подивимось, що кожен з них віддає, на трьох нотатках (<a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/08_results.py"><code>08_results.py</code></a>):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="n">session</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">select</span><span class="p">(</span><span class="n">NoteRow</span><span class="p">))</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>
+<p>У <a href="../09_engine/">розділі 9</a> Дмитро виконував усе через <code>execute</code>. Тепер у <code>storage.py</code> список нотаток — <code>session.scalars(query)</code>. Чому не звичне <code>execute</code>? Дмитро перевіряє це там, де помилка болить найбільше: в ендпоінті з <code>response_model</code>. У лабораторії (<a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/08_results.py"><code>08_results.py</code></a>) три нотатки, а ендпоінт обіцяє віддати <code>list[NoteOut]</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/notes/rows"</span><span class="p">)</span>
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="k">def</span><span class="w"> </span><span class="nf">notes_rows</span><span class="p">(</span><span class="n">session</span><span class="p">:</span> <span class="n">SessionDep</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">NoteOut</span><span class="p">]:</span>
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>    <span class="n">rows</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">select</span><span class="p">(</span><span class="n">NoteRow</span><span class="p">))</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>    <span class="n">show</span><span class="p">(</span><span class="s2">"execute().all()"</span><span class="p">,</span> <span class="n">rows</span><span class="p">)</span>
+<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>    <span class="nb">print</span><span class="p">(</span><span class="s2">"    rows[0]:"</span><span class="p">,</span> <span class="n">rows</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="s2">"| тип:"</span><span class="p">,</span> <span class="nb">type</span><span class="p">(</span><span class="n">rows</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span><span class="o">.</span><span class="vm">__name__</span><span class="p">,</span> <span class="s2">"| rows[0][0]:"</span><span class="p">,</span> <span class="n">rows</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">0</span><span class="p">])</span>
+<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>    <span class="k">return</span> <span class="n">rows</span>                                           <span class="c1"># Row не має id і title → відповідь не пройде перевірку</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>[(NoteRow(id=1, title='Купити молоко'),), (NoteRow(id=2, title='Вивчити FastAPI'),), (NoteRow(id=3, title='Подзвонити мамі'),)]
-<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>rows[0]: (NoteRow(id=1, title='Купити молоко'),) | тип: Row | rows[0][0]: NoteRow(id=1, title='Купити молоко')
+<p><code>show(...)</code> друкує, що отримав Python в ендпоінті, ще до того, як FastAPI перетворить це на JSON (<a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/expected_output/results_sqlite.txt"><code>results_sqlite.txt</code></a>):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>──► GET /notes/rows
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>    SQL  BEGIN (implicit)
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>    SQL  SELECT notes.id, notes.title, notes.done 
+<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>         FROM notes
+<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>    SQL  [generated in 0.00009s] ()
+<a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a>    у Python (execute().all()): [(NoteRow(id=1, title='Купити молоко'),), (NoteRow(id=2, title='Вивчити FastAPI'),), (NoteRow(id=3, title='Подзвонити мамі'),)]
+<a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a>    rows[0]: (NoteRow(id=1, title='Купити молоко'),) | тип: Row | rows[0][0]: NoteRow(id=1, title='Купити молоко')
+<a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a>    SQL  ROLLBACK
+<a id="__codelineno-14-9" name="__codelineno-14-9" href="#__codelineno-14-9"></a>    помилка в ендпоінті: ResponseValidationError: 6 validation errors:
+<a id="__codelineno-14-10" name="__codelineno-14-10" href="#__codelineno-14-10"></a>        перша: missing ('response', 0, 'id') — Field required
+<a id="__codelineno-14-11" name="__codelineno-14-11" href="#__codelineno-14-11"></a>◄── 500 · SQL-запитів: 1
+<a id="__codelineno-14-12" name="__codelineno-14-12" href="#__codelineno-14-12"></a>    Internal Server Error
 </code></pre></div>
-<p>Бачиш кому в <code>(NoteRow(...),)</code>? Це кортеж з одного елемента. <code>execute</code> завжди повертає <strong>рядки</strong> (<code>Row</code>), як таблиця з колонками, навіть коли колонка одна. Нотатка лежить усередині рядка, як лист у конверті.</p>
-<p><code>scalars()</code> розпечатує конверти: бере з кожного рядка <strong>перший</strong> елемент.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="n">session</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">select</span><span class="p">(</span><span class="n">NoteRow</span><span class="p">))</span><span class="o">.</span><span class="n">scalars</span><span class="p">()</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>
-<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="n">session</span><span class="o">.</span><span class="n">scalars</span><span class="p">(</span><span class="n">select</span><span class="p">(</span><span class="n">NoteRow</span><span class="p">))</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>             <span class="c1"># те саме коротше</span>
+<p>Бачиш кому в <code>(NoteRow(...),)</code>? Це кортеж з одного елемента. <code>execute</code> завжди повертає <strong>рядки</strong> (<code>Row</code>), як таблиця з колонками, навіть коли колонка одна. Нотатка лежить усередині рядка, як лист у конверті. SQL відпрацював правильно, а клієнт отримав <code>500</code>: Pydantic шукав у кожному елементі <code>id</code> і <code>title</code> і не знайшов їх на конверті — по дві помилки на кожну з трьох нотаток, разом шість.</p>
+<p><code>scalars()</code> розпечатує конверти: бере з кожного рядка <strong>перший</strong> елемент. Ендпоінт <code>GET /notes</code> робить це обома способами:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="n">show</span><span class="p">(</span><span class="s2">"execute(...).scalars().all()"</span><span class="p">,</span> <span class="n">session</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">select</span><span class="p">(</span><span class="n">NoteRow</span><span class="p">)</span><span class="o">.</span><span class="n">order_by</span><span class="p">(</span><span class="n">NoteRow</span><span class="o">.</span><span class="n">id</span><span class="p">))</span><span class="o">.</span><span class="n">scalars</span><span class="p">()</span><span class="o">.</span><span class="n">all</span><span class="p">())</span>
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="n">notes</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">scalars</span><span class="p">(</span><span class="n">select</span><span class="p">(</span><span class="n">NoteRow</span><span class="p">)</span><span class="o">.</span><span class="n">order_by</span><span class="p">(</span><span class="n">NoteRow</span><span class="o">.</span><span class="n">id</span><span class="p">))</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>   <span class="c1"># те саме коротше</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>[NoteRow(id=1, title='Купити молоко'), NoteRow(id=2, title='Вивчити FastAPI'), NoteRow(id=3, title='Подзвонити мамі')]
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>──► GET /notes
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>    SQL  BEGIN (implicit)
+<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>    SQL  SELECT notes.id, notes.title, notes.done 
+<a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>         FROM notes ORDER BY notes.id
+<a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a>    SQL  [generated in 0.00006s] ()
+<a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a>    у Python (execute(...).scalars().all()): [NoteRow(id=1, title='Купити молоко'), NoteRow(id=2, title='Вивчити FastAPI'), NoteRow(id=3, title='Подзвонити мамі')]
+<a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a>    SQL  SELECT notes.id, notes.title, notes.done 
+<a id="__codelineno-16-8" name="__codelineno-16-8" href="#__codelineno-16-8"></a>         FROM notes ORDER BY notes.id
+<a id="__codelineno-16-9" name="__codelineno-16-9" href="#__codelineno-16-9"></a>    SQL  [cached since 0.0004487s ago] ()
+<a id="__codelineno-16-10" name="__codelineno-16-10" href="#__codelineno-16-10"></a>    у Python (session.scalars(...).all()): [NoteRow(id=1, title='Купити молоко'), NoteRow(id=2, title='Вивчити FastAPI'), NoteRow(id=3, title='Подзвонити мамі')]
+<a id="__codelineno-16-11" name="__codelineno-16-11" href="#__codelineno-16-11"></a>    SQL  ROLLBACK
+<a id="__codelineno-16-12" name="__codelineno-16-12" href="#__codelineno-16-12"></a>◄── 200 · SQL-запитів: 2
+<a id="__codelineno-16-13" name="__codelineno-16-13" href="#__codelineno-16-13"></a>    [
+<a id="__codelineno-16-14" name="__codelineno-16-14" href="#__codelineno-16-14"></a>      {"id": 1, "title": "Купити молоко"},
+<a id="__codelineno-16-15" name="__codelineno-16-15" href="#__codelineno-16-15"></a>      {"id": 2, "title": "Вивчити FastAPI"},
+<a id="__codelineno-16-16" name="__codelineno-16-16" href="#__codelineno-16-16"></a>      {"id": 3, "title": "Подзвонити мамі"}
+<a id="__codelineno-16-17" name="__codelineno-16-17" href="#__codelineno-16-17"></a>    ]
 </code></pre></div>
-<p>Тепер у списку самі нотатки, і <code>Note.model_validate(row)</code> отримує саме <code>NoteRow</code>.</p>
+<p>Тепер у списку самі нотатки, і <code>NoteOut</code> (з <code>from_attributes</code>, про нього <a href="#from-attributes">нижче</a>) читає з кожної <code>id</code> і <code>title</code>. <code>SQL-запитів: 2</code> — лише тому, що ендпоінт для порівняння виконав запит двічі.</p>
 <details class="question">
 <summary>Подумай: що поверне <code>session.scalars(select(NoteRow.id, NoteRow.title))</code>?</summary>
-<p>Лише першу колонку — <code>[1, 2, 3]</code>, а назви мовчки загубляться. <code>scalars</code> — для запитів з <strong>одним</strong> стовпцем або одним класом. Для кількох колонок — <code>execute</code>: <code>[(1, 'Купити молоко'), (2, 'Вивчити FastAPI'), (3, 'Подзвонити мамі')]</code>, або <code>.mappings()</code> — <code>{'id': 1, 'title': 'Купити молоко'}</code>.</p>
+<p>Лише першу колонку, а назви мовчки загубляться. <code>scalars</code> — для запитів з <strong>одним</strong> стовпцем або одним класом. Для кількох колонок — <code>execute</code>, або <code>.mappings()</code>, щоб отримати рядок як словник. Ендпоінти <code>GET /notes/columns</code> і <code>GET /notes-mappings</code> показують усі три варіанти:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>    у Python (execute(select(id, title))): [(1, 'Купити молоко'), (2, 'Вивчити FastAPI'), (3, 'Подзвонити мамі')]
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>    у Python (scalars(select(id, title))): [1, 2, 3]
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>    у Python (mappings().first()): {'id': 1, 'title': 'Купити молоко'}
+</code></pre></div>
+<p>Цікаво, що <code>GET /notes/columns</code> повертає саме кортежі з <code>execute</code> і все одно відповідає <code>200</code>: рядок з двох колонок — це <code>Row</code> з атрибутами <code>id</code> і <code>title</code>, і <code>from_attributes</code> їх прочитає. Конверт заважав лише тоді, коли в ньому лежав цілий об'єкт.</p>
 </details>
 <p>Ось що відбувається з першим рядком у кожному з трьох запитів:</p>
 <pre class="mermaid"><code>flowchart TD
@@ -3102,55 +3234,75 @@
     classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#1a1a1a;
     classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px,color:#1a1a1a;
     classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px,color:#1a1a1a;</code></pre>
-<p>З сирим SQL так само: <code>execute(text("SELECT id FROM notes")).all()</code> → <code>[(1,), (2,), (3,)]</code>, а <code>.scalars().all()</code> → <code>[1, 2, 3]</code>.</p>
+<p>З сирим SQL так само. У <code>GET /notes/raw-ids</code> <code>execute(text("SELECT id FROM notes ORDER BY id")).all()</code> дає <code>[(1,), (2,), (3,)]</code>, а з <code>.scalars().all()</code> ендпоінт віддає <code>[1, 2, 3]</code>.</p>
 <h4 id="one-result">Одна нотатка: <code>first</code>, <code>one</code>, <code>get</code><a class="headerlink" href="#one-result" title="Permanent link">&para;</a></h4>
-<p>Список — це просто. А коли потрібна <strong>одна</strong> нотатка, важливо інше: що буде, якщо рядків нуль або кілька? Тут методи поводяться по-різному (усе — справжній вивід на тих самих трьох нотатках):</p>
+<p>Список — це просто. А коли потрібна <strong>одна</strong> нотатка, важливо інше: що буде, якщо рядків нуль або кілька? Тут методи поводяться по-різному, і в API різниця — це різниця між <code>404</code> і <code>500</code>. Кожен метод у <code>08_results.py</code> стоїть у своєму ендпоінті, на тих самих трьох нотатках («Подзвонити мамі» — єдина виконана):</p>
 <table>
 <thead>
 <tr>
 <th>Метод</th>
-<th>Результат (справжній вивід)</th>
+<th>Запит</th>
+<th>Відповідь (справжній вивід)</th>
 <th>Аналог у Django</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>session.scalar(select(func.count()).select_from(NoteRow))</code></td>
-<td><code>3</code></td>
+<td><code>GET /notes/count</code></td>
+<td><code>200 {"count": 3}</code></td>
 <td><code>Note.objects.count()</code></td>
 </tr>
 <tr>
 <td><code>session.scalars(...).first()</code></td>
-<td>перший об'єкт або <code>None</code></td>
+<td><code>GET /notes/first-done</code></td>
+<td><code>200 {"id": 3, "title": "Подзвонити мамі"}</code></td>
 <td><code>.first()</code></td>
 </tr>
 <tr>
-<td><code>session.scalars(...).one()</code></td>
-<td>рівно один, інакше помилка</td>
+<td><code>session.scalars(...).one_or_none()</code></td>
+<td><code>GET /notes/2</code></td>
+<td><code>200 {"id": 2, "title": "Вивчити FastAPI"}</code></td>
 <td><code>.get(...)</code></td>
 </tr>
 <tr>
+<td><code>.one_or_none()</code>, рядків немає</td>
+<td><code>GET /notes/99</code></td>
+<td><code>None</code> → ендпоінт сам кидає <code>404 {"detail": "Нотатку не знайдено"}</code></td>
+<td><code>get_object_or_404</code></td>
+</tr>
+<tr>
+<td><code>session.get(NoteRow, 99)</code> — за первинним ключем</td>
+<td><code>GET /notes/99/get</code></td>
+<td><code>None</code> → <code>404</code>, так само</td>
+<td><code>get_object_or_404(Note, pk=99)</code></td>
+</tr>
+<tr>
 <td><code>.one()</code>, рядків немає</td>
-<td><code>NoResultFound: No row was found when one was required</code></td>
+<td><code>GET /notes/99/one</code></td>
+<td><code>NoResultFound: No row was found when one was required</code> → <code>500</code></td>
 <td><code>Note.DoesNotExist</code></td>
 </tr>
 <tr>
 <td><code>.one()</code>, рядків кілька</td>
-<td><code>MultipleResultsFound: Multiple rows were found when exactly one was required</code></td>
+<td><code>GET /notes-one</code></td>
+<td><code>MultipleResultsFound: Multiple rows were found when exactly one was required</code> → <code>500</code></td>
 <td><code>MultipleObjectsReturned</code></td>
-</tr>
-<tr>
-<td><code>session.scalars(...).one_or_none()</code> для id 99</td>
-<td><code>None</code></td>
-<td><code>.filter(...).first()</code></td>
-</tr>
-<tr>
-<td><code>session.get(NoteRow, 99)</code></td>
-<td><code>None</code> — за первинним ключем</td>
-<td><code>.filter(pk=99).first()</code></td>
 </tr>
 </tbody>
 </table>
+<p>SQLAlchemy нічого не знає про HTTP: <code>404</code> вирішує ендпоінт, коли отримав <code>None</code>. А виняток з <code>.one()</code>, який ніхто не перехопив, стає для клієнта безликим <code>500</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>──► GET /notes/99/one
+<a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a>    SQL  BEGIN (implicit)
+<a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a>    SQL  SELECT notes.id, notes.title, notes.done 
+<a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a>         FROM notes 
+<a id="__codelineno-20-5" name="__codelineno-20-5" href="#__codelineno-20-5"></a>         WHERE notes.id = ?
+<a id="__codelineno-20-6" name="__codelineno-20-6" href="#__codelineno-20-6"></a>    SQL  [cached since 0.0118s ago] (99,)
+<a id="__codelineno-20-7" name="__codelineno-20-7" href="#__codelineno-20-7"></a>    SQL  ROLLBACK
+<a id="__codelineno-20-8" name="__codelineno-20-8" href="#__codelineno-20-8"></a>    помилка в ендпоінті: NoResultFound: No row was found when one was required
+<a id="__codelineno-20-9" name="__codelineno-20-9" href="#__codelineno-20-9"></a>◄── 500 · SQL-запитів: 1
+<a id="__codelineno-20-10" name="__codelineno-20-10" href="#__codelineno-20-10"></a>    Internal Server Error
+</code></pre></div>
 <p>Як обрати:</p>
 <pre class="mermaid"><code>flowchart TD
     Q1{"шукаєш за&lt;br&gt;первинним ключем?"} --&gt;|так| G["session.get(NoteRow, 99)&lt;br&gt;немає → None"]
@@ -3172,39 +3324,39 @@
 <p>У <code>storage.py</code> Дмитро бере <code>session.get</code>: нотатку шукають лише за id, а <code>None</code> для неіснуючої перетворює на <code>404</code> залежність <code>get_note_or_404</code>.</p>
 <h2 id="change-storage">Зміна в коді: <code>storage.py</code><a class="headerlink" href="#change-storage" title="Permanent link">&para;</a></h2>
 <p><a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_03_orm/notes_app/storage.py"><code>storage.py</code></a> — той самий клас з тими самими методами, але без жодного рядка SQL:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">NoteStorage</span><span class="p">:</span>
-<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">session</span><span class="p">:</span> <span class="n">Session</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">session</span> <span class="o">=</span> <span class="n">session</span>
-<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>
-<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">list</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">search</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span> <span class="n">done</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">skip</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="n">limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">10</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Note</span><span class="p">]:</span>
-<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>        <span class="n">query</span> <span class="o">=</span> <span class="n">select</span><span class="p">(</span><span class="n">NoteRow</span><span class="p">)</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">NoteRow</span><span class="o">.</span><span class="n">title</span><span class="o">.</span><span class="n">contains</span><span class="p">(</span><span class="n">search</span><span class="p">))</span>
-<a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>        <span class="k">if</span> <span class="n">done</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a>            <span class="n">query</span> <span class="o">=</span> <span class="n">query</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">NoteRow</span><span class="o">.</span><span class="n">done</span> <span class="o">==</span> <span class="n">done</span><span class="p">)</span>
-<a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a>        <span class="n">query</span> <span class="o">=</span> <span class="n">query</span><span class="o">.</span><span class="n">order_by</span><span class="p">(</span><span class="n">NoteRow</span><span class="o">.</span><span class="n">id</span><span class="p">)</span><span class="o">.</span><span class="n">offset</span><span class="p">(</span><span class="n">skip</span><span class="p">)</span><span class="o">.</span><span class="n">limit</span><span class="p">(</span><span class="n">limit</span><span class="p">)</span>
-<a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a>        <span class="k">return</span> <span class="p">[</span><span class="n">Note</span><span class="o">.</span><span class="n">model_validate</span><span class="p">(</span><span class="n">row</span><span class="p">)</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">scalars</span><span class="p">(</span><span class="n">query</span><span class="p">)]</span>
-<a id="__codelineno-13-11" name="__codelineno-13-11" href="#__codelineno-13-11"></a>
-<a id="__codelineno-13-12" name="__codelineno-13-12" href="#__codelineno-13-12"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">get</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">note_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Note</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-13-13" name="__codelineno-13-13" href="#__codelineno-13-13"></a>        <span class="n">row</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">NoteRow</span><span class="p">,</span> <span class="n">note_id</span><span class="p">)</span>
-<a id="__codelineno-13-14" name="__codelineno-13-14" href="#__codelineno-13-14"></a>        <span class="k">return</span> <span class="n">Note</span><span class="o">.</span><span class="n">model_validate</span><span class="p">(</span><span class="n">row</span><span class="p">)</span> <span class="k">if</span> <span class="n">row</span> <span class="k">else</span> <span class="kc">None</span>
-<a id="__codelineno-13-15" name="__codelineno-13-15" href="#__codelineno-13-15"></a>
-<a id="__codelineno-13-16" name="__codelineno-13-16" href="#__codelineno-13-16"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">create</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">NoteCreate</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Note</span><span class="p">:</span>
-<a id="__codelineno-13-17" name="__codelineno-13-17" href="#__codelineno-13-17"></a>        <span class="n">row</span> <span class="o">=</span> <span class="n">NoteRow</span><span class="p">(</span><span class="o">**</span><span class="n">data</span><span class="o">.</span><span class="n">model_dump</span><span class="p">())</span>
-<a id="__codelineno-13-18" name="__codelineno-13-18" href="#__codelineno-13-18"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
-<a id="__codelineno-13-19" name="__codelineno-13-19" href="#__codelineno-13-19"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
-<a id="__codelineno-13-20" name="__codelineno-13-20" href="#__codelineno-13-20"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">refresh</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
-<a id="__codelineno-13-21" name="__codelineno-13-21" href="#__codelineno-13-21"></a>        <span class="k">return</span> <span class="n">Note</span><span class="o">.</span><span class="n">model_validate</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
-<a id="__codelineno-13-22" name="__codelineno-13-22" href="#__codelineno-13-22"></a>
-<a id="__codelineno-13-23" name="__codelineno-13-23" href="#__codelineno-13-23"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">update</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">note_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">changes</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Note</span><span class="p">:</span>
-<a id="__codelineno-13-24" name="__codelineno-13-24" href="#__codelineno-13-24"></a>        <span class="n">row</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">NoteRow</span><span class="p">,</span> <span class="n">note_id</span><span class="p">)</span>
-<a id="__codelineno-13-25" name="__codelineno-13-25" href="#__codelineno-13-25"></a>        <span class="k">for</span> <span class="n">field</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">changes</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>          <span class="c1"># changes = {"done": True} — лише те, що надіслав клієнт</span>
-<a id="__codelineno-13-26" name="__codelineno-13-26" href="#__codelineno-13-26"></a>            <span class="nb">setattr</span><span class="p">(</span><span class="n">row</span><span class="p">,</span> <span class="n">field</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>                <span class="c1"># row.done = True</span>
-<a id="__codelineno-13-27" name="__codelineno-13-27" href="#__codelineno-13-27"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
-<a id="__codelineno-13-28" name="__codelineno-13-28" href="#__codelineno-13-28"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">refresh</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
-<a id="__codelineno-13-29" name="__codelineno-13-29" href="#__codelineno-13-29"></a>        <span class="k">return</span> <span class="n">Note</span><span class="o">.</span><span class="n">model_validate</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
-<a id="__codelineno-13-30" name="__codelineno-13-30" href="#__codelineno-13-30"></a>
-<a id="__codelineno-13-31" name="__codelineno-13-31" href="#__codelineno-13-31"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">delete</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">note_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-13-32" name="__codelineno-13-32" href="#__codelineno-13-32"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">NoteRow</span><span class="p">,</span> <span class="n">note_id</span><span class="p">))</span>
-<a id="__codelineno-13-33" name="__codelineno-13-33" href="#__codelineno-13-33"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">NoteStorage</span><span class="p">:</span>
+<a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">session</span><span class="p">:</span> <span class="n">Session</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">session</span> <span class="o">=</span> <span class="n">session</span>
+<a id="__codelineno-21-4" name="__codelineno-21-4" href="#__codelineno-21-4"></a>
+<a id="__codelineno-21-5" name="__codelineno-21-5" href="#__codelineno-21-5"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">list</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">search</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span> <span class="n">done</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">skip</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="n">limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">10</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Note</span><span class="p">]:</span>
+<a id="__codelineno-21-6" name="__codelineno-21-6" href="#__codelineno-21-6"></a>        <span class="n">query</span> <span class="o">=</span> <span class="n">select</span><span class="p">(</span><span class="n">NoteRow</span><span class="p">)</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">NoteRow</span><span class="o">.</span><span class="n">title</span><span class="o">.</span><span class="n">contains</span><span class="p">(</span><span class="n">search</span><span class="p">))</span>
+<a id="__codelineno-21-7" name="__codelineno-21-7" href="#__codelineno-21-7"></a>        <span class="k">if</span> <span class="n">done</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-21-8" name="__codelineno-21-8" href="#__codelineno-21-8"></a>            <span class="n">query</span> <span class="o">=</span> <span class="n">query</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">NoteRow</span><span class="o">.</span><span class="n">done</span> <span class="o">==</span> <span class="n">done</span><span class="p">)</span>
+<a id="__codelineno-21-9" name="__codelineno-21-9" href="#__codelineno-21-9"></a>        <span class="n">query</span> <span class="o">=</span> <span class="n">query</span><span class="o">.</span><span class="n">order_by</span><span class="p">(</span><span class="n">NoteRow</span><span class="o">.</span><span class="n">id</span><span class="p">)</span><span class="o">.</span><span class="n">offset</span><span class="p">(</span><span class="n">skip</span><span class="p">)</span><span class="o">.</span><span class="n">limit</span><span class="p">(</span><span class="n">limit</span><span class="p">)</span>
+<a id="__codelineno-21-10" name="__codelineno-21-10" href="#__codelineno-21-10"></a>        <span class="k">return</span> <span class="p">[</span><span class="n">Note</span><span class="o">.</span><span class="n">model_validate</span><span class="p">(</span><span class="n">row</span><span class="p">)</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">scalars</span><span class="p">(</span><span class="n">query</span><span class="p">)]</span>
+<a id="__codelineno-21-11" name="__codelineno-21-11" href="#__codelineno-21-11"></a>
+<a id="__codelineno-21-12" name="__codelineno-21-12" href="#__codelineno-21-12"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">get</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">note_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Note</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-21-13" name="__codelineno-21-13" href="#__codelineno-21-13"></a>        <span class="n">row</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">NoteRow</span><span class="p">,</span> <span class="n">note_id</span><span class="p">)</span>
+<a id="__codelineno-21-14" name="__codelineno-21-14" href="#__codelineno-21-14"></a>        <span class="k">return</span> <span class="n">Note</span><span class="o">.</span><span class="n">model_validate</span><span class="p">(</span><span class="n">row</span><span class="p">)</span> <span class="k">if</span> <span class="n">row</span> <span class="k">else</span> <span class="kc">None</span>
+<a id="__codelineno-21-15" name="__codelineno-21-15" href="#__codelineno-21-15"></a>
+<a id="__codelineno-21-16" name="__codelineno-21-16" href="#__codelineno-21-16"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">create</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">NoteCreate</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Note</span><span class="p">:</span>
+<a id="__codelineno-21-17" name="__codelineno-21-17" href="#__codelineno-21-17"></a>        <span class="n">row</span> <span class="o">=</span> <span class="n">NoteRow</span><span class="p">(</span><span class="o">**</span><span class="n">data</span><span class="o">.</span><span class="n">model_dump</span><span class="p">())</span>
+<a id="__codelineno-21-18" name="__codelineno-21-18" href="#__codelineno-21-18"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
+<a id="__codelineno-21-19" name="__codelineno-21-19" href="#__codelineno-21-19"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
+<a id="__codelineno-21-20" name="__codelineno-21-20" href="#__codelineno-21-20"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">refresh</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
+<a id="__codelineno-21-21" name="__codelineno-21-21" href="#__codelineno-21-21"></a>        <span class="k">return</span> <span class="n">Note</span><span class="o">.</span><span class="n">model_validate</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
+<a id="__codelineno-21-22" name="__codelineno-21-22" href="#__codelineno-21-22"></a>
+<a id="__codelineno-21-23" name="__codelineno-21-23" href="#__codelineno-21-23"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">update</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">note_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">changes</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Note</span><span class="p">:</span>
+<a id="__codelineno-21-24" name="__codelineno-21-24" href="#__codelineno-21-24"></a>        <span class="n">row</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">NoteRow</span><span class="p">,</span> <span class="n">note_id</span><span class="p">)</span>
+<a id="__codelineno-21-25" name="__codelineno-21-25" href="#__codelineno-21-25"></a>        <span class="k">for</span> <span class="n">field</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">changes</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>          <span class="c1"># changes = {"done": True} — лише те, що надіслав клієнт</span>
+<a id="__codelineno-21-26" name="__codelineno-21-26" href="#__codelineno-21-26"></a>            <span class="nb">setattr</span><span class="p">(</span><span class="n">row</span><span class="p">,</span> <span class="n">field</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>                <span class="c1"># row.done = True</span>
+<a id="__codelineno-21-27" name="__codelineno-21-27" href="#__codelineno-21-27"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
+<a id="__codelineno-21-28" name="__codelineno-21-28" href="#__codelineno-21-28"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">refresh</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
+<a id="__codelineno-21-29" name="__codelineno-21-29" href="#__codelineno-21-29"></a>        <span class="k">return</span> <span class="n">Note</span><span class="o">.</span><span class="n">model_validate</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
+<a id="__codelineno-21-30" name="__codelineno-21-30" href="#__codelineno-21-30"></a>
+<a id="__codelineno-21-31" name="__codelineno-21-31" href="#__codelineno-21-31"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">delete</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">note_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-21-32" name="__codelineno-21-32" href="#__codelineno-21-32"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">NoteRow</span><span class="p">,</span> <span class="n">note_id</span><span class="p">))</span>
+<a id="__codelineno-21-33" name="__codelineno-21-33" href="#__codelineno-21-33"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
 </code></pre></div>
 <table>
 <thead>
@@ -3242,73 +3394,73 @@
 </table>
 <h3 id="from-attributes"><code>from_attributes</code>: об'єкт ORM → модель Pydantic<a class="headerlink" href="#from-attributes" title="Permanent link">&para;</a></h3>
 <p>Pydantic за замовчуванням читає поля зі <strong>словника</strong> (<code>data["title"]</code>). А <code>NoteRow</code> — об'єкт з атрибутами (<code>row.title</code>). Щоб <code>Note.model_validate(row)</code> спрацював, у моделі вмикаємо <code>from_attributes</code> — у <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_03_orm/notes_app/schemas.py"><code>schemas.py</code></a> додався один рядок:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">Note</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
-<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>    <span class="n">model_config</span> <span class="o">=</span> <span class="n">ConfigDict</span><span class="p">(</span><span class="n">from_attributes</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>     <span class="c1"># читати поля з атрибутів об'єкта: row.id, row.title</span>
-<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>    <span class="nb">id</span><span class="p">:</span> <span class="nb">int</span>
-<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>    <span class="n">title</span><span class="p">:</span> <span class="nb">str</span>
-<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>    <span class="n">done</span><span class="p">:</span> <span class="nb">bool</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">Note</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+<a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a>    <span class="n">model_config</span> <span class="o">=</span> <span class="n">ConfigDict</span><span class="p">(</span><span class="n">from_attributes</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>     <span class="c1"># читати поля з атрибутів об'єкта: row.id, row.title</span>
+<a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a>    <span class="nb">id</span><span class="p">:</span> <span class="nb">int</span>
+<a id="__codelineno-22-4" name="__codelineno-22-4" href="#__codelineno-22-4"></a>    <span class="n">title</span><span class="p">:</span> <span class="nb">str</span>
+<a id="__codelineno-22-5" name="__codelineno-22-5" href="#__codelineno-22-5"></a>    <span class="n">done</span><span class="p">:</span> <span class="nb">bool</span>
 </code></pre></div>
 <p>Без нього Pydantic відмовить (перевірено):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>Input should be a valid dictionary or instance of N [type=model_type, input_value=NoteRow(id=1, title='a', done=False), input_type=NoteRow]
+<div class="highlight"><pre><span></span><code><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a>Input should be a valid dictionary or instance of N [type=model_type, input_value=NoteRow(id=1, title='a', done=False), input_type=NoteRow]
 </code></pre></div>
 <p>Документація: <a href="https://docs.pydantic.dev/latest/concepts/models/#arbitrary-class-instances">Arbitrary class instances</a>. У DRF ту саму роботу робить <code>ModelSerializer</code>: читає поля з об'єкта моделі Django.</p>
 <h2 id="result">Результат: SQL пише SQLAlchemy<a class="headerlink" href="#result" title="Permanent link">&para;</a></h2>
 <p>З папки <code>examples/notes_api/db_03_orm</code> (бібліотеки ті самі, що в розділі 9):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>fastapi<span class="w"> </span>dev
+<div class="highlight"><pre><span></span><code><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a>fastapi<span class="w"> </span>dev
 </code></pre></div>
 <p>Справжній лог тих самих запитів:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>INFO:     Waiting for application startup.
-<a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>    залежність get_engine: створюємо engine під час старту сервера
-<a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>    адреса бази(url='sqlite:///notes.db')
-<a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a>    SQL  PRAGMA main.table_info("notes")
-<a id="__codelineno-17-5" name="__codelineno-17-5" href="#__codelineno-17-5"></a>    SQL  PRAGMA temp.table_info("notes")
-<a id="__codelineno-17-6" name="__codelineno-17-6" href="#__codelineno-17-6"></a>    SQL  CREATE TABLE notes ( id INTEGER NOT NULL, title VARCHAR(100) NOT NULL, done BOOLEAN NOT NULL, PRIMARY KEY (id) )
-<a id="__codelineno-17-7" name="__codelineno-17-7" href="#__codelineno-17-7"></a>    SQL  COMMIT
-<a id="__codelineno-17-8" name="__codelineno-17-8" href="#__codelineno-17-8"></a>    SQL  SELECT count(*) AS count_1 FROM notes
-<a id="__codelineno-17-9" name="__codelineno-17-9" href="#__codelineno-17-9"></a>    SQL  INSERT INTO notes (title, done) VALUES (?, ?) RETURNING id   параметри: ('Купити молоко', 0)
-<a id="__codelineno-17-10" name="__codelineno-17-10" href="#__codelineno-17-10"></a>    SQL  INSERT INTO notes (title, done) VALUES (?, ?) RETURNING id   параметри: ('Вивчити FastAPI', 0)
-<a id="__codelineno-17-11" name="__codelineno-17-11" href="#__codelineno-17-11"></a>    SQL  INSERT INTO notes (title, done) VALUES (?, ?) RETURNING id   параметри: ('Подзвонити мамі', 1)
-<a id="__codelineno-17-12" name="__codelineno-17-12" href="#__codelineno-17-12"></a>    SQL  COMMIT
-<a id="__codelineno-17-13" name="__codelineno-17-13" href="#__codelineno-17-13"></a>INFO:     Application startup complete.
-<a id="__codelineno-17-14" name="__codelineno-17-14" href="#__codelineno-17-14"></a>
-<a id="__codelineno-17-15" name="__codelineno-17-15" href="#__codelineno-17-15"></a>──► GET /notes?search=мол
-<a id="__codelineno-17-16" name="__codelineno-17-16" href="#__codelineno-17-16"></a>    залежність get_session: відкрили сесію
-<a id="__codelineno-17-17" name="__codelineno-17-17" href="#__codelineno-17-17"></a>    ендпоінт list_notes(page=Pagination(skip=0, limit=10), search='мол', done=None)
-<a id="__codelineno-17-18" name="__codelineno-17-18" href="#__codelineno-17-18"></a>    SQL  SELECT notes.id, notes.title, notes.done FROM notes WHERE (notes.title LIKE '%' || ? || '%') ORDER BY notes.id LIMIT ? OFFSET ?   параметри: ('мол', 10, 0)
-<a id="__codelineno-17-19" name="__codelineno-17-19" href="#__codelineno-17-19"></a>◄── 200 GET /notes?search=мол · 25.0 мс
-<a id="__codelineno-17-20" name="__codelineno-17-20" href="#__codelineno-17-20"></a>    залежність get_session: закриваємо сесію
-<a id="__codelineno-17-21" name="__codelineno-17-21" href="#__codelineno-17-21"></a>
-<a id="__codelineno-17-22" name="__codelineno-17-22" href="#__codelineno-17-22"></a>──► POST /notes   тіло: {"title": "Купити хліб"}
-<a id="__codelineno-17-23" name="__codelineno-17-23" href="#__codelineno-17-23"></a>    залежність get_session: відкрили сесію
-<a id="__codelineno-17-24" name="__codelineno-17-24" href="#__codelineno-17-24"></a>    ендпоінт create_note(note=NoteCreate(title='Купити хліб', done=False))
-<a id="__codelineno-17-25" name="__codelineno-17-25" href="#__codelineno-17-25"></a>    SQL  INSERT INTO notes (title, done) VALUES (?, ?)   параметри: ('Купити хліб', 0)
-<a id="__codelineno-17-26" name="__codelineno-17-26" href="#__codelineno-17-26"></a>    SQL  COMMIT
-<a id="__codelineno-17-27" name="__codelineno-17-27" href="#__codelineno-17-27"></a>    SQL  SELECT notes.id, notes.title, notes.done FROM notes WHERE notes.id = ?   параметри: (4,)
-<a id="__codelineno-17-28" name="__codelineno-17-28" href="#__codelineno-17-28"></a>◄── 201 POST /notes · 53.2 мс
-<a id="__codelineno-17-29" name="__codelineno-17-29" href="#__codelineno-17-29"></a>    залежність get_session: закриваємо сесію
-<a id="__codelineno-17-30" name="__codelineno-17-30" href="#__codelineno-17-30"></a>
-<a id="__codelineno-17-31" name="__codelineno-17-31" href="#__codelineno-17-31"></a>──► PATCH /notes/4   тіло: {"done": true}
-<a id="__codelineno-17-32" name="__codelineno-17-32" href="#__codelineno-17-32"></a>    залежність get_session: відкрили сесію
-<a id="__codelineno-17-33" name="__codelineno-17-33" href="#__codelineno-17-33"></a>    залежність get_note_or_404(note_id=4)
-<a id="__codelineno-17-34" name="__codelineno-17-34" href="#__codelineno-17-34"></a>    SQL  SELECT notes.id, notes.title, notes.done FROM notes WHERE notes.id = ?   параметри: (4,)
-<a id="__codelineno-17-35" name="__codelineno-17-35" href="#__codelineno-17-35"></a>    ендпоінт update_note(changes=NoteUpdate(title=None, done=True), note=Note(id=4, title='Купити хліб', done=False))
-<a id="__codelineno-17-36" name="__codelineno-17-36" href="#__codelineno-17-36"></a>    SQL  SELECT notes.id, notes.title, notes.done FROM notes WHERE notes.id = ?   параметри: (4,)
-<a id="__codelineno-17-37" name="__codelineno-17-37" href="#__codelineno-17-37"></a>    SQL  UPDATE notes SET done=? WHERE notes.id = ?   параметри: (1, 4)
-<a id="__codelineno-17-38" name="__codelineno-17-38" href="#__codelineno-17-38"></a>    SQL  COMMIT
-<a id="__codelineno-17-39" name="__codelineno-17-39" href="#__codelineno-17-39"></a>    SQL  SELECT notes.id, notes.title, notes.done FROM notes WHERE notes.id = ?   параметри: (4,)
-<a id="__codelineno-17-40" name="__codelineno-17-40" href="#__codelineno-17-40"></a>◄── 200 PATCH /notes/4 · 32.1 мс
-<a id="__codelineno-17-41" name="__codelineno-17-41" href="#__codelineno-17-41"></a>    залежність get_session: закриваємо сесію
-<a id="__codelineno-17-42" name="__codelineno-17-42" href="#__codelineno-17-42"></a>
-<a id="__codelineno-17-43" name="__codelineno-17-43" href="#__codelineno-17-43"></a>──► DELETE /notes/4
-<a id="__codelineno-17-44" name="__codelineno-17-44" href="#__codelineno-17-44"></a>    залежність get_session: відкрили сесію
-<a id="__codelineno-17-45" name="__codelineno-17-45" href="#__codelineno-17-45"></a>    залежність get_note_or_404(note_id=4)
-<a id="__codelineno-17-46" name="__codelineno-17-46" href="#__codelineno-17-46"></a>    SQL  SELECT notes.id, notes.title, notes.done FROM notes WHERE notes.id = ?   параметри: (4,)
-<a id="__codelineno-17-47" name="__codelineno-17-47" href="#__codelineno-17-47"></a>    ендпоінт delete_note(note=Note(id=4, title='Купити хліб', done=True))
-<a id="__codelineno-17-48" name="__codelineno-17-48" href="#__codelineno-17-48"></a>    SQL  SELECT notes.id, notes.title, notes.done FROM notes WHERE notes.id = ?   параметри: (4,)
-<a id="__codelineno-17-49" name="__codelineno-17-49" href="#__codelineno-17-49"></a>    SQL  DELETE FROM notes WHERE notes.id = ?   параметри: (4,)
-<a id="__codelineno-17-50" name="__codelineno-17-50" href="#__codelineno-17-50"></a>    SQL  COMMIT
-<a id="__codelineno-17-51" name="__codelineno-17-51" href="#__codelineno-17-51"></a>◄── 204 DELETE /notes/4 · 28.1 мс
-<a id="__codelineno-17-52" name="__codelineno-17-52" href="#__codelineno-17-52"></a>    залежність get_session: закриваємо сесію
+<div class="highlight"><pre><span></span><code><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a>INFO:     Waiting for application startup.
+<a id="__codelineno-25-2" name="__codelineno-25-2" href="#__codelineno-25-2"></a>    залежність get_engine: створюємо engine під час старту сервера
+<a id="__codelineno-25-3" name="__codelineno-25-3" href="#__codelineno-25-3"></a>    адреса бази(url='sqlite:///notes.db')
+<a id="__codelineno-25-4" name="__codelineno-25-4" href="#__codelineno-25-4"></a>    SQL  PRAGMA main.table_info("notes")
+<a id="__codelineno-25-5" name="__codelineno-25-5" href="#__codelineno-25-5"></a>    SQL  PRAGMA temp.table_info("notes")
+<a id="__codelineno-25-6" name="__codelineno-25-6" href="#__codelineno-25-6"></a>    SQL  CREATE TABLE notes ( id INTEGER NOT NULL, title VARCHAR(100) NOT NULL, done BOOLEAN NOT NULL, PRIMARY KEY (id) )
+<a id="__codelineno-25-7" name="__codelineno-25-7" href="#__codelineno-25-7"></a>    SQL  COMMIT
+<a id="__codelineno-25-8" name="__codelineno-25-8" href="#__codelineno-25-8"></a>    SQL  SELECT count(*) AS count_1 FROM notes
+<a id="__codelineno-25-9" name="__codelineno-25-9" href="#__codelineno-25-9"></a>    SQL  INSERT INTO notes (title, done) VALUES (?, ?) RETURNING id   параметри: ('Купити молоко', 0)
+<a id="__codelineno-25-10" name="__codelineno-25-10" href="#__codelineno-25-10"></a>    SQL  INSERT INTO notes (title, done) VALUES (?, ?) RETURNING id   параметри: ('Вивчити FastAPI', 0)
+<a id="__codelineno-25-11" name="__codelineno-25-11" href="#__codelineno-25-11"></a>    SQL  INSERT INTO notes (title, done) VALUES (?, ?) RETURNING id   параметри: ('Подзвонити мамі', 1)
+<a id="__codelineno-25-12" name="__codelineno-25-12" href="#__codelineno-25-12"></a>    SQL  COMMIT
+<a id="__codelineno-25-13" name="__codelineno-25-13" href="#__codelineno-25-13"></a>INFO:     Application startup complete.
+<a id="__codelineno-25-14" name="__codelineno-25-14" href="#__codelineno-25-14"></a>
+<a id="__codelineno-25-15" name="__codelineno-25-15" href="#__codelineno-25-15"></a>──► GET /notes?search=мол
+<a id="__codelineno-25-16" name="__codelineno-25-16" href="#__codelineno-25-16"></a>    залежність get_session: відкрили сесію
+<a id="__codelineno-25-17" name="__codelineno-25-17" href="#__codelineno-25-17"></a>    ендпоінт list_notes(page=Pagination(skip=0, limit=10), search='мол', done=None)
+<a id="__codelineno-25-18" name="__codelineno-25-18" href="#__codelineno-25-18"></a>    SQL  SELECT notes.id, notes.title, notes.done FROM notes WHERE (notes.title LIKE '%' || ? || '%') ORDER BY notes.id LIMIT ? OFFSET ?   параметри: ('мол', 10, 0)
+<a id="__codelineno-25-19" name="__codelineno-25-19" href="#__codelineno-25-19"></a>◄── 200 GET /notes?search=мол · 25.0 мс
+<a id="__codelineno-25-20" name="__codelineno-25-20" href="#__codelineno-25-20"></a>    залежність get_session: закриваємо сесію
+<a id="__codelineno-25-21" name="__codelineno-25-21" href="#__codelineno-25-21"></a>
+<a id="__codelineno-25-22" name="__codelineno-25-22" href="#__codelineno-25-22"></a>──► POST /notes   тіло: {"title": "Купити хліб"}
+<a id="__codelineno-25-23" name="__codelineno-25-23" href="#__codelineno-25-23"></a>    залежність get_session: відкрили сесію
+<a id="__codelineno-25-24" name="__codelineno-25-24" href="#__codelineno-25-24"></a>    ендпоінт create_note(note=NoteCreate(title='Купити хліб', done=False))
+<a id="__codelineno-25-25" name="__codelineno-25-25" href="#__codelineno-25-25"></a>    SQL  INSERT INTO notes (title, done) VALUES (?, ?)   параметри: ('Купити хліб', 0)
+<a id="__codelineno-25-26" name="__codelineno-25-26" href="#__codelineno-25-26"></a>    SQL  COMMIT
+<a id="__codelineno-25-27" name="__codelineno-25-27" href="#__codelineno-25-27"></a>    SQL  SELECT notes.id, notes.title, notes.done FROM notes WHERE notes.id = ?   параметри: (4,)
+<a id="__codelineno-25-28" name="__codelineno-25-28" href="#__codelineno-25-28"></a>◄── 201 POST /notes · 53.2 мс
+<a id="__codelineno-25-29" name="__codelineno-25-29" href="#__codelineno-25-29"></a>    залежність get_session: закриваємо сесію
+<a id="__codelineno-25-30" name="__codelineno-25-30" href="#__codelineno-25-30"></a>
+<a id="__codelineno-25-31" name="__codelineno-25-31" href="#__codelineno-25-31"></a>──► PATCH /notes/4   тіло: {"done": true}
+<a id="__codelineno-25-32" name="__codelineno-25-32" href="#__codelineno-25-32"></a>    залежність get_session: відкрили сесію
+<a id="__codelineno-25-33" name="__codelineno-25-33" href="#__codelineno-25-33"></a>    залежність get_note_or_404(note_id=4)
+<a id="__codelineno-25-34" name="__codelineno-25-34" href="#__codelineno-25-34"></a>    SQL  SELECT notes.id, notes.title, notes.done FROM notes WHERE notes.id = ?   параметри: (4,)
+<a id="__codelineno-25-35" name="__codelineno-25-35" href="#__codelineno-25-35"></a>    ендпоінт update_note(changes=NoteUpdate(title=None, done=True), note=Note(id=4, title='Купити хліб', done=False))
+<a id="__codelineno-25-36" name="__codelineno-25-36" href="#__codelineno-25-36"></a>    SQL  SELECT notes.id, notes.title, notes.done FROM notes WHERE notes.id = ?   параметри: (4,)
+<a id="__codelineno-25-37" name="__codelineno-25-37" href="#__codelineno-25-37"></a>    SQL  UPDATE notes SET done=? WHERE notes.id = ?   параметри: (1, 4)
+<a id="__codelineno-25-38" name="__codelineno-25-38" href="#__codelineno-25-38"></a>    SQL  COMMIT
+<a id="__codelineno-25-39" name="__codelineno-25-39" href="#__codelineno-25-39"></a>    SQL  SELECT notes.id, notes.title, notes.done FROM notes WHERE notes.id = ?   параметри: (4,)
+<a id="__codelineno-25-40" name="__codelineno-25-40" href="#__codelineno-25-40"></a>◄── 200 PATCH /notes/4 · 32.1 мс
+<a id="__codelineno-25-41" name="__codelineno-25-41" href="#__codelineno-25-41"></a>    залежність get_session: закриваємо сесію
+<a id="__codelineno-25-42" name="__codelineno-25-42" href="#__codelineno-25-42"></a>
+<a id="__codelineno-25-43" name="__codelineno-25-43" href="#__codelineno-25-43"></a>──► DELETE /notes/4
+<a id="__codelineno-25-44" name="__codelineno-25-44" href="#__codelineno-25-44"></a>    залежність get_session: відкрили сесію
+<a id="__codelineno-25-45" name="__codelineno-25-45" href="#__codelineno-25-45"></a>    залежність get_note_or_404(note_id=4)
+<a id="__codelineno-25-46" name="__codelineno-25-46" href="#__codelineno-25-46"></a>    SQL  SELECT notes.id, notes.title, notes.done FROM notes WHERE notes.id = ?   параметри: (4,)
+<a id="__codelineno-25-47" name="__codelineno-25-47" href="#__codelineno-25-47"></a>    ендпоінт delete_note(note=Note(id=4, title='Купити хліб', done=True))
+<a id="__codelineno-25-48" name="__codelineno-25-48" href="#__codelineno-25-48"></a>    SQL  SELECT notes.id, notes.title, notes.done FROM notes WHERE notes.id = ?   параметри: (4,)
+<a id="__codelineno-25-49" name="__codelineno-25-49" href="#__codelineno-25-49"></a>    SQL  DELETE FROM notes WHERE notes.id = ?   параметри: (4,)
+<a id="__codelineno-25-50" name="__codelineno-25-50" href="#__codelineno-25-50"></a>    SQL  COMMIT
+<a id="__codelineno-25-51" name="__codelineno-25-51" href="#__codelineno-25-51"></a>◄── 204 DELETE /notes/4 · 28.1 мс
+<a id="__codelineno-25-52" name="__codelineno-25-52" href="#__codelineno-25-52"></a>    залежність get_session: закриваємо сесію
 </code></pre></div>
 <p>Що тут видно:</p>
 <ol>
@@ -3350,10 +3502,10 @@
     classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px,color:#1a1a1a;</code></pre>
 <h3 id="id-reuse">Пастка: id без <code>AUTOINCREMENT</code> повторюються<a class="headerlink" href="#id-reuse" title="Permanent link">&para;</a></h3>
 <p>Таблиця з розділу 8 мала <code>INTEGER PRIMARY KEY AUTOINCREMENT</code>. Таблиця, яку створив <code>create_all</code>, — просто <code>INTEGER NOT NULL ... PRIMARY KEY (id)</code>. Різниця видна, якщо створити нотатку, видалити її і створити ще одну (справжній вивід на свіжій базі):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>розділ 8, db_01_sqlite_raw (AUTOINCREMENT):     розділ 10, db_03_orm (без AUTOINCREMENT):
-<a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>POST   → {"id":4,"title":"Не забути паспорт"}    POST   → {"id":4,"title":"А"}
-<a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a>DELETE /notes/4 → 204                           DELETE /notes/4 → 204
-<a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a>POST   → {"id":5,"title":"Знову"}               POST   → {"id":4,"title":"Б"}
+<div class="highlight"><pre><span></span><code><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a>розділ 8, db_01_sqlite_raw (AUTOINCREMENT):     розділ 10, db_03_orm (без AUTOINCREMENT):
+<a id="__codelineno-26-2" name="__codelineno-26-2" href="#__codelineno-26-2"></a>POST   → {"id":4,"title":"Не забути паспорт"}    POST   → {"id":4,"title":"А"}
+<a id="__codelineno-26-3" name="__codelineno-26-3" href="#__codelineno-26-3"></a>DELETE /notes/4 → 204                           DELETE /notes/4 → 204
+<a id="__codelineno-26-4" name="__codelineno-26-4" href="#__codelineno-26-4"></a>POST   → {"id":5,"title":"Знову"}               POST   → {"id":4,"title":"Б"}
 </code></pre></div>
 <p>Без <code>AUTOINCREMENT</code> SQLite видає «найбільший наявний id + 1», тож номер щойно видаленої останньої нотатки повертається. З <code>AUTOINCREMENT</code> SQLite пам'ятає всі видані номери (<a href="https://www.sqlite.org/autoinc.html">SQLite Autoincrement</a>). PostgreSQL номери не повторює ніколи.</p>
 <details class="question">
@@ -3365,7 +3517,7 @@
 <p>Це як чек із супермаркету проти схеми торгового залу. Чек каже все, але рядками. А на схемі одразу видно, через які відділи ти пройшов і де зупинився.</p>
 <p>Таку схему для кожного запиту малює сторінка <code>/</code> кроку. У папці <a href="https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/db_03_orm"><code>db_03_orm</code></a> запусти <code>fastapi dev</code> і відкрий http://127.0.0.1:8000/. Якщо на Windows сервер падає з <code>DLL load failed while importing _cache_key_cy</code>, — розв'язок і запуск через WSL у <a href="../09_engine/#result">розділі 9</a>.</p>
 <p>Ліворуч — звичайний застосунок нотаток: додати, знайти, відфільтрувати, позначити виконаною (галочка), перейменувати (подвійний клік), видалити. Кожна дія — запит до того самого API, що в <code>/docs</code>. Праворуч — <strong>шлях цього запиту</strong>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>1 HTTP-запит → 2 FastAPI: маршрут → 3 Pydantic: вхід → 4 Залежності → 5 Ендпоінт → 6 Сховище → SQLAlchemy → 7 База → 8 Pydantic: вихід → JSON
+<div class="highlight"><pre><span></span><code><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a>1 HTTP-запит → 2 FastAPI: маршрут → 3 Pydantic: вхід → 4 Залежності → 5 Ендпоінт → 6 Сховище → SQLAlchemy → 7 База → 8 Pydantic: вихід → JSON
 </code></pre></div>
 <p>Шари, які запит пройшов, зелені. Шар, де він зупинився, червоний. Під смужкою три панелі: ① запит (метод, адреса, тіло), ② що виконав сервер (залежності, ендпоінт, кожен SQL з параметрами), ③ відповідь (статус, час, JSON). Блок «А що буде, якщо…» сам надсилає хибні запити, щоб ти побачив, де вони зупиняються.</p>
 <details class="question">
@@ -3373,26 +3525,26 @@
 <p>До Pydantic: <code>title</code> має <code>min_length=1</code>, тож ендпоінт не викликається і SQL нуль. Але сесію вже відкрили: залежність <code>get_session</code> FastAPI готує ще до того, як перевірить тіло. Справжні кроки — нижче.</p>
 </details>
 <p>Справжні кроки чотирьох запитів з консолі (сторінка показує те саме):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>201 POST /notes  тіло: {"title": "Купити хліб"}
-<a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a>    залежність get_session: відкрили сесію
-<a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a>    ендпоінт create_note(note=NoteCreate(title='Купити хліб', done=False))
-<a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a>    SQL  INSERT INTO notes (title, done) VALUES (?, ?)   параметри: ('Купити хліб', 0)
-<a id="__codelineno-20-5" name="__codelineno-20-5" href="#__codelineno-20-5"></a>    SQL  COMMIT
-<a id="__codelineno-20-6" name="__codelineno-20-6" href="#__codelineno-20-6"></a>    SQL  SELECT notes.id, notes.title, notes.done FROM notes WHERE notes.id = ?   параметри: (4,)
-<a id="__codelineno-20-7" name="__codelineno-20-7" href="#__codelineno-20-7"></a>    залежність get_session: закриваємо сесію
-<a id="__codelineno-20-8" name="__codelineno-20-8" href="#__codelineno-20-8"></a>
-<a id="__codelineno-20-9" name="__codelineno-20-9" href="#__codelineno-20-9"></a>422 POST /notes  тіло: {"title": ""}
-<a id="__codelineno-20-10" name="__codelineno-20-10" href="#__codelineno-20-10"></a>    залежність get_session: відкрили сесію
-<a id="__codelineno-20-11" name="__codelineno-20-11" href="#__codelineno-20-11"></a>    залежність get_session: закриваємо сесію
-<a id="__codelineno-20-12" name="__codelineno-20-12" href="#__codelineno-20-12"></a>
-<a id="__codelineno-20-13" name="__codelineno-20-13" href="#__codelineno-20-13"></a>404 GET /notes/999
-<a id="__codelineno-20-14" name="__codelineno-20-14" href="#__codelineno-20-14"></a>    залежність get_session: відкрили сесію
-<a id="__codelineno-20-15" name="__codelineno-20-15" href="#__codelineno-20-15"></a>    залежність get_note_or_404(note_id=999)
-<a id="__codelineno-20-16" name="__codelineno-20-16" href="#__codelineno-20-16"></a>    SQL  SELECT notes.id, notes.title, notes.done FROM notes WHERE notes.id = ?   параметри: (999,)
-<a id="__codelineno-20-17" name="__codelineno-20-17" href="#__codelineno-20-17"></a>    залежність get_session: закриваємо сесію
-<a id="__codelineno-20-18" name="__codelineno-20-18" href="#__codelineno-20-18"></a>
-<a id="__codelineno-20-19" name="__codelineno-20-19" href="#__codelineno-20-19"></a>404 GET /nothing
-<a id="__codelineno-20-20" name="__codelineno-20-20" href="#__codelineno-20-20"></a>    (жодного кроку: FastAPI відповів сам)
+<div class="highlight"><pre><span></span><code><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a>201 POST /notes  тіло: {"title": "Купити хліб"}
+<a id="__codelineno-28-2" name="__codelineno-28-2" href="#__codelineno-28-2"></a>    залежність get_session: відкрили сесію
+<a id="__codelineno-28-3" name="__codelineno-28-3" href="#__codelineno-28-3"></a>    ендпоінт create_note(note=NoteCreate(title='Купити хліб', done=False))
+<a id="__codelineno-28-4" name="__codelineno-28-4" href="#__codelineno-28-4"></a>    SQL  INSERT INTO notes (title, done) VALUES (?, ?)   параметри: ('Купити хліб', 0)
+<a id="__codelineno-28-5" name="__codelineno-28-5" href="#__codelineno-28-5"></a>    SQL  COMMIT
+<a id="__codelineno-28-6" name="__codelineno-28-6" href="#__codelineno-28-6"></a>    SQL  SELECT notes.id, notes.title, notes.done FROM notes WHERE notes.id = ?   параметри: (4,)
+<a id="__codelineno-28-7" name="__codelineno-28-7" href="#__codelineno-28-7"></a>    залежність get_session: закриваємо сесію
+<a id="__codelineno-28-8" name="__codelineno-28-8" href="#__codelineno-28-8"></a>
+<a id="__codelineno-28-9" name="__codelineno-28-9" href="#__codelineno-28-9"></a>422 POST /notes  тіло: {"title": ""}
+<a id="__codelineno-28-10" name="__codelineno-28-10" href="#__codelineno-28-10"></a>    залежність get_session: відкрили сесію
+<a id="__codelineno-28-11" name="__codelineno-28-11" href="#__codelineno-28-11"></a>    залежність get_session: закриваємо сесію
+<a id="__codelineno-28-12" name="__codelineno-28-12" href="#__codelineno-28-12"></a>
+<a id="__codelineno-28-13" name="__codelineno-28-13" href="#__codelineno-28-13"></a>404 GET /notes/999
+<a id="__codelineno-28-14" name="__codelineno-28-14" href="#__codelineno-28-14"></a>    залежність get_session: відкрили сесію
+<a id="__codelineno-28-15" name="__codelineno-28-15" href="#__codelineno-28-15"></a>    залежність get_note_or_404(note_id=999)
+<a id="__codelineno-28-16" name="__codelineno-28-16" href="#__codelineno-28-16"></a>    SQL  SELECT notes.id, notes.title, notes.done FROM notes WHERE notes.id = ?   параметри: (999,)
+<a id="__codelineno-28-17" name="__codelineno-28-17" href="#__codelineno-28-17"></a>    залежність get_session: закриваємо сесію
+<a id="__codelineno-28-18" name="__codelineno-28-18" href="#__codelineno-28-18"></a>
+<a id="__codelineno-28-19" name="__codelineno-28-19" href="#__codelineno-28-19"></a>404 GET /nothing
+<a id="__codelineno-28-20" name="__codelineno-28-20" href="#__codelineno-28-20"></a>    (жодного кроку: FastAPI відповів сам)
 </code></pre></div>
 <p>Що з цього видно:</p>
 <table>
@@ -3582,15 +3734,15 @@
 <p>Жоден з результатів не «правильний» сам по собі: замовлення без доставки може бути саме тим, що треба. Але в SQLAlchemy «все або нічого» ти отримуєш без жодного рядка коду, а в Django — лише якщо згадаєш про <code>atomic()</code>.</p>
 <p>Тут у Дмитра одна таблиця. Хочеш побачити ці два характери на справжньому проєкті — бери <a href="../11b_whole_project/">розділ 11+</a> і <strong>інфографіку <a href="../orm_compare.html">Django ORM і SQLAlchemy</a></strong>. Там на SQLAlchemy переїжджають <strong>усі</strong> таблиці Django-проєкту нотаток — записники, теги, M:N, нагадування, списки справ і покупок — і проходять п'ять підмов SQL (DDL, DML, DQL, TCL, DCL) на PostgreSQL. Там же — <code>Mapped</code>, <code>mapped_column()</code> і <code>relationship()</code>, типи колонок обох ORM і що з них виходить у базі. Кожен клас, SQL і відповідь бази — зі справжнього запуску. Код — <a href="https://github.com/NikoriakViktor/news_hub/tree/main/examples/orm_compare"><code>examples/orm_compare</code></a>. Повний огляд Django ORM — у Django-книзі: <a href="https://nikoriak.dev/notes_chat_app/03_database_and_orm/django_orm_full/">Django ORM</a>.</p>
 <h2 id="diff">Порівняння з попереднім кроком<a class="headerlink" href="#diff" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>git<span class="w"> </span>diff<span class="w"> </span>--no-index<span class="w"> </span>--stat<span class="w"> </span>examples/notes_api/db_02_engine_text/notes_app<span class="w"> </span>examples/notes_api/db_03_orm/notes_app
+<div class="highlight"><pre><span></span><code><a id="__codelineno-29-1" name="__codelineno-29-1" href="#__codelineno-29-1"></a>git<span class="w"> </span>diff<span class="w"> </span>--no-index<span class="w"> </span>--stat<span class="w"> </span>examples/notes_api/db_02_engine_text/notes_app<span class="w"> </span>examples/notes_api/db_03_orm/notes_app
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a> .../notes_app/db.py                                |  66 ++++++--------
-<a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a> .../notes_app/dependencies.py                      |   8 +-
-<a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a> .../notes_app/main.py                              |  19 ++--
-<a id="__codelineno-22-4" name="__codelineno-22-4" href="#__codelineno-22-4"></a> .../notes_app/schemas.py                           |  10 ++-
-<a id="__codelineno-22-5" name="__codelineno-22-5" href="#__codelineno-22-5"></a> .../notes_app/storage.py                           | 100 ++++++++++-----------
-<a id="__codelineno-22-6" name="__codelineno-22-6" href="#__codelineno-22-6"></a> .../notes_api/db_03_orm/notes_app/tables.py        |  32 +++++++
-<a id="__codelineno-22-7" name="__codelineno-22-7" href="#__codelineno-22-7"></a> 6 files changed, 131 insertions(+), 104 deletions(-)
+<div class="highlight"><pre><span></span><code><a id="__codelineno-30-1" name="__codelineno-30-1" href="#__codelineno-30-1"></a> .../notes_app/db.py                                |  66 ++++++--------
+<a id="__codelineno-30-2" name="__codelineno-30-2" href="#__codelineno-30-2"></a> .../notes_app/dependencies.py                      |   8 +-
+<a id="__codelineno-30-3" name="__codelineno-30-3" href="#__codelineno-30-3"></a> .../notes_app/main.py                              |  19 ++--
+<a id="__codelineno-30-4" name="__codelineno-30-4" href="#__codelineno-30-4"></a> .../notes_app/schemas.py                           |  10 ++-
+<a id="__codelineno-30-5" name="__codelineno-30-5" href="#__codelineno-30-5"></a> .../notes_app/storage.py                           | 100 ++++++++++-----------
+<a id="__codelineno-30-6" name="__codelineno-30-6" href="#__codelineno-30-6"></a> .../notes_api/db_03_orm/notes_app/tables.py        |  32 +++++++
+<a id="__codelineno-30-7" name="__codelineno-30-7" href="#__codelineno-30-7"></a> 6 files changed, 131 insertions(+), 104 deletions(-)
 </code></pre></div>
 <table>
 <thead>
@@ -3629,9 +3781,9 @@
 <li>Додай у <code>NoteRow</code> поле <code>content: Mapped[str] = mapped_column(default="")</code>, перезапусти сервер з <strong>тим самим</strong> <code>notes.db</code> і відкрий <code>GET /notes</code>. Прочитай помилку і поверни як було. Це проблема розділу 11.</li>
 <li>
 <p>У Python-консолі з папки кроку:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">sqlalchemy</span><span class="w"> </span><span class="kn">import</span> <span class="n">select</span>
-<a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">notes_app.tables</span><span class="w"> </span><span class="kn">import</span> <span class="n">NoteRow</span>
-<a id="__codelineno-23-3" name="__codelineno-23-3" href="#__codelineno-23-3"></a><span class="nb">print</span><span class="p">(</span><span class="n">select</span><span class="p">(</span><span class="n">NoteRow</span><span class="p">)</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">NoteRow</span><span class="o">.</span><span class="n">done</span> <span class="o">==</span> <span class="kc">False</span><span class="p">)</span><span class="o">.</span><span class="n">order_by</span><span class="p">(</span><span class="n">NoteRow</span><span class="o">.</span><span class="n">id</span><span class="p">))</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-31-1" name="__codelineno-31-1" href="#__codelineno-31-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">sqlalchemy</span><span class="w"> </span><span class="kn">import</span> <span class="n">select</span>
+<a id="__codelineno-31-2" name="__codelineno-31-2" href="#__codelineno-31-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">notes_app.tables</span><span class="w"> </span><span class="kn">import</span> <span class="n">NoteRow</span>
+<a id="__codelineno-31-3" name="__codelineno-31-3" href="#__codelineno-31-3"></a><span class="nb">print</span><span class="p">(</span><span class="n">select</span><span class="p">(</span><span class="n">NoteRow</span><span class="p">)</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">NoteRow</span><span class="o">.</span><span class="n">done</span> <span class="o">==</span> <span class="kc">False</span><span class="p">)</span><span class="o">.</span><span class="n">order_by</span><span class="p">(</span><span class="n">NoteRow</span><span class="o">.</span><span class="n">id</span><span class="p">))</span>
 </code></pre></div>
 <p><code>print</code> запиту показує SQL, який він дасть, — як <code>print(queryset.query)</code> у Django.</p>
 </li>
