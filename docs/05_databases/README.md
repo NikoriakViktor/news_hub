@@ -51,3 +51,6 @@ flowchart BT
 ## На практиці — Zero to Hero
 
 - [Крок 3. База даних: SQLAlchemy і Alembic](../tutorials/03_sqlalchemy_alembic/index.md) — `steps/03_sqlalchemy_alembic`
+- Маршрут нотаток — [розділи 8–11](../notes_tutorial/08_raw_sql.md): ті самі сходи — сирий SQL, engine, ORM, міграції, — але синхронно і на SQLite.
+
+Далі: [SQL для API](sql_for_api.md) — запити, індекси й обмеження, які ховаються під кожною сходинкою.

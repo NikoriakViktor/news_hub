@@ -64,5 +64,8 @@ python ci/ci_by_hand.py                     # CI руками: потрібен 
 - [Крок 10. Docker-образ](../tutorials/10_docker/index.md) — `steps/10_docker`: що потрапляє в образ, шари й кеш, користувач і дані, здоров'я і зупинка.
 - [Крок 11. Docker Compose і деплой](../tutorials/11_compose_deploy/index.md) — `steps/11_compose_deploy`: порядок старту, змінні й секрети, nginx і справжня адреса клієнта, деплой, резервні копії.
 - [Крок 12. CI/CD на GitHub Actions](../tutorials/12_ci_cd/index.md) — `steps/12_ci_cd`: тригери, порядок і паралельність, що саме перевіряти, права й публікація.
+- Маршрут нотаток — [розділ 17](../notes_tutorial/17_testing.md#ci) — тести нотаток у CI.
 
 **Джерела:** FastAPI — [Deployment Concepts](https://fastapi.tiangolo.com/deployment/concepts/), [FastAPI in Containers — Docker](https://fastapi.tiangolo.com/deployment/docker/), [Server Workers](https://fastapi.tiangolo.com/deployment/server-workers/).
+
+Далі: [Docker-образ](docker_image.md) — з образу починається переїзд з ноутбука на сервер.

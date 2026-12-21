@@ -234,4 +234,6 @@ git diff --no-index steps/02_typing_pydantic/news_hub steps/03_sqlalchemy_alembi
 
 ## Що далі { #next }
 
+Почни з розділу [Engine, сесії й таблиця](engine_and_table.md) і йди за [порядком читання](#reading-order); крок закриває [контрольна точка](checkpoint.md). А після кроку — ось що далі.
+
 [Крок 4. Middleware, кеш і Redis](../04_middleware_redis/index.md): тепер кожен `GET /api/news` — це SQL-запит до бази. Природне наступне питання — як не ходити в базу за тим самим щоразу. Крок 4 поставить перед репозиторієм кеш у Redis, обмежить частоту запитів і винесе збір у фон.

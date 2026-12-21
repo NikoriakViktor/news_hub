@@ -37,39 +37,37 @@
 
 ## Маршрут { #route }
 
+Числа на схемі — номери розділів, ті самі, що в таблиці нижче і в меню. Код кожного розділу лежить у папках з власною нумерацією (`api_01`…`api_12`, `db_01`…`db_04` і далі) — вони в колонці «Код».
+
 ```mermaid
-flowchart LR
+flowchart TD
     subgraph api["Частина 1. API нотаток у пам'яті"]
         direction LR
-        a1["1–2<br>перший API"] --> a3["3–5<br>читаємо"] --> a6["6–8<br>пишемо, CRUD"] --> a9["9–11<br>правила,<br>залежності"] --> a12["12<br>проєкт з файлів"]
+        a1["1<br>перший API"] --> a2["2<br>читаємо"] --> a3["3–4<br>пишемо, CRUD"] --> a5["5–6<br>правила,<br>залежності"] --> a7["7<br>проєкт з файлів"]
     end
     subgraph db["Частина 2. Нотатки в базі"]
         direction LR
-        d1["db 1<br>сирий SQL"] --> d2["db 2<br>engine"] --> d3["db 3<br>ORM"] --> d4["db 4<br>міграції"]
+        d1["8<br>сирий SQL"] --> d2["9<br>engine"] --> d3["10<br>ORM"] --> d4["11, 11+<br>міграції,<br>увесь проєкт"]
     end
     subgraph mw["Частина 3. Навколо кожного запиту"]
         direction LR
-        m1["mw 1–2<br>middleware"] --> m3["mw 3<br>кеш Redis"] --> m4["mw 4<br>rate limit"]
+        m1["12<br>middleware"] --> m3["13<br>кеш Redis"] --> m4["14<br>rate limit"]
     end
     subgraph auth["Частина 4. Хто робить запит"]
         direction LR
-        u1["auth 1–2<br>паролі, JWT"] --> u3["auth 3–4<br>свої нотатки"]
+        u1["15<br>паролі, JWT"] --> u3["16<br>свої нотатки"]
     end
     subgraph tst["Частина 5. Перевірено"]
         direction LR
-        t1["test 1–2<br>шари, підміна"] --> t3["test 3–4<br>покриття, CI"]
+        t1["17<br>шари, підміна,<br>покриття, CI"]
     end
     subgraph ai["Частина 6. Помічник"]
         direction LR
-        i1["ai 1<br>проєкт для агента"] --> i2["ai 2<br>специфікація, рецензія"]
+        i1["18<br>AI-агент<br>у проєкті"] --> i2["19<br>LLM API<br>у застосунку"]
     end
-    a12 --> d1
-    d4 --> m1
-    m4 --> u1
-    u3 --> t1
-    t3 --> i1
-    i2 --> next["Django чи FastAPI?<br>Далі — новини"]
-    class a1,a3,a6,a9,a12,d1,d2,d3,d4,m1,m3,m4,u1,u3,t1,t3,i1 step;
+    api --> db --> mw --> auth --> tst --> ai
+    ai --> next["20 Django чи FastAPI?<br>21 далі — новини"]
+    class a1,a2,a3,a5,a7,d1,d2,d3,d4,m1,m3,m4,u1,u3,t1,i1 step;
     class i2 success;
     class next decision;
     classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px,color:#1a1a1a;
@@ -136,3 +134,5 @@ flowchart LR
 6. **Зламай навмисно:** надішли не те число, порожнє поле, неіснуючий id. Подивись, хто відповів — FastAPI чи твій код.
 
 Перед стартом знадобиться Python 3.10+ і базові знання Python: функції, словники, класи. Типи й Pydantic пояснюються по дорозі; докладно — у [Частині III](../02_typing_and_pydantic/README.md). Якщо знаєш Django — кожен розділ має табличку «як це в Django». Сама Django-версія нотаток — у книзі [Notes Chat App](https://nikoriak.dev/notes_chat_app/).
+
+Далі: [розділ 1. Перший API](01_first_api.md) — Тарас чекає хоча б одну адресу, яка відповідає, і з неї все почнеться.

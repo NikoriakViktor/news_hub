@@ -36,3 +36,6 @@ python ws_basics_demo.py        # почни звідси: опитування 
 - [Крок 6. AI-інструменти розробника](../tutorials/06_ai_dev_tools/index.md) — `steps/06_ai_dev_tools`
 - [Крок 7. Аналіз новин через LLM API](../tutorials/07_llm_api/index.md) — `steps/07_llm_api`: пул моделей, breaker у Redis, кеш, мітки в промпті, `FakeLLM`.
 - [Крок 9. Telegram-бот](../tutorials/09_telegram_bot/index.md) — `steps/09_telegram_bot`: підписки, розсилка, webhook.
+- Маршрут нотаток — [розділи 18–19](../notes_tutorial/18_ai_agent.md): AI-агент у проєкті нотаток і мовна модель у самому застосунку.
+
+Далі: [WebSocket у FastAPI](websockets.md) — перший випадок, коли сервер пише клієнту сам.

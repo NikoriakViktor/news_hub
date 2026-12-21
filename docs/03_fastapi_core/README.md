@@ -83,6 +83,9 @@ FastAPI забирає рутину на межі HTTP. Але решту роб
 
 ## На практиці — Zero to Hero { #practice }
 
-- [Крок 2. Перший API на FastAPI](../tutorials/01_fastapi_basics/index.md) — `steps/02_typing_pydantic`
+- [Крок 1. Перший API на FastAPI](../tutorials/01_fastapi_basics/index.md) — `steps/01_fastapi_basics`
 - [Крок 3. База даних](../tutorials/03_sqlalchemy_alembic/index.md) — залежність `get_store` поступається сесії бази
 - [Крок 8. Безпека](../tutorials/08_security/index.md) — залежність `AdminDep` перевіряє JWT
+- Маршрут нотаток — [розділи 1–7](../notes_tutorial/01_first_api.md): від першого ендпоінта до проєкту з файлів з `APIRouter`; висновки — у [розділі 20](../notes_tutorial/django_or_fastapi.md).
+
+Далі: [Що таке FastAPI](what_is_fastapi.md) — як звичайна функція стає ендпоінтом; на цьому стоять усі наступні розділи.

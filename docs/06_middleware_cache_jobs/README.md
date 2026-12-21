@@ -64,3 +64,6 @@ flowchart LR
 ## На практиці — Zero to Hero
 
 - [Крок 4. Middleware, кеш і Redis](../tutorials/04_middleware_redis/index.md) — `steps/04_middleware_redis`
+- Маршрут нотаток — [розділи 12–14](../notes_tutorial/12_middleware.md): middleware, кеш у Redis і rate limit на нотатках.
+
+Далі: [Middleware](middleware.md) — перша зупинка запиту, з якої починається вся частина.

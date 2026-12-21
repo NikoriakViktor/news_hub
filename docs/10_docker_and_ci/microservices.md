@@ -389,7 +389,7 @@ News Hub — **модульний моноліт з кількома проце�
 
 ## Що далі { #next }
 
-Це остання сторінка Частини X. Короткий підсумок архітектури й чекліст перед деплоєм — [довідник: архітектура й production](../reference/architecture.md#checklist). Повний шлях News Hub від образу до CI/CD — [крок 10](../tutorials/10_docker/index.md), [крок 11](../tutorials/11_compose_deploy/index.md), [крок 12](../tutorials/12_ci_cd/index.md).
+Це остання сторінка Частини X. Короткий підсумок архітектури й чекліст перед деплоєм — [довідник: архітектура й production](../reference/architecture.md#checklist). Повний шлях News Hub від образу до CI/CD — [крок 10](../tutorials/10_docker/index.md), [крок 11](../tutorials/11_compose_deploy/index.md), [крок 12](../tutorials/12_ci_cd/index.md). Далі в меню — [News Hub Deep Dive](../deep_dive/README.md): фінальна версія застосунку, розкладена на модулі, з теорією всіх десяти частин за спиною.
 
 ## Довідка { #reference }
 

@@ -260,4 +260,6 @@ git diff --no-index steps/06_ai_dev_tools/news_hub steps/07_llm_api/news_hub
 
 ## Що далі { #next }
 
+Почни з розділу [Один інтерфейс `LLMClient`](llm_client.md) і йди за [порядком читання](#reading-order); крок закриває [контрольна точка](checkpoint.md). А після кроку — ось що далі.
+
 [Крок 8. Безпека: JWT, SSRF, webhook](../08_security/index.md): аналіз коштує грошей, а викликати його зараз може будь-хто, хто дістався до API. Крок 8 пускає до записів і до аналізу лише адміна з JWT і доводить до кінця захист від SSRF.
