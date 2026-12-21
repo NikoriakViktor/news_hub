@@ -66,7 +66,7 @@ markers =
     integration: застосунок цілком через HTTP (TestClient)
 ```
 
-Справжній запуск:
+Запуск:
 
 ```text
 $ pytest -m unit -q
@@ -224,7 +224,7 @@ def test_cache_keys_visible(frozen_clock, redis, client) -> None:
 
 `frozen_clock` — фікстура з `conftest.py`, яка зупиняє годинник (`time.time`) на час тесту. fakeredis рахує TTL від годинника машини. Якщо той стрибне між записом ключа й перевіркою (у WSL і віртуальних машинах таке буває), TTL «виросте» до `211`, і тест упаде без вини коду. Порядок `redis` і `client` вона не змінює.
 
-Поміняємо `redis, client` на `client, redis` у тимчасовій копії. Справжній запуск:
+Поміняємо `redis, client` на `client, redis` у тимчасовій копії. Запуск:
 
 ```text
 $ pytest -q tests/integration/test_overrides.py
@@ -266,7 +266,7 @@ def test_create_422(client, body, error_type, field) -> None:
         assert error["loc"] == ["body", field]
 ```
 
-Кожен рядок — окремий тест у звіті. Справжній запуск `pytest -v`:
+Кожен рядок — окремий тест у звіті. Запуск `pytest -v`:
 
 ```text
 tests/integration/test_validation.py::test_create_422[no-title] PASSED
@@ -289,7 +289,7 @@ tests/integration/test_validation.py::test_note_1_per_user[2-taras-404] PASSED
 ??? question "Подумай: 48 тестів зелені. Як дізнатися, яку частину коду вони взагалі виконали?"
     Треба під час тестів записувати, які рядки виконувались. Це робить `coverage.py`; плагін `pytest-cov` вмикає його ключем `--cov`. Рядок, який не виконав жоден тест, ніхто не перевіряв — там може бути що завгодно.
 
-Справжній запуск на кроці 2, з гілками (`--cov-branch`):
+Запуск на кроці 2, з гілками (`--cov-branch`):
 
 ```text
 $ pytest --cov=notes_app --cov-branch --cov-report=term-missing -q
@@ -358,7 +358,7 @@ def test_docs_pages_not_logged(client) -> None:                     # request_lo
     assert "──► GET /health" in printed
 ```
 
-Другий тест мав просто закрити рядок 97. Але він упав, причому не на `/openapi.json`, а на `/health` — журнал узагалі мовчав. Справжній запуск (з `env.py` кроку 2):
+Другий тест мав просто закрити рядок 97. Але він упав, причому не на `/openapi.json`, а на `/health` — журнал узагалі мовчав. Запуск (з `env.py` кроку 2):
 
 ```text
 $ pytest -q tests/integration/test_gaps.py
@@ -412,7 +412,7 @@ Required test coverage of 100.0% reached. Total coverage: 100.00%
 ??? question "Подумай: покриття 100 %. Прибираємо `owner_id` з ключа кешу — ту саму ваду з розділу 16. Скільки покаже покриття?"
     Ті самі 100 %. Покриття рахує, які рядки **виконались**, а не чи правильно вони працюють. Рядок `return f"notes:list:v{version}:" + …` виконується так само, як і правильний.
 
-Перевіримо на тимчасовій копії `test_03_coverage`: у `cache.py` замінимо `f"notes:{self.owner_id}:list` на `f"notes:list`. Справжній запуск:
+Перевіримо на тимчасовій копії `test_03_coverage`: у `cache.py` замінимо `f"notes:{self.owner_id}:list` на `f"notes:list`. Запуск:
 
 ```text
 $ pytest --cov -q
@@ -469,7 +469,7 @@ def test_window_really_expires(real) -> None:
     assert limiter.hit("1.2.3.4", "write")[0] is True
 ```
 
-Справжні запуски: без Redis, з Redis 7 у Docker і з чужою базою:
+Запуски: без Redis, з Redis 7 у Docker і з чужою базою:
 
 ```text
 $ pytest -q -rs
@@ -489,7 +489,7 @@ E           AssertionError: для тестів — лише база Redis /15:
 
 ### Покриття залежить від середовища { #coverage-env }
 
-Перш ніж з'явився останній тест кроку 4, запуск з `REDIS_URL` давав інше покриття. Справжній запуск без нього:
+Перш ніж з'явився останній тест кроку 4, запуск з `REDIS_URL` давав інше покриття. Запуск без нього:
 
 ```text
 $ REDIS_URL=redis://localhost:6390/15 pytest --cov -q

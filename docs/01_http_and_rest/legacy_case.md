@@ -547,7 +547,7 @@ flowchart TD
 - **`PUT` з довільним `dict`** — масове присвоєння: кожен ключ тіла стає `data.<ключ>` у `$set`, тож клієнт перепише `station_id`, `year` чи будь-яке службове поле. Модель тіла з `extra="forbid"` — межа того, що клієнт може змінити ([масове присвоєння](../02_typing_and_pydantic/config_dict.md#mass-assignment)).
 - **`{"error": str(e)}`** віддає клієнту текст винятку: адреси внутрішніх сервісів, шляхи до файлів, фрагменти запитів до бази. Клієнту — короткий `detail`, подробиці — в журнал.
 - **`POST /download_telegrams` без автентифікації** — будь-хто запускає хвилинне завантаження з ogimet. Кілька паралельних запитів займуть усі потоки сервера. У v2 імпорт теж відкритий, хоча й повертає `202` одразу. Операції запису мають бути закриті ([автентифікація](../08_security/authentication.md)).
-- **`allow_origins=["*"]` разом з `allow_credentials=True`** у v1: Starlette тоді повертає в `Access-Control-Allow-Origin` саме той `Origin`, з якого прийшов запит (перевірено: `https://evil.example` → `https://evil.example`), разом з `Access-Control-Allow-Credentials: true`. Будь-який сайт може робити запити з cookie користувача й читати відповіді. Список дозволених доменів — явний.
+- **`allow_origins=["*"]` разом з `allow_credentials=True`** у v1: Starlette тоді повертає в `Access-Control-Allow-Origin` саме той `Origin`, з якого прийшов запит (`https://evil.example` → `https://evil.example`), разом з `Access-Control-Allow-Credentials: true`. Будь-який сайт може робити запити з cookie користувача й читати відповіді. Список дозволених доменів — явний.
 - **Стара версія — та сама поверхня атаки.** Адаптер v1 має мати ті самі перевірки доступу, що й v2 ([Версіонування — безпека](versioning.md#security)).
 
 ## Підсумок { #summary }

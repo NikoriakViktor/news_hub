@@ -166,7 +166,7 @@ DELETE /notes/{id}     ← note ← get_note_or_404    ← note_id (зі шля�
 
 ## Результат: крок 10 { #result-10 }
 
-Справжні відповіді (`fastapi dev` з папки `api_10_depends`, 2026-12-18):
+Відповіді (`fastapi dev` з папки `api_10_depends`, 2026-12-18):
 
 ```text
 GET /notes?limit=2        -> [{"id":1,"title":"Купити молоко","done":false},{"id":2,"title":"Вивчити FastAPI","done":false}]
@@ -207,7 +207,7 @@ PATCH /notes/99           -> {"detail":"Нотатку 99 не знайдено"
 2. Правило `limit ≥ 1` спрацювало і для `/done`, хоча там його ніхто не писав: воно живе в моделі.
 3. На `/notes/99` працює лише залежність; рядка `ендпоінт get_note` немає. Асистент скасував операцію.
 
-У `/docs` ендпоінт `GET /notes` показує окремі параметри `skip`, `limit`, `search` — FastAPI «розгорнув» модель `Pagination` (справжній вивід `/openapi.json`):
+У `/docs` ендпоінт `GET /notes` показує окремі параметри `skip`, `limit`, `search` — FastAPI «розгорнув» модель `Pagination` (фрагмент `/openapi.json`):
 
 ```text
 ('skip',   'query', {'type': 'integer', 'minimum': 0, 'default': 0, …})

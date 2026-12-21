@@ -105,7 +105,7 @@ async def run_schedule(tasks: Sequence[Task], tick: float = TICK) -> None:
 
     Так цикл лишається простим, а правило «коли» живе поруч із задачею, яка його знає. Ціна — щохвилини один запит до Redis на задачу. Це дешево.
 
-Справжній вивід ([`collector_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/telegram_bot/collector_demo.py)): дві задачі, `bad` завжди кидає `RuntimeError`, `tick=0.01`:
+Вивід ([`collector_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/telegram_bot/collector_demo.py)): дві задачі, `bad` завжди кидає `RuntimeError`, `tick=0.01`:
 
 ```text
 --- run_schedule: одна задача падає, цикл живе
@@ -184,7 +184,7 @@ def scheduled_tasks(app: FastAPI) -> list[Callable[[], Awaitable[object]]]:
 
 Друга перевірка — **той самий ліміт**, що й у `POST /api/scrape`: `LIMITS["scrape"]`, ключ `collector`. Якщо адмін і так натискав «зібрати» п'ять разів за хвилину, збирач поступиться. Тест `test_collector_respects_scrape_limit` ставить ліміт `(0, 60)` і перевіряє, що збирач повертає `None`, навіть не торкнувшись мережі.
 
-Справжній вивід `collector_demo.py`: два «процеси API» — два об'єкти `Collector` над тим самим Redis, інтервал 15 хвилин. Сторінки rbc.ua — `fake_scraper` з тестів, RSS — збережений файл `tests/fixtures/pravda_rss.xml`, підписник 1001 — на «бюджет»:
+Вивід `collector_demo.py`: два «процеси API» — два об'єкти `Collector` над тим самим Redis, інтервал 15 хвилин. Сторінки rbc.ua — `fake_scraper` з тестів, RSS — збережений файл `tests/fixtures/pravda_rss.xml`, підписник 1001 — на «бюджет»:
 
 ```text
 --- процес 1, перший тік

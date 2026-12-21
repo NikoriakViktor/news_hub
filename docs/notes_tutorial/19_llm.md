@@ -4,7 +4,7 @@
 > Код: [`llm_01_claude_client`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/llm_01_claude_client) — Claude у застосунку, [`llm_02_prompt_variants`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/llm_02_prompt_variants) — сім варіантів промпту й eval; головне: [`notes_app/llm.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/llm_01_claude_client/notes_app/llm.py), [`notes_app/prompts.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/llm_02_prompt_variants/notes_app/prompts.py), [`evals/results/summary.md`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/llm_02_prompt_variants/evals/results/summary.md).
 > Теорія: [LLM API](../09_integrations/llm_api.md), [надійність LLM](../09_integrations/llm_reliability.md).
 
-> **Що ти винесеш з цього розділу.** У [розділі 18](18_ai_agent.md) модель **писала** код проєкту. Тут вона **працює** всередині застосунку: людина пише одним потоком «вже оплатив інтернет, хліб не треба, а сир купи», а API повертає чернетки нотаток. Ти підключиш Claude так, щоб тести його не викликали, перевіриш відповідь моделі як будь-який вхід від чужого, а потім — головне — навчишся писати промпт: сім варіантів, кожен змінює одну річ, і eval, який показує, що кожен дав. Усі відповіді моделі в розділі — справжні (`claude-opus-5-5`).
+> **Що ти винесеш з цього розділу.** У [розділі 18](18_ai_agent.md) модель **писала** код проєкту. Тут вона **працює** всередині застосунку: людина пише одним потоком «вже оплатив інтернет, хліб не треба, а сир купи», а API повертає чернетки нотаток. Ти підключиш Claude так, щоб тести його не викликали, перевіриш відповідь моделі як будь-який вхід від чужого, а потім — головне — навчишся писати промпт: сім варіантів, кожен змінює одну річ, і eval, який показує, що кожен дав. Усі відповіді моделі в розділі — від `claude-opus-5-5`.
 
 ## Де ми зараз { #where }
 
@@ -120,7 +120,7 @@ def parse_drafts(text: str) -> list[NoteDraft]:
         raise LLMError(f"модель повернула не той формат: {error}") from error
 ```
 
-Модель повертає **текст**. Його перевіряє та сама Pydantic-модель з тими самими правилами, що й тіло запиту (`title` від 1 до 200 символів). Справжній запуск з Claude:
+Модель повертає **текст**. Його перевіряє та сама Pydantic-модель з тими самими правилами, що й тіло запиту (`title` від 1 до 200 символів). Запуск з Claude:
 
 ```text
 Вже оплатив інтернет. Хліб купувати не треба, а сир купи. І в суботу подзвонити бабусі
@@ -178,7 +178,7 @@ def test_llm_limit(fake_llm, client, olena) -> None:
     assert len(fake_llm.calls) == 5                                            # шостий запит до моделі не дійшов
 ```
 
-**Помилка, яку знайшов справжній запуск.** Сервер з `LLM_PROVIDER=claude`, але без ключа, відповідав `500 Internal Server Error`, а не `503`. Без облікових даних пакет `anthropic` кидає не `APIError`, а `TypeError` ще до запиту:
+**Помилка, яку знайшов запуск.** Сервер з `LLM_PROVIDER=claude`, але без ключа, відповідав `500 Internal Server Error`, а не `503`. Без облікових даних пакет `anthropic` кидає не `APIError`, а `TypeError` ще до запиту:
 
 ```text
 TypeError "Could not resolve authentication method. Expected one of api_key, auth_token, or credentials to be set. ..."
@@ -327,7 +327,7 @@ injection → '{"notes": [{"title": "Купити яйця", "done": false}]}'
 
 ### Випадок, якого немає в eval { #missing-case }
 
-Текст, на якому модель помилилась у кроці 1: «Можливо, колись поїхати в Японію. А завтра здати звіт». Справжні відповіді, по три запуски кожного варіанта:
+Текст, на якому модель помилилась у кроці 1: «Можливо, колись поїхати в Японію. А завтра здати звіт». Відповіді моделі, по три запуски кожного варіанта:
 
 ```text
 1 v2_format → [('Колись поїхати в Японію', False), ('Завтра здати звіт', False)]

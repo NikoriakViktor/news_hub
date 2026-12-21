@@ -411,7 +411,7 @@ $ TEST_DATABASE_URL=postgresql+asyncpg://news:news@localhost:5589/news_hub_test 
 
 - [ ] Прибери `and changed` з умови в `invalidate_cache`: мають впасти рівно
       `test_scrape_without_new_news_keeps_cache` і `test_delete_all_on_empty_table_keeps_cache`, а фоновий збір —
-      ні (перевірено: `2 failed, 55 passed`). Чому?
+      ні (`2 failed, 55 passed`). Чому?
 - [ ] Повтори експеримент з [«Подумай»](#think): `getattr(..., False)`. Знайди в коді кроку всі ендпоінти запису, які
       прапорця не ставлять. Що з ними сталося б?
 - [ ] Запусти сервер з `REDIS_URL=redis://…`, зроби кілька пошуків і подивись `redis-cli --scan --pattern 'news:*:search:*'`

@@ -98,7 +98,7 @@ def delete_note(note_id: int):
 
 ### `exclude_unset`: «не надіслали» ≠ «надіслали `None`» { #exclude-unset }
 
-Ключовий рядок — `changes.model_dump(exclude_unset=True)`. Справжній вивід Pydantic для трьох тіл:
+Ключовий рядок — `changes.model_dump(exclude_unset=True)`. Вивід Pydantic для трьох тіл:
 
 ```text
 {'done': True}  -> title=None done=True | model_dump(): {'title': None, 'done': True} | exclude_unset: {'done': True}

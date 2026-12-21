@@ -2,7 +2,7 @@
 
 > **Що ти винесеш з цього розділу.** Спершу ти перевіриш функцію найпростішим способом: звичайним `assert` у звичайному скрипті, без жодних бібліотек. Побачиш, де такий спосіб болить: перше падіння зупиняє все, а які значення не зійшлися, не видно. Потім ті самі перевірки стануть тестами pytest. Ти навчишся читати звіт про падіння, перевіряти межі, винятки й дробові числа, описувати таблицю випадків через `parametrize`, позначати тести маркерами і вибирати, які з них запускати.
 >
-> Код: [`examples/testing`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/testing) — застосунок `newsapp` і його тести. Тут — [`newsapp/text.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/testing/newsapp/text.py), [`tests/test_text.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/testing/tests/test_text.py) і [`demos/plain_checks.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/testing/demos/plain_checks.py). Вивід — справжній; час у звітах залежить від машини.
+> Код: [`examples/testing`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/testing) — застосунок `newsapp` і його тести. Тут — [`newsapp/text.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/testing/newsapp/text.py), [`tests/test_text.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/testing/tests/test_text.py) і [`demos/plain_checks.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/testing/demos/plain_checks.py). Час у звітах залежить від машини.
 >
 > **Як читати.** У розділі є питання «Подумай». Спершу дай відповідь сам, хоч навмання, і лише потім розгорни підказку.
 

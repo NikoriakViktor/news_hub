@@ -92,7 +92,7 @@ class NewsAnalysis(BaseModel):
     keywords: list[str] = Field(max_length=5)
 ```
 
-Одна модель працює двічі: її бачить **і модель** (як JSON Schema у запиті), **і наш код** (як перевірку відповіді). Ось що отримує провайдер — `NewsAnalysis.model_json_schema()` зі справжнього запуску [`schema_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/llm_api/schema_demo.py) (вивід стиснуто до кількох рядків):
+Одна модель працює двічі: її бачить **і модель** (як JSON Schema у запиті), **і наш код** (як перевірку відповіді). Ось що отримує провайдер — `NewsAnalysis.model_json_schema()` з запуску [`schema_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/llm_api/schema_demo.py) (вивід стиснуто до кількох рядків):
 
 ```json
 {

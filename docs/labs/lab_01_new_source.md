@@ -322,7 +322,7 @@ Success: no issues found in 15 source files
 
 ??? question "Подумай: чому `parse_pravda_rss` на стрічці Укрінформу не падає, а повертає порожній список?"
     RSS-парсер шукає теги `item`. В Atom записи називаються `entry`, і до того ж живуть у просторі імен. Ось що бачить
-    `ElementTree` у фікстурі лаби (справжній запуск у копії кроку 6):
+    `ElementTree` у фікстурі лаби (запуск у копії кроку 6):
 
     ```python
     root = ET.fromstring(feed)

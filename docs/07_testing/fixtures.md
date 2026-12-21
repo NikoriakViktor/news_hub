@@ -2,7 +2,7 @@
 
 > **Що ти винесеш з цього розділу.** Спершу ти підготуєш дані для перевірок вручну: глобальна змінна «для всіх», змінна середовища, тимчасова папка з `try/finally`. Побачиш, як перевірки, кожна з яких окремо правильна, ламають одна одну. Потім те саме зроблять фікстури pytest: свіжий об'єкт для кожного тесту за іменем параметра, прибирання після `yield`, яке виконується навіть після падіння, scope — скільки живе ресурс, `conftest.py` — де лежать спільні фікстури, і вбудовані `tmp_path`, `monkeypatch`, `capsys`.
 >
-> Код: [`examples/testing`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/testing) — [`tests/conftest.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/testing/tests/conftest.py), [`tests/test_fixtures.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/testing/tests/test_fixtures.py), [`demos/plain_setup.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/testing/demos/plain_setup.py), [`demos/test_first_fixture.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/testing/demos/test_first_fixture.py), [`demos/test_fixture_errors.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/testing/demos/test_fixture_errors.py), [`demos/test_scope_leak.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/testing/demos/test_scope_leak.py). Вивід — справжній; час і адреси об'єктів залежать від машини.
+> Код: [`examples/testing`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/testing) — [`tests/conftest.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/testing/tests/conftest.py), [`tests/test_fixtures.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/testing/tests/test_fixtures.py), [`demos/plain_setup.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/testing/demos/plain_setup.py), [`demos/test_first_fixture.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/testing/demos/test_first_fixture.py), [`demos/test_fixture_errors.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/testing/demos/test_fixture_errors.py), [`demos/test_scope_leak.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/testing/demos/test_scope_leak.py). Час і адреси об'єктів залежать від машини.
 >
 > **Як читати.** У розділі є питання «Подумай». Спершу дай відповідь сам, хоч навмання, і лише потім розгорни підказку.
 
@@ -59,7 +59,7 @@ def check_file_with_cleanup() -> None:
 `FakeMailer` у цьому скрипті спрощений: `send(to)` просто дописує адресу в `outbox`. Після `assert` стоїть повідомлення (`, SHARED.outbox`) — так звичайний `assert` хоча б покаже значення, якого ми не очікували.
 
 ??? question "Подумай: у якому порядку запуску впаде `check_taras`? А `check_default_host`?"
-    `check_taras` впаде, якщо перед ним виконався `check_olena`: у спільному `SHARED.outbox` уже лежить лист Олени. `check_default_host` впаде, якщо перед ним виконався `check_smtp_host`: змінна `SMTP_HOST` лишилась у процесі. Справжній запуск:
+    `check_taras` впаде, якщо перед ним виконався `check_olena`: у спільному `SHARED.outbox` уже лежить лист Олени. `check_default_host` впаде, якщо перед ним виконався `check_smtp_host`: змінна `SMTP_HOST` лишилась у процесі. Запуск:
 
     ```text
     $ python demos/plain_setup.py

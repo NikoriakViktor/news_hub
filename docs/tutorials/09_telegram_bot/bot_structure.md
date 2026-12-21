@@ -109,7 +109,7 @@ for _ in range(2):                                      # справжній б�
         offset = update["update_id"] + 1                # «ці я вже бачив»
 ```
 
-Олена (1001) пише `/start` і `/news 3`, а користувач з іменем `Tom & Jerry` (2002) — `/start` і `привіт`. Справжній вивід:
+Олена (1001) пише `/start` і `/news 3`, а користувач з іменем `Tom & Jerry` (2002) — `/start` і `привіт`. Вивід:
 
 ```text
 $ python ../../examples/telegram_bot/plain_bot.py
@@ -400,7 +400,7 @@ def build_router() -> Router:
 ```
 
 ??? question "Подумай: чому не звичний з документації aiogram запис `router = Router()` на рівні модуля і `@router.message(...)` над кожною функцією?"
-    Бо aiogram прив'язує Router лише до **одного** Dispatcher, а в одному процесі диспетчерів буває кілька: API і кожен тест. Справжній вивід ([`parsing_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/telegram_bot/parsing_demo.py)):
+    Бо aiogram прив'язує Router лише до **одного** Dispatcher, а в одному процесі диспетчерів буває кілька: API і кожен тест. Вивід ([`parsing_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/telegram_bot/parsing_demo.py)):
 
     ```text
     --- той самий Router у двох диспетчерах
@@ -565,7 +565,7 @@ flowchart TD
 
 ## Результат: бот проти двійника { #result }
 
-[`bot_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/telegram_bot/bot_demo.py) збирає бота так само, як фікстура `telegram` у тестах: двійник, API над SQLite у пам'яті, `fakeredis`, `FakeLLM`. `BotHarness.say` подає update через `dp.feed_update`, як це роблять webhook і polling; `press` — натискання кнопки. Адмін — 1001. Справжній вивід:
+[`bot_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/telegram_bot/bot_demo.py) збирає бота так само, як фікстура `telegram` у тестах: двійник, API над SQLite у пам'яті, `fakeredis`, `FakeLLM`. `BotHarness.say` подає update через `dp.feed_update`, як це роблять webhook і polling; `press` — натискання кнопки. Адмін — 1001. Вивід:
 
 ```text
 $ python ../../examples/telegram_bot/bot_demo.py

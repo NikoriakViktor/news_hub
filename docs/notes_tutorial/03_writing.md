@@ -3,7 +3,7 @@
 > Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 3 з 21. Код: [`api_06_create`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_06_create), [`api_07_response_model`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_07_response_model), [`client`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/client).
 > Теорія: [Тіло запиту](../03_fastapi_core/request_body.md), [Моделі Pydantic](../02_typing_and_pydantic/pydantic_models.md), [Модель відповіді](../03_fastapi_core/responses_and_errors.md#response-model), [HTTP-клієнти](../01_http_and_rest/http_clients.md).
 
-> **Що ти винесеш з цього розділу.** Ти створиш нотатку запитом `POST`, опишеш вхідні дані **моделлю Pydantic** `NoteCreate` і побачиш, як FastAPI сам перевіряє тіло запиту. Потім додаси **модель відповіді** `Note`, яка не випускає назовні службові поля. Наприкінці напишеш клієнт на `requests` і на справжніх відповідях з'ясуєш, чому нотатку не можна створити, поклавши дані в адресу.
+> **Що ти винесеш з цього розділу.** Ти створиш нотатку запитом `POST`, опишеш вхідні дані **моделлю Pydantic** `NoteCreate` і побачиш, як FastAPI сам перевіряє тіло запиту. Потім додаси **модель відповіді** `Note`, яка не випускає назовні службові поля. Наприкінці напишеш клієнт на `requests` і на відповідях сервера з'ясуєш, чому нотатку не можна створити, поклавши дані в адресу.
 
 ## Де ми зараз { #where-we-are }
 
@@ -104,7 +104,7 @@ $ curl http://127.0.0.1:8000/notes/4
 
 ### Що, коли лист не за бланком { #validation }
 
-Справжні відповіді на «неправильні листи»:
+Відповіді на «неправильні листи»:
 
 ```text
 $ curl -X POST http://127.0.0.1:8000/notes -H 'Content-Type: application/json' -d '{"done":true}'
@@ -291,7 +291,7 @@ requests.get(f"{BASE}/notes", params={"search": "мол", "limit": 5})
 requests.post(f"{BASE}/notes", json={"title": "Купити хліб"})
 ```
 
-Справжній вивід:
+Вивід:
 
 ```text
 === 1. GET: дані в адресі — params=

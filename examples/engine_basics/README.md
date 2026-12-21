@@ -15,7 +15,7 @@ SQLAlchemy винесена в окремий скрипт, щоб її можн
 
 19 скриптів, у кожному — маленький FastAPI-застосунок на таблицях нотаток Дмитра (`Notebook`, `Note`, `Tag`, `User`, `UserProfile`…). Одна тема — один файл: engine, `echo=True`, сесія на запит, `Enum`, N+1, зв'язки, `response_model`, Alembic. Сервер запускати не треба. Скрипт сам надсилає запити своєму застосунку через `TestClient` і друкує для кожного запиту три речі: **запит → SQL, який пішов у базу → відповідь**. На початку кожного скрипта — коротка історія: яке питання Тараса чи яку проблему Дмитра він розв'язує.
 
-Ось справжній вивід `09_loading.py` (SQLite). `──►` — запит прийшов у FastAPI. Рядки `SQL` — журнал `echo=True`: що пішло в базу і з якими параметрами. `◄──` — статус і скільки SQL коштував цей HTTP-запит. Під ним — JSON, який отримав клієнт:
+Ось вивід `09_loading.py` (SQLite). `──►` — запит прийшов у FastAPI. Рядки `SQL` — журнал `echo=True`: що пішло в базу і з якими параметрами. `◄──` — статус і скільки SQL коштував цей HTTP-запит. Під ним — JSON, який отримав клієнт:
 
 ```text
 ──► GET /notebooks/lazy
@@ -78,9 +78,9 @@ SQLAlchemy винесена в окремий скрипт, щоб її можн
 | `16_eager_limit.py` | `GET /notebooks/last-notes?limit=2`: `contains_eager` з лімітом на кожен записник (корельований `scalar_subquery`). Що робить `order_by` батька в підзапиті. Декартів добуток від `select_from`. Ланцюжок `joinedload().joinedload()`. SQLite і PostgreSQL | ендпоінти-списки; `Query(ge=1, le=10)` |
 | `17_table_args.py` | `__table_args__`: `Index`, `CheckConstraint`, `UniqueConstraint`, словник останнім, `index=True`. DDL. POST: `CHECK` → 422, `UNIQUE` → 409, `NULL` проходить `CHECK`. `EXPLAIN` з індексом | POST `/notes`; обробник `IntegrityError`; `/debug/explain` |
 | `18_dto.py` | об'єкт ORM → Pydantic DTO → JSON: `json.dumps` не вміє, `from_attributes`, `model_dump` / `model_dump_json`, `response_model_include`, `TypeAdapter`, вкладені DTO і цикл, N+1 і `DetachedInstanceError` під час серіалізації, схема в OpenAPI, DTO для `Row` з агрегатом (`label`, `cast`) | `response_model`; `response_model_include`; `/openapi.json` |
-| `19_alembic_env.py` | Alembic `env.py` на справжніх запусках CLI, поруч — застосунок `main.py` з тими самими `Base` і моделями. Забутий `from models import …` → `op.drop_table` → GET `/notes` 500. Async-адреса у звичайному `env.py` → `MissingGreenlet`. `?async_fallback=True` (2.0 — працює із застереженням, 2.1 — ні). `alembic init -t async`. Синхронна адреса. `%` у паролі та `set_main_option` | поза запитом: міграції перед стартом; застосунок перевіряє результат |
+| `19_alembic_env.py` | Alembic `env.py` на запусках CLI, поруч — застосунок `main.py` з тими самими `Base` і моделями. Забутий `from models import …` → `op.drop_table` → GET `/notes` 500. Async-адреса у звичайному `env.py` → `MissingGreenlet`. `?async_fallback=True` (2.0 — працює із застереженням, 2.1 — ні). `alembic init -t async`. Синхронна адреса. `%` у паролі та `set_main_option` | поза запитом: міграції перед стартом; застосунок перевіряє результат |
 | `http_trace.py` | допоміжний: друкує запит → SQL (журнал `echo=True` без дати) → статус, кількість SQL, JSON; помилку в ендпоінті перетворює на 500 | — |
-| `expected_output/` | справжні виводи кожного скрипта на SQLite (`*_sqlite.txt`) і PostgreSQL 16 (`*_pg.txt`) | — |
+| `expected_output/` | виводи кожного скрипта на SQLite (`*_sqlite.txt`) і PostgreSQL 16 (`*_pg.txt`) | — |
 
 ```text
 FastAPI               ендпоінт, Depends(get_session), response_model

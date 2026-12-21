@@ -1,6 +1,6 @@
 # Залежності: `Depends`
 
-> **Що ти винесеш з цього розділу.** На одному `hello()` ти побачиш різницю між ручним викликом у Python і `Depends` у FastAPI. Потім простежиш, як залежність може просити іншу залежність, і прочитаєш справжній маршрут News Hub із базою даних. Окремо є лабораторні приклади синтаксису. Код для них: [`examples/fastapi_core/deps_basics_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/fastapi_core/deps_basics_demo.py), вивід — справжній (FastAPI 0.168.1). Журнал викликів (`журнал: [...]`) показує, які функції FastAPI викликав і в якому порядку.
+> **Що ти винесеш з цього розділу.** На одному `hello()` ти побачиш різницю між ручним викликом у Python і `Depends` у FastAPI. Потім простежиш, як залежність може просити іншу залежність, і прочитаєш справжній маршрут News Hub із базою даних. Окремо є лабораторні приклади синтаксису. Код для них: [`examples/fastapi_core/deps_basics_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/fastapi_core/deps_basics_demo.py), версії: FastAPI 0.168.1. Журнал викликів (`журнал: [...]`) показує, які функції FastAPI викликав і в якому порядку.
 
 ## 1. Яку проблему вирішує `Depends`?
 

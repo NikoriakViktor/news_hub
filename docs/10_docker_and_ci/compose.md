@@ -1,6 +1,6 @@
 # Docker Compose: сервіси, мережі, томи
 
-> **Що ти винесеш з цього розділу.** Один контейнер — це ще не система. News Hub потрібні Redis, база і nginx поруч з API. Спершу ти зібреш таку систему вручну командами `docker run` і побачиш, скільки там пасток. Потім опишеш її одним файлом `compose.yaml` і розберешся, як Compose влаштований: імена й мережі (чому ім'я сервісу — це адреса), три різні способи передати змінні, порядок старту, томи, які переживають `down`, профілі й злиття кількох файлів. Код: [`examples/docker_ci/compose/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/docker_ci/compose), вивід — справжній (Docker 29.1, Docker Compose 2.40).
+> **Що ти винесеш з цього розділу.** Один контейнер — це ще не система. News Hub потрібні Redis, база і nginx поруч з API. Спершу ти зібреш таку систему вручну командами `docker run` і побачиш, скільки там пасток. Потім опишеш її одним файлом `compose.yaml` і розберешся, як Compose влаштований: імена й мережі (чому ім'я сервісу — це адреса), три різні способи передати змінні, порядок старту, томи, які переживають `down`, профілі й злиття кількох файлів. Код: [`examples/docker_ci/compose/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/docker_ci/compose), версії: Docker 29.1, Docker Compose 2.40.
 
 ## Історія: інструкція на пів сторінки { #story }
 
@@ -399,7 +399,7 @@ log=json-file map[max-file:3 max-size:10m] restart=unless-stopped stop_timeout=3
 ```
 
 ??? question "Подумай: у базовому файлі `ports: [18120]`, а в override — `ports: [18121]`. Скільки портів буде відкрито: один (18121) чи два?"
-    Два. Як зливаються значення (перевірено `docker compose config`):
+    Два. Як зливаються значення (вивід `docker compose config`):
 
     ```text
     compose.yaml                 command [nginx …]       ports [18120]          env {A: base, B: base}

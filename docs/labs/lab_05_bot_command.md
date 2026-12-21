@@ -317,7 +317,7 @@ Success: no issues found in 43 source files
     і малює екран. Тому лаба починається з ендпоінта, а не з handler.
 
 ??? question "Подумай: чому перевірка аргументу — `isdecimal()`, а не `isdigit()`?"
-    Бо `isdigit()` пропускає символи, з яких `int()` не зробить числа. Справжній запуск:
+    Бо `isdigit()` пропускає символи, з яких `int()` не зробить числа. Запуск:
 
     ```python
     print("²".isdigit(), "²".isdecimal())
