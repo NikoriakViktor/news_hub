@@ -99,7 +99,7 @@ flowchart LR
 | [15. Хто ти: паролі й токени](15_auth.md) | користувачі, хеш пароля Argon2, вхід `POST /token`, JWT, `401` | `auth_01_users`, `auth_02_token` |
 | [16. Свої нотатки](16_owner.md) | власник нотатки, чужа → `404`, кеш на користувача, ліміт спроб входу | `auth_03_owner`, `auth_04_login_limit` |
 | [17. Перевірено: тести](17_testing.md) | unit та integration, маркери, `dependency_overrides`, `parametrize`, покриття гілок, справжній Redis, CI | `test_01_layers` … `test_04_ci` |
-| [18. Помічник: AI-агент у проєкті](18_ai_agent.md) | `CLAUDE.md`, дозволи `allow`/`ask`/`deny`, hook після кожної правки, skill; два справжні запуски агента: словами проти тестів-специфікації, рецензія | `ai_01_agent_setup`, `ai_02_spec_review`, `ai_experiment` |
+| [18. Помічник: AI-агент у проєкті](18_ai_agent.md) | `CLAUDE.md`, дозволи `allow`/`ask`/`deny`, hook після кожної правки, skill; два запуски агента: словами проти тестів-специфікації, рецензія | `ai_01_agent_setup`, `ai_02_spec_review`, `ai_experiment` |
 | [19. Помічник у застосунку: LLM API](19_llm.md) | Claude за інтерфейсом, `FakeLLM` у тестах, відповідь моделі через Pydantic, ліміт; сім варіантів промпту й eval на справжніх відповідях | `llm_01_claude_client`, `llm_02_prompt_variants` |
 | [20. Django чи FastAPI](django_or_fastapi.md) | що дає кожен, що обрати | — |
 | [21. Далі: новини](next.md) | як читати новинний агрегатор після нотаток | — |

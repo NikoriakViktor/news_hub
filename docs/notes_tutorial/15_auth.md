@@ -51,7 +51,7 @@
 
 ### Справжні хеші: Argon2 і Django поруч { #hash-formats }
 
-Офіційний туторіал FastAPI радить [`pwdlib`](https://frankie567.github.io/pwdlib/) з Argon2. Django має свій вбудований `make_password` з PBKDF2. Той самий пароль `Sup3r-secret!` двічі в кожному (реальний запуск):
+Офіційний туторіал FastAPI радить [`pwdlib`](https://frankie567.github.io/pwdlib/) з Argon2. Django має свій вбудований `make_password` з PBKDF2. Той самий пароль `Sup3r-secret!` двічі в кожному:
 
 ```text
 django A: pbkdf2_sha256$1500000$smWoHr75DMS3JwREpQ3TvF$fCNicRMWWcvefcYcMMn7Tk3qOieHcaEFyswwSqsPKvI=
@@ -169,7 +169,7 @@ def login(form: Annotated[OAuth2PasswordRequestForm, Depends()], users: UserStor
 
 `OAuth2PasswordRequestForm` — клас-залежність з полями форми `username`, `password` (і необов'язковими `scope`, `client_id`). Для форм потрібен пакет `python-multipart` — він у `requirements.txt`.
 
-Справжні відповіді:
+Відповіді:
 
 ```text
 $ curl -s -X POST localhost:8000/token -H 'Content-Type: application/json' \
@@ -261,7 +261,7 @@ def read_token(token: str) -> str | None:
 
 - `algorithms=[ALGORITHM]` — **список дозволених** алгоритмів. Без нього бібліотека могла б повірити полю `alg` з токена, яке пише клієнт ([перевірки JWT](../08_security/authentication.md#jwt-checks)).
 - `jwt.decode` сам перевіряє `exp`: прострочений токен — `ExpiredSignatureError`, підкласу `InvalidTokenError`.
-- **Ключ** — лише зі змінної середовища, і довгий. З коротким PyJWT попереджає сам (справжній вивід для ключа `short-key`):
+- **Ключ** — лише зі змінної середовища, і довгий. З коротким PyJWT попереджає сам (вивід для ключа `short-key`):
 
     ```text
     InsecureKeyLengthWarning: The HMAC key is 9 bytes long, which is below the minimum recommended length of 32 bytes for SHA256. See RFC 7518 Section 3.2.

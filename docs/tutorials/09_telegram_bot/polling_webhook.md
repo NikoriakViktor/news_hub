@@ -107,7 +107,7 @@ def load_bot_settings(env: Mapping[str, str] = os.environ) -> BotSettings | None
 - **`API_URL`** — куди polling-бот ходить по дані;
 - **`WEBAPP_URL`** — адреса Mini App, лише `https://`.
 
-Справжній вивід [`settings_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/telegram_bot/settings_demo.py) (у квадратних дужках — які змінні задано):
+Вивід [`settings_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/telegram_bot/settings_demo.py) (у квадратних дужках — які змінні задано):
 
 ```text
 --- load_bot_settings

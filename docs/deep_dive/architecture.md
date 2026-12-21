@@ -244,7 +244,7 @@ Postman і Mini App (`bot/client.py`). Різниця між режимами �
 | `bot` | будь-якій людині в боті; її id — у заголовку `X-Bot-User` | службові ендпоінти бота (`require_bot`: підписки, теми, налаштування чату) і дії з моделлю (`require_reader`) | на людину: `rate_client` (`middleware.py`) бере `tg<X-Bot-User>`, але **лише** з перевіреним токеном ролі `bot` |
 | `admin` | лише людям з `BOT_ADMIN_IDS` | те саме, що адміну в Swagger: збір, джерела | на людину |
 
-Справжній запуск ([`trace_run.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/deep_dive/trace_run.py)):
+Запуск ([`trace_run.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/deep_dive/trace_run.py)):
 токен **адміна** на службовому ендпоінті бота отримує `403`, а той самий `NewsHubClient`, що й у боті, —
 `201` і `200`:
 
@@ -594,4 +594,4 @@ flowchart TD
 ## Що далі { #next }
 
 [Життєвий цикл запиту](request_lifecycle.md) — той самий застосунок, але в русі: один запит від nginx до
-відповіді, з журналом справжнього запуску.
+відповіді, з журналом запуску.

@@ -85,7 +85,7 @@ asyncio.run(main())
 ```
 
 ??? question "Подумай: `/health` нічого не потребує. А що станеться з `/api/news`, який читає кеш з Redis?"
-    Справжній вивід:
+    Вивід:
 
     ```text
     GET /health → 200 {"status":"ok"}

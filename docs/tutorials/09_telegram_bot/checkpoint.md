@@ -102,7 +102,7 @@ async def on_unsubscribe(callback: CallbackQuery, callback_data: Unsub, api: Use
 
 **4. Реєстрація** — серед callback-handlers у `build_router()`: `router.callback_query(Unsub.filter())(on_unsubscribe)`.
 
-Справжній вивід [`unsubscribe_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/telegram_bot/unsubscribe_demo.py):
+Вивід [`unsubscribe_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/telegram_bot/unsubscribe_demo.py):
 
 ```text
 ['✅ Підписка на «бюджет»']
@@ -176,7 +176,7 @@ async def test_start_greets_user(telegram: BotHarness) -> None:
     assert "Привіт, <b>Олена</b>!" in reply
 ```
 
-Кому бот не відповість ніколи? Справжній вивід такого привітання проти двійника ([`html_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/telegram_bot/html_demo.py)):
+Кому бот не відповість ніколи? Вивід такого привітання проти двійника ([`html_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/telegram_bot/html_demo.py)):
 
 ```text
 'Олена'       : надіслано

@@ -285,7 +285,7 @@ flowchart TD
 | Що | Де | Стан |
 |---|---|---|
 | RSS замість HTML, де він є | `rss.py` ([крок 6](../tutorials/06_ai_dev_tools/index.md)); Atom — [Лаба 1](../labs/lab_01_new_source.md) | є |
-| `robots.txt` | сім сторінок `PAGES` дозволені (перевірено 19.12.2026); у коді перевірки немає | вручну |
+| `robots.txt` | сім сторінок `PAGES` дозволені (станом на 19.12.2026); у коді перевірки немає | вручну |
 | одночасність | сім сторінок через `gather`: один запит на сторінку, ліміт aiohttp (100) не досягається | достатньо для 7 сторінок |
 | тайм-аут і статус | `ClientTimeout(total=15)`, `raise_for_status()` ([HTTP-клієнти](http_clients.md#news-hub)) | є |
 | `User-Agent` | `EduScraper/1.0; +educational` — назва є, контакту немає | частково |

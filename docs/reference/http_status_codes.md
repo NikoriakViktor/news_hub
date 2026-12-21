@@ -31,7 +31,7 @@
 тіло більше за `client_max_body_size 1m` (без nginx той самий `413` дає застосунок: `max_body_size`, крок 8) і `502`, якщо `api` ще не готовий
 ([Порядок запуску](../tutorials/11_compose_deploy/startup_order.md)).
 
-## Перевірено запуском { #run }
+## Коди на запуску { #run }
 
 Скрипт у тимчасовій папці запускає `news_hub.api:app` кроку 12 (SQLite, fakeredis, налаштований адмін, без LLM,
 webhook і бота):

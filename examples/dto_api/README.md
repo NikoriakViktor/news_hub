@@ -58,7 +58,7 @@ dto_api/
 | `GET /api/stats` | `list[NotebookStatsDTO]` | `count` / `sum` / `avg` з `label` | 1 |
 | `POST /api/notes` | тіло `NoteAddDTO` → `NoteDTO` | `INSERT … RETURNING` | 1 |
 
-Консоль сервера (справжній запуск):
+Консоль сервера:
 
 ```text
 ──► GET /api/notebooks  200  SQL: 2  3 мс
@@ -102,7 +102,7 @@ dto_api/
 | `index.html` відкривається як файл → потрібен `CORSMiddleware` з `allow_origins=["*"]` | сторінку віддає той самий сервер (`GET /`) | один origin — CORS не потрібен. `CORSMiddleware` лишився для випадку, коли сторінка з іншого порту чи файлу; на продакшні — конкретні домени, не `"*"` |
 | JSONEditor з CDN | своя сторінка без бібліотек | працює без інтернету; дерево, сирий JSON, лічильник SQL, форма `POST` |
 | `asyncio.run(main())` перед `uvicorn.run(...)` | `lifespan` + `fastapi dev` | таблиці й дані готуються при старті застосунку, а не окремим скриптом |
-| після `commit()` DTO перечитує об'єкт | `sessionmaker(engine, expire_on_commit=False)` | `POST` — 1 SQL замість 2 (перевірено) |
+| після `commit()` DTO перечитує об'єкт | `sessionmaker(engine, expire_on_commit=False)` | `POST` — 1 SQL замість 2 |
 
 ## Готові інструменти
 

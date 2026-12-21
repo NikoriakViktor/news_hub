@@ -226,7 +226,7 @@ def downgrade() -> None:
 ### `default` і `server_default` { #server-default }
 
 ??? question "Подумай: у таблиці вже три нотатки. Колонка `content` — `NOT NULL`. Що база запише в цю колонку для трьох старих рядків?"
-    Без `server_default` — нічого: SQLite відмовить ще на `ALTER TABLE`. Перевірено:
+    Без `server_default` — нічого: SQLite відмовить ще на `ALTER TABLE`:
 
     ```text
     Cannot add a NOT NULL column with default value NULL
@@ -274,7 +274,7 @@ ERROR:    Application startup failed. Exiting.
 
 Сервер відмовився стартувати — і сказав, що робити. Краще так, ніж «стартував, а перший запит упав» з історії.
 
-Тепер — журнал крок за кроком (справжній вивід; службові рядки `INFO  [alembic.runtime.migration] Context impl SQLiteImpl.` і `Will assume non-transactional DDL.` прибрано):
+Тепер — журнал крок за кроком (вивід; службові рядки `INFO  [alembic.runtime.migration] Context impl SQLiteImpl.` і `Will assume non-transactional DDL.` прибрано):
 
 ```text
 $ alembic current
@@ -400,7 +400,7 @@ target_metadata = Base.metadata
 
 Виглядає охайно. Але тут три рядки — і в кожному своя пастка. Жодна з них не з'являється, поки проєкт маленький, тому про них дізнаються вже на великому проєкті, і зазвичай не в найкращий момент.
 
-Дмитро не чекає, поки пастки впіймають його на сервері: він відтворює їх у лабораторії. Усі виводи нижче — справжні запуски `alembic` зі скрипта [`examples/engine_basics/19_alembic_env.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/19_alembic_env.py) (SQLAlchemy 2.1.10, Alembic 1.20.1; файли [`alembic_env_sqlite.txt`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/expected_output/alembic_env_sqlite.txt) і [`alembic_env_pg.txt`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/expected_output/alembic_env_pg.txt)). Скрипт сам створює маленькі проєкти з тією самою будовою: `database.py` з `Base` і engine, `models.py` з `Note` і `main.py` з FastAPI-застосунком. У кожному він виконує `alembic init`, вписує в `env.py` ті самі три рядки (лише замість `settings.DATABASE_URL_asyncpg` — сама адреса рядком), запускає команди, а потім — сам застосунок: `GET /notes` через `TestClient`. Так видно не лише, що сказав Alembic, а й що після цього отримав клієнт API. Номери ревізій (`07eb1a04a274` тощо) змінюються від запуску до запуску.
+Дмитро не чекає, поки пастки впіймають його на сервері: він відтворює їх у лабораторії. Усі виводи нижче — з запусків `alembic` скриптом [`examples/engine_basics/19_alembic_env.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/19_alembic_env.py) (SQLAlchemy 2.1.10, Alembic 1.20.1; файли [`alembic_env_sqlite.txt`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/expected_output/alembic_env_sqlite.txt) і [`alembic_env_pg.txt`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/expected_output/alembic_env_pg.txt)). Скрипт сам створює маленькі проєкти з тією самою будовою: `database.py` з `Base` і engine, `models.py` з `Note` і `main.py` з FastAPI-застосунком. У кожному він виконує `alembic init`, вписує в `env.py` ті самі три рядки (лише замість `settings.DATABASE_URL_asyncpg` — сама адреса рядком), запускає команди, а потім — сам застосунок: `GET /notes` через `TestClient`. Так видно не лише, що сказав Alembic, а й що після цього отримав клієнт API. Номери ревізій (`07eb1a04a274` тощо) змінюються від запуску до запуску.
 
 ### Пастка 1: `env.py` не імпортує моделі → міграція видаляє таблицю { #pitfall-import }
 

@@ -77,7 +77,7 @@ tests/                              tests/
 Навіщо другий `conftest.py`? **`conftest.py`** — файл, з якого pytest бере фікстури. Він діє на свою папку і всі вкладені. Тому все про базу, Redis і `TestClient` переїхало в `tests/integration/conftest.py`: unit-тести цих фікстур не бачать і не можуть випадково підняти застосунок. У кореневому `tests/conftest.py` лишилось лише спільне: HTML-фікстури і маркери.
 
 ??? question "Подумай: що станеться, якщо в `tests/unit/` написати тест, який просить фікстуру `client`?"
-    pytest не знайде її: `client` оголошено в `tests/integration/conftest.py`, а цей файл на папку `unit/` не діє. Справжній запуск у копії кроку з тимчасовим тестом `tests/unit/test_tmp.py`:
+    pytest не знайде її: `client` оголошено в `tests/integration/conftest.py`, а цей файл на папку `unit/` не діє. Запуск у копії кроку з тимчасовим тестом `tests/unit/test_tmp.py`:
 
     ```python
     def test_unit_wants_app(client) -> None:

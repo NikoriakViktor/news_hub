@@ -46,7 +46,7 @@ $ pytest -q -p no:cacheprovider
 Кожна помилка нижче — маленька детективна справа: симптом, причина, що зробити. Спершу спробуй здогадатися про причину сам.
 
 ??? question "Подумай: ти запускаєш `fastapi dev` у корені репозиторію і бачиш `Could not find a default file to run`. Код на місці. У чому справа?"
-    `fastapi dev` шукає застосунок відносно **поточної папки**. У папці кроку лежить `pyproject.toml` з рядком `entrypoint = "news_hub.api:app"`, і команда бере адресу звідти. У корені репозиторію такого файлу немає, як і `main.py`, тож шукати нічого. Справжній вивід (FastAPI 0.168):
+    `fastapi dev` шукає застосунок відносно **поточної папки**. У папці кроку лежить `pyproject.toml` з рядком `entrypoint = "news_hub.api:app"`, і команда бере адресу звідти. У корені репозиторію такого файлу немає, як і `main.py`, тож шукати нічого. Вивід (FastAPI 0.168):
 
     ```text
      ⚡️ Starting FastAPI in development mode
@@ -59,7 +59,7 @@ $ pytest -q -p no:cacheprovider
     Старіші версії uvicorn писали те саме інакше: `Error loading ASGI app. Could not import module "news_hub.api"`. Рішення одне: `cd steps/01_fastapi_basics`.
 
 ??? question "Подумай: сервер не стартує з `address already in use`, хоча ти «нічого не запускав». Що сталося?"
-    На порту вже слухає інший процес: часто — твій же uvicorn, запущений раніше в іншому терміналі. Справжній вивід:
+    На порту вже слухає інший процес: часто — твій же uvicorn, запущений раніше в іншому терміналі. Вивід:
 
     ```text
     ERROR:    [Errno 98] error while attempting to bind on address ('127.0.0.1', 8000): address already in use

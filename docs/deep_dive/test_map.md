@@ -214,7 +214,7 @@ fakeredis теж пройде — ловить його лише справжн�
 
 ## Модуль → тести { #modules }
 
-Які тестові файли **прямо** імпортують кожен модуль — справжній вивід
+Які тестові файли **прямо** імпортують кожен модуль — вивід
 [`examples/deep_dive/test_imports.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/deep_dive/test_imports.py)
 (модуль `ast`, як граф на сторінці [Архітектура](architecture.md#imports)):
 

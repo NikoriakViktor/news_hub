@@ -107,7 +107,7 @@ flowchart LR
 | Сторінка | На яке питання відповідає |
 |---|---|
 | [Архітектура](architecture.md) | які процеси працюють, що живе всередині `api` (фонові задачі, бот, розклад, WebSocket), які шари в коді й хто кого імпортує (граф, отриманий з коду), **карта модулів** і змінні середовища |
-| [Життєвий цикл запиту](request_lifecycle.md) | що відбувається з одним запитом від nginx до відповіді: middleware, rate limit, `Depends`, сесія, кеш, SQL, фонові задачі, коди помилок — з журналом справжнього запуску |
+| [Життєвий цикл запиту](request_lifecycle.md) | що відбувається з одним запитом від nginx до відповіді: middleware, rate limit, `Depends`, сесія, кеш, SQL, фонові задачі, коди помилок — з журналом запуску |
 | [Модель даних і Redis](data_model.md) | таблиці й стовпці, міграції `0001`–`0010`, індекси, SQLite проти PostgreSQL, усі ключі Redis з TTL, що буде, коли Redis упав |
 | [Каталог патернів](patterns.md) | Repository, Unit of Work, DI, Strategy, Adapter, Decorator, Circuit breaker, Cache-aside, Fail-fast, Pub/Sub… — де кожен у коді, навіщо і з якого кроку |
 | [Карта тестів](test_map.md) | які тести є, що в них справжнє, а що підмінене, що ловить кожен файл, **CI** — які jobs що запускають |
@@ -133,7 +133,7 @@ fastapi dev                                # http://127.0.0.1:8000/docs
 
 `fastapi dev` бере застосунок з `pyproject.toml` (`[tool.fastapi] entrypoint = "news_hub.api:app"`). `/docs`
 локально є, бо `DOCS_ENABLED` за замовчуванням `true`; у Compose — `false`, і `/docs`, `/redoc`, `/openapi.json`
-відповідають `404`. Справжній запуск з `DOCS_ENABLED=false`:
+відповідають `404`. Запуск з `DOCS_ENABLED=false`:
 
 ```text
 12:40:26 INFO news_hub: 8a9e317a GET /docs → 404 0.6 ms
@@ -145,7 +145,7 @@ fastapi dev                                # http://127.0.0.1:8000/docs
 
 ??? question "Подумай: а що буде, якщо пропустити рядок з `ADMIN_PASSWORD_HASH` і `JWT_SECRET`? Застосунок не стартує?"
     Стартує — і читання працює. Але все, що потребує токена (запис, бот, дії з моделлю), чесно відповідає `503`.
-    Справжній запуск без цих двох змінних:
+    Запуск без цих двох змінних:
 
     ```text
     12:40:22 INFO news_hub: eccb3e8e GET /health/ready → 200 18.5 ms

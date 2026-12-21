@@ -1,6 +1,6 @@
 # Паролі: хеш, сіль, вартість
 
-> **Що ти винесеш з цього розділу.** Ти побачиш, що стається з паролями, коли базу даних крадуть, і чому «захешую sha256» майже не допомагає. Потім крок за кроком збереш правильне зберігання: одностороння функція, сіль, вартість, межа bcrypt у 72 байти, перехешування при вході. Наостанок — витоки через **час**: порівняння секретів і вхід, що видає, хто зареєстрований. Код: [`examples/security/passwords_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security/passwords_demo.py) і [`pwdlib_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security/pwdlib_demo.py), вивід — справжній (bcrypt 5, argon2-cffi, pwdlib 0.4; час залежить від машини).
+> **Що ти винесеш з цього розділу.** Ти побачиш, що стається з паролями, коли базу даних крадуть, і чому «захешую sha256» майже не допомагає. Потім крок за кроком збереш правильне зберігання: одностороння функція, сіль, вартість, межа bcrypt у 72 байти, перехешування при вході. Наостанок — витоки через **час**: порівняння секретів і вхід, що видає, хто зареєстрований. Код: [`examples/security/passwords_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security/passwords_demo.py) і [`pwdlib_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security/pwdlib_demo.py), версії: bcrypt 5, argon2-cffi, pwdlib 0.4; час залежить від машини.
 
 ## Історія: база витекла { #story }
 

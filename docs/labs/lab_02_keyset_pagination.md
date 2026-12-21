@@ -373,7 +373,7 @@ $ TEST_DATABASE_URL=postgresql+asyncpg://news:news@localhost:5589/news_hub_test 
 ## Що перевірити самому { #self-check }
 
 - [ ] Заміни `>` на `>=` у `feed` і запусти `pytest -q tests/test_feed.py`: має впасти 6 тестів, серед них
-      `test_walk_returns_every_news_once[1]` з «курсор не рухається» (перевірено: `6 failed, 7 passed`). Поверни `>`.
+      `test_walk_returns_every_news_once[1]` з «курсор не рухається» (`6 failed, 7 passed`). Поверни `>`.
 - [ ] Подивись SQL `GET /api/news/feed?after_id=100&limit=5` на PostgreSQL (`echo=True` у `make_engine`):
       `WHERE news.id > … ORDER BY news.id LIMIT …`, без `OFFSET`. На SQLite у тексті буде `LIMIT ? OFFSET ?` —
       це діалект SQLite завжди дописує `OFFSET` до `LIMIT` (зі значенням `0`), а не твій код. Потім виконай

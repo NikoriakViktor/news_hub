@@ -241,7 +241,7 @@ $ alembic history
 завжди дивляться в ту саму базу. Для SQLite вмикається `render_as_batch` (`migrations/env.py:34`) — там немає
 `ALTER COLUMN`, і Alembic перебудовує таблицю копіюванням.
 
-Застосування на чистій SQLite-базі — справжній вивід (з запуску `trace_run.py`):
+Застосування на чистій SQLite-базі — вивід (з запуску `trace_run.py`):
 
 ```text
 $ alembic upgrade head
@@ -477,8 +477,8 @@ API. `news_saved: 0` — бо ті самі 168 новин уже зберіг `
 
 ### Якщо Redis недоступний { #redis-down }
 
-Що буде, коли Redis зникне? Відповідь не «усе впаде» і не «нічого не станеться»: кожна частина вирішує сама. Ось
-справжній запуск: [`examples/deep_dive/redis_down.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/deep_dive/redis_down.py)
+Що буде, коли Redis зникне? Відповідь не «усе впаде» і не «нічого не станеться»: кожна частина вирішує сама. Скрипт
+[`examples/deep_dive/redis_down.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/deep_dive/redis_down.py)
 піднімає застосунок з `REDIS_URL` на порт, де нічого не слухає:
 
 ```text

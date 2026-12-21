@@ -473,7 +473,7 @@ flowchart TD
 
 Список — це просто. А коли потрібна **одна** нотатка, важливо інше: що буде, якщо рядків нуль або кілька? Тут методи поводяться по-різному, і в API різниця — це різниця між `404` і `500`. Кожен метод у `08_results.py` стоїть у своєму ендпоінті, на тих самих трьох нотатках («Подзвонити мамі» — єдина виконана):
 
-| Метод | Запит | Відповідь (справжній вивід) | Аналог у Django |
+| Метод | Запит | Відповідь | Аналог у Django |
 |---|---|---|---|
 | `session.scalar(select(func.count()).select_from(NoteRow))` | `GET /notes/count` | `200 {"count": 3}` | `Note.objects.count()` |
 | `session.scalars(...).first()` | `GET /notes/first-done` | `200 {"id": 3, "title": "Подзвонити мамі"}` | `.first()` |
@@ -583,7 +583,7 @@ class Note(BaseModel):
     done: bool
 ```
 
-Без нього Pydantic відмовить (перевірено):
+Без нього Pydantic відмовить:
 
 ```text
 Input should be a valid dictionary or instance of N [type=model_type, input_value=NoteRow(id=1, title='a', done=False), input_type=NoteRow]
@@ -699,7 +699,7 @@ flowchart TD
 
 ### Пастка: id без `AUTOINCREMENT` повторюються { #id-reuse }
 
-Таблиця з розділу 8 мала `INTEGER PRIMARY KEY AUTOINCREMENT`. Таблиця, яку створив `create_all`, — просто `INTEGER NOT NULL ... PRIMARY KEY (id)`. Різниця видна, якщо створити нотатку, видалити її і створити ще одну (справжній вивід на свіжій базі):
+Таблиця з розділу 8 мала `INTEGER PRIMARY KEY AUTOINCREMENT`. Таблиця, яку створив `create_all`, — просто `INTEGER NOT NULL ... PRIMARY KEY (id)`. Різниця видна, якщо створити нотатку, видалити її і створити ще одну (вивід на свіжій базі):
 
 ```text
 розділ 8, db_01_sqlite_raw (AUTOINCREMENT):     розділ 10, db_03_orm (без AUTOINCREMENT):
@@ -840,7 +840,7 @@ Django — це покупець, який сам несе кожну річ н�
 | видалення з залежними рядками | Python сам шле `DELETE` у кожну залежну таблицю | можна віддати базі: `ON DELETE CASCADE` + `passive_deletes=True` |
 
 ??? question "Подумай: Дмитро створює замовлення й оплату, а на доставці падає помилка. Що лишиться в базі в Django без `atomic()` і в SQLAlchemy без `commit()`?"
-    У Django — замовлення й оплата: кожен `create()` фіксується сам (autocommit). У SQLAlchemy — нічого: сесія весь час у транзакції, і без `commit()` вона відкотиться. Обидва результати перевірено запуском в [інфографіці](orm_compare.html#tcl).
+    У Django — замовлення й оплата: кожен `create()` фіксується сам (autocommit). У SQLAlchemy — нічого: сесія весь час у транзакції, і без `commit()` вона відкотиться. Обидва результати видно в [інфографіці](orm_compare.html#tcl).
 
 ```mermaid
 graph LR
@@ -868,7 +868,7 @@ graph LR
 
 Жоден з результатів не «правильний» сам по собі: замовлення без доставки може бути саме тим, що треба. Але в SQLAlchemy «все або нічого» ти отримуєш без жодного рядка коду, а в Django — лише якщо згадаєш про `atomic()`.
 
-Тут у Дмитра одна таблиця. Хочеш побачити ці два характери на справжньому проєкті — бери [розділ 11+](11b_whole_project.md) і **інфографіку [Django ORM і SQLAlchemy](orm_compare.html)**. Там на SQLAlchemy переїжджають **усі** таблиці Django-проєкту нотаток — записники, теги, M:N, нагадування, списки справ і покупок — і проходять п'ять підмов SQL (DDL, DML, DQL, TCL, DCL) на PostgreSQL. Там же — `Mapped`, `mapped_column()` і `relationship()`, типи колонок обох ORM і що з них виходить у базі. Кожен клас, SQL і відповідь бази — зі справжнього запуску. Код — [`examples/orm_compare`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/orm_compare). Повний огляд Django ORM — у Django-книзі: [Django ORM](https://nikoriak.dev/notes_chat_app/03_database_and_orm/django_orm_full/).
+Тут у Дмитра одна таблиця. Хочеш побачити ці два характери на справжньому проєкті — бери [розділ 11+](11b_whole_project.md) і **інфографіку [Django ORM і SQLAlchemy](orm_compare.html)**. Там на SQLAlchemy переїжджають **усі** таблиці Django-проєкту нотаток — записники, теги, M:N, нагадування, списки справ і покупок — і проходять п'ять підмов SQL (DDL, DML, DQL, TCL, DCL) на PostgreSQL. Там же — `Mapped`, `mapped_column()` і `relationship()`, типи колонок обох ORM і що з них виходить у базі. Кожен клас, SQL і відповідь бази — з запуску. Код — [`examples/orm_compare`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/orm_compare). Повний огляд Django ORM — у Django-книзі: [Django ORM](https://nikoriak.dev/notes_chat_app/03_database_and_orm/django_orm_full/).
 
 ## Порівняння з попереднім кроком { #diff }
 

@@ -117,7 +117,7 @@ DBAPI (драйвер)       sqlite3 · psycopg · aiosqlite · asyncpg
     - рядки `SQL  …` — журнал `echo=True`: що engine надіслав у базу і з якими параметрами (дату й назву логера на початку рядка прибрав допоміжний [`http_trace.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/http_trace.py));
     - `◄── 200 · SQL-запитів: 1` — статус відповіді і скільки SQL-команд коштував цей запит (`BEGIN`, `COMMIT` і `ROLLBACK` не рахуються). Під ним — JSON, який отримав клієнт.
 
-    Рядки без `──►` зверху, як `--- старт (lifespan)`, — те, що застосунок робить під час старту і зупинки. Усі виводи нижче — справжні, з файлів [`expected_output/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/engine_basics/expected_output).
+    Рядки без `──►` зверху, як `--- старт (lifespan)`, — те, що застосунок робить під час старту і зупинки. Усі виводи нижче — з файлів [`expected_output/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/engine_basics/expected_output).
 
 Перший запит Дмитро робить до самого engine. У [`03_layers.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/03_layers.py) є службовий ендпоінт `GET /engine`: він питає engine застосунку, з чого той складається, і віддає відповідь JSON-ом (`layers_sqlite.txt` і `layers_pg.txt`):
 

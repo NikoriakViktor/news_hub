@@ -1,6 +1,6 @@
 # CORS
 
-> **Що ти винесеш з цього розділу.** Ти зрозумієш, чому браузер іноді «не бачить» відповідь, яку сервер щойно успішно віддав, — і що з цим робити. Спершу розберемо правило браузера (Same-Origin Policy) і зробимо дозвіл CORS вручну на стандартному `http.server`, щоб побачити, з яких заголовків він складається. Потім те саме зробить `CORSMiddleware`. Далі — preflight, усі параметри, небезпечна комбінація `["*"]` з `allow_credentials=True`, помилки без заголовків CORS і список джерел з налаштувань. Код: [`examples/cors/`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/cors/cors_app.py) — `plain_cors_demo.py`, `cors_app.py`, `cors_demo.py`. Увесь вивід нижче — справжній (FastAPI 0.168.1).
+> **Що ти винесеш з цього розділу.** Ти зрозумієш, чому браузер іноді «не бачить» відповідь, яку сервер щойно успішно віддав, — і що з цим робити. Спершу розберемо правило браузера (Same-Origin Policy) і зробимо дозвіл CORS вручну на стандартному `http.server`, щоб побачити, з яких заголовків він складається. Потім те саме зробить `CORSMiddleware`. Далі — preflight, усі параметри, небезпечна комбінація `["*"]` з `allow_credentials=True`, помилки без заголовків CORS і список джерел з налаштувань. Код: [`examples/cors/`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/cors/cors_app.py) — `plain_cors_demo.py`, `cors_app.py`, `cors_demo.py`. Версії: FastAPI 0.168.1.
 
 ## Історія: `200` у журналі, помилка в браузері { #story }
 

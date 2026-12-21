@@ -119,7 +119,7 @@ python bot.py
 Поки працює API, відкрий <http://127.0.0.1:8010/docs> — там чотири ендпоінти з описами. Сама сторінка `/docs`
 ключа не просить, а от запити — так: у «Try it out» впиши ключ у поле `x-api-key`.
 
-Справжній запуск (`NOTES_API_KEY=demo-key`, порт 8010) і `curl`:
+Запуск (`NOTES_API_KEY=demo-key`, порт 8010) і `curl`:
 
 ```console
 $ curl -i -s -X POST http://127.0.0.1:8010/api/notes -H 'X-API-Key: demo-key' -H 'Content-Type: application/json' -d '{"chat_id": 1001, "text": "Купити хліб"}'

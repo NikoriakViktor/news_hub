@@ -167,7 +167,7 @@ def matches(keyword: str, title: str) -> bool:
     return any(word.startswith(keyword) for word in WORD.findall(title.casefold()))
 ```
 
-Справжній вивід ([`settings_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/telegram_bot/settings_demo.py)):
+Вивід ([`settings_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/telegram_bot/settings_demo.py)):
 
 ```text
 --- normalize_keyword

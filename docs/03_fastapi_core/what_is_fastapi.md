@@ -1,6 +1,6 @@
 # Що таке FastAPI
 
-> **Що ти винесеш з цього розділу.** Ти зрозумієш, що FastAPI робить з твоєю функцією: як декоратор записує її на адресу, як FastAPI читає її підпис, звідки бере кожен параметр і що таке `Annotated` та `Query`. А ще — з яких шарів складається FastAPI і що відбувається з запитом від мережі до твоєї функції. Код: [`examples/fastapi_core/how_fastapi_reads_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/fastapi_core/how_fastapi_reads_demo.py), увесь вивід — справжній (FastAPI 0.168.1).
+> **Що ти винесеш з цього розділу.** Ти зрозумієш, що FastAPI робить з твоєю функцією: як декоратор записує її на адресу, як FastAPI читає її підпис, звідки бере кожен параметр і що таке `Annotated` та `Query`. А ще — з яких шарів складається FastAPI і що відбувається з запитом від мережі до твоєї функції. Код: [`examples/fastapi_core/how_fastapi_reads_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/fastapi_core/how_fastapi_reads_demo.py), версії: FastAPI 0.168.1.
 
 ## Історія: перший ендпоінт без фреймворку { #story }
 
@@ -52,7 +52,7 @@ if __name__ == "__main__":
     HTTPServer(("127.0.0.1", 8766), Handler).serve_forever()
 ```
 
-Справжні відповіді (`curl`):
+Відповіді (`curl`):
 
 ```text
 GET /users/42?limit=5   -> 200 {"id": 42, "name": "Оля", "limit": 5}
@@ -75,7 +75,7 @@ HTTP API — це завжди та сама рутина, яку видно в 
 
 Уяви поштове відділення. Ти не пояснюєш працівниці, як читати твій лист: ти заповнюєш **бланк**. На бланку є поля: «Індекс — 5 цифр», «Вага — до 30 кг», «Телефон — необов'язково». Працівниця перевіряє бланк **до** того, як передати посилку далі. Якщо індекс з літерами, вона повертає бланк і показує всі неправильні поля одразу.
 
-FastAPI працює так само. Бланк — це **підпис твоєї функції**: назви параметрів, їхні типи, значення за замовчуванням. Ти пишеш звичайну функцію Python, а FastAPI читає її підпис і сам робить кроки 1–5 з коду вище. Розберімо, як саме, по одному кроку. Усі виводи нижче — справжній запуск [`examples/fastapi_core/how_fastapi_reads_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/fastapi_core/how_fastapi_reads_demo.py).
+FastAPI працює так само. Бланк — це **підпис твоєї функції**: назви параметрів, їхні типи, значення за замовчуванням. Ти пишеш звичайну функцію Python, а FastAPI читає її підпис і сам робить кроки 1–5 з коду вище. Розберімо, як саме, по одному кроку. Виводи нижче — з [`examples/fastapi_core/how_fastapi_reads_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/fastapi_core/how_fastapi_reads_demo.py).
 
 ### Крок 1. Декоратор записує функцію на адресу { #decorator }
 

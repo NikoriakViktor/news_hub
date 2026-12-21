@@ -165,7 +165,7 @@ alembic upgrade head && fastapi dev
 Бот у режимі polling — `docker compose --profile polling up -d`. З `TELEGRAM_WEBHOOK_URL` бот працює всередині `api`, окремий сервіс не потрібен. Двійник Telegram з кроку 9 — `docker compose --profile twin up -d` (налаштування — у розділі [Зовнішній сервіс не зупиняє старт](external_services.md#twin)).
 
 !!! note "Як перевірялись виводи на сторінках кроку"
-    Усі виводи — зі справжніх запусків 2026-12-16: Docker Compose v2.40 (Docker 29.1), uvicorn 0.58 в образі, на машині,
+    Усі виводи — із запусків 2026-12-16: Docker Compose v2.40 (Docker 29.1), uvicorn 0.58 в образі, на машині,
     де вже працювали інші проєкти. Тому стек запускався з копії кроку з іменем проєкту `COMPOSE_PROJECT_NAME=nh11book`
     (контейнери звуться `nh11book-api-1`, а не `news_hub-api-1`), з `HTTP_PORT=8091` (порт 80 зайнятий) і з
     `EDGE_SUBNET=10.28.0.0/24`, `NGINX_IP=10.28.0.10` у `.env`: типова `172.28.0.0/24` перетиналась з уже наявною

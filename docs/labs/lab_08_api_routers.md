@@ -61,7 +61,7 @@ python -c "import json; from news_hub.api import app; s = app.openapi(); print(j
 У знімку 38 шляхів з 47 операціями і назви 57 схем. Вміст схем у знімок не потрапляє: він трохи залежить від версій
 FastAPI і Pydantic, і повний знімок міг би впасти на мінімальних версіях (job `min-versions`) без жодної зміни в коді.
 А `paths` і список назв схем однакові: знімок, знятий на FastAPI 0.168.1, проходить і на Python 3.11 з FastAPI 0.166.0
-(перевірено: `625 passed, 8 deselected, 1 warning`).
+(`625 passed, 8 deselected, 1 warning`).
 
 ## Вимоги { #requirements }
 
@@ -256,7 +256,7 @@ SKIPPED [1] tests/integration/test_admin_api.py:59: got empty parameter set for 
 ендпоінті» не впали, а **зникли**: `parametrize` отримав порожній список і перетворився на один `SKIPPED`. Причина в
 FastAPI 0.16x. `include_router` більше не копіює маршрути роутера в `app.routes`, а додає обгортку
 (`_IncludedRouter` з полем `original_router`). `isinstance(route, APIRoute)` по `app.routes` тепер не знаходить
-жодного ендпоінта. Так поводяться і FastAPI 0.168.1, і 0.166.0 з job `min-versions` (перевірено на обох).
+жодного ендпоінта. Так поводяться і FastAPI 0.168.1, і 0.166.0 з job `min-versions`.
 
 Тут допоміг сусідній тест `test_every_other_endpoint_requires_admin`: він порівнює множину з `PUBLIC` і тому впав.
 Якби його не було, ти побачив би зелений прогін з одним `skipped`, тобто ознаку, яку легко пропустити.

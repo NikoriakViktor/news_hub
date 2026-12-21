@@ -130,7 +130,7 @@ pytest -q tests/unit/test_pravda.py tests/unit/test_pravda_review.py   # 21 pass
 mypy --strict news_hub                      # Success: no issues found in 13 source files
 ```
 
-Справжній вивід (Python 3.12):
+Вивід (Python 3.12):
 
 ```text
 $ pytest -q -p no:cacheprovider

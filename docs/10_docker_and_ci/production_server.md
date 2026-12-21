@@ -1,6 +1,6 @@
 # Сервер у production: воркери, проксі, TLS
 
-> **Що ти винесеш з цього розділу.** Ти зрозумієш, що відбувається з FastAPI-застосунком, який місяцями працює на сервері, а не п'ять хвилин на ноутбуці. Спершу напишеш на простому Python власний «менеджер процесів»: головний процес запускає воркерів і піднімає того, що впав. Потім подивишся, як те саме роблять uvicorn і gunicorn, і виміряєш, скільки воркерів справді потрібно контейнеру з обмеженням CPU. Далі — три речі, що ламаються непомітно: зупинка посеред запиту, адреса клієнта за nginx і журнал, який з'їдає диск. Код: [`examples/docker_ci/server/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/docker_ci/server), [`examples/docker_ci/app/main.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/docker_ci/app/main.py), [`scripts/load.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/docker_ci/scripts/load.py), стек [`compose/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/docker_ci/compose); вивід — справжній (Docker 29.1, Docker Desktop у WSL2, 16 ядер; uvicorn 0.57, gunicorn 27.0, uvicorn-worker 0.4).
+> **Що ти винесеш з цього розділу.** Ти зрозумієш, що відбувається з FastAPI-застосунком, який місяцями працює на сервері, а не п'ять хвилин на ноутбуці. Спершу напишеш на простому Python власний «менеджер процесів»: головний процес запускає воркерів і піднімає того, що впав. Потім подивишся, як те саме роблять uvicorn і gunicorn, і виміряєш, скільки воркерів справді потрібно контейнеру з обмеженням CPU. Далі — три речі, що ламаються непомітно: зупинка посеред запиту, адреса клієнта за nginx і журнал, який з'їдає диск. Код: [`examples/docker_ci/server/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/docker_ci/server), [`examples/docker_ci/app/main.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/docker_ci/app/main.py), [`scripts/load.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/docker_ci/scripts/load.py), стек [`compose/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/docker_ci/compose); версії: Docker 29.1, Docker Desktop у WSL2, 16 ядер; uvicorn 0.57, gunicorn 27.0, uvicorn-worker 0.4.
 
 ## Історія: перший тиждень на сервері { #story }
 
@@ -217,7 +217,7 @@ $ python scripts/load.py "http://127.0.0.1:18210/cpu?rounds=1000000" 1
 Формула «2 × ядра + 1» — рекомендація gunicorn для **синхронних** воркерів, які простоюють під час очікування: поки один чекає базу, інший рахує. Async-воркер і так не простоює під час очікування, тому для нього формула не підходить.
 
 ??? question "Подумай: навіть якщо формулу застосувати, скільки ядер побачить Python у контейнері з `--cpus 4` на 16-ядерній машині?"
-    Інтуїція каже «4». Справжній вивід:
+    Інтуїція каже «4». Вивід:
 
     ```text
     $ docker run --rm --cpus 4 part10-slim sh -c 'nproc; python -c "import os; print(os.cpu_count(), len(os.sched_getaffinity(0)))"; cat /sys/fs/cgroup/cpu.max'

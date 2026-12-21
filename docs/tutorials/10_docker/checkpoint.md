@@ -189,7 +189,7 @@ ENV GEMINI_API_KEY=AIzaSyD-book-demo-key-not-real-0000000
 CMD uvicorn news_hub.api:app --host 0.0.0.0 --port 8000
 ```
 
-Реальний вивід:
+Вивід:
 
 ```text
 $ echo "# fb" >> news_hub/models.py && time docker build -q -t findbug .

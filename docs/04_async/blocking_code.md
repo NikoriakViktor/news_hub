@@ -1,6 +1,6 @@
 # Блокуючий код: каскадний ефект і як його знайти
 
-> **Що ти винесеш з цього розділу.** Ти побачиш, як один виклик без `await` у `async def` зупиняє **весь** сервер, а не лише свій ендпоінт, і чому під навантаженням це розкручується в падіння. Спершу — на чистому `asyncio`, без FastAPI: три «запити» і «пульс», який показує, чи вільний цикл подій. Потім — на справжньому uvicorn: мережевий виклик через `requests`, обчислення на процесорі і перевірка пароля `bcrypt`, кожен з правильною заміною. Наостанок — як знайти блокування, що лишилось: debug-режим asyncio, датчик лагу циклу і навантаження з пробою `/health`. Код: [`blocking_plain_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/blocking_plain_demo.py) (чистий asyncio), [`blocking_app.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/blocking_app.py) і [`blocking_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/blocking_demo.py) (FastAPI під uvicorn). Вивід — справжній (Python 3.12, FastAPI 0.168.1, uvicorn 0.58, httpx 0.29, bcrypt 5.1; запуск 2026-12-16).
+> **Що ти винесеш з цього розділу.** Ти побачиш, як один виклик без `await` у `async def` зупиняє **весь** сервер, а не лише свій ендпоінт, і чому під навантаженням це розкручується в падіння. Спершу — на чистому `asyncio`, без FastAPI: три «запити» і «пульс», який показує, чи вільний цикл подій. Потім — на справжньому uvicorn: мережевий виклик через `requests`, обчислення на процесорі і перевірка пароля `bcrypt`, кожен з правильною заміною. Наостанок — як знайти блокування, що лишилось: debug-режим asyncio, датчик лагу циклу і навантаження з пробою `/health`. Код: [`blocking_plain_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/blocking_plain_demo.py) (чистий asyncio), [`blocking_app.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/blocking_app.py) і [`blocking_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/blocking_demo.py) (FastAPI під uvicorn). Версії: Python 3.12, FastAPI 0.168.1, uvicorn 0.58, httpx 0.29, bcrypt 5.1; запуск 2026-12-16.
 
 ## Історія: «сервер завис, а ендпоінт ні до чого» { #story }
 
@@ -337,7 +337,7 @@ PYTHONASYNCIODEBUG=1 uvicorn blocking_app:app --port 8793
    WARNING:  цикл подій запізнився на 0.46 с
 ```
 
-Перший рядок — від asyncio, другий — від датчика лагу нижче. Попередження спрацювало і зі стандартним циклом, і з `uvloop` (перевірено обома). Межі:
+Перший рядок — від asyncio, другий — від датчика лагу нижче. Попередження спрацювало і зі стандартним циклом, і з `uvloop`. Межі:
 
 - Воно називає **задачу**, а не рядок. У простому Python це була наша корутина `handler_blocking()`; під uvicorn — `RequestResponseCycle.run_asgi`, задача запиту, однакова для всіх ендпоінтів. Який саме ендпоінт — шукай за часом у журналі доступу або за [лагом циклу](#lag).
 - Debug-режим сповільнює цикл і додає перевірки на кожен виклик — для розробки й тестів, не для production.
