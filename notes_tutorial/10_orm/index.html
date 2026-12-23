@@ -3642,24 +3642,24 @@
 <td><code>tables.py</code>, <code>class NoteRow(Base)</code></td>
 </tr>
 <tr>
-<td>хто відкриває сесію</td>
-<td>Django сам</td>
-<td><code>get_session</code> з <code>yield</code></td>
+<td>хто керує доступом до бази</td>
+<td>Django керує з’єднаннями</td>
+<td><code>get_session</code> з <code>yield</code> передає сесію</td>
 </tr>
 <tr>
 <td>вибірка</td>
-<td><code>Note.objects.filter(...)</code> — ледачий <code>QuerySet</code></td>
-<td><code>select(NoteRow).where(...)</code> — запит; виконує <code>session.scalars(...)</code></td>
+<td><code>Note.objects.filter(...)</code> формує лінивий <code>QuerySet</code></td>
+<td><code>select(NoteRow).where(...)</code> формує запит, <code>session.scalars(...)</code> виконує його</td>
 </tr>
 <tr>
-<td>зберегти</td>
-<td><code>note.save()</code> — одразу в базу</td>
-<td><code>session.add(row)</code> + <code>session.commit()</code> — коли скажеш</td>
+<td>зберегти нову нотатку</td>
+<td><code>note.save()</code> виконує вставку</td>
+<td><code>session.add(row)</code> планує вставку, <code>flush()</code> її виконує</td>
 </tr>
 <tr>
-<td>змінені поля</td>
-<td><code>save()</code> пише всі колонки (або <code>update_fields=[...]</code>)</td>
-<td><code>commit()</code> пише лише змінені</td>
+<td>оновити завантажену нотатку</td>
+<td><code>note.save(update_fields=["done"])</code> оновлює вибране поле</td>
+<td>сесія відстежує зміни й формує <code>UPDATE</code> під час <code>flush</code></td>
 </tr>
 <tr>
 <td>модель → JSON</td>
@@ -3678,44 +3678,43 @@
 </tr>
 </tbody>
 </table>
-<p>Головна різниця в характері: Django ORM <strong>зберігає одразу</strong> (<code>save()</code>), SQLAlchemy — <strong>коли скажеш</strong> (<code>commit()</code> для всієї сесії). Тому в SQLAlchemy кілька змін легко зробити однією транзакцією, але легко й забути <code>commit()</code>.</p>
 <h3 id="patterns">Active Record і Data Mapper<a class="headerlink" href="#patterns" title="Permanent link">&para;</a></h3>
-<p>У цих двох характерів є імена, і їх варто знати: вони пояснюють, чому той самий код у двох ORM поводиться по-різному.</p>
-<p>Django — це покупець, який сам несе кожну річ на касу і платить за неї окремо: <code>note.save()</code>, і річ уже твоя. SQLAlchemy — покупець з візком: кладеш у візок (<code>session.add</code>), передумав — виклав, а платиш за все разом на касі (<code>session.commit()</code>). Пішов з магазину без каси — візок лишився в магазині.</p>
+<p>Дмитро викликав <code>note.save()</code> і отримав ключ. У SQLAlchemy він викликав <code>session.flush()</code> і теж отримав ключ. Чи можна скасувати кожну із цих вставок? Для відповіді з’ясуй, чи завершилася транзакція.</p>
 <table>
 <thead>
 <tr>
-<th></th>
+<th>Питання</th>
 <th>Django ORM</th>
 <th>SQLAlchemy</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>патерн</td>
-<td><strong>Active Record</strong>: об'єкт сам себе зберігає — <code>note.save()</code>, <code>note.delete()</code></td>
-<td><strong>Data Mapper + Unit of Work</strong>: об'єкт лише несе дані, зберігає окрема <code>Session</code> — <code>session.add(row)</code>, <code>session.commit()</code></td>
+<td>Хто має метод запису?</td>
+<td>У стилі <strong>Active Record</strong> його має сама модель — <code>note.save()</code></td>
+<td><strong>Data Mapper</strong> пов’язує клас і таблицю, а <code>Session</code> координує зміни як <strong>Unit of Work</strong></td>
 </tr>
 <tr>
-<td>коли SQL іде в базу</td>
-<td>одразу, на кожен <code>save()</code></td>
-<td>на <code>commit()</code>, усі зміни сесії однією транзакцією</td>
+<td>Коли база отримує зміни?</td>
+<td>Під час <code>save()</code>. За звичайного autocommit поза транзакційним блоком успішна вставка також фіксується</td>
+<td>Під час <code>flush()</code>. Він може статися автоматично перед ORM-запитом. <code>commit()</code> спершу відправляє ще не записані зміни</td>
 </tr>
 <tr>
-<td>«все або нічого» для кількох змін</td>
+<td>Як об’єднати зміни?</td>
 <td><code>with transaction.atomic():</code></td>
-<td>так працює кожна сесія</td>
+<td><code>with session.begin():</code> на новій сесії або явні <code>commit()</code> і <code>rollback()</code> на межі операції</td>
 </tr>
 <tr>
-<td>видалення з залежними рядками</td>
-<td>Python сам шле <code>DELETE</code> у кожну залежну таблицю</td>
-<td>можна віддати базі: <code>ON DELETE CASCADE</code> + <code>passive_deletes=True</code></td>
+<td>Що станеться із залежними рядками?</td>
+<td>Залежить від <code>on_delete</code> на зв’язку</td>
+<td>Залежить від каскадів ORM, <code>passive_deletes</code> та обмежень бази</td>
 </tr>
 </tbody>
 </table>
+<p><a href="../../05_databases/orm_architecture/">Порівняй ті самі дві вставки в Django й SQLAlchemy</a>. Спробуй змінити результат, пересунувши межу транзакції без заміни ORM.</p>
 <details class="question">
 <summary>Подумай: Дмитро створює замовлення й оплату, а на доставці падає помилка. Що лишиться в базі в Django без <code>atomic()</code> і в SQLAlchemy без <code>commit()</code>?</summary>
-<p>У Django — замовлення й оплата: кожен <code>create()</code> фіксується сам (autocommit). У SQLAlchemy — нічого: сесія весь час у транзакції, і без <code>commit()</code> вона відкотиться. Обидва результати видно в <a href="../orm_compare.html#tcl">інфографіці</a>.</p>
+<p>У Django — замовлення й оплата: кожен <code>create()</code> фіксується сам (autocommit). У прикладі SQLAlchemy сесія закривається без фіксації. Незбережені зміни відкидаються, а відкриту транзакцію бази буде відкочено. Обидва результати видно в <a href="../orm_compare.html#tcl">інфографіці</a>.</p>
 </details>
 <pre class="mermaid"><code>graph LR
     subgraph DJ["Django, без atomic()"]
@@ -3724,7 +3723,7 @@
     end
     subgraph SA["SQLAlchemy, без commit()"]
         direction TB
-        s1["add(Note(title=&lt;br&gt;'Замовлення'))"] --&gt; s2["add(Note(title=&lt;br&gt;'Оплата'))"] --&gt; s3["RuntimeError:&lt;br&gt;доставка не вдалася"] --&gt; s4["ROLLBACK"] --&gt; s5["у базі:&lt;br&gt;нічого"]
+        s1["add(Note(title=&lt;br&gt;'Замовлення'))"] --&gt; s2["add(Note(title=&lt;br&gt;'Оплата'))"] --&gt; s3["RuntimeError:&lt;br&gt;доставка не вдалася"] --&gt; s4["закриття сесії без фіксації"] --&gt; s5["у базі:&lt;br&gt;нічого"]
     end
     DJ ~~~ SA
     class d1,d3,s1,s2 step;
