@@ -1,13 +1,14 @@
 # Інтерактивні схеми
 
 Клікабельні схеми потоку даних: обираєш сценарій угорі, крокуєш кнопками ‹ › і бачиш, куди йдуть дані на кожному кроці.
-Натисни блок, щоб прочитати, що там відбувається, і побачити справжній код із кроку книги (файл і функція підписані під кодом).
-Кожна схема відкривається в новій вкладці.
+У схемах потоку натисни блок, щоб прочитати, що там відбувається, і побачити справжній код із кроку книги (файл і функція підписані під кодом).
+У практикумі SQLAlchemy замість блоків обери дію й порівняй стан об’єкта із журналом SQL. Кожна схема відкривається в новій вкладці.
 
 ## Запит, дані, кеш (кроки 2–4)
 
 | Схема | Що показує | Розділ книги |
 |---|---|---|
+| [SQLAlchemy — чи збереглася новина?](session_lab.html){ target=_blank } | Три записи виконання на SQLite. Порівняй стан об’єкта, SQL і читання з іншої сесії після commit, rollback та повторного URL | [Практикум](../05_databases/session_lab.md) |
 | [Шлях одного запиту у FastAPI](fastapi_request_flow.html){ target=_blank } | `GET /api/news` з query-фільтрами (`category`, `lang`, `limit`) і `POST /api/news` з JSON-тілом: Pydantic на вході (query → типи, body → `NewsCreate` → `NewsItem`), кеш Redis, SQL, Pydantic на виході (`NewsOut`); 200 MISS / HIT, 422 query, 201, 422 body, 409 | [Ядро FastAPI](../03_fastapi_core/README.md) |
 | [Від HTML до NewsItem](parser_validation_flow.html){ target=_blank } | парсер → RawNews → validate_news → NewsItem або rejected; 422 на тіло запиту | [Межа довіри](../02_typing_and_pydantic/trust_boundary.md) |
 | [Сесія бази на запит](db_session_flow.html){ target=_blank } | get_db → репозиторій → flush → COMMIT / ROLLBACK → пул; міграція Alembic | [Транзакції й Unit of Work](../05_databases/transactions_and_uow.md) |

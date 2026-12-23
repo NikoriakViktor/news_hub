@@ -12,6 +12,9 @@ on:
       - 'overrides/**'
       - 'mkdocs.yml'
       - 'requirements-docs.txt'
+      - 'tools/**'
+      - 'examples/databases/session_lab.py'
+      - 'examples/databases/story_migration.py'
       - '.github/workflows/docs.yml'
   pull_request:
     paths:
@@ -19,6 +22,9 @@ on:
       - 'overrides/**'
       - 'mkdocs.yml'
       - 'requirements-docs.txt'
+      - 'tools/**'
+      - 'examples/databases/session_lab.py'
+      - 'examples/databases/story_migration.py'
       - '.github/workflows/docs.yml'
   workflow_dispatch:
 
@@ -45,7 +51,16 @@ jobs:
         run: zensical build --clean --strict
 
       - name: Give every page its own meta description
-        run: python tools/page_descriptions.py site
+        run: |
+          python tools/page_descriptions.py site
+          python tools/book_checks.py site
+
+      - name: Run SQLAlchemy scenarios and export the SQLite trace
+        run: |
+          pip install "sqlalchemy[asyncio]>=2.0.13,<2.2" aiosqlite alembic
+          python examples/databases/story_migration.py
+          python examples/databases/session_lab.py > trace.json
+          (printf 'window.sessionTraces = ' && cat trace.json) > site/interactive/session_data.js
 
       - name: Publish to GitHub Pages
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

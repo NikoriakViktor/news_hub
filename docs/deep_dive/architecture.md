@@ -184,7 +184,7 @@ sequenceDiagram
     L->>L: create_task(run_schedule) — якщо є задачі
     L-->>U: yield — приймаємо запити
     U->>L: зупинка (SIGTERM)
-    L->>L: cancel: розклад, слухач; bot_setup.cancel()
+    L->>L: cancel: розклад, слухач і bot_setup.cancel()
     L->>L: bot_client.aclose(), bot.session.close()
     L->>L: llm.aclose(), redis.aclose(), engine.dispose()
 ```

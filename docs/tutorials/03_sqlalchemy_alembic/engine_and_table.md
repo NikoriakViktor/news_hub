@@ -1,5 +1,7 @@
 # Engine, сесії й таблиця
 
+Якщо вперше бачиш `Mapped`, [порівняй SQL і дві пов’язані моделі](../../05_databases/session_lab.md). Потім знайди у `NewsRow` правило, яке не дасть зберегти ту саму URL-адресу двічі.
+
 > Крок 3 · розділ 1 з 6. Код: [`news_hub/db.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/news_hub/db.py), [`news_hub/tables.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/news_hub/tables.py).
 > Теорія: [Частина V. Бази даних](../../05_databases/README.md).
 

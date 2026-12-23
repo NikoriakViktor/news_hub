@@ -726,6 +726,6 @@ safe = await session.execute(text("SELECT count(*) FROM news WHERE lang = :lang"
 
 ## Що далі { #next }
 
-[SQLAlchemy 2 async](sqlalchemy_async.md) — як той самий SQL будується з Python: Core і ORM, сесія, ліниві зв'язки в async і `selectinload`/`joinedload` проти N+1.
+[Практикум SQLAlchemy](session_lab.md) — відтвори вставку новини й перевір, що залишиться в таблиці після відкату.
 
 **Джерела:** PostgreSQL — [Tutorial](https://www.postgresql.org/docs/current/tutorial.html) (розділи «The SQL Language» і «Advanced Features»), [Constraints](https://www.postgresql.org/docs/current/ddl-constraints.html), [Queries](https://www.postgresql.org/docs/current/queries.html) (`JOIN`, `GROUP BY`, `WITH`), [Indexes](https://www.postgresql.org/docs/current/indexes.html) (зокрема «Multicolumn Indexes», «Indexes on Expressions»), [Using EXPLAIN](https://www.postgresql.org/docs/current/using-explain.html), [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html), [Transactions](https://www.postgresql.org/docs/current/tutorial-transactions.html); SQLAlchemy — [Using SELECT Statements](https://docs.sqlalchemy.org/en/20/tutorial/data_select.html); [OWASP — SQL Injection Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html).

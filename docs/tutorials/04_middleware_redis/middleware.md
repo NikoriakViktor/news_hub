@@ -1,5 +1,7 @@
 # Middleware: код навколо кожного запиту
 
+[Передбач, коли журнал побачить 429](../../06_middleware_cache_jobs/middleware.md#composition). Знайди відповідний порядок шарів у коді цього кроку.
+
 > Крок 4 · розділ 1 з 4. Код: [`news_hub/middleware.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/04_middleware_redis/news_hub/middleware.py), [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/04_middleware_redis/news_hub/api.py).
 > Теорія: [Частина VI. Middleware, кеш і фонові задачі](../../06_middleware_cache_jobs/README.md).
 

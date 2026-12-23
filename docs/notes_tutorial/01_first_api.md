@@ -236,15 +236,15 @@ flowchart TD
     end
     subgraph s3["3. Відповідь"]
         direction LR
-        call["викликати about()<br>словник → JSON, 200"]
+        invokeAbout["викликати about()<br>словник → JSON, 200"]
         nf["404 Not Found<br>наш код не викликався"]
     end
-    s1 --> s2
-    find -->|так| call
+    req --> find
+    find -->|так| invokeAbout
     find -->|ні| nf
     class req step;
     class find decision;
-    class call success;
+    class invokeAbout success;
     class nf error;
     classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px,color:#1a1a1a;
     classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px,color:#1a1a1a;
