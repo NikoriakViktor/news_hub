@@ -819,31 +819,29 @@ flowchart TD
 | Що | Django | Тут |
 |---|---|---|
 | опис таблиці | `models.py`, `class Note(models.Model)` | `tables.py`, `class NoteRow(Base)` |
-| хто відкриває сесію | Django сам | `get_session` з `yield` |
-| вибірка | `Note.objects.filter(...)` — ледачий `QuerySet` | `select(NoteRow).where(...)` — запит; виконує `session.scalars(...)` |
-| зберегти | `note.save()` — одразу в базу | `session.add(row)` + `session.commit()` — коли скажеш |
-| змінені поля | `save()` пише всі колонки (або `update_fields=[...]`) | `commit()` пише лише змінені |
+| хто керує доступом до бази | Django керує з’єднаннями | `get_session` з `yield` передає сесію |
+| вибірка | `Note.objects.filter(...)` формує лінивий `QuerySet` | `select(NoteRow).where(...)` формує запит, `session.scalars(...)` виконує його |
+| зберегти нову нотатку | `note.save()` виконує вставку | `session.add(row)` планує вставку, `flush()` її виконує |
+| оновити завантажену нотатку | `note.save(update_fields=["done"])` оновлює вибране поле | сесія відстежує зміни й формує `UPDATE` під час `flush` |
 | модель → JSON | `ModelSerializer` (DRF) | `Note.model_validate(row)` (`from_attributes`) |
 | побачити SQL | `print(queryset.query)` | `print(select(...))` |
 | створити таблиці | `migrate` | `create_all` (лише нові таблиці) → міграції в розділі 11 |
 
-Головна різниця в характері: Django ORM **зберігає одразу** (`save()`), SQLAlchemy — **коли скажеш** (`commit()` для всієї сесії). Тому в SQLAlchemy кілька змін легко зробити однією транзакцією, але легко й забути `commit()`.
-
 ### Active Record і Data Mapper { #patterns }
 
-У цих двох характерів є імена, і їх варто знати: вони пояснюють, чому той самий код у двох ORM поводиться по-різному.
+Дмитро викликав `note.save()` і отримав ключ. У SQLAlchemy він викликав `session.flush()` і теж отримав ключ. Чи можна скасувати кожну із цих вставок? Для відповіді з’ясуй, чи завершилася транзакція.
 
-Django — це покупець, який сам несе кожну річ на касу і платить за неї окремо: `note.save()`, і річ уже твоя. SQLAlchemy — покупець з візком: кладеш у візок (`session.add`), передумав — виклав, а платиш за все разом на касі (`session.commit()`). Пішов з магазину без каси — візок лишився в магазині.
-
-| | Django ORM | SQLAlchemy |
+| Питання | Django ORM | SQLAlchemy |
 |---|---|---|
-| патерн | **Active Record**: об'єкт сам себе зберігає — `note.save()`, `note.delete()` | **Data Mapper + Unit of Work**: об'єкт лише несе дані, зберігає окрема `Session` — `session.add(row)`, `session.commit()` |
-| коли SQL іде в базу | одразу, на кожен `save()` | на `commit()`, усі зміни сесії однією транзакцією |
-| «все або нічого» для кількох змін | `with transaction.atomic():` | так працює кожна сесія |
-| видалення з залежними рядками | Python сам шле `DELETE` у кожну залежну таблицю | можна віддати базі: `ON DELETE CASCADE` + `passive_deletes=True` |
+| Хто має метод запису? | У стилі **Active Record** його має сама модель — `note.save()` | **Data Mapper** пов’язує клас і таблицю, а `Session` координує зміни як **Unit of Work** |
+| Коли база отримує зміни? | Під час `save()`. За звичайного autocommit поза транзакційним блоком успішна вставка також фіксується | Під час `flush()`. Він може статися автоматично перед ORM-запитом. `commit()` спершу відправляє ще не записані зміни |
+| Як об’єднати зміни? | `with transaction.atomic():` | `with session.begin():` на новій сесії або явні `commit()` і `rollback()` на межі операції |
+| Що станеться із залежними рядками? | Залежить від `on_delete` на зв’язку | Залежить від каскадів ORM, `passive_deletes` та обмежень бази |
+
+[Порівняй ті самі дві вставки в Django й SQLAlchemy](../05_databases/orm_architecture.md). Спробуй змінити результат, пересунувши межу транзакції без заміни ORM.
 
 ??? question "Подумай: Дмитро створює замовлення й оплату, а на доставці падає помилка. Що лишиться в базі в Django без `atomic()` і в SQLAlchemy без `commit()`?"
-    У Django — замовлення й оплата: кожен `create()` фіксується сам (autocommit). У SQLAlchemy — нічого: сесія весь час у транзакції, і без `commit()` вона відкотиться. Обидва результати видно в [інфографіці](orm_compare.html#tcl).
+    У Django — замовлення й оплата: кожен `create()` фіксується сам (autocommit). У прикладі SQLAlchemy сесія закривається без фіксації. Незбережені зміни відкидаються, а відкриту транзакцію бази буде відкочено. Обидва результати видно в [інфографіці](orm_compare.html#tcl).
 
 ```mermaid
 graph LR
@@ -853,7 +851,7 @@ graph LR
     end
     subgraph SA["SQLAlchemy, без commit()"]
         direction TB
-        s1["add(Note(title=<br>'Замовлення'))"] --> s2["add(Note(title=<br>'Оплата'))"] --> s3["RuntimeError:<br>доставка не вдалася"] --> s4["ROLLBACK"] --> s5["у базі:<br>нічого"]
+        s1["add(Note(title=<br>'Замовлення'))"] --> s2["add(Note(title=<br>'Оплата'))"] --> s3["RuntimeError:<br>доставка не вдалася"] --> s4["закриття сесії без фіксації"] --> s5["у базі:<br>нічого"]
     end
     DJ ~~~ SA
     class d1,d3,s1,s2 step;
