@@ -4,7 +4,7 @@ SQLAlchemy 2 в асинхронному режимі, сесія і транз�
 
 ## Сходи абстракцій { #ladder }
 
-Усі інструменти частини роблять одне й те саме: відправляють SQL у базу. Різниця — **скільки ручної роботи кожен ховає**. Кожна сходинка стоїть на попередній і нічого не скасовує: під ORM усе одно виконується SQL, а під репозиторієм — ORM.
+Почни з питання, яке треба вирішити. Драйвер передає запит базі, Core будує SQL, а ORM пов’язує рядки з об’єктами. Репозиторій дає операціям імена з предметної області. Його можна реалізувати й без ORM. `Depends` визначає, хто передасть залежність у функцію. Сам по собі він не виконує SQL. Нижче — один із варіантів поєднання цих інструментів у News Hub.
 
 ```mermaid
 flowchart BT
@@ -28,7 +28,7 @@ flowchart BT
 | Сходинка | Що пишеш | Що вона ховає | Де розібрано |
 |---|---|---|---|
 | 1. драйвер (`sqlite3`, `asyncpg`) | `conn.execute("SELECT … WHERE lang = ?", (lang,))` | лише мережу й протокол бази | [SQL для API](sql_for_api.md) |
-| 2. SQLAlchemy Core | `select(news).where(news.c.lang == lang)` | текст SQL, різницю діалектів (`?` чи `%(lang_1)s`), ін'єкції | [SQLAlchemy async](sqlalchemy_async.md#core-orm) |
+| 2. SQLAlchemy Core | `select(news).where(news.c.lang == lang)` | текст SQL, різницю діалектів (`?` чи `%(lang_1)s`), передавання значень через параметри | [SQLAlchemy async](sqlalchemy_async.md#core-orm) |
 | 3. SQLAlchemy ORM | `session.add(NewsRow(...))`, `row.title` | кортежі → об'єкти, `INSERT`/`UPDATE` зі змін атрибутів, транзакцію | [SQLAlchemy async](sqlalchemy_async.md), [транзакції](transactions_and_uow.md) |
 | 4. Репозиторій | `await repo.latest(10)` | який саме запит потрібен; у тестах — що бази немає | [Repository](repository_pattern.md) |
 | 5. `Depends` | `repo: RepoDep` | звідки взялись сесія й репозиторій для цього запиту | [Залежності](../03_fastapi_core/dependencies.md) |
@@ -42,11 +42,12 @@ flowchart BT
 | Розділ | Код | Стан |
 |---|---|---|
 | [SQL для API](sql_for_api.md) | — | готово |
-| [SQLAlchemy async](sqlalchemy_async.md) | `steps/03/news_hub/db.py`, `tables.py` | готово |
+| [Від Mapped до rollback](session_lab.md) | `examples/databases/session_lab.py` | готово |
+| [SQLAlchemy async](sqlalchemy_async.md) | `steps/03_sqlalchemy_alembic/news_hub/db.py`, `tables.py` | готово |
 | [Транзакції й Unit of Work](transactions_and_uow.md) | — | готово |
 | [Патерн Repository](repository_pattern.md) | — | готово |
 | [Пул з'єднань](connection_pool.md) | — | готово |
-| [Міграції Alembic](migrations.md) | `steps/03/migrations/` | готово |
+| [Міграції Alembic](migrations.md) | `steps/03_sqlalchemy_alembic/migrations/` | готово |
 
 ## На практиці — Zero to Hero
 
