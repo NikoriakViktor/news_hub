@@ -45,6 +45,7 @@ flowchart BT
 | [Від Mapped до rollback](session_lab.md) | `examples/databases/session_lab.py` | готово |
 | [SQLAlchemy async](sqlalchemy_async.md) | `steps/03_sqlalchemy_alembic/news_hub/db.py`, `tables.py` | готово |
 | [Транзакції й Unit of Work](transactions_and_uow.md) | — | готово |
+| [Django ORM і SQLAlchemy — хто відповідає за запис](orm_architecture.md) | `examples/databases/orm_architecture.py` | готово |
 | [Патерн Repository](repository_pattern.md) | — | готово |
 | [Пул з'єднань](connection_pool.md) | — | готово |
 | [Міграції Alembic](migrations.md) | `steps/03_sqlalchemy_alembic/migrations/` | готово |

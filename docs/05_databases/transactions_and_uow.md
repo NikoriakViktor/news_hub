@@ -445,6 +445,6 @@ async with AsyncSession(reader_engine) as reader, reader.begin():
 
 ## Що далі { #next }
 
-[Патерн Repository](repository_pattern.md) — коли окремий шар доступу до даних потрібен, коли зайвий, і як перевірити, що фейк поводиться так само, як справжній репозиторій.
+[Django ORM і SQLAlchemy](orm_architecture.md) — виконай дві вставки в обох ORM і перевір, за яких умов відхилена новина залишиться в базі.
 
 **Джерела:** SQLAlchemy 2.0 — [Transactions and Connection Management](https://docs.sqlalchemy.org/en/20/orm/session_transaction.html) (розділ «Using SAVEPOINT»), [Session Basics — Committing / Rolling Back](https://docs.sqlalchemy.org/en/20/orm/session_basics.html), [SQLite — Serializable isolation / Savepoints / Transactional DDL](https://docs.sqlalchemy.org/en/20/dialects/sqlite.html#serializable-isolation-savepoints-transactional-ddl), [PostgreSQL — INSERT…ON CONFLICT (Upsert)](https://docs.sqlalchemy.org/en/20/dialects/postgresql.html#insert-on-conflict-upsert); PostgreSQL — [Transaction Isolation](https://www.postgresql.org/docs/current/transaction-iso.html), [Explicit Locking](https://www.postgresql.org/docs/current/explicit-locking.html), [SELECT — The Locking Clause](https://www.postgresql.org/docs/current/sql-select.html#SQL-FOR-UPDATE-SHARE); Martin Fowler — [Unit of Work](https://martinfowler.com/eaaCatalog/unitOfWork.html).
