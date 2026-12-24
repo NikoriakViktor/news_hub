@@ -2,11 +2,13 @@
 
 > **Що ти винесеш з цього розділу.** У [попередньому розділі](dependencies.md) залежність жила один запит: відкрили з'єднання — віддали — закрили. Тут три складніші питання, які виникають, щойно застосунок іде в роботу. **Коли саме** виконується прибирання після `yield` — до відповіді чи після? Як тримати ресурс **на весь час роботи сервера** (пул з'єднань, HTTP-клієнт)? І як не дати п'ятдесятьом запитам одночасно розібрати п'ять з'єднань з базою? Код: [`examples/fastapi_limits/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/fastapi_limits).
 
-## Історія: `201`, а новини в базі немає { #story }
+## Історія: `201`, а нотатки в базі немає { #story }
 
-Дмитро додає новину вручну, із застосунку Тараса. Сервер відповідає `201 Created`, екран радісно показує «Збережено». А через хвилину новини в списку немає.
+У нотатках кожен метод сховища сам робить `commit()`: створив — зберіг, змінив — зберіг ([розділ 10](../notes_tutorial/10_orm.md)). Дмитрові набридає повтор, і він пробує перенести `commit()` в одне місце: у залежність `get_session`, після `yield`. Спрацював ендпоінт — залежність зберегла все разом.
 
-У журналі сервера — помилка `COMMIT`, яка сталася вже **після** відповіді. Залежність `get_db` робила `commit()` після `yield`, як у [попередньому розділі](dependencies.md#yield). Код правильний, а результат — ні.
+Олена записує на телефоні нову нотатку. Сервер відповідає `201 Created`, екран радісно показує «Збережено». А через хвилину нотатки в списку немає.
+
+У журналі сервера — помилка `COMMIT`, яка сталася вже **після** відповіді. Код після `yield` написано як у [попередньому розділі](dependencies.md#yield). Код правильний, а результат — ні.
 
 ??? question "Подумай: що, якщо код після `yield` виконується вже після того, як клієнт отримав відповідь?"
     Тоді клієнт дізнається про успіх раніше, ніж він стався. Якщо `COMMIT` впаде, відповідь `201` уже пішла, і виправити її неможливо. Саме так і є за замовчуванням — дивись нижче, з вимірами. Усе в цьому розділі — про те, **коли** живе залежність і **скільки** її копій працює одночасно.
@@ -41,7 +43,13 @@ slow-fn: перший байт 1.639s
 | `"function"` (FastAPI ≥ 0.121) | після ендпоінта, **до** відповіді | `COMMIT`: клієнт має дізнатися, якщо він не вдався |
 | `"lifespan"` (FastAPI ≥ 0.166) | при зупинці застосунку; до `yield` — один раз при старті | пул, HTTP-клієнт, модель ML — [нижче](#lifespan-deps) |
 
-Для бази це принципово. `get_db` у News Hub робить `commit()` після `yield`. Зі `scope="request"` клієнт отримав би `201 Created`, а `COMMIT` міг би впасти вже потім, і новини в базі не було б. Тому з [кроку 3](../tutorials/03_sqlalchemy_alembic/index.md) сесію підключено як `Depends(get_db, scope="function")`, а тест `test_failed_commit_is_500_not_200` перевіряє, що впалий `COMMIT` дає клієнту `500`.
+Для бази це принципово. У спробі Дмитра `get_session` робить `commit()` після `yield`. Зі `scope="request"` Олена отримала `201 Created`, а `COMMIT` упав уже потім, і нотатки в базі немає. Ліки — одне слово в підключенні:
+
+```python
+SessionDep = Annotated[Session, Depends(get_session, scope="function")]
+```
+
+Тепер `COMMIT` виконується до відповіді, і якщо він упаде, Олена побачить помилку, а не «Збережено». Інший спосіб — той, що був спочатку і лишився в маршруті нотаток: `commit()` у сховищі, тобто ще під час роботи ендпоінта; тоді після `yield` лишається тільки закрити сесію, і `scope` за замовчуванням безпечний.
 
 ## `lifespan`: ресурси на весь час роботи сервера { #lifespan }
 
@@ -50,17 +58,19 @@ slow-fn: перший байт 1.639s
 ```python
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    app.state.store = NewsStore()        # один раз при старті
+    app.state.storage = NoteStorage()    # один раз при старті
     yield                                # сервер працює
-    app.state.store.clear()              # один раз при зупинці
+    app.state.storage.clear()            # один раз при зупинці
 
 
 app = FastAPI(lifespan=lifespan)
 
 
-def get_store(request: Request) -> NewsStore:
-    return request.app.state.store
+def get_storage(request: Request) -> NoteStorage:
+    return request.app.state.storage
 ```
+
+`NoteStorage` тут — сховище нотаток у пам'яті, як у [розділі 7 нотаток](../notes_tutorial/07_project.md) (метод `clear` — «забути все»). Якби воно створювалося в звичайній залежності, кожен запит отримував би нове, порожнє сховище, і щойно створена нотатка зникала б.
 
 | | `lifespan` | залежність з `yield` |
 |---|---|---|
@@ -85,7 +95,7 @@ def get_store(request: Request) -> NewsStore:
 
 ```python
 def database_url() -> str:
-    return "postgresql://db/news"
+    return "postgresql://db/notes"
 
 
 def get_pool(url: Annotated[str, Depends(database_url, scope="lifespan")]) -> Iterator[Pool]:
@@ -110,22 +120,22 @@ def create_tables(pool: PoolDep) -> None: ...
 app = FastAPI(dependencies=[Depends(create_tables, scope="lifespan")])
 
 
-@app.get("/news")
-def list_news(session: SessionDep, pool: PoolDep) -> dict[str, str | int]: ...
+@app.get("/notes")
+def list_notes(session: SessionDep, pool: PoolDep) -> dict[str, str | int]: ...
 ```
 
 ```text
 1) Старт застосунку: with TestClient(app) запускає lifespan
   [lifespan] database_url()
-  [pool] відкрито пул до postgresql://db/news
-  [lifespan] create_tables() через пул postgresql://db/news
+  [pool] відкрито пул до postgresql://db/notes
+  [lifespan] create_tables() через пул postgresql://db/notes
    — старт завершено, далі три запити
   [request] видано сесія №1
   [request] видано сесія №2
   [request] видано сесія №3
-   {'session': 'сесія №1', 'pool_id': 9824}
-   {'session': 'сесія №2', 'pool_id': 9824}
-   {'session': 'сесія №3', 'pool_id': 9824}
+   {'session': 'сесія №1', 'pool_id': 7872}
+   {'session': 'сесія №2', 'pool_id': 7872}
+   {'session': 'сесія №3', 'pool_id': 7872}
    той самий пул у всіх запитах: True
   [pool] пул закрито, видано сесій: 3
    — вийшли з with: зупинка
@@ -146,7 +156,7 @@ def list_news(session: SessionDep, pool: PoolDep) -> dict[str, str | int]: ...
 app.dependency_overrides[get_pool] = lambda: FakePool("memory://")
 try:
     with TestClient(app) as client:
-        print(client.get("/news").json()["session"])
+        print(client.get("/notes").json()["session"])
 finally:
     app.dependency_overrides.clear()
 ```
@@ -169,7 +179,7 @@ DependencyScopeError: Lifespan dependency "request_path" requires "request" to b
 - маршрути з `include_router()` належать головному застосунку: lifespan-залежність ініціалізується при його старті, навіть якщо її використовує лише один маршрут роутера. **Змонтований** підзастосунок (`app.mount`) має власний lifespan, і старт головного його не запускає;
 - кожен робочий процес (`uvicorn --workers 4`) має свій екземпляр ресурсу.
 
-News Hub уживає обидва способи, і в кожного своя причина. Сховище в кроці 1 потрібне лише ендпоінтам, тому воно — lifespan-залежність `Depends(get_store, scope="lifespan")`. Клієнт Redis з кроку 4 і клієнт LLM з кроку 7 потрібні ще й middleware та фоновим задачам, до яких `Depends` не дістає. Тому їх створює функція `lifespan` і кладе в `app.state`, а ендпоінти отримують їх через звичайні залежності (`get_redis`, `get_llm_client`). Функція `lifespan` + `app.state` лишається підтримуваним способом, і він працює в будь-якій версії FastAPI.
+У нотатках Дмитро користується саме цим способом: сховище в пам'яті, а потім `engine` бази — lifespan-залежності `Depends(get_storage, scope="lifespan")` ([розділ 7](../notes_tutorial/07_project.md)) і `Depends(get_engine, scope="lifespan")` ([розділ 10](../notes_tutorial/10_orm.md)). Функція `lifespan` потрібна тоді, коли ресурс беруть не лише ендпоінти, а й middleware чи фонові задачі: до них `Depends` не дістає.
 
 ## Ліміт одночасності: `max_concurrency` { #max-concurrency }
 
@@ -213,7 +223,11 @@ max_concurrency=2, один SessionDep на /a і /b — ліміт спільн
 - ліміт **окремий для кожного процесу й циклу подій**: `--workers 2` з `max_concurrency=5` — до 10 сесій разом. Розміру пулу бази FastAPI не знає: ліміт підбирай під кількість з'єднань і залиш запас для інших частин застосунку;
 - **взаємне блокування:** `Depends(get_session, max_concurrency=1, use_cache=False)` двічі в одному запиті — другий виклик чекає, поки закриється перший, а перший закриється лише наприкінці запиту. Якщо запиту потрібні кілька обмежених ресурсів, бери їх завжди в одному порядку.
 
-## У News Hub { #news-hub }
+## Далі, у новинах { #news-hub }
+
+У новинному агрегаторі `commit()` від початку стоїть у залежності, саме так, як хотів зробити Дмитро в нотатках: `get_db` робить його після `yield`. Тому з [кроку 3](../tutorials/03_sqlalchemy_alembic/index.md) сесію підключено як `Depends(get_db, scope="function")`, а тест `test_failed_commit_is_500_not_200` перевіряє, що впалий `COMMIT` дає клієнту `500`.
+
+News Hub уживає обидва способи, і в кожного своя причина. Сховище в кроці 1 потрібне лише ендпоінтам, тому воно — lifespan-залежність `Depends(get_store, scope="lifespan")`. Клієнт Redis з кроку 4 і клієнт LLM з кроку 7 потрібні ще й middleware та фоновим задачам, до яких `Depends` не дістає. Тому їх створює функція `lifespan` і кладе в `app.state`, а ендпоінти отримують їх через звичайні залежності (`get_redis`, `get_llm_client`). Функція `lifespan` + `app.state` лишається підтримуваним способом, і він працює в будь-якій версії FastAPI.
 
 | Що | Де |
 |---|---|
@@ -226,7 +240,7 @@ max_concurrency=2, один SessionDep на /a і /b — ліміт спільн
 
 | Помилка | Наслідок | Як правильно |
 |---|---|---|
-| `commit()` після `yield` без `scope="function"` | клієнт отримує `201`, а `COMMIT` падає вже після відповіді | `Depends(get_db, scope="function")` |
+| `commit()` після `yield` без `scope="function"` | клієнт отримує `201`, а `COMMIT` падає вже після відповіді | `Depends(get_session, scope="function")` |
 | ресурс на весь сервер у залежності на запит | новий пул з'єднань на кожен запит | пул — у `lifespan` або `Depends(..., scope="lifespan")`, з'єднання з пулу — у залежності на запит |
 | `dependency_overrides` для lifespan-залежності після входу в `with TestClient(app)` | підміна не діє: lifespan-залежності вже створено при старті | ставити підміну до `with` |
 | новий `Depends(get_session, max_concurrency=5)` у кожному маршруті | у кожного маршруту свої 5 місць, разом — більше, ніж з'єднань у пулі | один alias `SessionDep = Annotated[..., Depends(..., max_concurrency=5)]` на всі маршрути |
@@ -236,7 +250,7 @@ max_concurrency=2, один SessionDep на /a і /b — ліміт спільн
 ## Перевір себе { #questions }
 
 1. Коли виконується код після `yield` у залежності за замовчуванням? А зі `scope="function"`? А після `yield` у `lifespan`?
-2. Чому `get_db` у News Hub підключено зі `scope="function"`?
+2. Дмитро переніс `commit()` у `get_session`, після `yield`. Чому тепер потрібен `scope="function"`?
 3. Чим `lifespan` + `app.state` відрізняється від `Depends(..., scope="lifespan")`?
 4. Чому `max_concurrency` не відхиляє зайві запити, а змушує їх чекати? Чим це відрізняється від rate limit?
 5. Два маршрути мають ділити один ліміт на 5 сесій. Як це записати?

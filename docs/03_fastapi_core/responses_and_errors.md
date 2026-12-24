@@ -1,23 +1,23 @@
 # Відповідь і помилки
 
-> **Що ти винесеш з цього розділу.** Досі ми дивились, що приходить **на** сервер. Тепер — що йде **назад**: як не віддати клієнту службові поля, який код поставити на створення й видалення, як сказати «не знайдено» і як перетворити помилку предметної області («книга на руках») на зрозумілу HTTP-відповідь. Код: [`examples/fastapi_core/responses_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/fastapi_core/responses_demo.py), версії: FastAPI 0.168.1.
+> **Що ти винесеш з цього розділу.** Досі ми дивились, що приходить **на** сервер. Тепер — що йде **назад**: як не віддати клієнту службові поля, який код поставити на створення й видалення, як сказати «не знайдено» і як перетворити помилку предметної області («нотатку вже редагують») на зрозумілу HTTP-відповідь. Код: [`examples/fastapi_core/responses_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/fastapi_core/responses_demo.py), версії: FastAPI 0.168.4.
 
 ## Історія: зайве поле у відповіді { #story }
 
-У каталозі бібліотеки кожна книга має службовий інвентарний номер `isbn_internal`. Він потрібен лише працівникам. Дмитро написав ендпоінт, що повертає книгу словником, як вона лежить у сховищі:
+У сховищі кожна нотатка має службове поле `secret`: Дмитро додав його для себе, не для клієнтів ([та сама історія в нотатках](../notes_tutorial/03_writing.md#response-model)). Ендпоінт повертає нотатку словником, як вона лежить у сховищі:
 
 ```python
-@app.get("/raw/books/{book_id}")
-def get_raw(book_id: int) -> dict:
-    return BOOKS[book_id].model_dump()
+@app.get("/raw/notes/{note_id}")
+def get_raw(note_id: int) -> dict:
+    return NOTES[note_id].model_dump()
 ```
 
 ```text
-   GET /raw/books/1                   → 200 {'id': 1, 'title': 'Dune', 'year': 1965, 'isbn_internal': 'X-1'}
+   GET /raw/notes/1                   → 200 {'id': 1, 'title': 'Купити молоко', 'done': False, 'secret': 'внутрішнє'}
 ```
 
-??? question "Подумай: чому це проблема, якщо Тарас просто не показує `isbn_internal` у застосунку?"
-    Бо відповідь бачить не лише застосунок Тараса. Будь-хто може відкрити адресу в браузері чи `curl` і прочитати все, що віддав сервер. «Клієнт не показує» — не захист. Сьогодні це інвентарний номер, завтра — хеш пароля чи email читача. Це пункт OWASP API3 — надмірне розкриття даних ([OWASP API Top 10](../08_security/owasp_api_top10.md)).
+??? question "Подумай: чому це проблема, якщо Тарас просто не показує `secret` у застосунку?"
+    Бо відповідь бачить не лише застосунок Тараса. Будь-хто може відкрити адресу в браузері чи `curl` і прочитати все, що віддав сервер. «Клієнт не показує» — не захист. Сьогодні це внутрішня позначка, завтра — хеш пароля чи email Олени. Це пункт OWASP API3 — надмірне розкриття даних ([OWASP API Top 10](../08_security/owasp_api_top10.md)).
 
 Правило: **сервер сам вирішує, які поля віддати**, а не покладається на клієнта.
 
@@ -26,32 +26,32 @@ def get_raw(book_id: int) -> dict:
 Опишемо, що клієнт **має** бачити, окремою моделлю. А функція хай повертає повний внутрішній об'єкт:
 
 ```python
-class BookOut(BaseModel):          # що бачить клієнт
+class Note(BaseModel):             # що бачить клієнт
     id: int
     title: str
-    year: int
+    done: bool
 
 
-class BookInternal(BookOut):       # що лежить у сховищі
-    isbn_internal: str
+class NoteInternal(Note):          # що лежить у сховищі
+    secret: str
 
 
-@app.get("/books/{book_id}", response_model=BookOut)
-def get_book(book_id: int) -> BookInternal:
+@app.get("/notes/{note_id}", response_model=Note)
+def get_note(note_id: int) -> NoteInternal:
     ...
-    return BOOKS[book_id]
+    return NOTES[note_id]
 ```
 
 ```text
-   GET /books/1                       → 200 {'id': 1, 'title': 'Dune', 'year': 1965}
+   GET /notes/1                       → 200 {'id': 1, 'title': 'Купити молоко', 'done': False}
 ```
 
-`response_model=BookOut` — фільтр на виході: FastAPI пропускає результат функції через `BookOut`, і в JSON потрапляють лише його поля. `isbn_internal` зник.
+`response_model=Note` — фільтр на виході: FastAPI пропускає результат функції через `Note`, і в JSON потрапляють лише її поля. `secret` зник.
 
-??? question "Подумай: навіщо писати і `-> BookInternal`, і `response_model=BookOut`? Чи не досить одного?"
-    Вони відповідають двом різним читачам. `-> BookInternal` — правда для Python і mypy: функція справді повертає внутрішній об'єкт, і редактор підкаже поля. `response_model=BookOut` — контракт для клієнта: що піде в мережу і що описано в `/docs`.
+??? question "Подумай: навіщо писати і `-> NoteInternal`, і `response_model=Note`? Чи не досить одного?"
+    Вони відповідають двом різним читачам. `-> NoteInternal` — правда для Python і mypy: функція справді повертає внутрішній об'єкт, і редактор підкаже поля. `response_model=Note` — контракт для клієнта: що піде в мережу і що описано в `/docs`.
 
-    Якщо обидва збігаються, досить анотації `-> BookOut`: FastAPI використає її як модель відповіді. `response_model` потрібен саме тоді, коли публічна форма **відрізняється** від того, що повертає функція. Так радить документація FastAPI.
+    Якщо обидва збігаються, досить анотації `-> Note`: FastAPI використає її як модель відповіді. `response_model` потрібен саме тоді, коли публічна форма **відрізняється** від того, що повертає функція. Так радить документація FastAPI.
 
 Модель відповіді робить три речі одразу: **фільтрує** (зайве — геть), **перевіряє** (чи справді є всі обов'язкові поля) і **документує** (схема в `/docs`).
 
@@ -60,13 +60,13 @@ def get_book(book_id: int) -> BookInternal:
 Що, як функція забула поле?
 
 ```python
-@app.get("/broken/books/{book_id}", response_model=BookOut)
-def get_broken(book_id: int) -> dict:
-    return {"id": book_id, "title": "Без року"}  # year забули
+@app.get("/broken/notes/{note_id}", response_model=Note)
+def get_broken(note_id: int) -> dict:
+    return {"id": note_id, "title": "Купити молоко"}  # done забули
 ```
 
 ```text
-   GET /broken/books/1                → 500 'Internal Server Error'
+   GET /broken/notes/1                → 500 'Internal Server Error'
 ```
 
 А в журналі сервера:
@@ -74,7 +74,7 @@ def get_broken(book_id: int) -> dict:
 ```text
 ResponseValidationError
 1 validation error:
-  {'type': 'missing', 'loc': ('response', 'year'), 'msg': 'Field required', 'input': {'id': 1, 'title': 'Без року'}}
+  {'type': 'missing', 'loc': ('response', 'done'), 'msg': 'Field required', 'input': {'id': 1, 'title': 'Купити молоко'}}
 ```
 
 ??? question "Подумай: чому тут `500`, а не `422`, як при поганому тілі запиту?"
@@ -85,24 +85,24 @@ ResponseValidationError
 Не кожен успіх — `200`. Створення нового ресурсу — `201 Created`, і добре сказати, де він тепер живе (заголовок `Location`). Видалення, після якого нема чого показати, — `204 No Content`, без тіла.
 
 ```python
-@app.post("/books", status_code=status.HTTP_201_CREATED, response_model=BookOut)
-def create_book(book: BookIn, response: Response) -> BookInternal:
-    book_id = max(BOOKS) + 1
-    BOOKS[book_id] = BookInternal(id=book_id, isbn_internal=f"X-{book_id}", **book.model_dump())
-    response.headers["Location"] = f"/books/{book_id}"
-    return BOOKS[book_id]
+@app.post("/notes", status_code=status.HTTP_201_CREATED, response_model=Note)
+def create_note(note: NoteCreate, response: Response) -> NoteInternal:
+    note_id = max(NOTES, default=0) + 1
+    NOTES[note_id] = NoteInternal(id=note_id, secret="внутрішнє", **note.model_dump())
+    response.headers["Location"] = f"/notes/{note_id}"
+    return NOTES[note_id]
 
 
-@app.delete("/books/{book_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_book(book_id: int) -> None:
-    if BOOKS.pop(book_id, None) is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"книги {book_id} немає")
+@app.delete("/notes/{note_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_note(note_id: int) -> None:
+    if NOTES.pop(note_id, None) is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"Нотатку {note_id} не знайдено")
 ```
 
 ```text
-   POST /books                        → 201 {'id': 2, 'title': 'Solaris', 'year': 1961} Location=/books/2
-   DELETE /books/2                    → 204 ''
-   DELETE /books/2 (вдруге)           → 404 {'detail': 'книги 2 немає'}
+   POST /notes                        → 201 {'id': 2, 'title': 'Купити хліб', 'done': False} Location=/notes/2
+   DELETE /notes/2                    → 204 ''
+   DELETE /notes/2 (вдруге)           → 404 {'detail': 'Нотатку 2 не знайдено'}
 ```
 
 - `status_code=` у декораторі — код **успішної** відповіді. Помилки задають інакше (крок 3).
@@ -113,77 +113,79 @@ def delete_book(book_id: int) -> None:
 
 ## Крок 3. Помилка — це `raise`, а не `return` { #http-exception }
 
-Тарас просить книгу номер 7, якої немає. Перша спроба Дмитра:
+Тарас просить нотатку номер 7, якої немає. Перша спроба Дмитра:
 
 ```python
-@app.get("/wrong/books/{book_id}")
-def get_wrong(book_id: int) -> dict:
-    if book_id not in BOOKS:
+@app.get("/wrong/notes/{note_id}")
+def get_wrong(note_id: int) -> dict:
+    if note_id not in NOTES:
         return {"error": "not found"}
     ...
 ```
 
 ```text
-   GET /wrong/books/7                 → 200 {'error': 'not found'}
+   GET /wrong/notes/7                 → 200 {'error': 'not found'}
 ```
 
 ??? question "Подумай: що побачить код Тараса, який перевіряє лише код відповіді?"
-    `200 OK` — «усе добре». Застосунок спробує показати книгу з полем `error` замість назви. Кеші вирішать, що це звичайна сторінка, і збережуть її. Моніторинг не побачить жодної помилки. Помилка, загорнута в `200`, ховається від усіх, хто дивиться на код, а дивляться на нього майже всі.
+    `200 OK` — «усе добре». Застосунок спробує показати нотатку з полем `error` замість назви. Кеші вирішать, що це звичайна сторінка, і збережуть її. Моніторинг не побачить жодної помилки. Помилка, загорнута в `200`, ховається від усіх, хто дивиться на код, а дивляться на нього майже всі.
 
 Правильно — **кинути** `HTTPException` з кодом:
 
 ```python
-@app.get("/books/{book_id}", response_model=BookOut)
-def get_book(book_id: int) -> BookInternal:
-    if book_id not in BOOKS:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"книги {book_id} немає")
-    return BOOKS[book_id]
+@app.get("/notes/{note_id}", response_model=Note)
+def get_note(note_id: int) -> NoteInternal:
+    if note_id not in NOTES:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"Нотатку {note_id} не знайдено")
+    return NOTES[note_id]
 ```
 
 ```text
-   GET /books/7                       → 404 {'detail': 'книги 7 немає'}
+   GET /notes/7                       → 404 {'detail': 'Нотатку 7 не знайдено'}
 ```
 
 Чому саме `raise`, а не `return`? Виняток перериває функцію **звідки завгодно**, навіть з глибини іншої функції чи залежності, і FastAPI перетворює його на відповідь. `return` працює лише в самому ендпоінті. Те саме `raise HTTPException(401)` у залежностях перевірки доступу — [Залежності](dependencies.md).
 
 ## Крок 4. Своя помилка предметної області { #exception-handler }
 
-Глибоко в коді видачі книг є правило: книгу на руках не можна видати вдруге. Функція `lend` нічого не знає про HTTP, і так має бути: її викликають і з API, і з нічного скрипта.
+Олена почала правити нотатку на телефоні, а потім відкрила її ще й на планшеті. Щоб один пристрій не затер правки іншого, у коді є правило: нотатку, яку вже редагують, не можна відкрити для редагування вдруге. Функція `start_editing` нічого не знає про HTTP, і так має бути: її викликають і з API, і з нічного скрипта, який прибирає старі нотатки.
 
 ```python
-class BookOnLoan(Exception):
-    def __init__(self, book_id: int, until: str) -> None:
-        self.book_id, self.until = book_id, until
+class NoteLocked(Exception):
+    def __init__(self, note_id: int, until: str) -> None:
+        self.note_id, self.until = note_id, until
 
 
-def lend(book_id: int) -> None:                  # «глибоко в коді»: про HTTP не знає
-    raise BookOnLoan(book_id, until="2026-12-20")
+def start_editing(note_id: int) -> None:         # «глибоко в коді»: про HTTP не знає
+    raise NoteLocked(note_id, until="18:05")
 ```
 
-??? question "Подумай: якщо `lend` кине `BookOnLoan`, а ендпоінт його не зловить, що отримає Тарас?"
+Для простоти тут `start_editing` завжди знаходить нотатку зайнятою: нас цікавить, що станеться з винятком.
+
+??? question "Подумай: якщо `start_editing` кине `NoteLocked`, а ендпоінт його не зловить, що отримає Тарас?"
     `500 Internal Server Error`: FastAPI не знає, що це за виняток, тож вважає його збоєм сервера. А насправді це звичайна ситуація з чітким значенням — «конфлікт, спробуй пізніше». Її треба перекласти на мову HTTP.
 
 Перекладач — **обробник винятку**. Його реєструють один раз для всього застосунку:
 
 ```python
-@app.exception_handler(BookOnLoan)
-async def on_loan_handler(request: Request, exc: BookOnLoan) -> JSONResponse:
+@app.exception_handler(NoteLocked)
+async def note_locked_handler(request: Request, exc: NoteLocked) -> JSONResponse:
     return JSONResponse(status_code=status.HTTP_409_CONFLICT,
-                        content={"detail": f"книга {exc.book_id} на руках до {exc.until}"},
-                        headers={"Retry-After": "86400"})
+                        content={"detail": f"нотатку {exc.note_id} редагують на іншому пристрої до {exc.until}"},
+                        headers={"Retry-After": "300"})
 
 
-@app.post("/books/{book_id}/loan")
-def loan(book_id: int) -> dict:
-    lend(book_id)
+@app.post("/notes/{note_id}/edit")
+def edit_note(note_id: int) -> dict:
+    start_editing(note_id)
     return {"ok": True}
 ```
 
 ```text
-   POST /books/1/loan                 → 409 {'detail': 'книга 1 на руках до 2026-12-20'} Retry-After=86400
+   POST /notes/1/edit                 → 409 {'detail': 'нотатку 1 редагують на іншому пристрої до 18:05'} Retry-After=300
 ```
 
-Ендпоінт `loan` не містить жодного `try`. Код предметної області кидає свій виняток, обробник один раз перекладає його в `409`, і так — у кожному ендпоінті, де може статися ця ситуація.
+Ендпоінт `edit_note` не містить жодного `try`. Код предметної області кидає свій виняток, обробник один раз перекладає його в `409`, і так — у кожному ендпоінті, де може статися ця ситуація.
 
 ```mermaid
 flowchart TD
@@ -194,15 +196,15 @@ flowchart TD
 
     subgraph T1 ["1 · ендпоінт"]
         direction LR
-        a1["POST /books/1/loan"] --> a2["loan(1)"]
+        a1["POST /notes/1/edit"] --> a2["edit_note(1)"]
     end
     subgraph T2 ["2 · код предметної області"]
         direction LR
-        b1["lend(1)"] --> b2["raise BookOnLoan"]
+        b1["start_editing(1)"] --> b2["raise NoteLocked"]
     end
     subgraph T3 ["3 · FastAPI шукає обробник"]
         direction LR
-        c1{"є exception_handler<br>для BookOnLoan?"} -->|так| c2["on_loan_handler"]
+        c1{"є exception_handler<br>для NoteLocked?"} -->|так| c2["note_locked_handler"]
         c1 -->|ні| c3["500"]
     end
     subgraph T4 ["4 · відповідь"]
@@ -223,13 +225,15 @@ flowchart TD
 ## Що бачить документація { #openapi }
 
 ```text
-   POST /books responses: ['201', '422']
-   схема 201: {'$ref': '#/components/schemas/BookOut'}
+   POST /notes responses: ['201', '422']
+   схема 201: {'$ref': '#/components/schemas/Note'}
 ```
 
-FastAPI сам описав `201` з моделлю `BookOut` і `422` для поганого тіла. А `404` і `409` в описі немає: FastAPI не може здогадатися, які `raise` є в коді. Їх додають параметром `responses=` — це наступна тема: [OpenAPI](openapi.md).
+FastAPI сам описав `201` з моделлю `Note` і `422` для поганого тіла. А `404` і `409` в описі немає: FastAPI не може здогадатися, які `raise` є в коді. Їх додають параметром `responses=` — це наступна тема: [OpenAPI](openapi.md).
 
-## У News Hub { #news-hub }
+## Далі, у новинах { #news-hub }
+
+У новинному агрегаторі ті самі чотири прийоми працюють на справжніх випадках: дублікат новини, збій мовної моделі. Схема показує шлях запиту саме там; `422` і `404` на ній — ті самі, що й у нотатках.
 
 !!! tip "Інтерактивна схема"
     [Шлях одного запиту у FastAPI: middleware, роутер, залежності, Pydantic, 200 / 422 / 404 / 429](../interactive/fastapi_request_flow.html){ target=_blank }
@@ -263,7 +267,7 @@ FastAPI сам описав `201` з моделлю `BookOut` і `422` для п
 
 - **Модель відповіді — це фільтр.** Не повертай ORM-об'єкти й внутрішні словники без неї.
 - **`500` не розповідає подробиць.** Текст винятку й трасування — лише в журнал сервера.
-- **`404` чи `403`?** Якщо сам факт існування ресурсу — секрет (чужий приватний документ), відповідай `404` і тоді, коли ресурс є, але доступу немає. Докладно — [Авторизація](../08_security/authorization.md).
+- **`404` чи `403`?** Якщо сам факт існування ресурсу — секрет (чужа нотатка), відповідай `404` і тоді, коли ресурс є, але доступу немає. Докладно — [Авторизація](../08_security/authorization.md).
 
 ## Перевір себе { #questions }
 
@@ -271,7 +275,7 @@ FastAPI сам описав `201` з моделлю `BookOut` і `422` для п
 2. Коли потрібен `response_model`, а коли досить анотації `-> Model`?
 3. Чому помилку «не знайдено» кидають `raise HTTPException`, а не повертають `return`?
 4. Чим `422` відрізняється від `500` з `ResponseValidationError`?
-5. Навіщо свій виняток і `exception_handler`, якщо можна кинути `HTTPException(409)` прямо в `lend`?
+5. Навіщо свій виняток і `exception_handler`, якщо можна кинути `HTTPException(409)` прямо в `start_editing`?
 
 ??? success "Відповіді"
 

@@ -1,10 +1,10 @@
 """Точка входу: лише збирає застосунок з роутерів."""
 from fastapi import FastAPI
 
-from .routers import admin, books, users
+from .routers import admin, notes, users
 
-app = FastAPI(title="Бібліотека")
-app.include_router(books.router)
+app = FastAPI(title="Нотатки")
+app.include_router(notes.router)
 app.include_router(users.router)
 app.include_router(admin.router)
 

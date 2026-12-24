@@ -32,7 +32,7 @@ class Pool:
 # --- 1. Ланцюжок lifespan-залежностей: налаштування → пул ------------------------------------
 def database_url() -> str:
     print("  [lifespan] database_url()")
-    return "postgresql://db/news"
+    return "postgresql://db/notes"
 
 
 def get_pool(url: Annotated[str, Depends(database_url, scope="lifespan")]) -> Iterator[Pool]:
@@ -62,15 +62,15 @@ def create_tables(pool: PoolDep) -> None:
 app = FastAPI(dependencies=[Depends(create_tables, scope="lifespan")])
 
 
-@app.get("/news")
-def list_news(session: SessionDep, pool: PoolDep) -> dict[str, str | int]:
+@app.get("/notes")
+def list_notes(session: SessionDep, pool: PoolDep) -> dict[str, str | int]:
     return {"session": session, "pool_id": id(pool) % 10_000}
 
 
 print("1) Старт застосунку: with TestClient(app) запускає lifespan")
 with TestClient(app) as client:
     print("   — старт завершено, далі три запити")
-    answers = [client.get("/news").json() for _ in range(3)]
+    answers = [client.get("/notes").json() for _ in range(3)]
     for a in answers:
         print("  ", a)
     print("   той самий пул у всіх запитах:", len({a["pool_id"] for a in answers}) == 1)
@@ -88,7 +88,7 @@ class FakePool(Pool):
 app.dependency_overrides[get_pool] = lambda: FakePool("memory://")
 try:
     with TestClient(app) as client:
-        print("  ", client.get("/news").json()["session"])
+        print("  ", client.get("/notes").json()["session"])
 finally:
     app.dependency_overrides.clear()
 
