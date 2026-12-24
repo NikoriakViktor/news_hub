@@ -33,6 +33,7 @@ git diff --no-index steps/04_middleware_redis steps/05_api_testing
 | 10 | [`steps/10_docker`](steps/10_docker) | образ Docker: користувач без root, HEALTHCHECK, `/health/ready` |
 | 11 | [`steps/11_compose_deploy`](steps/11_compose_deploy) | Compose: nginx, PostgreSQL, Redis, міграції, бот, бекап |
 | 12 | [`steps/12_ci_cd`](steps/12_ci_cd) | CI/CD: тести ×2 Python, мінімальні версії, mypy, smoke, ghcr.io |
+| 13 | [`steps/13_streams`](steps/13_streams) | потоки: експорт JSON Lines, перебіг задачі й підсумок дня через SSE |
 
 Ще приклади:
 

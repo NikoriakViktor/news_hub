@@ -1,6 +1,6 @@
 # News Hub Deep Dive
 
-> Фінальна версія застосунку — [`steps/12_ci_cd`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/12_ci_cd).
+> Розібрано версію [`steps/12_ci_cd`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/12_ci_cd). [Крок 13](../tutorials/13_streams/index.md) додає до неї лише потоки.
 > Як ми до неї дійшли — [Zero to Hero](../tutorials/README.md), кроки 0–12. Теорія — частини I–X книги.
 
 > **Що ти винесеш з цього розділу.** Ти побачиш News Hub не як дванадцять окремих кроків, а як одну систему:
