@@ -31,7 +31,7 @@ ShoppingList ──1:N──► ShopItem (CASCADE)
 1. **Зв'язки.** У Django `ForeignKey` і `ManyToManyField` — один рядок. Як це в SQLAlchemy, і хто створить таблицю-зв'язку для тегів?
 2. **Користувачі.** У Django є готовий `User`. А тут?
 3. **Каскади.** Видалив нотатку — зникли нагадування. Хто це робить: Django чи база?
-4. **Міграції** на дванадцять таблиць з індексами й обмеженнями.
+4. **Міграції** на тринадцять таблиць з індексами й обмеженнями.
 5. **Права аналітика.** Як це зробити через ORM?
 
 ??? question "Подумай: що з цього списку робить сам SQL, а не ORM?"
@@ -55,7 +55,7 @@ SQL ділиться на п'ять підмов за роллю — як пра
 
 ## Що ми додаємо: архітектура до і після { #architecture }
 
-Дмитро не вигадує нову схему. Він бере ті самі дванадцять моделей і будує їх удруге, поруч, у прикладі [`examples/orm_compare`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/orm_compare):
+Дмитро не вигадує нову схему. Він бере ті самі моделі (дев'ять своїх і `User`, якого Django дає готовим) і будує їх удруге, поруч, у прикладі [`examples/orm_compare`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/orm_compare):
 
 ```text
 orm_compare/
@@ -208,7 +208,7 @@ flowchart TD
 
 — `repeat_pattern` у Django — `choices`. Хто тепер не пустить у базу `'yearly'`?
 
-— І чому в тебе `created_at` з `server_default` переписаний у кожному з дванадцяти класів?
+— І чому в тебе `created_at` з `server_default` переписаний у чотирьох класах?
 
 Відповідь на всі три одна: дивись, який DDL вийшов, а не який клас написано. А потім надішли в API справжній запит і подивись, що дійде до бази. Так Дмитро і робить: на кожне питання Тараса в нього є POST чи GET, SQL, який пішов у базу, і відповідь, яку отримає застосунок Тараса.
 
@@ -924,7 +924,7 @@ flowchart TD
 
 ### `Annotated`: колонка-шаблон { #annotated }
 
-Третє питання Тараса — про повтори. Він має рацію: у [`tables.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/orm_compare/sqlalchemy_side/notes_app/tables.py) рядок `mapped_column(primary_key=True)` повторено 16 разів, а `created_at` з `server_default` — у кожній таблиці. Змінити поведінку часу означає пройти всі дванадцять класів і не пропустити жодного.
+Третє питання Тараса — про повтори. Він має рацію: у [`tables.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/orm_compare/sqlalchemy_side/notes_app/tables.py) рядок `mapped_column(primary_key=True)` повторено 10 разів, а `created_at` з `server_default` — у чотирьох класах. Змінити поведінку часу означає пройти їх усі й не пропустити жодного.
 
 Повтор прибирає той самий `Annotated`, що вже знайомий з FastAPI (`Annotated[str, Query(...)]`): **тип + налаштування**, описані один раз ([`07_annotated.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/07_annotated.py)):
 
@@ -2051,7 +2051,7 @@ DDL кожної з тринадцяти таблиць поруч з обома
 
 ## DDL: міграції на весь проєкт { #migrations }
 
-Як підключити Alembic і що таке `upgrade` / `downgrade`, ти бачив у [розділі 11](11_migrations.md). Тут — те саме на дванадцяти таблицях.
+Як підключити Alembic і що таке `upgrade` / `downgrade`, ти бачив у [розділі 11](11_migrations.md). Тут — те саме на тринадцяти таблицях.
 
 Перша міграція створює все:
 
@@ -3481,7 +3481,7 @@ flowchart TD
 
 ### `contains_eager` з лімітом: «по 2 останні нотатки в кожному записнику» { #eager-limit }
 
-Наступне прохання Тараса: на картці кожного записника показувати дві останні нотатки. Дмитро дописує `.limit(2)` і отримує два записники замість усіх.
+Наступне прохання Тараса: на картці кожного записника показувати дві останні нотатки. Дмитро дописує `.limit(2)` до запиту із `selectinload` і отримує обидва записники з усіма їхніми нотатками.
 
 `.limit(2)` у головному запиті обрізає **записники**, а не нотатки в кожному. Ліміт «на кожного батька» робить корельований підзапит: для кожного записника він вибирає `id` його двох останніх нотаток, а `contains_eager` кладе саме їх у `notebook.notes` ([`16_eager_limit.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/16_eager_limit.py)). Записники: «Робота» (1 Звіт, 2 Дзвінок, 3 План) і «Дім» (4 Молоко, 5 Хліб, 6 Сир, 7 Ремонт):
 
@@ -3683,6 +3683,7 @@ Django: `prefetch_related("notes__tags")`.
 ```
 
 `FROM notebooks, notes` без `WHERE`: 2 записники × 7 нотаток = 14 рядків. Клієнт отримав `200`, і помилку видно лише з попередження в консолі сервера.
+
 ### Як обрати спосіб завантаження { #loading-choose }
 
 ```mermaid
