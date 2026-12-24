@@ -51,6 +51,7 @@ docs/_internal/           audit, inventory, progress — never in the public nav
 | 10 | `steps/10_docker` |
 | 11 | `steps/11_compose_deploy` |
 | 12 | `steps/12_ci_cd` |
+| 13 | `steps/13_streams` |
 
 Each step is a snapshot: step N+1 = step N + changes. Never edit one step without checking whether the same change
 belongs in the later steps too. `steps/12_ci_cd/CLAUDE.md` holds the app rules (sources, LLM, security, bot, Docker).
