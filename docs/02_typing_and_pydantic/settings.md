@@ -4,7 +4,7 @@
 
 ## Історія: застосунок, який «запустився» { #problem }
 
-Дмитро розгортає застосунок на сервер. Налаштування в коді читаються так: `int(os.getenv("WORKERS", "1"))`. Він задає змінну `APP_WROKERS=4` — з одруківкою. Застосунок стартує без жодної помилки. Тиждень він працює з одним обробником замість чотирьох, і Дмитро не розуміє, чому сервер такий повільний.
+Дмитро розгортає API нотаток на сервер. Налаштування в коді читаються так: `int(os.getenv("WORKERS", "1"))`. Він задає змінну `APP_WROKERS=4` — з одруківкою. Застосунок стартує без жодної помилки. Тиждень він працює з одним обробником замість чотирьох, і Дмитро не розуміє, чому сервер такий повільний.
 
 Потім він помічає в журналі рядок налагодження: `config = {...}`. У ньому адреса бази разом з паролем, відкритим текстом. Дмитро сам колись написав `print(config)` і забув.
 
@@ -141,7 +141,7 @@ class Settings(BaseSettings):
     --- 0. чужий ключ у .env (DOCKER_PORT)
        extra за замовчуванням                       ValidationError: extra_forbidden ('docker_port',)
                                                     str(exc) містить: Extra inputs are not permitted [type=extra_forbidden, input_value='8080', input_type=str]
-       dotenv_filtering="match_prefix" (≥ 2.14)     postgresql://news:dotenv-pass@db/news
+       dotenv_filtering="match_prefix" (≥ 2.14)     postgresql://notes:dotenv-pass@db/notes
     ```
 
     З `.env` `BaseSettings` читає **всі** ключі, а не лише ті, що з префіксом. І зайвий ключ — помилка `extra_forbidden`. З `dotenv_filtering="match_prefix"` чужий ключ пропускається, і налаштування завантажуються.
@@ -163,7 +163,7 @@ class Settings(BaseSettings):
     --- 2. SecretStr
        repr: SecretStr('**********') | str: ********** | f-рядок: **********
        get_secret_value(): dotenv-secre…
-       print(settings): environment='from-secrets-dir' database_url='postgresql://news:dotenv-pass@db/news' jwt_secret=SecretStr('**********') admin_hash= …
+       print(settings): environment='from-secrets-dir' database_url='postgresql://notes:dotenv-pass@db/notes' jwt_secret=SecretStr('**********') admin_hash= …
        model_dump(): SecretStr | model_dump(mode='json'): **********
        database_url (str) у print(settings): True
        JSON Schema: {"format": "password", "minLength": 32, "title": "Jwt Secret", "type": "string", "writeOnly": true}
@@ -254,7 +254,7 @@ SettingsDep = Annotated[Settings, Depends(get_settings)]
 
     `${DEMO_NAME}` підставився навіть в одинарних лапках. А хеш без лапок лишився цілим: `$2b` без фігурних дужок pydantic-settings не чіпає.
 
-pydantic-settings читає `.env` через `python-dotenv`. Той підставляє лише форму з фігурними дужками `${ІМ'Я}` — і **навіть в одинарних лапках**. `$2b` без дужок лишається як є. **Docker Compose** підставляє і `$ІМ'Я`, тож хеш bcrypt `$2b$12$...` без лапок обрізається; одинарні лапки в `.env` для Compose від цього рятують. Саме так News Hub на кроці 11 отримував обрізаний хеш ([крок 11](../tutorials/11_compose_deploy/index.md)). Той самий `.env` читають два різні парсери з різними правилами: значення з `$` беруть в одинарні лапки й перевіряють при старті, що прийшло те, що очікували (як `BCRYPT_HASH.fullmatch` у News Hub).
+pydantic-settings читає `.env` через `python-dotenv`. Той підставляє лише форму з фігурними дужками `${ІМ'Я}` — і **навіть в одинарних лапках**. `$2b` без дужок лишається як є. **Docker Compose** підставляє і `$ІМ'Я`, тож хеш bcrypt `$2b$12$...` без лапок обрізається; одинарні лапки в `.env` для Compose від цього рятують. Саме так обрізався хеш у складнішому проєкті, News Hub ([крок 11](../tutorials/11_compose_deploy/index.md)). Той самий `.env` читають два різні парсери з різними правилами: значення з `$` беруть в одинарні лапки й перевіряють при старті, що прийшло те, що очікували (як `BCRYPT_HASH.fullmatch` у News Hub).
 
 **Парсер** тут — програма, яка читає файл `.env` і розбирає його на пари «назва = значення». Пастка в тому, що парсерів два, і правила в них різні.
 
@@ -268,9 +268,9 @@ pydantic-settings читає `.env` через `python-dotenv`. Той підс�
     3. **`DOCKER_PORT` валить старт.** `dotenv_filtering="match_prefix"` (або `extra="ignore"`, якщо версія старіша за 2.14).
     4. **Секрет у журналі CI.** Текст `ValidationError` містить `input_value`. Для секретів — власна перевірка з повідомленням без значення.
 
-## У News Hub { #news-hub }
+## Далі, у новинах { #news-hub }
 
-News Hub не використовує `pydantic-settings`. Налаштування читаються `os.getenv` у модулях, а секрети й пов'язані значення — функціями-завантажувачами, які діють за тим самим принципом fail fast:
+Складніший проєкт книги, News Hub, пішов іншою дорогою і не використовує `pydantic-settings`. Налаштування читаються `os.getenv` у модулях, а секрети й пов'язані значення — функціями-завантажувачами, які діють за тим самим принципом fail fast:
 
 ```python title="steps/12_ci_cd/news_hub/security.py (фрагмент)"
 def load_admin_settings(env: Mapping[str, str] = os.environ) -> AdminSettings | None:
@@ -477,7 +477,7 @@ def load_admin_settings(env: Mapping[str, str] = os.environ) -> AdminSettings | 
 | значення з `$` без лапок у `.env` для Compose | Compose обрізає рядок | одинарні лапки |
 | `.env` у git | секрети в історії назавжди | `.env` у `.gitignore`, у репозиторії — `.env.example` |
 
-Вивід `settings_demo.py` повторно перевірено 2026-12-10 на Pydantic 2.14.4 і pydantic-settings 2.16.4: він збігається з наведеним у розділі.
+Вивід `settings_demo.py` перевірено 2026-12-24 на Pydantic 2.14.4 і pydantic-settings 2.16.4: він збігається з наведеним у розділі.
 
 ## Що далі { #next }
 

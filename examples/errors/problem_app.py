@@ -41,7 +41,7 @@ def problem(status: int, request: Request, *, detail: str | None = None, type_: 
 
 
 app = FastAPI(
-    title="Problem Details",
+    title="Нотатки",
     # опис 422 у /docs теж замінюємо, інакше OpenAPI обіцяє старий формат HTTPValidationError
     # model реєструє схему Problem у components; FastAPI кладе її під application/json, тож явно додаємо й problem+json
     responses={422: {"model": Problem, "description": "Помилка перевірки",
@@ -69,26 +69,40 @@ async def server_problem(request: Request, exc: Exception) -> JSONResponse:
     return problem(500, request)                                               # клієнту — без подробиць
 
 
-class Signup(BaseModel):
-    email: str
-    password: str = Field(min_length=12)
+class UserCreate(BaseModel):
+    username: str = Field(min_length=3, max_length=50)
+    password: str = Field(min_length=8, max_length=128)
 
-    @field_validator("email")
+    @field_validator("username")
     @classmethod
-    def has_at(cls, value: str) -> str:
-        if "@" not in value:
-            raise ValueError("email без @")
+    def not_reserved(cls, value: str) -> str:
+        if value == "admin":
+            raise ValueError("ім'я admin зарезервоване")
         return value
 
 
-@app.post("/signup", status_code=201)
-def signup(body: Signup) -> dict:
-    return {"email": body.email}
+class User(BaseModel):              # вихід: без пароля
+    username: str
 
 
-@app.get("/items/{item_id}")
-def item(item_id: int) -> dict:
-    raise HTTPException(404, f"Item {item_id} not found")
+class Note(BaseModel):
+    id: int
+    title: str
+
+
+NOTES = {1: Note(id=1, title="Купити молоко")}
+
+
+@app.post("/users", status_code=201)
+def register(data: UserCreate) -> User:
+    return User(username=data.username)
+
+
+@app.get("/notes/{note_id}")
+def get_note(note_id: int) -> Note:
+    if note_id not in NOTES:
+        raise HTTPException(404, f"Нотатку {note_id} не знайдено")
+    return NOTES[note_id]
 
 
 @app.get("/private")

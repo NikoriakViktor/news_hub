@@ -15,7 +15,7 @@ os.environ["DEMO_NAME"] = "olena"
 work = Path(tempfile.mkdtemp())
 (work / ".env").write_text(
     "APP_ENVIRONMENT=from-dotenv\n"
-    "APP_DATABASE_URL=postgresql://news:dotenv-pass@db/news\n"
+    "APP_DATABASE_URL=postgresql://notes:dotenv-pass@db/notes\n"
     "APP_JWT_SECRET=dotenv-secret-0123456789abcdef0123456789\n"
     "APP_ADMIN_HASH='$2b$12$abcdefghijklmnopqrstuv'\n"
     "APP_ADMIN_HASH_UNQUOTED=$2b$12$abcdefghijklmnopqrstuv\n"

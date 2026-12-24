@@ -6,12 +6,12 @@
 
 Тарас робить у мобільному застосунку показ помилок: якщо сервер відповів не `2xx`, треба показати людині зрозуміле повідомлення. Код відповіді каже, **що** пішло не так. А тіло має пояснити **чому** і що з цим робити.
 
-Тарас дивиться, що повертає API Дмитра. Стандартний FastAPI відповідає так:
+Тарас дивиться, що повертає API нотаток Дмитра: `GET /notes/7`, якої немає, адреса з друкарською помилкою і реєстрація `POST /users` з коротким паролем. Стандартний FastAPI відповідає так:
 
 ```text
-raise HTTPException(404) → 404 application/json {"detail":"Item not found"}
+raise HTTPException(404) → 404 application/json {"detail":"Нотатку 7 не знайдено"}
 невідомий маршрут → 404 application/json {"detail":"Not Found"}
-короткий пароль → 422 application/json {"detail":[{"type":"string_too_short","loc":["body","password"],"msg":"String should have at least 12 characters","input":"hunter2","ctx":{"min_length":12}}]}
+короткий пароль → 422 application/json {"detail":[{"type":"string_too_short","loc":["body","password"],"msg":"String should have at least 8 characters","input":"hunter2","ctx":{"min_length":8}}]}
 ```
 
 У `404` поле `detail` — рядок, а у `422` — список словників. Тарасові доводиться розбирати обидва випадки окремо.
@@ -36,8 +36,8 @@ raise HTTPException(404) → 404 application/json {"detail":"Item not found"}
 | `type` | URI типу проблеми; `about:blank` — «нічого більше, ніж код HTTP» | `/problems/validation-error` |
 | `title` | короткий заголовок типу, однаковий для всіх випадків цього типу | `Not Found` |
 | `status` | код HTTP — дублюється в тілі, щоб не загубився за проксі | `404` |
-| `detail` | пояснення саме цього випадку | `Item 7 not found` |
-| `instance` | який запит спричинив проблему | `/items/7` |
+| `detail` | пояснення саме цього випадку | `Нотатку 7 не знайдено` |
+| `instance` | який запит спричинив проблему | `/notes/7` |
 | розширення | будь-які додаткові поля | `invalid_params` |
 
 Ще одна відмінність — у заголовку `Content-Type`. Стандарт має власний тип вмісту `application/problem+json`. Клієнт ще до розбору тіла бачить: «це бланк про проблему».
@@ -45,7 +45,7 @@ raise HTTPException(404) → 404 application/json {"detail":"Item not found"}
 | | FastAPI за замовчуванням | RFC 9457 Problem Details |
 |---|---|---|
 | `Content-Type` | `application/json` | `application/problem+json` |
-| помилка `HTTPException` | `{"detail": "Item not found"}` | `{"type", "title", "status", "detail", "instance"}` |
+| помилка `HTTPException` | `{"detail": "Нотатку 7 не знайдено"}` | `{"type", "title", "status", "detail", "instance"}` |
 | помилка перевірки | `{"detail": [{"type", "loc", "msg", "input", "ctx"}]}` | ті самі поля + розширення, наприклад `invalid_params` |
 | хто визначає формат | FastAPI | стандарт: його розуміють шлюзи API, бібліотеки клієнтів, інші сервіси |
 
@@ -95,29 +95,29 @@ async def validation_handler(request: Request, exc: RequestValidationError) -> J
 - Перший обробник загортає `exc.detail` у поле `problem`.
 - Другий віддає список помилок Pydantic `exc.errors()` як є, у полі `errors`.
 
-У застосунку є модель `Signup` з полем `password` (щонайменше 12 символів) і валідатором, який кидає `ValueError("email без @")`, якщо в email немає `@`.
+У застосунку є модель реєстрації `UserCreate` з полем `password` (щонайменше 8 символів) і валідатором, який кидає `ValueError("ім'я admin зарезервоване")`, якщо хтось хоче назватися `admin`.
 
 ??? question "Подумай: обробник зареєстровано на `fastapi.HTTPException`. Що отримає клієнт на невідомий маршрут і на не той метод?"
     Запуск `python naive_demo.py`:
 
     ```text
-    raise HTTPException(404) → 404 application/json                 {"problem":"Item not found"}
-    невідомий маршрут       → 404 application/json                 {"detail":"Not Found"}
-    не той метод            → 405 application/json                 {"detail":"Method Not Allowed"}
+    raise HTTPException(404)  → 404 application/json          {"problem":"Нотатку 7 не знайдено"}
+    невідомий маршрут         → 404 application/json          {"detail":"Not Found"}
+    не той метод              → 405 application/json          {"detail":"Method Not Allowed"}
     ```
 
     Обробник спрацював лише на перший рядок. `404` і `405` маршрутизатора кидаються базовим класом `starlette.exceptions.HTTPException`, а обробник підкласу базовий клас не ловить. Тепер API відповідає у двох різних форматах.
 
 ??? question "Подумай: що повернеться, якщо надіслати пароль `hunter2`? Подивись, що є в кожному елементі `exc.errors()` на початку розділу."
     ```text
-    короткий пароль         → 422 application/json                 {"errors":[{"type":"string_too_short","loc":["body","password"],"msg":"String should have at least 12 characters","input":"hunter2","ctx":{"min_length
+    короткий пароль           → 422 application/json          {"errors":[{"type":"string_too_short","loc":["body","password"],"msg":"String should have at least 8 characters","input":"hunter2","ctx":{"min_length":8}}]}
     ```
 
     Помилка Pydantic містить поле `input` — значення, яке надіслав клієнт. Пароль `hunter2` повернувся у відповіді. Тепер він потрапить у журнали проксі та клієнта.
 
-??? question "Подумай: а якщо email без `@`? Валідатор кидає звичайний `ValueError`, тож клієнт мав би отримати `422`. Чи отримає?"
+??? question "Подумай: а якщо ім'я — `admin`? Валідатор кидає звичайний `ValueError`, тож клієнт мав би отримати `422`. Чи отримає?"
     ```text
-    email без @ (ValueError) → 500 text/plain; charset=utf-8        Internal Server Error
+    ім'я admin (ValueError)   → 500 text/plain; charset=utf-8 Internal Server Error
     ```
 
     Отримав `500`. У журналі сервера — причина:
@@ -174,18 +174,18 @@ async def server_problem(request: Request, exc: Exception) -> JSONResponse:
 - **`validation_problem`** бере з кожної помилки Pydantic лише три речі: `loc` (де), `msg` (що), `type` (код). Поля `input` і `ctx` не беруться взагалі.
 - **`server_problem`** ловить будь-який інший виняток. Подробиці пише в журнал через `log.exception`, а клієнтові віддає порожній бланк `500`.
 
-??? question "Подумай: перед тим як дивитися вивід, передбач — що прийде на невідомий маршрут, на короткий пароль разом з email без `@`, і на виняток з текстом `password=secret host=db.internal`?"
+??? question "Подумай: перед тим як дивитися вивід, передбач — що прийде на невідомий маршрут, на короткий пароль разом з іменем `admin`, і на виняток з текстом `password=secret host=db.internal`?"
     Запуск `python problem_demo.py`:
 
     ```text
     --- raise HTTPException(404): 404 application/problem+json
-    {"type": "about:blank", "title": "Not Found", "status": 404, "detail": "Item 7 not found", "instance": "/items/7"}
+    {"type": "about:blank", "title": "Not Found", "status": 404, "detail": "Нотатку 7 не знайдено", "instance": "/notes/7"}
     --- невідомий маршрут: 404 application/problem+json
     {"type": "about:blank", "title": "Not Found", "status": 404, "instance": "/nope"}
     --- не той метод: 405 application/problem+json
-    {"type": "about:blank", "title": "Method Not Allowed", "status": 405, "instance": "/items/7"}
-    --- короткий пароль, email без @: 422 application/problem+json
-    {"type": "/problems/validation-error", "title": "Запит не пройшов перевірку", "status": 422, "detail": "Помилок: 2", "instance": "/signup", "invalid_params": [{"name": "body.email", "reason": "Value error, email без @", "code": "value_error"}, {"name": "body.password", "reason": "String should have at least 12 characters", "code": "string_too_short"}]}
+    {"type": "about:blank", "title": "Method Not Allowed", "status": 405, "instance": "/notes/7"}
+    --- короткий пароль, ім'я admin: 422 application/problem+json
+    {"type": "/problems/validation-error", "title": "Запит не пройшов перевірку", "status": 422, "detail": "Помилок: 2", "instance": "/users", "invalid_params": [{"name": "body.username", "reason": "Value error, ім'я admin зарезервоване", "code": "value_error"}, {"name": "body.password", "reason": "String should have at least 8 characters", "code": "string_too_short"}]}
     --- 401: 401 application/problem+json www-authenticate=Bearer
     {"type": "about:blank", "title": "Unauthorized", "status": 401, "detail": "Not authenticated", "instance": "/private"}
     --- необроблений виняток: 500 application/problem+json
@@ -193,7 +193,7 @@ async def server_problem(request: Request, exc: Exception) -> JSONResponse:
     ```
 
     - **Один формат на всі шість випадків**, включно з `404`/`405` маршрутизатора.
-    - **Пароля у відповіді немає.** Обидві помилки (email і пароль) прийшли разом, бо FastAPI перевіряє все тіло, перш ніж відповісти.
+    - **Пароля у відповіді немає.** Обидві помилки (ім'я і пароль) прийшли разом, бо FastAPI перевіряє все тіло, перш ніж відповісти.
     - **`500` без подробиць.** Клієнт бачить лише `Internal Server Error`, а трасування пішло в журнал сервера:
 
     ```text
@@ -327,9 +327,11 @@ app = FastAPI(
 | опис помилки в OpenAPI | `FastAPI(responses={422: {"model": Problem, ...}})` |
 | побачити `500` у тесті | `TestClient(app, raise_server_exceptions=False)` |
 
-### У News Hub { #news-hub }
+### У нотатках і далі, у новинах { #news-hub }
 
-News Hub лишає стандартний формат FastAPI. Усі його клієнти (Swagger, Postman, бот, тести) живуть в одному репозиторії й розуміють `{"detail": ...}`. Власний обробник у ньому один — для помилок LLM ([крок 7](../tutorials/07_llm_api/index.md)):
+У маршруті нотаток Дмитро лишає стандартний формат FastAPI: клієнт один, Тарасів застосунок, і `{"detail": ...}` йому вистачає. Власні обробники звідси знадобляться, коли клієнтів стане більше.
+
+Складніший проєкт, News Hub, теж лишає стандартний формат. Усі його клієнти (Swagger, Postman, бот, тести) живуть в одному репозиторії й розуміють `{"detail": ...}`. Власний обробник у ньому один — для помилок LLM ([крок 7](../tutorials/07_llm_api/index.md)):
 
 ```python
 @app.exception_handler(LLMError)
@@ -339,11 +341,11 @@ News Hub лишає стандартний формат FastAPI. Усі його
 
 Problem Details варто вводити, коли з'являються зовнішні клієнти або кілька сервісів, які мають однаково читати помилки один одного. Тоді це робиться трьома обробниками з цієї сторінки, без змін в ендпоінтах.
 
-Вивід у розділі отримано 2026-12-09 на FastAPI 0.166, Pydantic 2.14.4 (`python naive_demo.py`, `python problem_demo.py`; формат FastAPI за замовчуванням — на мінімальному застосунку з тією ж моделлю `Signup` без валідатора).
+Вивід у розділі отримано 2026-12-24 на FastAPI 0.168.4, Pydantic 2.14.4 (`python naive_demo.py`, `python problem_demo.py`; формат FastAPI за замовчуванням — перша частина виводу `naive_demo.py`, на тих самих ендпоінтах без власних обробників).
 
 ## Що далі { #next }
 
-Тепер у твого API є контракт і для успішних відповідей, і для помилок. Досі наш сервер лише відповідав. Але News Hub має й сам ходити до чужих сайтів по новини — тобто ставати клієнтом. Як робити такі запити правильно — тайм-аути, пул з'єднань, повтори, кодування: [HTTP-клієнти: requests, httpx, aiohttp](http_clients.md).
+Тепер у твого API є контракт і для успішних відповідей, і для помилок. Досі наш сервер лише відповідав. Але Дмитро не забув про свою [другу думку](../notes_tutorial/index.md#story) — бота, який збирає новини. Такий сервер має й сам ходити до чужих сайтів, тобто ставати клієнтом. Як робити такі запити правильно — тайм-аути, пул з'єднань, повтори, кодування: [HTTP-клієнти: requests, httpx, aiohttp](http_clients.md).
 
 А інші стилі API, крім запиту й відповіді в REST (оновлення без запиту, webhook), — у поглибленні наприкінці частини: [Які бувають API: REST, GraphQL, gRPC, WebSocket, SSE, webhook](api_styles.md).
 

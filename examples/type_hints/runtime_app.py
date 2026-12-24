@@ -8,24 +8,24 @@ from fastapi import Depends, FastAPI, Query
 from pydantic import BaseModel, Field
 from typing_extensions import TypedDict      # Pydantic приймає TypedDict з typing лише на Python 3.12+
 
-Status = Literal["todo", "in_progress", "done"]
+Priority = Literal["low", "normal", "high"]
 
 
-class TaskIn(BaseModel):
-    title: Annotated[str, Field(min_length=3)]   # Annotated: тип для mypy + обмеження для Pydantic
-    status: Status
-    priority: str | None = None                  # можна не передавати, можна передати null
+class NoteCreate(BaseModel):
+    title: Annotated[str, Field(min_length=1)]   # Annotated: тип для mypy + обмеження для Pydantic
+    priority: Priority
+    remind_at: str | None = None                 # можна не передавати, можна передати null
     due: str | None                              # можна передати null, але НЕ можна не передати
     tags: list[str] = []
 
 
-class TaskOut(BaseModel):
+class Note(BaseModel):
     id: int
     title: str
-    status: Status
+    priority: Priority
 
 
-class Point(TypedDict):
+class Point(TypedDict):           # місце нотатки на дошці застосунку
     x: int
     y: int
 
@@ -43,27 +43,27 @@ def get_notifier() -> Notifier:
     return PrintNotifier()
 
 
-app = FastAPI()
-TASKS: list[dict[str, Any]] = []
+app = FastAPI(title="Нотатки")
+NOTES: list[dict[str, Any]] = []
 
 
-@app.post("/tasks", status_code=201)
-def create_task(task: TaskIn, notifier: Annotated[Notifier, Depends(get_notifier)]) -> TaskOut:
-    row = {"id": len(TASKS) + 1, **task.model_dump(), "secret": "internal"}
-    TASKS.append(row)
-    notifier.send(f"нова задача {task.title!r}")
-    return row                                   # type: ignore[return-value]  # FastAPI сам зробить TaskOut
+@app.post("/notes", status_code=201)
+def create_note(note: NoteCreate, notifier: Annotated[Notifier, Depends(get_notifier)]) -> Note:
+    row = {"id": len(NOTES) + 1, **note.model_dump(), "secret": "internal"}
+    NOTES.append(row)
+    notifier.send(f"нова нотатка {note.title!r}")
+    return row                                   # type: ignore[return-value]  # FastAPI сам зробить Note
 
 
-@app.get("/tasks")
-def list_tasks(status: Status | None = None,
-               limit: Annotated[int, Query(ge=1, le=50)] = 10) -> list[TaskOut]:
-    return [TaskOut(**t) for t in TASKS if status in (None, t["status"])][:limit]
+@app.get("/notes")
+def list_notes(priority: Priority | None = None,
+               limit: Annotated[int, Query(ge=1, le=50)] = 10) -> list[Note]:
+    return [Note(**note) for note in NOTES if priority in (None, note["priority"])][:limit]
 
 
 @app.get("/raw")
-def raw_tasks() -> list[dict[str, Any]]:                # тип відповіді без схеми: віддасть усе, що є
-    return TASKS
+def raw_notes() -> list[dict[str, Any]]:                # тип відповіді без схеми: віддасть усе, що є
+    return NOTES
 
 
 @app.post("/points")

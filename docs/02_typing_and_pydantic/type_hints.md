@@ -4,13 +4,13 @@
 
 ## Історія: «необов'язкове» поле, яке вимагають { #story }
 
-Дмитро й Тарас роблять трекер задач. Дмитро пише сервер на FastAPI, Тарас — мобільний клієнт. Дмитро описав задачу моделлю, і термін виконання вирішив зробити необов'язковим:
+Дмитро пише на FastAPI сервер нотаток, Тарас — мобільний застосунок до нього. Першою нотатками користується Олена, мама Дмитра, і вона попросила дві речі: позначати, що важливе, і записувати термін. Дмитро додав у модель нотатки важливість `priority` і термін `due`. Термін є не в кожної нотатки, тож він вирішив зробити його необов'язковим:
 
 ```python
 due: str | None      # термін: може бути, а може й ні
 ```
 
-Тарас надсилає задачу без терміну: `{"title": "Deploy", "status": "todo"}`. Сервер відповідає `422`, а в тілі — `"missing"` для поля `due`.
+Тарас надсилає нотатку без терміну: `{"title": "Купити молоко", "priority": "normal"}`. Сервер відповідає `422`, а в тілі — `"missing"` для поля `due`.
 
 Тарас пише Дмитрові: «У тебе ж написано `| None`. Чому ти вимагаєш поле, якого немає?» Дмитро перевіряє код програмою `mypy`, і та не має претензій. «Типи правильні, — каже Дмитро. — Мабуть, клієнт щось не так шле».
 
@@ -68,12 +68,12 @@ flowchart LR
 - <code>X &#124; None</code> — «або `X`, або `None`». У JSON `None` пишеться як `null`.
 - `list[str]` — список, у якому лише рядки.
 - `Literal["a", "b"]` — «лише одне з цих значень». Будь-яке інше значення — помилка.
-- `Annotated[T, ...]` — тип `T` плюс **метадані**: додаткові відомості для інших інструментів. Наприклад, `Annotated[str, Field(min_length=3)]` — «рядок, і Pydantic має перевірити, що в ньому щонайменше 3 символи».
+- `Annotated[T, ...]` — тип `T` плюс **метадані**: додаткові відомості для інших інструментів. Наприклад, `Annotated[str, Field(min_length=1)]` — «рядок, і Pydantic має перевірити, що він не порожній».
 - `TypedDict` — словник з **відомими** ключами і типами значень.
 - `Protocol` — опис «які методи має мати об'єкт», без наслідування. Підходить будь-який об'єкт, що має ці методи.
 - **Тип відповіді** `-> Model` — що повертає функція-маршрут. FastAPI використовує його як `response_model`: модель, через яку проходить відповідь клієнту.
 
-??? question "Подумай: `Annotated[str, Field(min_length=3)]`. Що з цього запису бачить `mypy`, а що — Pydantic?"
+??? question "Подумай: `Annotated[str, Field(min_length=1)]`. Що з цього запису бачить `mypy`, а що — Pydantic?"
     `mypy` бачить лише `str`: метадані йому нецікаві. Pydantic читає метадані й перевіряє довжину. Тому одна анотація працює для обох читачів, і жоден не заважає іншому.
 
 Ось як кожну анотацію бачать обидва читачі:
@@ -100,62 +100,62 @@ flowchart LR
 
 ## Крок 3. Що бачить рантайм { #runtime }
 
-Перевіримо таблицю запуском. Приклад — [`examples/type_hints/runtime_app.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/type_hints/runtime_app.py). Це маленький трекер задач, як у Дмитра:
+Перевіримо таблицю запуском. Приклад — [`examples/type_hints/runtime_app.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/type_hints/runtime_app.py). Це маленький сервер нотаток, як у Дмитра:
 
 ```python title="runtime_app.py (фрагмент)"
-Status = Literal["todo", "in_progress", "done"]
+Priority = Literal["low", "normal", "high"]
 
 
-class TaskIn(BaseModel):
-    title: Annotated[str, Field(min_length=3)]   # Annotated: тип для mypy + обмеження для Pydantic
-    status: Status
-    priority: str | None = None                  # можна не передавати, можна передати null
+class NoteCreate(BaseModel):
+    title: Annotated[str, Field(min_length=1)]   # Annotated: тип для mypy + обмеження для Pydantic
+    priority: Priority
+    remind_at: str | None = None                 # можна не передавати, можна передати null
     due: str | None                              # можна передати null, але НЕ можна не передати
     tags: list[str] = []
 
 
-@app.post("/tasks", status_code=201)
-def create_task(task: TaskIn, notifier: Annotated[Notifier, Depends(get_notifier)]) -> TaskOut:
-    row = {"id": len(TASKS) + 1, **task.model_dump(), "secret": "internal"}
+@app.post("/notes", status_code=201)
+def create_note(note: NoteCreate, notifier: Annotated[Notifier, Depends(get_notifier)]) -> Note:
+    row = {"id": len(NOTES) + 1, **note.model_dump(), "secret": "internal"}
     ...
-    return row                                   # FastAPI сам зробить TaskOut
+    return row                                   # FastAPI сам зробить Note
 
 
 @app.get("/raw")
-def raw_tasks() -> list[dict[str, Any]]:         # тип відповіді без схеми: віддасть усе, що є
-    return TASKS
+def raw_notes() -> list[dict[str, Any]]:         # тип відповіді без схеми: віддасть усе, що є
+    return NOTES
 ```
 
 Прочитаймо його простими словами:
 
-- `Status` — псевдонім для `Literal` з трьома станами задачі. Його можна використовувати як звичайний тип.
-- `TaskIn` — модель тіла запиту. `priority` і `due` мають однаковий тип <code>str &#124; None</code>, але лише в `priority` є `= None`.
-- `create_task` повертає словник з полем `secret`, хоча обіцяє `TaskOut`. У `TaskOut` лише `id`, `title`, `status`.
+- `Priority` — псевдонім для `Literal` з трьома рівнями важливості. Його можна використовувати як звичайний тип.
+- `NoteCreate` — модель тіла запиту. `remind_at` (коли нагадати) і `due` (термін) мають однаковий тип <code>str &#124; None</code>, але лише в `remind_at` є `= None`. Обидва поки що звичайні рядки: справжні дати з'являться в розділі [URL, email і дати](special_types.md).
+- `create_note` повертає словник з полем `secret`, хоча обіцяє `Note`. У `Note` лише `id`, `title`, `priority`.
 - `notifier` — залежність з типом `Protocol` `Notifier`. До неї повернемося в [окремому кроці](#protocol).
-- `raw_tasks` обіцяє «список словників з будь-якими значеннями» (`Any` — особливий тип «що завгодно»).
+- `raw_notes` обіцяє «список словників з будь-якими значеннями» (`Any` — особливий тип «що завгодно»).
 
 Скрипт [`runtime_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/type_hints/runtime_demo.py) надсилає запити через тестовий клієнт FastAPI і друкує, що повернулося. Спершу передбач результат, потім розгорни.
 
-??? question "Подумай: `create_task` повертає словник з `"secret": "internal"`. Чи побачить клієнт це поле?"
+??? question "Подумай: `create_note` повертає словник з `"secret": "internal"`. Чи побачить клієнт це поле?"
     Не побачить:
 
     ```text
-       notifier: нова задача 'Deploy'
-    --- POST /tasks → 201
-       {"id": 1, "title": "Deploy", "status": "todo"}
+       notifier: нова нотатка 'Купити молоко'
+    --- POST /notes → 201
+       {"id": 1, "title": "Купити молоко", "priority": "normal"}
     ```
 
-    Перший рядок надрукувала залежність `notifier`: вона спрацювала. А у відповіді — лише поля `TaskOut`.
+    Перший рядок надрукувала залежність `notifier`: вона спрацювала. А у відповіді — лише поля `Note`.
 
-    **`-> TaskOut` — не лише для mypy.** Функція повернула словник з `secret`, а клієнт отримав тільки поля `TaskOut`. FastAPI (з версії 0.89) робить тип відповіді маршруту `response_model`.
+    **`-> Note` — не лише для mypy.** Функція повернула словник з `secret`, а клієнт отримав тільки поля `Note`. FastAPI (з версії 0.89) робить тип відповіді маршруту `response_model`.
 
-??? question "Подумай: клієнт надіслав `status: "archived"`. Що відповість сервер?"
+??? question "Подумай: клієнт надіслав `priority: "urgent"`. Що відповість сервер?"
     ```text
-    --- status поза Literal → 422
-       [["literal_error", ["body", "status"], "Input should be 'todo', 'in_progress' or 'done'"]]
+    --- priority поза Literal → 422
+       [["literal_error", ["body", "priority"], "Input should be 'low', 'normal' or 'high'"]]
     ```
 
-    `Literal` пропускає лише три значення. Кожна помилка тут — це три частини: тип помилки (`literal_error`), шлях до поля (`loc`: тіло → `status`) і повідомлення.
+    `Literal` пропускає лише три значення. Кожна помилка тут — це три частини: тип помилки (`literal_error`), шлях до поля (`loc`: тіло → `priority`) і повідомлення.
 
 ??? question "Подумай: клієнт не надіслав `due` зовсім. Тип — <code>str &#124; None</code>. Що буде?"
     ```text
@@ -173,9 +173,9 @@ def raw_tasks() -> list[dict[str, Any]]:         # тип відповіді б�
 
     **`list[str]`** — помилка на кожен елемент окремо, з індексом у `loc`. Клієнт бачить, який саме елемент поганий: `0` і `1`.
 
-??? question "Подумай: у маршруті `GET /tasks` параметр `limit: Annotated[int, Query(ge=1, le=50)] = 10`. Клієнт просить `limit=99`. Що буде?"
+??? question "Подумай: у маршруті `GET /notes` параметр `limit: Annotated[int, Query(ge=1, le=50)] = 10`. Клієнт просить `limit=99`. Що буде?"
     ```text
-    --- GET /tasks?status=done&limit=99 → 422
+    --- GET /notes?priority=high&limit=99 → 422
        [["less_than_equal", ["query", "limit"], "Input should be less than or equal to 50"]]
     ```
 
@@ -184,12 +184,12 @@ def raw_tasks() -> list[dict[str, Any]]:         # тип відповіді б�
 ??? question "Подумай: а `GET /raw` з типом відповіді `-> list[dict[str, Any]]`? Чи сховається `secret` тепер?"
     ```text
     --- GET /raw (-> list[dict]) → 200
-       [{"id": 1, "title": "Deploy", "status": "todo", "priority": null, "due": null, "tags": ["ops"], "secret": "internal"}]
+       [{"id": 1, "title": "Купити молоко", "priority": "normal", "remind_at": null, "due": null, "tags": ["дім"], "secret": "internal"}]
     ```
 
     **`-> list[dict[str, Any]]`** — схеми полів немає, і `secret` пішов клієнту. Тип відповіді фільтрує лише тоді, коли описує поля.
 
-??? question "Подумай: тіло запиту описано `TypedDict` `Point` з полями `x: int` і `y: int`. Маршрут `move` додає одиницю до кожної координати. Клієнт надсилає `{"x": 1, "y": "2"}` — `y` рядком. Що буде? А якщо `y` не надіслати?"
+??? question "Подумай: Тарас малює нотатки картками на дошці й надсилає місце картки. Тіло запиту описано `TypedDict` `Point` з полями `x: int` і `y: int`. Маршрут `move` додає одиницю до кожної координати. Клієнт надсилає `{"x": 1, "y": "2"}` — `y` рядком. Що буде? А якщо `y` не надіслати?"
     ```text
     --- POST /points (TypedDict) → 200
        {"x": 2, "y": 3}
@@ -202,18 +202,18 @@ def raw_tasks() -> list[dict[str, Any]]:         # тип відповіді б�
 Ось увесь вивід разом, як його друкує скрипт:
 
 ```text
---- POST /tasks → 201
-   {"id": 1, "title": "Deploy", "status": "todo"}
---- status поза Literal → 422
-   [["literal_error", ["body", "status"], "Input should be 'todo', 'in_progress' or 'done'"]]
+--- POST /notes → 201
+   {"id": 1, "title": "Купити молоко", "priority": "normal"}
+--- priority поза Literal → 422
+   [["literal_error", ["body", "priority"], "Input should be 'low', 'normal' or 'high'"]]
 --- без due (str | None без = None) → 422
    [["missing", ["body", "due"], "Field required"]]
 --- tags: [1, 2] → 422
    [["string_type", ["body", "tags", 0], "Input should be a valid string"], ["string_type", ["body", "tags", 1], "Input should be a valid string"]]
---- GET /tasks?status=done&limit=99 → 422
+--- GET /notes?priority=high&limit=99 → 422
    [["less_than_equal", ["query", "limit"], "Input should be less than or equal to 50"]]
 --- GET /raw (-> list[dict]) → 200
-   [{"id": 1, "title": "Deploy", "status": "todo", "priority": null, "due": null, "tags": ["ops"], "secret": "internal"}]
+   [{"id": 1, "title": "Купити молоко", "priority": "normal", "remind_at": null, "due": null, "tags": ["дім"], "secret": "internal"}]
 --- POST /points (TypedDict) → 200
    {"x": 2, "y": 3}
 --- POST /points без y → 422
@@ -222,7 +222,7 @@ def raw_tasks() -> list[dict[str, Any]]:         # тип відповіді б�
 
 Підсумуймо, що показав запуск:
 
-- **`-> TaskOut` — не лише для mypy.** Функція повернула словник з `secret`, а клієнт отримав тільки поля `TaskOut`. FastAPI (з версії 0.89) робить тип відповіді маршруту `response_model`.
+- **`-> Note` — не лише для mypy.** Функція повернула словник з `secret`, а клієнт отримав тільки поля `Note`. FastAPI (з версії 0.89) робить тип відповіді маршруту `response_model`.
 - **`-> list[dict[str, Any]]`** — схеми полів немає, і `secret` пішов клієнту.
 - **`due: str | None` без `= None` — обов'язкове поле.** `| None` дозволяє передати `null`, а не пропустити поле. Необов'язковим поле робить лише значення за замовчуванням.
 - **`list[str]`** — помилка на кожен елемент окремо, з індексом у `loc`.
@@ -233,27 +233,27 @@ def raw_tasks() -> list[dict[str, Any]]:         # тип відповіді б�
 
 FastAPI будує з анотацій ще й **схему OpenAPI** — машинний опис усього API. З неї генерується сторінка `/docs`, а інші програми за нею генерують клієнтів. Той самий скрипт друкує, що потрапило в схему.
 
-??? question "Подумай: `priority: str | None = None` і `due: str | None`. Чим відрізнятимуться їхні описи в схемі?"
+??? question "Подумай: `remind_at: str | None = None` і `due: str | None`. Чим відрізнятимуться їхні описи в схемі?"
     Самі описи — нічим. Різниця лише в списку обов'язкових полів `required`:
 
     ```text
     --- OpenAPI
-       TaskIn.status: {"type": "string", "enum": ["todo", "in_progress", "done"], "title": "Status"}
-       TaskIn.priority: {"anyOf": [{"type": "string"}, {"type": "null"}], "title": "Priority"}
-       TaskIn.due: {"anyOf": [{"type": "string"}, {"type": "null"}], "title": "Due"}
-       TaskIn.tags: {"items": {"type": "string"}, "type": "array", "title": "Tags", "default": []}
-       TaskIn.title: {"type": "string", "minLength": 3, "title": "Title"}
-       TaskIn.required: ['title', 'status', 'due']
+       NoteCreate.priority: {"type": "string", "enum": ["low", "normal", "high"], "title": "Priority"}
+       NoteCreate.remind_at: {"anyOf": [{"type": "string"}, {"type": "null"}], "title": "Remind At"}
+       NoteCreate.due: {"anyOf": [{"type": "string"}, {"type": "null"}], "title": "Due"}
+       NoteCreate.tags: {"items": {"type": "string"}, "type": "array", "title": "Tags", "default": []}
+       NoteCreate.title: {"type": "string", "minLength": 1, "title": "Title"}
+       NoteCreate.required: ['title', 'priority', 'due']
        Point: {"properties": {"x": {"type": "integer", "title": "X"}, "y": {"type": "integer", "title": "Y"}}, "type": "object", "required": ["x", "y"], "title": "Point"}
     ```
 
-`priority` і `due` мають однакову схему (`anyOf` з `null`). Різниця лише в `required`, і саме її задає `= None`. `Field(min_length=3)` з `Annotated` став `minLength`, `Literal` — `enum`. Змінна `Status` стала `title` у схемі.
+`remind_at` і `due` мають однакову схему (`anyOf` з `null`). Різниця лише в `required`, і саме її задає `= None`. `Field(min_length=1)` з `Annotated` став `minLength`, `Literal` — `enum`. Назва поля стала `title` у схемі: `remind_at` → `Remind At`.
 
 Розберімо слова зі схеми:
 
 - `anyOf` — «будь-що з переліченого»: або рядок, або `null`.
 - `enum` — список дозволених значень. Так у схемі виглядає `Literal`.
-- `minLength` — найменша довжина рядка. Так виглядає `Field(min_length=3)`.
+- `minLength` — найменша довжина рядка. Так виглядає `Field(min_length=1)`.
 - `items` — опис елементів масиву, `default` — значення за замовчуванням.
 - `required` — список полів, без яких запит не пройде.
 
@@ -273,7 +273,7 @@ from typing import Annotated, Literal, Protocol
 from pydantic import Field
 from typing_extensions import TypedDict
 
-Status = Literal["todo", "in_progress", "done"]
+Priority = Literal["low", "normal", "high"]
 
 
 class Point(TypedDict):
@@ -294,23 +294,23 @@ def notify(notifier: Notifier) -> None:
     notifier.send("готово")
 
 
-def set_status(status: Status) -> None:
-    print("status:", status)
+def set_priority(priority: Priority) -> None:
+    print("priority:", priority)
 
 
 def first_letter(name: str | None) -> str:
     return name[0]                                   # name може бути None
 
 
-def label(status: Status) -> str:
-    if status == "todo":
-        return "до роботи"
-    elif status == "in_progress":
-        return "в роботі"
-    # "done" забули: функція поверне None
+def label(priority: Priority) -> str:
+    if priority == "low":
+        return "колись"
+    elif priority == "normal":
+        return "звичайна"
+    # "high" забули: функція поверне None
 
 
-Title = Annotated[str, Field(min_length=3)]
+Title = Annotated[str, Field(min_length=1)]
 bad_title: Title = 42                                # для mypy Annotated[str, ...] — просто str; Field тут нічого не перевіряє
 
 
@@ -319,8 +319,8 @@ def shout(title: Title) -> str:
 
 
 point: Point = {"x": 1, "yy": 2}                     # одруківка в ключі
-set_status("archived")                               # не з Literal
-print("рантайм пройшов до кінця:", point, label("done"))
+set_priority("urgent")                               # не з Literal
+print("рантайм пройшов до кінця:", point, label("high"))
 notify(EmailNotifier())                              # падає лише тут, у рантаймі: TypeError
 ```
 
@@ -329,14 +329,14 @@ notify(EmailNotifier())                              # падає лише ту�
 
     ```text
     $ python mypy_only.py
-    status: archived
+    priority: urgent
     рантайм пройшов до кінця: {'x': 1, 'yy': 2} None
     Traceback (most recent call last):
       ...
     TypeError: EmailNotifier.send() missing 1 required positional argument: 'to'
     ```
 
-    `"archived"` надруковано, словник з одруківкою створено, `label("done")` повернув `None` замість рядка. Python упав лише тоді, коли дійшов до виклику `send` без потрібного аргументу.
+    `"urgent"` надруковано, словник з одруківкою створено, `label("high")` повернув `None` замість рядка. Python упав лише тоді, коли дійшов до виклику `send` без потрібного аргументу.
 
 ??? question "Подумай: а що скаже `mypy --strict` — ще до запуску?"
     Знайде все:
@@ -348,7 +348,7 @@ notify(EmailNotifier())                              # падає лише ту�
     mypy_only.py:48: error: Incompatible types in assignment (expression has type "int", variable has type "str")  [assignment]
     mypy_only.py:55: error: Missing key "y" for TypedDict "Point"  [typeddict-item]
     mypy_only.py:55: error: Extra key "yy" for TypedDict "Point"  [typeddict-unknown-key]
-    mypy_only.py:56: error: Argument 1 to "set_status" has incompatible type "Literal['archived']"; expected "Literal['todo', 'in_progress', 'done']"  [arg-type]
+    mypy_only.py:56: error: Argument 1 to "set_priority" has incompatible type "Literal['urgent']"; expected "Literal['low', 'normal', 'high']"  [arg-type]
     mypy_only.py:58: error: Argument 1 to "notify" has incompatible type "EmailNotifier"; expected "Notifier"  [arg-type]
     mypy_only.py:58: note: Following member(s) of "EmailNotifier" have conflicts:
     mypy_only.py:58: note:     Expected:
@@ -365,16 +365,16 @@ notify(EmailNotifier())                              # падає лише ту�
 | Рядок | Що зловив mypy | Що зробив Python |
 |---|---|---|
 | 36 | `name[0]`, де <code>name: str &#124; None</code> | нічого: функцію не викликали з `None` — поки що |
-| 39 | `label()` для `Literal` без гілки `"done"` | повернув `None` замість рядка |
-| 48 | `bad_title: Annotated[str, Field(min_length=3)] = 42` | нічого: `Field` поза моделлю нічого не перевіряє |
+| 39 | `label()` для `Literal` без гілки `"high"` | повернув `None` замість рядка |
+| 48 | `bad_title: Annotated[str, Field(min_length=1)] = 42` | нічого: `Field` поза моделлю нічого не перевіряє |
 | 55 | одруківка `"yy"` у ключі `TypedDict` | створив словник з одруківкою |
-| 56 | `"archived"` поза `Literal` | надрукував `status: archived` |
+| 56 | `"urgent"` поза `Literal` | надрукував `priority: urgent` |
 | 58 | `EmailNotifier` не відповідає `Protocol Notifier` | `TypeError` — лише в момент виклику |
 
-??? question "Подумай: чому для забутої гілки `"done"` у рядку 39 `mypy` пише «Missing return statement», а не щось на кшталт «забули `done`»?"
-    `mypy` міркує так: якщо `status` — це `"done"`, то жодна з умов не спрацює, і функція дійде до кінця. А в кінці немає `return`, хоча функція обіцяє `str`.
+??? question "Подумай: чому для забутої гілки `"high"` у рядку 39 `mypy` пише «Missing return statement», а не щось на кшталт «забули `high`»?"
+    `mypy` міркує так: якщо `priority` — це `"high"`, то жодна з умов не спрацює, і функція дійде до кінця. А в кінці немає `return`, хоча функція обіцяє `str`.
 
-Перевірку вичерпності для `Literal` (рядок 39) mypy дає як «Missing return statement»: він бачить, що для `"done"` функція доходить до кінця без `return`. Точніший спосіб — `assert_never(status)` в останній гілці.
+Перевірку вичерпності для `Literal` (рядок 39) mypy дає як «Missing return statement»: він бачить, що для `"high"` функція доходить до кінця без `return`. Точніший спосіб — `assert_never(priority)` в останній гілці.
 
 `assert_never` — функція з модуля `typing`. Її ставлять туди, куди код **не повинен** дійти. Якщо якесь значення `Literal` не оброблене, `mypy` покаже помилку саме в цьому рядку і назве пропущене значення.
 
@@ -402,7 +402,7 @@ notify(EmailNotifier())                              # падає лише ту�
 
 Обидві помилки — під час оголошення, ще до першого запиту. «Сирий словник у бізнес-логіці» тут не вийде: застосунок просто не запуститься.
 
-Але як тип **залежності** `Protocol` працює: `notifier: Annotated[Notifier, Depends(get_notifier)]` у `create_task` вище. FastAPI не перевіряє, що повертає залежність. Анотація там для mypy і для того, хто читає код. Так у News Hub влаштований `LLMClient`.
+Але як тип **залежності** `Protocol` працює: `notifier: Annotated[Notifier, Depends(get_notifier)]` у `create_note` вище. FastAPI не перевіряє, що повертає залежність. Анотація там для mypy і для того, хто читає код. Так у сервері нотаток влаштований `LLMClient` — мовна модель, яку можна підмінити ([справжня мовна модель](../notes_tutorial/19_llm.md)).
 
 Ось як це виглядає в `runtime_app.py`:
 
@@ -467,9 +467,20 @@ def get_notifier() -> Notifier:
 ??? question "Подумай: а чому `double("ab")` пройшов без помилки, хоча в сервері анотації перевіряються?"
     Бо `double` — звичайна функція, а не маршрут і не модель. Провідник стоїть лише біля дверей. Усередині Python анотацій не перевіряє. Тут допоможе `mypy` (до запуску) або `@validate_call` з Pydantic, якщо перевірка потрібна саме під час роботи.
 
-### У News Hub { #news-hub }
+### У сервері нотаток { #notes-annotations }
 
-Ось де в News Hub працює кожна з анотацій і для якого читача вона там стоїть:
+Ті самі анотації стоять у готовому сервері нотаток, який будується [розділ за розділом](../notes_tutorial/index.md):
+
+| Анотація | Де | Для кого |
+|---|---|---|
+| <code>X &#124; None</code> | `NoteUpdate` (`title`, `done`, `content`) і фільтр <code>done: bool &#124; None = None</code> у списку ([CRUD](../notes_tutorial/04_crud.md)) | FastAPI: поле можна не передавати; mypy змушує перевірити `None` |
+| тип відповіді `-> Note`, `-> list[Note]` | усі маршрути нотаток ([створення нотатки](../notes_tutorial/03_writing.md)) | FastAPI (`response_model`), mypy |
+| `Annotated[..., Depends(...)]` | `SessionDep`, `StorageDep`, `NoteDep`, `CurrentUser` ([залежності](../notes_tutorial/06_dependencies.md)) | FastAPI |
+| `Protocol LLMClient` | `llm.py`: справжня модель і підставна для тестів, без спільного базового класу ([мовна модель](../notes_tutorial/19_llm.md)) | лише mypy; FastAPI бачить його в `Depends` і не перевіряє |
+
+### Далі, у новинах { #news-hub }
+
+News Hub — складніший проєкт цієї книги: він збирає новини з чужих сайтів. Анотації там ті самі, лише дверей більше. Ось де працює кожна й для якого читача вона там стоїть:
 
 | Анотація | Де | Для кого |
 |---|---|---|
@@ -535,43 +546,43 @@ def get_notifier() -> Notifier:
     For further information visit https://errors.pydantic.dev/2.14/u/typed-dict-version
     ```
 
-Тому News Hub імпортує `TypedDict` з `typing_extensions` — так код працює на будь-якій версії.
+Тому в `runtime_app.py` і в News Hub `TypedDict` імпортовано з `typing_extensions` — так код працює на будь-якій версії.
 
 `typing_extensions` — пакет, який приносить нові можливості `typing` на старіші версії Python. Pydantic встановлює його сам.
 
 ### Справа 3: модель, яка стала query-параметром { #future-annotations }
 
-**`from __future__ import annotations` і клас усередині функції.** З цим імпортом анотації зберігаються рядками, і FastAPI шукає `Item` за назвою в глобальній області модуля. Клас, оголошений усередині функції, він не знаходить. Помилки при цьому немає, параметр просто стає іншим:
+**`from __future__ import annotations` і клас усередині функції.** З цим імпортом анотації зберігаються рядками, і FastAPI шукає `NoteCreate` за назвою в глобальній області модуля. Клас, оголошений усередині функції, він не знаходить. Помилки при цьому немає, параметр просто стає іншим:
 
 ```python title="future_gotcha.py (фрагмент)"
 from __future__ import annotations
 ...
 def make_app() -> FastAPI:
-    class Item(BaseModel):
-        name: str
+    class NoteCreate(BaseModel):
+        title: str
     app = FastAPI()
-    @app.post("/items")
-    def create(item: Item) -> Item:
-        return item
+    @app.post("/notes")
+    def create_note(note: NoteCreate) -> NoteCreate:
+        return note
     return app
 ```
 
-??? question "Подумай: клієнт надсилає правильне тіло `{"name": "a"}`. Що відповість сервер?"
+??? question "Подумай: клієнт надсилає правильне тіло `{"title": "Купити молоко"}`. Що відповість сервер?"
     ```text
     $ python future_gotcha.py
-    422 {"detail":[{"type":"missing","loc":["query","item"],"msg":"Field required","input":null}]}
+    422 {"detail":[{"type":"missing","loc":["query","note"],"msg":"Field required","input":null}]}
     ```
 
-Тіло запиту правильне, але FastAPI чекає `item` у **query**. Моделі для маршрутів оголошують на рівні модуля — тоді анотації-рядки знаходяться.
+Тіло запиту правильне, але FastAPI чекає `note` у **query**. Моделі для маршрутів оголошують на рівні модуля — тоді анотації-рядки знаходяться.
 
-Чому так? FastAPI вирішує, звідки брати параметр, за його типом. Модель — з тіла, простий тип — з рядка запиту. Тут FastAPI бачить рядок `"Item"`, не знаходить такої назви в модулі, і не розпізнає модель. А нерозпізнаний тип він вважає простим.
+Чому так? FastAPI вирішує, звідки брати параметр, за його типом. Модель — з тіла, простий тип — з рядка запиту. Тут FastAPI бачить рядок `"NoteCreate"`, не знаходить такої назви в модулі, і не розпізнає модель. А нерозпізнаний тип він вважає простим.
 
 ### Справа 4: сортування, яке приймає що завгодно { #sort-literal }
 
 Параметр сортування списку описано як `sort: str`, і код підставляє його в запит до бази.
 
 ??? question "Подумай: чим це загрожує, і яка анотація закриває дірку ще до твого коду?"
-    `str` пропускає будь-яке значення, і воно доходить до коду, що будує запит до бази. `Literal["date", "-date"]` дозволяє лише два значення: решту FastAPI відкине з `422`, і в `/docs` клієнт побачить `enum`.
+    `str` пропускає будь-яке значення, і воно доходить до коду, що будує запит до бази. `Literal["title", "-title"]` дозволяє лише два значення: решту FastAPI відкине з `422`, і в `/docs` клієнт побачить `enum`.
 
     **Правило:** все, що стає частиною запиту до бази (поле сортування, напрям, назва таблиці), — `Literal`. Докладніше — у розділі [Колекції](../01_http_and_rest/collections.md).
 
@@ -583,13 +594,13 @@ def make_app() -> FastAPI:
 |---|---|---|
 | <code>x: str &#124; None</code> і чекати, що поле необов'язкове | `422 Field required` | <code>x: str &#124; None = None</code> |
 | `items: list` без параметра | будь-які елементи; у схемі `items: {}` | `list[str]` |
-| `-> list[dict]` або `-> dict` у маршруті | клієнт отримує всі поля, включно зі службовими | `-> list[NewsOut]` |
+| `-> list[dict]` або `-> dict` у маршруті | клієнт отримує всі поля, включно зі службовими | `-> list[Note]` |
 | `Protocol` як поле моделі чи тіло | застосунок не запускається | `BaseModel` для даних; `Protocol` — для залежностей і сервісів |
 | `Annotated[Depends(...), T]` | `AttributeError` під час оголошення | `Annotated[T, Depends(...)]` |
 | `Annotated[str, Field(...)]` у звичайній функції | нічого не перевіряється | `@validate_call` або модель |
 | `typing.TypedDict` на Python 3.10–3.11 | `PydanticUserError` | `typing_extensions.TypedDict` |
 | модель усередині функції з `from __future__ import annotations` | тіло стає query-параметром, `422` | моделі — на рівні модуля |
-| `str` для параметра сортування | будь-яке значення доходить до коду, що будує запит до бази | `Literal["date", "-date"]` ([Колекції](../01_http_and_rest/collections.md)) |
+| `str` для параметра сортування | будь-яке значення доходить до коду, що будує запит до бази | `Literal["title", "-title"]` ([Колекції](../01_http_and_rest/collections.md)) |
 
 ## Налагодження { #debugging }
 
@@ -604,9 +615,9 @@ def make_app() -> FastAPI:
 
 Анотації — це й частина захисту, якщо знати, хто їх перевіряє:
 
-- **Тип відповіді маршруту — фільтр полів.** `-> NewsOut` гарантує, що пароль чи службове поле не підуть клієнту, навіть якщо функція їх повернула. `dict` такої гарантії не дає.
+- **Тип відповіді маршруту — фільтр полів.** `-> Note` гарантує, що пароль чи службове поле не підуть клієнту, навіть якщо функція їх повернула. `dict` такої гарантії не дає.
 - **`Literal` для всього, що стає частиною запиту до бази**: поле сортування, напрям, назва таблиці. Список дозволених значень перевіряє FastAPI до твого коду.
-- **mypy не захищає від даних ззовні.** Анотація `item: RawNews` у звичайній функції нічого не перевіряє під час роботи. Дані з мережі, файлу чи LLM проходять через модель Pydantic або `TypeAdapter`, як знімок у News Hub.
+- **mypy не захищає від даних ззовні.** Анотація `note: Point` у звичайній функції нічого не перевіряє під час роботи. Дані з мережі, файлу чи LLM проходять через модель Pydantic або `TypeAdapter`: так у News Hub перевіряють збережений знімок новин.
 
 ## Підсумок { #summary }
 
@@ -619,11 +630,11 @@ def make_app() -> FastAPI:
 ## Перевір себе { #questions }
 
 1. Чим `x: str | None` відрізняється від `x: str | None = None` для FastAPI?
-2. Що FastAPI робить з типом відповіді `-> TaskOut`, крім підказки для mypy?
+2. Що FastAPI робить з типом відповіді `-> Note`, крім підказки для mypy?
 3. Чому `Protocol` не можна використати як тип тіла запиту, але можна як тип залежності?
-4. Що бачить mypy в `Annotated[str, Field(min_length=3)]`?
+4. Що бачить mypy в `Annotated[str, Field(min_length=1)]`?
 5. Як mypy показує, що для одного зі значень `Literal` забули гілку?
-6. Чому News Hub імпортує `TypedDict` з `typing_extensions`?
+6. Чому `TypedDict` краще імпортувати з `typing_extensions`?
 7. Чому з `from __future__ import annotations` модель, оголошена в функції, стає query-параметром?
 
 ??? success "Відповіді"
@@ -634,7 +645,7 @@ def make_app() -> FastAPI:
     4. Просто `str`; метадані ігнорує.
     5. «Missing return statement»: функція для пропущеного значення доходить до кінця без `return`. Точніше — `assert_never` в останній гілці.
     6. Pydantic приймає `typing.TypedDict` лише на Python 3.12+; `typing_extensions` працює на будь-якій версії.
-    7. Анотація стає рядком `"Item"`, FastAPI не знаходить такої назви в модулі й не розпізнає модель, тож вважає параметр query.
+    7. Анотація стає рядком `"NoteCreate"`, FastAPI не знаходить такої назви в модулі й не розпізнає модель, тож вважає параметр query.
 
 ## Довідка { #reference }
 
@@ -658,15 +669,15 @@ def make_app() -> FastAPI:
 |---|---|---|
 | <code>x: str &#124; None</code> і чекати, що поле необов'язкове | `422 Field required` | <code>x: str &#124; None = None</code> |
 | `items: list` без параметра | будь-які елементи; у схемі `items: {}` | `list[str]` |
-| `-> list[dict]` або `-> dict` у маршруті | клієнт отримує всі поля, включно зі службовими | `-> list[NewsOut]` |
+| `-> list[dict]` або `-> dict` у маршруті | клієнт отримує всі поля, включно зі службовими | `-> list[Note]` |
 | `Protocol` як поле моделі чи тіло | застосунок не запускається | `BaseModel` для даних; `Protocol` — для залежностей і сервісів |
 | `Annotated[Depends(...), T]` | `AttributeError` під час оголошення | `Annotated[T, Depends(...)]` |
 | `Annotated[str, Field(...)]` у звичайній функції | нічого не перевіряється | `@validate_call` або модель |
 | `typing.TypedDict` на Python 3.10–3.11 | `PydanticUserError` | `typing_extensions.TypedDict` |
 | модель усередині функції з `from __future__ import annotations` | тіло стає query-параметром, `422` | моделі — на рівні модуля |
-| `str` для параметра сортування | будь-яке значення доходить до коду, що будує запит до бази | `Literal["date", "-date"]` ([Колекції](../01_http_and_rest/collections.md)) |
+| `str` для параметра сортування | будь-яке значення доходить до коду, що будує запит до бази | `Literal["title", "-title"]` ([Колекції](../01_http_and_rest/collections.md)) |
 
-### У News Hub { #news-hub-table }
+### У новинах: News Hub { #news-hub-table }
 
 | Анотація | Де | Для кого |
 |---|---|---|
@@ -676,7 +687,7 @@ def make_app() -> FastAPI:
 | `Annotated[..., Depends(...)]` | `SessionDep`, `RedisDep`, `LLMDep` у `api.py` | FastAPI |
 | `Protocol LLMClient` | `llm.py`: `GeminiClient`, `AnthropicClient`, `FakeLLM` для тестів — без спільного базового класу | лише mypy; FastAPI бачить його в `Depends` і не перевіряє |
 
-Виводи `runtime_demo.py`, `mypy_only.py`, `future_gotcha.py` і `mypy --strict` повторно перевірено 2026-12-10 на FastAPI 0.166, Pydantic 2.14.4 і mypy 2.4 (Python 3.12; випадок `TypedDict` — ще й на Python 3.10).
+Виводи `runtime_demo.py`, `mypy_only.py`, `future_gotcha.py` і `mypy --strict` перевірено 2026-12-24 на FastAPI 0.168.4, Pydantic 2.14.4 і mypy 2.5 (Python 3.12). Випадок `TypedDict` на Python 3.10 і вивід mypy для `after_typed.py` — із запуску 2026-12-10.
 
 ## Що далі { #next }
 

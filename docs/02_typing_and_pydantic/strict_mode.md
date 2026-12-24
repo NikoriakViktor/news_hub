@@ -272,9 +272,9 @@ name='Olena' is_admin=True
 
 Три різні «майже так» — і три адміністратори. `StrictBool` пропускає лише справжнє `True`.
 
-## У News Hub { #news-hub }
+## Далі, у новинах { #news-hub }
 
-Strict у News Hub немає, і lax там працює на користь:
+У складнішому проєкті книги, News Hub, strict немає, і lax там працює на користь:
 
 - `published_time: time | None` приймає `"10:30"` з HTML і перетворює на `time` ([крок 2](../tutorials/02_typing_pydantic/index.md));
 - query-параметр `limit` у `GET /api/news` і пошуку — рядок з адреси, які lax перетворює на `int`, а `Query(ge=..., le=...)` обмежує;
@@ -417,10 +417,10 @@ Strict у News Hub немає, і lax там працює на користь:
 | чекати, що lax перетворить `123` на `"123"` | `string_type` | клієнт надсилає рядок, або `Field(coerce_numbers_to_str=True)` |
 | `model_validate(data, strict=False)` «щоб пройшло» | вимикає й `Field(strict=True)` | виправити дані, а не режим |
 
-Вивід `strict_demo.py` повторно перевірено 2026-12-10 на Pydantic 2.14.4 і FastAPI 0.166: він збігається з наведеним у розділі.
+Вивід `strict_demo.py` перевірено 2026-12-24 на Pydantic 2.14.4 і FastAPI 0.168.4.
 
 ## Що далі { #next }
 
-Lax і strict вирішують, **якого типу** значення пройде. Але часто правило складніше за тип: промокод треба спершу очистити від пробілів, а дата заїзду має бути раніше за дату виїзду. Для цього — [Валідатори і `computed_field`](validators.md).
+Lax і strict вирішують, **якого типу** значення пройде. Але часто правило складніше за тип: тег нотатки треба спершу очистити від пробілів, а день нагадування має бути не пізніше за термін. Для цього — [Валідатори і `computed_field`](validators.md).
 
 **Джерела:** Pydantic — [Strict Mode](https://docs.pydantic.dev/latest/concepts/strict_mode/), [Conversion Table](https://docs.pydantic.dev/latest/concepts/conversion_table/), [Standard Library Types — Booleans](https://docs.pydantic.dev/latest/api/standard_library_types/#booleans); FastAPI — [Query Parameters and String Validations](https://fastapi.tiangolo.com/tutorial/query-params-str-validations/).

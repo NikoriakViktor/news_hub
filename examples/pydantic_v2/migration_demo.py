@@ -23,42 +23,42 @@ def attempt(title: str, action) -> None:
         except Exception as exc:
             result = f"{type(exc).__name__}: {str(exc).splitlines()[0][:90]}"
     note = f"  ⚠ {caught[0].category.__name__}" if caught else ""
-    print(f"   {title:34} {result[:90]}{note}")
+    print(f"   {title:39} {result[:90]}{note}")
 
 
-class Item(BaseModel):
-    name: str
-    qty: int
-    note: Optional[str]                  # без значення за замовчуванням
+class Note(BaseModel):
+    title: str
+    priority: int
+    content: Optional[str]                # без значення за замовчуванням
 
 
 print("--- перетворення типів")
-attempt("name=123 (int → str)", lambda: Item(name=123, qty=1, note=None).name)
-attempt("qty='5' (str → int)", lambda: Item(name="a", qty="5", note=None).qty)
-attempt("qty=1.5 (float → int)", lambda: Item(name="a", qty=1.5, note=None).qty)
-attempt("qty=True (bool → int)", lambda: Item(name="a", qty=True, note=None).qty)
-attempt("Optional[str] без note", lambda: Item(name="a", qty=1))
+attempt("title=123 (int → str)", lambda: Note(title=123, priority=1, content=None).title)
+attempt("priority='5' (str → int)", lambda: Note(title="a", priority="5", content=None).priority)
+attempt("priority=1.5 (float → int)", lambda: Note(title="a", priority=1.5, content=None).priority)
+attempt("priority=True (bool → int)", lambda: Note(title="a", priority=True, content=None).priority)
+attempt("Optional[str] без content", lambda: Note(title="a", priority=1))
 
 print("--- старі методи")
-item = Item(name="a", qty=1, note=None)
-attempt(".dict()", lambda: item.dict())
-attempt(".json()", lambda: item.json())
-attempt(".parse_obj({...})", lambda: Item.parse_obj({"name": "a", "qty": 1, "note": None}))
-attempt(".copy(update=...)", lambda: item.copy(update={"qty": 2}).qty)
-attempt(".schema()['required']", lambda: Item.schema()["required"])
+note = Note(title="a", priority=1, content=None)
+attempt(".dict()", lambda: note.dict())
+attempt(".json()", lambda: note.json())
+attempt(".parse_obj({...})", lambda: Note.parse_obj({"title": "a", "priority": 1, "content": None}))
+attempt(".copy(update=...)", lambda: note.copy(update={"priority": 2}).priority)
+attempt(".schema()['required']", lambda: Note.schema()["required"])
 if V2:
-    attempt(".model_dump()", lambda: item.model_dump())
-    attempt(".model_copy(update=...)", lambda: item.model_copy(update={"qty": "2"}).qty)
+    attempt(".model_dump()", lambda: note.model_dump())
+    attempt(".model_copy(update=...)", lambda: note.model_copy(update={"priority": "2"}).priority)
 
 
 class Row:
-    name, qty, note = "a", 1, None
+    title, priority, content = "a", 1, None
 
 
 print("--- class Config: orm_mode")
 def orm_mode():
     class Out(BaseModel):
-        name: str
+        title: str
 
         class Config:
             orm_mode = True
@@ -70,27 +70,27 @@ print("--- @validator")
 def old_validator():
     from pydantic import validator
 
-    class Named(BaseModel):
-        name: str
+    class Titled(BaseModel):
+        title: str
 
-        @validator("name")
+        @validator("title")
         def strip(cls, value):
             return value.strip()
-    return Named(name="  a ").name
+    return Titled(title="  a ").title
 attempt("@validator", old_validator)
 
 
 class User(BaseModel):
-    name: str
+    username: str
 
 
 class Admin(User):
     password_hash: str
 
 
-class Team(BaseModel):
+class NoteWithOwner(BaseModel):
     owner: User
 
 
 print("--- підклас у полі базового типу")
-attempt("Team(owner=Admin(...)).dict()", lambda: Team(owner=Admin(name="o", password_hash="h")).dict())
+attempt("NoteWithOwner(owner=Admin(...)).dict()", lambda: NoteWithOwner(owner=Admin(username="o", password_hash="h")).dict())

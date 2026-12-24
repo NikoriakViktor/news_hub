@@ -4,12 +4,12 @@
 
 ## Історія: адреса, яка перестала бути рядком { #story }
 
-Дмитро й Тарас зберігають у базі компанії з їхніми сайтами. Поле `website` спершу було звичайним `str`. Клієнти надсилали туди що завгодно: `"сайт ще робимо"`, `"ftp://old.example"`, порожній рядок.
+Олена зберігає в нотатках рецепти й просить поле для посилання: «щоб натиснути й відкрити». Дмитро додає в нотатку поле `link`, спершу звичайний `str`. За тиждень там лежить що завгодно: `"посилання потім"`, `"ftp://old.example"`, порожній рядок.
 
 Дмитро вирішує навести лад і змінює тип поля на `HttpUrl` — «лише справжні адреси http і https». Перевірка запрацювала. Але за день зламалося три речі:
 
 1. Збереження в базу падає з `ProgrammingError`.
-2. Перевірка `if company.website == "https://example.com/"` більше ніколи не спрацьовує, навіть для цієї самої адреси.
+2. Перевірка `if note.link == "https://example.com/"` більше ніколи не спрацьовує, навіть для цієї самої адреси.
 3. Тарас шле `https://Example.COM`, а в базі опиняється `https://example.com/` — «ти змінюєш мої дані!»
 
 А ще Дмитро заодно змінив `created_at` на `AwareDatetime` — «лише час з поясом». На продакшні з PostgreSQL усе працює, а тести на SQLite дають `500`.
@@ -34,7 +34,7 @@
 Кілька слів, які знадобляться:
 
 - **Схема** — початок адреси до `://`: `http`, `https`, `ftp`, `file`.
-- **Хост** — ім'я сервера: `www.rbc.ua`. **Порт** — номер «дверей» на сервері: для `https` за замовчуванням 443.
+- **Хост** — ім'я сервера: `www.recipes.example`. **Порт** — номер «дверей» на сервері: для `https` за замовчуванням 443.
 - **Aware datetime** («обізнаний») — час з часовим поясом: `12:00+02:00`. **Naive datetime** («наївний») — без поясу: просто `12:00`.
 - **Unix-час** — кількість секунд від 1 січня 1970 року за UTC. UTC — всесвітній час без зсуву.
 
@@ -98,51 +98,51 @@ for value in ("https://Example.COM", "https://example.com/a b?q=1#top", "http://
 
 **Нормалізація** — зведення адреси до одного стандартного вигляду, щоб однакові адреси й записувались однаково. **Punycode** — спосіб записати домен з не-латинськими літерами лише латиницею: `пример.укр` → `xn--e1afmkfd.xn--j1amh`. Саме так домен іде мережею.
 
-**`HttpUrl` перевіряє формат, а не безпеку.** `http://127.0.0.1:8080/admin` і `user:pass@` пройшли. Якщо сервер сам завантажує адресу від клієнта, `HttpUrl` від SSRF не захищає: потрібна перевірка хоста й IP після DNS (у News Hub — `safe_fetch.py`, [крок 8](../tutorials/08_security/index.md)). `AnyUrl` пропускає ще й `file://` — для адрес від користувача він не підходить.
+**`HttpUrl` перевіряє формат, а не безпеку.** `http://127.0.0.1:8080/admin` і `user:pass@` пройшли. Якщо сервер сам завантажує адресу від клієнта, `HttpUrl` від SSRF не захищає: потрібна перевірка хоста й IP після DNS (у складнішому проєкті, News Hub, це робить `safe_fetch.py`, [крок 8](../tutorials/08_security/index.md)). `AnyUrl` пропускає ще й `file://` — для адрес від користувача він не підходить.
 
 **SSRF** (server-side request forgery, підробка запиту від сервера) — атака, коли зловмисник змушує сервер звернутися за адресою, до якої сам зловмисник дістатися не може: до внутрішньої адмінки, бази чи служби метаданих хмари.
 
 ## Крок 4. Що повертає `HttpUrl` { #url-object }
 
-Тепер подивимось, що лежить у полі після перевірки. Скрипт перевіряє адресу `https://www.rbc.ua/ukr/news/x.html?utm=1` і друкує її частини.
+Тепер подивимось, що лежить у полі після перевірки. Скрипт перевіряє адресу `https://www.recipes.example/soups/borsch.html?utm=1` і друкує її частини.
 
-??? question "Подумай: `isinstance(url, str)` — `True` чи `False`? І що дасть `url == 'https://www.rbc.ua/ukr/news/x.html?utm=1'` — порівняння з **тим самим** рядком?"
+??? question "Подумай: `isinstance(url, str)` — `True` чи `False`? І що дасть `url == 'https://www.recipes.example/soups/borsch.html?utm=1'` — порівняння з **тим самим** рядком?"
     ```text
     --- 2. що всередині HttpUrl
-       isinstance(url, str)=False scheme=https host=www.rbc.ua port=443 path=/ukr/news/x.html query=utm=1
-       url == 'https://www.rbc.ua/ukr/news/x.html?utm=1': False | str(url) == ...: True
+       isinstance(url, str)=False scheme=https host=www.recipes.example port=443 path=/soups/borsch.html query=utm=1
+       url == 'https://www.recipes.example/soups/borsch.html?utm=1': False | str(url) == ...: True
     ```
 
     Не рядок. І не дорівнює навіть тому самому рядку. А `str(url)` — дорівнює.
 
 - **Не рядок.** У Pydantic 2.0–2.9 це був `pydantic_core.Url`, з 2.10 — клас `pydantic.networks.HttpUrl`. У Pydantic 1 `HttpUrl` був підкласом `str`, тож код міграції, що робив `url.startswith(...)`, ламається.
-- **Частини адреси — готові атрибути**: `url.host`, `url.port` (443 для https, навіть якщо не вказано). Тому валідатори News Hub перевіряють `url.host`, а не рядок.
+- **Частини адреси — готові атрибути**: `url.host`, `url.port` (443 для https, навіть якщо не вказано). Тому у власних перевірках порівнюй `url.host`, а не рядок.
 - **`url == "https://..."` — завжди `False`**, навіть для тієї самої адреси. Порівнюй `str(url)`.
 
 ## Крок 5. Серіалізація і база { #serialize }
 
-**Серіалізація** — перетворення об'єкта на щось, що можна зберегти чи передати: рядок JSON, рядок для бази. Модель `Link` має одне поле `url: HttpUrl`. Скрипт пакує її різними способами, а потім пробує записати адресу в таблицю SQLite:
+**Серіалізація** — перетворення об'єкта на щось, що можна зберегти чи передати: рядок JSON, рядок для бази. Модель `NoteLink` має одне поле `link: HttpUrl`. Скрипт пакує її різними способами, а потім пробує записати адресу в таблицю SQLite:
 
 ```python title="types_demo.py (фрагмент)"
-class Company(Base):
-    __tablename__ = "companies"
+class NoteRow(Base):
+    __tablename__ = "notes"
     id: Mapped[int] = mapped_column(primary_key=True)
-    website: Mapped[str] = mapped_column(String(500))
+    link: Mapped[str] = mapped_column(String(500))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 ```
 
 Колонка `created_at` оголошена «з часовим поясом»: `DateTime(timezone=True)`. Скрипт записує туди `2026-11-11T12:00:00+02:00` і читає назад.
 
-??? question "Подумай: `json.dumps(link.model_dump())` спрацює? А `Company(website=link.url)` у базу? І що повернеться з SQLite в `created_at`?"
+??? question "Подумай: `json.dumps(note.model_dump())` спрацює? А `NoteRow(link=note.link)` у базу? І що повернеться з SQLite в `created_at`?"
     ```text
     --- 3. серіалізація
-       model_dump(): {'url': HttpUrl('https://example.com/')}
-       model_dump(mode='json'): {'url': 'https://example.com/'}
+       model_dump(): {'link': HttpUrl('https://example.com/')}
+       model_dump(mode='json'): {'link': 'https://example.com/'}
        json.dumps(model_dump()): Object of type HttpUrl is not JSON serializable
-       json.dumps(..., default=str): {"url": "https://example.com/"}
+       json.dumps(..., default=str): {"link": "https://example.com/"}
     --- 4. у базу
-       website=link.url: ProgrammingError (sqlite3.ProgrammingError) Error binding parameter 1: type 'HttpUrl' is not supported
-       website=str(link.url): 'https://example.com/'; created_at з SQLite: datetime.datetime(2026, 11, 11, 12, 0)
+       link=note.link: ProgrammingError (sqlite3.ProgrammingError) Error binding parameter 1: type 'HttpUrl' is not supported
+       link=str(note.link): 'https://example.com/'; created_at з SQLite: datetime.datetime(2026, 11, 11, 12, 0)
     ```
 
     `json.dumps` і база падають на об'єкті `HttpUrl`. А час повернувся **без** `+02:00`, хоча колонка «з поясом».
@@ -167,11 +167,11 @@ class Company(Base):
 ??? question "Подумай: чому зміна типу на `HttpUrl` зламала базу, порівняння і «змінила дані» Тараса?"
     Причина одна: `HttpUrl` повертає **не рядок**, а нормалізований об'єкт-«картку».
 
-    1. **База.** Драйвер SQLite не знає типу `HttpUrl` — `ProgrammingError`. Виправлення: `Company(website=str(item.website))`.
-    2. **Порівняння.** Об'єкт `HttpUrl` не дорівнює жодному рядку. Виправлення: `str(company.website) == "https://example.com/"`, а ще краще — порівнювати частини: `company.website.host == "example.com"`.
-    3. **«Змінені» дані.** Це нормалізація: `https://Example.COM` і `https://example.com/` — одна й та сама адреса. Це на краще: тепер у базі не буде двох записів для одного сайту. Але і в коді, і в базі порівнювати треба вже нормалізовані адреси.
+    1. **База.** Драйвер SQLite не знає типу `HttpUrl` — `ProgrammingError`. Виправлення: `NoteRow(link=str(note.link))`.
+    2. **Порівняння.** Об'єкт `HttpUrl` не дорівнює жодному рядку. Виправлення: `str(note.link) == "https://example.com/"`, а ще краще — порівнювати частини: `note.link.host == "example.com"`.
+    3. **«Змінені» дані.** Це нормалізація: `https://Example.COM` і `https://example.com/` — одна й та сама адреса. Це на краще: тепер одна адреса не лежатиме в базі у двох різних записах. Але і в коді, і в базі порівнювати треба вже нормалізовані адреси.
 
-У News Hub саме так: новини мають `url: HttpUrl` у моделі, а `repository.py` записує в базу `str(item.url)`.
+Тобто в моделі нотатки лишається `link: HttpUrl`, а в рядок бази йде `str(note.link)`.
 
 ## Крок 6. `EmailStr` { #email }
 
@@ -249,18 +249,18 @@ Python відмовляється порівнювати: він не знає, 
     ```text
     --- 7. AwareDatetime у відповіді, а в базі SQLite
        500 Internal Server Error
-       OpenAPI: {'type': 'string', 'maxLength': 2083, 'minLength': 1, 'format': 'uri', 'title': 'Website'} {'type': 'string', 'format': 'date-time', 'title': 'Created At'}
+       OpenAPI: {'type': 'string', 'maxLength': 2083, 'minLength': 1, 'format': 'uri', 'title': 'Link'} {'type': 'string', 'format': 'date-time', 'title': 'Created At'}
     ```
 
     `500`. Другий рядок — як ці поля виглядають у схемі OpenAPI: `HttpUrl` має межі довжини й `format: uri`, а час — `format: date-time`. Про пояс у схемі нічого немає.
 
-Модель відповіді з `created_at: AwareDatetime` отримала з SQLite naive `datetime` → `ResponseValidationError` → `500`. На PostgreSQL той самий код працює. Тому News Hub у `NewsOut` пише `scraped_at: datetime`, а не `AwareDatetime`: тести йдуть на SQLite, продакшн — на PostgreSQL, і відповідь має працювати з обома.
+Модель відповіді з `created_at: AwareDatetime` отримала з SQLite naive `datetime` → `ResponseValidationError` → `500`. На PostgreSQL той самий код працює. Тому, якщо тести йдуть на SQLite, а продакшн — на PostgreSQL, у моделі відповіді пишуть `created_at: datetime`: така відповідь працює з обома.
 
 Це й розгадка четвертої поломки Дмитра. Помилка в **відповіді**, а не в запиті, тому це `500`, а не `422`. Виправлень два: `datetime` у моделі відповіді, або тести на тій самій базі, що й продакшн.
 
-## У News Hub { #news-hub }
+## Далі, у новинах { #news-hub }
 
-Ось де в News Hub працює кожен тип і як:
+У News Hub, складнішому проєкті книги, адреса — головне поле: кожна новина має посилання, а сервер сам завантажує сторінки. Ось де в News Hub працює кожен тип і як:
 
 | Тип | Де | Як |
 |---|---|---|
@@ -410,7 +410,7 @@ Python відмовляється порівнювати: він не знає, 
 | `AwareDatetime` у моделі відповіді з SQLite | `500` | `datetime` у відповіді, або тести на PostgreSQL |
 | `datetime` на вході для часу подій | «12:00» без поясу трактується як час сервера | `AwareDatetime` на вході, UTC у базі |
 
-### У News Hub { #news-hub-table }
+### Далі, у новинах { #news-hub-table }
 
 | Тип | Де | Як |
 |---|---|---|
@@ -419,7 +419,7 @@ Python відмовляється порівнювати: він не знає, 
 | `datetime` у відповіді | `NewsOut.scraped_at` | приймає і aware (PostgreSQL), і naive (SQLite у тестах) |
 | `str` + `max_length` для адреси джерела | `SourceCreate.url` ([крок 8](../tutorials/08_security/index.md)) | перевірка — у `safe_fetch.py`: схема, хост, приватні IP після DNS |
 
-Вивід `types_demo.py` повторно перевірено 2026-12-10 на Pydantic 2.14.4, FastAPI 0.166 і SQLAlchemy 2.1.10: він збігається з наведеним у розділі.
+Вивід `types_demo.py` перевірено 2026-12-24 на Pydantic 2.14.4, FastAPI 0.168.4 і SQLAlchemy 2.1.10.
 
 ## Що далі { #next }
 
