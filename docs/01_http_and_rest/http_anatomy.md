@@ -50,7 +50,7 @@ async def inspect_http(x_request_id: Annotated[str | None, Header()] = None) -> 
 - `raw_client.py` — клієнт без жодних бібліотек: він кладе текст прямо в мережеве з'єднання (сокет). Тож ми бачимо кожен символ, що йде по мережі.
 
 ```bash
-uvicorn inspect_app:app --port 8014     # термінал 1: сервер
+fastapi dev inspect_app.py --port 8014  # термінал 1: сервер
 python raw_client.py                    # термінал 2: клієнт
 ```
 

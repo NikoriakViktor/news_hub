@@ -64,6 +64,8 @@ Late 2021. Dmytro knows Django and is learning FastAPI on the simplest thing at 
 The code is in the [NikoriakViktor/news_hub](https://github.com/NikoriakViktor/news_hub) repository.
 The Django version of the same idea is the book [Notes Chat App](https://nikoriak.dev/notes_chat_app/).
 
+The official tutorial this book is checked against: [FastAPI Tutorial — User Guide](https://fastapi.tiangolo.com/tutorial/). Links to the documentation of other libraries are at the end of the pages.
+
 ## License and citation
 
 The text is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.uk): you may use it with credit to the author (Viktor Nikoriak) and the book. The code is MIT.

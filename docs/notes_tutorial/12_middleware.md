@@ -164,7 +164,7 @@ log_requests(app)                            # 3-й: найзовнішній �
 ## Результат { #result }
 
 ```bash
-fastapi dev                    # або uvicorn notes_app.main:app --port 8441
+fastapi dev --port 8441
 ```
 
 ```text

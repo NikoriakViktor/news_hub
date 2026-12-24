@@ -277,7 +277,7 @@ async def get_db() -> AsyncIterator[AsyncSession]:
 cd steps/03_sqlalchemy_alembic
 python -m pip install -r requirements.txt
 python -m alembic upgrade head
-python -m uvicorn news_hub.api:app --reload
+fastapi dev
 ```
 
 1. У [локальному Swagger UI](http://127.0.0.1:8000/docs) виконай `POST /api/scrape` з тілом `{"source": "snapshot"}`. Це завантажить збережені новини в локальну базу без звернення до новинного сайту.

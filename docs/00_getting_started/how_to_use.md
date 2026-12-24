@@ -28,3 +28,5 @@ git diff --no-index steps/03_sqlalchemy_alembic/news_hub steps/04_middleware_red
 - `examples/meteo_api` — API метеостанцій для [Частини I](../01_http_and_rest/README.md): дизайн REST, gRPC-версія для порівняння.
 - `examples/fastapi_vs_drf` — той самий API нотаток на FastAPI для порівняння з DRF ([Частина II](../03_fastapi_core/fastapi_vs_drf.md)).
 - `examples/fastapi_demo` — що блокує сервер: [виміри на кроці 1](../tutorials/01_fastapi_basics/async_measurements.md).
+
+**Офіційна документація:** [Tutorial — User Guide](https://fastapi.tiangolo.com/uk/tutorial/) — той самий порядок тем в офіційному підручнику; [FastAPI CLI](https://fastapi.tiangolo.com/fastapi-cli/) — `fastapi dev`, яким запускається кожен крок.

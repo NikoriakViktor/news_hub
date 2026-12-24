@@ -67,10 +67,11 @@ pytest -m docker                           # steps 10–12, needs Docker
 pip install -r requirements-docs.txt       # repo root
 python tools/build_site.py              # strict build: Ukrainian in site/, English in site/en/; delete site/ and .cache/ afterwards
 python tools/check_translation.py       # x.en.md must match x.md: change both together, menu labels in mkdocs.yml nav_translations
+python tools/official_links.py          # every page links official documentation; --online also opens each address
 ```
 
 CI: `.github/workflows/steps.yml` (pytest in every step and `examples/meteo_api`), `news_hub.yml` (full CI of
-`steps/12_ci_cd`: 2 Pythons, lowest versions, PostgreSQL, mypy, image + smoke, ghcr.io), `docs.yml` (`tools/check_translation.py`, `tools/build_site.py`, then `ghp-import` to `gh-pages` on push to `main`; PRs only build).
+`steps/12_ci_cd`: 2 Pythons, lowest versions, PostgreSQL, mypy, image + smoke, ghcr.io), `docs.yml` (`tools/check_translation.py`, `tools/official_links.py`, `tools/build_site.py`, then `ghp-import` to `gh-pages` on push to `main`; PRs only build).
 
 Files with the executable bit (`scripts/*.sh`) live on NTFS with `core.filemode=false`: set the mode in the index,
 `git update-index --chmod=+x <file>`, or CI fails with `Permission denied`.
