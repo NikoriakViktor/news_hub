@@ -1,6 +1,6 @@
 # 17. Перевірено: тести { #testing }
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 17 з 21 · [← 16. Свої нотатки](16_owner.md) · [18. Помічник: AI-агент →](18_ai_agent.md)
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 17 з 23 · [← 16. Свої нотатки](16_owner.md) · [18. Помічник: AI-агент →](18_ai_agent.md)
 > Код: [`test_01_layers`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/test_01_layers) — шари тестів, [`test_02_overrides`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/test_02_overrides) — підміна залежностей і `parametrize`, [`test_03_coverage`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/test_03_coverage) — покриття, [`test_04_ci`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/test_04_ci) — справжній Redis і CI; головне: [`tests/conftest.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/test_04_ci/tests/conftest.py), [`.coveragerc`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/test_04_ci/.coveragerc), [`ci/tests.yml`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/test_04_ci/ci/tests.yml).
 > Теорія: [основи pytest](../07_testing/pytest_basics.md), [фікстури](../07_testing/fixtures.md), [тестування FastAPI](../07_testing/testing_fastapi.md), [якість: покриття й мутації](../07_testing/quality.md#coverage), [CI](../10_docker_and_ci/ci_cd.md).
 
