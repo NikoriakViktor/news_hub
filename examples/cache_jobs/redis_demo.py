@@ -41,7 +41,7 @@ async def cleanup(r: Redis) -> None:
 async def strings_and_ttl(r: Redis) -> None:
     section("1. рядки, числа, decode_responses")
     raw = make_redis(decode=False)
-    await r.set("demo:courier:1:name", "Оксана")
+    await r.set("demo:courier:1:name", "Тарас")
     print("decode_responses=True :", repr(await r.get("demo:courier:1:name")))
     print("decode_responses=False:", repr(await raw.get("demo:courier:1:name")))
     await raw.aclose()
@@ -71,12 +71,12 @@ async def structures(r: Redis) -> None:
     await r.hset("demo:job:42", mapping={"status": "running", "news_found": 0})
     await r.hincrby("demo:job:42", "news_found", 168)
     print("hash  HGETALL →", await r.hgetall("demo:job:42"))
-    print("set   SADD Анна Богдан Анна →", await r.sadd("demo:visitors", "Анна", "Богдан", "Анна"),
+    print("set   SADD Олена Тарас Олена →", await r.sadd("demo:visitors", "Олена", "Тарас", "Олена"),
           "нових | SCARD", await r.scard("demo:visitors"))
-    await r.zadd("demo:rating", {"Оксана": 2130, "Тарас": 1570, "Ігор": 1040})
-    await r.zincrby("demo:rating", 900, "Ігор")
+    await r.zadd("demo:rating", {"Олена": 2130, "Тарас": 1570, "Дмитро": 1040})
+    await r.zincrby("demo:rating", 900, "Дмитро")
     print("zset  ZREVRANGE 0 1 →", await r.zrevrange("demo:rating", 0, 1, withscores=True),
-          "| ZREVRANK Ігор:", await r.zrevrank("demo:rating", "Ігор"))
+          "| ZREVRANK Дмитро:", await r.zrevrank("demo:rating", "Дмитро"))
     try:
         await r.lpush("demo:job:42", "x")
     except ResponseError as error:

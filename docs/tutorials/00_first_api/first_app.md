@@ -361,3 +361,5 @@ INFO:     Application shutdown complete.
 Сервер працює, і ти бачив обидва боки розмови: клієнта й сервер. Перш ніж іти до кроку 1, варто чесно перевірити, чи вистачає основ: Python, терміналу, git, HTTP і SQL.
 
 [Перевір себе перед кроком 1](readiness.md) — що треба знати, щоб далі не загубитися.
+
+**Офіційна документація:** [FastAPI: First Steps](https://fastapi.tiangolo.com/uk/tutorial/first-steps/) — перший застосунок і `/docs`; [Path Parameters](https://fastapi.tiangolo.com/uk/tutorial/path-params/) — частини адреси та їх типи.

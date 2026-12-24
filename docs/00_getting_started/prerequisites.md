@@ -26,3 +26,5 @@
 | Python | 3.11+ (CI фінального кроку — 3.11 і 3.13) |
 | FastAPI, Pydantic, SQLAlchemy… | нижні межі — у `requirements.txt` кроку; CI фінального кроку перевіряє саме їх |
 | Docker | Docker Desktop або Docker Engine з плагіном Compose v2 (`docker compose`) |
+
+**Офіційна документація:** [Python Types Intro](https://fastapi.tiangolo.com/uk/python-types/) — анотації типів; [Tutorial — User Guide](https://fastapi.tiangolo.com/uk/tutorial/) — офіційний порядок тем.

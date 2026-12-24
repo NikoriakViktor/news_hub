@@ -422,3 +422,5 @@ DELETE /api/news/{news_id}    ['204', '404', '422']
 | `{"title": "Коротко"}` | — | `422`, `string_too_short`, `loc: ['body', 'title']` |
 
 **Далі:** [Міграції Alembic](alembic.md). CRUD працює, але таблиця `news` у базі взялася не сама. Наступне питання — хто її створює і як змінювати її потім, не втрачаючи новин.
+
+**Офіційна документація:** [Body — Updates](https://fastapi.tiangolo.com/uk/tutorial/body-updates/) — `PATCH` і `exclude_unset`; [Response Status Code](https://fastapi.tiangolo.com/uk/tutorial/response-status-code/) — який код повернути; [Handling Errors](https://fastapi.tiangolo.com/uk/tutorial/handling-errors/) — `HTTPException` і власні обробники.

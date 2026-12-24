@@ -1,0 +1,991 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Нотатки",
+    "description": "Навчальний API нотаток: створити, знайти, змінити, видалити. Дані — у базі SQLite (notes.db), схема — міграції Alembic. Кожна відповідь має заголовки X-Request-ID і X-Process-Time.",
+    "version": "5.1.0"
+  },
+  "paths": {
+    "/notes": {
+      "get": {
+        "tags": [
+          "notes"
+        ],
+        "summary": "Список нотаток",
+        "description": "Нотатки з пошуком, фільтром і сторінкою. Залежить від: get_storage. skip/limit — модель Pagination.",
+        "operationId": "list_notes",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "skip",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "скільки нотаток пропустити",
+              "default": 0,
+              "title": "Skip"
+            },
+            "description": "скільки нотаток пропустити"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "скільки нотаток віддати (1–100)",
+              "default": 10,
+              "title": "Limit"
+            },
+            "description": "скільки нотаток віддати (1–100)"
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Search"
+            }
+          },
+          {
+            "name": "done",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Done"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Note"
+                  },
+                  "title": "Response List Notes"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Немає токена або він недійсний"
+          },
+          "429": {
+            "description": "Забагато змін: зачекай стільки секунд, скільки в заголовку Retry-After"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "notes"
+        ],
+        "summary": "Створити нотатку",
+        "description": "Створює нотатку з новим id. Залежить від: get_storage. Порожній title → 422.",
+        "operationId": "create_note",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Note"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Немає токена або він недійсний"
+          },
+          "429": {
+            "description": "Забагато змін: зачекай стільки секунд, скільки в заголовку Retry-After"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notes/stats": {
+      "get": {
+        "tags": [
+          "notes"
+        ],
+        "summary": "Статистика нотаток",
+        "description": "Скільки нотаток у поточного користувача: усього, виконаних, невиконаних. Оголошено ПЕРЕД /{note_id}.",
+        "operationId": "notes_stats",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoteStats"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Немає токена або він недійсний"
+          },
+          "429": {
+            "description": "Забагато змін: зачекай стільки секунд, скільки в заголовку Retry-After"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/notes/{note_id}": {
+      "get": {
+        "tags": [
+          "notes"
+        ],
+        "summary": "Одна нотатка",
+        "description": "Нотатка за id. Залежить від: get_note_or_404 ← get_storage. Немає — 404.",
+        "operationId": "get_note",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "note_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Note Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Note"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Немає токена або він недійсний"
+          },
+          "429": {
+            "description": "Забагато змін: зачекай стільки секунд, скільки в заголовку Retry-After"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "notes"
+        ],
+        "summary": "Змінити нотатку",
+        "description": "Змінює лише поля з тіла. Залежить від: get_note_or_404 ← get_storage.",
+        "operationId": "update_note",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "note_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Note Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Note"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Немає токена або він недійсний"
+          },
+          "429": {
+            "description": "Забагато змін: зачекай стільки секунд, скільки в заголовку Retry-After"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "notes"
+        ],
+        "summary": "Видалити нотатку",
+        "description": "Видаляє нотатку. Залежить від: get_note_or_404 ← get_storage.",
+        "operationId": "delete_note",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "note_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Note Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Немає токена або він недійсний"
+          },
+          "429": {
+            "description": "Забагато змін: зачекай стільки секунд, скільки в заголовку Retry-After"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/assistant/drafts": {
+      "post": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "Текст → чернетки нотаток (LLM)",
+        "description": "Модель розбиває текст на справи. ?prompt= — варіант промпту (prompts.py), для порівняння.\nМодель недоступна або відповіла не за форматом → 503.",
+        "operationId": "make_drafts",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "prompt",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "v1_bare",
+                "v2_format",
+                "v3_rules",
+                "v4_system_xml",
+                "v5_few_shot",
+                "v6_structured",
+                "v7_low_effort"
+              ],
+              "type": "string",
+              "default": "v6_structured",
+              "title": "Prompt"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NoteDraft"
+                  },
+                  "title": "Response Make Drafts"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Немає токена або він недійсний"
+          },
+          "429": {
+            "description": "Забагато запитів до помічника"
+          },
+          "503": {
+            "description": "Модель недоступна або відповіла не за форматом"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users": {
+      "post": {
+        "tags": [
+          "users"
+        ],
+        "summary": "Зареєструватися",
+        "description": "Створює користувача. Пароль зберігається лише як хеш; у відповіді його немає.",
+        "operationId": "register",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Це ім'я вже зайняте"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/me": {
+      "get": {
+        "tags": [
+          "users"
+        ],
+        "summary": "Хто я",
+        "description": "Користувач, якому належить токен із заголовка Authorization.",
+        "operationId": "read_me",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Немає токена або він недійсний"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/token": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Увійти: отримати токен",
+        "description": "Перевіряє пароль за хешем і видає access-токен на ACCESS_TOKEN_MINUTES хвилин.",
+        "operationId": "login",
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_login"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Token"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Забагато спроб входу: зачекай Retry-After секунд"
+          },
+          "401": {
+            "description": "Невірне ім'я або пароль"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Сервер працює",
+        "description": "Відповідає {\"status\": \"ok\"}, якщо сервер запущений. Залежностей немає.",
+        "operationId": "health",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Body_login": {
+        "properties": {
+          "grant_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^password$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grant Type"
+          },
+          "username": {
+            "type": "string",
+            "title": "Username"
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "title": "Password"
+          },
+          "scope": {
+            "type": "string",
+            "title": "Scope",
+            "default": ""
+          },
+          "client_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Id"
+          },
+          "client_secret": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "format": "password",
+            "title": "Client Secret"
+          }
+        },
+        "type": "object",
+        "required": [
+          "username",
+          "password"
+        ],
+        "title": "Body_login"
+      },
+      "DraftRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Text",
+            "examples": [
+              "Завтра купити молоко і подзвонити мамі"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "DraftRequest"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Note": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id",
+            "description": "номер нотатки, дає сервер",
+            "examples": [
+              1
+            ]
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "текст нотатки",
+            "examples": [
+              "Купити молоко"
+            ]
+          },
+          "done": {
+            "type": "boolean",
+            "title": "Done",
+            "description": "чи виконано",
+            "examples": [
+              false
+            ]
+          },
+          "content": {
+            "type": "string",
+            "title": "Content",
+            "description": "текст нотатки",
+            "examples": [
+              "2,5 %, дві пляшки"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "done",
+          "content"
+        ],
+        "title": "Note",
+        "description": "Вихід: нотатка, як її бачить клієнт."
+      },
+      "NoteCreate": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Title",
+            "description": "текст нотатки",
+            "examples": [
+              "Купити хліб"
+            ]
+          },
+          "done": {
+            "type": "boolean",
+            "title": "Done",
+            "description": "чи виконано",
+            "default": false
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Content",
+            "description": "текст нотатки, необов'язковий",
+            "default": "",
+            "examples": [
+              "Житній, половинку"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "title": "NoteCreate",
+        "description": "Вхід для POST /notes."
+      },
+      "NoteDraft": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "description": "коротка дія: «Купити молоко»"
+          },
+          "done": {
+            "type": "boolean",
+            "title": "Done",
+            "description": "true, якщо користувач пише, що вже зробив",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "title": "NoteDraft",
+        "description": "Одна чернетка: ще не збережена нотатка."
+      },
+      "NoteStats": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "усього нотаток",
+            "examples": [
+              3
+            ]
+          },
+          "done": {
+            "type": "integer",
+            "title": "Done",
+            "description": "виконаних",
+            "examples": [
+              1
+            ]
+          },
+          "open": {
+            "type": "integer",
+            "title": "Open",
+            "description": "невиконаних",
+            "examples": [
+              2
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "done",
+          "open"
+        ],
+        "title": "NoteStats",
+        "description": "Вихід GET /notes/stats: лічильники нотаток поточного користувача."
+      },
+      "NoteUpdate": {
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "done": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Done"
+          },
+          "content": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content"
+          }
+        },
+        "type": "object",
+        "title": "NoteUpdate",
+        "description": "Вхід для PATCH /notes/{id}: надсилаєш лише те, що міняєш."
+      },
+      "Token": {
+        "properties": {
+          "access_token": {
+            "type": "string",
+            "title": "Access Token"
+          },
+          "token_type": {
+            "type": "string",
+            "title": "Token Type",
+            "default": "bearer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "access_token"
+        ],
+        "title": "Token",
+        "description": "Відповідь POST /token. Назви полів — зі стандарту OAuth2: їх чекає кнопка Authorize у /docs."
+      },
+      "User": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id",
+            "examples": [
+              1
+            ]
+          },
+          "username": {
+            "type": "string",
+            "title": "Username",
+            "examples": [
+              "olena"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "username"
+        ],
+        "title": "User",
+        "description": "Вихід: користувач, як його бачить клієнт. Пароля і хешу тут немає — їх не віддаємо НІКОЛИ."
+      },
+      "UserCreate": {
+        "properties": {
+          "username": {
+            "type": "string",
+            "maxLength": 50,
+            "minLength": 3,
+            "pattern": "^[a-z0-9_]+$",
+            "title": "Username",
+            "description": "латиниця в нижньому регістрі, цифри, _",
+            "examples": [
+              "marta"
+            ]
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 8,
+            "title": "Password",
+            "description": "щонайменше 8 символів",
+            "examples": [
+              "Sup3r-secret!"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "username",
+          "password"
+        ],
+        "title": "UserCreate",
+        "description": "Вхід для POST /users: реєстрація."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "OAuth2PasswordBearer": {
+        "type": "oauth2",
+        "flows": {
+          "password": {
+            "scopes": {},
+            "tokenUrl": "token"
+          }
+        }
+      }
+    }
+  }
+}

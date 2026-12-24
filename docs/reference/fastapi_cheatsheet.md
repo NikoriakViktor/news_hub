@@ -342,3 +342,5 @@ AsyncClient                        → 200 {'title': 'перша новина'}
 
 - [Шпаргалка Pydantic](pydantic_cheatsheet.md) — моделі, що стоять за параметрами й відповідями.
 - [Частина II. Ядро FastAPI](../03_fastapi_core/README.md) — те саме з поясненнями.
+
+**Офіційна документація:** [Tutorial — User Guide](https://fastapi.tiangolo.com/uk/tutorial/) — офіційний порядок тем; [Reference](https://fastapi.tiangolo.com/reference/) — усі класи й параметри.

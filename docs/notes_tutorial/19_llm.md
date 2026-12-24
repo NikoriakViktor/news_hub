@@ -1,6 +1,6 @@
 # 19. Помічник у застосунку: LLM API { #llm }
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 19 з 21 · [← 18. Помічник: AI-агент у проєкті](18_ai_agent.md) · [20. Django чи FastAPI →](django_or_fastapi.md)
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 19 з 23 · [← 18. Помічник: AI-агент у проєкті](18_ai_agent.md) · [20. Олена відкриває браузер →](20_frontend.md)
 > Код: [`llm_01_claude_client`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/llm_01_claude_client) — Claude у застосунку, [`llm_02_prompt_variants`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/llm_02_prompt_variants) — сім варіантів промпту й eval; головне: [`notes_app/llm.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/llm_01_claude_client/notes_app/llm.py), [`notes_app/prompts.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/llm_02_prompt_variants/notes_app/prompts.py), [`evals/results/summary.md`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/llm_02_prompt_variants/evals/results/summary.md).
 > Теорія: [LLM API](../09_integrations/llm_api.md), [надійність LLM](../09_integrations/llm_reliability.md).
 
@@ -410,6 +410,6 @@ llm_02_prompt_variants (порівняно з llm_01_claude_client):
 
 ## Що далі { #next }
 
-Нотатки тепер не лише зберігають справи, а й допомагають їх записати, і кожен виклик моделі — під входом, лімітом, перевіркою й тестами. Час чесно підсумувати шлях: що з усього цього Django дає сам, а що у FastAPI ти зібрав власноруч, — [розділ 20](django_or_fastapi.md).
+Нотатки тепер не лише зберігають справи, а й допомагають їх записати, і кожен виклик моделі — під входом, лімітом, перевіркою й тестами. Лишилося одне: побачити все це можна тільки в застосунку Тараса або в `/docs`. А Олена хоче відкрити свої нотатки на ноутбуці, у звичайному браузері, — [розділ 20](20_frontend.md).
 
 Документація: [промпт-інжиніринг](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview), [structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs), [effort](https://platform.claude.com/docs/en/build-with-claude/effort), [як будувати eval](https://platform.claude.com/docs/en/test-and-evaluate/develop-tests), [помилки API](https://platform.claude.com/docs/en/api/errors), [ціни](https://platform.claude.com/docs/en/about-claude/pricing), [Python SDK](https://github.com/anthropics/anthropic-sdk-python).

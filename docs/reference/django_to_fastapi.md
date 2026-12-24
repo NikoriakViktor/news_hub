@@ -178,3 +178,5 @@ Django-книга: [nginx, Gunicorn, uvicorn](https://nikoriak.dev/notes_chat_ap
 Схема вибору й приклад — [FastAPI і DRF: як обрати](../03_fastapi_core/fastapi_vs_drf.md#how-to-choose). Коротко:
 сайт, адмінка й користувачі над однією базою — Django + DRF; окремий API-сервіс з великою кількістю мережевого
 I/O (як News Hub: сайти, LLM, Telegram) — FastAPI.
+
+**Офіційна документація:** [Alternatives, Inspiration and Comparisons](https://fastapi.tiangolo.com/uk/alternatives/) — порівняння з Django, Flask та іншими; [Dependencies](https://fastapi.tiangolo.com/uk/tutorial/dependencies/) — `Depends` і псевдоніми `Annotated`; [Django: Queries](https://docs.djangoproject.com/en/5.2/topics/db/queries/) — для порівняння.

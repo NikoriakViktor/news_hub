@@ -804,3 +804,5 @@ DOCS_ENABLED=false:
     Пароль — лише bcrypt-хеш у середовищі; секрет JWT — довгий, випадковий, без значення за замовчуванням; погані налаштування зупиняють старт. Алгоритм — у коді, `decode` вимагає `exp` і прощає лише кілька секунд розбіжності годинників. Перевірка — залежністю `dependencies=[AdminDep]`: `401` — не знаємо, хто це, `403` — знаємо, але не можна. Одна відповідь на чуже ім'я і чужий пароль; два ліміти — на адресу і на ім'я; bcrypt — у пулі потоків, відповідь з токеном — `no-store`. Заголовки безпеки — чистим ASGI-middleware на кожній відповіді, `/docs` на сервері вимкнено.
 
 **Далі:** [SSRF: куди ходить сервер](ssrf.md).
+
+**Офіційна документація:** [Security](https://fastapi.tiangolo.com/uk/tutorial/security/) — OAuth2, Bearer, `/docs`; [OAuth2 with Password, Bearer with JWT](https://fastapi.tiangolo.com/uk/tutorial/security/oauth2-jwt/) — хеш пароля й токен.

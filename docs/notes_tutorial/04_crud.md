@@ -1,6 +1,6 @@
 # 4. Змінюємо й видаляємо: `PATCH` і `DELETE` { #crud }
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 4 з 21 · [← 3. Пишемо](03_writing.md) · [5. Правила і документація →](05_rules_docs.md)
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 4 з 23 · [← 3. Пишемо](03_writing.md) · [5. Правила і документація →](05_rules_docs.md)
 > Код: [`api_08_crud`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_08_crud), [`client`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/client).
 > Теорія: [Часткове оновлення `PATCH`](../03_fastapi_core/request_body.md#patch), [Методи HTTP](../01_http_and_rest/http_methods.md), [Коди `201` і `204`](../03_fastapi_core/responses_and_errors.md#status-codes).
 

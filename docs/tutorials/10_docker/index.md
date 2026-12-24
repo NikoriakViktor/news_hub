@@ -219,3 +219,5 @@ git diff --no-index steps/09_telegram_bot/requirements.txt steps/10_docker/requi
 Почни з розділу [Що потрапляє в образ](image_contents.md) і йди за [порядком читання](#reading-order); крок закриває [контрольна точка](checkpoint.md). А після кроку — ось що далі.
 
 [Крок 11. Docker Compose і деплой](../11_compose_deploy/index.md): чотири команди `docker run` у правильному порядку, мережа й том — це вже система. Крок 11 опише її одним `docker-compose.yml`: PostgreSQL замість SQLite, міграції перед API, nginx попереду, бот поруч — і перенесе на сервер.
+
+**Офіційна документація:** [FastAPI in Containers](https://fastapi.tiangolo.com/uk/deployment/docker/) — образ і команда запуску; [Docker: Building best practices](https://docs.docker.com/build/building/best-practices/) — шари й розмір образу.

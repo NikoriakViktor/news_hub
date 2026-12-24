@@ -65,7 +65,7 @@ async def next_event(ws: Any, timeout: float = 1.5) -> object:
 
 async def handshake() -> None:
     print("--- 1. рукостискання: Upgrade → 101; чужий Origin → 403 ще до WebSocket")
-    a = await serve(MemoryHub(), {"newsroom": {"olena", "anna"}})
+    a = await serve(MemoryHub(), {"newsroom": {"olena", "taras"}})
     ws = await join(a[2], "t-olena")
     show("https://news.example", f"{ws.response.status_code} {ws.response.reason_phrase}, "
                                  f"Upgrade: {ws.response.headers['Upgrade']}")
@@ -84,23 +84,23 @@ async def handshake() -> None:
 
 async def workers(title: str, hub_a: Hub, hub_b: Hub) -> None:
     print(f"--- {title}")
-    members = {"newsroom": {"olena", "anna"}}                    # «база» — спільна для обох воркерів
+    members = {"newsroom": {"olena", "taras"}}                   # «база» — спільна для обох воркерів
     a, b = await serve(hub_a, members), await serve(hub_b, members)
-    olena, anna = await join(a[2], "t-olena"), await join(b[2], "t-anna")
-    await next_event(olena), await next_event(anna)
+    olena, taras = await join(a[2], "t-olena"), await join(b[2], "t-taras")
+    await next_event(olena), await next_event(taras)
     await asyncio.sleep(0.2)                                     # підписка на Redis встигла
     await olena.send(json.dumps({"text": "привіт з воркера A"}))
     show("olena (A) отримала", await next_event(olena))
-    show("anna (B) отримала", await next_event(anna))
+    show("taras (B) отримав", await next_event(taras))
     async with httpx.AsyncClient() as http:
-        response = await http.delete(f"http://127.0.0.1:{a[2]}/rooms/newsroom/members/anna")
-    show("DELETE anna на воркері A", response.status_code)
-    show("з'єднання anna на воркері B", await next_event(anna))
+        response = await http.delete(f"http://127.0.0.1:{a[2]}/rooms/newsroom/members/taras")
+    show("DELETE taras на воркері A", response.status_code)
+    show("з'єднання taras на воркері B", await next_event(taras))
     try:
-        await anna.send(json.dumps({"text": "я ще тут?"}))
-        show("anna пише після вилучення", await next_event(anna, 0.5))
+        await taras.send(json.dumps({"text": "я ще тут?"}))
+        show("taras пише після вилучення", await next_event(taras, 0.5))
     except ConnectionClosed as closed:
-        show("anna пише після вилучення", type(closed).__name__)
+        show("taras пише після вилучення", type(closed).__name__)
     await olena.close()
     await stop(a, b)
 

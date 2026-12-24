@@ -156,12 +156,12 @@ class PlainLimiter:
 def plain_rate_limit() -> None:
     section("5. rate limit простим Python: 3 запити за 60 с на клієнта")
     limiter = PlainLimiter(limit=3, window=60)
-    print("оля:   ", [limiter.hit("оля", now) for now in (0, 1, 2, 3, 4)])
-    print("андрій:", [limiter.hit("андрій", now) for now in (5, 6)])
-    print("оля о 61 с:", limiter.hit("оля", 61), "— нове вікно, лічильник з нуля")
+    print("олена:", [limiter.hit("олена", now) for now in (0, 1, 2, 3, 4)])
+    print("тарас:", [limiter.hit("тарас", now) for now in (5, 6)])
+    print("олена о 61 с:", limiter.hit("олена", 61), "— нове вікно, лічильник з нуля")
     two_processes = [PlainLimiter(limit=3, window=60), PlainLimiter(limit=3, window=60)]
-    passed = sum(two_processes[i % 2].hit("оля", i) for i in range(10))
-    print(f"два процеси, у кожного свій словник: з 10 запитів Олі пройшло {passed} замість 3")
+    passed = sum(two_processes[i % 2].hit("олена", i) for i in range(10))
+    print(f"два процеси, у кожного свій словник: з 10 запитів Олени пройшло {passed} замість 3")
     print(f"розмір словника після 10 000 різних клієнтів: "
           f"{len(_fill(PlainLimiter(limit=3, window=60), 10_000))} ключів — і він не чиститься")
 

@@ -58,3 +58,5 @@ git diff --no-index --stat ../steps/NN_<topic> .    # що ти змінив
   потрібні лише там, де сторінка про це каже.
 
 Як лаби перевіряє й оцінює викладач — [Викладачу](../TEACHING_GUIDE.md#grading-labs).
+
+**Офіційна документація:** [Tutorial — User Guide](https://fastapi.tiangolo.com/uk/tutorial/) — офіційний порядок тем.

@@ -333,3 +333,5 @@ def verify_secret_token(expected: bytes, received: str | None) -> bool:
     Вхідний webhook перевіряється **до** розбору тіла: HMAC-SHA256 від часу, id доставки й сирих байтів, вікно часу, `SET NX` на id доставки. Повтор тієї самої доставки — `200` з тим самим завданням, а не друга робота і не помилка. Секрети порівнюються `hmac.compare_digest`, а не `==`. Секрет не кладемо в URL і, де можна, не передаємо зовсім — лише підпис.
 
 **Далі:** [Тести безпеки](security_tests.md).
+
+**Офіційна документація:** [Using the Request Directly](https://fastapi.tiangolo.com/uk/advanced/using-request-directly/) — сирі байти тіла; [hmac](https://docs.python.org/3/library/hmac.html) — підпис і `compare_digest`.

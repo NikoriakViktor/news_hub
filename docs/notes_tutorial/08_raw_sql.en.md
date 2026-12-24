@@ -1,6 +1,6 @@
 # 8. The Notebook Forgets Everything: SQLite and Raw SQL
 
-> Route ["Zero to Hero: Notes"](index.md) · chapter 8 of 21 (part 2, database step 1 of 4) · [← 7. A Project of Files](07_project.md) · [9. SQLAlchemy →](09_engine.md)
+> Route ["Zero to Hero: Notes"](index.md) · chapter 8 of 23 (part 2, database step 1 of 4) · [← 7. A Project of Files](07_project.md) · [9. SQLAlchemy →](09_engine.md)
 > Code: [`examples/notes_api/db_01_sqlite_raw`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/db_01_sqlite_raw) — [`notes_app/db.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_01_sqlite_raw/notes_app/db.py), [`notes_app/storage.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_01_sqlite_raw/notes_app/storage.py), [`sql_injection_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_01_sqlite_raw/sql_injection_demo.py).
 > Theory: [Part V. Databases](../05_databases/README.md) — the same things for the news aggregator, in an asynchronous version.
 

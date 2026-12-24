@@ -48,3 +48,5 @@ steps/NN_*/
 Кожен крок — окрема папка, а не гілка чи тег. Так будь-який крок відкривається одразу, без `git checkout`,
 два кроки видно поруч у редакторі, а CI перевіряє всі кроки одночасно (`steps.yml`).
 Різницю між кроками показує `git diff --no-index` — див. [Як читати кроки](how_to_use.md#compare).
+
+**Офіційна документація:** [Bigger Applications](https://fastapi.tiangolo.com/uk/tutorial/bigger-applications/) — як ділити застосунок на файли; [Workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) — з чого складається `steps.yml`.

@@ -379,3 +379,5 @@ flowchart TD
     3. Не `localhost` (це сам контейнер), а `host.docker.internal` — ім'я твого комп'ютера зсередини контейнера (на Linux — з `--add-host host.docker.internal:host-gateway`), як у [розібраному прикладі](checkpoint.md#worked-example).
 
 **Далі:** [Здоров'я і зупинка](health_shutdown.md) — як Docker дізнається, що застосунок живий, і як зупинити його без втрат.
+
+**Офіційна документація:** [Dockerfile reference](https://docs.docker.com/reference/dockerfile/) — `USER`, `CMD`, `HEALTHCHECK`; [Settings and Environment Variables](https://fastapi.tiangolo.com/uk/advanced/settings/) — налаштування через Pydantic.

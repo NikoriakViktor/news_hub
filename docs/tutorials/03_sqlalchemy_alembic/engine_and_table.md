@@ -331,3 +331,5 @@ class NewsOut(NewsItem):
 | `unique=True` / `index=True` | `UNIQUE (url)` / `CREATE INDEX ix_news_<стовпець>` | те саме |
 
 **Далі:** [Репозиторій замість `NewsStore`](repository.md). Підключення є, таблиця є. Наступне питання — хто писатиме SQL, щоб ендпоінти про нього не знали.
+
+**Офіційна документація:** [SQLAlchemy: Engine Configuration](https://docs.sqlalchemy.org/en/21/core/engines.html) — адреса бази й `echo`; [SQLAlchemy: Declarative Tables](https://docs.sqlalchemy.org/en/21/orm/declarative_tables.html) — `Mapped` і `mapped_column`.

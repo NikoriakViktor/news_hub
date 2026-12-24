@@ -7,7 +7,7 @@ from typing import Annotated, Literal, Protocol
 from pydantic import Field
 from typing_extensions import TypedDict
 
-Status = Literal["todo", "in_progress", "done"]
+Priority = Literal["low", "normal", "high"]
 
 
 class Point(TypedDict):
@@ -28,23 +28,23 @@ def notify(notifier: Notifier) -> None:
     notifier.send("готово")
 
 
-def set_status(status: Status) -> None:
-    print("status:", status)
+def set_priority(priority: Priority) -> None:
+    print("priority:", priority)
 
 
 def first_letter(name: str | None) -> str:
     return name[0]                                   # name може бути None
 
 
-def label(status: Status) -> str:
-    if status == "todo":
-        return "до роботи"
-    elif status == "in_progress":
-        return "в роботі"
-    # "done" забули: функція поверне None
+def label(priority: Priority) -> str:
+    if priority == "low":
+        return "колись"
+    elif priority == "normal":
+        return "звичайна"
+    # "high" забули: функція поверне None
 
 
-Title = Annotated[str, Field(min_length=3)]
+Title = Annotated[str, Field(min_length=1)]
 bad_title: Title = 42                                # для mypy Annotated[str, ...] — просто str; Field тут нічого не перевіряє
 
 
@@ -53,6 +53,6 @@ def shout(title: Title) -> str:
 
 
 point: Point = {"x": 1, "yy": 2}                     # одруківка в ключі
-set_status("archived")                               # не з Literal
-print("рантайм пройшов до кінця:", point, label("done"))
+set_priority("urgent")                               # не з Literal
+print("рантайм пройшов до кінця:", point, label("high"))
 notify(EmailNotifier())                              # падає лише тут, у рантаймі: TypeError

@@ -1,6 +1,6 @@
 # Zero to Hero: Notes, an Easy Start { #notes-route }
 
-> Code for this route: [`examples/notes_api`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api) — 32 steps, each in its own folder, each with tests, plus a Django version for comparison (`django_mw`).
+> Code for this route: [`examples/notes_api`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api) — 34 steps, each in its own folder, each with tests, plus a Django version for comparison (`django_mw`).
 > The next level: [Zero to Hero: the news aggregator](../tutorials/README.md).
 
 > **What you will take away from this route.** You will build a notes API with FastAPI from scratch: from a single "Hello" line to a project with several files, where the notes live in a database and survive a server restart. Along the way you will see how FastAPI takes data from the address and the request body, how Pydantic checks it, how dependencies work, and then how the same notes move from a dictionary to SQLite: first with raw SQL, then with SQLAlchemy and Alembic migrations. After that come middleware, a cache and login with a token. You will prove that all of it works with tests that run in CI, hand part of the work to an AI agent (in such a way that tests check its code too), and build a language model into the application itself, learning to write and compare prompts. At the end you will compare FastAPI with Django, honestly.
@@ -26,7 +26,7 @@ Dmytro could start on the bot right away. But he does it differently, and on pur
 
 The book has a big project that runs all the way through it: the [news aggregator](../tutorials/README.md). There, a page parser, asynchronous requests and data snapshots appear from the very first steps. It is a real project, but at the start it has too many new things at once.
 
-Notes are the simplest subject there is, and everyone understands it: a text, "done or not", a number. Nothing has to be downloaded from the internet. So each step of this route adds **one** new FastAPI idea, and everything else stays familiar. And when the route is over, in [chapter 21](next.md) Dmytro will take the news bot apart into the very same pieces.
+Notes are the simplest subject there is, and everyone understands it: a text, "done or not", a number. Nothing has to be downloaded from the internet. So each step of this route adds **one** new FastAPI idea, and everything else stays familiar. And when the route is over, in [chapter 23](next.md) Dmytro will take the news bot apart into the very same pieces.
 
 | | Notes (this route) | News aggregator |
 |---|---|---|
@@ -65,10 +65,14 @@ flowchart TD
         direction LR
         i1["18<br>AI agent<br>in the project"] --> i2["19<br>LLM API<br>in the app"]
     end
-    api --> db --> mw --> auth --> tst --> ai
-    ai --> next["20 Django or FastAPI?<br>21 what's next: news"]
-    class a1,a2,a3,a5,a7,d1,d2,d3,d4,m1,m3,m4,u1,u3,t1,i1 step;
-    class i2 success;
+    subgraph web["Part 7. A page for the browser"]
+        direction LR
+        w1["20<br>a page,<br>CORS"] --> w2["21<br>a client<br>from OpenAPI"]
+    end
+    api --> db --> mw --> auth --> tst --> ai --> web
+    web --> next["22 Django or FastAPI?<br>23 what's next: news"]
+    class a1,a2,a3,a5,a7,d1,d2,d3,d4,m1,m3,m4,u1,u3,t1,i1,i2,w1 step;
+    class w2 success;
     class next decision;
     classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px,color:#1a1a1a;
     classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px,color:#1a1a1a;
@@ -99,8 +103,10 @@ flowchart TD
 | [17. Tested: the Tests](17_testing.md) | unit and integration, markers, `dependency_overrides`, `parametrize`, branch coverage, a real Redis, CI | `test_01_layers` … `test_04_ci` |
 | [18. The Assistant: an AI Agent in the Project](18_ai_agent.md) | `CLAUDE.md`, `allow`/`ask`/`deny` permissions, a hook after every edit, a skill; two runs of the agent: plain words versus tests as a specification, a review | `ai_01_agent_setup`, `ai_02_spec_review`, `ai_experiment` |
 | [19. The Assistant in the App: an LLM API](19_llm.md) | Claude behind an interface, `FakeLLM` in tests, the model's answer through Pydantic, a limit; seven prompt variants and an eval on real answers | `llm_01_claude_client`, `llm_02_prompt_variants` |
-| [20. Django or FastAPI](django_or_fastapi.md) | what each one gives you, which one to choose | — |
-| [21. What's Next: News](next.md) | how to read the news aggregator after the notes | — |
+| [20. Olena Opens the Browser](20_frontend.md) | a page from the same server: `app.frontend()`, CORS, login in the browser | `web_01_frontend` |
+| [21. A Contract That Speaks Up](21_client.md) | a TypeScript client generated from OpenAPI, a contract test | `web_02_client` |
+| [22. Django or FastAPI](django_or_fastapi.md) | what each one gives you, which one to choose | — |
+| [23. What's Next: News](next.md) | how to read the news aggregator after the notes | — |
 
 ## How to work { #how-to-work }
 
@@ -138,3 +144,5 @@ flowchart TD
 Before you start you will need Python 3.10+ and basic Python: functions, dictionaries, classes. Types and Pydantic are explained along the way; for the details see [Part III](../02_typing_and_pydantic/README.md). If you know Django, every chapter has a small "How Django does it" table. The Django version of the notes itself is in the book [Notes Chat App](https://nikoriak.dev/notes_chat_app/).
 
 Next: [chapter 1. The First API](01_first_api.md). Taras is waiting for at least one address that answers, and that is where it all begins.
+
+**Official documentation:** [Tutorial — User Guide](https://fastapi.tiangolo.com/tutorial/) — the official order of topics.

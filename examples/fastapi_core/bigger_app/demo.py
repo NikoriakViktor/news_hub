@@ -11,7 +11,7 @@ for path, ops in app.openapi()["paths"].items():
 
 c = TestClient(app)
 print("2. запити")
-for method, url, headers in [("GET", "/books/1", {}), ("GET", "/books/9", {}), ("GET", "/users/me", {"X-Token": "secret"}),
+for method, url, headers in [("GET", "/notes/1", {}), ("GET", "/notes/9", {}), ("GET", "/users/me", {"X-Token": "secret"}),
                              ("GET", "/admin/stats", {}), ("GET", "/admin/stats", {"X-Token": "secret"}),
                              ("GET", "/admin/stats", {"X-Token": "admin-secret"}),
                              ("POST", "/admin/reindex", {"X-Token": "admin-secret"})]:

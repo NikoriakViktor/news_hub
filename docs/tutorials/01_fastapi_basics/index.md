@@ -168,3 +168,5 @@ fastapi dev                         # → http://127.0.0.1:8000/docs
     `NewsStore` тримає новини у словнику в пам'яті процесу. Процес зупинився — пам'ять звільнилась.
 
 Її закриє [Крок 3. База даних: SQLAlchemy і Alembic](../03_sqlalchemy_alembic/index.md): він замінить `NewsStore` на базу **з тими самими методами**, тож ендпоінти не зміняться. Але спершу — [Крок 2](../02_typing_pydantic/index.md): дані, яким можна вірити.
+
+**Офіційна документація:** [Tutorial — User Guide](https://fastapi.tiangolo.com/uk/tutorial/) — офіційний порядок тем; [FastAPI: First Steps](https://fastapi.tiangolo.com/uk/tutorial/first-steps/) — перший застосунок і `/docs`.

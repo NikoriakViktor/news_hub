@@ -278,3 +278,5 @@ https://www.rbc.ua/ukr/news/ → новин: 32 | помилка: None
     4. Наприклад: `host == "rbc.ua" or host.endswith(".rbc.ua")` — з крапкою перед піддоменом. Повну перевірку (зокрема куди насправді веде адреса) розбирає крок 8.
 
 **Далі:** [OpenAPI, `/docs` і Postman](openapi_and_postman.md). Ендпоінтів уже шість, і в кожного свої параметри та тіло. Тарасові потрібен спосіб дізнатися про все це, не читаючи наш код.
+
+**Офіційна документація:** [Request Body](https://fastapi.tiangolo.com/uk/tutorial/body/) — тіло запиту як модель Pydantic; [Concurrency and async / await](https://fastapi.tiangolo.com/uk/async/) — коли `def`, а коли `async def`.

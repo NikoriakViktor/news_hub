@@ -234,3 +234,5 @@ async def test_start_greets_user(telegram: BotHarness) -> None:
 ## Що далі { #next }
 
 [Крок 10. Docker-образ](../10_docker/index.md) — `news_hub` в образі: API, бот і міграції запускаються однаково на будь-якій машині, а `BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` та інші секрети приходять змінними середовища, не з образу.
+
+**Офіційна документація:** [aiogram](https://docs.aiogram.dev/en/latest/) — обробники й роутери; [Telegram Bot API](https://core.telegram.org/bots/api) — усі методи бота.

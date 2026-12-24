@@ -29,13 +29,13 @@ def short(response: str) -> str:
 
 full = request("POST /inspect?debug=1 HTTP/1.1",
                {"User-Agent": "MyClient/1.0", "X-Request-ID": "abc-1", "Cookie": "session_id=tok-123"},
-               '{"message": "Привіт"}'.encode())
+               '{"title": "Купити молоко"}'.encode())
 print("=== ЗАПИТ\n" + full.decode() + "\n\n=== ВІДПОВІДЬ\n" + send(full))
 
 for start, headers, body in [
-    ("GET /items HTTP/1.1", {}, b""),                                  # без косої риски в кінці
-    ("DELETE /items/ HTTP/1.1", {}, b""),                              # шлях є, методу немає
-    ("POST /inspect HTTP/1.1", {}, b"{}"),                             # тіло без message
-    ("POST /inspect HTTP/1.1", {"X_Request_ID": "under"}, b'{"message":"m"}'),   # підкреслення в імені
+    ("GET /notes HTTP/1.1", {}, b""),                                  # без косої риски в кінці
+    ("DELETE /notes/ HTTP/1.1", {}, b""),                              # шлях є, методу немає
+    ("POST /inspect HTTP/1.1", {}, b"{}"),                             # тіло без title
+    ("POST /inspect HTTP/1.1", {"X_Request_ID": "under"}, b'{"title":"m"}'),   # підкреслення в імені
 ]:
     print(f"\n=== {start} {headers or ''} {body.decode()}\n" + short(send(request(start, headers, body))))

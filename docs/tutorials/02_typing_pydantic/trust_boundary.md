@@ -383,3 +383,5 @@ Success: no issues found in 4 source files
 ## Що далі { #next }
 
 Типи стережуть код, модель — дані, а межа довіри нічого не губить. Але поки що це все живе всередині Python: Тарас бачить той самий `GET /api/news`, що й у кроці 1. Наступний розділ — [`NewsItem` в API](newsitem_in_api.md): модель стає відповіддю сервісу, і болі кроку 1 закриваються один за одним.
+
+**Офіційна документація:** [Pydantic: Models](https://pydantic.dev/docs/validation/latest/concepts/models/) — перевірка й серіалізація; [Pydantic: Validators](https://pydantic.dev/docs/validation/latest/concepts/validators/) — власні правила.

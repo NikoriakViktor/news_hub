@@ -1,6 +1,6 @@
 # 8. Записник забуває все: SQLite і сирий SQL
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 8 з 21 (частина 2, крок бази 1 з 4) · [← 7. Проєкт з файлів](07_project.md) · [9. SQLAlchemy →](09_engine.md)
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 8 з 23 (частина 2, крок бази 1 з 4) · [← 7. Проєкт з файлів](07_project.md) · [9. SQLAlchemy →](09_engine.md)
 > Код: [`examples/notes_api/db_01_sqlite_raw`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/db_01_sqlite_raw) — [`notes_app/db.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_01_sqlite_raw/notes_app/db.py), [`notes_app/storage.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_01_sqlite_raw/notes_app/storage.py), [`sql_injection_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_01_sqlite_raw/sql_injection_demo.py).
 > Теорія: [Частина V. Бази даних](../05_databases/README.md) — там те саме для новинного агрегатора, в асинхронному варіанті.
 

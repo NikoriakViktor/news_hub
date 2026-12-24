@@ -294,3 +294,5 @@ IntegrityError UNIQUE constraint failed: news.url
 Тепер кожен `GET /api/news` — це SQL-запит до бази. Наступне питання — як не ходити в базу за тим самим щоразу і як захистити API від надто частих запитів.
 
 [Крок 4. Middleware, кеш і Redis](../04_middleware_redis/index.md) — кеш `GET /api/news` перед репозиторієм, обмеження частоти запитів, фоновий збір.
+
+**Офіційна документація:** [SQL (Relational) Databases](https://fastapi.tiangolo.com/uk/tutorial/sql-databases/) — сесія на запит; [SQLAlchemy: Session Basics](https://docs.sqlalchemy.org/en/21/orm/session_basics.html) — `commit`, `rollback`, `flush`.

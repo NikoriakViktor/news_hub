@@ -564,3 +564,5 @@ ConnectionError: rbc.ua не відповідає
 **Далі:** [Контрольна точка](checkpoint.md).
 
 Як `BackgroundTasks` працює всередині, що буде при перезапуску і коли потрібна справжня черга — у [Частині VI: фонові задачі й черги](../../06_middleware_cache_jobs/background_jobs.md).
+
+**Офіційна документація:** [Background Tasks](https://fastapi.tiangolo.com/uk/tutorial/background-tasks/) — робота після відповіді; [Response Status Code](https://fastapi.tiangolo.com/uk/tutorial/response-status-code/) — який код повернути.

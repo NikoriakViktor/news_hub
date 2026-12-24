@@ -29,10 +29,10 @@ except WebSocketDisconnect as exc:
     print("закрито:", exc.code, exc.reason)
 
 print("--- WebSocket з токеном, два клієнти")
-with client.websocket_connect("/ws/chat?token=secret-token") as alice, \
-        client.websocket_connect("/ws/chat?token=secret-token") as bob:
-    alice.send_text("привіт")
-    print("alice отримала:", alice.receive_text(), "| bob отримав:", bob.receive_text())
+with client.websocket_connect("/ws/chat?token=secret-token") as phone, \
+        client.websocket_connect("/ws/chat?token=secret-token") as laptop:
+    phone.send_text("привіт")
+    print("телефон отримав:", phone.receive_text(), "| ноутбук отримав:", laptop.receive_text())
 
 
 class FakeSocket:

@@ -1,0 +1,35 @@
+# GitHub Actions: тести на кожен push і pull request.
+# Щоб запрацювало у твоєму репозиторії — поклади файл у .github/workflows/tests.yml
+# і заміни working-directory на шлях до проєкту (тут — корінь репозиторію).
+name: tests
+
+on: [push, pull_request]
+
+jobs:
+  unit:                                   # швидкі: без Redis — помилка видна за хвилину
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: . } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - run: pytest -m unit -q
+
+  integration:                            # застосунок цілком + справжній Redis у контейнері-сервісі
+    needs: unit                           # лише якщо швидкі пройшли
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: . } }
+    services:
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 2s --health-retries 10
+    env:
+      REDIS_URL: redis://localhost:6379/15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - run: pytest --cov -q              # усі тести + покриття; fail_under = 100 з .coveragerc

@@ -1,6 +1,6 @@
 # 1. Перший API: «Привіт» і кілька адрес { #first-api }
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 1 з 21 · [2. Читаємо →](02_reading.md)
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 1 з 23 · [2. Читаємо →](02_reading.md)
 > Код: [`api_01_hello`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_01_hello), [`api_02_more_endpoints`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_02_more_endpoints).
 > Теорія: [Що таке FastAPI](../03_fastapi_core/what_is_fastapi.md), [Анатомія HTTP](../01_http_and_rest/http_anatomy.md).
 

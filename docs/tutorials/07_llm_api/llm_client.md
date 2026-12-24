@@ -390,3 +390,5 @@ flowchart TD
     4. Клієнт потрібен фоновій задачі пакетного аналізу, яка працює поза `Depends` і після відповіді. Тому він живе весь час роботи застосунку — у `lifespan` + `app.state`; ендпоінти отримують його залежністю `get_llm_client`.
 
 **Далі:** [Асинхронний клієнт і пул моделей](gemini_pool.md) — як `GeminiClient` говорить з Google, не блокуючи сервер, і що робити, коли модель зайнята.
+
+**Офіційна документація:** [Claude: Messages API](https://platform.claude.com/docs/en/build-with-claude/working-with-messages) — запит і відповідь; [Gemini API](https://aistudio.google.com/docs/text-generation) — генерація тексту.

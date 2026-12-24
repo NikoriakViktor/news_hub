@@ -4,9 +4,9 @@
 
 ## Історія: `200` у журналі, помилка в браузері { #story }
 
-Андрій, крім мобільного застосунку, робить вебверсію News Hub. Вона живе на `https://ui.example.com`, а API Оксани — на `https://api.example.com`. Сторінка робить `fetch("https://api.example.com/api/me")`.
+Тарас, крім мобільного застосунку, робить вебверсію News Hub. Вона живе на `https://ui.example.com`, а API Дмитра — на `https://api.example.com`. Сторінка робить `fetch("https://api.example.com/api/me")`.
 
-Оксана дивиться журнал: запит прийшов, сервер відповів `200`. А в Андрія в консолі браузера — «blocked by CORS policy», і скрипт даних не отримав.
+Дмитро дивиться журнал: запит прийшов, сервер відповів `200`. А в Тараса в консолі браузера — «blocked by CORS policy», і скрипт даних не отримав.
 
 ??? question "Подумай: сервер відповів `200`. Хто ж тоді заблокував відповідь?"
     **Браузер.** Відповідь дійшла до нього, але він не віддав її скрипту сторінки. Сервер тут нічого не блокував — навпаки, він не сказав браузеру, що ділитися можна.
@@ -69,7 +69,7 @@ class ManualCors(NoCors):
     OPTIONS з https://ui.example.com: 200 {'access-control-allow-origin': 'https://ui.example.com', 'access-control-allow-methods': 'GET, DELETE', 'access-control-allow-headers': 'Authorization'}
     ```
 
-    Без CORS — `200`, але скрипт нічого не отримає: це історія Андрія. З ручним CORS своє джерело отримує дозвіл, чуже — ні. Зверни увагу: обидва запити дістали `200`. Сервер відповів обом; різниця лише в заголовку.
+    Без CORS — `200`, але скрипт нічого не отримає: це історія Тараса. З ручним CORS своє джерело отримує дозвіл, чуже — ні. Зверни увагу: обидва запити дістали `200`. Сервер відповів обом; різниця лише в заголовку.
 
 Тепер — гілка помилки. Обробник для `/api/boom` відповідає через стандартний `send_error(500, ...)`, а той про наш `cors_headers()` нічого не знає:
 
@@ -105,7 +105,7 @@ app.add_middleware(CORSMiddleware, allow_origins=["https://ui.example.com"])
 
 Браузер надсилає запит одразу, якщо він «простий»: `GET`, `HEAD` або `POST` лише з безпечними заголовками і `Content-Type` одним із `application/x-www-form-urlencoded`, `multipart/form-data`, `text/plain`. Такий запит міг надіслати й звичайна HTML-форма, тож нового ризику він не додає.
 
-??? question "Подумай: Андрій робить `fetch` з `method: \"DELETE\"` і заголовком `Authorization`. Чи надішле браузер цей запит одразу?"
+??? question "Подумай: Тарас робить `fetch` з `method: \"DELETE\"` і заголовком `Authorization`. Чи надішле браузер цей запит одразу?"
     Ні. Спершу браузер спитає сервер окремим запитом `OPTIONS`: «чи можна з `ui.example.com` зробити `DELETE` із заголовком `authorization`?». Це і є **preflight** — попередній запит. Лише якщо відповідь дозволяє, браузер надішле сам `DELETE`.
 
 Preflight потрібен для всього, що не «просте»:
@@ -317,7 +317,7 @@ class Settings(BaseSettings):
 - Telegram-бот, планувальник і тести — не браузери, CORS їх не стосується;
 - адмін автентифікується JWT у заголовку `Authorization`, а не cookie ([крок 8](../tutorials/08_security/index.md)).
 
-Коли з'явиться фронтенд на іншому домені (як вебверсія Андрія), достатньо `allow_origins` з налаштувань, `allow_headers=["Authorization", "Content-Type"]` і **без** `allow_credentials`. `CORSMiddleware` треба додати останнім, після `rate_limit` і `request_context`, щоб `429` і заголовок `X-Request-ID` доходили до фронтенду. Щоб скрипт міг прочитати `X-Request-ID`, його треба вказати в `expose_headers`.
+Коли з'явиться фронтенд на іншому домені (як вебверсія Тараса), достатньо `allow_origins` з налаштувань, `allow_headers=["Authorization", "Content-Type"]` і **без** `allow_credentials`. `CORSMiddleware` треба додати останнім, після `rate_limit` і `request_context`, щоб `429` і заголовок `X-Request-ID` доходили до фронтенду. Щоб скрипт міг прочитати `X-Request-ID`, його треба вказати в `expose_headers`.
 
 ## Типові помилки { #mistakes }
 

@@ -26,3 +26,5 @@
 | [Telegram-бот: підписка і сповіщення](telegram_bot_flow.html){ target=_blank } | /subscribe → webhook → aiogram → API → subscriptions; збирач → insert_new → розсилка; 401/403 | [Крок 9 · Підписки і сповіщення](../tutorials/09_telegram_bot/subscriptions_notify.md) |
 | [Запит у production: nginx → api → PostgreSQL / Redis](compose_request_flow.html){ target=_blank } | сервіси Compose, порти, X-Cache HIT/MISS, /health/ready, порядок depends_on | [Крок 11 · Docker Compose і деплой](../tutorials/11_compose_deploy/index.md) |
 | [CI/CD: від PR до образу в ghcr.io](ci_cd_flow.html){ target=_blank } | події, паралельні job-и, needs/if, publish у ghcr.io, ручний деплой | [Крок 12 · CI/CD](../tutorials/12_ci_cd/index.md) |
+
+**Офіційна документація:** [Dependencies](https://fastapi.tiangolo.com/uk/tutorial/dependencies/), [Middleware](https://fastapi.tiangolo.com/tutorial/middleware/), [Security](https://fastapi.tiangolo.com/uk/tutorial/security/) — ті самі частини потоку в офіційному підручнику; [Session Basics](https://docs.sqlalchemy.org/en/21/orm/session_basics.html) — для практикуму SQLAlchemy.

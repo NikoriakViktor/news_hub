@@ -13,7 +13,7 @@ GOOD = {"origin": "https://news.example"}
 
 @pytest.fixture
 def client() -> TestClient:
-    return TestClient(create_app(MemoryHub(), {"newsroom": {"olena", "anna"}}))
+    return TestClient(create_app(MemoryHub(), {"newsroom": {"olena", "taras"}}))
 
 
 def join(client: TestClient, token: str, headers: dict[str, str] = GOOD):  # type: ignore[no-untyped-def]
@@ -46,13 +46,13 @@ def test_non_member_closes_with_4403(client: TestClient) -> None:
 
 
 def test_message_reaches_every_member(client: TestClient) -> None:
-    olena, anna = join(client, "t-olena"), join(client, "t-anna")
-    assert olena.receive_json()["type"] == anna.receive_json()["type"] == "hello"
+    olena, taras = join(client, "t-olena"), join(client, "t-taras")
+    assert olena.receive_json()["type"] == taras.receive_json()["type"] == "hello"
     olena.send_text('{"text": "привіт"}')
-    assert anna.receive_json() == {"type": "message", "user": "olena", "text": "привіт"}
+    assert taras.receive_json() == {"type": "message", "user": "olena", "text": "привіт"}
     assert olena.receive_json()["text"] == "привіт"
     olena.close()
-    anna.close()
+    taras.close()
 
 
 def test_invalid_message_is_an_error_not_a_disconnect(client: TestClient) -> None:
@@ -66,14 +66,14 @@ def test_invalid_message_is_an_error_not_a_disconnect(client: TestClient) -> Non
 
 
 def test_removed_member_is_disconnected_at_once(client: TestClient) -> None:
-    olena, anna = join(client, "t-olena"), join(client, "t-anna")
+    olena, taras = join(client, "t-olena"), join(client, "t-taras")
     olena.receive_json()
-    anna.receive_json()
-    assert client.delete("/rooms/newsroom/members/anna").status_code == 204
+    taras.receive_json()
+    assert client.delete("/rooms/newsroom/members/taras").status_code == 204
     with pytest.raises(WebSocketDisconnect) as error:
-        anna.receive_json()
+        taras.receive_json()
     assert error.value.code == CLOSE_FORBIDDEN
-    assert olena.receive_json() == {"type": "member.removed", "user": "anna"}     # решта дізнається, хто пішов
+    assert olena.receive_json() == {"type": "member.removed", "user": "taras"}     # решта дізнається, хто пішов
     olena.send_text('{"text": "ще тут?"}')
     assert olena.receive_json()["text"] == "ще тут?"
     olena.close()

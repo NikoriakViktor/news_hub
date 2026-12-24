@@ -357,3 +357,5 @@ def client() -> Iterator[TestClient]:
 | `StaticPool` | `tests/conftest.py`, лише SQLite | одне з'єднання на тест, база в пам'яті не зникає |
 
 **Далі:** [Що отримує ендпоінт](endpoint_inputs.md). Сесія й транзакція на місці. Перш ніж писати CRUD, розберемо, як FastAPI готує аргументи ендпоінта: шлях, `Query`, тіло й ланцюжок залежностей до бази.
+
+**Офіційна документація:** [Dependencies with yield](https://fastapi.tiangolo.com/uk/tutorial/dependencies/dependencies-with-yield/) — відкрити й закрити ресурс, `scope`; [SQLAlchemy: Asynchronous I/O](https://docs.sqlalchemy.org/en/21/orm/extensions/asyncio.html) — `AsyncSession`; [SQLAlchemy: Session Basics](https://docs.sqlalchemy.org/en/21/orm/session_basics.html) — `commit`, `rollback`, `flush`.

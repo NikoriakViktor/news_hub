@@ -552,3 +552,5 @@ async def handler(http_request: Request, body: ScrapeRequest): ...
 | `get_scrapers` | — | `{"async": …, "sequential": …}` |
 
 **Далі:** [Повний CRUD](crud.md). Тепер, коли зрозуміло, що отримує ендпоінт, можна дописати решту дій з однією новиною і відповідати правильними кодами.
+
+**Офіційна документація:** [Path Parameters](https://fastapi.tiangolo.com/uk/tutorial/path-params/) — частини адреси та їх типи; [Query Parameters](https://fastapi.tiangolo.com/uk/tutorial/query-params/) — параметри після `?`; [Request Body](https://fastapi.tiangolo.com/uk/tutorial/body/) — тіло запиту як модель Pydantic.

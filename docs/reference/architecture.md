@@ -297,3 +297,5 @@ async def transfer(uow, amount):
 - [ ] Заголовки безпеки на кожній відповіді; `/docs` на публічному сервері вимкнено, якщо API не публічний.
 - [ ] `/health` і `/health/ready` розділені; healthcheck у Compose — на готовність.
 - [ ] Кількість процесів × розмір пулу < `max_connections` PostgreSQL.
+
+**Офіційна документація:** [Bigger Applications](https://fastapi.tiangolo.com/uk/tutorial/bigger-applications/) — `APIRouter` і кілька файлів; [Deployment Concepts](https://fastapi.tiangolo.com/uk/deployment/concepts/) — HTTPS, перезапуск, кілька процесів.

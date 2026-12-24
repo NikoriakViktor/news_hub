@@ -164,3 +164,5 @@ mypy --strict news_hub          # там, де крок його проходи�
   Telegram, і всі тести від цього не залежать.
 - **Деплой на сервер** (крок 11) — показати один раз; студентам достатньо `docker compose up --wait` локально.
 - **Публікація образу в ghcr.io** (крок 12) — потребує власного форку; без неї решта CI працює.
+
+**Офіційна документація:** [Tutorial — User Guide](https://fastapi.tiangolo.com/uk/tutorial/) — порядок тем для самостійного читання; [Release Notes](https://fastapi.tiangolo.com/release-notes/) — що перевірити перед новим набором.

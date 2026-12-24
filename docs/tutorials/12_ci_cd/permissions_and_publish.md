@@ -270,3 +270,5 @@ flowchart TD
     4. Кожен job — окрема машина: образ з `docker` лишився там. Пакети ті самі (lock з хешами), але базовий образ може бути новішою збіркою — байт-у-байт це інший образ.
 
 **Далі:** [Контрольна точка](checkpoint.md).
+
+**Офіційна документація:** [GitHub Actions: GITHUB_TOKEN](https://docs.github.com/en/actions/concepts/security/github_token) — права токена; [GitHub Actions: Workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) — `on`, `jobs`, `needs`, `permissions`.

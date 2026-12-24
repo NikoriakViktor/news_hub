@@ -230,3 +230,5 @@ git diff --no-index steps/03_sqlalchemy_alembic/news_hub steps/04_middleware_red
 Почни з розділу [Middleware](middleware.md) і йди за [порядком читання](#reading-order); крок закриває [контрольна точка](checkpoint.md). А після кроку — ось що далі.
 
 [Крок 5. Тестування API](../05_api_testing/index.md): тести розділяться на unit та integration, мережу підмінять мок і фейковий сервер, API перевірятимуть асинхронно через `httpx` — зокрема 10 одночасних `POST /api/scrape`, які мають упертися рівно в ліміт.
+
+**Офіційна документація:** [Middleware](https://fastapi.tiangolo.com/tutorial/middleware/) — код навколо кожного запиту; [redis-py](https://redis.io/docs/latest/develop/clients/redis-py/) — клієнт для Python.

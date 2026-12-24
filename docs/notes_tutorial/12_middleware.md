@@ -1,6 +1,6 @@
 # 12. Middleware: обгортка кожного запиту { #middleware }
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 12 з 21 · [← 11+. Увесь проєкт](11b_whole_project.md) · [13. Кеш у Redis →](13_cache.md)
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 12 з 23 · [← 11+. Увесь проєкт](11b_whole_project.md) · [13. Кеш у Redis →](13_cache.md)
 > Код: [`mw_01_middleware/notes_app/middleware.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/mw_01_middleware/notes_app/middleware.py), [`mw_01_middleware/notes_app/main.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/mw_01_middleware/notes_app/main.py), [`mw_02_builtin/notes_app/main.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/mw_02_builtin/notes_app/main.py), Django для порівняння — [`django_mw`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/django_mw).
 > Теорія: [Middleware](../06_middleware_cache_jobs/middleware.md), [порядок middleware](../06_middleware_cache_jobs/middleware.md#order), [CORS](../06_middleware_cache_jobs/cors.md).
 
@@ -164,7 +164,7 @@ log_requests(app)                            # 3-й: найзовнішній �
 ## Результат { #result }
 
 ```bash
-fastapi dev                    # або uvicorn notes_app.main:app --port 8441
+fastapi dev --port 8441
 ```
 
 ```text

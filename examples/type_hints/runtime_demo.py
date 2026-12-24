@@ -19,21 +19,21 @@ def show(title: str, response) -> None:
     print(f"--- {title} → {response.status_code}\n   {json.dumps(body, ensure_ascii=False)}")
 
 
-task = {"title": "Deploy", "status": "todo", "due": None, "tags": ["ops"]}
-show("POST /tasks", client.post("/tasks", json=task))
-show("status поза Literal", client.post("/tasks", json={**task, "status": "archived"}))
-show("без due (str | None без = None)", client.post("/tasks", json={"title": "Deploy", "status": "todo"}))
-show("tags: [1, 2]", client.post("/tasks", json={**task, "tags": [1, 2]}))
-show("GET /tasks?status=done&limit=99", client.get("/tasks", params={"status": "done", "limit": 99}))
+note = {"title": "Купити молоко", "priority": "normal", "due": None, "tags": ["дім"]}
+show("POST /notes", client.post("/notes", json=note))
+show("priority поза Literal", client.post("/notes", json={**note, "priority": "urgent"}))
+show("без due (str | None без = None)", client.post("/notes", json={"title": "Купити молоко", "priority": "normal"}))
+show("tags: [1, 2]", client.post("/notes", json={**note, "tags": [1, 2]}))
+show("GET /notes?priority=high&limit=99", client.get("/notes", params={"priority": "high", "limit": 99}))
 show("GET /raw (-> list[dict])", client.get("/raw"))
 show("POST /points (TypedDict)", client.post("/points", json={"x": 1, "y": "2"}))
 show("POST /points без y", client.post("/points", json={"x": 1}))
 
 print("--- OpenAPI")
 schemas = client.get("/openapi.json").json()["components"]["schemas"]
-for field in ("status", "priority", "due", "tags", "title"):
-    print(f"   TaskIn.{field}: {json.dumps(schemas['TaskIn']['properties'][field], ensure_ascii=False)}")
-print("   TaskIn.required:", schemas["TaskIn"]["required"])
+for field in ("priority", "remind_at", "due", "tags", "title"):
+    print(f"   NoteCreate.{field}: {json.dumps(schemas['NoteCreate']['properties'][field], ensure_ascii=False)}")
+print("   NoteCreate.required:", schemas["NoteCreate"]["required"])
 print("   Point:", json.dumps(schemas["Point"]))
 
 

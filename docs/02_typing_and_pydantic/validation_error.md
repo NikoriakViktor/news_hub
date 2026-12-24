@@ -4,11 +4,11 @@
 
 ## Історія: форма, яка говорить англійською { #problem }
 
-Аня робить фронтенд форми замовлення. Бекенд на FastAPI вже перевіряє дані. Коли щось не так, він відповідає `422` і довгим списком англійською: `"Input should be greater than or equal to 1"`. Користувачі не розуміють, що виправляти.
+Тарас робить вебверсію свого застосунку: форму нотатки зі списком покупок, якою користуватиметься Олена. Бекенд Дмитра на FastAPI вже перевіряє дані. Коли щось не так, він відповідає `422` і довгим списком англійською: `"Input should be greater than or equal to 1"`. Олена не розуміє, що виправляти.
 
-Аня просить бекенд-розробника Тараса: «Дай мені помилки по полях і українською». Тарас пише власний обробник і віддає `JSONResponse({"errors": exc.errors()})`. Обробник падає з `500`. Тарас обходить це, але за тиждень служба безпеки знаходить у журналах паролі користувачів відкритим текстом. А ендпоінт імпорту замовлень, де модель перевіряється всередині коду, на погані дані відповідає `500 Internal Server Error`, хоча мав би `422`.
+Тарас просить Дмитра: «Дай мені помилки по полях і українською». Дмитро пише власний обробник і віддає `JSONResponse({"errors": exc.errors()})`. Обробник падає з `500`. Дмитро обходить це, але за тиждень знаходить у журналах паролі користувачів відкритим текстом. А ендпоінт імпорту нотаток, де модель перевіряється всередині коду, на погані дані відповідає `500 Internal Server Error`, хоча мав би `422`.
 
-Три різні проблеми — і в усіх одне джерело: Тарас не знав, що саме лежить усередині `ValidationError`. Розберемо його по ключах. Розгадку отримаєш [наприкінці](#solution).
+Три різні проблеми — і в усіх одне джерело: Дмитро не знав, що саме лежить усередині `ValidationError`. Розберемо його по ключах. Розгадку отримаєш [наприкінці](#solution).
 
 ## Ідея: акт техогляду { #idea }
 
@@ -27,7 +27,7 @@
 ??? question "Подумай: акт техогляду лежить на столі в приймальні. Яка з п'яти колонок може бути небезпечною, якщо її побачить сторонній?"
     «Що виміряли». У ній — фактичні дані про твоє авто. У техогляді це «1 мм», а в помилці форми входу це був би твій пароль: значення, яке не пройшло перевірку.
 
-    Помилка Pydantic влаштована так само, як рядок акта. І колонка «що виміряли» там теж є. Вона й стала причиною паролів у журналі Тараса.
+    Помилка Pydantic влаштована так само, як рядок акта. І колонка «що виміряли» там теж є. Вона й стала причиною паролів у журналі Дмитра.
 
 ## Ментальна модель { #mental-model }
 
@@ -80,50 +80,49 @@ flowchart LR
 Подивимось на справжні помилки. Код — [`examples/pydantic_v2/validation_error_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/pydantic_v2/validation_error_demo.py):
 
 ```python title="validation_error_demo.py (фрагмент)"
-class Item(BaseModel):
-    sku: str = Field(pattern=r"^[A-Z]{3}-\d{4}$")
+class Item(BaseModel):                               # пункт списку в нотатці
+    text: str = ""
+    color: str = Field(pattern=r"^#[0-9a-f]{6}$")
     qty: int = Field(ge=1, le=1000)
 
 
-class Order(BaseModel):
-    email: str
+class NoteCreate(BaseModel):
+    title: str
     items: list[Item] = Field(min_length=1)
-    coupon: str | None = None
-    # email: field_validator → ValueError("email без @")
-    # coupon: field_validator → PydanticCustomError("coupon_unknown", "Купон {coupon} не діє", {"coupon": value})
+    tag: str | None = None
+    # title: field_validator → ValueError("назва з самих пробілів")
+    # tag: field_validator → PydanticCustomError("tag_unknown", "Тега «{tag}» немає", {"tag": value})
 ```
 
 Що тут перевіряється:
 
-- **`sku`** (артикул товару) — шаблон `^[A-Z]{3}-\d{4}$`: три великі латинські літери, дефіс, чотири цифри. Наприклад, `ABC-1234`.
+- **`color`** (кольорова позначка пункту) — шаблон `^#[0-9a-f]{6}$`: `#` і шість шістнадцяткових цифр. Наприклад, `#cc0033`.
 - **`qty`** (кількість) — від 1 до 1000.
-- **`items`** — список товарів, щонайменше один.
-- **`email`** — власний валідатор кидає `ValueError`, якщо немає `@`.
-- **`coupon`** — власний валідатор кидає `PydanticCustomError`: помилку з **власним** кодом `coupon_unknown`.
+- **`items`** — список пунктів, щонайменше один.
+- **`title`** — власний валідатор кидає `ValueError`, якщо в назві самі пробіли.
+- **`tag`** — власний валідатор кидає `PydanticCustomError`: помилку з **власним** кодом `tag_unknown`.
 
-Скрипт перевіряє замовлення з чотирма проблемами: `email` — `"olena"` без `@`; перший товар правильний (`ABC-1234`, 5 штук); другий має `sku="bad"` і `qty=0`; купон — `"FREE"`.
+Скрипт перевіряє нотатку з чотирма проблемами: `title` — два пробіли; перший пункт правильний (буряк, `#cc0033`, 5 штук); другий має `color="білий"` і `qty=0`; тег — `"дача"`, а такого тегу немає.
 
-??? question "Подумай: скільки помилок буде і який `loc` матиме помилка кількості другого товару?"
-    Чотири: `email`, `sku` другого товару, `qty` другого товару і `coupon`. Шлях до кількості — `('items', 1, 'qty')`: поле `items`, елемент з номером 1 (другий, бо рахуємо з нуля), поле `qty`.
+??? question "Подумай: скільки помилок буде і який `loc` матиме помилка кількості в другому пункті?"
+    Чотири: `title`, `color` другого пункту, `qty` другого пункту і `tag`. Шлях до кількості — `('items', 1, 'qty')`: поле `items`, елемент з номером 1 (другий, бо рахуємо з нуля), поле `qty`.
 
 ```text
 --- 1. exc.errors(): усі ключі
-   title='Order' error_count=4
-   {'type': 'value_error', 'loc': ('email',), 'msg': 'Value error, email без @', 'input': 'olena', 'ctx': {'error': ValueError('email без @')}, 'url': 'https://errors.pydantic.dev/2.14/v/value_error'}
-   {'type': 'string_pattern_mismatch', 'loc': ('items', 1, 'sku'), 'msg': "String should match pattern '^[A-Z]{3}-\\d{4}$'", 'input': 'bad', 'ctx': {'pattern': '^[A-Z]{3}-\\d{4}$'}, 'url': 'https://errors.pydantic.dev/2.14/v/string_pattern_mismatch'}
+   title='NoteCreate' error_count=4
+   {'type': 'value_error', 'loc': ('title',), 'msg': 'Value error, назва з самих пробілів', 'input': '  ', 'ctx': {'error': ValueError('назва з самих пробілів')}, 'url': 'https://errors.pydantic.dev/2.14/v/value_error'}
+   {'type': 'string_pattern_mismatch', 'loc': ('items', 1, 'color'), 'msg': "String should match pattern '^#[0-9a-f]{6}$'", 'input': 'білий', 'ctx': {'pattern': '^#[0-9a-f]{6}$'}, 'url': 'https://errors.pydantic.dev/2.14/v/string_pattern_mismatch'}
    {'type': 'greater_than_equal', 'loc': ('items', 1, 'qty'), 'msg': 'Input should be greater than or equal to 1', 'input': 0, 'ctx': {'ge': 1}, 'url': 'https://errors.pydantic.dev/2.14/v/greater_than_equal'}
-   {'type': 'coupon_unknown', 'loc': ('coupon',), 'msg': 'Купон FREE не діє', 'input': 'FREE', 'ctx': {'coupon': 'FREE'}}
+   {'type': 'tag_unknown', 'loc': ('tag',), 'msg': 'Тега «дача» немає', 'input': 'дача', 'ctx': {'tag': 'дача'}}
 ```
 
-Подвійний зворотний слеш `\\d` у виводі — не помилка. Так Python показує один символ `\` усередині рядка.
-
-- **`loc` для вкладених даних** — шлях з індексом списку: `('items', 1, 'qty')`. Перший товар правильний, тож помилок для `items.0` немає.
+- **`loc` для вкладених даних** — шлях з індексом списку: `('items', 1, 'qty')`. Перший пункт правильний, тож помилок для `items.0` немає.
 - **`ValueError` з валідатора** дає загальний `type: value_error`, а сам об'єкт винятку кладе в `ctx.error`.
-- **`PydanticCustomError`** дає власний `type` (`coupon_unknown`) і `ctx` з параметрами повідомлення. За таким кодом фронтенд може розрізнити помилки, а не розбирати текст. `url` для власних типів немає.
+- **`PydanticCustomError`** дає власний `type` (`tag_unknown`) і `ctx` з параметрами повідомлення. За таким кодом фронтенд може розрізнити помилки, а не розбирати текст. `url` для власних типів немає.
 - `exc.title` — назва моделі, `exc.error_count()` — кількість помилок.
 
-??? question "Подумай: у першій помилці `ctx` — це `{'error': ValueError('email без @')}`. Чим це загрожує, якщо віддати список помилок як JSON?"
-    `ValueError(...)` — це об'єкт Python, а не рядок чи число. JSON не вміє його записати. Спроба перетворити такий список на JSON впаде. Саме це сталося з першим обробником Тараса. Перевіримо в наступному розділі.
+??? question "Подумай: у першій помилці `ctx` — це `{'error': ValueError('назва з самих пробілів')}`. Чим це загрожує, якщо віддати список помилок як JSON?"
+    `ValueError(...)` — це об'єкт Python, а не рядок чи число. JSON не вміє його записати. Спроба перетворити такий список на JSON впаде. Саме це сталося з першим обробником Дмитра. Перевіримо в наступному розділі.
 
 ## Що можна викинути і що падає { #serialize }
 
@@ -131,15 +130,15 @@ class Order(BaseModel):
 
 ```text
 --- 2. errors(include_url=False, include_context=False, include_input=False)
-   {'type': 'value_error', 'loc': ('email',), 'msg': 'Value error, email без @'}
-   {'type': 'string_pattern_mismatch', 'loc': ('items', 1, 'sku'), 'msg': "String should match pattern '^[A-Z]{3}-\\d{4}$'"}
+   {'type': 'value_error', 'loc': ('title',), 'msg': 'Value error, назва з самих пробілів'}
+   {'type': 'string_pattern_mismatch', 'loc': ('items', 1, 'color'), 'msg': "String should match pattern '^#[0-9a-f]{6}$'"}
    {'type': 'greater_than_equal', 'loc': ('items', 1, 'qty'), 'msg': 'Input should be greater than or equal to 1'}
-   {'type': 'coupon_unknown', 'loc': ('coupon',), 'msg': 'Купон FREE не діє'}
+   {'type': 'tag_unknown', 'loc': ('tag',), 'msg': 'Тега «дача» немає'}
 --- 3. json.dumps(exc.errors()) і exc.json()
    json.dumps: Object of type ValueError is not JSON serializable
-   exc.json(): [{"type":"value_error","loc":["email"],"msg":"Value error, email без @","input":"olena","ctx":{"error":"email  ...
+   exc.json(): [{"type":"value_error","loc":["title"],"msg":"Value error, назва з самих пробілів","input":"  ","ctx":{"error" ...
 --- 4. input — bytes, якщо перевіряли model_validate_json(bytes)
-   json_invalid loc=() input=b'{"email": "olena@example.com"'
+   json_invalid loc=() input=b'{"title": "TODO"'
 ```
 
 Розберемо три частини виводу:
@@ -149,7 +148,7 @@ class Order(BaseModel):
 3. **`model_validate_json(bytes)`** — перевірка, де вхід — сирі байти JSON. Тут JSON обірваний (немає закривальної дужки), тож помилка `json_invalid`. А в `input` лежать ті самі сирі байти `b'...'`, і це теж не JSON.
 
 - **`exc.errors()` не можна просто покласти в `json.dumps` чи `JSONResponse`**: `ctx.error` — об'єкт винятку. Варіанти: `exc.json()`, `jsonable_encoder(exc.errors())` (FastAPI так робить і перетворює виняток на `{}`) або `include_context=False`.
-- **`model_validate_json(bytes)`** кладе в `input` сирі `bytes` — теж не JSON. Тому News Hub у webhook збору ([крок 8](../tutorials/08_security/index.md)) викликає `error.errors(include_url=False, include_context=False, include_input=False)`.
+- **`model_validate_json(bytes)`** кладе в `input` сирі `bytes` — теж не JSON. Для таких місць викликають `error.errors(include_url=False, include_context=False, include_input=False)`.
 
 ## Повідомлення для людини { #friendly }
 
@@ -200,14 +199,14 @@ async def friendly(request: Request, exc: RequestValidationError) -> JSONRespons
 
 ```text
 --- 5. обробник RequestValidationError: повідомлення для людини
-   POST /orders → {'errors': {'email': ['email без @'], 'items.1.sku': ['Не відповідає формату'], 'items.1.qty': ['Має бути не менше 1'], 'coupon': ['Купон FREE не діє']}}
+   POST /notes → {'errors': {'title': ['назва з самих пробілів'], 'items.1.color': ['Не відповідає формату'], 'items.1.qty': ['Має бути не менше 1'], 'tag': ['Тега «дача» немає']}}
    GET /search → {'errors': {'limit': ['Має бути цілим числом'], 'x-request-id': ['Щонайменше 8 символів']}}
-   POST /signup → {'errors': {'password': ['Щонайменше 12 символів']}}
+   POST /users → {'errors': {'password': ['Щонайменше 12 символів']}}
 ```
 
-- **`POST /orders`** — те саме замовлення з чотирма помилками. Кожна тепер під своїм полем і українською.
+- **`POST /notes`** — та сама нотатка з чотирма помилками. Кожна тепер під своїм полем і українською.
 - **`GET /search`** — помилки не з тіла, а з query-параметра (`limit=x`) і заголовка (`X-Request-ID: 1`).
-- **`POST /signup`** — пароль `hunter2` закороткий. Перевірка «паролі збігаються» навіть не запускалась: вона в `model_validator`, а він чекає, доки пройдуть усі поля.
+- **`POST /users`** (реєстрація) — пароль `hunter2` закороткий. Перевірка «паролі збігаються» навіть не запускалась: вона в `model_validator`, а він чекає, доки пройдуть усі поля.
 
 - **Переклад за `type`, параметри з `ctx`**: «Має бути не менше {ge}» + `{"ge": 1}`. Не за `msg`: англійський текст може змінитися з версією Pydantic, `type` — ні.
 - **Без `input` і без `ctx` у відповіді**: обидва ключі з цього обробника не виходять, тож ні пароль, ні об'єкт винятку туди не потраплять. Порівняй з наївним фільтром «приховати `input`, якщо в назві поля є `password`»: помилка `model_validator` має `loc: ["body"]`, і фільтр за назвою поля її пропустить ([нижче](#model-validator-input)).
@@ -218,12 +217,12 @@ async def friendly(request: Request, exc: RequestValidationError) -> JSONRespons
 
 ## Помилка `model_validator`: усе тіло в `input` { #model-validator-input }
 
-Тепер про паролі в журналі Тараса. Скрипт створює другий застосунок, **без** власного обробника, і надсилає форму реєстрації, де паролі не збігаються. Пароль цього разу довгий, тож перевірка полів проходить і запускається `model_validator`.
+Тепер про паролі в журналі Дмитра. Скрипт створює другий застосунок, **без** власного обробника, і надсилає форму реєстрації, де паролі не збігаються. Пароль цього разу довгий, тож перевірка полів проходить і запускається `model_validator`.
 
 ??? question "Подумай: стандартна відповідь FastAPI для помилки «паролі не збігаються». Яке поле буде в `loc` і що буде в `input`?"
     ```text
     --- 7. стандартний detail FastAPI і model_validator: що в input
-       [{'type': 'value_error', 'loc': ['body'], 'msg': 'Value error, паролі не збігаються', 'input': {'email': 'a@b.c', 'password': 'correct horse battery', 'password_repeat': 'x'}, 'ctx': {'error': {}}}]
+       [{'type': 'value_error', 'loc': ['body'], 'msg': 'Value error, паролі не збігаються', 'input': {'username': 'olena', 'password': 'correct horse battery', 'password_repeat': 'x'}, 'ctx': {'error': {}}}]
     ```
 
     `loc` — лише `['body']`: помилка стосується всієї моделі, а не одного поля. А в `input` — усе тіло запиту.
@@ -239,11 +238,11 @@ async def friendly(request: Request, exc: RequestValidationError) -> JSONRespons
 ```python title="validation_error_demo.py (фрагмент)"
 @app.post("/import")
 def import_raw(payload: dict[str, Any]) -> dict[str, int]:
-    order = Order.model_validate(payload)         # ValidationError усередині маршруту — не RequestValidationError
-    return {"items": len(order.items)}
+    note = NoteCreate.model_validate(payload)     # ValidationError усередині маршруту — не RequestValidationError
+    return {"items": len(note.items)}
 ```
 
-??? question "Подумай: на погане замовлення FastAPI відповість `422`, як для моделі в сигнатурі?"
+??? question "Подумай: на погану нотатку FastAPI відповість `422`, як для моделі в сигнатурі?"
     Ні:
 
     ```text
@@ -255,23 +254,31 @@ def import_raw(payload: dict[str, Any]) -> dict[str, int]:
 
 FastAPI перехоплює лише `RequestValidationError` — помилки параметрів і тіла, які перевіряв сам. `pydantic.ValidationError` з `model_validate` у твоєму коді — звичайний необроблений виняток. Два способи:
 
-- перехопити на місці й кинути `HTTPException(422, detail=exc.errors(include_url=False, include_context=False))` — так зроблено в News Hub у `create_news` ([крок 3](../tutorials/03_sqlalchemy_alembic/index.md)): вручну додана новина проходить ту саму модель `NewsItem`, що й новина з парсера;
+- перехопити на місці й кинути `HTTPException(422, detail=exc.errors(include_url=False, include_context=False))`;
 - або описати тіло моделлю в сигнатурі маршруту, щоб перевіряв FastAPI.
 
 Обробник `@app.exception_handler(ValidationError)` теж спрацює, але для **всіх** `ValidationError`, зокрема від некоректних даних з бази чи відповіді LLM, де винен не клієнт, а сервер.
 
 ## Розгадка історії { #solution }
 
-Повернімось до Тараса й трьох його проблем.
+Повернімось до Дмитра й трьох його проблем.
 
-??? question "Подумай: що саме мав зробити Тарас у кожному з трьох випадків?"
+??? question "Подумай: що саме мав зробити Дмитро у кожному з трьох випадків?"
     1. **`500` в обробнику.** `exc.errors()` містить `ValueError` у `ctx.error`, і `JSONResponse` не може його серіалізувати. Треба не віддавати сирий список, а перекласти його функцією на кшталт `to_user`: лише поле й текст.
     2. **Паролі в журналі.** Ключ `input` — сирі дані. Для помилки `model_validator` це все тіло. Власний обробник не має віддавати `input` взагалі, а не ховати його «за назвою поля».
-    3. **`500` в імпорті.** `Order.model_validate` усередині маршруту кидає `pydantic.ValidationError`, а не `RequestValidationError`. Потрібен `try` → `HTTPException(422, ...)` або модель у сигнатурі.
+    3. **`500` в імпорті.** `NoteCreate.model_validate` усередині маршруту кидає `pydantic.ValidationError`, а не `RequestValidationError`. Потрібен `try` → `HTTPException(422, ...)` або модель у сигнатурі.
 
-    А Аня отримує те, що просила: `{"errors": {"items.1.qty": ["Має бути не менше 1"]}}`.
+    А Тарас отримує те, що просив: `{"errors": {"items.1.qty": ["Має бути не менше 1"]}}`.
 
-## У News Hub { #news-hub }
+## У сервері нотаток { #notes-errors }
+
+Сервер нотаток віддає стандартний `detail` FastAPI, без власного обробника. Для нотаток цього досить, а для реєстрації — уже ні: у `POST /users` у тілі є пароль, і закороткий пароль повернеться в `input`. Обробник `to_user` з цього розділу закриває саме цю щілину.
+
+А тести перевіряють код відповіді й поле, а не текст повідомлення ([тестування](../notes_tutorial/17_testing.md)).
+
+## Далі, у новинах { #news-hub }
+
+News Hub — складніший проєкт книги: він збирає новини з чужих сайтів і просить LLM їх аналізувати. Там добре видно, що та сама `ValidationError` буває з вини різних сторін. На схемі — шлях новини від HTML до перевіреної моделі, і куди потрапляють ті, що перевірку не пройшли.
 
 !!! tip "Інтерактивна схема"
     [Від HTML до NewsItem: перевірені новини і rejected](../interactive/parser_validation_flow.html){ target=_blank }
@@ -279,8 +286,8 @@ FastAPI перехоплює лише `RequestValidationError` — помилк�
 | Де | Що робить |
 |---|---|
 | усі маршрути | стандартний `detail` FastAPI ([Формат помилок](../01_http_and_rest/errors.md#news-hub)) |
-| `create_news` | `NewsItem.from_raw(...)` у `try`, `ValidationError` → `HTTPException(422, detail=error.errors(include_url=False, include_context=False))` |
-| webhook збору | `model_validate_json(body)`; `include_input=False`, бо `input` — `bytes` |
+| `create_news` ([крок 3](../tutorials/03_sqlalchemy_alembic/index.md)) | вручну додана новина проходить ту саму модель, що й новина з парсера: `NewsItem.from_raw(...)` у `try`, `ValidationError` → `HTTPException(422, detail=error.errors(include_url=False, include_context=False))` |
+| webhook збору ([крок 8](../tutorials/08_security/index.md)) | `model_validate_json(body)`; `include_input=False`, бо `input` — `bytes` |
 | аналіз LLM | `NewsAnalysis.model_validate_json(reply.text)`; `ValidationError` тут — провина LLM, а не клієнта, тому `InvalidLLMOutput` → `502` ([крок 7](../tutorials/07_llm_api/index.md)) |
 | тести | перевіряють `type` і `loc`, а не `msg`: `{error["loc"][0] for error in response.json()["detail"]} == {"title", "url"}` |
 
@@ -370,7 +377,7 @@ Webhook перевіряє тіло через `model_validate_json(body)` і в
 
 ## Безпека { #security }
 
-- **`input` — головний витік.** Він є в стандартній відповіді FastAPI. Для форм входу, реєстрації, платежів — власний обробник без `input`.
+- **`input` — головний витік.** Він є в стандартній відповіді FastAPI. Для форм входу й реєстрації — власний обробник без `input`.
 - **`loc` розкриває структуру моделей.** Для публічних API це прийнятно (структура й так в OpenAPI), для внутрішніх моделей, перевірених у коді, — ні: `include_input=False` і короткий `detail`.
 - **Великі тіла повертаються назад.** Рядок на мегабайт, що не пройшов `max_length`, повернеться в `input` повністю. Ще одна причина не віддавати `input`.
 - **`ValidationError` від даних сервера — не `422`.** Якщо не пройшла відповідь LLM чи рядок з бази, клієнт не винен: `5xx` і журнал, а не «виправте запит».
@@ -386,10 +393,10 @@ Webhook перевіряє тіло через `model_validate_json(body)` і в
 ## Перевір себе { #questions }
 
 1. Які ключі має помилка в `exc.errors()` і який з них використовувати для перекладу?
-2. Що буде в `loc` для помилки в полі `qty` другого товару списку `items`? А в FastAPI?
+2. Що буде в `loc` для помилки в полі `qty` другого пункту списку `items`? А в FastAPI?
 3. Чому `JSONResponse({"errors": exc.errors()})` може дати `500`?
 4. Що потрапить в `input`, якщо не пройшов `model_validator(mode="after")`?
-5. Чому `Order.model_validate(...)` усередині маршруту дає `500`, а модель у сигнатурі — `422`?
+5. Чому `NoteCreate.model_validate(...)` усередині маршруту дає `500`, а модель у сигнатурі — `422`?
 6. Навіщо `PydanticCustomError`, якщо є `ValueError`?
 
 ??? success "Відповіді"
@@ -399,7 +406,7 @@ Webhook перевіряє тіло через `model_validate_json(body)` і в
     3. Для `ValueError` у `ctx.error` лежить об'єкт винятку, який не серіалізується в JSON.
     4. Усе тіло запиту.
     5. FastAPI перехоплює лише `RequestValidationError` від своєї перевірки; `pydantic.ValidationError` з твого коду — необроблений виняток.
-    6. Власний `type` (наприклад, `coupon_unknown`) і `ctx` з параметрами: клієнт розрізняє помилки за кодом, а не за текстом.
+    6. Власний `type` (наприклад, `tag_unknown`) і `ctx` з параметрами: клієнт розрізняє помилки за кодом, а не за текстом.
 
 ## Довідка { #reference }
 
@@ -436,7 +443,7 @@ Webhook перевіряє тіло через `model_validate_json(body)` і в
 | переклад або перевірка в тестах за `msg` | ламається з оновленням Pydantic | за `type` і `ctx` |
 | `include_input=False` забули при `model_validate_json(bytes)` | `500`: `bytes` не серіалізуються | `include_input=False` |
 
-Вивід `validation_error_demo.py` повторно перевірено 2026-12-10 на Pydantic 2.14.4 і FastAPI 0.166: він збігається з наведеним у розділі.
+Вивід `validation_error_demo.py` перевірено 2026-12-24 на Pydantic 2.14.4 і FastAPI 0.168.4: він збігається з наведеним у розділі.
 
 ## Що далі { #next }
 

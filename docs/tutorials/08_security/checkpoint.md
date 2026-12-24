@@ -241,3 +241,5 @@ is_safe_url: True
 ## Що далі { #next }
 
 [Крок 9. Telegram-бот](../09_telegram_bot/index.md) — бот на тому самому API. Webhook Telegram приходить на `news_hub` і перевіряється `verify_secret_token`; секрети (`JWT_SECRET`, `ADMIN_PASSWORD_HASH`, `WEBHOOK_SECRET`) і далі — лише в змінних середовища, а в кроках 10–12 — у середовищі контейнера і секретах CI, не в образі й не в git.
+
+**Офіційна документація:** [Security](https://fastapi.tiangolo.com/uk/tutorial/security/) — OAuth2, Bearer, `/docs`; [Using the Request Directly](https://fastapi.tiangolo.com/uk/advanced/using-request-directly/) — сирі байти тіла.

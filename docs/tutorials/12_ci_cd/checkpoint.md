@@ -253,3 +253,5 @@ Zero to Hero закінчено: `steps/12_ci_cd` — фінальна верс�
 - [Книга FastAPI: теорія](../../01_http_and_rest/README.md) — наступна в меню: десять частин, на які посилались сторінки кроків. Огляд кожної частини каже, які кроки на неї спираються, тож її можна читати й вибірково — там, де в кроці було «чому саме так?».
 
 Попередній крок — [Крок 11. Docker Compose і деплой](../11_compose_deploy/index.md).
+
+**Офіційна документація:** [GitHub Actions: Workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) — `on`, `jobs`, `needs`, `permissions`.

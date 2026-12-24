@@ -4,7 +4,7 @@ from typing import Annotated
 from fastapi import Depends, Header, HTTPException
 
 
-TOKENS = {"secret": "olia", "admin-secret": "admin"}    # у справжньому застосунку — JWT (Частина VIII)
+TOKENS = {"secret": "olena", "admin-secret": "admin"}    # у справжньому застосунку — JWT (Частина VIII)
 
 
 def get_current_user(x_token: Annotated[str, Header()]) -> str:

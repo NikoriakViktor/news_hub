@@ -767,3 +767,5 @@ flowchart TD
 **Далі:** [Rate limit: `429` і `Retry-After`](rate_limit.md).
 
 Стратегії кешування, їхні межі й інші способи інвалідації — у [Частині VI: кешування](../../06_middleware_cache_jobs/caching.md).
+
+**Офіційна документація:** [redis-py](https://redis.io/docs/latest/develop/clients/redis-py/) — клієнт для Python; [Redis: EXPIRE](https://redis.io/docs/latest/commands/expire/) — час життя ключа.

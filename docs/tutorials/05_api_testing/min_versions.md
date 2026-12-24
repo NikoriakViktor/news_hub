@@ -302,3 +302,5 @@ $ ~/venvs/news_hub_min/bin/python -m pytest -q -p no:cacheprovider
     5. Коли виправлення складне або стара версія має відому помилку чи вразливість, яку твій код не може обійти (як `sqlalchemy>=2.1.10`).
 
 **Далі:** [Контрольна точка](checkpoint.md) — перевірка кроку, практика, самоперевірка. Чотири знахідки, 92 тести, три набори прогонів. Час перевірити, що все це працює у тебе, і закріпити на власному тесті.
+
+**Офіційна документація:** [GitHub Actions: Workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) — `on`, `jobs`, `needs`, `permissions`; [Release Notes](https://fastapi.tiangolo.com/release-notes/) — зміни у версіях.

@@ -322,3 +322,5 @@ flowchart LR
     4. На Windows шлях має вигляд `tests\unit`, і рядок `"tests/unit"` у ньому не знайдеться. `Path` збирає шлях з правильним роздільником для поточної системи.
 
 **Далі:** [Збережені сторінки замість рядків](html_fixtures.md) — HTML у файлах і тест конвеєра. Полиці готові; тепер подивимось, на яких **даних** працюють тести парсера і чому рядки, придумані автором тесту, пропустили справжню помилку.
+
+**Офіційна документація:** [Working with custom markers](https://docs.pytest.org/en/stable/example/markers.html) — мітки й вираз `-m`; [Fixtures](https://docs.pytest.org/en/stable/how-to/fixtures.html) — де тести шукають `conftest.py`.

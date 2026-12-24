@@ -184,3 +184,5 @@
 | той самий job: `pip-audit` знайшов вразливість | у версії з lock є відома CVE (база PyPA) | підняти нижню межу в `requirements.txt` (або `uv pip compile … --upgrade-package <пакет>`), перегенерувати lock | [Supply chain у News Hub](../08_security/owasp_api_top10.md#owasp-top10-2025) |
 | той самий job: gitleaks знайшов секрет | у якомусь коміті історії — схоже на ключ чи токен | справжній секрет — **замінити** (видалення з історії не скасовує витоку); навчальне значення — точним рядком в allowlist `.gitleaks.toml` | [Секрети в git](../08_security/secrets_and_headers.md#debugging) |
 | образ кроку 12: `ModuleNotFoundError` на щойно доданий пакет | Dockerfile ставить `requirements.lock` (`--require-hashes`), а не `requirements.txt` | перегенерувати lock (рядок вище) | [Supply chain у News Hub](../08_security/owasp_api_top10.md#owasp-top10-2025) |
+
+**Офіційна документація:** [Handling Errors](https://fastapi.tiangolo.com/uk/tutorial/handling-errors/) — `HTTPException` і власні обробники; [FastAPI CLI](https://fastapi.tiangolo.com/fastapi-cli/) — `fastapi dev` і `fastapi run`.

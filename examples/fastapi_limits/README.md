@@ -16,5 +16,5 @@ python concurrency_limit_demo.py   # Depends(max_concurrency=N): спільни�
 
 Розбір прикладів у книзі:
 
-- [Залежності: lifespan-залежності](../../docs/03_fastapi_core/dependencies.md#lifespan-deps) і [ліміт одночасності](../../docs/03_fastapi_core/dependencies.md#max-concurrency);
+- [Залежності: lifespan-залежності](../../docs/03_fastapi_core/dependencies_lifecycle.md#lifespan-deps) і [ліміт одночасності](../../docs/03_fastapi_core/dependencies_lifecycle.md#max-concurrency);
 - [Middleware: ліміт тіла запиту](../../docs/06_middleware_cache_jobs/middleware.md#body-limit).

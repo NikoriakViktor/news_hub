@@ -248,3 +248,5 @@ for item in raw:
 ## Що далі { #next }
 
 [Крок 6. AI-інструменти розробника](../06_ai_dev_tools/index.md) — AI-агент додає в проєкт друге джерело новин, а ми перевіряємо написаний ним код, навіть коли всі його тести зелені. Тести цього кроку — перший інструмент такої перевірки.
+
+**Офіційна документація:** [Testing](https://fastapi.tiangolo.com/uk/tutorial/testing/) — `TestClient`; [Testing Dependencies with Overrides](https://fastapi.tiangolo.com/uk/advanced/testing-dependencies/) — `dependency_overrides`.

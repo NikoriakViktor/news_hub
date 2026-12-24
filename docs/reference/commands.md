@@ -166,3 +166,5 @@ docker run --rm -v "$(git rev-parse --show-toplevel):/repo:ro" ghcr.io/gitleaks/
 |---|---|
 | `mkdocs serve` | книга на `http://127.0.0.1:8000` з перезавантаженням |
 | `mkdocs build --strict` | зібрати; попередження = помилка |
+
+**Офіційна документація:** [FastAPI CLI](https://fastapi.tiangolo.com/fastapi-cli/) — `fastapi dev` і `fastapi run`; [Alembic: Tutorial](https://alembic.sqlalchemy.org/en/latest/tutorial.html) — перша міграція; [Docker Compose](https://docs.docker.com/compose/) — кілька сервісів разом.

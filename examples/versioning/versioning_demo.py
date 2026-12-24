@@ -6,19 +6,19 @@ from versioning_app import app
 
 c = TestClient(app)
 print("Шлях:")
-for url in ["/api/v1/users/1", "/api/v2/users/1", "/api/v3/users/1"]:
+for url in ["/api/v1/notes/1", "/api/v2/notes/1", "/api/v3/notes/1"]:
     r = c.get(url)
     print(f"  {url:18} {r.status_code} {r.json()}")
-r = c.get("/api/v1/users/1")
+r = c.get("/api/v1/notes/1")
 print("  заголовки v1:", {k: r.headers[k] for k in ("deprecation", "sunset", "link")})
 
 print("Заголовок:")
 for headers in [{}, {"X-API-Version": "1"}, {"X-API-Version": "3"}]:
-    r = c.get("/users/1", headers=headers)
+    r = c.get("/notes/1", headers=headers)
     print(f"  {str(headers):26} {r.status_code} {r.json()}  vary={r.headers.get('vary')}")
 
 print("Параметр:")
-for url in ["/q/users/1?version=1", "/q/users/1"]:
+for url in ["/q/notes/1?version=1", "/q/notes/1"]:
     print(f"  {url:22} {c.get(url).json()}")
 
 schema = c.get("/openapi.json").json()

@@ -521,3 +521,5 @@ flowchart TD
     5. `CLAUDE.md` агент отримує в кожній сесії — це загальні правила. Skill викликаєш ти командою `/add-news-source`, коли потрібна саме ця робота: з аргументами (`$ARGUMENTS`), свіжим станом репозиторію (`` !`git status --short` ``) і кроками в порядку виконання. `disable-model-invocation: true` не дає агентові запустити його самому.
 
 **Далі:** [Експеримент: одне завдання — два запити](two_prompts.md) — що змінює підготовка проєкту й запиту, якщо задача та сама.
+
+**Офіційна документація:** [Claude Code: Memory](https://code.claude.com/docs/en/memory) — `CLAUDE.md`; [Claude Code: Settings](https://code.claude.com/docs/en/settings) — дозволи.

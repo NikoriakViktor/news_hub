@@ -407,3 +407,5 @@ override: {'count': 3}
     4. Вони отримують сховище через `Depends` і користуються лише його методами (`find`, `add_many`, `count`…). Зміниться `get_store` і клас сховища, а не ендпоінти.
 
 **Далі:** [Парсер: з HTML у новини](parser.md). Сховище є, але звідки в ньому беруться новини? Спершу розберемо `parse_rbc_news`, який дістає їх зі сторінки rbc.ua, а потім дамо Тарасові кнопку «оновити».
+
+**Офіційна документація:** [Dependencies](https://fastapi.tiangolo.com/uk/tutorial/dependencies/) — `Depends` і псевдоніми `Annotated`; [Dependencies with yield](https://fastapi.tiangolo.com/uk/tutorial/dependencies/dependencies-with-yield/) — відкрити й закрити ресурс, `scope`; [Lifespan Events](https://fastapi.tiangolo.com/advanced/events/) — старт і зупинка застосунку; [Advanced Dependencies](https://fastapi.tiangolo.com/uk/advanced/advanced-dependencies/) — `scope`, `max_concurrency`.

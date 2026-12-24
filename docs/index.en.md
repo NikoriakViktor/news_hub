@@ -54,7 +54,7 @@ Late 2021. Dmytro knows Django and is learning FastAPI on the simplest thing at 
 | Section | What is inside |
 |---|---|
 | [Getting Started](00_getting_started/README.md) | prerequisites, setup, repository structure |
-| [Zero to Hero: Notes](notes_tutorial/index.md) | **a simple start**: 32 steps of a notes API — 12 in memory, 4 with a database (raw SQL → SQLAlchemy → Alembic), 4 around the request (middleware, Redis cache, rate limit), 4 about logging in (passwords, JWT, your own notes), 4 about tests (layers, dependency overrides, coverage, CI), 2 about an AI agent (`CLAUDE.md`, permissions, hook; a spec and a review of the agent's code), 2 about an LLM in the app (Claude behind an interface; seven prompt variants and an eval); code in `examples/notes_api` |
+| [Zero to Hero: Notes](notes_tutorial/index.md) | **a simple start**: 34 steps of a notes API — 12 in memory, 4 with a database (raw SQL → SQLAlchemy → Alembic), 4 around the request (middleware, Redis cache, rate limit), 4 about logging in (passwords, JWT, your own notes), 4 about tests (layers, dependency overrides, coverage, CI), 2 about an AI agent (`CLAUDE.md`, permissions, hook; a spec and a review of the agent's code), 2 about an LLM in the app (Claude behind an interface; seven prompt variants and an eval), 2 about a page for the browser (`app.frontend()`; a generated client); code in `examples/notes_api` |
 | [Zero to Hero](tutorials/README.md) | **the main route**: a step-by-step tutorial, 12 steps, one per `steps/NN` folder |
 | The FastAPI book | theory for the steps: HTTP and REST → types → FastAPI → async → databases → middleware and cache → tests → security → integrations → Docker and CI. Read the part your step points to |
 | [News Hub Deep Dive](deep_dive/README.md) | the final version: architecture, modules, a request from start to finish |
@@ -63,6 +63,8 @@ Late 2021. Dmytro knows Django and is learning FastAPI on the simplest thing at 
 
 The code is in the [NikoriakViktor/news_hub](https://github.com/NikoriakViktor/news_hub) repository.
 The Django version of the same idea is the book [Notes Chat App](https://nikoriak.dev/notes_chat_app/).
+
+The official tutorial this book is checked against: [FastAPI Tutorial — User Guide](https://fastapi.tiangolo.com/tutorial/). Links to the documentation of other libraries are at the end of the pages.
 
 ## License and citation
 

@@ -10,7 +10,7 @@ router = APIRouter(prefix="/admin", tags=["admin"], dependencies=[Depends(requir
 
 @router.get("/stats")
 def stats() -> dict:
-    return {"books": 2}
+    return {"notes": 2}
 
 
 @router.post("/reindex")

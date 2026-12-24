@@ -92,3 +92,5 @@
 | **том** | сховище Docker, що переживає контейнер (`pgdata`, `news_data`) | [крок 10](../tutorials/10_docker/user_data_env.md) |
 | **фіксоване вікно** | rate limit: лічильник на ключ з TTL вікна (`INCR` + `EXPIRE NX`) | [крок 4](../tutorials/04_middleware_redis/rate_limit.md) |
 | **шар образу** | результат однієї інструкції `Dockerfile`; незмінені шари беруться з кешу | [крок 10](../tutorials/10_docker/layers_cache.md) |
+
+**Офіційна документація:** [Tutorial — User Guide](https://fastapi.tiangolo.com/uk/tutorial/) — офіційний порядок тем.

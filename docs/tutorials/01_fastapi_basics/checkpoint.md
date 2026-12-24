@@ -206,3 +206,4 @@ async def scrape_page(url: str, store: StoreDep) -> dict[str, int]:
 1. **Він вірить парсеру.** Що б не прийшло з сайту, іде до Тараса як є, а `/docs` не знає, які поля в новини. Наступний крок — [Крок 2. Типи і Pydantic](../02_typing_pydantic/index.md): модель `NewsItem` стає межею між чужими даними й нашим кодом, а `/docs` — точним.
 2. **Він забуває.** Після перезапуску сховище порожнє. Це закриє [Крок 3. База даних: SQLAlchemy і Alembic](../03_sqlalchemy_alembic/index.md).
 
+**Офіційна документація:** [FastAPI: First Steps](https://fastapi.tiangolo.com/uk/tutorial/first-steps/) — перший застосунок і `/docs`; [Query Parameters](https://fastapi.tiangolo.com/uk/tutorial/query-params/) — параметри після `?`; [Dependencies](https://fastapi.tiangolo.com/uk/tutorial/dependencies/) — `Depends` і псевдоніми `Annotated`.

@@ -195,3 +195,5 @@ git diff --no-index steps/11_compose_deploy/scripts steps/12_ci_cd/scripts
 
 - [News Hub Deep Dive](../../deep_dive/README.md) — та сама фінальна версія `steps/12_ci_cd`, але не «як ми сюди дійшли», а «як воно влаштоване зараз»: модулі, життєвий цикл запиту, модель даних, карта тестів, CI.
 - [Практика](../../labs/README.md) — лабораторні до кожного кроку й фінальна лаба на `steps/12_ci_cd`.
+
+**Офіційна документація:** [GitHub Actions: Workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) — `on`, `jobs`, `needs`, `permissions`.

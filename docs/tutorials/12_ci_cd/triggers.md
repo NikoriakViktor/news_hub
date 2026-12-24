@@ -381,3 +381,5 @@ defaults:
     4. Новий прогін у тій самій групі (workflow + ref) скасовує попередній, ще не завершений.
 
 **Далі:** [Що саме перевіряти](what_to_check.md).
+
+**Офіційна документація:** [GitHub Actions: Events](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows) — коли запускається.

@@ -178,3 +178,5 @@ valid, rejected = validate_news(parse_rbc_news(html))
 Почни з розділу [Анотації і `TypedDict`](type_hints_typeddict.md) і йди за [порядком читання](#reading-order); крок закриває [контрольна точка](checkpoint.md). А після кроку — ось що далі.
 
 Після цього кроку сервіс вірить лише перевіреним даним, а `/docs` описує новину до поля. Лишилась друга слабкість з кроку 1: після перезапуску сховище порожнє. [Крок 3. База даних: SQLAlchemy і Alembic](../03_sqlalchemy_alembic/index.md) замінить `NewsStore` на базу з тими самими методами — і та сама модель `NewsItem` стане межею між базою і API.
+
+**Офіційна документація:** [Python Types Intro](https://fastapi.tiangolo.com/uk/python-types/) — анотації типів; [Pydantic: Models](https://pydantic.dev/docs/validation/latest/concepts/models/) — перевірка й серіалізація.

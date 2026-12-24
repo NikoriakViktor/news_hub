@@ -263,3 +263,5 @@ flowchart TD
     4. 168 правильне лише для порожнього сховища. Краще запам'ятати `news_total` зі звіту збору (`pm.collectionVariables.set`) і порівнювати з ним.
 
 **Далі:** [Async чи blocking: виміри](async_measurements.md). Усі наші ендпоінти — `async def`, а скрапер — на `aiohttp`. Час з'ясувати, чи це звичка, чи необхідність.
+
+**Офіційна документація:** [Metadata and Docs URLs](https://fastapi.tiangolo.com/uk/tutorial/metadata/) — назва, теги, адреса `/docs`; [OpenAPI Specification](https://spec.openapis.org/oas/latest.html) — формат опису API; [Postman: Import](https://learning.postman.com/docs/getting-started/importing-and-exporting/importing-data/) — імпорт OpenAPI.

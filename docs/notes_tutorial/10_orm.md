@@ -2,7 +2,7 @@
 
 У попередньому кроці ти писав SQL через Engine. [Простеж вставку об’єкта в іншому проєкті](../05_databases/session_lab.md) й повернися до нотаток. Що замінить виклик `INSERT` і хто тепер визначатиме момент запису?
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 10 з 21 (частина 2, крок бази 3 з 4) · [← 9. SQLAlchemy](09_engine.md) · [11. Міграції Alembic →](11_migrations.md)
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 10 з 23 (частина 2, крок бази 3 з 4) · [← 9. SQLAlchemy](09_engine.md) · [11. Міграції Alembic →](11_migrations.md)
 > Код: [`examples/notes_api/db_03_orm`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/db_03_orm) — [`notes_app/tables.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_03_orm/notes_app/tables.py), [`notes_app/db.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_03_orm/notes_app/db.py), [`notes_app/storage.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_03_orm/notes_app/storage.py), [`notes_app/schemas.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_03_orm/notes_app/schemas.py).
 > Теорія: [Частина V. Бази даних](../05_databases/README.md#ladder) — «сходи абстракцій» від `sqlite3` до ORM; [SQLAlchemy 2.0 async](../05_databases/sqlalchemy_async.md) — асинхронний варіант для новинного агрегатора.
 

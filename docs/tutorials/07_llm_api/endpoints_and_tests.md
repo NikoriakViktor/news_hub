@@ -428,3 +428,5 @@ httpx2>=2.0            # TestClient у Starlette 1.x (старіші версі�
     4. Що Google прийняв структуру запиту (схему, параметри) і дійшов до перевірки ключа; інакше `400` був би про запит.
 
 **Далі:** [Контрольна точка](checkpoint.md).
+
+**Офіційна документація:** [Testing Dependencies with Overrides](https://fastapi.tiangolo.com/uk/advanced/testing-dependencies/) — `dependency_overrides`; [Background Tasks](https://fastapi.tiangolo.com/uk/tutorial/background-tasks/) — робота після відповіді.

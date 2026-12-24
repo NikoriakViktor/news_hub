@@ -29,37 +29,37 @@ for value in ("https://Example.COM", "https://example.com/a b?q=1#top", "http://
     print(f"   {value!r:36} HttpUrl: {check(HttpUrl, value)}")
     print(f"   {'':36} AnyUrl:  {check(AnyUrl, value)}")
 
-url = TypeAdapter(HttpUrl).validate_python("https://www.rbc.ua/ukr/news/x.html?utm=1")
+url = TypeAdapter(HttpUrl).validate_python("https://www.recipes.example/soups/borsch.html?utm=1")
 print("--- 2. що всередині HttpUrl")
 print(f"   isinstance(url, str)={isinstance(url, str)} scheme={url.scheme} host={url.host} port={url.port} "
       f"path={url.path} query={url.query}")
-print(f"   url == 'https://www.rbc.ua/ukr/news/x.html?utm=1': {url == 'https://www.rbc.ua/ukr/news/x.html?utm=1'}"
-      f" | str(url) == ...: {str(url) == 'https://www.rbc.ua/ukr/news/x.html?utm=1'}")
+print(f"   url == 'https://www.recipes.example/soups/borsch.html?utm=1': {url == 'https://www.recipes.example/soups/borsch.html?utm=1'}"
+      f" | str(url) == ...: {str(url) == 'https://www.recipes.example/soups/borsch.html?utm=1'}")
 
 
-class Link(BaseModel):
-    url: HttpUrl
+class NoteLink(BaseModel):
+    link: HttpUrl
 
 
-link = Link(url="https://example.com")
+note = NoteLink(link="https://example.com")
 print("--- 3. серіалізація")
-print("   model_dump():", link.model_dump())
-print("   model_dump(mode='json'):", link.model_dump(mode="json"))
+print("   model_dump():", note.model_dump())
+print("   model_dump(mode='json'):", note.model_dump(mode="json"))
 try:
-    json.dumps(link.model_dump())
+    json.dumps(note.model_dump())
 except TypeError as exc:
     print("   json.dumps(model_dump()):", exc)
-print("   json.dumps(..., default=str):", json.dumps(link.model_dump(), default=str))
+print("   json.dumps(..., default=str):", json.dumps(note.model_dump(), default=str))
 
 
 class Base(DeclarativeBase):
     pass
 
 
-class Company(Base):
-    __tablename__ = "companies"
+class NoteRow(Base):
+    __tablename__ = "notes"
     id: Mapped[int] = mapped_column(primary_key=True)
-    website: Mapped[str] = mapped_column(String(500))
+    link: Mapped[str] = mapped_column(String(500))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
@@ -68,15 +68,15 @@ Base.metadata.create_all(engine)
 print("--- 4. у базу")
 with Session(engine) as session:
     try:
-        session.add(Company(website=link.url, created_at=datetime.fromisoformat("2026-11-11T12:00:00+02:00")))
+        session.add(NoteRow(link=note.link, created_at=datetime.fromisoformat("2026-11-11T12:00:00+02:00")))
         session.commit()
     except Exception as exc:
         session.rollback()
-        print("   website=link.url:", type(exc).__name__, str(exc).splitlines()[0][:100])
-    session.add(Company(website=str(link.url), created_at=datetime.fromisoformat("2026-11-11T12:00:00+02:00")))
+        print("   link=note.link:", type(exc).__name__, str(exc).splitlines()[0][:100])
+    session.add(NoteRow(link=str(note.link), created_at=datetime.fromisoformat("2026-11-11T12:00:00+02:00")))
     session.commit()
-    row = session.scalars(select(Company)).one()
-    print(f"   website=str(link.url): {row.website!r}; created_at з SQLite: {row.created_at!r}")
+    row = session.scalars(select(NoteRow)).one()
+    print(f"   link=str(note.link): {row.link!r}; created_at з SQLite: {row.created_at!r}")
 
 
 print("--- 5. EmailStr")
@@ -92,22 +92,22 @@ for value in ("2026-11-11T12:00:00+02:00", "2026-11-11T12:00:00Z", "2026-11-11T1
 
 
 print("--- 7. AwareDatetime у відповіді, а в базі SQLite")
-class CompanyOut(BaseModel):
+class Note(BaseModel):
     model_config = ConfigDict(from_attributes=True)
-    website: HttpUrl
+    link: HttpUrl
     created_at: AwareDatetime
 
 
 app = FastAPI()
 
 
-@app.get("/company", response_model=CompanyOut)
-def company() -> Company:
+@app.get("/notes/1", response_model=Note)
+def get_note() -> NoteRow:
     with Session(engine) as session:
-        return session.scalars(select(Company)).one()
+        return session.scalars(select(NoteRow)).one()
 
 
-response = TestClient(app, raise_server_exceptions=False).get("/company")
+response = TestClient(app, raise_server_exceptions=False).get("/notes/1")
 print("  ", response.status_code, response.text[:80])
-schema = app.openapi()["components"]["schemas"]["CompanyOut"]["properties"]
-print("   OpenAPI:", schema["website"], schema["created_at"])
+schema = app.openapi()["components"]["schemas"]["Note"]["properties"]
+print("   OpenAPI:", schema["link"], schema["created_at"])

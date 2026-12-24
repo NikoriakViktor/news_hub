@@ -280,3 +280,5 @@ API не писали з нуля. Основа — перший FastAPI-про�
     4. Парсер кладе в словник те, що бачить у стрічці, а категорії там немає. Словник нічого не обіцяє й нічого не виводить. Як модель виведе категорію з URL — [крок 2](../02_typing_pydantic/newsitem_in_api.md).
 
 **Далі:** [Сховище через `Depends` і `lifespan`](depends_and_lifespan.md) — звідки береться `store: StoreDep`. Ендпоінти вже користуються сховищем, але ще не видно, хто його створює і чому функція не робить цього сама.
+
+**Офіційна документація:** [FastAPI: First Steps](https://fastapi.tiangolo.com/uk/tutorial/first-steps/) — перший застосунок і `/docs`; [Query Parameters and String Validations](https://fastapi.tiangolo.com/uk/tutorial/query-params-str-validations/) — `Annotated` і правила `Query`.

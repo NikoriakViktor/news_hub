@@ -15,7 +15,7 @@
 
 ## Задача { #task }
 
-Новий розробник у команді, назвімо його Тарас, отримав перше завдання: «З'ясуй, чому після деплою бот
+Дмитро просить Тараса, який досі писав лише клієнт, про допомогу: «З'ясуй, чому після деплою бот
 відповідає, а сповіщення підписникам не приходять». Тарас відкриває `steps/12_ci_cd` і бачить 43 файли
 Python, `docker-compose.yml` на сім сервісів і `api.py` на дві тисячі рядків. З чого почати?
 
@@ -595,3 +595,5 @@ flowchart TD
 
 [Життєвий цикл запиту](request_lifecycle.md) — той самий застосунок, але в русі: один запит від nginx до
 відповіді, з журналом запуску.
+
+**Офіційна документація:** [Bigger Applications](https://fastapi.tiangolo.com/uk/tutorial/bigger-applications/) — `APIRouter` і кілька файлів; [Lifespan Events](https://fastapi.tiangolo.com/advanced/events/) — старт і зупинка застосунку; [Dependencies](https://fastapi.tiangolo.com/uk/tutorial/dependencies/) — `Depends` і псевдоніми `Annotated`.

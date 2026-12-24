@@ -191,3 +191,5 @@ News Hub читає змінні через `os.getenv` і функції `load_
 
 - [Шпаргалка FastAPI](fastapi_cheatsheet.md) — де ці моделі стають параметрами й відповідями.
 - [Міграція з Pydantic 1](../02_typing_and_pydantic/pydantic_models.md#migration).
+
+**Офіційна документація:** [Pydantic: Models](https://pydantic.dev/docs/validation/latest/concepts/models/) — перевірка й серіалізація; [Pydantic: Fields](https://pydantic.dev/docs/validation/latest/concepts/fields/) — обмеження полів; [Pydantic: Validators](https://pydantic.dev/docs/validation/latest/concepts/validators/) — власні правила.

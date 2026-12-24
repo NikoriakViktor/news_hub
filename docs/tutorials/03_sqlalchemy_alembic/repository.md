@@ -355,3 +355,5 @@ print("нова новина: id =", created["id"])
 | нова новина після двох зборів знімка | `id = 337` | `id = 169` |
 
 **Далі:** [Сесія на запит і COMMIT до відповіді](session_per_request.md). Репозиторій отримує сесію ззовні. Наступне питання — звідки вона береться і коли зміни стають остаточними.
+
+**Офіційна документація:** [SQLAlchemy: SELECT Statements](https://docs.sqlalchemy.org/en/21/orm/queryguide/select.html) — фільтри, сортування, межі; [Dependencies](https://fastapi.tiangolo.com/uk/tutorial/dependencies/) — `Depends` і псевдоніми `Annotated`.

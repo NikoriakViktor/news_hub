@@ -139,3 +139,5 @@ News Hub лишається на `lifespan` + `app.state` (крок 1): так �
   ([Пул моделей Gemini](../tutorials/07_llm_api/gemini_pool.md#network)).
 - **anthropic 2.x** (API-версія 2026-10-21) відхиляє `temperature`/`top_p`/`top_k` з `400`. `AnthropicClient` News Hub їх
   не передає, тож змін не потребував.
+
+**Офіційна документація:** [Release Notes](https://fastapi.tiangolo.com/release-notes/) — зміни у версіях.

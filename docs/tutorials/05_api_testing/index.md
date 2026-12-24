@@ -200,3 +200,5 @@ git diff --no-index steps/04_middleware_redis/tests steps/05_api_testing/tests
 Почни з розділу [Шари тестів: unit і integration](test_layers.md) і йди за [порядком читання](#reading-order); крок закриває [контрольна точка](checkpoint.md). А після кроку — ось що далі.
 
 [Крок 6. AI-інструменти розробника](../06_ai_dev_tools/index.md): AI-агент додає друге джерело новин, і його код треба перевіряти так само, як свій, — навіть коли всі його тести зелені. Тести цього кроку — перший інструмент такої перевірки. А в кроці 7 з'явиться ще одна зовнішня межа — виклик LLM API, — і її мокатимемо за правилами цього кроку.
+
+**Офіційна документація:** [Testing](https://fastapi.tiangolo.com/uk/tutorial/testing/) — `TestClient`; [pytest: Get Started](https://docs.pytest.org/en/stable/getting-started.html) — перший тест.

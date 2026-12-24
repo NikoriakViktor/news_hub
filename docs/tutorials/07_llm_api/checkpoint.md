@@ -195,3 +195,5 @@ LLMUnavailable: gemini відхилив запит (400)
 ## Що далі { #next }
 
 [Крок 8. Безпека: JWT, SSRF, webhook](../08_security/index.md) — аналіз і записи лише для адміна з JWT, RSS-джерела за URL без SSRF, збір через підписаний webhook.
+
+**Офіційна документація:** [Claude: Messages API](https://platform.claude.com/docs/en/build-with-claude/working-with-messages) — запит і відповідь; [Gemini API](https://aistudio.google.com/docs/text-generation) — генерація тексту.

@@ -31,20 +31,20 @@ def show(title: str, action) -> None:
 
 # --- 1. extra ---------------------------------------------------------------------------------
 class Ignore(BaseModel):
-    name: str
+    username: str
 
 
 class Forbid(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    name: str
+    username: str
 
 
 class Allow(BaseModel):
     model_config = ConfigDict(extra="allow")
-    name: str
+    username: str
 
 
-data = {"name": "olena", "is_admin": True}
+data = {"username": "olena", "is_admin": True}
 print("--- 1. extra: що буде з полем, якого немає в моделі")
 show('"ignore" (за замовчуванням)', lambda: repr(Ignore.model_validate(data)))
 show('"forbid"', lambda: Forbid.model_validate(data))
@@ -57,9 +57,9 @@ show('JSON Schema "allow"', lambda: json.dumps(Allow.model_json_schema()))
 
 
 # --- 2. frozen --------------------------------------------------------------------------------
-class Item(BaseModel):
+class FrozenNote(BaseModel):
     model_config = ConfigDict(frozen=True)
-    url: str
+    title: str
     tags: list[str] = []
 
 
@@ -71,34 +71,34 @@ class Point(BaseModel):
 
 class Account(BaseModel):
     id: int = Field(frozen=True)
-    name: str
+    username: str
 
 
-item = Item(url="https://a.example/1", tags=["uk"])
+note = FrozenNote(title="Купити молоко", tags=["дім"])
 print("--- 2. frozen")
-show("item.url = ...", lambda: setattr(item, "url", "https://b.example"))
-show("item.tags.append(...) — вкладене", lambda: (item.tags.append("hacked"), item.tags)[1])
-show("model_copy(update=...)", lambda: repr(item.model_copy(update={"url": 42})))
+show("note.title = ...", lambda: setattr(note, "title", "Купити хліб"))
+show("note.tags.append(...) — вкладене", lambda: (note.tags.append("чужий"), note.tags)[1])
+show("model_copy(update=...)", lambda: repr(note.model_copy(update={"title": 42})))
 show("hash(Point) і множина", lambda: len({Point(x=1, y=2), Point(x=1, y=2), Point(x=2, y=2)}))
-show("hash(Item) — у полі list", lambda: hash(item))
-show("Field(frozen=True): account.id = 2", lambda: setattr(Account(id=1, name="a"), "id", 2))
-show("Field(frozen=True): account.name = 'b'", lambda: (lambda a: (setattr(a, "name", "b"), a.name)[1])(Account(id=1, name="a")))
+show("hash(FrozenNote) — у полі list", lambda: hash(note))
+show("Field(frozen=True): account.id = 2", lambda: setattr(Account(id=1, username="a"), "id", 2))
+show("Field(frozen=True): account.username = 'b'", lambda: (lambda a: (setattr(a, "username", "b"), a.username)[1])(Account(id=1, username="a")))
 
 
 # --- 3. validate_assignment -------------------------------------------------------------------
 class Loose(BaseModel):
-    qty: int
+    priority: int
 
 
 class Checked(BaseModel):
     model_config = ConfigDict(validate_assignment=True)
-    qty: int
+    priority: int
 
 
 print("--- 3. присвоєння без frozen: перевіряється лише з validate_assignment")
-show("Loose: qty = 'багато'", lambda: (lambda m: (setattr(m, "qty", "багато"), repr(m))[1])(Loose(qty=1)))
-show("Checked: qty = 'багато'", lambda: setattr(Checked(qty=1), "qty", "багато"))
-show("Checked: qty = '5' (lax)", lambda: (lambda m: (setattr(m, "qty", "5"), repr(m))[1])(Checked(qty=1)))
+show("Loose: priority = 'висока'", lambda: (lambda m: (setattr(m, "priority", "висока"), repr(m))[1])(Loose(priority=1)))
+show("Checked: priority = 'висока'", lambda: setattr(Checked(priority=1), "priority", "висока"))
+show("Checked: priority = '5' (lax)", lambda: (lambda m: (setattr(m, "priority", "5"), repr(m))[1])(Checked(priority=1)))
 
 
 # --- 4. успадкування ConfigDict ---------------------------------------------------------------
@@ -121,52 +121,53 @@ class Db(DeclarativeBase):
     pass
 
 
-class AuthorRow(Db):
-    __tablename__ = "authors"
+class UserRow(Db):
+    __tablename__ = "users"
     id: Mapped[int] = mapped_column(primary_key=True)
-    name: Mapped[str] = mapped_column(String(50))
-    password_hash: Mapped[str] = mapped_column(String(100))
-    posts: Mapped[list["PostRow"]] = relationship(back_populates="author")
+    username: Mapped[str] = mapped_column(String(50))
+    password_hash: Mapped[str] = mapped_column(String(200))
+    is_admin: Mapped[bool] = mapped_column(default=False)
+    notes: Mapped[list["NoteRow"]] = relationship(back_populates="owner")
 
 
-class PostRow(Db):
-    __tablename__ = "posts"
+class NoteRow(Db):
+    __tablename__ = "notes"
     id: Mapped[int] = mapped_column(primary_key=True)
     title: Mapped[str] = mapped_column(String(100))
-    author_id: Mapped[int] = mapped_column(ForeignKey("authors.id"))
-    author: Mapped[AuthorRow] = relationship(back_populates="posts")
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    owner: Mapped[UserRow] = relationship(back_populates="notes")
 
 
-class AuthorOut(BaseModel):
+class User(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int
-    name: str
+    username: str
 
 
-class PostOut(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-    id: int
-    title: str
-    author: AuthorOut
-
-
-class AuthorNoConfig(BaseModel):          # без from_attributes
-    id: int
-    name: str
-
-
-class PostNestedNoConfig(BaseModel):
+class Note(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int
     title: str
-    author: AuthorNoConfig
+    owner: User
 
 
-class AuthorWithPosts(BaseModel):
+class UserNoConfig(BaseModel):            # без from_attributes
+    id: int
+    username: str
+
+
+class NoteNestedNoConfig(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int
-    name: str
-    posts: list[PostOut]                   # пост → автор → пости → ... лише якщо моделі так описані
+    title: str
+    owner: UserNoConfig
+
+
+class UserWithNotes(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    username: str
+    notes: list[Note]                      # нотатка → власник → нотатки → ... лише якщо моделі так описані
 
 
 engine = create_async_engine("sqlite+aiosqlite://")
@@ -177,37 +178,37 @@ async def main() -> None:
         await conn.run_sync(Db.metadata.create_all)
     make = async_sessionmaker(engine, expire_on_commit=False)
     async with make() as session:
-        author = AuthorRow(name="olena", password_hash="$2b$12$secret")
-        session.add(PostRow(title="перший", author=author))
+        owner = UserRow(username="olena", password_hash="$argon2id$secret")
+        session.add(NoteRow(title="Купити молоко", owner=owner))
         await session.commit()
 
     print("--- 5. from_attributes з SQLAlchemy")
     async with make() as session:
-        post = (await session.execute(select(PostRow).options(selectinload(PostRow.author)))).scalar_one()
-        show("вкладений author із selectinload", lambda: repr(PostOut.model_validate(post)))
-        show("вкладена модель без from_attributes", lambda: PostNestedNoConfig.model_validate(post))
-        show("password_hash у результаті?", lambda: "password_hash" in PostOut.model_validate(post).model_dump()["author"])
+        row = (await session.execute(select(NoteRow).options(selectinload(NoteRow.owner)))).scalar_one()
+        show("вкладений owner із selectinload", lambda: repr(Note.model_validate(row)))
+        show("вкладена модель без from_attributes", lambda: NoteNestedNoConfig.model_validate(row))
+        show("password_hash у результаті?", lambda: "password_hash" in Note.model_validate(row).model_dump()["owner"])
 
     print("--- 6. async: ліниве завантаження зв'язку")
     async with make() as session:
-        post = (await session.execute(select(PostRow))).scalar_one()
-        show("без selectinload → post.author", lambda: PostOut.model_validate(post))
+        row = (await session.execute(select(NoteRow))).scalar_one()
+        show("без selectinload → note.owner", lambda: Note.model_validate(row))
     async with make() as session:
-        author = (await session.execute(select(AuthorRow))).scalar_one()
-        show("AuthorWithPosts без selectinload", lambda: AuthorWithPosts.model_validate(author))
+        owner = (await session.execute(select(UserRow))).scalar_one()
+        show("UserWithNotes без selectinload", lambda: UserWithNotes.model_validate(owner))
 
     print("--- 7. маршрут FastAPI: response_model з від'єднаним об'єктом")
     app = FastAPI()
 
-    @app.get("/posts/1", response_model=PostOut)
-    async def get_post() -> PostRow:
+    @app.get("/notes/1", response_model=Note)
+    async def get_note() -> NoteRow:
         async with make() as s:
-            return (await s.execute(select(PostRow))).scalar_one()      # сесія закрилась, author не завантажено
+            return (await s.execute(select(NoteRow))).scalar_one()      # сесія закрилась, owner не завантажено
 
-    response = TestClient(app, raise_server_exceptions=False).get("/posts/1")
-    print(f"   GET /posts/1 → {response.status_code} {response.text[:60]}")
+    response = TestClient(app, raise_server_exceptions=False).get("/notes/1")
+    print(f"   GET /notes/1 → {response.status_code} {response.text[:60]}")
     try:
-        TestClient(app).get("/posts/1")
+        TestClient(app).get("/notes/1")
     except ResponseValidationError as exc:
         error = exc.errors()[0]
         print(f"   {'причина':42} ResponseValidationError: {error['type']} {error['loc']} — {error['msg'][:70]}")
@@ -218,28 +219,21 @@ asyncio.run(main())
 
 
 # --- 8. масове присвоєння ---------------------------------------------------------------------
-class UserRow(Db):
-    __tablename__ = "users"
-    id: Mapped[int] = mapped_column(primary_key=True)
-    name: Mapped[str] = mapped_column(String(50))
-    is_admin: Mapped[bool] = mapped_column(default=False)
-
-
 class UserCreate(BaseModel):
-    name: str
+    username: str
 
 
 class UserCreateAllow(BaseModel):
     model_config = ConfigDict(extra="allow")
-    name: str
+    username: str
 
 
 class UserCreateForbid(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    name: str
+    username: str
 
 
-attack = {"name": "mallory", "is_admin": True}
+attack = {"username": "stranger", "is_admin": True}
 print("--- 8. масове присвоєння: UserRow(**body.model_dump())")
 show("ignore → is_admin", lambda: UserRow(**UserCreate.model_validate(attack).model_dump()).is_admin)
 show("allow → is_admin", lambda: UserRow(**UserCreateAllow.model_validate(attack).model_dump()).is_admin)
@@ -251,7 +245,7 @@ app = FastAPI()
 
 @app.post("/users", status_code=201)
 def create_user(body: UserCreateForbid) -> dict[str, str]:
-    return {"name": body.name}
+    return {"username": body.username}
 
 
 client = TestClient(app)

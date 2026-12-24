@@ -4,22 +4,22 @@
 
 ## Історія: три нові адміни { #story }
 
-Дмитро й Андрій роблять реєстрацію користувачів. Модель тіла запиту в Дмитра проста — лише ім'я:
+Нотатками користується вже не лише Олена, тож Дмитро додає в API реєстрацію. Модель тіла запиту проста. Щоб не відволікатися на пароль, лишимо тільки ім'я:
 
 ```python
 class UserCreate(BaseModel):
-    name: str
+    username: str
 ```
 
 А в базі в користувача є ще поле `is_admin`, за замовчуванням `False`. Ендпоінт створює рядок бази одним рядком коду: `UserRow(**body.model_dump())`.
 
-Тестувальниця надсилає `{"name": "mallory", "is_admin": true}`. Нічого не відбувається: `mallory` — звичайний користувач. «Безпечно», — каже Дмитро.
+Дмитро прикидається хитрим клієнтом і надсилає `{"username": "stranger", "is_admin": true}`. Нічого не відбувається: `stranger` — звичайний користувач. «Безпечно», — каже він Тарасові.
 
-Через місяць Андрій хоче бачити в журналі, які зайві поля шлють старі версії клієнта. Він додає до `UserCreate` один рядок налаштувань: `model_config = ConfigDict(extra="allow")`. Тести зелені, код рев'ю пройшов.
+Через місяць Тарас хоче бачити в журналі, які зайві поля шлють старі версії його застосунку. Він надсилає Дмитрові правку — один рядок налаштувань у `UserCreate`: `model_config = ConfigDict(extra="allow")`. Тести зелені, і Дмитро приймає правку.
 
 Ще через тиждень у базі три нові адміністратори, яких ніхто не призначав.
 
-Хто винен: Андрій з одним рядком налаштувань чи Дмитро з `UserRow(**body.model_dump())`? Розгадку отримаєш [наприкінці](#solution), і до неї ти дійдеш сам.
+Хто винен: Тарас з одним рядком налаштувань чи Дмитро з `UserRow(**body.model_dump())`? Розгадку отримаєш [наприкінці](#solution), і до неї ти дійдеш сам.
 
 ## Крок 1. Ідея: інструкція для охоронця { #idea }
 
@@ -36,7 +36,7 @@ class UserCreate(BaseModel):
 
 ## Крок 2. Ментальна модель: шлях даних через налаштування { #mental-model }
 
-Клієнт надсилає `{"name": "mallory", "is_admin": true}`, а в моделі є лише `name`. Що буде з `is_admin`: мовчки зникне, дасть 422 чи дійде до бази? Новина, яку перевірив парсер, далі передається з рук у руки, і хтось може змінити її заголовок уже після перевірки. Модель відповіді треба побудувати з рядка SQLAlchemy, а не зі словника. Усе це вирішує не код полів, а налаштування моделі — `model_config = ConfigDict(...)`. Помилка в налаштуванні дає або дірку в безпеці, або 500 там, де мало бути 200.
+Клієнт надсилає `{"username": "stranger", "is_admin": true}`, а в моделі є лише `username`. Що буде з `is_admin`: мовчки зникне, дасть 422 чи дійде до бази? Перевірена нотатка далі передається з функції у функцію, і якась із них може змінити заголовок уже після перевірки. Модель відповіді треба побудувати з рядка SQLAlchemy, а не зі словника. Усе це вирішує не код полів, а налаштування моделі — `model_config = ConfigDict(...)`. Помилка в налаштуванні дає або дірку в безпеці, або 500 там, де мало бути 200.
 
 Ось шлях даних через усі три налаштування:
 
@@ -88,38 +88,38 @@ flowchart LR
 
 - **`BaseSettings`** — модель для налаштувань застосунку з пакета `pydantic-settings`. Про неї — розділ [Налаштування](settings.md).
 - **Хешована модель** — модель, від якої можна взяти `hash()`. Такі об'єкти можна класти в множину `set` або робити ключами словника.
-- **ORM** (object-relational mapping) — бібліотека, яка показує рядки бази як об'єкти Python. У News Hub це SQLAlchemy.
+- **ORM** (object-relational mapping) — бібліотека, яка показує рядки бази як об'єкти Python. У нотатках це SQLAlchemy ([розділ 10](../notes_tutorial/10_orm.md)).
 - **`dataclass`** — простий клас Python з полями, створений декоратором `@dataclass`.
 
 ## Крок 3. `extra`: чужі поля { #extra }
 
-Приклад — [`examples/pydantic_v2/config_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/pydantic_v2/config_demo.py). Три моделі з одним полем `name` відрізняються лише налаштуванням `extra`:
+Приклад — [`examples/pydantic_v2/config_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/pydantic_v2/config_demo.py). Три моделі з одним полем `username` відрізняються лише налаштуванням `extra`:
 
 ```python title="config_demo.py (фрагмент)"
 class Ignore(BaseModel):
-    name: str
+    username: str
 
 
 class Forbid(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    name: str
+    username: str
 
 
 class Allow(BaseModel):
     model_config = ConfigDict(extra="allow")
-    name: str
+    username: str
 ```
 
-Вхід для всіх — `{"name": "olena", "is_admin": True}`.
+Вхід для всіх — `{"username": "olena", "is_admin": True}`.
 
 ??? question "Подумай: що зробить з `is_admin` кожна з трьох моделей? І чи з'явиться `is_admin` у `model_dump()` моделі `Allow`?"
     ```text
     --- 1. extra: що буде з полем, якого немає в моделі
-       "ignore" (за замовчуванням)                Ignore(name='olena')
+       "ignore" (за замовчуванням)                Ignore(username='olena')
        "forbid"                                   ValidationError: extra_forbidden ('is_admin',) — Extra inputs are not permitted
-       "allow": модель                            Allow(name='olena', is_admin=True)
+       "allow": модель                            Allow(username='olena', is_admin=True)
        "allow": model_extra                       {'is_admin': True}
-       "allow": model_dump()                      {'name': 'olena', 'is_admin': True}
+       "allow": model_dump()                      {'username': 'olena', 'is_admin': True}
     ```
 
     `Allow` не лише зберіг `is_admin`, а й віддав його в `model_dump()`. Ніякої перевірки типу при цьому не було: у моделі ж немає опису цього поля.
@@ -127,8 +127,8 @@ class Allow(BaseModel):
 Скрипт друкує ще й JSON Schema обох моделей — машинний опис, з якого FastAPI будує `/docs`:
 
 ```text
-   JSON Schema "forbid"                       {"additionalProperties": false, "properties": {"name": {"title": "Name", "type": "string"}}, "required": ["name"], "title": "Forbid", "type": "object"}
-   JSON Schema "allow"                        {"additionalProperties": true, "properties": {"name": {"title": "Name", "type": "string"}}, "required": ["name"], "title": "Allow", "type": "object"}
+   JSON Schema "forbid"                       {"additionalProperties": false, "properties": {"username": {"title": "Username", "type": "string"}}, "required": ["username"], "title": "Forbid", "type": "object"}
+   JSON Schema "allow"                        {"additionalProperties": true, "properties": {"username": {"title": "Username", "type": "string"}}, "required": ["username"], "title": "Allow", "type": "object"}
 ```
 
 `additionalProperties` — «чи дозволені інші поля, крім описаних». Клієнт бачить це в `/docs` і знає контракт заздалегідь.
@@ -141,10 +141,10 @@ class Allow(BaseModel):
 
 ## Крок 4. Масове присвоєння { #mass-assignment }
 
-Тепер — головне питання історії. Що буде, коли `model_dump()` іде прямо в конструктор рядка бази? Модель бази `UserRow` має поле `is_admin`. Скрипт пробує атаку `{"name": "mallory", "is_admin": True}` чотирма способами:
+Тепер — головне питання історії. Що буде, коли `model_dump()` іде прямо в конструктор рядка бази? Модель бази `UserRow` має поле `is_admin`. Скрипт пробує атаку `{"username": "stranger", "is_admin": True}` чотирма способами:
 
 ```python title="config_demo.py (фрагмент)"
-attack = {"name": "mallory", "is_admin": True}
+attack = {"username": "stranger", "is_admin": True}
 print("--- 8. масове присвоєння: UserRow(**body.model_dump())")
 show("ignore → is_admin", lambda: UserRow(**UserCreate.model_validate(attack).model_dump()).is_admin)
 show("allow → is_admin", lambda: UserRow(**UserCreateAllow.model_validate(attack).model_dump()).is_admin)
@@ -152,9 +152,9 @@ show("forbid", lambda: UserCreateForbid.model_validate(attack))
 show("сирий dict з request.json()", lambda: UserRow(**attack).is_admin)
 ```
 
-Запис `UserRow(**словник)` означає «передай кожен ключ словника як іменований аргумент». Тобто `UserRow(name="mallory", is_admin=True)`.
+Запис `UserRow(**словник)` означає «передай кожен ключ словника як іменований аргумент». Тобто `UserRow(username="stranger", is_admin=True)`.
 
-??? question "Подумай: у якому з чотирьох випадків `mallory` стане адміном?"
+??? question "Подумай: у якому з чотирьох випадків `stranger` стане адміном?"
     У двох: з `"allow"` і з сирим словником.
 
     ```text
@@ -173,34 +173,34 @@ Mass assignment (OWASP API3:2023, «Broken Object Property Level Authorization»
 1. `extra="allow"` у моделі запиту — і `model_dump()` передає `is_admin` у конструктор ORM;
 2. `data = await request.json()` і `UserRow(**data)` — модель взагалі не бере участі.
 
-Окремі моделі на вхід (`UserCreate`) і вихід (`UserOut`) з явним списком полів — головний захист; `"forbid"` додає видимість.
+Окремі моделі на вхід (`UserCreate`) і вихід (`User`) з явним списком полів — головний захист; `"forbid"` додає видимість.
 
 **OWASP** — відкрита спільнота з безпеки вебзастосунків. Її список «API Security Top 10» — десять найчастіших дір в API. Масове присвоєння там на третьому місці.
 
 ## Розгадка історії { #solution }
 
-Повернімось до Дмитра й Андрія.
+Повернімось до Дмитра й Тараса.
 
 ??? question "Подумай: хто винен у трьох нових адмінах?"
     Обоє, і ось як саме.
 
     - Код Дмитра `UserRow(**body.model_dump())` був безпечним **лише випадково**: поки в моделі немає `is_admin` і `extra` не `"allow"`. Безпека трималася на одному налаштуванні, про яке ніхто не думав.
-    - Андрій змінив це налаштування. `extra="allow"` поклав `is_admin` у `model_dump()`, а звідти — прямо в конструктор рядка бази.
+    - Правка Тараса змінила це налаштування. `extra="allow"` поклав `is_admin` у `model_dump()`, а звідти — прямо в конструктор рядка бази.
 
     Що виправити:
 
-    1. **Не передавати `model_dump()` у конструктор бази цілком.** Або явний список полів (`UserRow(name=body.name)`), або окрема модель запиту, у якій точно немає службових полів.
+    1. **Не передавати `model_dump()` у конструктор бази цілком.** Або явний список полів (`UserRow(username=body.username)`), або окрема модель запиту, у якій точно немає службових полів.
     2. **`extra="forbid"` у моделях запиту на запис.** Тоді спроба надіслати `is_admin` дає `422` і видна в журналі.
     3. **Для журналу зайвих полів — не `"allow"` у моделі, яка йде в базу.** Тимчасово `"allow"` можна ставити лише там, де `model_dump()` нікуди не записується.
 
 ## Крок 5. `frozen`: заборона змін { #frozen }
 
-Друге питання інструкції: чи можна змінити модель після перевірки. Ось модель `Item` з `frozen=True` і полем-списком `tags`, модель `Point` з двома числами, і `Account`, де заморожене лише одне поле:
+Друге питання інструкції: чи можна змінити модель після перевірки. Ось модель `FrozenNote` з `frozen=True` і полем-списком `tags`, модель `Point` з двома числами, і `Account`, де заморожене лише одне поле:
 
 ```python title="config_demo.py (фрагмент)"
-class Item(BaseModel):
+class FrozenNote(BaseModel):
     model_config = ConfigDict(frozen=True)
-    url: str
+    title: str
     tags: list[str] = []
 
 
@@ -212,28 +212,28 @@ class Point(BaseModel):
 
 class Account(BaseModel):
     id: int = Field(frozen=True)
-    name: str
+    username: str
 ```
 
-??? question "Подумай: `item.url = ...` заборонено. А `item.tags.append("hacked")`? І чи можна обійти заборону через `model_copy(update={"url": 42})`?"
+??? question "Подумай: `note.title = ...` заборонено. А `note.tags.append("чужий")`? І чи можна обійти заборону через `model_copy(update={"title": 42})`?"
     ```text
     --- 2. frozen
-       item.url = ...                             ValidationError: frozen_instance ('url',) — Instance is frozen
-       item.tags.append(...) — вкладене           ['uk', 'hacked']
-       model_copy(update=...)                     Item(url=42, tags=['uk', 'hacked'])
+       note.title = ...                           ValidationError: frozen_instance ('title',) — Instance is frozen
+       note.tags.append(...) — вкладене           ['дім', 'чужий']
+       model_copy(update=...)                     FrozenNote(title=42, tags=['дім', 'чужий'])
        hash(Point) і множина                      2
-       hash(Item) — у полі list                   TypeError: unhashable type: 'list'
+       hash(FrozenNote) — у полі list             TypeError: unhashable type: 'list'
        Field(frozen=True): account.id = 2         ValidationError: frozen_field ('id',) — Field is frozen
-       Field(frozen=True): account.name = 'b'     b
+       Field(frozen=True): account.username = 'b' b
     ```
 
-    `append` спрацював, а `model_copy` створив копію з числом `42` у полі `url: str`. Заборона стосується лише прямого присвоєння атрибуту моделі.
+    `append` спрацював, а `model_copy` створив копію з числом `42` у полі `title: str`. Заборона стосується лише прямого присвоєння атрибуту моделі.
 
 Рядок `hash(Point) і множина 2` означає: у множину поклали три точки, дві з них однакові, і лишилось дві.
 
 - **Присвоєння — `ValidationError` типу `frozen_instance`**, не `AttributeError` чи `TypeError`. Якщо таке трапиться всередині маршруту — це 500, а не 422: помилка не з запиту.
-- **Заморожування неглибоке.** `item.tags.append(...)` працює: заморожена модель, а не список у ній. Для справжньої незмінності — `tuple[str, ...]` і `frozenset`.
-- **`model_copy(update=...)` обходить і `frozen`, і перевірку**: `url=42` у моделі, де `url: str`. Створити змінену копію правильно — `Item.model_validate({**item.model_dump(), "url": ...})`.
+- **Заморожування неглибоке.** `note.tags.append(...)` працює: заморожена модель, а не список у ній. Для справжньої незмінності — `tuple[str, ...]` і `frozenset`.
+- **`model_copy(update=...)` обходить і `frozen`, і перевірку**: `title=42` у моделі, де `title: str`. Створити змінену копію правильно — `FrozenNote.model_validate({**note.model_dump(), "title": ...})`.
 - **Хешованість.** `frozen=True` додає `__hash__`, і моделі можна класти в `set` чи ключі `dict` — дублікати зникають. Але лише якщо всі поля хешовані: `list` у полі дає `TypeError` при `hash()`.
 - **`Field(frozen=True)`** заморожує одне поле (`frozen_field`) — для `id`, який після створення не змінюється, поки решта полів редагується.
 
@@ -241,17 +241,17 @@ class Account(BaseModel):
 
 ## Крок 6. Присвоєння без `frozen`: `validate_assignment` { #validate-assignment }
 
-А якщо модель не заморожена? Дві моделі з полем `qty: int`: `Loose` без налаштувань, `Checked` з `validate_assignment=True`.
+А якщо модель не заморожена? Дмитро додає нотаткам важливість числом. Дві моделі з полем `priority: int`: `Loose` без налаштувань, `Checked` з `validate_assignment=True`.
 
-??? question "Подумай: `model.qty = "багато"`. Що зробить кожна з моделей? А `Checked` з `"5"`?"
+??? question "Подумай: `model.priority = "висока"`. Що зробить кожна з моделей? А `Checked` з `"5"`?"
     ```text
     --- 3. присвоєння без frozen: перевіряється лише з validate_assignment
-       Loose: qty = 'багато'                      Loose(qty='багато')
-       Checked: qty = 'багато'                    ValidationError: int_parsing ('qty',) — Input should be a valid integer, unable to parse string as an integer
-       Checked: qty = '5' (lax)                   Checked(qty=5)
+       Loose: priority = 'висока'                 Loose(priority='висока')
+       Checked: priority = 'висока'               ValidationError: int_parsing ('priority',) — Input should be a valid integer, unable to parse string as an integer
+       Checked: priority = '5' (lax)              Checked(priority=5)
     ```
 
-За замовчуванням Pydantic перевіряє дані **лише при створенні**. `model.qty = "багато"` мовчки ламає тип: модель, яку «перевірили», вже не відповідає своїм анотаціям. `validate_assignment=True` перевіряє кожне присвоєння (у lax-режимі — `"5"` стане `5`), ціною повільнішого присвоєння. Або `frozen=True`, і змінювати не можна взагалі.
+За замовчуванням Pydantic перевіряє дані **лише при створенні**. `model.priority = "висока"` мовчки ламає тип: модель, яку «перевірили», вже не відповідає своїм анотаціям. `validate_assignment=True` перевіряє кожне присвоєння (у lax-режимі — `"5"` стане `5`), ціною повільнішого присвоєння. Або `frozen=True`, і змінювати не можна взагалі.
 
 **Lax-режим** — нестрогий режим Pydantic, у якому рядок `"5"` можна перетворити на число `5`. Про нього — розділ [Режими lax і strict](strict_mode.md).
 
@@ -286,81 +286,81 @@ class Child(Base):
 
 Основи — на сторінці [Моделі Pydantic 2](pydantic_models.md#from-attributes), там само — чому `class Config: orm_mode = True` у Pydantic 2 не працює. Тут — вкладені зв'язки й async.
 
-У прикладі дві таблиці SQLAlchemy: автори (`AuthorRow`, з `password_hash`) і пости (`PostRow`). У поста є **зв'язок** `author` — атрибут, через який SQLAlchemy дістає пов'язаний рядок з іншої таблиці. Моделі відповіді:
+У прикладі дві таблиці SQLAlchemy: користувачі (`UserRow`, з `password_hash`) і нотатки (`NoteRow`). У нотатки є **зв'язок** `owner` — атрибут, через який SQLAlchemy дістає пов'язаний рядок з іншої таблиці. Моделі відповіді:
 
 ```python title="config_demo.py (фрагмент)"
-class AuthorOut(BaseModel):
+class User(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int
-    name: str
+    username: str
 
 
-class PostOut(BaseModel):
+class Note(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int
     title: str
-    author: AuthorOut
+    owner: User
 
 
-class AuthorNoConfig(BaseModel):          # без from_attributes
+class UserNoConfig(BaseModel):            # без from_attributes
     id: int
-    name: str
+    username: str
 ```
 
-Ще два терміни. **Лінивий зв'язок** (lazy loading): SQLAlchemy не завантажує автора разом з постом, а робить окремий запит до бази в момент, коли хтось читає `post.author`. **`selectinload`** — опція запиту «завантаж цей зв'язок одразу, разом з основними рядками».
+Ще два терміни. **Лінивий зв'язок** (lazy loading): SQLAlchemy не завантажує власника разом з нотаткою, а робить окремий запит до бази в момент, коли хтось читає `note.owner`. **`selectinload`** — опція запиту «завантаж цей зв'язок одразу, разом з основними рядками».
 
-??? question "Подумай: пост завантажено **з** `selectinload(PostRow.author)`. Чи спрацює вкладена модель `AuthorNoConfig` без `from_attributes`? І чи потрапить `password_hash` у результат `PostOut`?"
+??? question "Подумай: нотатку завантажено **з** `selectinload(NoteRow.owner)`. Чи спрацює вкладена модель `UserNoConfig` без `from_attributes`? І чи потрапить `password_hash` у результат `Note`?"
     ```text
     --- 5. from_attributes з SQLAlchemy
-       вкладений author із selectinload           PostOut(id=1, title='перший', author=AuthorOut(id=1, name='olena'))
-       вкладена модель без from_attributes        ValidationError: model_type ('author',) — Input should be a valid dictionary or instance of AuthorNoConfig
+       вкладений owner із selectinload            Note(id=1, title='Купити молоко', owner=User(id=1, username='olena'))
+       вкладена модель без from_attributes        ValidationError: model_type ('owner',) — Input should be a valid dictionary or instance of UserNoConfig
        password_hash у результаті?                False
     ```
 
-    Вкладена модель без `from_attributes` не прийняла об'єкт. `password_hash` у результаті немає: його немає в `AuthorOut`.
+    Вкладена модель без `from_attributes` не прийняла об'єкт. `password_hash` у результаті немає: його немає в `User`.
 
-??? question "Подумай: а тепер пост завантажено **без** `selectinload`, в async-сесії. Pydantic читає `post.author`. Що станеться?"
+??? question "Подумай: а тепер нотатку завантажено **без** `selectinload`, в async-сесії. Pydantic читає `note.owner`. Що станеться?"
     ```text
     --- 6. async: ліниве завантаження зв'язку
-       без selectinload → post.author             ValidationError: get_attribute_error ('author',) — Error extracting attribute: StatementError: (sqlalchemy.exc.MissingGreenlet) greenlet_spawn has
-       AuthorWithPosts без selectinload           ValidationError: get_attribute_error ('posts',) — Error extracting attribute: StatementError: (sqlalchemy.exc.MissingGreenlet) greenlet_spawn has
+       без selectinload → note.owner              ValidationError: get_attribute_error ('owner',) — Error extracting attribute: StatementError: (sqlalchemy.exc.MissingGreenlet) greenlet_spawn has
+       UserWithNotes без selectinload             ValidationError: get_attribute_error ('notes',) — Error extracting attribute: StatementError: (sqlalchemy.exc.MissingGreenlet) greenlet_spawn has
     ```
 
     Читання атрибута запустило запит до бази. А в async-коді SQLAlchemy не може виконати запит «непомітно», посеред звичайного читання атрибута. Звідси `MissingGreenlet`.
 
-??? question "Подумай: маршрут FastAPI повертає пост з `response_model=PostOut`, а сесія вже закрита. Що отримає клієнт — `422`, `500` чи порожнього автора?"
+??? question "Подумай: маршрут FastAPI повертає нотатку з `response_model=Note`, а сесія вже закрита. Що отримає клієнт — `422`, `500` чи порожнього власника?"
     ```text
     --- 7. маршрут FastAPI: response_model з від'єднаним об'єктом
-       GET /posts/1 → 500 Internal Server Error
-       причина                                    ResponseValidationError: get_attribute_error ('response', 'author') — Error extracting attribute: DetachedInstanceError: Parent instance <Po
+       GET /notes/1 → 500 Internal Server Error
+       причина                                    ResponseValidationError: get_attribute_error ('response', 'owner') — Error extracting attribute: DetachedInstanceError: Parent instance <No
     ```
 
-    `500`. Об'єкт «від'єднаний» від сесії (detached), тож завантажити автора вже нема як. Помилка сталася при перевірці **відповіді**, а не запиту, тому це не `422`.
+    `500`. Об'єкт «від'єднаний» від сесії (detached), тож завантажити власника вже нема як. Помилка сталася при перевірці **відповіді**, а не запиту, тому це не `422`.
 
 Ось увесь вивід цього кроку разом:
 
 ```text
 --- 5. from_attributes з SQLAlchemy
-   вкладений author із selectinload           PostOut(id=1, title='перший', author=AuthorOut(id=1, name='olena'))
-   вкладена модель без from_attributes        ValidationError: model_type ('author',) — Input should be a valid dictionary or instance of AuthorNoConfig
+   вкладений owner із selectinload            Note(id=1, title='Купити молоко', owner=User(id=1, username='olena'))
+   вкладена модель без from_attributes        ValidationError: model_type ('owner',) — Input should be a valid dictionary or instance of UserNoConfig
    password_hash у результаті?                False
 --- 6. async: ліниве завантаження зв'язку
-   без selectinload → post.author             ValidationError: get_attribute_error ('author',) — Error extracting attribute: StatementError: (sqlalchemy.exc.MissingGreenlet) greenlet_spawn has
-   AuthorWithPosts без selectinload           ValidationError: get_attribute_error ('posts',) — Error extracting attribute: StatementError: (sqlalchemy.exc.MissingGreenlet) greenlet_spawn has
+   без selectinload → note.owner              ValidationError: get_attribute_error ('owner',) — Error extracting attribute: StatementError: (sqlalchemy.exc.MissingGreenlet) greenlet_spawn has
+   UserWithNotes без selectinload             ValidationError: get_attribute_error ('notes',) — Error extracting attribute: StatementError: (sqlalchemy.exc.MissingGreenlet) greenlet_spawn has
 --- 7. маршрут FastAPI: response_model з від'єднаним об'єктом
-   GET /posts/1 → 500 Internal Server Error
-   причина                                    ResponseValidationError: get_attribute_error ('response', 'author') — Error extracting attribute: DetachedInstanceError: Parent instance <Po
+   GET /notes/1 → 500 Internal Server Error
+   причина                                    ResponseValidationError: get_attribute_error ('response', 'owner') — Error extracting attribute: DetachedInstanceError: Parent instance <No
 ```
 
-- **`from_attributes` потрібен кожній вкладеній моделі.** `PostOut` з ним, а `AuthorNoConfig` без — `model_type` на полі `author`.
-- **Pydantic читає атрибут — SQLAlchemy виконує запит.** Для лінивого зв'язку (`lazy="select"`, за замовчуванням) звернення `post.author` — це SQL. В async-сесії неявний SQL неможливий: `MissingGreenlet`. Якщо сесію вже закрито — `DetachedInstanceError`. Pydantic загортає обидві в `get_attribute_error`, а в маршруті це `ResponseValidationError` → **500**.
-- **Розв'язок — завантажити зв'язки в запиті**: `select(PostRow).options(selectinload(PostRow.author))`. Щоб забуте завантаження падало одразу і зрозуміло, а не в Pydantic, — `relationship(lazy="raise")`.
-- **Модель відповіді — фільтр.** `password_hash` є в рядку `AuthorRow`, але його немає в `AuthorOut` — і в результаті теж.
-- **Цикли.** `AuthorWithPosts` → `posts: list[PostOut]` → `author: AuthorOut` — без `posts` усередині. Модель відповіді визначає, наскільки глибоко Pydantic іде зв'язками; модель, що посилається сама на себе через зв'язки ORM, означає один запит на кожен рівень і ризик нескінченної рекурсії.
+- **`from_attributes` потрібен кожній вкладеній моделі.** `Note` з ним, а `UserNoConfig` без — `model_type` на полі `owner`.
+- **Pydantic читає атрибут — SQLAlchemy виконує запит.** Для лінивого зв'язку (`lazy="select"`, за замовчуванням) звернення `note.owner` — це SQL. В async-сесії неявний SQL неможливий: `MissingGreenlet`. Якщо сесію вже закрито — `DetachedInstanceError`. Pydantic загортає обидві в `get_attribute_error`, а в маршруті це `ResponseValidationError` → **500**.
+- **Розв'язок — завантажити зв'язки в запиті**: `select(NoteRow).options(selectinload(NoteRow.owner))`. Щоб забуте завантаження падало одразу і зрозуміло, а не в Pydantic, — `relationship(lazy="raise")`.
+- **Модель відповіді — фільтр.** `password_hash` є в рядку `UserRow`, але його немає в `User` — і в результаті теж.
+- **Цикли.** `UserWithNotes` → `notes: list[Note]` → `owner: User` — без `notes` усередині. Модель відповіді визначає, наскільки глибоко Pydantic іде зв'язками; модель, що посилається сама на себе через зв'язки ORM, означає один запит на кожен рівень і ризик нескінченної рекурсії.
 
-## У News Hub { #news-hub }
+## Далі, у новинах { #news-hub }
 
-Ось де в News Hub стоїть кожне налаштування і навіщо:
+News Hub — складніший проєкт книги. Крім запитів, туди приходять HTML чужих сайтів і відповіді LLM, тож налаштувань потрібно більше. Ось де в News Hub стоїть кожне налаштування і навіщо:
 
 | Налаштування | Де | Навіщо |
 |---|---|---|
@@ -376,37 +376,37 @@ class AuthorNoConfig(BaseModel):          # без from_attributes
 - `PATCH /api/news/{id}` робить `setattr(row, field, value)` для кожного поля з `body.model_dump(exclude_unset=True)`. Це масове присвоєння, і безпечне воно лише тому, що в `NewsPatch` два поля і `extra` не `"allow"`. Змінити `NewsPatch` на `extra="allow"` — і клієнт зможе переписати `id` чи `scraped_at`.
 - Для `NewsAnalysis` `extra="forbid"` має ціну: `additionalProperties: false` у JSON Schema, яку бачить і модель LLM. Коментар у `llm.py` фіксує, що старіше поле Gemini `response_schema` таку схему відхиляє з 400, тому News Hub передає її в `response_json_schema`, яке приймає повну JSON Schema.
 
-Третя деталь — це рівно історія Дмитра й Андрія, лише з `setattr` замість конструктора. Тепер ти знаєш, яке одне слово відділяє `PATCH` від дірки.
+Третя деталь — це рівно історія Дмитра й Тараса, лише з `setattr` замість конструктора. Тепер ти знаєш, яке одне слово відділяє `PATCH` від дірки.
 
 ## Пастки { #mistakes }
 
 Кожна пастка тут — налаштування, від якого чекали більшого, ніж воно дає. Спробуй передбачити наслідок.
 
-### Справа 1: «заморожена» новина, яку змінили { #frozen-shallow }
+### Справа 1: «заморожена» нотатка, яку змінили { #frozen-shallow }
 
-Модель новини має `frozen=True` і поле `tags: list[str]`. Розробник вважає, що новину вже ніхто не змінить.
+Модель нотатки має `frozen=True` і поле `tags: list[str]`. Розробник вважає, що нотатку вже ніхто не змінить.
 
 ??? question "Подумай: які два способи змінити таку модель ти бачив у кроці 5?"
-    - `item.tags.append(...)` — заморожування неглибоке, список усередині змінюється.
-    - `item.model_copy(update={...})` — створює копію з будь-якими значеннями, без перевірки.
+    - `note.tags.append(...)` — заморожування неглибоке, список усередині змінюється.
+    - `note.model_copy(update={...})` — створює копію з будь-якими значеннями, без перевірки.
 
     **Правило:** для незмінних колекцій — `tuple` і `frozenset`; для зміненої копії — `model_validate({**m.model_dump(), ...})`.
 
 ### Справа 2: модель у множині { #unhashable }
 
-Розробник хоче прибрати дублікати новин: `set(items)`. Модель заморожена, але в ній є поле `list`.
+Розробник хоче прибрати дублікати нотаток: `set(notes)`. Модель заморожена, але в ній є поле `list`.
 
 ??? question "Подумай: що станеться?"
-    `TypeError: unhashable type: 'list'` — як з `hash(Item)` у кроці 5. `frozen=True` додає `__hash__`, але хеш рахується з усіх полів, а список хешу не має.
+    `TypeError: unhashable type: 'list'` — як з `hash(FrozenNote)` у кроці 5. `frozen=True` додає `__hash__`, але хеш рахується з усіх полів, а список хешу не має.
 
     **Правило:** у моделях, які кладуть у `set` чи ключі `dict`, — лише хешовані типи полів.
 
 ### Справа 3: перевірена модель з неправильним типом { #assignment }
 
-Модель без налаштувань перевірили при створенні. Потім код робить `order.qty = form_value`, де `form_value` — рядок з форми.
+Модель без налаштувань перевірили при створенні. Потім код робить `note.priority = form_value`, де `form_value` — рядок з форми.
 
 ??? question "Подумай: чи перевірить Pydantic це присвоєння?"
-    Ні — ти бачив `Loose(qty='багато')` у кроці 6. Модель тепер не відповідає своїм анотаціям, і помилка вилізе далеко від місця, де її зробили.
+    Ні — ти бачив `Loose(priority='висока')` у кроці 6. Модель тепер не відповідає своїм анотаціям, і помилка вилізе далеко від місця, де її зробили.
 
     **Правило:** `validate_assignment=True` або `frozen=True`.
 
@@ -427,7 +427,7 @@ class AuthorNoConfig(BaseModel):          # без from_attributes
 |---|---|---|
 | `extra="allow"` у моделі запиту + `Row(**body.model_dump())` | клієнт задає `is_admin` | окрема модель запиту; `"forbid"` або `"ignore"` |
 | `Row(**await request.json())` | масове присвоєння без жодної перевірки | тіло — через модель Pydantic |
-| розраховувати, що `frozen` захищає вкладені списки | `item.tags.append(...)` працює | `tuple`, `frozenset` |
+| розраховувати, що `frozen` захищає вкладені списки | `note.tags.append(...)` працює | `tuple`, `frozenset` |
 | `model_copy(update=...)` для зміни замороженої моделі | нове значення не перевіряється | `model_validate({**m.model_dump(), ...})` |
 | `hash()` моделі з полем `list` | `TypeError: unhashable type` | хешовані типи полів |
 | присвоєння без `validate_assignment` | модель з невірним типом | `validate_assignment=True` або `frozen=True` |
@@ -465,11 +465,11 @@ class AuthorNoConfig(BaseModel):          # без from_attributes
 1. Що буде з полем `is_admin` у тілі запиту при `extra="ignore"`, `"forbid"`, `"allow"`?
 2. Чому `UserRow(**body.model_dump())` безпечний з `"ignore"` і небезпечний з `"allow"`?
 3. Яку помилку дає присвоєння замороженій моделі і чому всередині маршруту це 500?
-4. Чому `item.tags.append("x")` працює для `frozen=True`?
+4. Чому `note.tags.append("x")` працює для `frozen=True`?
 5. Коли `hash()` замороженої моделі падає?
-6. Що перевіряє Pydantic при `model.qty = "багато"` без додаткових налаштувань?
+6. Що перевіряє Pydantic при `model.priority = "висока"` без додаткових налаштувань?
 7. Дочірній клас оголосив `ConfigDict(from_attributes=True)`. Чи заморожений він, якщо батько `frozen=True`?
-8. Чому `PostOut.model_validate(post)` в async-коді дає `MissingGreenlet` і як це виправити?
+8. Чому `Note.model_validate(row)` в async-коді дає `MissingGreenlet` і як це виправити?
 
 ??? success "Відповіді"
 
@@ -480,7 +480,7 @@ class AuthorNoConfig(BaseModel):          # без from_attributes
     5. Коли якесь поле має нехешований тип (`list`, `dict`).
     6. Нічого: без `validate_assignment=True` присвоєння не перевіряється.
     7. Так: налаштування зливаються.
-    8. Pydantic читає `post.author`, SQLAlchemy намагається виконати лінивий запит синхронно в async-сесії. `selectinload(PostRow.author)` у запиті; `lazy="raise"`, щоб помилка була зрозумілою.
+    8. Pydantic читає `owner`, SQLAlchemy намагається виконати лінивий запит синхронно в async-сесії. `selectinload(NoteRow.owner)` у запиті; `lazy="raise"`, щоб помилка була зрозумілою.
 
 ## Довідка { #reference }
 
@@ -502,7 +502,7 @@ class AuthorNoConfig(BaseModel):          # без from_attributes
 |---|---|---|
 | `extra="allow"` у моделі запиту + `Row(**body.model_dump())` | клієнт задає `is_admin` | окрема модель запиту; `"forbid"` або `"ignore"` |
 | `Row(**await request.json())` | масове присвоєння без жодної перевірки | тіло — через модель Pydantic |
-| розраховувати, що `frozen` захищає вкладені списки | `item.tags.append(...)` працює | `tuple`, `frozenset` |
+| розраховувати, що `frozen` захищає вкладені списки | `note.tags.append(...)` працює | `tuple`, `frozenset` |
 | `model_copy(update=...)` для зміни замороженої моделі | нове значення не перевіряється | `model_validate({**m.model_dump(), ...})` |
 | `hash()` моделі з полем `list` | `TypeError: unhashable type` | хешовані типи полів |
 | присвоєння без `validate_assignment` | модель з невірним типом | `validate_assignment=True` або `frozen=True` |
@@ -510,7 +510,7 @@ class AuthorNoConfig(BaseModel):          # без from_attributes
 | лінивий зв'язок в async | `MissingGreenlet` → 500 | `selectinload`; `lazy="raise"` |
 | `class Config: orm_mode = True` | у Pydantic 2 не працює | `ConfigDict(from_attributes=True)` |
 
-### У News Hub { #news-hub-table }
+### Далі, у новинах { #news-hub-table }
 
 | Налаштування | Де | Навіщо |
 |---|---|---|
@@ -519,7 +519,7 @@ class AuthorNoConfig(BaseModel):          # без from_attributes
 | `extra="forbid"` | `NewsAnalysis` в `analysis.py` ([крок 7](../tutorials/07_llm_api/index.md)) | відповідь LLM із зайвим полем — це не те, що ми просили |
 | `extra` за замовчуванням (`"ignore"`) | `NewsPatch`, `SourceCreate` | `{"id": 5}` у тілі `PATCH` мовчки ігнорується |
 
-Вивід `config_demo.py` повторно перевірено 2026-12-10 на Pydantic 2.14.4, FastAPI 0.166 і SQLAlchemy 2.1.10: він збігається з наведеним у розділі (JSON Schema для `"allow"` тепер показано повністю).
+Вивід `config_demo.py` перевірено 2026-12-24 на Pydantic 2.14.4, FastAPI 0.168.4 і SQLAlchemy 2.1.10.
 
 ## Що далі { #next }
 

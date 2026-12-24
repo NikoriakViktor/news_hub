@@ -56,3 +56,5 @@ flowchart BT
 - Маршрут нотаток — [розділи 8–11](../notes_tutorial/08_raw_sql.md): ті самі сходи — сирий SQL, engine, ORM, міграції, — але синхронно і на SQLite.
 
 Далі: [SQL для API](sql_for_api.md) — запити, індекси й обмеження, які ховаються під кожною сходинкою.
+
+**Офіційна документація:** [SQL (Relational) Databases](https://fastapi.tiangolo.com/uk/tutorial/sql-databases/) — сесія на запит; [SQLAlchemy: ORM Quick Start](https://docs.sqlalchemy.org/en/21/orm/quickstart.html) — клас, сесія, запит; [Alembic: Tutorial](https://alembic.sqlalchemy.org/en/latest/tutorial.html) — перша міграція.

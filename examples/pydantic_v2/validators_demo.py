@@ -25,123 +25,123 @@ def attempt(title: str, action) -> None:
         print(f"   {title:40} {type(exc).__name__}: {exc}  ← не ValidationError")
 
 
-class Booking(BaseModel):
-    promo_code: str
-    base_price: Decimal = Field(gt=0)
-    discount: Decimal = Field(default=Decimal(0), ge=0)
-    start: date
-    end: date
+class NoteCreate(BaseModel):
+    tag: str
+    budget: Decimal = Field(gt=0)
+    spent: Decimal = Field(default=Decimal(0), ge=0)
+    remind_on: date
+    due: date
 
-    @field_validator("promo_code", mode="before")      # сире значення: може бути будь-чим
+    @field_validator("tag", mode="before")        # сире значення: може бути будь-чим
     @classmethod
     def normalize(cls, value: Any) -> Any:
-        return value.strip().upper() if isinstance(value, str) else value
+        return value.strip().lower() if isinstance(value, str) else value
 
-    @field_validator("promo_code")                      # mode="after": уже str
+    @field_validator("tag")                             # mode="after": уже str
     @classmethod
     def known_format(cls, value: str) -> str:
         if not value.isalnum() or len(value) < 3:
-            raise ValueError("промокод: щонайменше 3 літери чи цифри")
+            raise ValueError("тег: щонайменше 3 літери чи цифри")
         return value
 
     @model_validator(mode="after")                     # усі поля вже перевірені
-    def dates_and_discount(self) -> "Booking":
-        if self.start >= self.end:
-            raise ValueError("start має бути раніше за end")
-        if self.discount > self.base_price:
-            raise ValueError("знижка більша за ціну")
+    def dates_and_budget(self) -> "NoteCreate":
+        if self.remind_on >= self.due:
+            raise ValueError("нагадування має бути раніше за термін")
+        if self.spent > self.budget:
+            raise ValueError("витрачено більше за бюджет")
         return self
 
     @computed_field                                    # не приймається на вході, з'являється на виході
     @property
-    def final_price(self) -> Decimal:
-        return self.base_price - self.discount
+    def left(self) -> Decimal:
+        return self.budget - self.spent
 
 
-ok = {"promo_code": "  sale2026 ", "base_price": "100", "discount": "15", "start": "2026-12-01", "end": "2026-12-10"}
+ok = {"tag": "  Кухня ", "budget": "500", "spent": "150", "remind_on": "2026-12-24", "due": "2026-12-25"}
 
 print("--- 1. before → after → model_validator → computed_field")
-attempt("правильне бронювання", lambda: Booking.model_validate(ok).model_dump(mode="json"))
-attempt("promo_code=123 (before пропустив не-str)", lambda: Booking.model_validate({**ok, "promo_code": 123}))
-attempt("promo_code='ab'", lambda: Booking.model_validate({**ok, "promo_code": "ab"}))
-attempt("start > end", lambda: Booking.model_validate({**ok, "start": "2026-12-15"}))
-attempt("start > end і base_price=-1", lambda: Booking.model_validate({**ok, "start": "2026-12-15", "base_price": -1}))
-attempt("final_price у вхідних даних", lambda: Booking.model_validate({**ok, "final_price": 1}).final_price)
+attempt("правильна нотатка", lambda: NoteCreate.model_validate(ok).model_dump(mode="json"))
+attempt("tag=123 (before пропустив не-str)", lambda: NoteCreate.model_validate({**ok, "tag": 123}))
+attempt("tag='ab'", lambda: NoteCreate.model_validate({**ok, "tag": "ab"}))
+attempt("remind_on > due", lambda: NoteCreate.model_validate({**ok, "remind_on": "2026-12-28"}))
+attempt("remind_on > due і budget=-1", lambda: NoteCreate.model_validate({**ok, "remind_on": "2026-12-28", "budget": -1}))
+attempt("left у вхідних даних", lambda: NoteCreate.model_validate({**ok, "left": 1}).left)
 
 
 print("--- 2. порядок кількох валідаторів одного поля")
-class Order(BaseModel):
-    code: str
+class Tagged(BaseModel):
+    tag: str
 
-    @field_validator("code", mode="before")
+    @field_validator("tag", mode="before")
     @classmethod
     def before_1(cls, value: Any) -> Any:
         print("      before_1", repr(value)); return value
 
-    @field_validator("code", mode="before")
+    @field_validator("tag", mode="before")
     @classmethod
     def before_2(cls, value: Any) -> Any:
         print("      before_2", repr(value)); return value
 
-    @field_validator("code")
+    @field_validator("tag")
     @classmethod
     def after_1(cls, value: str) -> str:
         print("      after_1", repr(value)); return value
 
-    @field_validator("code")
+    @field_validator("tag")
     @classmethod
     def after_2(cls, value: str) -> str:
         print("      after_2", repr(value)); return value
 
-Order(code="x")
+Tagged(tag="x")
 
 
 print("--- 3. типові помилки")
 class NoReturn(BaseModel):
-    name: str
+    title: str
 
-    @field_validator("name")
+    @field_validator("title")
     @classmethod
     def check(cls, value: str) -> str:
         if not value:
-            raise ValueError("порожнє ім'я")
+            raise ValueError("порожня назва")
         # return value — забули
-attempt("валідатор без return", lambda: NoReturn(name="olena").name)
+attempt("валідатор без return", lambda: NoReturn(title="Купити молоко").title)
 
 
 class Unsafe(BaseModel):
-    code: str
+    tag: str
 
-    @field_validator("code", mode="before")
+    @field_validator("tag", mode="before")
     @classmethod
     def strip(cls, value: Any) -> Any:
         return value.strip()                           # для int — AttributeError
-attempt("before без isinstance, code=5", lambda: Unsafe(code=5))
+attempt("before без isinstance, tag=5", lambda: Unsafe(tag=5))
 
 
 class WithAssert(BaseModel):
-    qty: int
+    priority: int
 
-    @field_validator("qty")
+    @field_validator("priority")
     @classmethod
     def positive(cls, value: int) -> int:
-        assert value > 0, "кількість має бути додатною"   # python -O видаляє assert
+        assert value > 0, "важливість має бути додатною"   # python -O видаляє assert
         return value
-attempt("assert у валідаторі", lambda: WithAssert(qty=0))
+attempt("assert у валідаторі", lambda: WithAssert(priority=0))
 
 
-class Period(BaseModel):
-    start: date
-    end: date
+class Reminder(BaseModel):
+    remind_on: date
+    due: date
 
-    @field_validator("start")
+    @field_validator("remind_on")
     @classmethod
-    def before_end(cls, value: date, info: ValidationInfo) -> date:
-        print("      info.data у валідаторі start:", info.data)
-        if value >= info.data["end"]:                  # end оголошено нижче — його ще немає
-            raise ValueError("start має бути раніше за end")
+    def before_due(cls, value: date, info: ValidationInfo) -> date:
+        print("      info.data у валідаторі remind_on:", info.data)
+        if value >= info.data["due"]:                  # due оголошено нижче — його ще немає
+            raise ValueError("нагадування має бути раніше за термін")
         return value
-attempt("info.data з полем, оголошеним нижче", lambda: Period(start="2026-12-01", end="2026-12-10"))
+attempt("info.data з полем, оголошеним нижче", lambda: Reminder(remind_on="2026-12-24", due="2026-12-25"))
 
 
 print("--- 4. model_validator(mode='before'): вхід може бути не словником")
@@ -160,13 +160,13 @@ attempt("Point.model_validate({'x': 1, 'y': 2})", lambda: Point.model_validate({
 
 
 print("--- 5. у FastAPI")
-class Signup(BaseModel):
-    email: str
+class UserCreate(BaseModel):
+    username: str
     password: str
     password_repeat: str
 
     @model_validator(mode="after")
-    def passwords_match(self) -> "Signup":
+    def passwords_match(self) -> "UserCreate":
         if self.password != self.password_repeat:
             raise ValueError("паролі не збігаються")
         return self
@@ -175,14 +175,14 @@ class Signup(BaseModel):
 app = FastAPI()
 
 
-@app.post("/bookings")
-def book(booking: Booking) -> Booking:
-    return booking
+@app.post("/notes")
+def create_note(note: NoteCreate) -> NoteCreate:
+    return note
 
 
-@app.post("/signup")
-def signup(body: Signup) -> dict[str, str]:
-    return {"email": body.email}
+@app.post("/users")
+def create_user(body: UserCreate) -> dict[str, str]:
+    return {"username": body.username}
 
 
 @app.post("/unsafe")
@@ -191,13 +191,13 @@ def unsafe(body: Unsafe) -> Unsafe:
 
 
 client = TestClient(app, raise_server_exceptions=False)
-print("  ", client.post("/bookings", json=ok).json())
-response = client.post("/signup", json={"email": "a@b.c", "password": "hunter2-secret", "password_repeat": "hunter3"})
+print("  ", client.post("/notes", json=ok).json())
+response = client.post("/users", json={"username": "olena", "password": "hunter2-secret", "password_repeat": "hunter3"})
 print("  ", response.status_code, response.json()["detail"][0])
-response = client.post("/unsafe", json={"code": 5})
-print("   /unsafe code=5 →", response.status_code, response.text)
+response = client.post("/unsafe", json={"tag": 5})
+print("   /unsafe tag=5 →", response.status_code, response.text)
 schemas = client.get("/openapi.json").json()["components"]["schemas"]
-print("   OpenAPI:", sorted(name for name in schemas if name.startswith("Booking")))
-print("   Booking-Output.final_price:", schemas["Booking-Output"]["properties"]["final_price"],
-      "| required:", "final_price" in schemas["Booking-Output"]["required"])
-print("   Booking-Input має final_price:", "final_price" in schemas["Booking-Input"]["properties"])
+print("   OpenAPI:", sorted(name for name in schemas if name.startswith("Note")))
+print("   NoteCreate-Output.left:", schemas["NoteCreate-Output"]["properties"]["left"],
+      "| required:", "left" in schemas["NoteCreate-Output"]["required"])
+print("   NoteCreate-Input має left:", "left" in schemas["NoteCreate-Input"]["properties"])
