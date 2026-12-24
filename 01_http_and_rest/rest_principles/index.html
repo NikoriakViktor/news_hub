@@ -33,7 +33,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.7">
+      <meta name="generator" content="zensical-0.1.8">
     
     
       
@@ -44,7 +44,7 @@
       
         
       
-      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.eb881c21.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.537d608f.min.css">
       
         
           
@@ -312,6 +312,10 @@
       
         
           
+        
+      
+        
+      
         
       
         
@@ -822,6 +826,10 @@
       
         
           
+        
+      
+        
+      
         
       
         
@@ -5047,9 +5055,9 @@
 <p><strong>Що ти винесеш з цього розділу.</strong> Ти знатимеш, що таке REST насправді: шість обмежень з дисертації Роя Філдінга, а не «будь-який JSON поверх HTTP». Ти зрозумієш, які з них сучасні JSON API виконують суворо, бо без них ламаються, а які свідомо пропускають. Ти побачиш на запусках, що буває без відсутності стану і як працює HTTP-кеш з <code>ETag</code> і <code>304</code>.</p>
 </blockquote>
 <h2 id="story">Історія: лічильник, який не може визначитися<a class="headerlink" href="#story" title="Permanent link">&para;</a></h2>
-<p>Дмитро запускає News Hub кроку 2 для перших користувачів. Новини там зберігаються в пам'яті процесу. Щоб сервер витримав більше запитів, він додає до uvicorn <code>--workers 2</code>: «два процеси замість одного — удвічі більше потужності».</p>
-<p>Андрій відкриває застосунок, запускає збір новин і бачить «168 новин». Тягне екран, щоб оновити, — «0 новин». Ще раз — «168». Ще раз — «0».</p>
-<p>Андрій пише: «Сервер повертає випадкові числа». Дмитро перевіряє код — у ньому немає жодного <code>random</code>. Код не змінювався; змінилось лише число воркерів.</p>
+<p>Дмитро відкриває API нотаток першим користувачам. Нотатки поки що лежать у словнику <code>NOTES</code>, у пам'яті процесу. Щоб сервер витримав більше запитів, він додає до uvicorn <code>--workers 2</code>: «два процеси замість одного — удвічі більше потужності».</p>
+<p>Олена відкриває Тарасів застосунок, створює свою першу нотатку, «Купити молоко», і бачить «1 нотатка». Тягне екран, щоб оновити, — «0 нотаток». Ще раз — «1». Ще раз — «0». Вона телефонує Тарасові: «Нотатка то є, то її нема».</p>
+<p>Тарас пише Дмитрові: «Сервер повертає випадкові числа». Дмитро перевіряє код — у ньому немає жодного <code>random</code>. Код не змінювався; змінилось лише число воркерів.</p>
 <p>Ця загадка — пряме порушення одного з принципів REST. До кінця розділу ти знатимеш, якого, і <a href="#solution">розгадаєш</a> її сам. А заразом зрозумієш, навіщо інші принципи.</p>
 <h2 id="idea">Крок 1. Ідея: правила великої пошти<a class="headerlink" href="#idea" title="Permanent link">&para;</a></h2>
 <p>Слово «REST API» сьогодні кажуть майже про будь-який JSON поверх HTTP. Але REST — це конкретний <strong>архітектурний стиль</strong>. Його описав Рой Філдінг у своїй дисертації 2000 року. Архітектурний стиль — це набір <strong>обмежень</strong>: правил, які система добровільно на себе бере, щоб отримати певні переваги. Обмежень у REST шість.</p>
@@ -5112,7 +5120,7 @@
 </table>
 <p>Пройдімося таблицею повільно:</p>
 <ul>
-<li><strong>Клієнт — сервер.</strong> У News Hub є кілька клієнтів: вебсторінка, Telegram-бот, будь-який <code>curl</code>. Усі вони говорять з тим самим API. Сервер не знає, як клієнт малює екран, а клієнт не знає, як сервер зберігає дані.</li>
+<li><strong>Клієнт — сервер.</strong> В API нотаток кілька клієнтів: мобільний застосунок Тараса, сторінка <code>/docs</code>, будь-який <code>curl</code>. Усі вони говорять з тим самим API. Сервер не знає, як клієнт малює екран, а клієнт не знає, як сервер зберігає дані.</li>
 <li><strong>Відсутність стану.</strong> Найважливіше обмеження для цього розділу. Йому присвячено <a href="#stateless">крок 3</a>.</li>
 <li><strong>Кешованість.</strong> Відповідь сама каже, чи можна її зберегти і на скільки. Розбираємо в <a href="#caching">кроці 4</a>.</li>
 <li><strong>Однорідний інтерфейс.</strong> Найбільше обмеження: воно складається з чотирьох частин (нижче).</li>
@@ -5133,7 +5141,7 @@
 </thead>
 <tbody>
 <tr>
-<td>ідентифікація ресурсів: <code>/api/news/42</code></td>
+<td>ідентифікація ресурсів: <code>/notes/42</code></td>
 <td>так</td>
 </tr>
 <tr>
@@ -5152,56 +5160,74 @@
 </table>
 <p>Розшифруймо:</p>
 <ul>
-<li><strong>Ідентифікація ресурсів.</strong> Кожна річ, про яку говорить API, має власну адресу. Новина 42 — <code>/api/news/42</code>.</li>
+<li><strong>Ідентифікація ресурсів.</strong> Кожна річ, про яку говорить API, має власну адресу. Нотатка 42 — <code>/notes/42</code>.</li>
 <li><strong>Дії через представлення.</strong> Клієнт не змінює ресурс напряму. Він надсилає його <strong>представлення</strong> — наприклад, JSON з новими полями, — і сервер змінює ресурс за ним.</li>
 <li><strong>Самоописні повідомлення.</strong> З самого листа зрозуміло, що відбувається: метод каже, що зробити, код — що вийшло, <code>Content-Type</code> — у якому форматі тіло. Ти вже вивчив це в двох попередніх розділах.</li>
 <li><strong>HATEOAS</strong> (Hypermedia As The Engine Of Application State). Клієнт не знає адрес наперед; він дізнається про наступні можливі дії з посилань у відповіді. Чому цього майже ніхто не робить — у <a href="#hateoas">кроці 5</a>.</li>
 </ul>
 <h2 id="stateless">Крок 3. Відсутність стану: що буває без неї<a class="headerlink" href="#stateless" title="Permanent link">&para;</a></h2>
-<p><a href="../../tutorials/01_fastapi_basics/">Крок 1</a> News Hub тримає новини в пам'яті процесу (<code>NewsStore</code> в <code>app.state</code>). Для одного процесу uvicorn це працює. А ось що Дмитро запустив в історії — два процеси:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>uvicorn<span class="w"> </span>news_hub.api:app<span class="w"> </span>--port<span class="w"> </span><span class="m">8017</span><span class="w"> </span>--workers<span class="w"> </span><span class="m">2</span>
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>curl<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>localhost:8017/api/scrape<span class="w"> </span>-H<span class="w"> </span><span class="s1">'content-type: application/json'</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"source":"snapshot"}'</span>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="k">for</span><span class="w"> </span>i<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="m">3</span><span class="w"> </span><span class="m">4</span><span class="w"> </span><span class="m">5</span><span class="w"> </span><span class="m">6</span><span class="w"> </span><span class="m">7</span><span class="w"> </span><span class="m">8</span><span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span>curl<span class="w"> </span>-s<span class="w"> </span>localhost:8017/api/news/count<span class="p">;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span>-n<span class="w"> </span><span class="s2">" "</span><span class="p">;</span><span class="w"> </span><span class="k">done</span>
+<p>Перші сім розділів маршруту нотаток тримають нотатки в пам'яті процесу — у словнику. Для одного процесу uvicorn це працює. А ось що Дмитро запустив в історії — два процеси. Код — <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/http_anatomy/memory_app.py"><code>examples/http_anatomy/memory_app.py</code></a>:</p>
+<div class="highlight"><span class="filename">memory_app.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">NOTES</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>                                    <span class="c1"># пам'ять ЦЬОГО процесу</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="nd">@app</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/notes"</span><span class="p">,</span> <span class="n">status_code</span><span class="o">=</span><span class="mi">201</span><span class="p">)</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="k">def</span><span class="w"> </span><span class="nf">create_note</span><span class="p">(</span><span class="n">note</span><span class="p">:</span> <span class="n">NoteCreate</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Count</span><span class="p">:</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">NOTES</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">NOTES</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">note</span><span class="o">.</span><span class="n">model_dump</span><span class="p">()</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="k">return</span> <span class="n">Count</span><span class="p">(</span><span class="n">count</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">NOTES</span><span class="p">))</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/notes/count"</span><span class="p">)</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="k">def</span><span class="w"> </span><span class="nf">count_notes</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">Count</span><span class="p">:</span>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    <span class="k">return</span> <span class="n">Count</span><span class="p">(</span><span class="n">count</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">NOTES</span><span class="p">))</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>uvicorn<span class="w"> </span>memory_app:app<span class="w"> </span>--port<span class="w"> </span><span class="m">8017</span><span class="w"> </span>--workers<span class="w"> </span><span class="m">2</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>curl<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>localhost:8017/notes<span class="w"> </span>-H<span class="w"> </span><span class="s1">'content-type: application/json'</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"title": "Milk"}'</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="k">for</span><span class="w"> </span>i<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="m">3</span><span class="w"> </span><span class="m">4</span><span class="w"> </span><span class="m">5</span><span class="w"> </span><span class="m">6</span><span class="w"> </span><span class="m">7</span><span class="w"> </span><span class="m">8</span><span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span>curl<span class="w"> </span>-s<span class="w"> </span>localhost:8017/notes/count<span class="p">;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span>-n<span class="w"> </span><span class="s2">" "</span><span class="p">;</span><span class="w"> </span><span class="k">done</span>
 </code></pre></div>
 <p>Прочитаймо команди:</p>
 <ol>
 <li>Запустити два воркери. <strong>Воркер</strong> — окремий процес операційної системи. У кожного своя пам'ять, і вони не бачать пам'ять одне одного.</li>
-<li>Один раз запустити збір новин.</li>
-<li>Вісім разів спитати, скільки новин.</li>
+<li>Один раз створити нотатку.</li>
+<li>Вісім разів спитати, скільки нотаток.</li>
 </ol>
 <details class="question">
-<summary>Подумай: збір новин виконано один раз. Що покажуть вісім запитів лічильника?</summary>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>{"source":"snapshot","mode":"async","total_time":0.0,"pages":[],"news_found":168,"news_valid":168,"news_saved":168,...}
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>{"count":0} {"count":0} {"count":168} {"count":168} {"count":168} {"count":168} {"count":0} {"count":168}
+<summary>Подумай: нотатку створено один раз. Що покажуть вісім запитів лічильника?</summary>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>{"count":1}
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>{"count":0} {"count":1} {"count":1} {"count":1} {"count":0} {"count":0} {"count":1} {"count":0}
 </code></pre></div>
-<p>Збір потрапив в один воркер, і лише той воркер «знає» про 168 новин. Кожен наступний запит дістається довільному воркеру. Тому клієнт бачить то <code>0</code>, то <code>168</code>. Те саме буде з кількома контейнерами за балансувальником.</p>
+<p>Нотатка потрапила в один воркер, і лише той воркер «знає» про неї. Кожен наступний запит дістається довільному воркеру. Тому клієнт бачить то <code>0</code>, то <code>1</code>. Те саме буде з кількома контейнерами за балансувальником. (У тебе порядок нулів і одиниць буде інший: хто з воркерів візьме запит, вирішує операційна система.)</p>
 </details>
 <h2 id="solution">Розгадка історії<a class="headerlink" href="#solution" title="Permanent link">&para;</a></h2>
 <details class="question">
-<summary>Подумай: яке обмеження REST порушив News Hub кроку 2, і як його виправити, не відмовляючись від двох воркерів?</summary>
-<p><strong>Відсутність стану.</strong> Сервер пам'ятав дані в процесі, який обробив попередній запит (збір). Наступний запит, що потрапив до іншого процесу, цих даних не мав.</p>
-<p>Виправлення — винести стан з процесу у спільне сховище. Саме так і розвивається News Hub:</p>
+<summary>Подумай: яке обмеження REST порушив API нотаток, і як його виправити, не відмовляючись від двох воркерів?</summary>
+<p><strong>Відсутність стану.</strong> Сервер пам'ятав дані в процесі, який обробив попередній запит (створення нотатки). Наступний запит, що потрапив до іншого процесу, цих даних не мав.</p>
+<p>Виправлення — винести стан з процесу у спільне сховище. У тому самому <code>memory_app.py</code> є друга пара адрес, <code>/db/notes</code>: вона кладе нотатки у файл SQLite, один на обидва процеси. Ті самі два воркери, ті самі вісім запитів:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>{"count":1}
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>{"count":1} {"count":1} {"count":1} {"count":1} {"count":1} {"count":1} {"count":1} {"count":1}
+</code></pre></div>
+<p>Саме так і розвивається API нотаток:</p>
 <ul>
-<li>з <a href="../../tutorials/03_sqlalchemy_alembic/">кроку 3</a> новини живуть у базі;</li>
-<li>з <a href="../../tutorials/04_middleware_redis/">кроку 4</a> кеш і лічильники rate limit — у Redis;</li>
-<li>з <a href="../../tutorials/08_security/">кроку 8</a> адмін ідентифікує себе JWT у кожному запиті, а не сесією в пам'яті сервера.</li>
+<li>з <a href="../../notes_tutorial/08_raw_sql/">розділу 8</a> нотатки живуть у базі;</li>
+<li>у розділах <a href="../../notes_tutorial/13_cache/">13</a> і <a href="../../notes_tutorial/14_rate_limit/">14</a> кеш і лічильники rate limit — у Redis;</li>
+<li>з <a href="../../notes_tutorial/15_auth/">розділу 15</a> користувач ідентифікує себе JWT у кожному запиті, а не сесією в пам'яті сервера.</li>
 </ul>
 <p>Тоді байдуже, який воркер отримав запит: усі бачать ту саму базу.</p>
 </details>
-<p>Зверни увагу: <strong>«stateless» не означає «без даних».</strong> Стан є — новини, лічильники, користувачі. Але він живе у спільному сховищі, а не в процесі, який обробив попередній запит. «Відсутність стану» стосується саме процесу сервера між запитами.</p>
+<p>Зверни увагу: <strong>«stateless» не означає «без даних».</strong> Стан є — нотатки, лічильники, користувачі. Але він живе у спільному сховищі, а не в процесі, який обробив попередній запит. «Відсутність стану» стосується саме процесу сервера між запитами.</p>
+<p><strong>Далі, у новинах.</strong> Та сама помилка чекає і в складнішому проєкті: перші кроки News Hub тримають новини в пам'яті процесу (<code>NewsStore</code> в <code>app.state</code>), і з <code>--workers 2</code> лічильник показує то <code>0</code>, то <code>168</code> новин. Ліки ті самі: база з <a href="../../tutorials/03_sqlalchemy_alembic/">кроку 3</a>, Redis з <a href="../../tutorials/04_middleware_redis/">кроку 4</a>, JWT з <a href="../../tutorials/08_security/">кроку 8</a>.</p>
 <h2 id="caching">Крок 4. Кешованість: HTTP-кеш і серверний кеш<a class="headerlink" href="#caching" title="Permanent link">&para;</a></h2>
 <p>Слово «кеш» означає дві різні речі. Їх постійно плутають, тож спершу розведемо їх.</p>
 <p>Уяви, що ти щоранку дізнаєшся розклад потягів.</p>
 <ul>
 <li><strong>Перший спосіб:</strong> ти тримаєш роздруківку розкладу вдома. Поки вона свіжа, ти взагалі не ходиш на вокзал. Це <strong>HTTP-кеш</strong>: копія лежить у клієнта (браузера) або по дорозі (проксі, CDN).</li>
-<li><strong>Другий спосіб:</strong> на вокзалі касир тримає розклад під рукою, а не біжить щоразу в диспетчерську. Ти все одно ходиш на вокзал, але відповідь отримуєш швидше. Це <strong>серверний кеш</strong>: копія лежить поруч із сервером (у News Hub — Redis).</li>
+<li><strong>Другий спосіб:</strong> на вокзалі касир тримає розклад під рукою, а не біжить щоразу в диспетчерську. Ти все одно ходиш на вокзал, але відповідь отримуєш швидше. Це <strong>серверний кеш</strong>: копія лежить поруч із сервером (в API нотаток — <a href="../../notes_tutorial/13_cache/">у Redis</a>).</li>
 </ul>
 <table>
 <thead>
 <tr>
 <th></th>
 <th>HTTP-кеш (REST)</th>
-<th>Серверний кеш (News Hub, крок 4)</th>
+<th>Серверний кеш (нотатки, розділ 13)</th>
 </tr>
 </thead>
 <tbody>
@@ -5237,39 +5263,39 @@
 <p>Спитати: «у мене випуск номер такий-то — є новіший?». У HTTP клієнт надсилає збережений <code>ETag</code> у заголовку <code>If-None-Match</code>. Якщо версія та сама, сервер відповідає <strong><code>304 Not Modified</code></strong> без тіла: «у тебе свіжа копія, бери її». Якщо змінилася — звичайний <code>200</code> з новим тілом і новим <code>ETag</code>.</p>
 <p>Так економиться не сам запит, а передача тіла. Для великих відповідей різниця відчутна.</p>
 </details>
-<p>FastAPI сам цього не робить. Тож у <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/http_anatomy/cache_app.py"><code>examples/http_anatomy/cache_app.py</code></a> це написано вручну:</p>
-<div class="highlight"><span class="filename">cache_app.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">etag</span> <span class="o">=</span> <span class="s1">'"'</span> <span class="o">+</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">body</span><span class="p">)</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()[:</span><span class="mi">16</span><span class="p">]</span> <span class="o">+</span> <span class="s1">'"'</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">headers</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"ETag"</span><span class="p">:</span> <span class="n">etag</span><span class="p">,</span> <span class="s2">"Cache-Control"</span><span class="p">:</span> <span class="s2">"public, max-age=60"</span><span class="p">}</span>
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="k">if</span> <span class="n">if_none_match</span> <span class="o">==</span> <span class="n">etag</span><span class="p">:</span>
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>    <span class="k">return</span> <span class="n">Response</span><span class="p">(</span><span class="n">status_code</span><span class="o">=</span><span class="mi">304</span><span class="p">,</span> <span class="n">headers</span><span class="o">=</span><span class="n">headers</span><span class="p">)</span>
+<p>FastAPI сам цього не робить. Тож у <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/http_anatomy/cache_app.py"><code>examples/http_anatomy/cache_app.py</code></a> це написано вручну. Приклад — нотатка, яку відкрили всім за посиланням: Олена поділилась рецептом борщу, <code>GET /shared/1</code>. Її читають багато людей, і вона для всіх однакова:</p>
+<div class="highlight"><span class="filename">cache_app.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">etag</span> <span class="o">=</span> <span class="s1">'"'</span> <span class="o">+</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">body</span><span class="p">)</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()[:</span><span class="mi">16</span><span class="p">]</span> <span class="o">+</span> <span class="s1">'"'</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">headers</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"ETag"</span><span class="p">:</span> <span class="n">etag</span><span class="p">,</span> <span class="s2">"Cache-Control"</span><span class="p">:</span> <span class="s2">"public, max-age=60"</span><span class="p">}</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="k">if</span> <span class="n">if_none_match</span> <span class="o">==</span> <span class="n">etag</span><span class="p">:</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>    <span class="k">return</span> <span class="n">Response</span><span class="p">(</span><span class="n">status_code</span><span class="o">=</span><span class="mi">304</span><span class="p">,</span> <span class="n">headers</span><span class="o">=</span><span class="n">headers</span><span class="p">)</span>
 </code></pre></div>
 <p>Рядок за рядком:</p>
 <ol>
-<li><code>etag</code> — перші 16 символів хешу SHA-256 від тіла статті, у лапках (так вимагає формат <code>ETag</code>). Однакове тіло дає однаковий хеш, змінене — інший.</li>
+<li><code>etag</code> — перші 16 символів хешу SHA-256 від тіла нотатки, у лапках (так вимагає формат <code>ETag</code>). Однакове тіло дає однаковий хеш, змінене — інший.</li>
 <li><code>headers</code> — заголовки для обох випадків: відбиток і дозвіл кешувати 60 секунд.</li>
 <li><code>if_none_match</code> — параметр, який FastAPI взяв із заголовка <code>If-None-Match</code> (пам'ятаєш, як <a href="../http_anatomy/#unpack"><code>_</code> стає <code>-</code></a>?). Якщо він збігається з поточним <code>ETag</code>, клієнт має свіжу копію.</li>
 <li>Тоді — <code>304</code> і жодного тіла.</li>
 </ol>
 <p><code>cache_demo.py</code> робить чотири запити. Спробуй передбачити кожен.</p>
 <details class="question">
-<summary>Подумай: запит 1 — перший, без <code>If-None-Match</code>. Запит 2 — з <code>ETag</code> з першої відповіді. Потім статтю змінюють, і запит 3 надсилає той самий старий <code>ETag</code>. Що отримає кожен?</summary>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>1 → 200 "071baf8dc9520afd" public, max-age=60 47 байтів
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>2 → 304 "071baf8dc9520afd" 0 байтів
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>3 → 200 "f5cf06a5b2962262" {'slug': 'rest', 'title': 'Принципи REST (оновлено)'}
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>/me → private, no-store
+<summary>Подумай: запит 1 — перший, без <code>If-None-Match</code>. Запит 2 — з <code>ETag</code> з першої відповіді. Потім нотатку змінюють, і запит 3 надсилає той самий старий <code>ETag</code>. Що отримає кожен?</summary>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>1 → 200 "17a39b5b962bd762" public, max-age=60 42 байтів
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>2 → 304 "17a39b5b962bd762" 0 байтів
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>3 → 200 "82a969f9cf273a5c" {'id': 1, 'title': 'Рецепт борщу (з пампушками)'}
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>/users/me → private, no-store
 </code></pre></div>
 <ol>
 <li>Перший запит — повне тіло, <code>ETag</code> і дозвіл кешувати 60 секунд.</li>
 <li>Повтор з тим самим <code>ETag</code> — <code>304</code>, 0 байтів тіла: клієнт бере збережену копію.</li>
-<li>Після зміни статті <code>ETag</code> інший. Старий відбиток не збігся — знову <code>200</code> з новим тілом.</li>
-<li>Особисті дані (<code>/me</code>) — <code>private, no-store</code>: їх не можна класти в спільний кеш.</li>
+<li>Після зміни нотатки <code>ETag</code> інший. Старий відбиток не збігся — знову <code>200</code> з новим тілом.</li>
+<li>Особисті дані (<code>/users/me</code>) — <code>private, no-store</code>: їх не можна класти в спільний кеш.</li>
 </ol>
 </details>
 <details class="question">
-<summary>Подумай: чому для <code>/me</code> не можна <code>public</code>? Що станеться, якщо між користувачами стоїть спільний проксі?</summary>
-<p><code>public</code> дозволяє зберігати відповідь і спільним кешам: корпоративному проксі, CDN. Проксі збереже відповідь <code>/me</code> першого користувача і віддасть її <strong>наступному</strong>, хто спитає <code>/me</code>. Другий користувач побачить чужі дані. Тому все, що залежить від користувача, — <code>private</code> або <code>no-store</code>.</p>
+<summary>Подумай: чому для <code>/users/me</code> не можна <code>public</code>? Що станеться, якщо між користувачами стоїть спільний проксі?</summary>
+<p><code>public</code> дозволяє зберігати відповідь і спільним кешам: корпоративному проксі, CDN. Проксі збереже відповідь <code>/users/me</code> першого користувача і віддасть її <strong>наступному</strong>, хто спитає <code>/users/me</code>. Другий користувач побачить чужі дані. Тому все, що залежить від користувача, — <code>private</code> або <code>no-store</code>. Список <code>/notes</code> — теж: у кожного він свій.</p>
 </details>
-<p>А в News Hub HTTP-кешу немає. Стрічка новин змінюється з кожним збором. А серверний кеш у Redis з інвалідацією (скиданням) після запису (<a href="../../tutorials/04_middleware_redis/">крок 4</a>) дає більше контролю: сервер сам вирішує, коли копія застаріла.</p>
+<p>А для самого списку нотаток HTTP-кеш не використовують: він особистий і змінюється з кожним записом. Серверний кеш у Redis з інвалідацією (скиданням) після запису (<a href="../../notes_tutorial/13_cache/">розділ 13</a>) дає більше контролю: сервер сам вирішує, коли копія застаріла. Так само зроблено і в новинах: стрічка змінюється з кожним збором, тому її кеш — теж у Redis (<a href="../../tutorials/04_middleware_redis/">крок 4</a>).</p>
 <h2 id="hateoas">Крок 5. HATEOAS: чому його пропускають<a class="headerlink" href="#hateoas" title="Permanent link">&para;</a></h2>
 <p>За Філдінгом клієнт не повинен знати адреси заздалегідь. Він починає з кореня API і йде за посиланнями з відповідей — як людина на сайті, яка не пам'ятає жодної адреси, а просто клацає посилання.</p>
 <details class="question">
@@ -5280,7 +5306,7 @@
 <p>Але трохи гіпермедіа таки варто лишити. Це місця, де адресу наперед <strong>не можна знати</strong>:</p>
 <ul>
 <li><code>201 Created</code> + заголовок <code>Location</code> — де живе створений ресурс (<a href="../http_methods/#in-practice">методи HTTP</a>);</li>
-<li><code>202 Accepted</code> + адреса статусу — у News Hub <code>POST /api/scrape/jobs</code> повертає <code>job_id</code>, а статус — за <code>GET /api/scrape/jobs/{job_id}</code> (<a href="../../tutorials/04_middleware_redis/">крок 4</a>);</li>
+<li><code>202 Accepted</code> + адреса статусу — для роботи, що триває довго; у нотатках такої немає, а в News Hub <code>POST /api/scrape/jobs</code> повертає <code>job_id</code>, а статус — за <code>GET /api/scrape/jobs/{job_id}</code> (<a href="../../tutorials/04_middleware_redis/">крок 4</a>);</li>
 <li><code>next</code>/<code>prev</code> у пагінації, якщо вона курсорна.</li>
 </ul>
 <h2 id="resources">Крок 6. Ресурси й адреси<a class="headerlink" href="#resources" title="Permanent link">&para;</a></h2>
@@ -5290,47 +5316,52 @@
 <tr>
 <th>Питання</th>
 <th>Поширений вибір</th>
-<th>У News Hub</th>
+<th>У нотатках</th>
+<th>Далі, у News Hub</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>множина чи однина</td>
 <td>множина для колекцій: <code>/items</code>, <code>/items/{id}</code></td>
+<td><code>/notes</code>, <code>/notes/{note_id}</code></td>
 <td><code>/api/news</code>, <code>/api/news/{id}</code></td>
 </tr>
 <tr>
 <td>коса риска в кінці</td>
 <td>без неї; головне — однаково скрізь</td>
 <td>без неї</td>
+<td>без неї</td>
 </tr>
 <tr>
 <td>дія, що не CRUD</td>
 <td><code>POST</code> на підресурс-дієслово</td>
+<td><code>POST /notes/{note_id}/pin</code> (якби знадобилось закріпити)</td>
 <td><code>POST /api/scrape</code>, <code>POST /api/news/{id}/analyze</code></td>
 </tr>
 <tr>
 <td>вкладеність</td>
 <td>не глибше одного рівня</td>
+<td><code>/notes/{note_id}/pin</code></td>
 <td><code>/api/news/{id}/analyze</code></td>
 </tr>
 </tbody>
 </table>
 <details class="question">
-<summary>Подумай: маршрут оголошено як <code>/articles/</code>, а клієнт питає <code>/articles</code>. Що він отримає — дані, <code>404</code> чи <code>405</code>?</summary>
-<p>Ні те, ні інше: <code>307</code> з переадресацією на <code>/articles/</code>. Ти бачив це в <a href="../http_anatomy/#not-reached">HTTP-запиті і відповіді</a>. Клієнт, який не ходить за переадресаціями, отримає порожню відповідь. Тому коса риска важить більше, ніж здається.</p>
+<summary>Подумай: маршрут оголошено як <code>/notes/</code>, а клієнт питає <code>/notes</code>. Що він отримає — дані, <code>404</code> чи <code>405</code>?</summary>
+<p>Ні те, ні інше: <code>307</code> з переадресацією на <code>/notes/</code>. Ти бачив це в <a href="../http_anatomy/#not-reached">HTTP-запиті і відповіді</a>. Клієнт, який не ходить за переадресаціями, отримає порожню відповідь. Тому коса риска важить більше, ніж здається.</p>
 </details>
 <h2 id="mistakes">Пастки<a class="headerlink" href="#mistakes" title="Permanent link">&para;</a></h2>
 <h3 id="verbs-in-urls">Справа 1: дієслова в адресах<a class="headerlink" href="#verbs-in-urls" title="Permanent link">&para;</a></h3>
-<p>API має адреси <code>/getNews</code> і <code>/deleteNews?id=1</code>, обидві через <code>GET</code>.</p>
+<p>API має адреси <code>/getNotes</code> і <code>/deleteNote?id=1</code>, обидві через <code>GET</code>.</p>
 <details class="question">
 <summary>Подумай: що тут не так, якщо згадати обіцянки методів?</summary>
-<p>Адреса взяла на себе роль методу. <code>GET /deleteNews?id=1</code> змінює стан, хоча <code>GET</code> обіцяє бути безпечним. Кеші можуть зберегти відповідь, боти — «натиснути» посилання. Правильно: <code>GET /api/news</code>, <code>DELETE /api/news/1</code>.</p>
+<p>Адреса взяла на себе роль методу. <code>GET /deleteNote?id=1</code> змінює стан, хоча <code>GET</code> обіцяє бути безпечним. Кеші можуть зберегти відповідь, боти — «натиснути» посилання. Правильно: <code>GET /notes</code>, <code>DELETE /notes/1</code>.</p>
 </details>
 <h3 id="same-model">Справа 2: одна модель на вхід і вихід<a class="headerlink" href="#same-model" title="Permanent link">&para;</a></h3>
 <details class="question">
-<summary>Подумай: модель <code>News</code> з полем <code>id</code> використовується і для створення, і для відповіді. Що може зробити клієнт?</summary>
-<p>Задати свій <code>id</code> чи службові поля при створенні. Правильно — окремі моделі <code>Create</code> і <code>Out</code> (<a href="../http_methods/#security">методи HTTP</a>).</p>
+<summary>Подумай: модель <code>Note</code> з полем <code>id</code> використовується і для створення, і для відповіді. Що може зробити клієнт?</summary>
+<p>Задати свій <code>id</code> чи службові поля при створенні. Правильно — окремі моделі, як <code>NoteCreate</code> (вхід) і <code>Note</code> (вихід) у нотатках (<a href="../http_methods/#security">методи HTTP</a>).</p>
 </details>
 <h3 id="mistakes-summary">Усі пастки разом<a class="headerlink" href="#mistakes-summary" title="Permanent link">&para;</a></h3>
 <table>
@@ -5358,14 +5389,14 @@
 <td>HTTP-кеш — через заголовки, серверний — окремо</td>
 </tr>
 <tr>
-<td>дієслова в адресах замість методів: <code>/getNews</code>, <code>/deleteNews?id=1</code></td>
+<td>дієслова в адресах замість методів: <code>/getNotes</code>, <code>/deleteNote?id=1</code></td>
 <td>обходить семантику методів, ламає кеші й безпеку <code>GET</code></td>
-<td><code>GET /api/news</code>, <code>DELETE /api/news/1</code></td>
+<td><code>GET /notes</code>, <code>DELETE /notes/1</code></td>
 </tr>
 <tr>
 <td>однакова модель для створення й відповіді</td>
 <td>клієнт може задати <code>id</code> чи службові поля</td>
-<td>окремі <code>Create</code> і <code>Out</code> моделі (<a href="../http_methods/#security">методи HTTP</a>)</td>
+<td>окремі моделі входу й виходу: <code>NoteCreate</code> і <code>Note</code> (<a href="../http_methods/#security">методи HTTP</a>)</td>
 </tr>
 </tbody>
 </table>
@@ -5386,8 +5417,8 @@
 <h2 id="questions">Перевір себе<a class="headerlink" href="#questions" title="Permanent link">&para;</a></h2>
 <ol>
 <li>Які обмеження REST сучасні JSON API виконують, а які ні?</li>
-<li>Чому News Hub кроку 2 з <code>--workers 2</code> показує то <code>0</code>, то <code>168</code> новин?</li>
-<li>Чим HTTP-кеш відрізняється від кешу стрічки в Redis?</li>
+<li>Чому API нотаток зі словником у пам'яті й <code>--workers 2</code> показує то <code>0</code>, то <code>1</code> нотатку?</li>
+<li>Чим HTTP-кеш відрізняється від кешу списку нотаток у Redis?</li>
 <li>Що поверне сервер на запит з <code>If-None-Match</code>, що збігається з поточним <code>ETag</code>, і скільки байтів тіла?</li>
 <li>Що замінило HATEOAS у більшості JSON API? Який мінімум гіпермедіа варто лишити?</li>
 </ol>
@@ -5395,7 +5426,7 @@
 <summary>Відповіді</summary>
 <ol>
 <li>Виконують: клієнт — сервер, відсутність стану, ресурси й методи, багаторівневу систему; кешування — частково. Пропускають: HATEOAS і код на вимогу.</li>
-<li>Кожен воркер — окремий процес зі своїм <code>NewsStore</code>; збір потрапив лише в один.</li>
+<li>Кожен воркер — окремий процес зі своїм словником <code>NOTES</code>; нотатка потрапила лише в один.</li>
 <li>HTTP-кеш живе в клієнті чи проксі й керується заголовками відповіді. Кеш у Redis — на сервері, ним керує код.</li>
 <li><code>304 Not Modified</code>, 0 байтів тіла.</li>
 <li>Документація й схема OpenAPI. Мінімум: <code>Location</code> після <code>201</code>, адреса статусу після <code>202</code>, посилання пагінації.</li>
@@ -5492,9 +5523,9 @@
 </tr>
 </tbody>
 </table>
-<p>Вивід <code>cache_demo.py</code> повторно перевірено 2026-12-09 на FastAPI 0.166: збігається з наведеним у розділі.</p>
+<p>Виводи <code>cache_demo.py</code> і <code>memory_app.py</code> отримано 2026-12-24 на FastAPI 0.168.4, uvicorn 0.58.</p>
 <h2 id="next">Що далі<a class="headerlink" href="#next" title="Permanent link">&para;</a></h2>
-<p>Ти знаєш, як назвати ресурс і його колекцію. Але колекція новин може мати тисячі елементів. Як віддати її частинами, з фільтрами й сортуванням, і не відкрити при цьому діру в безпеці? Про це — <a href="../collections/">Колекції: адреси, фільтри, сортування, пагінація</a>.</p>
+<p>Ти знаєш, як назвати ресурс і його колекцію. Але за кілька років нотаток в Олени можуть бути тисячі. Як віддати її частинами, з фільтрами й сортуванням, і не відкрити при цьому діру в безпеці? Про це — <a href="../collections/">Колекції: адреси, фільтри, сортування, пагінація</a>.</p>
 <p><strong>Джерела:</strong> <a href="https://ics.uci.edu/~fielding/pubs/dissertation/rest_arch_style.htm">Roy Fielding — Architectural Styles and the Design of Network-based Software Architectures, гл. 5 (REST)</a>; <a href="https://www.rfc-editor.org/rfc/rfc9111">RFC 9111 — HTTP Caching</a>; <a href="https://www.rfc-editor.org/rfc/rfc9110">RFC 9110 — §8.8.3 ETag, §13.1.2 If-None-Match</a>; <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Caching">MDN — HTTP caching</a>; <a href="https://fastapi.tiangolo.com/deployment/server-workers/">FastAPI — Server Workers</a>.</p>
 
 
@@ -5614,7 +5645,7 @@
     
     
 
-      <script src="../../assets/javascripts/bundle.40ef154a.min.js"></script>
+      <script src="../../assets/javascripts/bundle.3509a7a6.min.js"></script>
       
       
         <script src="../../javascripts/mermaid_labels.js"></script>

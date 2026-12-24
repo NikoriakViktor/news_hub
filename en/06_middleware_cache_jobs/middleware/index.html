@@ -33,7 +33,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.7">
+      <meta name="generator" content="zensical-0.1.8">
     
     
       
@@ -44,7 +44,7 @@
       
         
       
-      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.eb881c21.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.537d608f.min.css">
       
         
           
@@ -312,6 +312,10 @@
       
         
           
+        
+      
+        
+      
         
       
         
@@ -822,6 +826,10 @@
       
         
           
+        
+      
+        
+      
         
       
         
@@ -5113,8 +5121,8 @@
 <p><strong>What you will take away from this chapter.</strong> You will see how one piece of code (a log, a processing time, a limit) can run for <strong>every</strong> request without a single endpoint knowing about it. First we'll do it in plain Python: a function that wraps another function. Then comes real middleware in FastAPI, in three ways, with the cost of each. After that we'll look at the order of the layers ("last added is outermost"), what middleware does not see (<code>500</code>, the end of a stream, WebSocket), the built-in middleware, and the body size limit <code>max_body_size</code>. Code: <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/cache_jobs/middleware_demo.py"><code>examples/cache_jobs/middleware_demo.py</code></a>, <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/cache_jobs/plain_python_demo.py"><code>examples/cache_jobs/plain_python_demo.py</code></a>, <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/fastapi_limits/body_limits_demo.py"><code>examples/fastapi_limits/body_limits_demo.py</code></a>. Versions: FastAPI 0.168.1.</p>
 </blockquote>
 <h2 id="story">Story: "Why isn't this request in the log?"<a class="headerlink" href="#story" title="Permanent link">&para;</a></h2>
-<p>Oksana writes the backend of News Hub, a news aggregator. Andrii makes a mobile app that reads the feed from her API. One morning Andrii writes: "Last night the app got an error several times. Here are the times. What happened?"</p>
-<p>Oksana opens the log and sees only some of the requests. She had added the log line to each endpoint by hand. But <code>GET /api/newz</code>, with a typo, ended in a <code>404</code>: there is no such endpoint, so there is no log line either. And two more endpoints, added by a colleague, don't write to the log at all: someone forgot.</p>
+<p>Dmytro writes the backend of News Hub, a news aggregator. Taras makes a mobile app that reads the feed from his API. One morning Taras writes: "Last night the app got an error several times. Here are the times. What happened?"</p>
+<p>Dmytro opens the log and sees only some of the requests. He had added the log line to each endpoint by hand. But <code>GET /api/newz</code>, with a typo, ended in a <code>404</code>: there is no such endpoint, so there is no log line either. And two more endpoints, which he had added late one evening, don't write to the log at all: he forgot.</p>
 <details class="question">
 <summary>Think: where should code live if every request needs it, even a request that has no endpoint?</summary>
 <p>Not in the endpoints. It should stand <strong>in front of</strong> them, on the path of every request: the request enters this code, the code passes it on, and the response comes back out through the same code. Then nobody can "forget" it in a new endpoint, and a <code>404</code> will pass through it too.</p>
@@ -5188,7 +5196,7 @@
 </code></pre></div>
 <p>Compare it with <code>with_timing</code> from plain Python: "before", a call to whatever is inside, "after". The only difference is that the request and the response are now real, and FastAPI itself puts the layer into the chain for <strong>every</strong> request.</p>
 <h2 id="composition">Why wrappers can be nested<a class="headerlink" href="#composition" title="Permanent link">&para;</a></h2>
-<p>Andrii wants the log to show the requests rejected by the limit too. Oksana suggests two orders. In which of them will the record of the <code>429</code> disappear?</p>
+<p>Taras wants the log to show the requests rejected by the limit too. Dmytro suggests two orders. In which of them will the record of the <code>429</code> disappear?</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">journal</span><span class="p">(</span><span class="n">app</span><span class="p">):</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">handle</span><span class="p">(</span><span class="n">allowed</span><span class="p">):</span>
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>        <span class="n">status</span> <span class="o">=</span> <span class="n">app</span><span class="p">(</span><span class="n">allowed</span><span class="p">)</span>
@@ -5213,7 +5221,7 @@
 <p>Each wrapper takes a handler and returns a handler that is called in the same way. So its result can be passed to the next wrapper. This is <strong>composition</strong>. Keeping the interface while adding behavior is the idea of the <strong>Decorator</strong> pattern. Being able to cut off the path to the next handler makes the example a relative of <strong>Chain of Responsibility</strong>.</p>
 <p>In real ASGI we pass <code>scope, receive, send</code> instead of <code>allowed</code>. An instance of a class with <code>async def __call__</code> works too. The status arrives in the <code>http.response.start</code> event through <code>send</code>. To record it, the outer layer wraps <code>send</code> and passes the event on. When the limiter has sent the <code>429</code> itself, the router, the route's dependencies and the endpoint do not run. That is why <a href="../../03_fastapi_core/dependencies/">Depends</a> inside a route will not see this refusal.</p>
 <h3 id="real-stack">The same composition in FastAPI<a class="headerlink" href="#real-stack" title="Permanent link">&para;</a></h3>
-<p>Oksana tries this on ready-made layers. <code>add_middleware</code> wraps the app each time, so these two versions build the same onion:</p>
+<p>Dmytro tries this on ready-made layers. <code>add_middleware</code> wraps the app each time, so these two versions build the same onion:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">()</span>
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">app</span><span class="o">.</span><span class="n">add_middleware</span><span class="p">(</span><span class="n">GZipMiddleware</span><span class="p">)</span>
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">app</span><span class="o">.</span><span class="n">add_middleware</span><span class="p">(</span><span class="n">TrustedHostMiddleware</span><span class="p">)</span>
@@ -5447,7 +5455,7 @@
 <ul>
 <li><strong>Before <code>call_next</code> there is no route yet.</strong> <code>path_params</code> is empty and <code>scope["route"]</code> is <code>None</code>. After <code>call_next</code> the router has already written them into the shared <code>scope</code>, so you can take the path template (<code>/items/{item_id}</code>) for metrics. But middleware cannot make a <strong>"let in or not" decision based on the route</strong>. That is what a dependency is for.</li>
 <li><strong>A <code>404</code> from <code>HTTPException</code></strong> looks like an ordinary response to the middleware: it was built inside.</li>
-<li><strong>An unhandled exception (<code>/items/13</code>)</strong> does not come back from <code>call_next</code> as a response, it is <strong>raised</strong>. The code after <code>call_next</code> does not run: no header, and no "after" line in the log. So the very requests that matter most for an investigation disappear from the log. This is the same <code>/boom</code> as in <a href="#plain-python">plain Python</a>, and these are the very requests Oksana could not find.</li>
+<li><strong>An unhandled exception (<code>/items/13</code>)</strong> does not come back from <code>call_next</code> as a response, it is <strong>raised</strong>. The code after <code>call_next</code> does not run: no header, and no "after" line in the log. So the very requests that matter most for an investigation disappear from the log. This is the same <code>/boom</code> as in <a href="#plain-python">plain Python</a>, and these are the very requests Dmytro could not find.</li>
 <li><strong><code>HTTPException</code> in the middleware itself (<code>/guarded</code>)</strong> gives a <code>500</code>, not a <code>401</code>. <code>ExceptionMiddleware</code> stands inside and does not catch an exception from an outer layer. Middleware that wants to refuse <strong>returns</strong> a response (<code>JSONResponse(status_code=401, ...)</code>) instead of raising an exception.</li>
 </ul>
 <details class="question">
@@ -5661,7 +5669,7 @@
 </code></pre></div>
 <details class="question">
 <summary>Think: <code>request_context</code> is registered last. Where will it be in the onion, and why is that right for the log?</summary>
-<p>Outermost. Then it also sees the <code>429</code>s that <code>rate_limit</code> returns itself without letting the request in, and Oksana's log finally contains every refusal. If <code>request_context</code> had been added first, it would be the innermost one, and the <code>429</code>s would pass it by.</p>
+<p>Outermost. Then it also sees the <code>429</code>s that <code>rate_limit</code> returns itself without letting the request in, and Dmytro's log finally contains every refusal. If <code>request_context</code> had been added first, it would be the innermost one, and the <code>429</code>s would pass it by.</p>
 </details>
 <p>Each of them is explained in <a href="../../tutorials/04_middleware_redis/middleware/">step 4</a> and <a href="../../tutorials/04_middleware_redis/rate_limit/">rate limit</a>. What on this page applies to News Hub:</p>
 <ul>
@@ -5919,7 +5927,7 @@
     
     
 
-      <script src="../../assets/javascripts/bundle.40ef154a.min.js"></script>
+      <script src="../../assets/javascripts/bundle.3509a7a6.min.js"></script>
       
       
         <script src="../../javascripts/mermaid_labels.js"></script>

@@ -33,7 +33,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.7">
+      <meta name="generator" content="zensical-0.1.8">
     
     
       
@@ -44,7 +44,7 @@
       
         
       
-      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.eb881c21.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.537d608f.min.css">
       
         
           
@@ -312,6 +312,10 @@
       
         
           
+        
+      
+        
+      
         
       
         
@@ -822,6 +826,10 @@
       
         
           
+        
+      
+        
+      
         
       
         
@@ -1862,7 +1870,7 @@
   <a href="#news-hub" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        У News Hub
+        Далі, у новинах
       </span>
     </span>
   </a>
@@ -4779,7 +4787,7 @@
   <a href="#news-hub" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        У News Hub
+        Далі, у новинах
       </span>
     </span>
   </a>
@@ -5026,66 +5034,69 @@
 
 <h1 id="що-таке-fastapi">Що таке FastAPI<a class="headerlink" href="#що-таке-fastapi" title="Permanent link">&para;</a></h1>
 <blockquote>
-<p><strong>Що ти винесеш з цього розділу.</strong> Ти зрозумієш, що FastAPI робить з твоєю функцією: як декоратор записує її на адресу, як FastAPI читає її підпис, звідки бере кожен параметр і що таке <code>Annotated</code> та <code>Query</code>. А ще — з яких шарів складається FastAPI і що відбувається з запитом від мережі до твоєї функції. Код: <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/fastapi_core/how_fastapi_reads_demo.py"><code>examples/fastapi_core/how_fastapi_reads_demo.py</code></a>, версії: FastAPI 0.168.1.</p>
+<p><strong>Що ти винесеш з цього розділу.</strong> Ти зрозумієш, що FastAPI робить з твоєю функцією: як декоратор записує її на адресу, як FastAPI читає її підпис, звідки бере кожен параметр і що таке <code>Annotated</code> та <code>Query</code>. А ще — з яких шарів складається FastAPI і що відбувається з запитом від мережі до твоєї функції. Код: <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/fastapi_core/how_fastapi_reads_demo.py"><code>examples/fastapi_core/how_fastapi_reads_demo.py</code></a>, версії: FastAPI 0.168.4.</p>
 </blockquote>
 <h2 id="story">Історія: перший ендпоінт без фреймворку<a class="headerlink" href="#story" title="Permanent link">&para;</a></h2>
-<p>Оксана робить API, Андрій пише до нього мобільний застосунок. Андрієві потрібна одна річ: «Дай мені користувача за номером і скажи, скільки його записів показати: <code>GET /users/42?limit=5</code>». Оксана вирішує спершу обійтися без фреймворків: у Python же є вбудований HTTP-сервер.</p>
+<p>Дмитро робить API нотаток, Тарас пише до нього мобільний застосунок (<a href="../../notes_tutorial/#story">історія маршруту</a>). Цього разу Тарас робить віджет на головний екран телефону. Місця там мало, довга назва не вміщається, тож йому потрібна одна річ: «Дай мені нотатку за номером, а від назви — лише перші сім символів: <code>GET /notes/2?max_chars=7</code>». Дмитро вирішує спершу обійтися без фреймворків: у Python же є вбудований HTTP-сервер.</p>
 <h2 id="plain-python">Спершу — простий Python<a class="headerlink" href="#plain-python" title="Permanent link">&para;</a></h2>
-<p>Один ендпоінт <code>GET /users/42?limit=5</code> без жодного фреймворку, на стандартній бібліотеці <code>http.server</code>:</p>
+<p>Один ендпоінт <code>GET /notes/2?max_chars=7</code> без жодного фреймворку, на стандартній бібліотеці <code>http.server</code>:</p>
 <div class="highlight"><span class="filename">plain_server.py</span><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">http.server</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseHTTPRequestHandler</span><span class="p">,</span> <span class="n">HTTPServer</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">urllib.parse</span><span class="w"> </span><span class="kn">import</span> <span class="n">parse_qs</span><span class="p">,</span> <span class="n">urlsplit</span>
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="n">USERS</span> <span class="o">=</span> <span class="p">{</span><span class="mi">42</span><span class="p">:</span> <span class="p">{</span><span class="s2">"id"</span><span class="p">:</span> <span class="mi">42</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Оля"</span><span class="p">}}</span>
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="k">class</span><span class="w"> </span><span class="nc">Handler</span><span class="p">(</span><span class="n">BaseHTTPRequestHandler</span><span class="p">):</span>
-<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">do_GET</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>        <span class="n">parts</span> <span class="o">=</span> <span class="n">urlsplit</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">path</span><span class="p">)</span>                      <span class="c1"># 1. розібрати адресу</span>
-<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>        <span class="n">segments</span> <span class="o">=</span> <span class="n">parts</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">strip</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
-<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">segments</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">2</span> <span class="ow">or</span> <span class="n">segments</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">!=</span> <span class="s2">"users"</span><span class="p">:</span>
-<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">send_json</span><span class="p">(</span><span class="mi">404</span><span class="p">,</span> <span class="p">{</span><span class="s2">"error"</span><span class="p">:</span> <span class="s2">"not found"</span><span class="p">})</span>
-<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>        <span class="k">try</span><span class="p">:</span>
-<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>            <span class="n">user_id</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">segments</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>                   <span class="c1"># 2. рядок → число</span>
-<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>        <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
-<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">send_json</span><span class="p">(</span><span class="mi">400</span><span class="p">,</span> <span class="p">{</span><span class="s2">"error"</span><span class="p">:</span> <span class="s2">"user_id має бути числом"</span><span class="p">})</span>
-<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>        <span class="n">query</span> <span class="o">=</span> <span class="n">parse_qs</span><span class="p">(</span><span class="n">parts</span><span class="o">.</span><span class="n">query</span><span class="p">)</span>                    <span class="c1"># 3. рядок запиту</span>
-<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>        <span class="k">try</span><span class="p">:</span>
-<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>            <span class="n">limit</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">query</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"limit"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"10"</span><span class="p">])[</span><span class="mi">0</span><span class="p">])</span>
-<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>        <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
-<a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">send_json</span><span class="p">(</span><span class="mi">400</span><span class="p">,</span> <span class="p">{</span><span class="s2">"error"</span><span class="p">:</span> <span class="s2">"limit має бути числом"</span><span class="p">})</span>
-<a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>        <span class="k">if</span> <span class="ow">not</span> <span class="mi">1</span> <span class="o">&lt;=</span> <span class="n">limit</span> <span class="o">&lt;=</span> <span class="mi">100</span><span class="p">:</span>                        <span class="c1"># 4. обмеження</span>
-<a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">send_json</span><span class="p">(</span><span class="mi">400</span><span class="p">,</span> <span class="p">{</span><span class="s2">"error"</span><span class="p">:</span> <span class="s2">"limit від 1 до 100"</span><span class="p">})</span>
-<a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a>        <span class="n">user</span> <span class="o">=</span> <span class="n">USERS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">user_id</span><span class="p">)</span>
-<a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a>        <span class="k">if</span> <span class="n">user</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a>            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">send_json</span><span class="p">(</span><span class="mi">404</span><span class="p">,</span> <span class="p">{</span><span class="s2">"error"</span><span class="p">:</span> <span class="s2">"немає такого користувача"</span><span class="p">})</span>
-<a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">send_json</span><span class="p">(</span><span class="mi">200</span><span class="p">,</span> <span class="p">{</span><span class="o">**</span><span class="n">user</span><span class="p">,</span> <span class="s2">"limit"</span><span class="p">:</span> <span class="n">limit</span><span class="p">})</span>    <span class="c1"># 5. результат → JSON</span>
-<a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a>
-<a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">send_json</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">status</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a>        <span class="n">body</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">ensure_ascii</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span><span class="o">.</span><span class="n">encode</span><span class="p">()</span>
-<a id="__codelineno-0-32" name="__codelineno-0-32" href="#__codelineno-0-32"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">send_response</span><span class="p">(</span><span class="n">status</span><span class="p">)</span>
-<a id="__codelineno-0-33" name="__codelineno-0-33" href="#__codelineno-0-33"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">send_header</span><span class="p">(</span><span class="s2">"Content-Type"</span><span class="p">,</span> <span class="s2">"application/json"</span><span class="p">)</span>
-<a id="__codelineno-0-34" name="__codelineno-0-34" href="#__codelineno-0-34"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">end_headers</span><span class="p">()</span>
-<a id="__codelineno-0-35" name="__codelineno-0-35" href="#__codelineno-0-35"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">wfile</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">body</span><span class="p">)</span>
-<a id="__codelineno-0-36" name="__codelineno-0-36" href="#__codelineno-0-36"></a>
-<a id="__codelineno-0-37" name="__codelineno-0-37" href="#__codelineno-0-37"></a>
-<a id="__codelineno-0-38" name="__codelineno-0-38" href="#__codelineno-0-38"></a><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
-<a id="__codelineno-0-39" name="__codelineno-0-39" href="#__codelineno-0-39"></a>    <span class="n">HTTPServer</span><span class="p">((</span><span class="s2">"127.0.0.1"</span><span class="p">,</span> <span class="mi">8766</span><span class="p">),</span> <span class="n">Handler</span><span class="p">)</span><span class="o">.</span><span class="n">serve_forever</span><span class="p">()</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="n">NOTES</span> <span class="o">=</span> <span class="p">{</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="mi">1</span><span class="p">:</span> <span class="p">{</span><span class="s2">"id"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"title"</span><span class="p">:</span> <span class="s2">"Купити молоко"</span><span class="p">,</span> <span class="s2">"done"</span><span class="p">:</span> <span class="kc">False</span><span class="p">},</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="mi">2</span><span class="p">:</span> <span class="p">{</span><span class="s2">"id"</span><span class="p">:</span> <span class="mi">2</span><span class="p">,</span> <span class="s2">"title"</span><span class="p">:</span> <span class="s2">"Вивчити FastAPI"</span><span class="p">,</span> <span class="s2">"done"</span><span class="p">:</span> <span class="kc">False</span><span class="p">},</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">}</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="k">class</span><span class="w"> </span><span class="nc">Handler</span><span class="p">(</span><span class="n">BaseHTTPRequestHandler</span><span class="p">):</span>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">do_GET</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>        <span class="n">parts</span> <span class="o">=</span> <span class="n">urlsplit</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">path</span><span class="p">)</span>                      <span class="c1"># 1. розібрати адресу</span>
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>        <span class="n">segments</span> <span class="o">=</span> <span class="n">parts</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">strip</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">segments</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">2</span> <span class="ow">or</span> <span class="n">segments</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">!=</span> <span class="s2">"notes"</span><span class="p">:</span>
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">send_json</span><span class="p">(</span><span class="mi">404</span><span class="p">,</span> <span class="p">{</span><span class="s2">"error"</span><span class="p">:</span> <span class="s2">"not found"</span><span class="p">})</span>
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>        <span class="k">try</span><span class="p">:</span>
+<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>            <span class="n">note_id</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">segments</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>                   <span class="c1"># 2. рядок → число</span>
+<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>        <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">send_json</span><span class="p">(</span><span class="mi">400</span><span class="p">,</span> <span class="p">{</span><span class="s2">"error"</span><span class="p">:</span> <span class="s2">"note_id має бути числом"</span><span class="p">})</span>
+<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>        <span class="n">query</span> <span class="o">=</span> <span class="n">parse_qs</span><span class="p">(</span><span class="n">parts</span><span class="o">.</span><span class="n">query</span><span class="p">)</span>                    <span class="c1"># 3. рядок запиту</span>
+<a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>        <span class="k">try</span><span class="p">:</span>
+<a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>            <span class="n">max_chars</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">query</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"max_chars"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"20"</span><span class="p">])[</span><span class="mi">0</span><span class="p">])</span>
+<a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>        <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+<a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a>            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">send_json</span><span class="p">(</span><span class="mi">400</span><span class="p">,</span> <span class="p">{</span><span class="s2">"error"</span><span class="p">:</span> <span class="s2">"max_chars має бути числом"</span><span class="p">})</span>
+<a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a>        <span class="k">if</span> <span class="ow">not</span> <span class="mi">1</span> <span class="o">&lt;=</span> <span class="n">max_chars</span> <span class="o">&lt;=</span> <span class="mi">100</span><span class="p">:</span>                    <span class="c1"># 4. обмеження</span>
+<a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a>            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">send_json</span><span class="p">(</span><span class="mi">400</span><span class="p">,</span> <span class="p">{</span><span class="s2">"error"</span><span class="p">:</span> <span class="s2">"max_chars від 1 до 100"</span><span class="p">})</span>
+<a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a>        <span class="n">note</span> <span class="o">=</span> <span class="n">NOTES</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">note_id</span><span class="p">)</span>
+<a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a>        <span class="k">if</span> <span class="n">note</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a>            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">send_json</span><span class="p">(</span><span class="mi">404</span><span class="p">,</span> <span class="p">{</span><span class="s2">"error"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"Нотатку </span><span class="si">{</span><span class="n">note_id</span><span class="si">}</span><span class="s2"> не знайдено"</span><span class="p">})</span>
+<a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">send_json</span><span class="p">(</span><span class="mi">200</span><span class="p">,</span> <span class="p">{</span><span class="o">**</span><span class="n">note</span><span class="p">,</span> <span class="s2">"title"</span><span class="p">:</span> <span class="n">note</span><span class="p">[</span><span class="s2">"title"</span><span class="p">][:</span><span class="n">max_chars</span><span class="p">]})</span>    <span class="c1"># 5. результат → JSON</span>
+<a id="__codelineno-0-32" name="__codelineno-0-32" href="#__codelineno-0-32"></a>
+<a id="__codelineno-0-33" name="__codelineno-0-33" href="#__codelineno-0-33"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">send_json</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">status</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-34" name="__codelineno-0-34" href="#__codelineno-0-34"></a>        <span class="n">body</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">ensure_ascii</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span><span class="o">.</span><span class="n">encode</span><span class="p">()</span>
+<a id="__codelineno-0-35" name="__codelineno-0-35" href="#__codelineno-0-35"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">send_response</span><span class="p">(</span><span class="n">status</span><span class="p">)</span>
+<a id="__codelineno-0-36" name="__codelineno-0-36" href="#__codelineno-0-36"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">send_header</span><span class="p">(</span><span class="s2">"Content-Type"</span><span class="p">,</span> <span class="s2">"application/json"</span><span class="p">)</span>
+<a id="__codelineno-0-37" name="__codelineno-0-37" href="#__codelineno-0-37"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">end_headers</span><span class="p">()</span>
+<a id="__codelineno-0-38" name="__codelineno-0-38" href="#__codelineno-0-38"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">wfile</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">body</span><span class="p">)</span>
+<a id="__codelineno-0-39" name="__codelineno-0-39" href="#__codelineno-0-39"></a>
+<a id="__codelineno-0-40" name="__codelineno-0-40" href="#__codelineno-0-40"></a>
+<a id="__codelineno-0-41" name="__codelineno-0-41" href="#__codelineno-0-41"></a><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+<a id="__codelineno-0-42" name="__codelineno-0-42" href="#__codelineno-0-42"></a>    <span class="n">HTTPServer</span><span class="p">((</span><span class="s2">"127.0.0.1"</span><span class="p">,</span> <span class="mi">8766</span><span class="p">),</span> <span class="n">Handler</span><span class="p">)</span><span class="o">.</span><span class="n">serve_forever</span><span class="p">()</span>
 </code></pre></div>
 <p>Відповіді (<code>curl</code>):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>GET /users/42?limit=5   -&gt; 200 {"id": 42, "name": "Оля", "limit": 5}
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>GET /users/abc          -&gt; 400 {"error": "user_id має бути числом"}
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>GET /users/42?limit=0   -&gt; 400 {"error": "limit від 1 до 100"}
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>GET /users/42?limit=abc -&gt; 400 {"error": "limit має бути числом"}
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>GET /users/7            -&gt; 404 {"error": "немає такого користувача"}
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>GET /notes/2?max_chars=7   -&gt; 200 {"id": 2, "title": "Вивчити", "done": false}
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>GET /notes/abc             -&gt; 400 {"error": "note_id має бути числом"}
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>GET /notes/2?max_chars=0   -&gt; 400 {"error": "max_chars від 1 до 100"}
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>GET /notes/2?max_chars=abc -&gt; 400 {"error": "max_chars має бути числом"}
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>GET /notes/7               -&gt; 404 {"error": "Нотатку 7 не знайдено"}
 </code></pre></div>
-<p>Працює. Але з тридцяти рядків справжньої логіки — два: знайти користувача і повернути його.</p>
+<p>Працює. Але з тридцяти рядків справжньої логіки — два: знайти нотатку і повернути її.</p>
 <details class="question">
 <summary>Подумай: що станеться з цим кодом, коли ендпоінтів стане двадцять?</summary>
 <p>Кожен повторить ті самі кроки: розібрати адресу, перетворити рядки на числа, перевірити межі, зібрати JSON. Десь забудуть перевірку, десь повідомлення про помилку матиме інший формат. А клієнт так і не дізнається, які параметри є: опису API в цьому коді немає взагалі.</p>
 </details>
 <h2 id="problem">Проблема<a class="headerlink" href="#problem" title="Permanent link">&para;</a></h2>
-<p>HTTP API — це завжди та сама рутина, яку видно в коді вище: розібрати URL, дістати параметри, перетворити рядки на числа, перевірити обмеження, відповісти зрозумілою помилкою, перетворити результат на JSON, описати все це для клієнтів. Якщо робити це вручну в кожному обробнику, перевірки й документація неминуче розходяться з кодом. А ручна перевірка зупиняється на <strong>першій</strong> помилці: на <code>/users/abc?limit=0</code> клієнт дізнається лише про <code>user_id</code>.</p>
+<p>HTTP API — це завжди та сама рутина, яку видно в коді вище: розібрати URL, дістати параметри, перетворити рядки на числа, перевірити обмеження, відповісти зрозумілою помилкою, перетворити результат на JSON, описати все це для клієнтів. Якщо робити це вручну в кожному обробнику, перевірки й документація неминуче розходяться з кодом. А ручна перевірка зупиняється на <strong>першій</strong> помилці: на <code>/notes/abc?max_chars=0</code> клієнт дізнається лише про <code>note_id</code>.</p>
 <h2 id="solution">Як це вирішує FastAPI<a class="headerlink" href="#solution" title="Permanent link">&para;</a></h2>
 <p>Уяви поштове відділення. Ти не пояснюєш працівниці, як читати твій лист: ти заповнюєш <strong>бланк</strong>. На бланку є поля: «Індекс — 5 цифр», «Вага — до 30 кг», «Телефон — необов'язково». Працівниця перевіряє бланк <strong>до</strong> того, як передати посилку далі. Якщо індекс з літерами, вона повертає бланк і показує всі неправильні поля одразу.</p>
 <p>FastAPI працює так само. Бланк — це <strong>підпис твоєї функції</strong>: назви параметрів, їхні типи, значення за замовчуванням. Ти пишеш звичайну функцію Python, а FastAPI читає її підпис і сам робить кроки 1–5 з коду вище. Розберімо, як саме, по одному кроку. Виводи нижче — з <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/fastapi_core/how_fastapi_reads_demo.py"><code>examples/fastapi_core/how_fastapi_reads_demo.py</code></a>.</p>
@@ -5096,37 +5107,38 @@
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"маршрутів до @app.get:"</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">app</span><span class="o">.</span><span class="n">routes</span><span class="p">))</span>
 <a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>
 <a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>
-<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/users/</span><span class="si">{user_id}</span><span class="s2">"</span><span class="p">)</span>
-<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">get_user</span><span class="p">(</span><span class="n">user_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">10</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>    <span class="k">return</span> <span class="p">{</span><span class="o">**</span><span class="n">USERS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">user_id</span><span class="p">,</span> <span class="p">{}),</span> <span class="s2">"limit"</span><span class="p">:</span> <span class="n">limit</span><span class="p">}</span>
-<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/notes/</span><span class="si">{note_id}</span><span class="s2">"</span><span class="p">)</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_note</span><span class="p">(</span><span class="n">note_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">max_chars</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">20</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>    <span class="n">note</span> <span class="o">=</span> <span class="n">NOTES</span><span class="p">[</span><span class="n">note_id</span><span class="p">]</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>    <span class="k">return</span> <span class="p">{</span><span class="o">**</span><span class="n">note</span><span class="p">,</span> <span class="s2">"title"</span><span class="p">:</span> <span class="n">note</span><span class="p">[</span><span class="s2">"title"</span><span class="p">][:</span><span class="n">max_chars</span><span class="p">]}</span>     <span class="c1"># перші max_chars символів назви</span>
 <a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>
-<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"маршрутів після:"</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">app</span><span class="o">.</span><span class="n">routes</span><span class="p">))</span>
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"маршрутів після:"</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">app</span><span class="o">.</span><span class="n">routes</span><span class="p">))</span>
 </code></pre></div>
 <details class="question">
-<summary>Подумай: коли виконається тіло <code>get_user</code> — у момент, коли Python читає рядок з <code>@app.get</code>, чи пізніше?</summary>
-<p>Пізніше. Декоратор <code>@app.get("/users/{user_id}")</code> функцію <strong>не викликає</strong>. Він лише записує її в таблицю маршрутів: «на <code>GET /users/...</code> відповідає <code>get_user</code>». Викличе її FastAPI, коли прийде запит з такою адресою.</p>
+<summary>Подумай: коли виконається тіло <code>get_note</code> — у момент, коли Python читає рядок з <code>@app.get</code>, чи пізніше?</summary>
+<p>Пізніше. Декоратор <code>@app.get("/notes/{note_id}")</code> функцію <strong>не викликає</strong>. Він лише записує її в таблицю маршрутів: «на <code>GET /notes/...</code> відповідає <code>get_note</code>». Викличе її FastAPI, коли прийде запит з такою адресою.</p>
 </details>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>маршрутів до @app.get: 4
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>маршрутів після: 5
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>останній: /users/{user_id} ['GET'] → get_user
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>останній: /notes/{note_id} ['GET'] → get_note
 </code></pre></div>
 <p>Чотири маршрути були ще до нашого: це <code>/docs</code>, <code>/redoc</code>, <code>/openapi.json</code> і <code>/docs/oauth2-redirect</code>, FastAPI додає їх сам. Наш став п'ятим.</p>
 <h3 id="signature">Крок 2. Підпис функції — це бланк<a class="headerlink" href="#signature" title="Permanent link">&para;</a></h3>
-<p>Що FastAPI дізнається з рядка <code>async def get_user(user_id: int, limit: int = 10)</code>? Рівно те саме, що бачить сам Python. Подивімося стандартним модулем <code>inspect</code>:</p>
+<p>Що FastAPI дізнається з рядка <code>def get_note(note_id: int, max_chars: int = 20)</code>? Рівно те саме, що бачить сам Python. Подивімося стандартним модулем <code>inspect</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">inspect</span>
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">inspect</span><span class="o">.</span><span class="n">signature</span><span class="p">(</span><span class="n">get_user</span><span class="p">)</span><span class="o">.</span><span class="n">parameters</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">inspect</span><span class="o">.</span><span class="n">signature</span><span class="p">(</span><span class="n">get_note</span><span class="p">)</span><span class="o">.</span><span class="n">parameters</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
 <a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>    <span class="o">...</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>user_id: тип=int, за замовчуванням=немає (обов'язковий)
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>limit: тип=int, за замовчуванням=10
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>note_id: тип=int, за замовчуванням=немає (обов'язковий)
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>max_chars: тип=int, за замовчуванням=20
 </code></pre></div>
 <p>Жодної магії: назва, тип і значення за замовчуванням — це звичайні підказки типів Python. FastAPI читає їх <strong>один раз, під час запуску</strong>, і з них будує план: які дані чекати, як їх перетворити, що робити, коли їх немає.</p>
 <h3 id="where-from">Крок 3. Звідки береться кожен параметр<a class="headerlink" href="#where-from" title="Permanent link">&para;</a></h3>
 <details class="question">
-<summary>Подумай: <code>user_id</code> і <code>limit</code> обидва <code>int</code>. Як FastAPI здогадується, що перший береться з шляху <code>/users/42</code>, а другий — з частини після <code>?</code>?</summary>
-<p>За назвою. <code>user_id</code> записаний у шаблоні адреси у фігурних дужках: <code>"/users/{user_id}"</code>. Отже, це <strong>параметр шляху</strong> (path). <code>limit</code> у шаблоні немає, і тип у нього простий (число, рядок, так/ні). Отже, це <strong>параметр рядка запиту</strong> (query).</p>
+<summary>Подумай: <code>note_id</code> і <code>max_chars</code> обидва <code>int</code>. Як FastAPI здогадується, що перший береться з шляху <code>/notes/2</code>, а другий — з частини після <code>?</code>?</summary>
+<p>За назвою. <code>note_id</code> записаний у шаблоні адреси у фігурних дужках: <code>"/notes/{note_id}"</code>. Отже, це <strong>параметр шляху</strong> (path). <code>max_chars</code> у шаблоні немає, і тип у нього простий (число, рядок, так/ні). Отже, це <strong>параметр рядка запиту</strong> (query).</p>
 </details>
 <p>Три правила, за якими FastAPI розкладає параметри:</p>
 <ol>
@@ -5134,24 +5146,24 @@
 <li>Простий тип (<code>int</code>, <code>str</code>, <code>bool</code>, <code>float</code>…) і назви в шаблоні немає → параметр <strong>рядка запиту</strong>.</li>
 <li>Модель Pydantic → <strong>тіло</strong> запиту (<a href="../request_body/">розділ про тіло</a>).</li>
 </ol>
-<p>А значення за замовчуванням вирішує, чи параметр обов'язковий: є <code>= 10</code> — можна не передавати, немає — обов'язковий.</p>
+<p>А значення за замовчуванням вирішує, чи параметр обов'язковий: є <code>= 20</code> — можна не передавати, немає — обов'язковий.</p>
 <p>Що FastAPI записав у свій опис API (<code>/openapi.json</code>):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>user_id → in: path | required: True | schema: {'type': 'integer', 'title': 'User Id'}
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>limit → in: query | required: False | schema: {'type': 'integer', 'default': 10, 'title': 'Limit'}
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>note_id → in: path | required: True | schema: {'type': 'integer', 'title': 'Note Id'}
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>max_chars → in: query | required: False | schema: {'type': 'integer', 'default': 20, 'title': 'Max Chars'}
 </code></pre></div>
 <p><code>in: path</code> і <code>in: query</code> — це і є відповідь на питання «звідки». Тепер запити:</p>
 <details class="question">
-<summary>Подумай: що відповість сервер на <code>/users/42?limit=0</code>? Нуль — це ціле число.</summary>
-<p><code>200</code>, і функція отримає <code>limit=0</code>. Тип <code>int</code> каже лише «це має бути ціле число». Про те, що <code>limit</code> має бути від 1 до 100, FastAPI нічого не знає: ми йому цього не сказали.</p>
+<summary>Подумай: що відповість сервер на <code>/notes/2?max_chars=0</code>? Нуль — це ціле число.</summary>
+<p><code>200</code>, і функція отримає <code>max_chars=0</code>: віджет покаже нотатку з порожньою назвою. Тип <code>int</code> каже лише «це має бути ціле число». Про те, що <code>max_chars</code> має бути від 1 до 100, FastAPI нічого не знає: ми йому цього не сказали.</p>
 </details>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>GET /users/42?limit=5    -&gt; 200 {'id': 42, 'name': 'Оля', 'limit': 5}
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>GET /users/42            -&gt; 200 {'id': 42, 'name': 'Оля', 'limit': 10}
-<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>GET /users/42?limit=abc  -&gt; 422 {'detail': [{'type': 'int_parsing', 'loc': ['query', 'limit'], 'msg': 'Input should be a valid integer, unable to parse string as an integer', 'input': 'abc'}]}
-<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>GET /users/42?limit=0    -&gt; 200 {'id': 42, 'name': 'Оля', 'limit': 0}
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>GET /notes/2?max_chars=7     -&gt; 200 {'id': 2, 'title': 'Вивчити', 'done': False}
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>GET /notes/2                 -&gt; 200 {'id': 2, 'title': 'Вивчити FastAPI', 'done': False}
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>GET /notes/2?max_chars=abc   -&gt; 422 {'detail': [{'type': 'int_parsing', 'loc': ['query', 'max_chars'], 'msg': 'Input should be a valid integer, unable to parse string as an integer', 'input': 'abc'}]}
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>GET /notes/2?max_chars=0     -&gt; 200 {'id': 2, 'title': '', 'done': False}
 </code></pre></div>
-<p>Перетворення рядка <code>"5"</code> на число <code>5</code> і відмова на <code>abc</code> вже працюють: це дав тип <code>int</code>. А ось обмеження «від 1 до 100» з простого Python поки що зникло. Його треба кудись записати.</p>
+<p>Перетворення рядка <code>"7"</code> на число <code>7</code> і відмова на <code>abc</code> вже працюють: це дав тип <code>int</code>. А ось обмеження «від 1 до 100» з простого Python поки що зникло. Його треба кудись записати.</p>
 <h3 id="annotated">Крок 4. Куди записати правила: <code>Annotated</code><a class="headerlink" href="#annotated" title="Permanent link">&para;</a></h3>
-<p>Проблема: у підписі <code>limit: int = 10</code> є місце для <strong>типу</strong> і для <strong>значення за замовчуванням</strong>. Місця для «від 1 до 100» немає. Змінити тип не можна: <code>limit</code> і далі ціле число.</p>
+<p>Проблема: у підписі <code>max_chars: int = 20</code> є місце для <strong>типу</strong> і для <strong>значення за замовчуванням</strong>. Місця для «від 1 до 100» немає. Змінити тип не можна: <code>max_chars</code> і далі ціле число.</p>
 <p>У Python для цього є <code>typing.Annotated</code>. Запис <code>Annotated[int, щось]</code> означає: «тип — <code>int</code>, а ось до нього примітка». Як наліпка на коробці: вміст коробки той самий, але кур'єр читає наліпку «Обережно, скло».</p>
 <details class="question">
 <summary>Подумай: якщо викликати таку функцію напряму, як звичайну функцію Python, <code>f(0)</code>, чи перевірить Python правило «від 1»?</summary>
@@ -5160,14 +5172,14 @@
 <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Annotated</span><span class="p">,</span> <span class="n">get_type_hints</span>
 <a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">Query</span>
 <a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>
-<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="n">LimitParam</span> <span class="o">=</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Query</span><span class="p">(</span><span class="n">ge</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">le</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="s2">"скільки записів повернути"</span><span class="p">)]</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="n">MaxChars</span> <span class="o">=</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Query</span><span class="p">(</span><span class="n">ge</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">le</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="s2">"скільки символів назви показати"</span><span class="p">)]</span>
 <a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>
 <a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>
-<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="k">def</span><span class="w"> </span><span class="nf">f</span><span class="p">(</span><span class="n">limit</span><span class="p">:</span> <span class="n">LimitParam</span> <span class="o">=</span> <span class="mi">10</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>    <span class="k">return</span> <span class="n">limit</span>
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="k">def</span><span class="w"> </span><span class="nf">f</span><span class="p">(</span><span class="n">max_chars</span><span class="p">:</span> <span class="n">MaxChars</span> <span class="o">=</span> <span class="mi">20</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>    <span class="k">return</span> <span class="n">max_chars</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>тип без приміток: &lt;class 'int'&gt;
-<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>примітка: Query | правила: [Ge(ge=1), Le(le=100)] | опис: скільки записів повернути
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>примітка: Query | правила: [Ge(ge=1), Le(le=100)] | опис: скільки символів назви показати
 <a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>звичайний виклик f(5): 5 | f(0): 0 ← Python нічого не перевіряє
 </code></pre></div>
 <p>Тип лишився <code>int</code>, а поруч лежить примітка з правилами. Тепер подивимося, що це за примітка.</p>
@@ -5210,7 +5222,7 @@
 <tr>
 <td><code>description</code></td>
 <td>пояснення для <code>/docs</code></td>
-<td><code>Query(description="скільки записів")</code></td>
+<td><code>Query(description="скільки символів")</code></td>
 </tr>
 <tr>
 <td><code>alias</code></td>
@@ -5221,52 +5233,57 @@
 </table>
 <p>У <code>Query</code> є брати, які кажуть те саме для інших частин запиту: <code>Path</code> (шлях), <code>Header</code> (заголовок), <code>Cookie</code>, <code>Body</code> (тіло). Ідея однакова: <strong>тип + примітка, звідки взяти і що перевірити</strong>. Їх розбирає <a href="../path_and_query/">наступний розділ</a>.</p>
 <p>Тепер той самий ендпоінт з правилом:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/users/</span><span class="si">{user_id}</span><span class="s2">"</span><span class="p">)</span>
-<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">get_user</span><span class="p">(</span><span class="n">user_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">limit</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Query</span><span class="p">(</span><span class="n">ge</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">le</span><span class="o">=</span><span class="mi">100</span><span class="p">)]</span> <span class="o">=</span> <span class="mi">10</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>    <span class="k">return</span> <span class="p">{</span><span class="o">**</span><span class="n">USERS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">user_id</span><span class="p">,</span> <span class="p">{}),</span> <span class="s2">"limit"</span><span class="p">:</span> <span class="n">limit</span><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/notes/</span><span class="si">{note_id}</span><span class="s2">"</span><span class="p">)</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_note</span><span class="p">(</span><span class="n">note_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">max_chars</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Query</span><span class="p">(</span><span class="n">ge</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">le</span><span class="o">=</span><span class="mi">100</span><span class="p">)]</span> <span class="o">=</span> <span class="mi">20</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>    <span class="n">note</span> <span class="o">=</span> <span class="n">NOTES</span><span class="p">[</span><span class="n">note_id</span><span class="p">]</span>
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>    <span class="k">return</span> <span class="p">{</span><span class="o">**</span><span class="n">note</span><span class="p">,</span> <span class="s2">"title"</span><span class="p">:</span> <span class="n">note</span><span class="p">[</span><span class="s2">"title"</span><span class="p">][:</span><span class="n">max_chars</span><span class="p">]}</span>
 </code></pre></div>
 <details class="question">
-<summary>Подумай: на <code>/users/abc?limit=0</code> неправильні обидва параметри. Скільки помилок отримає клієнт — одну, як у простому Python, чи дві?</summary>
-<p>Дві. FastAPI спершу перевіряє <strong>всі</strong> параметри, збирає всі помилки, і лише потім вирішує: викликати функцію чи повернути <code>422</code>. Кожна помилка має <code>loc</code> — точне місце: <code>['path', 'user_id']</code> чи <code>['query', 'limit']</code>.</p>
+<summary>Подумай: на <code>/notes/abc?max_chars=0</code> неправильні обидва параметри. Скільки помилок отримає клієнт — одну, як у простому Python, чи дві?</summary>
+<p>Дві. FastAPI спершу перевіряє <strong>всі</strong> параметри, збирає всі помилки, і лише потім вирішує: викликати функцію чи повернути <code>422</code>. Кожна помилка має <code>loc</code> — точне місце: <code>['path', 'note_id']</code> чи <code>['query', 'max_chars']</code>.</p>
 </details>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>GET /users/42?limit=5    -&gt; 200 {'id': 42, 'name': 'Оля', 'limit': 5}
-<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>GET /users/42?limit=0    -&gt; 422 [(['query', 'limit'], 'Input should be greater than or equal to 1')]
-<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>GET /users/42?limit=500  -&gt; 422 [(['query', 'limit'], 'Input should be less than or equal to 100')]
-<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>GET /users/abc?limit=0   -&gt; 422 [(['path', 'user_id'], 'Input should be a valid integer, unable to parse string as an integer'), (['query', 'limit'], 'Input should be greater than or equal to 1')]
-<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>опис для /docs: {'type': 'integer', 'maximum': 100, 'minimum': 1, 'default': 10, 'title': 'Limit'}
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>GET /notes/2?max_chars=7     -&gt; 200 {'id': 2, 'title': 'Вивчити', 'done': False}
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>GET /notes/2?max_chars=0     -&gt; 422 [(['query', 'max_chars'], 'Input should be greater than or equal to 1')]
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>GET /notes/2?max_chars=500   -&gt; 422 [(['query', 'max_chars'], 'Input should be less than or equal to 100')]
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>GET /notes/abc?max_chars=0   -&gt; 422 [(['path', 'note_id'], 'Input should be a valid integer, unable to parse string as an integer'), (['query', 'max_chars'], 'Input should be greater than or equal to 1')]
+<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>опис для /docs: {'type': 'integer', 'maximum': 100, 'minimum': 1, 'default': 20, 'title': 'Max Chars'}
 </code></pre></div>
 <p>Одне правило в підписі дало три речі одразу: перевірку, зрозумілу помилку з місцем і опис для <code>/docs</code> (<code>minimum: 1</code>, <code>maximum: 100</code>). У простому Python це були три окремі шматки коду, які легко розходяться.</p>
 <h3 id="old-style">Старий запис, який ти ще зустрінеш<a class="headerlink" href="#old-style" title="Permanent link">&para;</a></h3>
 <p>У старому коді, у статтях і відповідях в інтернеті часто пишуть так:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">get_user</span><span class="p">(</span><span class="n">user_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">Query</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="n">ge</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">le</span><span class="o">=</span><span class="mi">100</span><span class="p">))</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span> <span class="o">...</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_note</span><span class="p">(</span><span class="n">note_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">max_chars</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">Query</span><span class="p">(</span><span class="mi">20</span><span class="p">,</span> <span class="n">ge</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">le</span><span class="o">=</span><span class="mi">100</span><span class="p">))</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span> <span class="o">...</span>
 </code></pre></div>
-<p>Тут <code>Query(...)</code> стоїть на місці <strong>значення за замовчуванням</strong>, а саме значення <code>10</code> заховане всередину. FastAPI розуміє і цей запис. Але подивися, що буде, якщо викликати таку функцію без FastAPI, наприклад у тесті чи з іншої функції:</p>
+<p>Тут <code>Query(...)</code> стоїть на місці <strong>значення за замовчуванням</strong>, а саме значення <code>20</code> заховане всередину. FastAPI розуміє і цей запис. Але подивися, що буде, якщо викликати таку функцію без FastAPI, наприклад у тесті чи з іншої функції:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>old_style(5): 5
-<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>old_style() без FastAPI: Query(10) ← не 10, а об'єкт Query
-<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>f() з Annotated без FastAPI: 10 ← звичайне 10
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>old_style() без FastAPI: Query(20) ← не 20, а об'єкт Query
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>f() з Annotated без FastAPI: 20 ← звичайне 20
 </code></pre></div>
-<p>У старому записі значення за замовчуванням — це об'єкт <code>Query</code>, а не число. З <code>Annotated</code> функція лишається звичайною функцією Python: <code>= 10</code> означає саме <code>10</code>. Тому офіційна документація FastAPI радить <code>Annotated</code>, і в цій книзі ми пишемо тільки так. А примітку, яку використовуєш у кількох місцях, можна винести в назву, як <code>LimitParam</code> вище.</p>
+<p>У старому записі значення за замовчуванням — це об'єкт <code>Query</code>, а не число. З <code>Annotated</code> функція лишається звичайною функцією Python: <code>= 20</code> означає саме <code>20</code>. Тому офіційна документація FastAPI радить <code>Annotated</code>, і в цій книзі ми пишемо тільки так. А примітку, яку використовуєш у кількох місцях, можна винести в назву, як <code>MaxChars</code> вище.</p>
 <h3 id="together">Разом<a class="headerlink" href="#together" title="Permanent link">&para;</a></h3>
 <p>Повний ендпоінт, який замінює тридцять рядків простого Python:</p>
-<div class="highlight"><span class="filename">fa_users.py</span><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Annotated</span>
+<div class="highlight"><span class="filename">fa_notes.py</span><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Annotated</span>
 <a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>
 <a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastAPI</span><span class="p">,</span> <span class="n">HTTPException</span><span class="p">,</span> <span class="n">Query</span>
 <a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>
 <a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a><span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">()</span>
-<a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a><span class="n">USERS</span> <span class="o">=</span> <span class="p">{</span><span class="mi">42</span><span class="p">:</span> <span class="p">{</span><span class="s2">"id"</span><span class="p">:</span> <span class="mi">42</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Оля"</span><span class="p">}}</span>
-<a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a>
-<a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a>
-<a id="__codelineno-14-9" name="__codelineno-14-9" href="#__codelineno-14-9"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/users/</span><span class="si">{user_id}</span><span class="s2">"</span><span class="p">)</span>
-<a id="__codelineno-14-10" name="__codelineno-14-10" href="#__codelineno-14-10"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">get_user</span><span class="p">(</span><span class="n">user_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">limit</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Query</span><span class="p">(</span><span class="n">ge</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">le</span><span class="o">=</span><span class="mi">100</span><span class="p">)]</span> <span class="o">=</span> <span class="mi">10</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-<a id="__codelineno-14-11" name="__codelineno-14-11" href="#__codelineno-14-11"></a>    <span class="k">if</span> <span class="n">user_id</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">USERS</span><span class="p">:</span>
-<a id="__codelineno-14-12" name="__codelineno-14-12" href="#__codelineno-14-12"></a>        <span class="k">raise</span> <span class="n">HTTPException</span><span class="p">(</span><span class="mi">404</span><span class="p">,</span> <span class="s2">"немає такого користувача"</span><span class="p">)</span>
-<a id="__codelineno-14-13" name="__codelineno-14-13" href="#__codelineno-14-13"></a>    <span class="k">return</span> <span class="p">{</span><span class="o">**</span><span class="n">USERS</span><span class="p">[</span><span class="n">user_id</span><span class="p">],</span> <span class="s2">"limit"</span><span class="p">:</span> <span class="n">limit</span><span class="p">}</span>
+<a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a><span class="n">NOTES</span> <span class="o">=</span> <span class="p">{</span>
+<a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a>    <span class="mi">1</span><span class="p">:</span> <span class="p">{</span><span class="s2">"id"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"title"</span><span class="p">:</span> <span class="s2">"Купити молоко"</span><span class="p">,</span> <span class="s2">"done"</span><span class="p">:</span> <span class="kc">False</span><span class="p">},</span>
+<a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a>    <span class="mi">2</span><span class="p">:</span> <span class="p">{</span><span class="s2">"id"</span><span class="p">:</span> <span class="mi">2</span><span class="p">,</span> <span class="s2">"title"</span><span class="p">:</span> <span class="s2">"Вивчити FastAPI"</span><span class="p">,</span> <span class="s2">"done"</span><span class="p">:</span> <span class="kc">False</span><span class="p">},</span>
+<a id="__codelineno-14-9" name="__codelineno-14-9" href="#__codelineno-14-9"></a><span class="p">}</span>
+<a id="__codelineno-14-10" name="__codelineno-14-10" href="#__codelineno-14-10"></a>
+<a id="__codelineno-14-11" name="__codelineno-14-11" href="#__codelineno-14-11"></a>
+<a id="__codelineno-14-12" name="__codelineno-14-12" href="#__codelineno-14-12"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/notes/</span><span class="si">{note_id}</span><span class="s2">"</span><span class="p">)</span>
+<a id="__codelineno-14-13" name="__codelineno-14-13" href="#__codelineno-14-13"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_note</span><span class="p">(</span><span class="n">note_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">max_chars</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Query</span><span class="p">(</span><span class="n">ge</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">le</span><span class="o">=</span><span class="mi">100</span><span class="p">)]</span> <span class="o">=</span> <span class="mi">20</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<a id="__codelineno-14-14" name="__codelineno-14-14" href="#__codelineno-14-14"></a>    <span class="k">if</span> <span class="n">note_id</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">NOTES</span><span class="p">:</span>
+<a id="__codelineno-14-15" name="__codelineno-14-15" href="#__codelineno-14-15"></a>        <span class="k">raise</span> <span class="n">HTTPException</span><span class="p">(</span><span class="n">status_code</span><span class="o">=</span><span class="mi">404</span><span class="p">,</span> <span class="n">detail</span><span class="o">=</span><span class="sa">f</span><span class="s2">"Нотатку </span><span class="si">{</span><span class="n">note_id</span><span class="si">}</span><span class="s2"> не знайдено"</span><span class="p">)</span>
+<a id="__codelineno-14-16" name="__codelineno-14-16" href="#__codelineno-14-16"></a>    <span class="n">note</span> <span class="o">=</span> <span class="n">NOTES</span><span class="p">[</span><span class="n">note_id</span><span class="p">]</span>
+<a id="__codelineno-14-17" name="__codelineno-14-17" href="#__codelineno-14-17"></a>    <span class="k">return</span> <span class="p">{</span><span class="o">**</span><span class="n">note</span><span class="p">,</span> <span class="s2">"title"</span><span class="p">:</span> <span class="n">note</span><span class="p">[</span><span class="s2">"title"</span><span class="p">][:</span><span class="n">max_chars</span><span class="p">]}</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>GET /users/42?limit=5  -&gt; 200 {"id": 42, "name": "Оля", "limit": 5}
-<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>GET /users/abc         -&gt; 422 [{"type": "int_parsing", "loc": ["path", "user_id"], …}]
-<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>GET /users/42?limit=0  -&gt; 422 [{"type": "greater_than_equal", "loc": ["query", "limit"], …}]
-<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a>GET /users/abc?limit=0 -&gt; 422 [{"loc": ["path", "user_id"], …}, {"loc": ["query", "limit"], …}]
-<a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a>GET /users/7           -&gt; 404 {"detail": "немає такого користувача"}
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>GET /notes/2?max_chars=7   -&gt; 200 {"id": 2, "title": "Вивчити", "done": false}
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>GET /notes/abc             -&gt; 422 [{"type": "int_parsing", "loc": ["path", "note_id"], …}]
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>GET /notes/2?max_chars=0   -&gt; 422 [{"type": "greater_than_equal", "loc": ["query", "max_chars"], …}]
+<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a>GET /notes/abc?max_chars=0 -&gt; 422 [{"loc": ["path", "note_id"], …}, {"loc": ["query", "max_chars"], …}]
+<a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a>GET /notes/7               -&gt; 404 {"detail": "Нотатку 7 не знайдено"}
 </code></pre></div>
 <p>Кроки 1–5 з простого Python зникли з коду: їх тепер робить фреймворк, бо прочитав підпис функції. Ти описуєш <strong>що</strong> приймає і повертає функція (типами), а <strong>як</strong> це перевірити, перетворити й задокументувати, вирішує FastAPI. Помилки він збирає <strong>всі</strong> одразу, і кожна має <code>loc</code> — місце, де вона сталася. А опис API (<code>/docs</code>) з'являється сам — <a href="../openapi/">розділ про OpenAPI</a>.</p>
 <h2 id="mental-model">Ментальна модель<a class="headerlink" href="#mental-model" title="Permanent link">&para;</a></h2>
@@ -5283,7 +5300,7 @@
 <tr>
 <td><strong>uvicorn</strong> (ASGI-сервер)</td>
 <td>слухає порт, розбирає байти HTTP, передає запит застосунку за протоколом ASGI</td>
-<td>запускається командою <code>fastapi dev</code> (розробка) чи <code>fastapi run</code>; напряму — <code>uvicorn news_hub.api:app</code></td>
+<td>запускається командою <code>fastapi dev</code> (розробка) чи <code>fastapi run</code>; напряму — <code>uvicorn main:app</code></td>
 </tr>
 <tr>
 <td><strong>Starlette</strong> (ASGI-фреймворк)</td>
@@ -5293,7 +5310,7 @@
 <tr>
 <td><strong>Pydantic</strong></td>
 <td>перевірка й перетворення даних за типами, JSON Schema</td>
-<td><code>NewsItem</code>, <code>Query(ge=1)</code></td>
+<td><code>NoteCreate</code>, <code>Query(ge=1)</code></td>
 </tr>
 <tr>
 <td><strong>FastAPI</strong></td>
@@ -5309,7 +5326,7 @@
 </code></pre></div>
 <p><code>FastAPI</code> — підклас <code>Starlette</code>. Усе, що вміє Starlette (middleware, <code>app.state</code>, статичні файли), уміє й FastAPI.</p>
 <h2 id="inside">Як працює всередині<a class="headerlink" href="#inside" title="Permanent link">&para;</a></h2>
-<p>Шлях одного запиту <code>GET /users/42?limit=5</code> від мережі до функції і назад:</p>
+<p>Шлях одного запиту <code>GET /notes/2?max_chars=7</code> від мережі до функції і назад:</p>
 <pre class="mermaid"><code>flowchart TD
     classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px,color:#1a1a1a;
     classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px,color:#1a1a1a;
@@ -5319,19 +5336,19 @@
 
     subgraph U ["uvicorn"]
         direction LR
-        U1["байти HTTP"] --&gt; U2["ASGI scope&lt;br&gt;method=GET, path=/users/42"]
+        U1["байти HTTP"] --&gt; U2["ASGI scope&lt;br&gt;method=GET, path=/notes/2"]
     end
     subgraph ST ["Starlette"]
         direction LR
-        S1["middleware"] --&gt; S2{"маршрут&lt;br&gt;/users/{user_id}?"}
+        S1["middleware"] --&gt; S2{"маршрут&lt;br&gt;/notes/{note_id}?"}
     end
     subgraph FA ["FastAPI: параметри"]
         direction LR
-        F1["user_id='42' → int 42"] --&gt; F2["limit='5' → int 5"] --&gt; F3{"усе&lt;br&gt;валідне?"}
+        F1["note_id='2' → int 2"] --&gt; F2["max_chars='7' → int 7"] --&gt; F3{"усе&lt;br&gt;валідне?"}
     end
     subgraph EP ["виклик"]
         direction LR
-        E1["await get_user(42, 5)"] --&gt; E2["dict → JSON"]
+        E1["get_note(2, 7)"] --&gt; E2["dict → JSON"]
     end
     ERR["422&lt;br&gt;detail з loc і msg"]
     U --&gt; ST --&gt; FA --&gt; EP
@@ -5344,21 +5361,22 @@
 <ol>
 <li><strong>uvicorn</strong> приймає з'єднання, розбирає HTTP і викликає застосунок: <code>await app(scope, receive, send)</code>.</li>
 <li><strong>Starlette</strong> проганяє запит через middleware і шукає маршрут за методом і шляхом. Не знайшов — <code>404</code>.</li>
-<li><strong>FastAPI</strong> для знайденого маршруту бере кожен параметр функції: з шляху (<code>user_id</code>), з рядка запиту (<code>limit</code>), з тіла чи заголовків. Перетворює рядки на типи й перевіряє обмеження через Pydantic. Викликає залежності.</li>
+<li><strong>FastAPI</strong> для знайденого маршруту бере кожен параметр функції: з шляху (<code>note_id</code>), з рядка запиту (<code>max_chars</code>), з тіла чи заголовків. Перетворює рядки на типи й перевіряє обмеження через Pydantic. Викликає залежності.</li>
 <li>Якщо щось не так — <code>422</code> зі списком помилок, а функція <strong>не викликається</strong>.</li>
-<li>Функція викликається: <code>async def</code> — прямо в циклі подій, <code>def</code> — у пулі потоків.</li>
+<li>Функція викликається: <code>async def</code> — прямо в циклі подій, <code>def</code>, як наш <code>get_note</code>, — у пулі потоків.</li>
 <li>Результат перетворюється на JSON (через <code>response_model</code> або анотацію результату) і повертається тим самим шляхом.</li>
 </ol>
 <h2 id="minimal">Мінімальний приклад<a class="headerlink" href="#minimal" title="Permanent link">&para;</a></h2>
+<p>Той самий ендпоінт, але цього разу функції повертають назву потоку, у якому працюють: <code>async def</code> проти <code>def</code>.</p>
 <div class="highlight"><span class="filename">ex_min.py</span><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">threading</span>
 <a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastAPI</span>
 <a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>
 <a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a><span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">()</span>
 <a id="__codelineno-17-5" name="__codelineno-17-5" href="#__codelineno-17-5"></a>
 <a id="__codelineno-17-6" name="__codelineno-17-6" href="#__codelineno-17-6"></a>
-<a id="__codelineno-17-7" name="__codelineno-17-7" href="#__codelineno-17-7"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/users/</span><span class="si">{user_id}</span><span class="s2">"</span><span class="p">)</span>
-<a id="__codelineno-17-8" name="__codelineno-17-8" href="#__codelineno-17-8"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">get_user</span><span class="p">(</span><span class="n">user_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">10</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-<a id="__codelineno-17-9" name="__codelineno-17-9" href="#__codelineno-17-9"></a>    <span class="k">return</span> <span class="p">{</span><span class="s2">"user_id"</span><span class="p">:</span> <span class="n">user_id</span><span class="p">,</span> <span class="s2">"limit"</span><span class="p">:</span> <span class="n">limit</span><span class="p">,</span> <span class="s2">"thread"</span><span class="p">:</span> <span class="n">threading</span><span class="o">.</span><span class="n">current_thread</span><span class="p">()</span><span class="o">.</span><span class="n">name</span><span class="p">}</span>
+<a id="__codelineno-17-7" name="__codelineno-17-7" href="#__codelineno-17-7"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/notes/</span><span class="si">{note_id}</span><span class="s2">"</span><span class="p">)</span>
+<a id="__codelineno-17-8" name="__codelineno-17-8" href="#__codelineno-17-8"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">get_note</span><span class="p">(</span><span class="n">note_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">max_chars</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">20</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<a id="__codelineno-17-9" name="__codelineno-17-9" href="#__codelineno-17-9"></a>    <span class="k">return</span> <span class="p">{</span><span class="s2">"note_id"</span><span class="p">:</span> <span class="n">note_id</span><span class="p">,</span> <span class="s2">"max_chars"</span><span class="p">:</span> <span class="n">max_chars</span><span class="p">,</span> <span class="s2">"thread"</span><span class="p">:</span> <span class="n">threading</span><span class="o">.</span><span class="n">current_thread</span><span class="p">()</span><span class="o">.</span><span class="n">name</span><span class="p">}</span>
 <a id="__codelineno-17-10" name="__codelineno-17-10" href="#__codelineno-17-10"></a>
 <a id="__codelineno-17-11" name="__codelineno-17-11" href="#__codelineno-17-11"></a>
 <a id="__codelineno-17-12" name="__codelineno-17-12" href="#__codelineno-17-12"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/sync"</span><span class="p">)</span>
@@ -5369,28 +5387,28 @@
 <a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>
 <a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a><span class="n">c</span> <span class="o">=</span> <span class="n">TestClient</span><span class="p">(</span><span class="n">app</span><span class="p">)</span>
 <a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a><span class="nb">print</span><span class="p">([(</span><span class="n">r</span><span class="o">.</span><span class="n">path</span><span class="p">,</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">methods</span><span class="p">))</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">app</span><span class="o">.</span><span class="n">routes</span><span class="p">])</span>
-<a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a><span class="nb">print</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/users/42?limit=5"</span><span class="p">)</span><span class="o">.</span><span class="n">json</span><span class="p">())</span>
-<a id="__codelineno-18-6" name="__codelineno-18-6" href="#__codelineno-18-6"></a><span class="nb">print</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/users/42"</span><span class="p">)</span><span class="o">.</span><span class="n">json</span><span class="p">()[</span><span class="s2">"limit"</span><span class="p">],</span> <span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/users/abc"</span><span class="p">)</span><span class="o">.</span><span class="n">status_code</span><span class="p">)</span>
+<a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a><span class="nb">print</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/notes/2?max_chars=7"</span><span class="p">)</span><span class="o">.</span><span class="n">json</span><span class="p">())</span>
+<a id="__codelineno-18-6" name="__codelineno-18-6" href="#__codelineno-18-6"></a><span class="nb">print</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/notes/2"</span><span class="p">)</span><span class="o">.</span><span class="n">json</span><span class="p">()[</span><span class="s2">"max_chars"</span><span class="p">],</span> <span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/notes/abc"</span><span class="p">)</span><span class="o">.</span><span class="n">status_code</span><span class="p">)</span>
 <a id="__codelineno-18-7" name="__codelineno-18-7" href="#__codelineno-18-7"></a><span class="nb">print</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/sync"</span><span class="p">)</span><span class="o">.</span><span class="n">json</span><span class="p">())</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>[('/openapi.json', ['GET', 'HEAD']), ('/docs', ['GET', 'HEAD']), ('/docs/oauth2-redirect', ['GET', 'HEAD']), ('/redoc', ['GET', 'HEAD']), ('/users/{user_id}', ['GET']), ('/sync', ['GET'])]
-<a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a>{'user_id': 42, 'limit': 5, 'thread': 'asyncio-portal-7bf1604435c0'}
-<a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a>10 422
+<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>[('/openapi.json', ['GET', 'HEAD']), ('/docs', ['GET', 'HEAD']), ('/docs/oauth2-redirect', ['GET', 'HEAD']), ('/redoc', ['GET', 'HEAD']), ('/notes/{note_id}', ['GET']), ('/sync', ['GET'])]
+<a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a>{'note_id': 2, 'max_chars': 7, 'thread': 'asyncio-portal-7aeaa2b07fb0'}
+<a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a>20 422
 <a id="__codelineno-19-4" name="__codelineno-19-4" href="#__codelineno-19-4"></a>{'thread': 'AnyIO worker thread'}
 </code></pre></div>
 <p>Що тут видно:</p>
 <ul>
 <li>Маршрутів шість, хоча ми оголосили два: <code>/openapi.json</code>, <code>/docs</code>, <code>/docs/oauth2-redirect</code> і <code>/redoc</code> FastAPI додав сам.</li>
-<li><code>user_id</code> з шляху став числом <code>42</code>; <code>limit</code> без значення — <code>10</code> за замовчуванням; <code>/users/abc</code> → <code>422</code>.</li>
+<li><code>note_id</code> з шляху став числом <code>2</code>; <code>max_chars</code> без значення — <code>20</code> за замовчуванням; <code>/notes/abc</code> → <code>422</code>.</li>
 <li><code>async def</code> виконався в потоці циклу подій (у <code>TestClient</code> він зветься <code>asyncio-portal-…</code>), а <code>def</code> — у робочому потоці пулу (<code>AnyIO worker thread</code>). Чому це важливо — <a href="../../04_async/">Частина IV</a>.</li>
 </ul>
-<h2 id="news-hub">У News Hub<a class="headerlink" href="#news-hub" title="Permanent link">&para;</a></h2>
-<p><a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/02_typing_pydantic/news_hub/api.py"><code>steps/02_typing_pydantic/news_hub/api.py</code></a> — той самий механізм у справжньому проєкті:</p>
+<h2 id="news-hub">Далі, у новинах<a class="headerlink" href="#news-hub" title="Permanent link">&para;</a></h2>
+<p>Нотатки — перший проєкт Дмитра на FastAPI. Другий, більший, — новинний агрегатор News Hub: він сам збирає новини з сайтів (<a href="../../notes_tutorial/next/">як до нього перейти</a>). Механізм там той самий, лише деталей більше: <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/02_typing_pydantic/news_hub/api.py"><code>steps/02_typing_pydantic/news_hub/api.py</code></a>.</p>
 <table>
 <thead>
 <tr>
 <th>Шар</th>
-<th>У агрегаторі</th>
+<th>В агрегаторі</th>
 </tr>
 </thead>
 <tbody>
@@ -5434,14 +5452,14 @@
 <td>запускай з папки кроку, де <code>pyproject.toml</code> з <code>[tool.fastapi] entrypoint</code></td>
 </tr>
 <tr>
-<td><code>limit: int = Query(10, ge=1)</code> (старий запис)</td>
-<td>працює в FastAPI, але виклик функції напряму отримує об'єкт <code>Query</code> замість <code>10</code></td>
-<td><code>limit: Annotated[int, Query(ge=1)] = 10</code> — <a href="#old-style">чому</a></td>
+<td><code>max_chars: int = Query(20, ge=1)</code> (старий запис)</td>
+<td>працює в FastAPI, але виклик функції напряму отримує об'єкт <code>Query</code> замість <code>20</code></td>
+<td><code>max_chars: Annotated[int, Query(ge=1)] = 20</code> — <a href="#old-style">чому</a></td>
 </tr>
 <tr>
-<td>перевірки <code>if limit &lt; 1: return {"error": ...}</code> усередині функції</td>
+<td>перевірки <code>if max_chars &lt; 1: return {"error": ...}</code> усередині функції</td>
 <td>клієнт отримує <code>200</code> з помилкою в тілі, <code>/docs</code> нічого не знає про обмеження</td>
-<td><code>limit: Annotated[int, Query(ge=1)] = 10</code></td>
+<td><code>max_chars: Annotated[int, Query(ge=1)] = 20</code></td>
 </tr>
 <tr>
 <td>блокуючий виклик у <code>async def</code></td>
@@ -5460,28 +5478,28 @@
 <h2 id="security">Безпека<a class="headerlink" href="#security" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>/docs</code> і <code>/openapi.json</code> відкриті всім за замовчуванням. Для внутрішнього API їх вимикають: <code>FastAPI(docs_url=None, redoc_url=None, openapi_url=None)</code>.</li>
-<li>Перевірка типів не дорівнює перевірці прав: <code>user_id: int</code> гарантує число, але не те, що цей користувач може його бачити. Права — <a href="../../tutorials/08_security/">крок 8</a>.</li>
+<li>Перевірка типів не дорівнює перевірці прав: <code>note_id: int</code> гарантує число, але не те, що цей користувач має право бачити саме цю нотатку. Права — <a href="../../notes_tutorial/16_owner/">«Свої нотатки»</a>, а в новинах — <a href="../../tutorials/08_security/">крок 8</a>.</li>
 </ul>
 <h2 id="questions">Питання<a class="headerlink" href="#questions" title="Permanent link">&para;</a></h2>
 <ol>
 <li>Які чотири компоненти беруть участь у відповіді на запит і що робить кожен?</li>
-<li>Що станеться з запитом <code>/users/abc</code> до <code>get_user(user_id: int)</code> і чи викличеться функція?</li>
+<li>Що станеться з запитом <code>/notes/abc</code> до <code>get_note(note_id: int)</code> і чи викличеться функція?</li>
 <li>Де виконується <code>def</code>-ендпоінт, а де <code>async def</code>?</li>
 <li>Звідки в застосунку маршрути <code>/docs</code> і <code>/redoc</code>, якщо ти їх не оголошував?</li>
-<li>Як FastAPI вирішує, що <code>user_id</code> у <code>get_user(user_id: int, limit: int = 10)</code> береться з шляху, а <code>limit</code> — з рядка запиту?</li>
+<li>Як FastAPI вирішує, що <code>note_id</code> у <code>get_note(note_id: int, max_chars: int = 20)</code> береться з шляху, а <code>max_chars</code> — з рядка запиту?</li>
 <li>Що означає <code>Annotated[int, Query(ge=1, le=100)]</code> для Python, а що — для FastAPI?</li>
-<li>Чим запис <code>limit: int = Query(10, ge=1)</code> гірший за <code>limit: Annotated[int, Query(ge=1)] = 10</code>?</li>
+<li>Чим запис <code>max_chars: int = Query(20, ge=1)</code> гірший за <code>max_chars: Annotated[int, Query(ge=1)] = 20</code>?</li>
 </ol>
 <details class="success">
 <summary>Відповіді</summary>
 <ol>
 <li>uvicorn — мережа й HTTP; Starlette — маршрутизація, middleware, запит/відповідь; Pydantic — перевірка й перетворення даних; FastAPI — читає підпис функції, викликає залежності, будує OpenAPI.</li>
-<li><code>422</code> з <code>loc: ["path", "user_id"]</code>; функція не викликається.</li>
+<li><code>422</code> з <code>loc: ["path", "note_id"]</code>; функція не викликається.</li>
 <li><code>async def</code> — у циклі подій; <code>def</code> — у пулі потоків (AnyIO worker thread).</li>
 <li>FastAPI додає їх сам при створенні застосунку; вимикаються параметрами <code>docs_url</code>, <code>redoc_url</code>, <code>openapi_url</code>.</li>
-<li>За шаблоном адреси: <code>user_id</code> є в <code>"/users/{user_id}"</code>, тож це параметр шляху; <code>limit</code> там немає і тип простий, тож це параметр рядка запиту.</li>
-<li>Для Python це просто <code>int</code>: примітку він зберігає, але не виконує. FastAPI читає примітку <code>Query</code>: бере значення з рядка запиту, перевіряє <code>1 ≤ limit ≤ 100</code> і пише ці межі в <code>/docs</code>.</li>
-<li>У старому записі значенням за замовчуванням стає об'єкт <code>Query</code>: виклик функції без FastAPI отримає <code>Query(10)</code> замість <code>10</code>. З <code>Annotated</code> функція лишається звичайною функцією Python.</li>
+<li>За шаблоном адреси: <code>note_id</code> є в <code>"/notes/{note_id}"</code>, тож це параметр шляху; <code>max_chars</code> там немає і тип простий, тож це параметр рядка запиту.</li>
+<li>Для Python це просто <code>int</code>: примітку він зберігає, але не виконує. FastAPI читає примітку <code>Query</code>: бере значення з рядка запиту, перевіряє <code>1 ≤ max_chars ≤ 100</code> і пише ці межі в <code>/docs</code>.</li>
+<li>У старому записі значенням за замовчуванням стає об'єкт <code>Query</code>: виклик функції без FastAPI отримає <code>Query(20)</code> замість <code>20</code>. З <code>Annotated</code> функція лишається звичайною функцією Python.</li>
 </ol>
 </details>
 <h2 id="next">Що далі<a class="headerlink" href="#next" title="Permanent link">&para;</a></h2>
@@ -5605,7 +5623,7 @@
     
     
 
-      <script src="../../assets/javascripts/bundle.40ef154a.min.js"></script>
+      <script src="../../assets/javascripts/bundle.3509a7a6.min.js"></script>
       
       
         <script src="../../javascripts/mermaid_labels.js"></script>

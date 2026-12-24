@@ -33,7 +33,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.7">
+      <meta name="generator" content="zensical-0.1.8">
     
     
       
@@ -44,7 +44,7 @@
       
         
       
-      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.eb881c21.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.537d608f.min.css">
       
         
           
@@ -312,6 +312,10 @@
       
         
           
+        
+      
+        
+      
         
       
         
@@ -822,6 +826,10 @@
       
         
           
+        
+      
+        
+      
         
       
         
@@ -1579,7 +1587,7 @@
   <a href="#news-hub" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        У News Hub
+        У нотатках і далі, у новинах
       </span>
     </span>
   </a>
@@ -4764,7 +4772,7 @@
   <a href="#news-hub" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        У News Hub
+        У нотатках і далі, у новинах
       </span>
     </span>
   </a>
@@ -4981,14 +4989,14 @@
 <p><strong>Що ти винесеш з цього розділу.</strong> Ти побачиш, якими шляхами помилки потрапляють у відповідь FastAPI і чому саморобний обробник легко пропускає половину з них. Ти навчишся віддавати всі помилки в одному стандартному форматі — RFC 9457 «Problem Details». І ти знатимеш, які дані в повідомленні про помилку стають витоком.</p>
 </blockquote>
 <h2 id="problem">Історія: три формати однієї помилки<a class="headerlink" href="#problem" title="Permanent link">&para;</a></h2>
-<p>Андрій робить у мобільному застосунку показ помилок: якщо сервер відповів не <code>2xx</code>, треба показати людині зрозуміле повідомлення. Код відповіді каже, <strong>що</strong> пішло не так. А тіло має пояснити <strong>чому</strong> і що з цим робити.</p>
-<p>Андрій дивиться, що повертає API Дмитра. Стандартний FastAPI відповідає так:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>raise HTTPException(404) → 404 application/json {"detail":"Item not found"}
+<p>Тарас робить у мобільному застосунку показ помилок: якщо сервер відповів не <code>2xx</code>, треба показати людині зрозуміле повідомлення. Код відповіді каже, <strong>що</strong> пішло не так. А тіло має пояснити <strong>чому</strong> і що з цим робити.</p>
+<p>Тарас дивиться, що повертає API нотаток Дмитра: <code>GET /notes/7</code>, якої немає, адреса з друкарською помилкою і реєстрація <code>POST /users</code> з коротким паролем. Стандартний FastAPI відповідає так:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>raise HTTPException(404) → 404 application/json {"detail":"Нотатку 7 не знайдено"}
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>невідомий маршрут → 404 application/json {"detail":"Not Found"}
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>короткий пароль → 422 application/json {"detail":[{"type":"string_too_short","loc":["body","password"],"msg":"String should have at least 12 characters","input":"hunter2","ctx":{"min_length":12}}]}
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>короткий пароль → 422 application/json {"detail":[{"type":"string_too_short","loc":["body","password"],"msg":"String should have at least 8 characters","input":"hunter2","ctx":{"min_length":8}}]}
 </code></pre></div>
-<p>У <code>404</code> поле <code>detail</code> — рядок, а у <code>422</code> — список словників. Андрієві доводиться розбирати обидва випадки окремо.</p>
-<p>Дмитро вирішує допомогти: пише власні обробники помилок, щоб формат став «зручнішим». Після цього Андрій бачить уже <strong>три</strong> різні формати, а одна помилка користувача раптом перетворюється на <code>500 Internal Server Error</code>. Ще й тестувальник помічає, що пароль, який людина ввела у формі реєстрації, повертається назад у тілі відповіді.</p>
+<p>У <code>404</code> поле <code>detail</code> — рядок, а у <code>422</code> — список словників. Тарасові доводиться розбирати обидва випадки окремо.</p>
+<p>Дмитро вирішує допомогти: пише власні обробники помилок, щоб формат став «зручнішим». Після цього Тарас бачить уже <strong>три</strong> різні формати, а одна помилка користувача раптом перетворюється на <code>500 Internal Server Error</code>. Ще й сам Тарас помічає, що пароль, який людина ввела у формі реєстрації, повертається назад у тілі відповіді.</p>
 <p>Що пішло не так у Дмитра? І як зробити один формат на весь API, нічого не зламавши? Ти розберешся сам; <a href="#solution">розгадка</a> — далі.</p>
 <h2 id="idea">Ідея: європротокол<a class="headerlink" href="#idea" title="Permanent link">&para;</a></h2>
 <p>Уяви дрібну аварію на дорозі. Два водії не чекають поліцію, а заповнюють <strong>європротокол</strong> — однаковий бланк для всіх страхових компаній. У ньому є фіксовані графи: що сталося, де, коли, хто учасники, і місце для подробиць.</p>
@@ -5025,12 +5033,12 @@
 <tr>
 <td><code>detail</code></td>
 <td>пояснення саме цього випадку</td>
-<td><code>Item 7 not found</code></td>
+<td><code>Нотатку 7 не знайдено</code></td>
 </tr>
 <tr>
 <td><code>instance</code></td>
 <td>який запит спричинив проблему</td>
-<td><code>/items/7</code></td>
+<td><code>/notes/7</code></td>
 </tr>
 <tr>
 <td>розширення</td>
@@ -5056,7 +5064,7 @@
 </tr>
 <tr>
 <td>помилка <code>HTTPException</code></td>
-<td><code>{"detail": "Item not found"}</code></td>
+<td><code>{"detail": "Нотатку 7 не знайдено"}</code></td>
 <td><code>{"type", "title", "status", "detail", "instance"}</code></td>
 </tr>
 <tr>
@@ -5108,25 +5116,25 @@
 <li>Перший обробник загортає <code>exc.detail</code> у поле <code>problem</code>.</li>
 <li>Другий віддає список помилок Pydantic <code>exc.errors()</code> як є, у полі <code>errors</code>.</li>
 </ul>
-<p>У застосунку є модель <code>Signup</code> з полем <code>password</code> (щонайменше 12 символів) і валідатором, який кидає <code>ValueError("email без @")</code>, якщо в email немає <code>@</code>.</p>
+<p>У застосунку є модель реєстрації <code>UserCreate</code> з полем <code>password</code> (щонайменше 8 символів) і валідатором, який кидає <code>ValueError("ім'я admin зарезервоване")</code>, якщо хтось хоче назватися <code>admin</code>.</p>
 <details class="question">
 <summary>Подумай: обробник зареєстровано на <code>fastapi.HTTPException</code>. Що отримає клієнт на невідомий маршрут і на не той метод?</summary>
 <p>Запуск <code>python naive_demo.py</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>raise HTTPException(404) → 404 application/json                 {"problem":"Item not found"}
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>невідомий маршрут       → 404 application/json                 {"detail":"Not Found"}
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>не той метод            → 405 application/json                 {"detail":"Method Not Allowed"}
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>raise HTTPException(404)  → 404 application/json          {"problem":"Нотатку 7 не знайдено"}
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>невідомий маршрут         → 404 application/json          {"detail":"Not Found"}
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>не той метод              → 405 application/json          {"detail":"Method Not Allowed"}
 </code></pre></div>
 <p>Обробник спрацював лише на перший рядок. <code>404</code> і <code>405</code> маршрутизатора кидаються базовим класом <code>starlette.exceptions.HTTPException</code>, а обробник підкласу базовий клас не ловить. Тепер API відповідає у двох різних форматах.</p>
 </details>
 <details class="question">
 <summary>Подумай: що повернеться, якщо надіслати пароль <code>hunter2</code>? Подивись, що є в кожному елементі <code>exc.errors()</code> на початку розділу.</summary>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>короткий пароль         → 422 application/json                 {"errors":[{"type":"string_too_short","loc":["body","password"],"msg":"String should have at least 12 characters","input":"hunter2","ctx":{"min_length
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>короткий пароль           → 422 application/json          {"errors":[{"type":"string_too_short","loc":["body","password"],"msg":"String should have at least 8 characters","input":"hunter2","ctx":{"min_length":8}}]}
 </code></pre></div>
 <p>Помилка Pydantic містить поле <code>input</code> — значення, яке надіслав клієнт. Пароль <code>hunter2</code> повернувся у відповіді. Тепер він потрапить у журнали проксі та клієнта.</p>
 </details>
 <details class="question">
-<summary>Подумай: а якщо email без <code>@</code>? Валідатор кидає звичайний <code>ValueError</code>, тож клієнт мав би отримати <code>422</code>. Чи отримає?</summary>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>email без @ (ValueError) → 500 text/plain; charset=utf-8        Internal Server Error
+<summary>Подумай: а якщо ім'я — <code>admin</code>? Валідатор кидає звичайний <code>ValueError</code>, тож клієнт мав би отримати <code>422</code>. Чи отримає?</summary>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>ім'я admin (ValueError)   → 500 text/plain; charset=utf-8 Internal Server Error
 </code></pre></div>
 <p>Отримав <code>500</code>. У журналі сервера — причина:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>TypeError: Object of type ValueError is not JSON serializable
@@ -5176,16 +5184,16 @@
 <li><strong><code>server_problem</code></strong> ловить будь-який інший виняток. Подробиці пише в журнал через <code>log.exception</code>, а клієнтові віддає порожній бланк <code>500</code>.</li>
 </ul>
 <details class="question">
-<summary>Подумай: перед тим як дивитися вивід, передбач — що прийде на невідомий маршрут, на короткий пароль разом з email без <code>@</code>, і на виняток з текстом <code>password=secret host=db.internal</code>?</summary>
+<summary>Подумай: перед тим як дивитися вивід, передбач — що прийде на невідомий маршрут, на короткий пароль разом з іменем <code>admin</code>, і на виняток з текстом <code>password=secret host=db.internal</code>?</summary>
 <p>Запуск <code>python problem_demo.py</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>--- raise HTTPException(404): 404 application/problem+json
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>{"type": "about:blank", "title": "Not Found", "status": 404, "detail": "Item 7 not found", "instance": "/items/7"}
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>{"type": "about:blank", "title": "Not Found", "status": 404, "detail": "Нотатку 7 не знайдено", "instance": "/notes/7"}
 <a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>--- невідомий маршрут: 404 application/problem+json
 <a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>{"type": "about:blank", "title": "Not Found", "status": 404, "instance": "/nope"}
 <a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>--- не той метод: 405 application/problem+json
-<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>{"type": "about:blank", "title": "Method Not Allowed", "status": 405, "instance": "/items/7"}
-<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>--- короткий пароль, email без @: 422 application/problem+json
-<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>{"type": "/problems/validation-error", "title": "Запит не пройшов перевірку", "status": 422, "detail": "Помилок: 2", "instance": "/signup", "invalid_params": [{"name": "body.email", "reason": "Value error, email без @", "code": "value_error"}, {"name": "body.password", "reason": "String should have at least 12 characters", "code": "string_too_short"}]}
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>{"type": "about:blank", "title": "Method Not Allowed", "status": 405, "instance": "/notes/7"}
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>--- короткий пароль, ім'я admin: 422 application/problem+json
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>{"type": "/problems/validation-error", "title": "Запит не пройшов перевірку", "status": 422, "detail": "Помилок: 2", "instance": "/users", "invalid_params": [{"name": "body.username", "reason": "Value error, ім'я admin зарезервоване", "code": "value_error"}, {"name": "body.password", "reason": "String should have at least 8 characters", "code": "string_too_short"}]}
 <a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>--- 401: 401 application/problem+json www-authenticate=Bearer
 <a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>{"type": "about:blank", "title": "Unauthorized", "status": 401, "detail": "Not authenticated", "instance": "/private"}
 <a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>--- необроблений виняток: 500 application/problem+json
@@ -5193,7 +5201,7 @@
 </code></pre></div>
 <ul>
 <li><strong>Один формат на всі шість випадків</strong>, включно з <code>404</code>/<code>405</code> маршрутизатора.</li>
-<li><strong>Пароля у відповіді немає.</strong> Обидві помилки (email і пароль) прийшли разом, бо FastAPI перевіряє все тіло, перш ніж відповісти.</li>
+<li><strong>Пароля у відповіді немає.</strong> Обидві помилки (ім'я і пароль) прийшли разом, бо FastAPI перевіряє все тіло, перш ніж відповісти.</li>
 <li><strong><code>500</code> без подробиць.</strong> Клієнт бачить лише <code>Internal Server Error</code>, а трасування пішло в журнал сервера:</li>
 </ul>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>unhandled error on /boom
@@ -5231,7 +5239,7 @@
 <p><code>model=</code> потрібен, щоб схема <code>Problem</code> (і вкладена <code>InvalidParam</code>) з'явилась у <code>components</code> — розділі OpenAPI зі спільними схемами. FastAPI при цьому сам додає <code>application/json</code>, тож у документації два типи вмісту з тією самою схемою. Це не помилка, але точний опис — лише <code>application/problem+json</code>.</p>
 <h2 id="solution">Розгадка історії<a class="headerlink" href="#solution" title="Permanent link">&para;</a></h2>
 <details class="question">
-<summary>Подумай: назви всі причини, чому в Андрія було три формати, <code>500</code> і пароль у відповіді.</summary>
+<summary>Подумай: назви всі причини, чому в Тараса було три формати, <code>500</code> і пароль у відповіді.</summary>
 <ol>
 <li><strong>Два формати замість одного.</strong> Обробник Дмитра стояв на <code>fastapi.HTTPException</code>, тож <code>404</code>/<code>405</code> маршрутизатора лишилися у форматі <code>{"detail": ...}</code>. Третій формат — <code>{"errors": ...}</code> для <code>422</code>.</li>
 <li><strong>Пароль у відповіді.</strong> <code>exc.errors()</code> віддано як є, разом з полем <code>input</code>.</li>
@@ -5383,15 +5391,16 @@
 </tr>
 </tbody>
 </table>
-<h3 id="news-hub">У News Hub<a class="headerlink" href="#news-hub" title="Permanent link">&para;</a></h3>
-<p>News Hub лишає стандартний формат FastAPI. Усі його клієнти (Swagger, Postman, бот, тести) живуть в одному репозиторії й розуміють <code>{"detail": ...}</code>. Власний обробник у ньому один — для помилок LLM (<a href="../../tutorials/07_llm_api/">крок 7</a>):</p>
+<h3 id="news-hub">У нотатках і далі, у новинах<a class="headerlink" href="#news-hub" title="Permanent link">&para;</a></h3>
+<p>У маршруті нотаток Дмитро лишає стандартний формат FastAPI: клієнт один, Тарасів застосунок, і <code>{"detail": ...}</code> йому вистачає. Власні обробники звідси знадобляться, коли клієнтів стане більше.</p>
+<p>Складніший проєкт, News Hub, теж лишає стандартний формат. Усі його клієнти (Swagger, Postman, бот, тести) живуть в одному репозиторії й розуміють <code>{"detail": ...}</code>. Власний обробник у ньому один — для помилок LLM (<a href="../../tutorials/07_llm_api/">крок 7</a>):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="nd">@app</span><span class="o">.</span><span class="n">exception_handler</span><span class="p">(</span><span class="n">LLMError</span><span class="p">)</span>
 </code></pre></div>
 <p>Він перетворює збій провайдера на <code>502</code>, а відкритий circuit breaker — на <code>503</code> з <code>Retry-After</code>. Так жоден ендпоінт аналізу не повертає <code>500</code> через чужу недоступність.</p>
 <p>Problem Details варто вводити, коли з'являються зовнішні клієнти або кілька сервісів, які мають однаково читати помилки один одного. Тоді це робиться трьома обробниками з цієї сторінки, без змін в ендпоінтах.</p>
-<p>Вивід у розділі отримано 2026-12-09 на FastAPI 0.166, Pydantic 2.14.4 (<code>python naive_demo.py</code>, <code>python problem_demo.py</code>; формат FastAPI за замовчуванням — на мінімальному застосунку з тією ж моделлю <code>Signup</code> без валідатора).</p>
+<p>Вивід у розділі отримано 2026-12-24 на FastAPI 0.168.4, Pydantic 2.14.4 (<code>python naive_demo.py</code>, <code>python problem_demo.py</code>; формат FastAPI за замовчуванням — перша частина виводу <code>naive_demo.py</code>, на тих самих ендпоінтах без власних обробників).</p>
 <h2 id="next">Що далі<a class="headerlink" href="#next" title="Permanent link">&para;</a></h2>
-<p>Тепер у твого API є контракт і для успішних відповідей, і для помилок. Досі наш сервер лише відповідав. Але News Hub має й сам ходити до чужих сайтів по новини — тобто ставати клієнтом. Як робити такі запити правильно — тайм-аути, пул з'єднань, повтори, кодування: <a href="../http_clients/">HTTP-клієнти: requests, httpx, aiohttp</a>.</p>
+<p>Тепер у твого API є контракт і для успішних відповідей, і для помилок. Досі наш сервер лише відповідав. Але Дмитро не забув про свою <a href="../../notes_tutorial/#story">другу думку</a> — бота, який збирає новини. Такий сервер має й сам ходити до чужих сайтів, тобто ставати клієнтом. Як робити такі запити правильно — тайм-аути, пул з'єднань, повтори, кодування: <a href="../http_clients/">HTTP-клієнти: requests, httpx, aiohttp</a>.</p>
 <p>А інші стилі API, крім запиту й відповіді в REST (оновлення без запиту, webhook), — у поглибленні наприкінці частини: <a href="../api_styles/">Які бувають API: REST, GraphQL, gRPC, WebSocket, SSE, webhook</a>.</p>
 <p><strong>Джерела:</strong> <a href="https://www.rfc-editor.org/rfc/rfc9457">RFC 9457 — Problem Details for HTTP APIs</a>; FastAPI — <a href="https://fastapi.tiangolo.com/tutorial/handling-errors/">Handling Errors</a> (розділи «Install custom exception handlers», «Override the default exception handlers», «FastAPI's HTTPException vs Starlette's HTTPException»), <a href="https://fastapi.tiangolo.com/advanced/additional-responses/">Additional Responses in OpenAPI</a>; <a href="https://docs.pydantic.dev/latest/errors/validation_errors/">Pydantic — Validation Errors</a>.</p>
 
@@ -5512,7 +5521,7 @@
     
     
 
-      <script src="../../assets/javascripts/bundle.40ef154a.min.js"></script>
+      <script src="../../assets/javascripts/bundle.3509a7a6.min.js"></script>
       
       
         <script src="../../javascripts/mermaid_labels.js"></script>

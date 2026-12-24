@@ -33,7 +33,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.7">
+      <meta name="generator" content="zensical-0.1.8">
     
     
       
@@ -44,7 +44,7 @@
       
         
       
-      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.eb881c21.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.537d608f.min.css">
       
         
           
@@ -312,6 +312,10 @@
       
         
           
+        
+      
+        
+      
         
       
         
@@ -822,6 +826,10 @@
       
         
           
+        
+      
+        
+      
         
       
         
@@ -4965,12 +4973,12 @@
 <p><strong>Що ти винесеш з цього розділу.</strong> Ти навчишся робити багато запитів <strong>одночасно</strong> і при цьому відповідати на чотири незручні питання: що робити, коли одне джерело впало; як не відкрити тисячу з'єднань разом; скільки чекати джерело, що зависло; що стається з задачами, які вже нікому не потрібні. Спершу — на чистому <code>asyncio</code> без мережі: зробимо одночасність «руками» і побачимо, де вона ламається. Потім — інструменти стандартної бібліотеки для кожного питання (<code>gather</code>, <code>TaskGroup</code>, <code>Semaphore</code>, <code>asyncio.timeout</code>, скасування, <code>as_completed</code>), виміряні на справжніх HTTP-запитах до локального сервера, і як ними користується збирач News Hub. Код: <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/patterns_plain_demo.py"><code>patterns_plain_demo.py</code></a> (чистий asyncio), <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/patterns_demo.py"><code>patterns_demo.py</code></a> (httpx і локальне «джерело»). Версії: Python 3.12, httpx 0.29, uvicorn 0.58; запуск 2026-12-16.</p>
 </blockquote>
 <h2 id="story">Історія: сім сторінок і одна, що впала<a class="headerlink" href="#story" title="Permanent link">&para;</a></h2>
-<p>Пам'ятаєш скаргу Андрія з <a href="../concurrency_basics/#story">першого розділу частини</a>? Оновлення стрічки тривало цілу секунду, бо сервер питав джерела по черзі. Оксана вже знає ліки: чекати <strong>одночасно</strong>. Збирач News Hub забирає сім сторінок rbc.ua, і тепер вони йдуть разом — весь збір триває стільки, скільки найповільніша сторінка.</p>
-<p>Тиждень усе працює. А потім Андрій пише: «Сьогодні зранку стрічка порожня. Зовсім. Хоча на сайті новини є».</p>
-<p>Оксана дивиться журнал: одна з семи сторінок повернула <code>503</code> — у джерела був збій на кілька хвилин. Одна.</p>
+<p>Пам'ятаєш скаргу Тараса з <a href="../concurrency_basics/#story">першого розділу частини</a>? Оновлення стрічки тривало цілу секунду, бо сервер питав джерела по черзі. Дмитро вже знає ліки: чекати <strong>одночасно</strong>. Збирач News Hub забирає сім сторінок rbc.ua, і тепер вони йдуть разом — весь збір триває стільки, скільки найповільніша сторінка.</p>
+<p>Тиждень усе працює. А потім Тарас пише: «Сьогодні зранку стрічка порожня. Зовсім. Хоча на сайті новини є».</p>
+<p>Дмитро дивиться журнал: одна з семи сторінок повернула <code>503</code> — у джерела був збій на кілька хвилин. Одна.</p>
 <details class="question">
 <summary>Подумай: впала одна сторінка з семи. Чому зникли новини з усіх семи, а не лише з однієї?</summary>
-<p>Бо «чекати одночасно» Оксана зробила найпростішим способом: запустила всі запити і чекала їх разом, як <strong>одне ціле</strong>. Коли одна частина цілого кинула виняток, виняток полетів нагору — і забрав із собою весь результат, хоча шість інших сторінок прийшли нормально.</p>
+<p>Бо «чекати одночасно» Дмитро зробив найпростішим способом: запустив усі запити і чекав їх разом, як <strong>одне ціле</strong>. Коли одна частина цілого кинула виняток, виняток полетів нагору — і забрав із собою весь результат, хоча шість інших сторінок прийшли нормально.</p>
 <p>Одночасність — це не лише «швидше». Це ще й рішення, <strong>що робити, коли одна з частин не вдалась</strong>. І таких рішень потрібно чотири.</p>
 </details>
 <p>Агрегатор новин, BFF (сервер, що збирає відповідь для мобільного застосунку з трьох внутрішніх сервісів), перевірка десятка джерел — усе це одна задача: «зробити N запитів і зібрати результати». Послідовно це сума часу всіх запитів, одночасно — час найповільнішого. Але одночасність приносить чотири питання:</p>
@@ -5060,7 +5068,7 @@
 <details class="question">
 <summary>Подумай: що болить у кожному з трьох випадків?</summary>
 <ul>
-<li><strong>Збій однієї.</strong> Цикл <code>await</code> зупинився на сторінці 3 — і ми маємо лише дві новини. Сторінки 4–7 тим часом завершились успішно, але їхні результати лежать у задачах, які ніхто вже не прочитає. Ми і втратили дані, і змарнували роботу. Саме це сталося зі стрічкою Андрія.</li>
+<li><strong>Збій однієї.</strong> Цикл <code>await</code> зупинився на сторінці 3 — і ми маємо лише дві новини. Сторінки 4–7 тим часом завершились успішно, але їхні результати лежать у задачах, які ніхто вже не прочитає. Ми і втратили дані, і змарнували роботу. Саме це сталося зі стрічкою Тараса.</li>
 <li><strong>Тисяча джерел.</strong> Тисяча запитів в один момент. До справжнього сайту це тисяча з'єднань разом: ліміт файлових дескрипторів процесу, бан від чужого сервера, перевантажена база.</li>
 <li><strong>Зависла сторінка.</strong> Шість сторінок готові за 0.1 с, але відповідь чекає ще 1.9 с на сьому. Зависне на хвилину — чекатимемо хвилину.</li>
 </ul>
@@ -5143,7 +5151,7 @@
 <a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>    <span class="k">return</span> <span class="n">Dashboard</span><span class="p">(</span><span class="n">user</span><span class="o">=</span><span class="n">user</span><span class="p">,</span> <span class="n">orders</span><span class="o">=</span><span class="n">orders</span><span class="p">,</span> <span class="n">balance</span><span class="o">=</span><span class="n">balance</span><span class="p">)</span>
 </code></pre></div>
 <h2 id="failure">Одна сторінка впала<a class="headerlink" href="#failure" title="Permanent link">&para;</a></h2>
-<p>Тепер — випадок зі стрічкою Андрія. Сторінка 3 з семи відповідає <code>503</code> через 0.1 с, решта — 0.3 с.</p>
+<p>Тепер — випадок зі стрічкою Тараса. Сторінка 3 з семи відповідає <code>503</code> через 0.1 с, решта — 0.3 с.</p>
 <details class="question">
 <summary>Подумай: <code>gather</code> — це «саморобна одночасність», тільки готова. Що він зробить зі збоєм сторінки 3: дочекається решти чи ні? І що станеться з шістьма іншими запитами?</summary>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>--- 2. одна сторінка з 7 відповідає 503
@@ -5155,7 +5163,7 @@
 <p>Не дочекається. Виняток іде нагору одразу, через 0.1 с — і результати шести інших сторінок втрачено. А самі шість задач <strong>не скасовано</strong>: вони працюють далі й завершуються, але їхні результати нікому не потрібні.</p>
 </details>
 <ul>
-<li><strong><code>gather</code> без <code>return_exceptions</code></strong> передає перший виняток одразу — і результати решти втрачено. Рівно те, що побачив Андрій.</li>
+<li><strong><code>gather</code> без <code>return_exceptions</code></strong> передає перший виняток одразу — і результати решти втрачено. Рівно те, що побачив Тарас.</li>
 <li><strong>Решта задач при цьому не скасовується.</strong> У застосунку це «фонові» запити, що тримають з'єднання й квоти після того, як відповідь клієнту вже пішла.</li>
 <li><strong><code>return_exceptions=True</code></strong> повертає список, у якому на місці збою — об'єкт винятку. Код далі сам вирішує, що робити з кожним (<code>isinstance(r, BaseException)</code>). Для агрегатора це саме те, що треба: «показати те, що вдалось».</li>
 </ul>
@@ -5419,7 +5427,7 @@
 <a id="__codelineno-18-18" name="__codelineno-18-18" href="#__codelineno-18-18"></a>    <span class="k">return</span> <span class="n">_outcome</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">results</span><span class="p">),</span> <span class="n">t0</span><span class="p">)</span>
 </code></pre></div>
 <ul>
-<li><strong><code>gather</code> без <code>return_exceptions</code>, але <code>fetch_one</code> сам перетворює очікувані збої на результат</strong>: <code>PageResult(error=...)</code>. Це той самий підхід «що вдалось», що <code>return_exceptions=True</code>, але з типом: звіт показує, яка сторінка і чому впала (<a href="../../tutorials/01_fastapi_basics/scrape_endpoint/#live">крок 1: живий збір</a>). Саме так <code>503</code> однієї сторінки з історії Андрія стає рядком у звіті, а не порожньою стрічкою.</li>
+<li><strong><code>gather</code> без <code>return_exceptions</code>, але <code>fetch_one</code> сам перетворює очікувані збої на результат</strong>: <code>PageResult(error=...)</code>. Це той самий підхід «що вдалось», що <code>return_exceptions=True</code>, але з типом: звіт показує, яка сторінка і чому впала (<a href="../../tutorials/01_fastapi_basics/scrape_endpoint/#live">крок 1: живий збір</a>). Саме так <code>503</code> однієї сторінки з історії Тараса стає рядком у звіті, а не порожньою стрічкою.</li>
 <li><strong>Межа підходу:</strong> виняток, якого <code>fetch_one</code> не ловить, валить увесь <code>gather</code>. Так і сталося з <code>UnicodeDecodeError</code> на сторінці з битим байтом — новини решти сторінок губились, поки тест на фейковому сервері цього не знайшов (<a href="../../tutorials/05_api_testing/fake_server/#finding">крок 5</a>). Звідси <code>errors="replace"</code> у <code>resp.text</code>.</li>
 <li><strong>Тайм-аут — на кожну сторінку</strong> (<code>ClientTimeout(total=15)</code>), а не на весь збір: повільна сторінка не забирає інші.</li>
 <li><strong><code>gather</code>, а не <code>TaskGroup</code>.</strong> CI перевіряє крок 12 на Python 3.11 і 3.13, тож <code>TaskGroup</code> доступний. Але сторінки незалежні, і «все або нічого» тут шкодило б: одна впала сторінка скасовувала б шість здорових. Звідси й <code>asyncio.TimeoutError</code> поруч з <code>aiohttp.ClientError</code> — на 3.11+ це той самий клас, що <code>TimeoutError</code>.</li>
@@ -5657,7 +5665,7 @@
     
     
 
-      <script src="../../assets/javascripts/bundle.40ef154a.min.js"></script>
+      <script src="../../assets/javascripts/bundle.3509a7a6.min.js"></script>
       
       
         <script src="../../javascripts/mermaid_labels.js"></script>

@@ -33,7 +33,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.7">
+      <meta name="generator" content="zensical-0.1.8">
     
     
       
@@ -44,7 +44,7 @@
       
         
       
-      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.eb881c21.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.537d608f.min.css">
       
         
           
@@ -312,6 +312,10 @@
       
         
           
+        
+      
+        
+      
         
       
         
@@ -822,6 +826,10 @@
       
         
           
+        
+      
+        
+      
         
       
         
@@ -5021,13 +5029,13 @@
 <p><strong>Що ти винесеш з цього розділу.</strong> Ти побачиш, як один виклик без <code>await</code> у <code>async def</code> зупиняє <strong>весь</strong> сервер, а не лише свій ендпоінт, і чому під навантаженням це розкручується в падіння. Спершу — на чистому <code>asyncio</code>, без FastAPI: три «запити» і «пульс», який показує, чи вільний цикл подій. Потім — на справжньому uvicorn: мережевий виклик через <code>requests</code>, обчислення на процесорі і перевірка пароля <code>bcrypt</code>, кожен з правильною заміною. Наостанок — як знайти блокування, що лишилось: debug-режим asyncio, датчик лагу циклу і навантаження з пробою <code>/health</code>. Код: <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/blocking_plain_demo.py"><code>blocking_plain_demo.py</code></a> (чистий asyncio), <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/blocking_app.py"><code>blocking_app.py</code></a> і <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/blocking_demo.py"><code>blocking_demo.py</code></a> (FastAPI під uvicorn). Версії: Python 3.12, FastAPI 0.168.1, uvicorn 0.58, httpx 0.29, bcrypt 5.1; запуск 2026-12-16.</p>
 </blockquote>
 <h2 id="story">Історія: «сервер завис, а ендпоінт ні до чого»<a class="headerlink" href="#story" title="Permanent link">&para;</a></h2>
-<p>Оксана додає до демо-сервера News Hub ендпоінт, який забирає сторінку з джерела новин. Код вона бере зі свого старого скрипта — там був <code>requests</code>, і він працював. Ендпоінт оголошує як <code>async def</code>, «бо FastAPI асинхронний»:</p>
+<p>Дмитро додає до демо-сервера News Hub ендпоінт, який забирає сторінку з джерела новин. Код він бере зі свого старого скрипта — там був <code>requests</code>, і він працював. Ендпоінт оголошує як <code>async def</code>, «бо FastAPI асинхронний»:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/requests"</span><span class="p">)</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">with_requests</span><span class="p">(</span><span class="n">delay</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.5</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="k">return</span> <span class="n">requests</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">UPSTREAM</span><span class="si">}</span><span class="s2">/page/1"</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="p">{</span><span class="s2">"delay"</span><span class="p">:</span> <span class="n">delay</span><span class="p">},</span> <span class="n">timeout</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>
 </code></pre></div>
-<p>Один запит у Swagger — пів секунди, все гаразд. А ввечері Андрій пише з мобільного клієнта: «Поки хтось оновлює сторінки, у мене не відкривається навіть стрічка. І <code>/health</code> іноді не відповідає — Docker уже двічі перезапускав контейнер».</p>
-<p>Оксана дивується: «Стрічка й <code>/health</code> — інші ендпоінти. Вони взагалі не ходять у мережу».</p>
+<p>Один запит у Swagger — пів секунди, все гаразд. А ввечері Тарас пише з мобільного клієнта: «Поки хтось оновлює сторінки, у мене не відкривається навіть стрічка. І <code>/health</code> іноді не відповідає — Docker уже двічі перезапускав контейнер».</p>
+<p>Дмитро дивується: «Стрічка й <code>/health</code> — інші ендпоінти. Вони взагалі не ходять у мережу».</p>
 <details class="question">
 <summary>Подумай: з розділу <a href="../endpoint_types/#where">Три типи ендпоінтів</a> ти знаєш, де FastAPI виконує <code>async def</code>. Що відбувається з усіма іншими запитами, поки <code>requests.get</code> чекає відповідь джерела?</summary>
 <p><code>async def</code> FastAPI виконує прямо в <strong>циклі подій</strong> — в одному-єдиному потоці процесу. <code>requests.get</code> — звичайна функція: вона не віддає керування через <code>await</code>, а просто сидить і чекає мережу. Поки вона чекає, потік циклу зайнятий, і цикл не може переключитись ні на <code>/health</code>, ні на стрічку. Отже, чекає <strong>весь процес</strong>.</p>
@@ -5067,7 +5075,7 @@
 <a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>        <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="n">interval</span><span class="p">)</span>
 <a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>        <span class="n">late</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">loop</span><span class="o">.</span><span class="n">time</span><span class="p">()</span> <span class="o">-</span> <span class="n">start</span> <span class="o">-</span> <span class="n">interval</span><span class="p">)</span>
 </code></pre></div>
-<p>Пульс — це той самий <code>/health</code> з історії Андрія, тільки всередині процесу: дрібна задача, якій потрібен вільний цикл на мить.</p>
+<p>Пульс — це той самий <code>/health</code> з історії Тараса, тільки всередині процесу: дрібна задача, якій потрібен вільний цикл на мить.</p>
 <details class="question">
 <summary>Подумай: три «запити» одночасно через <code>asyncio.gather</code>, кожен по 0.3 с. Скільки триватиме кожен варіант і наскільки запізниться пульс?</summary>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>--- 1. 3 одночасних «запити», кожен чекає 0.3 с; поруч — пульс кожні 0.05 с
@@ -5100,7 +5108,7 @@
 </ul>
 <p>Далі — кожен з трьох випадків на справжньому FastAPI під uvicorn, з виміром «до» і «після». А потім — як знайти блокування, про яке ти не знаєш.</p>
 <h2 id="mental-model">Ментальна модель<a class="headerlink" href="#mental-model" title="Permanent link">&para;</a></h2>
-<p>Та сама історія Андрія в часі: клієнт A викликає <code>/requests</code>, клієнт B — <code>/health</code>.</p>
+<p>Та сама історія Тараса в часі: клієнт A викликає <code>/requests</code>, клієнт B — <code>/health</code>.</p>
 <pre class="mermaid"><code>sequenceDiagram
     participant A as клієнт A: /requests
     participant H as клієнт B: /health
@@ -5116,7 +5124,7 @@
     Note over L: з httpx: await client.get — цикл одразу відповідає /health</code></pre>
 <p>На <a href="../../tutorials/01_fastapi_basics/async_measurements/">кроці 1</a> той самий ефект виміряно на <code>time.sleep</code>. Тут — на справжньому мережевому виклику, на процесорі і на <code>bcrypt</code>, з датчиком затримки циклу подій.</p>
 <h2 id="network">Дослід: мережа<a class="headerlink" href="#network" title="Permanent link">&para;</a></h2>
-<p><a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/blocking_app.py"><code>blocking_app.py</code></a> звертається до локального «джерела» <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/upstream_app.py"><code>upstream_app.py</code></a>, яке відповідає через 0.5 с. Ендпоінт з історії Оксани і дві заміни:</p>
+<p><a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/blocking_app.py"><code>blocking_app.py</code></a> звертається до локального «джерела» <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/upstream_app.py"><code>upstream_app.py</code></a>, яке відповідає через 0.5 с. Ендпоінт з історії Дмитра і дві заміни:</p>
 <div class="highlight"><span class="filename">blocking_app.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/requests"</span><span class="p">)</span>
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">with_requests</span><span class="p">(</span><span class="n">delay</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.5</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
 <a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>    <span class="k">return</span> <span class="n">requests</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">UPSTREAM</span><span class="si">}</span><span class="s2">/page/1"</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="p">{</span><span class="s2">"delay"</span><span class="p">:</span> <span class="n">delay</span><span class="p">},</span> <span class="n">timeout</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>   <span class="c1"># блокує цикл</span>
@@ -5152,7 +5160,7 @@
 <summary>Чому тут <code>lifespan</code> і <code>app.state</code>, а не lifespan-залежність, як сховище на кроці 1</summary>
 <p>На <a href="../../tutorials/01_fastapi_basics/depends_and_lifespan/#depends">кроці 1</a> сховище потрібне лише ендпоінтам, тож його створює lifespan-залежність. Тут у <code>lifespan</code> живе ще й <strong>фонова задача</strong> <code>watch_lag</code> — її не просить жоден ендпоінт, вона має стартувати разом із процесом і зупинитись разом із ним. Ресурси, спільні з фоновими задачами й middleware, у News Hub з кроку 4 теж живуть у <code>lifespan</code> і <code>app.state</code> (<a href="../../tutorials/04_middleware_redis/">крок 4</a>). Для механізму блокування різниці немає: важливо лише, що клієнт <strong>один на процес</strong>, а не новий на кожен запит.</p>
 </details>
-<p><a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/blocking_demo.py"><code>blocking_demo.py</code></a> надсилає п'ять одночасних запитів до кожного ендпоінта і поруч кожні 50 мс питає <code>/health</code> — як Андрій. «Лаг циклу» — найбільше запізнення фонової задачі-пульсу всередині сервера (про неї — <a href="#lag">нижче</a>).</p>
+<p><a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/blocking_demo.py"><code>blocking_demo.py</code></a> надсилає п'ять одночасних запитів до кожного ендпоінта і поруч кожні 50 мс питає <code>/health</code> — як Тарас. «Лаг циклу» — найбільше запізнення фонової задачі-пульсу всередині сервера (про неї — <a href="#lag">нижче</a>).</p>
 <details class="question">
 <summary>Подумай: п'ять одночасних запитів, джерело відповідає за 0.5 с. Скільки триватиме кожен варіант і скільки чекатиме <code>/health</code>?</summary>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>--- 1. мережа: 5 одночасних запитів до джерела, що відповідає за 0.5 с
@@ -5161,7 +5169,7 @@
 <a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>   /httpx        async def + await httpx             0.51 с | /health до 0.00 с | лаг циклу 0.00 с
 </code></pre></div>
 <ul>
-<li><code>requests</code> у <code>async def</code>: п'ять запитів <strong>по черзі</strong>, 2.5 с, і цикл подій стояв до 2.47 с поспіль. <code>/health</code> чекав за всіма п'ятьма — саме це бачив Андрій.</li>
+<li><code>requests</code> у <code>async def</code>: п'ять запитів <strong>по черзі</strong>, 2.5 с, і цикл подій стояв до 2.47 с поспіль. <code>/health</code> чекав за всіма п'ятьма — саме це бачив Тарас.</li>
 <li>Той самий <code>requests</code> у <code>def</code> — 0.52 с: кожен виклик блокує свій потік пулу, а не цикл.</li>
 <li><code>httpx.AsyncClient</code> з <code>await</code> — 0.51 с і нуль затримки циклу: правильна заміна.</li>
 </ul>
@@ -5171,7 +5179,7 @@
 <p>Блокування <strong>додається</strong>, а не усереднюється. Якщо ендпоінт тримає цикл <code>t</code> секунд і приходить <code>n</code> таких запитів одночасно, останній з них і <strong>кожен інший запит</strong> процесу чекає до <code>n × t</code>. У досліді вище: 5 × 0.5 = 2.5 с.</p>
 <details class="question">
 <summary>Подумай: що зроблять клієнти, які не дочекались відповіді? І що зробить Docker, коли <code>/health</code> не відповідає?</summary>
-<p>Клієнти повторюють запит — і черга до заблокованого циклу росте. Docker (чи балансувальник) після кількох невдалих перевірок <code>/health</code> вважає процес мертвим і перезапускає його — разом з усіма запитами, що вже виконувались. Саме це двічі бачив Андрій.</p>
+<p>Клієнти повторюють запит — і черга до заблокованого циклу росте. Docker (чи балансувальник) після кількох невдалих перевірок <code>/health</code> вважає процес мертвим і перезапускає його — разом з усіма запитами, що вже виконувались. Саме це двічі бачив Тарас.</p>
 </details>
 <p>Під навантаженням це розкручується спіраллю:</p>
 <pre class="mermaid"><code>flowchart TD
@@ -5457,7 +5465,7 @@
 </ol>
 </details>
 <h2 id="next">Що далі<a class="headerlink" href="#next" title="Permanent link">&para;</a></h2>
-<p><a href="../concurrency_patterns/">Паралельні запити: <code>gather</code>, <code>TaskGroup</code>, <code>Semaphore</code>, тайм-аути</a>. Ми навчились не блокувати цикл. Але Оксані треба більше: забрати сім сторінок джерела <strong>одночасно</strong>, і щоб одна впала чи зависла сторінка не зіпсувала решту.</p>
+<p><a href="../concurrency_patterns/">Паралельні запити: <code>gather</code>, <code>TaskGroup</code>, <code>Semaphore</code>, тайм-аути</a>. Ми навчились не блокувати цикл. Але Дмитрові треба більше: забрати сім сторінок джерела <strong>одночасно</strong>, і щоб одна впала чи зависла сторінка не зіпсувала решту.</p>
 <p><strong>Джерела:</strong> Python — <a href="https://docs.python.org/3/library/asyncio-dev.html">Developing with asyncio</a> (розділи «Debug Mode», «Running Blocking Code»), <a href="https://docs.python.org/3/library/asyncio-eventloop.html#asyncio.loop.run_in_executor"><code>loop.run_in_executor</code></a>, <a href="https://docs.python.org/3/library/asyncio-eventloop.html#asyncio.loop.slow_callback_duration"><code>loop.slow_callback_duration</code></a>, <a href="https://docs.python.org/3/library/asyncio-task.html#asyncio.to_thread"><code>asyncio.to_thread</code></a>; FastAPI — <a href="https://fastapi.tiangolo.com/async/">Concurrency and async / await</a>; HTTPX — <a href="https://www.python-httpx.org/async/">Async Support</a>; <a href="https://pypi.org/project/bcrypt/">bcrypt на PyPI</a>.</p>
 
 
@@ -5577,7 +5585,7 @@
     
     
 
-      <script src="../../assets/javascripts/bundle.40ef154a.min.js"></script>
+      <script src="../../assets/javascripts/bundle.3509a7a6.min.js"></script>
       
       
         <script src="../../javascripts/mermaid_labels.js"></script>

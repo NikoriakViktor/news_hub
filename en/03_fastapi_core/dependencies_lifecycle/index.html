@@ -33,7 +33,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.7">
+      <meta name="generator" content="zensical-0.1.8">
     
     
       
@@ -44,7 +44,7 @@
       
         
       
-      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.eb881c21.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.537d608f.min.css">
       
         
           
@@ -312,6 +312,10 @@
       
         
           
+        
+      
+        
+      
         
       
         
@@ -822,6 +826,10 @@
       
         
           
+        
+      
+        
+      
         
       
         
@@ -1864,7 +1872,7 @@
   <a href="#story" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Історія: <code>201</code>, а новини в базі немає
+        Історія: <code>201</code>, а нотатки в базі немає
       </span>
     </span>
   </a>
@@ -1925,7 +1933,7 @@
   <a href="#news-hub" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        У News Hub
+        Далі, у новинах
       </span>
     </span>
   </a>
@@ -4498,7 +4506,7 @@
   <a href="#story" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Історія: <code>201</code>, а новини в базі немає
+        Історія: <code>201</code>, а нотатки в базі немає
       </span>
     </span>
   </a>
@@ -4559,7 +4567,7 @@
   <a href="#news-hub" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        У News Hub
+        Далі, у новинах
       </span>
     </span>
   </a>
@@ -4786,9 +4794,10 @@
 <blockquote>
 <p><strong>Що ти винесеш з цього розділу.</strong> У <a href="../dependencies/">попередньому розділі</a> залежність жила один запит: відкрили з'єднання — віддали — закрили. Тут три складніші питання, які виникають, щойно застосунок іде в роботу. <strong>Коли саме</strong> виконується прибирання після <code>yield</code> — до відповіді чи після? Як тримати ресурс <strong>на весь час роботи сервера</strong> (пул з'єднань, HTTP-клієнт)? І як не дати п'ятдесятьом запитам одночасно розібрати п'ять з'єднань з базою? Код: <a href="https://github.com/NikoriakViktor/news_hub/tree/main/examples/fastapi_limits"><code>examples/fastapi_limits/</code></a>.</p>
 </blockquote>
-<h2 id="story">Історія: <code>201</code>, а новини в базі немає<a class="headerlink" href="#story" title="Permanent link">&para;</a></h2>
-<p>Андрій додає новину. Сервер відповідає <code>201 Created</code>, застосунок радісно показує «Збережено». А через хвилину новини в списку немає.</p>
-<p>У журналі сервера — помилка <code>COMMIT</code>, яка сталася вже <strong>після</strong> відповіді. Залежність <code>get_db</code> робила <code>commit()</code> після <code>yield</code>, як у <a href="../dependencies/#yield">попередньому розділі</a>. Код правильний, а результат — ні.</p>
+<h2 id="story">Історія: <code>201</code>, а нотатки в базі немає<a class="headerlink" href="#story" title="Permanent link">&para;</a></h2>
+<p>У нотатках кожен метод сховища сам робить <code>commit()</code>: створив — зберіг, змінив — зберіг (<a href="../../notes_tutorial/10_orm/">розділ 10</a>). Дмитрові набридає повтор, і він пробує перенести <code>commit()</code> в одне місце: у залежність <code>get_session</code>, після <code>yield</code>. Спрацював ендпоінт — залежність зберегла все разом.</p>
+<p>Олена записує на телефоні нову нотатку. Сервер відповідає <code>201 Created</code>, екран радісно показує «Збережено». А через хвилину нотатки в списку немає.</p>
+<p>У журналі сервера — помилка <code>COMMIT</code>, яка сталася вже <strong>після</strong> відповіді. Код після <code>yield</code> написано як у <a href="../dependencies/#yield">попередньому розділі</a>. Код правильний, а результат — ні.</p>
 <details class="question">
 <summary>Подумай: що, якщо код після <code>yield</code> виконується вже після того, як клієнт отримав відповідь?</summary>
 <p>Тоді клієнт дізнається про успіх раніше, ніж він стався. Якщо <code>COMMIT</code> впаде, відповідь <code>201</code> уже пішла, і виправити її неможливо. Саме так і є за замовчуванням — дивись нижче, з вимірами. Усе в цьому розділі — про те, <strong>коли</strong> живе залежність і <strong>скільки</strong> її копій працює одночасно.</p>
@@ -4837,22 +4846,26 @@
 </tr>
 </tbody>
 </table>
-<p>Для бази це принципово. <code>get_db</code> у News Hub робить <code>commit()</code> після <code>yield</code>. Зі <code>scope="request"</code> клієнт отримав би <code>201 Created</code>, а <code>COMMIT</code> міг би впасти вже потім, і новини в базі не було б. Тому з <a href="../../tutorials/03_sqlalchemy_alembic/">кроку 3</a> сесію підключено як <code>Depends(get_db, scope="function")</code>, а тест <code>test_failed_commit_is_500_not_200</code> перевіряє, що впалий <code>COMMIT</code> дає клієнту <code>500</code>.</p>
+<p>Для бази це принципово. У спробі Дмитра <code>get_session</code> робить <code>commit()</code> після <code>yield</code>. Зі <code>scope="request"</code> Олена отримала <code>201 Created</code>, а <code>COMMIT</code> упав уже потім, і нотатки в базі немає. Ліки — одне слово в підключенні:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">SessionDep</span> <span class="o">=</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">Session</span><span class="p">,</span> <span class="n">Depends</span><span class="p">(</span><span class="n">get_session</span><span class="p">,</span> <span class="n">scope</span><span class="o">=</span><span class="s2">"function"</span><span class="p">)]</span>
+</code></pre></div>
+<p>Тепер <code>COMMIT</code> виконується до відповіді, і якщо він упаде, Олена побачить помилку, а не «Збережено». Інший спосіб — той, що був спочатку і лишився в маршруті нотаток: <code>commit()</code> у сховищі, тобто ще під час роботи ендпоінта; тоді після <code>yield</code> лишається тільки закрити сесію, і <code>scope</code> за замовчуванням безпечний.</p>
 <h2 id="lifespan"><code>lifespan</code>: ресурси на весь час роботи сервера<a class="headerlink" href="#lifespan" title="Permanent link">&para;</a></h2>
 <p>Залежність живе один запит. Те, що має жити довше (пул з'єднань, HTTP-клієнт, сховище), створюють у <code>lifespan</code>, а залежність лише віддає це з <code>app.state</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nd">@asynccontextmanager</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">lifespan</span><span class="p">(</span><span class="n">app</span><span class="p">:</span> <span class="n">FastAPI</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AsyncIterator</span><span class="p">[</span><span class="kc">None</span><span class="p">]:</span>
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>    <span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">store</span> <span class="o">=</span> <span class="n">NewsStore</span><span class="p">()</span>        <span class="c1"># один раз при старті</span>
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>    <span class="k">yield</span>                                <span class="c1"># сервер працює</span>
-<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    <span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">store</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>              <span class="c1"># один раз при зупинці</span>
-<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>
-<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>
-<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">(</span><span class="n">lifespan</span><span class="o">=</span><span class="n">lifespan</span><span class="p">)</span>
-<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>
-<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>
-<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_store</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">Request</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">NewsStore</span><span class="p">:</span>
-<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>    <span class="k">return</span> <span class="n">request</span><span class="o">.</span><span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">store</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nd">@asynccontextmanager</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">lifespan</span><span class="p">(</span><span class="n">app</span><span class="p">:</span> <span class="n">FastAPI</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AsyncIterator</span><span class="p">[</span><span class="kc">None</span><span class="p">]:</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>    <span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">storage</span> <span class="o">=</span> <span class="n">NoteStorage</span><span class="p">()</span>    <span class="c1"># один раз при старті</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>    <span class="k">yield</span>                                <span class="c1"># сервер працює</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>    <span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">storage</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>            <span class="c1"># один раз при зупинці</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">(</span><span class="n">lifespan</span><span class="o">=</span><span class="n">lifespan</span><span class="p">)</span>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_storage</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">Request</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">NoteStorage</span><span class="p">:</span>
+<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>    <span class="k">return</span> <span class="n">request</span><span class="o">.</span><span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">storage</span>
 </code></pre></div>
+<p><code>NoteStorage</code> тут — сховище нотаток у пам'яті, як у <a href="../../notes_tutorial/07_project/">розділі 7 нотаток</a> (метод <code>clear</code> — «забути все»). Якби воно створювалося в звичайній залежності, кожен запит отримував би нове, порожнє сховище, і щойно створена нотатка зникала б.</p>
 <table>
 <thead>
 <tr>
@@ -4890,49 +4903,49 @@
 <li><code>FastAPI(dependencies=[Depends(f, scope="lifespan")])</code> — виконати <code>f</code> при старті, навіть якщо значення не потрібне жодному ендпоінту (створити таблиці, прогріти кеш).</li>
 </ul>
 <p><strong>Задача.</strong> Пул з'єднань один на застосунок, а кожен запит бере з нього свою сесію. Код — <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/fastapi_limits/lifespan_deps_demo.py"><code>examples/fastapi_limits/lifespan_deps_demo.py</code></a>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">database_url</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>    <span class="k">return</span> <span class="s2">"postgresql://db/news"</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_pool</span><span class="p">(</span><span class="n">url</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Depends</span><span class="p">(</span><span class="n">database_url</span><span class="p">,</span> <span class="n">scope</span><span class="o">=</span><span class="s2">"lifespan"</span><span class="p">)])</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">Pool</span><span class="p">]:</span>
-<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>    <span class="n">pool</span> <span class="o">=</span> <span class="n">Pool</span><span class="p">(</span><span class="n">url</span><span class="p">)</span>            <span class="c1"># до yield — при старті застосунку</span>
-<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>    <span class="k">yield</span> <span class="n">pool</span>
-<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>    <span class="n">pool</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>                <span class="c1"># після yield — при зупинці</span>
-<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>
-<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>
-<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="n">PoolDep</span> <span class="o">=</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">Pool</span><span class="p">,</span> <span class="n">Depends</span><span class="p">(</span><span class="n">get_pool</span><span class="p">,</span> <span class="n">scope</span><span class="o">=</span><span class="s2">"lifespan"</span><span class="p">)]</span>
-<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>
-<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>
-<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_session</span><span class="p">(</span><span class="n">pool</span><span class="p">:</span> <span class="n">PoolDep</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>      <span class="c1"># звичайна залежність: на кожен запит</span>
-<a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a>    <span class="k">yield</span> <span class="n">pool</span><span class="o">.</span><span class="n">session</span><span class="p">()</span>
-<a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a>
-<a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a>
-<a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a><span class="n">SessionDep</span> <span class="o">=</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Depends</span><span class="p">(</span><span class="n">get_session</span><span class="p">)]</span>
-<a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a>
-<a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a>
-<a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a><span class="k">def</span><span class="w"> </span><span class="nf">create_tables</span><span class="p">(</span><span class="n">pool</span><span class="p">:</span> <span class="n">PoolDep</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
-<a id="__codelineno-3-22" name="__codelineno-3-22" href="#__codelineno-3-22"></a>
-<a id="__codelineno-3-23" name="__codelineno-3-23" href="#__codelineno-3-23"></a>
-<a id="__codelineno-3-24" name="__codelineno-3-24" href="#__codelineno-3-24"></a><span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">(</span><span class="n">dependencies</span><span class="o">=</span><span class="p">[</span><span class="n">Depends</span><span class="p">(</span><span class="n">create_tables</span><span class="p">,</span> <span class="n">scope</span><span class="o">=</span><span class="s2">"lifespan"</span><span class="p">)])</span>
-<a id="__codelineno-3-25" name="__codelineno-3-25" href="#__codelineno-3-25"></a>
-<a id="__codelineno-3-26" name="__codelineno-3-26" href="#__codelineno-3-26"></a>
-<a id="__codelineno-3-27" name="__codelineno-3-27" href="#__codelineno-3-27"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/news"</span><span class="p">)</span>
-<a id="__codelineno-3-28" name="__codelineno-3-28" href="#__codelineno-3-28"></a><span class="k">def</span><span class="w"> </span><span class="nf">list_news</span><span class="p">(</span><span class="n">session</span><span class="p">:</span> <span class="n">SessionDep</span><span class="p">,</span> <span class="n">pool</span><span class="p">:</span> <span class="n">PoolDep</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span> <span class="o">|</span> <span class="nb">int</span><span class="p">]:</span> <span class="o">...</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">database_url</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>    <span class="k">return</span> <span class="s2">"postgresql://db/notes"</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_pool</span><span class="p">(</span><span class="n">url</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Depends</span><span class="p">(</span><span class="n">database_url</span><span class="p">,</span> <span class="n">scope</span><span class="o">=</span><span class="s2">"lifespan"</span><span class="p">)])</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">Pool</span><span class="p">]:</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>    <span class="n">pool</span> <span class="o">=</span> <span class="n">Pool</span><span class="p">(</span><span class="n">url</span><span class="p">)</span>            <span class="c1"># до yield — при старті застосунку</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>    <span class="k">yield</span> <span class="n">pool</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>    <span class="n">pool</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>                <span class="c1"># після yield — при зупинці</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="n">PoolDep</span> <span class="o">=</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">Pool</span><span class="p">,</span> <span class="n">Depends</span><span class="p">(</span><span class="n">get_pool</span><span class="p">,</span> <span class="n">scope</span><span class="o">=</span><span class="s2">"lifespan"</span><span class="p">)]</span>
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>
+<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>
+<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_session</span><span class="p">(</span><span class="n">pool</span><span class="p">:</span> <span class="n">PoolDep</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>      <span class="c1"># звичайна залежність: на кожен запит</span>
+<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>    <span class="k">yield</span> <span class="n">pool</span><span class="o">.</span><span class="n">session</span><span class="p">()</span>
+<a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>
+<a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a>
+<a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a><span class="n">SessionDep</span> <span class="o">=</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Depends</span><span class="p">(</span><span class="n">get_session</span><span class="p">)]</span>
+<a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a>
+<a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a>
+<a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a><span class="k">def</span><span class="w"> </span><span class="nf">create_tables</span><span class="p">(</span><span class="n">pool</span><span class="p">:</span> <span class="n">PoolDep</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
+<a id="__codelineno-4-22" name="__codelineno-4-22" href="#__codelineno-4-22"></a>
+<a id="__codelineno-4-23" name="__codelineno-4-23" href="#__codelineno-4-23"></a>
+<a id="__codelineno-4-24" name="__codelineno-4-24" href="#__codelineno-4-24"></a><span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">(</span><span class="n">dependencies</span><span class="o">=</span><span class="p">[</span><span class="n">Depends</span><span class="p">(</span><span class="n">create_tables</span><span class="p">,</span> <span class="n">scope</span><span class="o">=</span><span class="s2">"lifespan"</span><span class="p">)])</span>
+<a id="__codelineno-4-25" name="__codelineno-4-25" href="#__codelineno-4-25"></a>
+<a id="__codelineno-4-26" name="__codelineno-4-26" href="#__codelineno-4-26"></a>
+<a id="__codelineno-4-27" name="__codelineno-4-27" href="#__codelineno-4-27"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/notes"</span><span class="p">)</span>
+<a id="__codelineno-4-28" name="__codelineno-4-28" href="#__codelineno-4-28"></a><span class="k">def</span><span class="w"> </span><span class="nf">list_notes</span><span class="p">(</span><span class="n">session</span><span class="p">:</span> <span class="n">SessionDep</span><span class="p">,</span> <span class="n">pool</span><span class="p">:</span> <span class="n">PoolDep</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span> <span class="o">|</span> <span class="nb">int</span><span class="p">]:</span> <span class="o">...</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>1) Старт застосунку: with TestClient(app) запускає lifespan
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>  [lifespan] database_url()
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>  [pool] відкрито пул до postgresql://db/news
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>  [lifespan] create_tables() через пул postgresql://db/news
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>   — старт завершено, далі три запити
-<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>  [request] видано сесія №1
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>  [request] видано сесія №2
-<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>  [request] видано сесія №3
-<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>   {'session': 'сесія №1', 'pool_id': 9824}
-<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>   {'session': 'сесія №2', 'pool_id': 9824}
-<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>   {'session': 'сесія №3', 'pool_id': 9824}
-<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>   той самий пул у всіх запитах: True
-<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>  [pool] пул закрито, видано сесій: 3
-<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>   — вийшли з with: зупинка
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>1) Старт застосунку: with TestClient(app) запускає lifespan
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>  [lifespan] database_url()
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>  [pool] відкрито пул до postgresql://db/notes
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>  [lifespan] create_tables() через пул postgresql://db/notes
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>   — старт завершено, далі три запити
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>  [request] видано сесія №1
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>  [request] видано сесія №2
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>  [request] видано сесія №3
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>   {'session': 'сесія №1', 'pool_id': 7872}
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>   {'session': 'сесія №2', 'pool_id': 7872}
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>   {'session': 'сесія №3', 'pool_id': 7872}
+<a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>   той самий пул у всіх запитах: True
+<a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>  [pool] пул закрито, видано сесій: 3
+<a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a>   — вийшли з with: зупинка
 </code></pre></div>
 <p>Порядок старту — від залежності до залежного: спершу <code>database_url</code>, потім пул, потім <code>create_tables</code>. Порівняно з <code>app.state</code>:</p>
 <table>
@@ -4967,50 +4980,50 @@
 </tbody>
 </table>
 <p><strong>Тести.</strong> Lifespan-залежності FastAPI шукає <strong>при старті</strong>, тому підміну ставлять <strong>до</strong> <code>with TestClient(app)</code> (<a href="https://fastapi.tiangolo.com/advanced/testing-lifespan/">Testing Lifespan Dependencies</a>):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">app</span><span class="o">.</span><span class="n">dependency_overrides</span><span class="p">[</span><span class="n">get_pool</span><span class="p">]</span> <span class="o">=</span> <span class="k">lambda</span><span class="p">:</span> <span class="n">FakePool</span><span class="p">(</span><span class="s2">"memory://"</span><span class="p">)</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="k">try</span><span class="p">:</span>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>    <span class="k">with</span> <span class="n">TestClient</span><span class="p">(</span><span class="n">app</span><span class="p">)</span> <span class="k">as</span> <span class="n">client</span><span class="p">:</span>
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>        <span class="nb">print</span><span class="p">(</span><span class="n">client</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/news"</span><span class="p">)</span><span class="o">.</span><span class="n">json</span><span class="p">()[</span><span class="s2">"session"</span><span class="p">])</span>
-<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="k">finally</span><span class="p">:</span>
-<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>    <span class="n">app</span><span class="o">.</span><span class="n">dependency_overrides</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">app</span><span class="o">.</span><span class="n">dependency_overrides</span><span class="p">[</span><span class="n">get_pool</span><span class="p">]</span> <span class="o">=</span> <span class="k">lambda</span><span class="p">:</span> <span class="n">FakePool</span><span class="p">(</span><span class="s2">"memory://"</span><span class="p">)</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="k">try</span><span class="p">:</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>    <span class="k">with</span> <span class="n">TestClient</span><span class="p">(</span><span class="n">app</span><span class="p">)</span> <span class="k">as</span> <span class="n">client</span><span class="p">:</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>        <span class="nb">print</span><span class="p">(</span><span class="n">client</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/notes"</span><span class="p">)</span><span class="o">.</span><span class="n">json</span><span class="p">()[</span><span class="s2">"session"</span><span class="p">])</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="k">finally</span><span class="p">:</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>    <span class="n">app</span><span class="o">.</span><span class="n">dependency_overrides</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>  [pool] відкрито пул до memory://
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>  [lifespan] create_tables() через пул memory://
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>  [request] видано фейкова сесія
-<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>   фейкова сесія
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>  [pool] відкрито пул до memory://
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>  [lifespan] create_tables() через пул memory://
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>  [request] видано фейкова сесія
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>   фейкова сесія
 </code></pre></div>
 <p><strong>Помилка, яку FastAPI ловить одразу.</strong> Lifespan-залежність створюється до першого запиту, тож запиту в неї немає. Спроба отримати <code>Request</code> падає ще при оголошенні маршруту, а не на першому запиті:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>DependencyScopeError: Lifespan dependency "request_path" requires "request" to be a dependency with scope="lifespan".
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>DependencyScopeError: Lifespan dependency "request_path" requires "request" to be a dependency with scope="lifespan".
 </code></pre></div>
 <p>Ще дві межі з документації:</p>
 <ul>
 <li>маршрути з <code>include_router()</code> належать головному застосунку: lifespan-залежність ініціалізується при його старті, навіть якщо її використовує лише один маршрут роутера. <strong>Змонтований</strong> підзастосунок (<code>app.mount</code>) має власний lifespan, і старт головного його не запускає;</li>
 <li>кожен робочий процес (<code>uvicorn --workers 4</code>) має свій екземпляр ресурсу.</li>
 </ul>
-<p>News Hub уживає обидва способи, і в кожного своя причина. Сховище в кроці 1 потрібне лише ендпоінтам, тому воно — lifespan-залежність <code>Depends(get_store, scope="lifespan")</code>. Клієнт Redis з кроку 4 і клієнт LLM з кроку 7 потрібні ще й middleware та фоновим задачам, до яких <code>Depends</code> не дістає. Тому їх створює функція <code>lifespan</code> і кладе в <code>app.state</code>, а ендпоінти отримують їх через звичайні залежності (<code>get_redis</code>, <code>get_llm_client</code>). Функція <code>lifespan</code> + <code>app.state</code> лишається підтримуваним способом, і він працює в будь-якій версії FastAPI.</p>
+<p>У нотатках Дмитро користується саме цим способом: сховище в пам'яті, а потім <code>engine</code> бази — lifespan-залежності <code>Depends(get_storage, scope="lifespan")</code> (<a href="../../notes_tutorial/07_project/">розділ 7</a>) і <code>Depends(get_engine, scope="lifespan")</code> (<a href="../../notes_tutorial/10_orm/">розділ 10</a>). Функція <code>lifespan</code> потрібна тоді, коли ресурс беруть не лише ендпоінти, а й middleware чи фонові задачі: до них <code>Depends</code> не дістає.</p>
 <h2 id="max-concurrency">Ліміт одночасності: <code>max_concurrency</code><a class="headerlink" href="#max-concurrency" title="Permanent link">&para;</a></h2>
 <p><strong>Задача.</strong> У пулі бази 5 з'єднань, а одночасних запитів — 50. Без обмеження 50 сесій одночасно чекатимуть з'єднання з пулу, і частина впаде з тайм-аутом пулу. З FastAPI 0.163 залежність можна обмежити: <code>Depends(get_session, max_concurrency=5)</code> — не більше п'яти одночасних викликів, решта <strong>чекає</strong>, не займаючи потік (<a href="https://fastapi.tiangolo.com/advanced/advanced-dependencies/#limit-dependency-concurrency">Limit dependency concurrency</a>).</p>
 <p>Код — <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/fastapi_limits/concurrency_limit_demo.py"><code>examples/fastapi_limits/concurrency_limit_demo.py</code></a>. «Сесія» триває 0,2 с, приходить 6 одночасних запитів:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="n">LimitedSession</span> <span class="o">=</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Depends</span><span class="p">(</span><span class="n">get_session</span><span class="p">,</span> <span class="n">max_concurrency</span><span class="o">=</span><span class="mi">2</span><span class="p">)]</span>   <span class="c1"># ОДИН об'єкт Depends — один ліміт</span>
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>
-<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>
-<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/a"</span><span class="p">)</span>
-<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">route_a</span><span class="p">(</span><span class="n">session</span><span class="p">:</span> <span class="n">LimitedSession</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span> <span class="o">...</span>
-<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>
-<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>
-<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/b"</span><span class="p">)</span>
-<a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">route_b</span><span class="p">(</span><span class="n">session</span><span class="p">:</span> <span class="n">LimitedSession</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span> <span class="o">...</span>
-<a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>
-<a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>
-<a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/c"</span><span class="p">)</span>
-<a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">route_c</span><span class="p">(</span><span class="n">session</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Depends</span><span class="p">(</span><span class="n">get_session</span><span class="p">,</span> <span class="n">max_concurrency</span><span class="o">=</span><span class="mi">2</span><span class="p">)])</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span> <span class="o">...</span>   <span class="c1"># власний ліміт</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="n">LimitedSession</span> <span class="o">=</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Depends</span><span class="p">(</span><span class="n">get_session</span><span class="p">,</span> <span class="n">max_concurrency</span><span class="o">=</span><span class="mi">2</span><span class="p">)]</span>   <span class="c1"># ОДИН об'єкт Depends — один ліміт</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/a"</span><span class="p">)</span>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">route_a</span><span class="p">(</span><span class="n">session</span><span class="p">:</span> <span class="n">LimitedSession</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span> <span class="o">...</span>
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>
+<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>
+<a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/b"</span><span class="p">)</span>
+<a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">route_b</span><span class="p">(</span><span class="n">session</span><span class="p">:</span> <span class="n">LimitedSession</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span> <span class="o">...</span>
+<a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a>
+<a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a>
+<a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/c"</span><span class="p">)</span>
+<a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">route_c</span><span class="p">(</span><span class="n">session</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Depends</span><span class="p">(</span><span class="n">get_session</span><span class="p">,</span> <span class="n">max_concurrency</span><span class="o">=</span><span class="mi">2</span><span class="p">)])</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span> <span class="o">...</span>   <span class="c1"># власний ліміт</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>Без ліміту:
-<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>  6 запитів ['/no-limit']: коди {200}, одночасно сесій ≤ 6, 0.2 с
-<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>max_concurrency=2, один SessionDep на /a і /b — ліміт спільний:
-<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>  6 запитів ['/a', '/b']: коди {200}, одночасно сесій ≤ 2, 0.6 с
-<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>/a через SessionDep і /c з власним Depends(..., max_concurrency=2) — ліміти окремі:
-<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>  6 запитів ['/a', '/c']: коди {200}, одночасно сесій ≤ 4, 0.4 с
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>Без ліміту:
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>  6 запитів ['/no-limit']: коди {200}, одночасно сесій ≤ 6, 0.2 с
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>max_concurrency=2, один SessionDep на /a і /b — ліміт спільний:
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>  6 запитів ['/a', '/b']: коди {200}, одночасно сесій ≤ 2, 0.6 с
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>/a через SessionDep і /c з власним Depends(..., max_concurrency=2) — ліміти окремі:
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>  6 запитів ['/a', '/c']: коди {200}, одночасно сесій ≤ 4, 0.4 с
 </code></pre></div>
 <p>Що видно:</p>
 <ul>
@@ -5023,7 +5036,9 @@
 <li>ліміт <strong>окремий для кожного процесу й циклу подій</strong>: <code>--workers 2</code> з <code>max_concurrency=5</code> — до 10 сесій разом. Розміру пулу бази FastAPI не знає: ліміт підбирай під кількість з'єднань і залиш запас для інших частин застосунку;</li>
 <li><strong>взаємне блокування:</strong> <code>Depends(get_session, max_concurrency=1, use_cache=False)</code> двічі в одному запиті — другий виклик чекає, поки закриється перший, а перший закриється лише наприкінці запиту. Якщо запиту потрібні кілька обмежених ресурсів, бери їх завжди в одному порядку.</li>
 </ul>
-<h2 id="news-hub">У News Hub<a class="headerlink" href="#news-hub" title="Permanent link">&para;</a></h2>
+<h2 id="news-hub">Далі, у новинах<a class="headerlink" href="#news-hub" title="Permanent link">&para;</a></h2>
+<p>У новинному агрегаторі <code>commit()</code> від початку стоїть у залежності, саме так, як хотів зробити Дмитро в нотатках: <code>get_db</code> робить його після <code>yield</code>. Тому з <a href="../../tutorials/03_sqlalchemy_alembic/">кроку 3</a> сесію підключено як <code>Depends(get_db, scope="function")</code>, а тест <code>test_failed_commit_is_500_not_200</code> перевіряє, що впалий <code>COMMIT</code> дає клієнту <code>500</code>.</p>
+<p>News Hub уживає обидва способи, і в кожного своя причина. Сховище в кроці 1 потрібне лише ендпоінтам, тому воно — lifespan-залежність <code>Depends(get_store, scope="lifespan")</code>. Клієнт Redis з кроку 4 і клієнт LLM з кроку 7 потрібні ще й middleware та фоновим задачам, до яких <code>Depends</code> не дістає. Тому їх створює функція <code>lifespan</code> і кладе в <code>app.state</code>, а ендпоінти отримують їх через звичайні залежності (<code>get_redis</code>, <code>get_llm_client</code>). Функція <code>lifespan</code> + <code>app.state</code> лишається підтримуваним способом, і він працює в будь-якій версії FastAPI.</p>
 <table>
 <thead>
 <tr>
@@ -5063,7 +5078,7 @@
 <tr>
 <td><code>commit()</code> після <code>yield</code> без <code>scope="function"</code></td>
 <td>клієнт отримує <code>201</code>, а <code>COMMIT</code> падає вже після відповіді</td>
-<td><code>Depends(get_db, scope="function")</code></td>
+<td><code>Depends(get_session, scope="function")</code></td>
 </tr>
 <tr>
 <td>ресурс на весь сервер у залежності на запит</td>
@@ -5095,7 +5110,7 @@
 <h2 id="questions">Перевір себе<a class="headerlink" href="#questions" title="Permanent link">&para;</a></h2>
 <ol>
 <li>Коли виконується код після <code>yield</code> у залежності за замовчуванням? А зі <code>scope="function"</code>? А після <code>yield</code> у <code>lifespan</code>?</li>
-<li>Чому <code>get_db</code> у News Hub підключено зі <code>scope="function"</code>?</li>
+<li>Дмитро переніс <code>commit()</code> у <code>get_session</code>, після <code>yield</code>. Чому тепер потрібен <code>scope="function"</code>?</li>
 <li>Чим <code>lifespan</code> + <code>app.state</code> відрізняється від <code>Depends(..., scope="lifespan")</code>?</li>
 <li>Чому <code>max_concurrency</code> не відхиляє зайві запити, а змушує їх чекати? Чим це відрізняється від rate limit?</li>
 <li>Два маршрути мають ділити один ліміт на 5 сесій. Як це записати?</li>
@@ -5231,7 +5246,7 @@
     
     
 
-      <script src="../../assets/javascripts/bundle.40ef154a.min.js"></script>
+      <script src="../../assets/javascripts/bundle.3509a7a6.min.js"></script>
       
       
         <script src="../../javascripts/mermaid_labels.js"></script>

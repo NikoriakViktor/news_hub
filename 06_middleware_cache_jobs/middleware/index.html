@@ -33,7 +33,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.7">
+      <meta name="generator" content="zensical-0.1.8">
     
     
       
@@ -44,7 +44,7 @@
       
         
       
-      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.eb881c21.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.537d608f.min.css">
       
         
           
@@ -312,6 +312,10 @@
       
         
           
+        
+      
+        
+      
         
       
         
@@ -822,6 +826,10 @@
       
         
           
+        
+      
+        
+      
         
       
         
@@ -5113,8 +5121,8 @@
 <p><strong>Що ти винесеш з цього розділу.</strong> Ти побачиш, як один шматок коду — журнал, час обробки, ліміт — може спрацювати для <strong>кожного</strong> запиту, і жоден ендпоінт про нього не знатиме. Спершу зробимо це простим Python: функцією, що загортає іншу функцію. Потім — справжній middleware у FastAPI, трьома способами, з ціною кожного. Далі розберемо порядок шарів («останній доданий — зовнішній»), чого middleware не бачить (<code>500</code>, кінець стрімінгу, WebSocket), вбудовані middleware і ліміт розміру тіла <code>max_body_size</code>. Код: <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/cache_jobs/middleware_demo.py"><code>examples/cache_jobs/middleware_demo.py</code></a>, <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/cache_jobs/plain_python_demo.py"><code>examples/cache_jobs/plain_python_demo.py</code></a>, <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/fastapi_limits/body_limits_demo.py"><code>examples/fastapi_limits/body_limits_demo.py</code></a>. Версії: FastAPI 0.168.1.</p>
 </blockquote>
 <h2 id="story">Історія: «чому цього запиту немає в журналі?»<a class="headerlink" href="#story" title="Permanent link">&para;</a></h2>
-<p>Оксана пише бекенд News Hub — агрегатора новин. Андрій робить мобільний застосунок, який читає стрічку з її API. Одного ранку Андрій пише: «Учора ввечері застосунок кілька разів отримав помилку. Ось час. Що там було?»</p>
-<p>Оксана відкриває журнал і бачить лише частину запитів. Рядок журналу вона додала в кожен ендпоінт вручну. Але <code>GET /api/newz</code> з одруківкою потрапив на <code>404</code> — ендпоінта немає, тож і рядка немає. А ще два ендпоінти, які дописав колега, журнал не пишуть узагалі: забули.</p>
+<p>Дмитро пише бекенд News Hub — агрегатора новин. Тарас робить мобільний застосунок, який читає стрічку з його API. Одного ранку Тарас пише: «Учора ввечері застосунок кілька разів отримав помилку. Ось час. Що там було?»</p>
+<p>Дмитро відкриває журнал і бачить лише частину запитів. Рядок журналу він додав у кожен ендпоінт вручну. Але <code>GET /api/newz</code> з одруківкою потрапив на <code>404</code> — ендпоінта немає, тож і рядка немає. А ще два ендпоінти, які він дописав пізно ввечері, журнал не пишуть узагалі: забув.</p>
 <details class="question">
 <summary>Подумай: де має жити код, який потрібен кожному запиту — навіть тому, для якого ендпоінта немає?</summary>
 <p>Не в ендпоінтах. Він має стояти <strong>перед</strong> ними, на шляху кожного запиту: запит заходить у цей код, той передає його далі, а відповідь повертається через нього ж назад. Тоді не можна «забути» його в новому ендпоінті, і <code>404</code> теж пройде крізь нього.</p>
@@ -5187,7 +5195,7 @@
 </code></pre></div>
 <p>Порівняй із <code>with_timing</code> з простого Python: «до», виклик того, що всередині, «після». Різниця лише в тому, що запит і відповідь тепер справжні, а FastAPI сам вставляє шар у ланцюжок для <strong>кожного</strong> запиту.</p>
 <h2 id="composition">Чому обгортки можна вкладати<a class="headerlink" href="#composition" title="Permanent link">&para;</a></h2>
-<p>Андрій хоче бачити в журналі й запити, які відхилив ліміт. Оксана пропонує два порядки. У якому з них запис про <code>429</code> зникне?</p>
+<p>Тарас хоче бачити в журналі й запити, які відхилив ліміт. Дмитро пропонує два порядки. У якому з них запис про <code>429</code> зникне?</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">journal</span><span class="p">(</span><span class="n">app</span><span class="p">):</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">handle</span><span class="p">(</span><span class="n">allowed</span><span class="p">):</span>
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>        <span class="n">status</span> <span class="o">=</span> <span class="n">app</span><span class="p">(</span><span class="n">allowed</span><span class="p">)</span>
@@ -5212,7 +5220,7 @@
 <p>Кожна обгортка приймає обробник і повертає обробник з тим самим способом виклику. Тому її результат можна передати наступній обгортці. Це <strong>композиція</strong>. Збереження інтерфейсу при додаванні поведінки — ідея патерна <strong>Decorator</strong>. Можливість обірвати шлях до наступного обробника споріднює приклад із <strong>Chain of Responsibility</strong>.</p>
 <p>У справжньому ASGI замість <code>allowed</code> передаємо <code>scope, receive, send</code>. Екземпляр класу з <code>async def __call__</code> теж підходить. Статус надходить у події <code>http.response.start</code> через <code>send</code>. Щоб його записати, зовнішній шар обгортає <code>send</code> і передає подію далі. Коли обмежувач сам відправив <code>429</code>, роутер, залежності маршруту й ендпоінт не виконаються. Тому <a href="../../03_fastapi_core/dependencies/">Depends</a> усередині маршруту не побачить цієї відмови.</p>
 <h3 id="real-stack">Та сама композиція у FastAPI<a class="headerlink" href="#real-stack" title="Permanent link">&para;</a></h3>
-<p>Оксана пробує це на готових шарах. <code>add_middleware</code> щоразу загортає застосунок, тож ці два записи будують ту саму цибулю:</p>
+<p>Дмитро пробує це на готових шарах. <code>add_middleware</code> щоразу загортає застосунок, тож ці два записи будують ту саму цибулю:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">()</span>
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">app</span><span class="o">.</span><span class="n">add_middleware</span><span class="p">(</span><span class="n">GZipMiddleware</span><span class="p">)</span>
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">app</span><span class="o">.</span><span class="n">add_middleware</span><span class="p">(</span><span class="n">TrustedHostMiddleware</span><span class="p">)</span>
@@ -5445,7 +5453,7 @@
 <ul>
 <li><strong>До <code>call_next</code> маршруту ще немає.</strong> <code>path_params</code> порожні, <code>scope["route"]</code> — <code>None</code>. Після <code>call_next</code> маршрутизатор уже дописав їх у спільний <code>scope</code>, тож шаблон шляху (<code>/items/{item_id}</code>) можна взяти для метрик. Але <strong>рішення «пускати чи ні» за маршрутом</strong> middleware прийняти не може. Для цього є залежність.</li>
 <li><strong><code>404</code> від <code>HTTPException</code></strong> middleware бачить як звичайну відповідь: вона сформована всередині.</li>
-<li><strong>Необроблений виняток (<code>/items/13</code>)</strong> не повертається з <code>call_next</code> відповіддю, а <strong>кидається</strong>. Код після <code>call_next</code> не виконується: ні заголовка, ні рядка «після» в журналі. Тобто саме найважливіші для розслідування запити зникають з журналу. Це той самий <code>/boom</code> з <a href="#plain-python">простого Python</a> — і саме ті запити, яких не знайшла Оксана.</li>
+<li><strong>Необроблений виняток (<code>/items/13</code>)</strong> не повертається з <code>call_next</code> відповіддю, а <strong>кидається</strong>. Код після <code>call_next</code> не виконується: ні заголовка, ні рядка «після» в журналі. Тобто саме найважливіші для розслідування запити зникають з журналу. Це той самий <code>/boom</code> з <a href="#plain-python">простого Python</a> — і саме ті запити, яких не знайшов Дмитро.</li>
 <li><strong><code>HTTPException</code> у самому middleware (<code>/guarded</code>)</strong> — це <code>500</code>, а не <code>401</code>. <code>ExceptionMiddleware</code> стоїть усередині й винятку з зовнішнього шару не ловить. Middleware, який хоче відмовити, <strong>повертає</strong> відповідь (<code>JSONResponse(status_code=401, ...)</code>), а не кидає виняток.</li>
 </ul>
 <details class="question">
@@ -5656,7 +5664,7 @@
 </code></pre></div>
 <details class="question">
 <summary>Подумай: <code>request_context</code> зареєстровано останнім. Яким він буде в цибулі і чому це правильно для журналу?</summary>
-<p>Зовнішнім. Тоді він бачить і <code>429</code>, які <code>rate_limit</code> повертає сам, не пускаючи запит усередину, — і журнал Оксани нарешті містить кожну відмову. Якби <code>request_context</code> додали першим, він став би найвнутрішнім і <code>429</code> пройшли б повз нього.</p>
+<p>Зовнішнім. Тоді він бачить і <code>429</code>, які <code>rate_limit</code> повертає сам, не пускаючи запит усередину, — і журнал Дмитра нарешті містить кожну відмову. Якби <code>request_context</code> додали першим, він став би найвнутрішнім і <code>429</code> пройшли б повз нього.</p>
 </details>
 <p>Розбір кожного — <a href="../../tutorials/04_middleware_redis/middleware/">крок 4</a>, <a href="../../tutorials/04_middleware_redis/rate_limit/">rate limit</a>. Що з цієї сторінки стосується News Hub:</p>
 <ul>
@@ -5914,7 +5922,7 @@
     
     
 
-      <script src="../../assets/javascripts/bundle.40ef154a.min.js"></script>
+      <script src="../../assets/javascripts/bundle.3509a7a6.min.js"></script>
       
       
         <script src="../../javascripts/mermaid_labels.js"></script>

@@ -33,7 +33,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.7">
+      <meta name="generator" content="zensical-0.1.8">
     
     
       
@@ -44,7 +44,7 @@
       
         
       
-      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.eb881c21.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.537d608f.min.css">
       
         
           
@@ -312,6 +312,10 @@
       
         
           
+        
+      
+        
+      
         
       
         
@@ -822,6 +826,10 @@
       
         
           
+        
+      
+        
+      
         
       
         
@@ -5075,10 +5083,10 @@
 <p><strong>Що ти винесеш з цього розділу.</strong> Ти зрозумієш, навіщо перевіряти кожну зміну на чужій, чистій машині, а не на своєму ноутбуці. Спершу збереш «CI руками»: скрипт на простому Python, який запускає лінтер і тести в чистих контейнерах на кількох версіях Python, — і він одразу знайде справжню помилку. Потім побачиш, чого такому скрипту бракує, і як те саме описує GitHub Actions: події, граф jobs і їхні виходи, матриця з <code>include</code>, <code>services</code>, кеш і артефакти, секрети й права, публікація образу, environments з підтвердженням людиною, перевірка ланцюга постачання і перевірка самого workflow до push. Код: <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/docker_ci/ci/ci_by_hand.py"><code>examples/docker_ci/ci/ci_by_hand.py</code></a>, <a href="https://github.com/NikoriakViktor/news_hub/tree/main/examples/docker_ci/workflows"><code>examples/docker_ci/workflows/</code></a>, <a href="https://github.com/NikoriakViktor/news_hub/blob/main/.github/workflows/news_hub.yml"><code>.github/workflows/news_hub.yml</code></a>; версії: Docker 29.1, actionlint 1.7.12, uv 0.13, gitleaks 8.30.</p>
 </blockquote>
 <h2 id="story">Історія: «у мене тести зелені»<a class="headerlink" href="#story" title="Permanent link">&para;</a></h2>
-<p>News Hub уже живе на сервері (<a href="../production_server/">Сервер у production</a>). Марко додає в тести нову залежність, запускає <code>pytest</code> у себе — зелено — і зливає зміну в <code>main</code>. Наступного ранку Оксана оновлює код на своєму ноутбуці і не може навіть встановити залежності. А ввечері Андрій питає, чому на сервері досі стара версія: хтось мав зібрати новий образ, але ніхто не пам'ятає, хто.</p>
+<p>News Hub уже живе на сервері (<a href="../production_server/">Сервер у production</a>). Тарас допомагає Дмитрові з тестами: додає в них нову залежність, запускає <code>pytest</code> у себе — зелено — і зливає зміну в <code>main</code>. Наступного ранку Дмитро оновлює код на своєму ноутбуці і не може навіть встановити залежності. А ввечері Тарас питає, чому на сервері досі стара версія: хтось із двох мав зібрати новий образ, але жоден не пам'ятає, хто.</p>
 <details class="question">
-<summary>Подумай: Марко чесно запустив тести. Що саме його «зелено» довело, а що — ні?</summary>
-<p>Довело лише одне: <strong>на ноутбуці Марка</strong>, з <strong>його</strong> версією Python, <strong>його</strong> вже встановленими пакетами й <strong>його</strong> файлами код проходить тести. Не довело:</p>
+<summary>Подумай: Тарас чесно запустив тести. Що саме його «зелено» довело, а що — ні?</summary>
+<p>Довело лише одне: <strong>на ноутбуці Тараса</strong>, з <strong>його</strong> версією Python, <strong>його</strong> вже встановленими пакетами й <strong>його</strong> файлами код проходить тести. Не довело:</p>
 <ul>
 <li>що на іншій версії Python залежності взагалі встановлюються;</li>
 <li>що він не забув закомітити файл, який лежить у нього локально;</li>
@@ -5087,7 +5095,7 @@
 <p>Потрібна перевірка, яка йде <strong>на чистій машині</strong>, <strong>щоразу</strong>, <strong>однаково для всіх</strong> — і результат якої видно в самому PR.</p>
 </details>
 <h2 id="plain-python">Спершу — простий Python: CI руками<a class="headerlink" href="#plain-python" title="Permanent link">&para;</a></h2>
-<p>Спробуймо самі. Скрипт <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/docker_ci/ci/ci_by_hand.py"><code>ci_by_hand.py</code></a> робить те, що мав би зробити Марко: запускає лінтер, а потім тести застосунку прикладу на кількох версіях Python, кожну — у <strong>чистому</strong> контейнері <code>python:&lt;версія&gt;-slim</code>. З ноутбука туди потрапляє лише код, змонтований для читання:</p>
+<p>Спробуймо самі. Скрипт <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/docker_ci/ci/ci_by_hand.py"><code>ci_by_hand.py</code></a> робить те, що мав би зробити Тарас: запускає лінтер, а потім тести застосунку прикладу на кількох версіях Python, кожну — у <strong>чистому</strong> контейнері <code>python:&lt;версія&gt;-slim</code>. З ноутбука туди потрапляє лише код, змонтований для читання:</p>
 <div class="highlight"><span class="filename">examples/docker_ci/ci/ci_by_hand.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">in_clean_container</span><span class="p">(</span><span class="n">python</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">script</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">cmd</span> <span class="o">=</span> <span class="p">[</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>        <span class="s2">"docker"</span><span class="p">,</span> <span class="s2">"run"</span><span class="p">,</span> <span class="s2">"--rm"</span><span class="p">,</span>
@@ -5121,8 +5129,8 @@
 <a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>підсумок: впало на ['3.10']
 </code></pre></div>
 <details class="question">
-<summary>Подумай: тести на 3.13 пройшли. Що сталося на 3.10, і чому Марко цього не побачив?</summary>
-<p>На 3.10 тести навіть не запустилися: <code>pip</code> не знайшов пакета <code>httpx2&gt;=2.16</code>. У цього пакета <code>requires_python = "&gt;=3.11"</code>, тож для Python 3.10 його версій просто немає. Марко працює на новішому Python, і в нього все встановилось. Саме так ламається «у мене працює»: не код, а <strong>середовище</strong>.</p>
+<summary>Подумай: тести на 3.13 пройшли. Що сталося на 3.10, і чому Тарас цього не побачив?</summary>
+<p>На 3.10 тести навіть не запустилися: <code>pip</code> не знайшов пакета <code>httpx2&gt;=2.16</code>. У цього пакета <code>requires_python = "&gt;=3.11"</code>, тож для Python 3.10 його версій просто немає. Тарас працює на новішому Python, і в нього все встановилось. Саме так ламається «у мене працює»: не код, а <strong>середовище</strong>.</p>
 <p>Цю помилку скрипт знайшов по-справжньому: матриця прикладу <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/docker_ci/workflows/ci.yml"><code>workflows/ci.yml</code></a> містила <code>3.10</code>, хоча залежності тестів її вже не підтримували. Після цього запуску найнижчою версією в матриці стала 3.11.</p>
 </details>
 <p>Із правильним набором версій:</p>
@@ -5139,7 +5147,7 @@
 <details class="question">
 <summary>Подумай: скрипт працює і знаходить помилки. Чому команди однаково не обходяться ним?</summary>
 <ul>
-<li><strong>Його треба не забути запустити.</strong> Марко забув би й цього разу. Перевірка, яку запускає людина, — не перевірка.</li>
+<li><strong>Його треба не забути запустити.</strong> Тарас забув би й цього разу. Перевірка, яку запускає людина, — не перевірка.</li>
 <li><strong>Результат бачить лише той, хто запустив.</strong> У PR не видно, що тести пройшли, і нічим не заборонити злиття, якщо не пройшли.</li>
 <li><strong>Повільно й послідовно.</strong> 50 секунд на ноутбуці, версії одна за одною. А ще потрібні Redis і PostgreSQL для справжніх тестів.</li>
 <li><strong>Немає доставки.</strong> Скрипт нічого не збирає і нікуди не публікує; образ для сервера знову хтось має зібрати руками.</li>
@@ -5944,7 +5952,7 @@
     
     
 
-      <script src="../../assets/javascripts/bundle.40ef154a.min.js"></script>
+      <script src="../../assets/javascripts/bundle.3509a7a6.min.js"></script>
       
       
         <script src="../../javascripts/mermaid_labels.js"></script>

@@ -33,7 +33,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.7">
+      <meta name="generator" content="zensical-0.1.8">
     
     
       
@@ -44,7 +44,7 @@
       
         
       
-      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.eb881c21.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.537d608f.min.css">
       
         
           
@@ -312,6 +312,10 @@
       
         
           
+        
+      
+        
+      
         
       
         
@@ -822,6 +826,10 @@
       
         
           
+        
+      
+        
+      
         
       
         
@@ -4989,12 +4997,12 @@
 <p><strong>Що ти винесеш з цього розділу.</strong> Ти побачиш, як кеш робить повільну відповідь миттєвою — і чому з цієї ж миті API може почати брехати. Спершу простий Python: <code>functools.lru_cache</code> і словник з часом життя. Потім серверний кеш у Redis за схемою cache-aside, три способи його скидати (видалити ключ, версія, теги), гонитва читання із записом, write-through, cache stampede (сотня запитів на один холодний ключ), робота без Redis і що взагалі варто кешувати. Наприкінці — як усе це влаштовано в News Hub і чому клієнт Redis для кешу живе в <code>app.state</code>. Код: <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/cache_jobs/cache_demo.py"><code>examples/cache_jobs/cache_demo.py</code></a>, <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/cache_jobs/plain_python_demo.py"><code>plain_python_demo.py</code></a>. Версії: Redis 7.4, redis-py, fakeredis.</p>
 </blockquote>
 <h2 id="story">Історія: стрічка за дві секунди<a class="headerlink" href="#story" title="Permanent link">&para;</a></h2>
-<p>Андрій відкриває мобільний застосунок News Hub і чекає. Стрічка з'являється за дві секунди. Він пише Оксані: «Користувачі скаржаться. Кожен, хто відкриває застосунок, бачить ту саму першу сторінку — навіщо щоразу рахувати її заново?»</p>
-<p>Оксана дивиться в журнал. Справді: за хвилину прийшли сотні однакових <code>GET /api/news</code>, і кожен пішов у базу з тим самим <code>SELECT</code>. База щоразу рахує те саме, а відповідь щоразу однакова.</p>
+<p>Тарас відкриває мобільний застосунок News Hub і чекає. Стрічка з'являється за дві секунди. Він пише Дмитрові: «Користувачі скаржаться. Кожен, хто відкриває застосунок, бачить ту саму першу сторінку — навіщо щоразу рахувати її заново?»</p>
+<p>Дмитро дивиться в журнал. Справді: за хвилину прийшли сотні однакових <code>GET /api/news</code>, і кожен пішов у базу з тим самим <code>SELECT</code>. База щоразу рахує те саме, а відповідь щоразу однакова.</p>
 <details class="question">
 <summary>Подумай: що зробив би ти, якби тебе сто разів за хвилину питали те саме?</summary>
 <p>Запам'ятав би відповідь і повторював її, не рахуючи знову. Це і є <strong>кеш</strong>: результат дорогої роботи, збережений, щоб віддати його наступному, хто спитає те саме.</p>
-<p>Але відразу з'являється друге питання: а якщо за цю хвилину відповідь змінилась? Редактор виправив заголовок, зібрано нові новини — а ти повторюєш стару. Решта сторінки — про те, як жити з цим другим питанням.</p>
+<p>Але відразу з'являється друге питання: а якщо за цю хвилину відповідь змінилась? Дмитро виправив заголовок, зібрано нові новини — а ти повторюєш стару. Решта сторінки — про те, як жити з цим другим питанням.</p>
 </details>
 <h2 id="plain-python">Спершу — простий Python<a class="headerlink" href="#plain-python" title="Permanent link">&para;</a></h2>
 <p>У стандартній бібліотеці Python кеш уже є: декоратор <code>functools.lru_cache</code> запам'ятовує результат функції для кожного набору аргументів. Перевіримо його на «базі», яка думає 200 мс (<a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/cache_jobs/plain_python_demo.py"><code>plain_python_demo.py</code></a>, розділ 3):</p>
@@ -5112,7 +5120,7 @@
 </tbody>
 </table>
 <details class="question">
-<summary>Подумай: браузер Андрія закешував стрічку на 5 хвилин (<code>Cache-Control: max-age=300</code>). Оксана виправила помилку в заголовку. Як змусити браузер Андрія забути стару копію?</summary>
+<summary>Подумай: браузер Тараса закешував стрічку на 5 хвилин (<code>Cache-Control: max-age=300</code>). Дмитро виправив помилку в заголовку. Як змусити браузер Тараса забути стару копію?</summary>
 <p>Ніяк. Копія лежить на його телефоні, і сервер до неї не дотягнеться: браузер не питатиме сервер, доки не мине <code>max-age</code>. Тому HTTP-кеш ставлять обережно й на короткий час, а серверний кеш — свій, і скинути його можна будь-коли.</p>
 </details>
 <p>HTTP-кеш і <code>ETag</code> з <code>304 Not Modified</code> розібрано в Частині I (<a href="../../01_http_and_rest/rest_principles/#caching">Кешованість</a>). Далі йдеться про серверний кеш.</p>
@@ -5773,7 +5781,7 @@
     
     
 
-      <script src="../../assets/javascripts/bundle.40ef154a.min.js"></script>
+      <script src="../../assets/javascripts/bundle.3509a7a6.min.js"></script>
       
       
         <script src="../../javascripts/mermaid_labels.js"></script>

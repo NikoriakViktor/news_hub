@@ -8,7 +8,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Маршрут «Zero to Hero: нотатки» · розділ 13 з 21 · ← 12. Middleware · 14. Rate limit → Код: mw_03_redis_cache/notes_app/cache.py…">
+        <meta name="description" content="Маршрут «Zero to Hero: нотатки» · розділ 13 з 23 · ← 12. Middleware · 14. Rate limit → Код: mw_03_redis_cache/notes_app/cache.py…">
       
       
         <meta name="author" content="Viktor Nikoriak">
@@ -33,7 +33,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.7">
+      <meta name="generator" content="zensical-0.1.8">
     
     
       
@@ -44,7 +44,7 @@
       
         
       
-      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.eb881c21.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.537d608f.min.css">
       
         
           
@@ -314,6 +314,10 @@
       
         
           
+        
+      
+        
+      
         
       
         
@@ -822,6 +826,10 @@
       
         
           
+        
+      
+        
+      
         
       
         
@@ -1708,6 +1716,60 @@
   
   
     <li class="md-nav__item">
+      <a href="../20_frontend/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  20. Олена відкриває браузер
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../21_client/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  21. Контракт, який не мовчить
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../django_or_fastapi/" class="md-nav__link">
         
   
@@ -1715,7 +1777,7 @@
   <span class="md-ellipsis">
     
   
-  20. Django чи FastAPI
+  22. Django чи FastAPI
 
     
   </span>
@@ -1742,7 +1804,7 @@
   <span class="md-ellipsis">
     
   
-  21. Далі: новинний агрегатор
+  23. Далі: новинний агрегатор
 
     
   </span>
@@ -2507,6 +2569,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -2541,7 +2607,7 @@
 
 <h1 id="cache">13. Кеш у Redis: той самий список без SQL<a class="headerlink" href="#cache" title="Permanent link">&para;</a></h1>
 <blockquote>
-<p>Маршрут <a href="../">«Zero to Hero: нотатки»</a> · розділ 13 з 21 · <a href="../12_middleware/">← 12. Middleware</a> · <a href="../14_rate_limit/">14. Rate limit →</a>
+<p>Маршрут <a href="../">«Zero to Hero: нотатки»</a> · розділ 13 з 23 · <a href="../12_middleware/">← 12. Middleware</a> · <a href="../14_rate_limit/">14. Rate limit →</a>
 Код: <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/mw_03_redis_cache/notes_app/cache.py"><code>mw_03_redis_cache/notes_app/cache.py</code></a>, <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/mw_03_redis_cache/notes_app/dependencies.py"><code>mw_03_redis_cache/notes_app/dependencies.py</code></a>, <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/mw_03_redis_cache/tests/test_main.py">тести кроку</a>; Django для порівняння — <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/django_mw/notes/views.py"><code>django_mw/notes/views.py</code></a>.
 Теорія: <a href="../../06_middleware_cache_jobs/redis_basics/">Redis: основи</a>, <a href="../../06_middleware_cache_jobs/caching/">Кешування</a>, <a href="../../06_middleware_cache_jobs/caching/#invalidation">інвалідація кешу</a>.</p>
 <p><strong>Що ти винесеш з цього розділу.</strong> Ти познайомишся з <strong>Redis</strong> — сховищем «ключ → значення» в пам'яті — і покладеш у нього список нотаток: другий однаковий запит обійдеться без жодного SQL. Ти навчишся складати ключ кешу так, щоб порядок параметрів не мав значення, і скидати застарілий кеш одним <code>INCR</code> замість пошуку й видалення ключів. Ти побачиш «застарілий кеш» наживо — і зрозумієш, чому кешувати можна лише там, де знаєш, коли дані змінюються. І знову: ендпоінти не зміняться жодним символом. Наприкінці — те саме вбудованим кешем Django.</p>
@@ -2738,7 +2804,7 @@
 <p>Змінилось одне: яку функцію викликає <code>StorageDep</code>. Роутер, ендпоінти, <code>NoteDep</code> — без змін. Так само, як у розділах 8–11, коли під ендпоінтами словник змінився на SQLite, а SQLite — на ORM.</p>
 <details class="question">
 <summary>Подумай: чому кеш не зробили middleware? Middleware теж бачить кожен <code>GET /notes</code> і міг би запам'ятовувати відповідь.</summary>
-<p>Middleware знає лише HTTP: адресу, заголовки, тіло. Він <strong>не знає</strong>, коли нотатки змінились — скажімо, <code>PATCH /notes/2</code> змінює список, а <code>GET /health</code> — ні; <code>POST /notes</code> з помилкою <code>422</code> теж нічого не змінює. Довелося б у middleware дублювати знання про те, які запити що змінюють. Сховище ж знає точно: щойно <code>create</code> зробив <code>COMMIT</code> — список застарів. Кешуємо там, де відомо <strong>і що читаємо, і коли змінюємо</strong>. (Новинний агрегатор книги таки скидає кеш у middleware — але з умовою «успішний запис у новини», див. <a href="../next/">розділ 21</a>.)</p>
+<p>Middleware знає лише HTTP: адресу, заголовки, тіло. Він <strong>не знає</strong>, коли нотатки змінились — скажімо, <code>PATCH /notes/2</code> змінює список, а <code>GET /health</code> — ні; <code>POST /notes</code> з помилкою <code>422</code> теж нічого не змінює. Довелося б у middleware дублювати знання про те, які запити що змінюють. Сховище ж знає точно: щойно <code>create</code> зробив <code>COMMIT</code> — список застарів. Кешуємо там, де відомо <strong>і що читаємо, і коли змінюємо</strong>. (Новинний агрегатор книги таки скидає кеш у middleware — але з умовою «успішний запис у новини», див. <a href="../next/">розділ 23</a>.)</p>
 </details>
 <h2 id="result">Результат<a class="headerlink" href="#result" title="Permanent link">&para;</a></h2>
 <p>Запускаємо справжній Redis і сервер:</p>
@@ -3095,7 +3161,7 @@
     
     
 
-      <script src="../../assets/javascripts/bundle.40ef154a.min.js"></script>
+      <script src="../../assets/javascripts/bundle.3509a7a6.min.js"></script>
       
       
         <script src="../../javascripts/mermaid_labels.js"></script>

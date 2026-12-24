@@ -33,7 +33,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="zensical-0.1.7">
+      <meta name="generator" content="zensical-0.1.8">
     
     
       
@@ -44,7 +44,7 @@
       
         
       
-      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.eb881c21.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.537d608f.min.css">
       
         
           
@@ -312,6 +312,10 @@
       
         
           
+        
+      
+        
+      
         
       
         
@@ -822,6 +826,10 @@
       
         
           
+        
+      
+        
+      
         
       
         
@@ -5081,16 +5089,16 @@
 <p><strong>Як читати.</strong> У розділі є питання «Подумай». Спершу дай відповідь сам, хоч навмання, і лише потім розгорни підказку.</p>
 </blockquote>
 <h2 id="story">Історія: «у тестах усе зелене»<a class="headerlink" href="#story" title="Permanent link">&para;</a></h2>
-<p>Оксана написала ендпоінти новин і перевірила їх так, як уже вміє перевіряти функції: викликала <code>create_article(...)</code>, <code>get_article(...)</code> у тестах і порівняла результат. Усе зелене.</p>
-<p>Андрій підключає мобільний застосунок і пише три повідомлення поспіль:</p>
+<p>Дмитро написав ендпоінти новин і перевірив їх так, як уже вміє перевіряти функції: викликав <code>create_article(...)</code>, <code>get_article(...)</code> у тестах і порівняв результат. Усе зелене.</p>
+<p>Тарас підключає мобільний застосунок і пише три повідомлення поспіль:</p>
 <ol>
 <li>«Надсилаю заголовок з чотирьох літер — у відповідь 422, а в тебе в тестах про це нічого немає. Це так задумано?»</li>
 <li>«Шукаю <code>?q=</code> з порожнім рядком — 422. А в тебе в тесті порожній пошук повертає всі новини».</li>
 <li>«Мені потрібен заголовок <code>X-Request-ID</code> у кожній відповіді, щоб надсилати тобі в баг-репортах. Він точно завжди є?»</li>
 </ol>
-<p>Оксана відкриває свої тести: жоден із них не бачив ні <code>422</code>, ні заголовків.</p>
+<p>Дмитро відкриває свої тести: жоден із них не бачив ні <code>422</code>, ні заголовків.</p>
 <details class="question">
-<summary>Подумай: функції ендпоінтів ті самі, що працюють у застосунку. Чому тести, які викликають їх напряму, не бачать того, про що пише Андрій?</summary>
+<summary>Подумай: функції ендпоінтів ті самі, що працюють у застосунку. Чому тести, які викликають їх напряму, не бачать того, про що пише Тарас?</summary>
 <p>Бо валідацію тіла й параметрів, коди відповіді і заголовки робить не функція ендпоінта, а <strong>FastAPI навколо неї</strong>. Коли приходить HTTP-запит, FastAPI знаходить маршрут, розбирає JSON, перевіряє його моделлю Pydantic, перевіряє <code>Query(min_length=2)</code>, викликає залежності, і лише потім — функцію. А відповідь проходить крізь middleware, яке дописує <code>X-Request-ID</code>. Прямий виклик функції пропускає все це. Подивимось на це вживу.</p>
 </details>
 <h2 id="plain-python">Спершу — простий Python<a class="headerlink" href="#plain-python" title="Permanent link">&para;</a></h2>
@@ -5302,7 +5310,7 @@
 <a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>409 {'detail': 'новина з таким slug уже є'}
 <a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>404 {'detail': 'новину не знайдено'}
 </code></pre></div>
-<p>Тепер видно все, чого бракувало: <code>422</code> з точним місцем помилки (<code>loc: ['body', 'title']</code>), <code>201</code> для створення, <code>409</code> для дубля, <code>404</code> як відповідь, а не виняток. У заголовках — <code>X-Request-ID</code> від middleware. Поля <code>id</code> немає: <code>response_model=ArticleOut</code> відфільтрував його. Те саме побачить Андрій зі свого застосунку.</p>
+<p>Тепер видно все, чого бракувало: <code>422</code> з точним місцем помилки (<code>loc: ['body', 'title']</code>), <code>201</code> для створення, <code>409</code> для дубля, <code>404</code> як відповідь, а не виняток. У заголовках — <code>X-Request-ID</code> від middleware. Поля <code>id</code> немає: <code>response_model=ArticleOut</code> відфільтрував його. Те саме побачить Тарас зі свого застосунку.</p>
 </details>
 <p><code>TestClient</code> має інтерфейс <code>httpx.Client</code>: <code>get</code>, <code>post(json=...)</code>, <code>params=</code>, <code>headers=</code>, <code>cookies</code>, а відповідь — <code>status_code</code>, <code>json()</code>, <code>text</code>, <code>headers</code>. Застосунок крутиться в окремому потоці зі своїм циклом подій, тож тест лишається звичайною синхронною функцією. Параметри конструктора, корисні в тестах: <code>base_url</code>, <code>headers</code> (за замовчуванням для кожного запиту — так News Hub додає токен адміна), <code>raise_server_exceptions</code>, <code>follow_redirects</code>.</p>
 <p>У Starlette 1.x <code>TestClient</code> працює на пакеті <strong><code>httpx2</code></strong>; зі старим <code>httpx</code> він ще працює, але з попередженням:</p>
@@ -5631,7 +5639,7 @@
 <a id="__codelineno-24-12" name="__codelineno-24-12" href="#__codelineno-24-12"></a>        <span class="k">assert</span> <span class="n">rid</span> <span class="o">!=</span> <span class="n">sent</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">rid</span><span class="p">)</span> <span class="o">==</span> <span class="mi">32</span>
 </code></pre></div>
 <details class="question">
-<summary>Подумай: Андрій просив <code>X-Request-ID</code> у <strong>кожній</strong> відповіді. У тесті <code>500</code> вище є рядок <code>assert \"X-Request-ID\" not in response.headers</code>. Чому заголовка там немає?</summary>
+<summary>Подумай: Тарас просив <code>X-Request-ID</code> у <strong>кожній</strong> відповіді. У тесті <code>500</code> вище є рядок <code>assert \"X-Request-ID\" not in response.headers</code>. Чому заголовка там немає?</summary>
 <p>Бо необроблений виняток пролітає крізь <code>call_next</code> у middleware <code>request_id</code> — до рядка <code>response.headers["X-Request-ID"] = rid</code> справа не доходить. Відповідь <code>500</code> формує <code>ServerErrorMiddleware</code>, що стоїть <strong>зовні</strong> всіх middleware застосунку. Тест чесно фіксує цю межу: обіцянку «у кожній відповіді» застосунок поки не виконує.</p>
 </details>
 <ul>
@@ -5902,7 +5910,7 @@
     
     
 
-      <script src="../../assets/javascripts/bundle.40ef154a.min.js"></script>
+      <script src="../../assets/javascripts/bundle.3509a7a6.min.js"></script>
       
       
         <script src="../../javascripts/mermaid_labels.js"></script>
