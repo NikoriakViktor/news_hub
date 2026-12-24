@@ -12,7 +12,7 @@ from fastapi import FastAPI, Query
 warnings.filterwarnings("ignore", message=".*httpx.*")  # попередження Starlette про httpx, не стосується прикладу
 from fastapi.testclient import TestClient
 
-USERS = {42: {"id": 42, "name": "Оля"}}
+USERS = {42: {"id": 42, "name": "Олена"}}
 
 
 def show(title: str) -> None:

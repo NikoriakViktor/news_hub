@@ -80,7 +80,7 @@ def get_book(book_id: int) -> dict:
 Залежності, спільні для кількох роутерів, живуть в окремому модулі. Його імпортують роутери, а не `main.py`:
 
 ```python title="app/dependencies.py"
-TOKENS = {"secret": "olia", "admin-secret": "admin"}    # у справжньому застосунку — JWT (Частина VIII)
+TOKENS = {"secret": "olena", "admin-secret": "admin"}    # у справжньому застосунку — JWT (Частина VIII)
 
 
 def get_current_user(x_token: Annotated[str, Header()]) -> str:
@@ -167,14 +167,14 @@ def health() -> dict:
 2. запити
    GET  /books/1        {}                           → 200 {'id': 1, 'title': 'Dune'}
    GET  /books/9        {}                           → 404 {'detail': 'книги 9 немає'}
-   GET  /users/me       {'X-Token': 'secret'}        → 200 {'user': 'olia'}
+   GET  /users/me       {'X-Token': 'secret'}        → 200 {'user': 'olena'}
    GET  /admin/stats    {}                           → 422 [(['header', 'x-token'], 'Field required')]
    GET  /admin/stats    {'X-Token': 'secret'}        → 403 {'detail': 'лише для адміна'}
    GET  /admin/stats    {'X-Token': 'admin-secret'}  → 200 {'books': 2}
    POST /admin/reindex  {'X-Token': 'admin-secret'}  → 200 {'ok': True}
 ```
 
-??? question "Подумай: `olia` з правильним токеном отримує `403`, а запит без токена — `422`. Чому не `401` в обох випадках?"
+??? question "Подумай: `olena` з правильним токеном отримує `403`, а запит без токена — `422`. Чому не `401` в обох випадках?"
     Без заголовка `X-Token` FastAPI навіть не викликає залежність: обов'язкового параметра немає, тож `422`. З токеном `secret` користувача впізнано (не `401`), але це не адмін — `403 Forbidden`: «я знаю, хто ти, і тобі сюди не можна». `401` був би, якби токен був невідомий. Різниця між `401` і `403` — [Коди відповідей](../01_http_and_rest/status_codes.md).
 
 ## Що ще вміє `include_router` { #include-options }

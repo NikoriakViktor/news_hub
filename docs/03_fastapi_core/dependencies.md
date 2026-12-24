@@ -487,7 +487,7 @@ def get_token(x_token: Annotated[str, Header()]) -> str:
 def get_current_user(token: Annotated[str, Depends(get_token)]) -> str:
     if token != "secret":
         raise HTTPException(401, "невірний токен")
-    return "olia"
+    return "olena"
 
 
 UserDep = Annotated[str, Depends(get_current_user)]
@@ -502,7 +502,7 @@ def me(user: UserDep, token: Annotated[str, Depends(get_token)]) -> dict:
 
 ??? question "Подумай: скільки разів FastAPI викличе `get_token` на один запит?"
     ```text
-       GET /me (X-Token: secret)      → 200 {'user': 'olia', 'token_len': 6}
+       GET /me (X-Token: secret)      → 200 {'user': 'olena', 'token_len': 6}
                                         журнал: ['get_token', 'get_current_user', 'ендпоінт /me']
        GET /me (X-Token: wrong)       → 401 {'detail': 'невірний токен'}
                                         журнал: ['get_token', 'get_current_user']

@@ -4,7 +4,7 @@
 
 ## Історія: «сервер завис, а ендпоінт ні до чого» { #story }
 
-Оксана додає до демо-сервера News Hub ендпоінт, який забирає сторінку з джерела новин. Код вона бере зі свого старого скрипта — там був `requests`, і він працював. Ендпоінт оголошує як `async def`, «бо FastAPI асинхронний»:
+Дмитро додає до демо-сервера News Hub ендпоінт, який забирає сторінку з джерела новин. Код він бере зі свого старого скрипта — там був `requests`, і він працював. Ендпоінт оголошує як `async def`, «бо FastAPI асинхронний»:
 
 ```python
 @app.get("/requests")
@@ -12,9 +12,9 @@ async def with_requests(delay: float = 0.5) -> dict:
     return requests.get(f"{UPSTREAM}/page/1", params={"delay": delay}, timeout=10).json()
 ```
 
-Один запит у Swagger — пів секунди, все гаразд. А ввечері Андрій пише з мобільного клієнта: «Поки хтось оновлює сторінки, у мене не відкривається навіть стрічка. І `/health` іноді не відповідає — Docker уже двічі перезапускав контейнер».
+Один запит у Swagger — пів секунди, все гаразд. А ввечері Тарас пише з мобільного клієнта: «Поки хтось оновлює сторінки, у мене не відкривається навіть стрічка. І `/health` іноді не відповідає — Docker уже двічі перезапускав контейнер».
 
-Оксана дивується: «Стрічка й `/health` — інші ендпоінти. Вони взагалі не ходять у мережу».
+Дмитро дивується: «Стрічка й `/health` — інші ендпоінти. Вони взагалі не ходять у мережу».
 
 ??? question "Подумай: з розділу [Три типи ендпоінтів](endpoint_types.md#where) ти знаєш, де FastAPI виконує `async def`. Що відбувається з усіма іншими запитами, поки `requests.get` чекає відповідь джерела?"
     `async def` FastAPI виконує прямо в **циклі подій** — в одному-єдиному потоці процесу. `requests.get` — звичайна функція: вона не віддає керування через `await`, а просто сидить і чекає мережу. Поки вона чекає, потік циклу зайнятий, і цикл не може переключитись ні на `/health`, ні на стрічку. Отже, чекає **весь процес**.
@@ -65,7 +65,7 @@ async def pulse(stop: asyncio.Event, late: list[float], interval: float = 0.05) 
         late.append(loop.time() - start - interval)
 ```
 
-Пульс — це той самий `/health` з історії Андрія, тільки всередині процесу: дрібна задача, якій потрібен вільний цикл на мить.
+Пульс — це той самий `/health` з історії Тараса, тільки всередині процесу: дрібна задача, якій потрібен вільний цикл на мить.
 
 ??? question "Подумай: три «запити» одночасно через `asyncio.gather`, кожен по 0.3 с. Скільки триватиме кожен варіант і наскільки запізниться пульс?"
     ```text
@@ -105,7 +105,7 @@ async def pulse(stop: asyncio.Event, late: list[float], interval: float = 0.05) 
 
 ## Ментальна модель { #mental-model }
 
-Та сама історія Андрія в часі: клієнт A викликає `/requests`, клієнт B — `/health`.
+Та сама історія Тараса в часі: клієнт A викликає `/requests`, клієнт B — `/health`.
 
 ```mermaid
 sequenceDiagram
@@ -127,7 +127,7 @@ sequenceDiagram
 
 ## Дослід: мережа { #network }
 
-[`blocking_app.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/blocking_app.py) звертається до локального «джерела» [`upstream_app.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/upstream_app.py), яке відповідає через 0.5 с. Ендпоінт з історії Оксани і дві заміни:
+[`blocking_app.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/blocking_app.py) звертається до локального «джерела» [`upstream_app.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/upstream_app.py), яке відповідає через 0.5 с. Ендпоінт з історії Дмитра і дві заміни:
 
 ```python title="blocking_app.py (фрагмент)"
 @app.get("/requests")
@@ -167,7 +167,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 ??? note "Чому тут `lifespan` і `app.state`, а не lifespan-залежність, як сховище на кроці 1"
     На [кроці 1](../tutorials/01_fastapi_basics/depends_and_lifespan.md#depends) сховище потрібне лише ендпоінтам, тож його створює lifespan-залежність. Тут у `lifespan` живе ще й **фонова задача** `watch_lag` — її не просить жоден ендпоінт, вона має стартувати разом із процесом і зупинитись разом із ним. Ресурси, спільні з фоновими задачами й middleware, у News Hub з кроку 4 теж живуть у `lifespan` і `app.state` ([крок 4](../tutorials/04_middleware_redis/index.md)). Для механізму блокування різниці немає: важливо лише, що клієнт **один на процес**, а не новий на кожен запит.
 
-[`blocking_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/blocking_demo.py) надсилає п'ять одночасних запитів до кожного ендпоінта і поруч кожні 50 мс питає `/health` — як Андрій. «Лаг циклу» — найбільше запізнення фонової задачі-пульсу всередині сервера (про неї — [нижче](#lag)).
+[`blocking_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/blocking_demo.py) надсилає п'ять одночасних запитів до кожного ендпоінта і поруч кожні 50 мс питає `/health` — як Тарас. «Лаг циклу» — найбільше запізнення фонової задачі-пульсу всередині сервера (про неї — [нижче](#lag)).
 
 ??? question "Подумай: п'ять одночасних запитів, джерело відповідає за 0.5 с. Скільки триватиме кожен варіант і скільки чекатиме `/health`?"
     ```text
@@ -177,7 +177,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
        /httpx        async def + await httpx             0.51 с | /health до 0.00 с | лаг циклу 0.00 с
     ```
 
-    - `requests` у `async def`: п'ять запитів **по черзі**, 2.5 с, і цикл подій стояв до 2.47 с поспіль. `/health` чекав за всіма п'ятьма — саме це бачив Андрій.
+    - `requests` у `async def`: п'ять запитів **по черзі**, 2.5 с, і цикл подій стояв до 2.47 с поспіль. `/health` чекав за всіма п'ятьма — саме це бачив Тарас.
     - Той самий `requests` у `def` — 0.52 с: кожен виклик блокує свій потік пулу, а не цикл.
     - `httpx.AsyncClient` з `await` — 0.51 с і нуль затримки циклу: правильна заміна.
 
@@ -188,7 +188,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 Блокування **додається**, а не усереднюється. Якщо ендпоінт тримає цикл `t` секунд і приходить `n` таких запитів одночасно, останній з них і **кожен інший запит** процесу чекає до `n × t`. У досліді вище: 5 × 0.5 = 2.5 с.
 
 ??? question "Подумай: що зроблять клієнти, які не дочекались відповіді? І що зробить Docker, коли `/health` не відповідає?"
-    Клієнти повторюють запит — і черга до заблокованого циклу росте. Docker (чи балансувальник) після кількох невдалих перевірок `/health` вважає процес мертвим і перезапускає його — разом з усіма запитами, що вже виконувались. Саме це двічі бачив Андрій.
+    Клієнти повторюють запит — і черга до заблокованого циклу росте. Docker (чи балансувальник) після кількох невдалих перевірок `/health` вважає процес мертвим і перезапускає його — разом з усіма запитами, що вже виконувались. Саме це двічі бачив Тарас.
 
 Під навантаженням це розкручується спіраллю:
 
@@ -428,6 +428,6 @@ async def watch_lag(interval: float = 0.05) -> None:
 
 ## Що далі { #next }
 
-[Паралельні запити: `gather`, `TaskGroup`, `Semaphore`, тайм-аути](concurrency_patterns.md). Ми навчились не блокувати цикл. Але Оксані треба більше: забрати сім сторінок джерела **одночасно**, і щоб одна впала чи зависла сторінка не зіпсувала решту.
+[Паралельні запити: `gather`, `TaskGroup`, `Semaphore`, тайм-аути](concurrency_patterns.md). Ми навчились не блокувати цикл. Але Дмитрові треба більше: забрати сім сторінок джерела **одночасно**, і щоб одна впала чи зависла сторінка не зіпсувала решту.
 
 **Джерела:** Python — [Developing with asyncio](https://docs.python.org/3/library/asyncio-dev.html) (розділи «Debug Mode», «Running Blocking Code»), [`loop.run_in_executor`](https://docs.python.org/3/library/asyncio-eventloop.html#asyncio.loop.run_in_executor), [`loop.slow_callback_duration`](https://docs.python.org/3/library/asyncio-eventloop.html#asyncio.loop.slow_callback_duration), [`asyncio.to_thread`](https://docs.python.org/3/library/asyncio-task.html#asyncio.to_thread); FastAPI — [Concurrency and async / await](https://fastapi.tiangolo.com/async/); HTTPX — [Async Support](https://www.python-httpx.org/async/); [bcrypt на PyPI](https://pypi.org/project/bcrypt/).

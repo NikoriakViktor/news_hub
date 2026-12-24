@@ -53,7 +53,7 @@ def get_current_user(token: Annotated[str, Depends(get_token)]) -> str:
     LOG.append("get_current_user")
     if token != "secret":
         raise HTTPException(401, "невірний токен")
-    return "olia"
+    return "olena"
 
 
 UserDep = Annotated[str, Depends(get_current_user)]

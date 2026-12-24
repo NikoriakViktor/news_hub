@@ -4,7 +4,7 @@
 
 ## Історія: перший ендпоінт без фреймворку { #story }
 
-Оксана робить API, Андрій пише до нього мобільний застосунок. Андрієві потрібна одна річ: «Дай мені користувача за номером і скажи, скільки його записів показати: `GET /users/42?limit=5`». Оксана вирішує спершу обійтися без фреймворків: у Python же є вбудований HTTP-сервер.
+Дмитро робить API, Тарас пише до нього мобільний застосунок. Тарасові потрібна одна річ: «Дай мені користувача за номером і скажи, скільки його записів показати: `GET /users/42?limit=5`». Дмитро вирішує спершу обійтися без фреймворків: у Python же є вбудований HTTP-сервер.
 
 ## Спершу — простий Python { #plain-python }
 
@@ -15,7 +15,7 @@ import json
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-USERS = {42: {"id": 42, "name": "Оля"}}
+USERS = {42: {"id": 42, "name": "Олена"}}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -55,7 +55,7 @@ if __name__ == "__main__":
 Відповіді (`curl`):
 
 ```text
-GET /users/42?limit=5   -> 200 {"id": 42, "name": "Оля", "limit": 5}
+GET /users/42?limit=5   -> 200 {"id": 42, "name": "Олена", "limit": 5}
 GET /users/abc          -> 400 {"error": "user_id має бути числом"}
 GET /users/42?limit=0   -> 400 {"error": "limit від 1 до 100"}
 GET /users/42?limit=abc -> 400 {"error": "limit має бути числом"}
@@ -149,10 +149,10 @@ limit → in: query | required: False | schema: {'type': 'integer', 'default': 1
     `200`, і функція отримає `limit=0`. Тип `int` каже лише «це має бути ціле число». Про те, що `limit` має бути від 1 до 100, FastAPI нічого не знає: ми йому цього не сказали.
 
 ```text
-GET /users/42?limit=5    -> 200 {'id': 42, 'name': 'Оля', 'limit': 5}
-GET /users/42            -> 200 {'id': 42, 'name': 'Оля', 'limit': 10}
+GET /users/42?limit=5    -> 200 {'id': 42, 'name': 'Олена', 'limit': 5}
+GET /users/42            -> 200 {'id': 42, 'name': 'Олена', 'limit': 10}
 GET /users/42?limit=abc  -> 422 {'detail': [{'type': 'int_parsing', 'loc': ['query', 'limit'], 'msg': 'Input should be a valid integer, unable to parse string as an integer', 'input': 'abc'}]}
-GET /users/42?limit=0    -> 200 {'id': 42, 'name': 'Оля', 'limit': 0}
+GET /users/42?limit=0    -> 200 {'id': 42, 'name': 'Олена', 'limit': 0}
 ```
 
 Перетворення рядка `"5"` на число `5` і відмова на `abc` вже працюють: це дав тип `int`. А ось обмеження «від 1 до 100» з простого Python поки що зникло. Його треба кудись записати.
@@ -217,7 +217,7 @@ async def get_user(user_id: int, limit: Annotated[int, Query(ge=1, le=100)] = 10
     Дві. FastAPI спершу перевіряє **всі** параметри, збирає всі помилки, і лише потім вирішує: викликати функцію чи повернути `422`. Кожна помилка має `loc` — точне місце: `['path', 'user_id']` чи `['query', 'limit']`.
 
 ```text
-GET /users/42?limit=5    -> 200 {'id': 42, 'name': 'Оля', 'limit': 5}
+GET /users/42?limit=5    -> 200 {'id': 42, 'name': 'Олена', 'limit': 5}
 GET /users/42?limit=0    -> 422 [(['query', 'limit'], 'Input should be greater than or equal to 1')]
 GET /users/42?limit=500  -> 422 [(['query', 'limit'], 'Input should be less than or equal to 100')]
 GET /users/abc?limit=0   -> 422 [(['path', 'user_id'], 'Input should be a valid integer, unable to parse string as an integer'), (['query', 'limit'], 'Input should be greater than or equal to 1')]
@@ -254,7 +254,7 @@ from typing import Annotated
 from fastapi import FastAPI, HTTPException, Query
 
 app = FastAPI()
-USERS = {42: {"id": 42, "name": "Оля"}}
+USERS = {42: {"id": 42, "name": "Олена"}}
 
 
 @app.get("/users/{user_id}")
@@ -265,7 +265,7 @@ async def get_user(user_id: int, limit: Annotated[int, Query(ge=1, le=100)] = 10
 ```
 
 ```text
-GET /users/42?limit=5  -> 200 {"id": 42, "name": "Оля", "limit": 5}
+GET /users/42?limit=5  -> 200 {"id": 42, "name": "Олена", "limit": 5}
 GET /users/abc         -> 422 [{"type": "int_parsing", "loc": ["path", "user_id"], …}]
 GET /users/42?limit=0  -> 422 [{"type": "greater_than_equal", "loc": ["query", "limit"], …}]
 GET /users/abc?limit=0 -> 422 [{"loc": ["path", "user_id"], …}, {"loc": ["query", "limit"], …}]
