@@ -65,11 +65,12 @@ mypy --strict news_hub                     # step 12
 pytest -m docker                           # steps 10–12, needs Docker
 
 pip install -r requirements-docs.txt       # repo root
-zensical build --clean --strict         # writes site/; delete site/ and .cache/ afterwards
+python tools/build_site.py              # strict build: Ukrainian in site/, English in site/en/; delete site/ and .cache/ afterwards
+python tools/check_translation.py       # x.en.md must match x.md: change both together, menu labels in mkdocs.yml nav_translations
 ```
 
 CI: `.github/workflows/steps.yml` (pytest in every step and `examples/meteo_api`), `news_hub.yml` (full CI of
-`steps/12_ci_cd`: 2 Pythons, lowest versions, PostgreSQL, mypy, image + smoke, ghcr.io), `docs.yml` (`zensical build --clean --strict`, then `ghp-import` to `gh-pages` on push to `main`; PRs only build).
+`steps/12_ci_cd`: 2 Pythons, lowest versions, PostgreSQL, mypy, image + smoke, ghcr.io), `docs.yml` (`tools/check_translation.py`, `tools/build_site.py`, then `ghp-import` to `gh-pages` on push to `main`; PRs only build).
 
 Files with the executable bit (`scripts/*.sh`) live on NTFS with `core.filemode=false`: set the mode in the index,
 `git update-index --chmod=+x <file>`, or CI fails with `Permission denied`.
@@ -153,7 +154,7 @@ classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px;
   circuit breaker, JWT check…) gets a step-by-step trace: `flowchart TD`, one `subgraph` per step with
   `direction LR`, subgraphs linked to each other, the same data as the code next to it.
 - Calls over time (client → nginx → FastAPI → DB/Redis) — `sequenceDiagram`; tables — `erDiagram`.
-- Lowercase `так` / `ні` on edges. Check with `zensical build --clean --strict` and render in a browser: no «Syntax error in text».
+- Lowercase `так` / `ні` on edges. Check with `python tools/build_site.py` and render in a browser: no «Syntax error in text».
 
 ## Git
 

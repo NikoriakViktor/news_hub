@@ -124,6 +124,36 @@ assert events == [429]
 
 У справжньому ASGI замість `allowed` передаємо `scope, receive, send`. Екземпляр класу з `async def __call__` теж підходить. Статус надходить у події `http.response.start` через `send`. Щоб його записати, зовнішній шар обгортає `send` і передає подію далі. Коли обмежувач сам відправив `429`, роутер, залежності маршруту й ендпоінт не виконаються. Тому [Depends](../03_fastapi_core/dependencies.md) усередині маршруту не побачить цієї відмови.
 
+### Та сама композиція у FastAPI { #real-stack }
+
+Оксана пробує це на готових шарах. `add_middleware` щоразу загортає застосунок, тож ці два записи будують ту саму цибулю:
+
+```python
+app = FastAPI()
+app.add_middleware(GZipMiddleware)
+app.add_middleware(TrustedHostMiddleware)
+app.add_middleware(CORSMiddleware)
+
+# та сама ідея без FastAPI-помічника (спрощено):
+app = CORSMiddleware(TrustedHostMiddleware(GZipMiddleware(FastAPI())))
+```
+
+Справжній стек трохи довший: FastAPI додає свої шари. Ось що лежить у `app.middleware_stack` після першого запиту (FastAPI 0.168.4, Starlette 1.11.2):
+
+```text
+ServerErrorMiddleware > ExceptionTelemetryMiddleware > AppBodyLimitMiddleware > CORSMiddleware > TrustedHostMiddleware > GZipMiddleware > ExceptionMiddleware > AsyncExitStackMiddleware > APIRouter
+```
+
+Якщо ти вже знаєш ці ідеї з Python, ось де вони тут:
+
+| Ідея | Де вона в middleware |
+|---|---|
+| функція як значення | `receive`, `send`, `call_next` передають аргументами |
+| замикання | `send_wrapper` пам'ятає `start` і `send` |
+| об'єкт, який можна викликати | `__call__` у [`TimingASGI`](#three-ways) |
+| композиція | `self.app` — наступний шар |
+| поліморфізм | усі шари мають той самий виклик `(scope, receive, send)` |
+
 ## Ментальна модель: цибуля { #mental-model }
 
 !!! tip "Інтерактивна схема"
@@ -347,7 +377,7 @@ middleware бачив: ['http /']
 ## Middleware чи залежність { #middleware-vs-depends }
 
 ??? question "Подумай: адмін-ендпоінти мають перевіряти токен. Писати це в middleware з `if request.url.path.startswith(\"/api/admin\")` чи залежністю?"
-    Залежністю. Middleware не знає маршруту (див. [вище](#blind-spots)), тож перевірка за префіксом — це порівняння рядків до маршрутизації: `/API/admin`, `//api/admin` чи новий маршрут без префікса її обходять. Залежність виконується для знайденого маршруту, бачить розібрані параметри, а її `HTTPException` обробляється як слід.
+    Залежністю. Middleware не знає маршруту (див. [вище](#blind-spots)), тож перевірка за префіксом — це порівняння рядків до маршрутизації. Новий маршрут адміна без цього префікса пройде без перевірки. `/API/admin` і `//api/admin` теж її минають: сам FastAPI відповість на них `404`, але якщо проксі чи інший шар нормалізує шлях уже після перевірки, захисту немає. Залежність виконується для знайденого маршруту, бачить розібрані параметри, а її `HTTPException` обробляється як слід.
 
 Головну таблицю наведено на [кроці 4](../tutorials/04_middleware_redis/middleware.md#middleware-vs-depends). Коротке правило: middleware для того, що стосується **кожного запиту, незалежно від маршруту** (журнал, позначка, заголовки, стиснення). Залежність для того, що потребує **маршруту або розібраних даних** (користувач, права, сесія бази). Якщо залежність потрібна всім ендпоінтам, її підключають на рівні застосунку чи роутера: `FastAPI(dependencies=[...])`, `APIRouter(dependencies=[...])` ([Залежності](../03_fastapi_core/dependencies.md#levels)). Тоді вона й далі працює лише для знайдених маршрутів і бачить `HTTPException`-обробники.
 
@@ -377,9 +407,27 @@ https://…/api/news → 200
 | `HTTPSRedirectMiddleware` | `http://` → `307` на `https://` з тим самим шляхом і запитом | за проксі, що знімає TLS, застосунок бачить `http` і зациклиться, якщо не довіряє `X-Forwarded-Proto` |
 | `CORSMiddleware` | заголовки CORS і preflight | [окремий розділ](cors.md) |
 | `RequestBodyLimitMiddleware(max_body_size=...)` | `413` для завеликого тіла | є в Starlette 1.10; у FastAPI 0.164+ зручніше `max_body_size` — з різними лімітами для роутерів і ендпоінтів ([нижче](#body-limit)) |
-| `SessionMiddleware` | підписана cookie з сесією | потрібен `itsdangerous`; для JWT-API не потрібен |
+| `SessionMiddleware` | підписана cookie з сесією | потрібен `itsdangerous`; для JWT-API не потрібен. Підпис захищає від підробки, а не від читання: з cookie декодується `{"visits": 1}`. Секретів туди не клади; у Django за замовчуванням у cookie лише ключ, а дані в базі |
+| `OpenTelemetryMiddleware` | трасування запитів (span на кожен запит) | потрібен `opentelemetry-api`; у Starlette 1.11 позначений як експериментальний |
 
 Багато з цього можна зробити й у nginx: стиснення, HTTPS, розмір тіла, перевірку `Host`. Робити це двічі не треба. Обери одне місце й запиши, де саме.
+
+### Сторонні пакети { #third-party }
+
+Перш ніж ставити пакет, дивись на дату останнього релізу. Стан PyPI на 24 грудня 2026:
+
+| Пакет | Для чого | Останній реліз |
+|---|---|---|
+| `asgi-correlation-id` | id запиту в журналах | 5.0.1, червень 2026 |
+| `slowapi` | rate limit | 0.1.10, червень 2026 |
+| `starlette-context` | дані запиту, доступні будь-де в коді | 0.5.1, лютий 2026 |
+| `starlette-prometheus` | метрики | 0.10.0, вересень 2024 |
+| `fastapi-cache2` | декоратор `@cache` | 0.2.2, липень 2024 |
+| `starlette-csrf` | CSRF для форм із cookie | 3.0.0, червень 2023 |
+| `asgi-ratelimit` | rate limit | 0.10.0, грудень 2022 |
+
+!!! warning "Старий пакет тягне старі залежності"
+    `pip install "fastapi-cache2[redis]"` поставив `redis` 4.6.0, а в ній немає `aclose()` — методу з сучасних прикладів. А без окремо встановленого `jinja2` пакет із новою Starlette не імпортувався взагалі. Тому в книзі кеш написано [на самому `redis-py`](caching.md).
 
 ## Ліміт тіла запиту: `max_body_size` { #body-limit }
 
@@ -467,7 +515,7 @@ app.middleware("http")(request_context)
 |---|---|---|
 | `raise HTTPException(401)` у middleware | `500 Internal Server Error` | `return JSONResponse(status_code=401, ...)` |
 | журнал після `call_next` без `try/except` | `500` не потрапляють у журнал middleware | `try/except`: записати й `raise` |
-| перевірка прав у middleware за `request.url.path.startswith(...)` | обхід через `/API/...`, `//api`, новий маршрут без префікса | залежність на роутері |
+| перевірка прав у middleware за `request.url.path.startswith(...)` | новий маршрут без префікса лишається відкритим; шлях, який нормалізують після перевірки, теж | залежність на роутері |
 | `await response.body()` або читання `body_iterator` у middleware | стрімінг перестає бути стрімінгом, пам'ять | чистий ASGI з `send_wrapper` |
 | `X-Process-Time` для стрімінгу | показує час до заголовків | вимірювати в ASGI до `more_body=False` |
 | журнал доданий **першим** | стає найвнутрішнім і не бачить `429`/`400` зовнішніх шарів | журнал — останнім `add_middleware` |

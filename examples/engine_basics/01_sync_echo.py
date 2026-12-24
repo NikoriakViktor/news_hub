@@ -27,7 +27,7 @@ from http_trace import DB_NAME, URL, install, memory_sqlite, send, watch
 engine = create_engine(                 # ОДИН engine на весь застосунок: створюється під час імпорту
     URL,
     echo=True,           # друкувати SQL; у продакшні — False
-    # pool_size=5,       # скільки з'єднань пул тримає відкритими (SQLite в пам'яті пулу не має)
+    # pool_size=5,       # скільки з'єднань пул тримає відкритими (до SQLite в пам'яті не застосовується)
     # max_overflow=10,   # скільки ще можна відкрити понад pool_size у пік
     **memory_sqlite(URL),
 )
