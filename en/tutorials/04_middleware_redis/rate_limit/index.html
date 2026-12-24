@@ -1,0 +1,6016 @@
+
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Крок 4 · розділ 3 з 4. Код: news_hub/middleware.py. Теорія: Частина VI. Middleware, кеш і фонові задачі. Що ти винесеш з цього розділу. Ти обмежиш…">
+      
+      
+        <meta name="author" content="Viktor Nikoriak">
+      
+      
+        <link rel="canonical" href="https://nikoriak.dev/news_hub/tutorials/04_middleware_redis/rate_limit/">
+      
+      
+      
+      
+        <link rel="prev" href="../cache/">
+      
+      
+        <link rel="next" href="../background_jobs/">
+      
+      
+        
+          
+        
+          
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="zensical-0.1.7">
+    
+    
+      
+        <title>Rate limit: 429 і Retry-After - News Hub — FastAPI book</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../../../assets/stylesheets/modern/main.eb881c21.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../../../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../stylesheets/extra.css">
+    
+      <link rel="stylesheet" href="../../../stylesheets/share.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    <meta property="og:type" content="article">
+<meta property="og:site_name" content="News Hub — FastAPI book">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Rate limit: 429 і Retry-After - News Hub — FastAPI book">
+<meta property="og:description" content="FastAPI from types and Pydantic to Docker, Compose and CI/CD, built around a news aggregator">
+<meta property="og:url" content="https://nikoriak.dev/news_hub/en/tutorials/04_middleware_redis/rate_limit/">
+<meta property="og:image" content="https://nikoriak.dev/news_hub/en/assets/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="News Hub — FastAPI book">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Rate limit: 429 і Retry-After - News Hub — FastAPI book">
+<meta name="twitter:description" content="FastAPI from types and Pydantic to Docker, Compose and CI/CD, built around a news aggregator">
+<meta name="twitter:image" content="https://nikoriak.dev/news_hub/en/assets/og-card.png">
+
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+            <nav class="nk-sitebar" aria-label="nikoriak.dev">
+  <a class="nk-sitebar__home" href="https://nikoriak.dev/en/">← nikoriak.dev</a>
+  <a href="https://nikoriak.dev/en/projects/">Projects</a>
+  <a href="https://nikoriak.dev/en/books/">Books</a>
+  <a href="https://nikoriak.dev/en/about/">About</a>
+  <a href="https://nikoriak.dev/en/contact/">Contact</a>
+</nav>
+
+          </div>
+          
+        </aside>
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="https://nikoriak.dev/" title="News Hub — FastAPI book" class="md-header__button md-logo" aria-label="News Hub — FastAPI book" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            News Hub — FastAPI book
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Rate limit: 429 і Retry-After
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="None" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-hidden="true"  type="radio" name="__palette" id="__palette_0">
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Select language">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-languages" viewBox="0 0 24 24"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="../../../../tutorials/04_middleware_redis/rate_limit/" hreflang="uk" class="md-select__link">
+              Українська
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/NikoriakViktor/news_hub" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    NikoriakViktor/news_hub
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../.." class="md-tabs__link">
+        
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../00_getting_started/" class="md-tabs__link">
+          
+  
+  Getting Started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../notes_tutorial/" class="md-tabs__link">
+          
+  
+  Zero to Hero: Notes (a simple start)
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../../" class="md-tabs__link">
+          
+  
+  Zero to Hero: Tutorial
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../01_http_and_rest/" class="md-tabs__link">
+          
+  
+  Книга FastAPI: теорія
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../deep_dive/" class="md-tabs__link">
+          
+  
+  News Hub Deep Dive
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../labs/" class="md-tabs__link">
+          
+  
+  Practice
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../reference/" class="md-tabs__link">
+          
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../../TEACHING_GUIDE/" class="md-tabs__link">
+        
+  
+  For Teachers
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="https://nikoriak.dev/" title="News Hub — FastAPI book" class="md-nav__button md-logo" aria-label="News Hub — FastAPI book" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+
+    </a>
+    News Hub — FastAPI book
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/NikoriakViktor/news_hub" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    NikoriakViktor/news_hub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    <a href="../../../00_getting_started/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Getting Started
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    <a href="../../../notes_tutorial/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Zero to Hero: Notes (a simple start)
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Zero to Hero: Tutorial
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Zero to Hero: Tutorial
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../00_first_api/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Крок 0. Що таке API
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_2" id="__nav_4_2_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Крок 0. Що таке API
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../00_first_api/first_app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Перший API на 13 рядків
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../00_first_api/readiness/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Перевір себе
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../01_fastapi_basics/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Крок 1. Перший API на FastAPI
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_3" id="__nav_4_3_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Крок 1. Перший API на FastAPI
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../01_fastapi_basics/fastapi_app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  FastAPI над словниками
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../01_fastapi_basics/depends_and_lifespan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Depends і lifespan
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../01_fastapi_basics/parser/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Парсер: з HTML у новини
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../01_fastapi_basics/scrape_endpoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  POST /api/scrape
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../01_fastapi_basics/openapi_and_postman/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  OpenAPI і Postman
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../01_fastapi_basics/async_measurements/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Async чи blocking
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../01_fastapi_basics/pains/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Що болить
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../01_fastapi_basics/checkpoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Контрольна точка
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../02_typing_pydantic/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Крок 2. Типи і Pydantic
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_4" id="__nav_4_4_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Крок 2. Типи і Pydantic
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../02_typing_pydantic/type_hints_typeddict/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Анотації і TypedDict
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../02_typing_pydantic/newsitem_model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Модель NewsItem
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../02_typing_pydantic/trust_boundary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Межа довіри
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../02_typing_pydantic/newsitem_in_api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  NewsItem в API
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../02_typing_pydantic/checkpoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Контрольна точка
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../03_sqlalchemy_alembic/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Крок 3. База даних: SQLAlchemy і Alembic
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_5" id="__nav_4_5_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Крок 3. База даних: SQLAlchemy і Alembic
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03_sqlalchemy_alembic/engine_and_table/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Engine, сесії й таблиця
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03_sqlalchemy_alembic/repository/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Репозиторій замість NewsStore
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03_sqlalchemy_alembic/session_per_request/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Сесія на запит і COMMIT
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03_sqlalchemy_alembic/endpoint_inputs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Що отримує ендпоінт
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03_sqlalchemy_alembic/crud/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Повний CRUD
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03_sqlalchemy_alembic/alembic/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Міграції Alembic
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03_sqlalchemy_alembic/checkpoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Контрольна точка
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_6" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Крок 4. Middleware, кеш і Redis
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_6" id="__nav_4_6_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_6_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_4_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Крок 4. Middleware, кеш і Redis
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../middleware/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Middleware
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cache/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Кеш стрічки в Redis
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Rate limit: 429 і Retry-After
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Rate limit: 429 і Retry-After
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#task" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Історія: скрипт, який смикає збір
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#idea" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Ідея: охоронець з блокнотом
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#limiter" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Зміна 1: <code>RateLimiter</code> — одна транзакція
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Зміна 1: RateLimiter — одна транзакція">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#two-commands" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Чому дві команди — погано
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#middleware" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Зміна 2: middleware <code>rate_limit</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#result" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Результат: <code>429</code>, <code>Retry-After</code>, <code>X-RateLimit-*</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#fixed-window" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Фіксоване вікно: межа
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#redis-down" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Redis недоступний: fail-open
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#proxy" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        За проксі
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#mistakes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Пастки
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Пастки">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#case-two-commands" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Справа 1: <code>INCR</code>, потім <code>EXPIRE</code> окремо
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#no-nx" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Справа 2: <code>EXPIRE</code> без <code>NX</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#case-proxy" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Справа 3: ліміт за адресою проксі
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#case-endpoint" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Справа 4: ліміт в ендпоінті, після перевірки тіла
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#case-redis-down" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Справа 5: ліміт без рішення про збій Redis
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mistakes-summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Усі пастки разом
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rule" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Підсумок і правило
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Перевір себе
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#next" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Що далі
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../background_jobs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Фоновий збір: 202 і статус
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../checkpoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Контрольна точка
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_7" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../05_api_testing/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Крок 5. Тестування API
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_7" id="__nav_4_7_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_7_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_7">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Крок 5. Тестування API
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../05_api_testing/test_layers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Шари тестів: unit і integration
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../05_api_testing/html_fixtures/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Збережені сторінки замість рядків
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../05_api_testing/mock_network/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Мок мережі: patch where used
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../05_api_testing/fake_server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Фейк замість моку
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../05_api_testing/async_client/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  httpx.AsyncClient
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../05_api_testing/coverage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Покриття
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../05_api_testing/min_versions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Мінімальні версії
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../05_api_testing/checkpoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Контрольна точка
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_8" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../06_ai_dev_tools/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Крок 6. AI-інструменти розробника
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_8" id="__nav_4_8_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_8_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_8">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Крок 6. AI-інструменти розробника
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../06_ai_dev_tools/ai_ready_project/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Проєкт для AI-агента
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../06_ai_dev_tools/two_prompts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Одне завдання — два запити
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../06_ai_dev_tools/review_with_tests/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Рецензія AI-коду тестами
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../06_ai_dev_tools/checkpoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Контрольна точка
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_9" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../07_llm_api/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Крок 7. Аналіз новин через LLM API
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_9" id="__nav_4_9_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_9_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_9">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Крок 7. Аналіз новин через LLM API
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../07_llm_api/llm_client/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Один інтерфейс LLMClient
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../07_llm_api/gemini_pool/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Async-клієнт і пул моделей
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../07_llm_api/json_schema/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  JSON за схемою + Pydantic
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../07_llm_api/prompt_injection/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Промпт: новина — як дані
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../07_llm_api/circuit_breaker/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Circuit breaker
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../07_llm_api/db_cache_cost/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  База, кеш і вартість
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../07_llm_api/endpoints_and_tests/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Нові ендпоінти й тести
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../07_llm_api/checkpoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Контрольна точка
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_10" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../08_security/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Крок 8. Безпека: JWT, SSRF, webhook
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_10" id="__nav_4_10_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_10_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_10">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Крок 8. Безпека: JWT, SSRF, webhook
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../08_security/admin_jwt/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Адмін і JWT
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../08_security/ssrf/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  SSRF: куди ходить сервер
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../08_security/webhooks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Підписані webhook
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../08_security/security_tests/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Тести безпеки
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../08_security/checkpoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Контрольна точка
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_11" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../09_telegram_bot/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Крок 9. Telegram-бот
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_11" id="__nav_4_11_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_11_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_11">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Крок 9. Telegram-бот
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../09_telegram_bot/bot_structure/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Фабрики, роутер, залежності
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../09_telegram_bot/html_replies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  HTML: екранування і 4096
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../09_telegram_bot/subscriptions_notify/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Підписки і сповіщення
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../09_telegram_bot/scheduled_collector/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Збір новин за розкладом
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../09_telegram_bot/polling_webhook/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Polling і webhook у FastAPI
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../09_telegram_bot/checkpoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Контрольна точка
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_12" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../10_docker/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Крок 10. Docker-образ
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_12" id="__nav_4_12_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_12_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_12">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Крок 10. Docker-образ
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../10_docker/image_contents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Що потрапляє в образ
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../10_docker/layers_cache/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Шари й кеш
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../10_docker/user_data_env/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Користувач, дані, змінні
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../10_docker/health_shutdown/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Здоров'я і зупинка
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../10_docker/checkpoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Контрольна точка
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_13" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../11_compose_deploy/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Крок 11. Docker Compose і деплой
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_13" id="__nav_4_13_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_13_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_13">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Крок 11. Docker Compose і деплой
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../11_compose_deploy/startup_order/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Порядок запуску
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../11_compose_deploy/nginx_real_ip/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  nginx і IP клієнта
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../11_compose_deploy/env_secrets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Секрети в .env
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../11_compose_deploy/external_services/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Зовнішній сервіс не зупиняє старт
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../11_compose_deploy/deploy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Деплой на сервер
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../11_compose_deploy/backup_restore/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Бекап і відновлення
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../11_compose_deploy/checkpoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Контрольна точка
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_14" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../12_ci_cd/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Крок 12. CI/CD на GitHub Actions
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_14" id="__nav_4_14_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_14_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_14">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Крок 12. CI/CD на GitHub Actions
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../12_ci_cd/triggers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Коли CI запускається
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../12_ci_cd/what_to_check/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Що саме перевіряти
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../12_ci_cd/order_and_parallel/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Порядок і паралельність
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../12_ci_cd/permissions_and_publish/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Права, секрети, публікація
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../12_ci_cd/checkpoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Контрольна точка
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    
+  
+  
+  
+  
+    <a href="../../../01_http_and_rest/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Книга FastAPI: теорія
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    <a href="../../../deep_dive/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  News Hub Deep Dive
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    <a href="../../../labs/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Practice
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    <a href="../../../reference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Reference
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../TEACHING_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  For Teachers
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#task" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Історія: скрипт, який смикає збір
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#idea" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Ідея: охоронець з блокнотом
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#limiter" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Зміна 1: <code>RateLimiter</code> — одна транзакція
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Зміна 1: RateLimiter — одна транзакція">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#two-commands" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Чому дві команди — погано
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#middleware" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Зміна 2: middleware <code>rate_limit</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#result" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Результат: <code>429</code>, <code>Retry-After</code>, <code>X-RateLimit-*</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#fixed-window" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Фіксоване вікно: межа
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#redis-down" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Redis недоступний: fail-open
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#proxy" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        За проксі
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#mistakes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Пастки
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Пастки">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#case-two-commands" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Справа 1: <code>INCR</code>, потім <code>EXPIRE</code> окремо
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#no-nx" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Справа 2: <code>EXPIRE</code> без <code>NX</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#case-proxy" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Справа 3: ліміт за адресою проксі
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#case-endpoint" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Справа 4: ліміт в ендпоінті, після перевірки тіла
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#case-redis-down" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Справа 5: ліміт без рішення про збій Redis
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mistakes-summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Усі пастки разом
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rule" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Підсумок і правило
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Перевір себе
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#next" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Що далі
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../../.." class="md-path__link">
+        
+  
+  <span class="md-ellipsis">
+    Home
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../../" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Zero to Hero: Tutorial
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Крок 4. Middleware, кеш і Redis
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+
+                  
+
+  
+  
+
+
+<h1 id="rate-limit-429-і-retry-after">Rate limit: <code>429</code> і <code>Retry-After</code><a class="headerlink" href="#rate-limit-429-і-retry-after" title="Permanent link">&para;</a></h1>
+<blockquote>
+<p>Крок 4 · розділ 3 з 4. Код: <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/04_middleware_redis/news_hub/middleware.py"><code>news_hub/middleware.py</code></a>.
+Теорія: <a href="../../../06_middleware_cache_jobs/">Частина VI. Middleware, кеш і фонові задачі</a>.</p>
+<p><strong>Що ти винесеш з цього розділу.</strong> Ти обмежиш частоту найдорожчого запиту агрегатора: не більше 5 зборів за хвилину з однієї адреси. Ти зрозумієш, як працює лічильник з TTL у Redis, чому <code>INCR</code> і <code>EXPIRE</code> мають іти <strong>однією транзакцією</strong> і що буде, якщо ні. Ти навчишся відповідати <code>429 Too Many Requests</code> з <code>Retry-After</code> прямо з middleware, не доходячи до ендпоінта. А ще побачиш на запуску слабке місце фіксованого вікна: на межі двох вікон воно пропускає майже вдвічі більше за ліміт.</p>
+</blockquote>
+<h2 id="task">Історія: скрипт, який смикає збір<a class="headerlink" href="#task" title="Permanent link">&para;</a></h2>
+<p>Хтось із користувачів написав маленький скрипт: «щосекунди викликати <code>POST /api/scrape</code>, щоб завжди мати найсвіжіші новини». Скрипт працює цілу ніч.</p>
+<p><code>POST /api/scrape</code> — найдорожчий запит агрегатора: живий збір завантажує сім сторінок rbc.ua. Скрипт, що смикає його в циклі, навантажить наш сервер і змусить нас самих засипати запитами чужий сайт.</p>
+<p>За ніч це десятки тисяч зборів і сотні тисяч завантажених сторінок. Наш сервер зайнятий лише цим, а rbc.ua бачить потік запитів з нашої адреси. Чужий сайт може просто заблокувати нас, і тоді збір перестане працювати для всіх.</p>
+<p>Треба обмежити частоту: <strong>не більше 5 <code>POST /api/scrape*</code> за 60 секунд з однієї адреси</strong>. Понад ліміт — відмова зі статусом <code>429 Too Many Requests</code> і підказкою, скільки чекати.</p>
+<p>Таке обмеження називають <strong>rate limit</strong> — «обмеження частоти». <code>429 Too Many Requests</code> — стандартний код HTTP саме для цього випадку: «забагато запитів, пригальмуй».</p>
+<details class="question">
+<summary>Подумай: сервер отримав запит. Що він має знати, щоб вирішити — пропустити його чи відмовити?</summary>
+<p>Три речі:</p>
+<ol>
+<li><strong>Хто</strong> надсилає запит — інакше не порахуєш «з однієї адреси».</li>
+<li><strong>Скільки</strong> запитів цей клієнт уже зробив.</li>
+<li><strong>За який час</strong> — «5 запитів» без часу нічого не означає: 5 за хвилину і 5 за рік — різні речі.</li>
+</ol>
+<p>Отже, потрібен лічильник для кожного клієнта, який сам обнуляється через певний час. Саме це вміє Redis.</p>
+</details>
+<h2 id="idea">Ідея: охоронець з блокнотом<a class="headerlink" href="#idea" title="Permanent link">&para;</a></h2>
+<p>Уяви охоронця на вході до читальної зали. Правило: не більше 5 заходів за хвилину на одну людину.</p>
+<p>Охоронець веде блокнот. Коли людина приходить <strong>уперше</strong>, він відкриває для неї сторінку, ставить на ній час «до 10:01» і пише «1». Кожен наступний захід — ще одна позначка: «2», «3»… Якщо позначок уже 5, а час ще не минув — «Зачекайте, будь ласка, ще 40 секунд». Коли час на сторінці минає, охоронець її вириває. Наступний захід — нова сторінка, знову з «1».</p>
+<p>Зверни увагу на дві деталі:</p>
+<ul>
+<li>час «до 10:01» ставлять <strong>один раз</strong> — при першому заході. Наступні заходи його не продовжують;</li>
+<li>«ще 40 секунд» — це не здогадка, а час, що лишився до кінця сторінки.</li>
+</ul>
+<p>Тепер те саме в Redis. На кожну пару «дія + адреса клієнта» — ключ у Redis, наприклад <code>rate:scrape:127.0.0.1</code>:</p>
+<ul>
+<li>кожен запит робить <code>INCR</code> — Redis збільшує число на 1 і повертає нове значення (ключа не було — створює з <code>0</code>, повертає <code>1</code>);</li>
+<li>першому <code>INCR</code> у вікні ставимо TTL 60 с — через хвилину ключ зникне, і лічильник почнеться з нуля;</li>
+<li>значення більше за ліміт — <code>429</code>.</li>
+</ul>
+<p>Ліміти для різних дій — різні ключі: <code>rate:scrape:…</code> не заважатиме, скажімо, <code>rate:create:…</code>.</p>
+<table>
+<thead>
+<tr>
+<th>У читальній залі</th>
+<th>У Redis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>сторінка блокнота для людини</td>
+<td>ключ <code>rate:scrape:&lt;адреса&gt;</code></td>
+</tr>
+<tr>
+<td>позначка «ще один захід»</td>
+<td><code>INCR</code></td>
+</tr>
+<tr>
+<td>«до 10:01» на сторінці</td>
+<td>TTL ключа</td>
+</tr>
+<tr>
+<td>вирвати сторінку, коли час минув</td>
+<td>Redis сам видаляє ключ після TTL</td>
+</tr>
+<tr>
+<td>«зачекайте ще 40 секунд»</td>
+<td>заголовок <code>Retry-After: 40</code></td>
+</tr>
+</tbody>
+</table>
+<p>Ці 60 секунд, протягом яких живе лічильник, називають <strong>вікном</strong>. Наш алгоритм — <strong>фіксоване вікно</strong>: вікно починається з першого запиту й не зсувається. Його межу ми розберемо <a href="#fixed-window">наприкінці</a>.</p>
+<details class="question">
+<summary>Подумай: «поставити TTL при першому <code>INCR</code>» — це дві окремі дії: збільшити лічильник і поставити час. Що буде, якщо процес упаде точно між ними?</summary>
+<p>Ключ уже існує зі значенням <code>1</code>, але часу життя в нього немає. Наступні <code>INCR</code> дадуть <code>2</code>, <code>3</code>, <code>4</code>… — і ніхто більше не поставить TTL, бо це робилося лише «при першому». Ключ не зникне ніколи, і після п'яти запитів клієнт заблокований назавжди.</p>
+<p>Це не теорія: нижче ти побачиш таку поломку на справжньому Redis. Тому дві дії мають бути <strong>однією транзакцією</strong>.</p>
+</details>
+<h2 id="limiter">Зміна 1: <code>RateLimiter</code> — одна транзакція<a class="headerlink" href="#limiter" title="Permanent link">&para;</a></h2>
+<p><strong>Транзакція в Redis</strong> — це група команд, які Redis виконує підряд, не пускаючи між ними чужих команд. Її записують як <code>MULTI</code> (почати групу) … команди … <code>EXEC</code> (виконати все). У клієнті redis-py це <code>pipeline(transaction=True)</code>.</p>
+<div class="highlight"><span class="filename">news_hub/middleware.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">RATE_LIMIT_REQUESTS</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s2">"RATE_LIMIT_REQUESTS"</span><span class="p">,</span> <span class="s2">"5"</span><span class="p">))</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="n">RATE_LIMIT_WINDOW</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s2">"RATE_LIMIT_WINDOW"</span><span class="p">,</span> <span class="s2">"60"</span><span class="p">))</span>      <span class="c1"># секунд</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="k">class</span><span class="w"> </span><span class="nc">RateLimiter</span><span class="p">:</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">    </span><span class="sd">"""Фіксоване вікно: лічильник на ключ, що живе RATE_LIMIT_WINDOW секунд."""</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">redis</span><span class="p">:</span> <span class="n">Redis</span><span class="p">,</span> <span class="n">limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">RATE_LIMIT_REQUESTS</span><span class="p">,</span> <span class="n">window</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">RATE_LIMIT_WINDOW</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_redis</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">limit</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">window</span> <span class="o">=</span> <span class="n">redis</span><span class="p">,</span> <span class="n">limit</span><span class="p">,</span> <span class="n">window</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">hit</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">client</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">action</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">bool</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">        </span><span class="sd">"""+1 до лічильника; повертає (дозволено?, скільки запитів у вікні, секунд до нового вікна)."""</span>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>        <span class="n">key</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"rate:</span><span class="si">{</span><span class="n">action</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="n">client</span><span class="si">}</span><span class="s2">"</span>
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>        <span class="k">async</span> <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_redis</span><span class="o">.</span><span class="n">pipeline</span><span class="p">(</span><span class="n">transaction</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="k">as</span> <span class="n">pipe</span><span class="p">:</span>      <span class="c1"># MULTI … EXEC: разом або ніяк</span>
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>            <span class="n">pipe</span><span class="o">.</span><span class="n">incr</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>            <span class="n">pipe</span><span class="o">.</span><span class="n">expire</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">window</span><span class="p">,</span> <span class="n">nx</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>                        <span class="c1"># TTL лише новому ключу</span>
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>            <span class="n">pipe</span><span class="o">.</span><span class="n">ttl</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>            <span class="n">count</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">ttl</span> <span class="o">=</span> <span class="k">await</span> <span class="n">pipe</span><span class="o">.</span><span class="n">execute</span><span class="p">()</span>
+<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>        <span class="k">return</span> <span class="n">count</span> <span class="o">&lt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">limit</span><span class="p">,</span> <span class="n">count</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="n">ttl</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+</code></pre></div>
+<p>Рядок за рядком:</p>
+<ol>
+<li><code>RATE_LIMIT_REQUESTS</code>, <code>RATE_LIMIT_WINDOW</code> — ліміт і довжина вікна зі змінних середовища; за замовчуванням 5 запитів за 60 секунд.</li>
+<li><code>key = f"rate:{action}:{client}"</code> — ключ лічильника, наприклад <code>rate:scrape:127.0.0.1</code>.</li>
+<li><code>pipeline(transaction=True)</code> — почати групу команд. Усередині <code>async with</code> команди лише <strong>збираються</strong>, ще не відправляються.</li>
+<li><code>incr</code>, <code>expire(..., nx=True)</code>, <code>ttl</code> — три команди групи.</li>
+<li><code>await pipe.execute()</code> — відправити всю групу разом і отримати три результати.</li>
+<li><code>return</code> — дозволено (<code>count &lt;= limit</code>), скільки запитів у вікні, скільки секунд до нового вікна.</li>
+</ol>
+<p>Типовий стартовий код (наприклад, ліміт повідомлень у Telegram-боті) робить це двома окремими командами:</p>
+<div class="highlight"><span class="filename">rate limit: дві команди → одна транзакція</span><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="gd">-count = await self._redis.incr(key)</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="gd">-if count == 1:</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="gd">-    await self._redis.expire(key, config.RATE_LIMIT_WINDOW)</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="gd">-is_allowed = count &lt;= config.RATE_LIMIT_REQUESTS</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="gi">+async with self._redis.pipeline(transaction=True) as pipe:      # MULTI … EXEC: разом або ніяк</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="gi">+    pipe.incr(key)</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="gi">+    pipe.expire(key, self.window, nx=True)                        # TTL лише новому ключу</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="gi">+    pipe.ttl(key)</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="gi">+    count, _, ttl = await pipe.execute()</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="gi">+return count &lt;= self.limit, count, max(ttl, 0)</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Запис</th>
+<th>Що означає</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pipeline(transaction=True)</code></td>
+<td>команди збираються й відправляються разом у <code>MULTI … EXEC</code>: Redis виконує їх підряд, жодна чужа команда не вклиниться посередині</td>
+</tr>
+<tr>
+<td><code>expire(key, window, nx=True)</code></td>
+<td><code>EXPIRE … NX</code> — поставити TTL, <strong>лише якщо його ще немає</strong>: перший запит вікна ставить, наступні не продовжують</td>
+</tr>
+<tr>
+<td><code>ttl(key)</code></td>
+<td>скільки секунд лишилось до кінця вікна — це й буде <code>Retry-After</code></td>
+</tr>
+<tr>
+<td><code>count, _, ttl = await pipe.execute()</code></td>
+<td>результати трьох команд у тому самому порядку</td>
+</tr>
+</tbody>
+</table>
+<details class="question">
+<summary>Подумай: стара версія ставила TTL лише при <code>count == 1</code>. Нова ставить його <strong>на кожен</strong> запит, але з <code>NX</code>. Чому це надійніше?</summary>
+<p>Стара версія мала один-єдиний шанс поставити TTL — на першому запиті. Пропустила його — шансу більше не буде.</p>
+<p>Нова пробує на кожному запиті. <code>NX</code> гарантує, що наявний TTL не зміниться: вікно не продовжується. Але якщо ключ раптом лишився без TTL, наступний же запит його поставить. Лічильник «лікує» себе сам.</p>
+</details>
+<h3 id="two-commands">Чому дві команди — погано<a class="headerlink" href="#two-commands" title="Permanent link">&para;</a></h3>
+<p>Якщо <code>INCR</code> і <code>EXPIRE</code> — два окремі запити, а процес упаде між ними (перезапуск, обрив з'єднання), ключ залишиться <strong>без TTL</strong>. Наступні <code>INCR</code> дадуть 2, 3, 4… — умова <code>count == 1</code> більше ніколи не спрацює, ключ ніколи не зникне. Клієнта заблоковано назавжди.</p>
+<p>Перевіримо на справжньому Redis. «Падіння» імітуємо, просто не викликаючи <code>EXPIRE</code> після першого <code>INCR</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">redis.asyncio</span><span class="w"> </span><span class="kn">import</span> <span class="n">Redis</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">news_hub.middleware</span><span class="w"> </span><span class="kn">import</span> <span class="n">RateLimiter</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">old_vs_new</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>    <span class="n">redis</span> <span class="o">=</span> <span class="n">Redis</span><span class="o">.</span><span class="n">from_url</span><span class="p">(</span><span class="s2">"redis://localhost:6379/0"</span><span class="p">,</span> <span class="n">decode_responses</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>    <span class="k">await</span> <span class="n">redis</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span><span class="s2">"rate:old"</span><span class="p">,</span> <span class="s2">"rate:scrape:crashed"</span><span class="p">)</span>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>    <span class="k">await</span> <span class="n">redis</span><span class="o">.</span><span class="n">incr</span><span class="p">(</span><span class="s2">"rate:old"</span><span class="p">)</span>                   <span class="c1"># INCR… і процес «упав» до EXPIRE</span>
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">):</span>
+<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>        <span class="n">count</span> <span class="o">=</span> <span class="k">await</span> <span class="n">redis</span><span class="o">.</span><span class="n">incr</span><span class="p">(</span><span class="s2">"rate:old"</span><span class="p">)</span>
+<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>        <span class="k">if</span> <span class="n">count</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>                             <span class="c1"># ніколи не виконається</span>
+<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a>            <span class="k">await</span> <span class="n">redis</span><span class="o">.</span><span class="n">expire</span><span class="p">(</span><span class="s2">"rate:old"</span><span class="p">,</span> <span class="mi">60</span><span class="p">)</span>
+<a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a>    <span class="nb">print</span><span class="p">(</span><span class="s2">"окремо:     count ="</span><span class="p">,</span> <span class="k">await</span> <span class="n">redis</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"rate:old"</span><span class="p">),</span> <span class="s2">"| TTL ="</span><span class="p">,</span> <span class="k">await</span> <span class="n">redis</span><span class="o">.</span><span class="n">ttl</span><span class="p">(</span><span class="s2">"rate:old"</span><span class="p">))</span>
+<a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a>
+<a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a>    <span class="k">await</span> <span class="n">redis</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="s2">"rate:scrape:crashed"</span><span class="p">,</span> <span class="mi">99</span><span class="p">)</span>     <span class="c1"># той самий «залишок» без TTL</span>
+<a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a>    <span class="n">allowed</span><span class="p">,</span> <span class="n">count</span><span class="p">,</span> <span class="n">ttl</span> <span class="o">=</span> <span class="k">await</span> <span class="n">RateLimiter</span><span class="p">(</span><span class="n">redis</span><span class="p">)</span><span class="o">.</span><span class="n">hit</span><span class="p">(</span><span class="s2">"crashed"</span><span class="p">,</span> <span class="s2">"scrape"</span><span class="p">)</span>
+<a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a>    <span class="nb">print</span><span class="p">(</span><span class="s2">"транзакція: count ="</span><span class="p">,</span> <span class="n">count</span><span class="p">,</span> <span class="s2">"| дозволено:"</span><span class="p">,</span> <span class="n">allowed</span><span class="p">,</span> <span class="s2">"| TTL ="</span><span class="p">,</span> <span class="n">ttl</span><span class="p">)</span>
+<a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a>    <span class="k">await</span> <span class="n">redis</span><span class="o">.</span><span class="n">aclose</span><span class="p">()</span>
+<a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a>
+<a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a>
+<a id="__codelineno-2-25" name="__codelineno-2-25" href="#__codelineno-2-25"></a><span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">old_vs_new</span><span class="p">())</span>
+</code></pre></div>
+<details class="question">
+<summary>Подумай: який TTL буде в ключа <code>rate:old</code>? А в <code>rate:scrape:crashed</code> після одного виклику <code>RateLimiter.hit</code>?</summary>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>окремо:     count = 4 | TTL = -1
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>транзакція: count = 100 | дозволено: False | TTL = 60
+</code></pre></div>
+<p><code>rate:old</code> має <code>TTL = -1</code>, а <code>rate:scrape:crashed</code> після одного <code>hit</code> отримав TTL 60 секунд.</p>
+</details>
+<p><code>TTL = -1</code> означає «ключ без часу життя»: блокування назавжди. <code>EXPIRE … NX</code> ставить TTL, <strong>якщо його немає</strong>, у тій самій транзакції, що <code>INCR</code>, — навіть «залишок» після збою сам зникне за хвилину. Це перевіряє тест <code>test_rate_limit_key_without_ttl_heals</code>; зі старою логікою він падає.</p>
+<h2 id="middleware">Зміна 2: middleware <code>rate_limit</code><a class="headerlink" href="#middleware" title="Permanent link">&para;</a></h2>
+<div class="admonition tip">
+<p class="admonition-title">Інтерактивна схема</p>
+<p><a href="../../../interactive/rate_limit_flow.html" target="_blank">Rate limit у middleware: 200, 429 і Retry-After</a></p>
+</div>
+<p>Лічильник готовий. Тепер треба вирішити, <strong>де</strong> його викликати. Ми хочемо відмовляти ще до того, як почнеться дорога робота — збір. Тому рішення приймає middleware: він бачить запит раніше за ендпоінт і може відповісти сам, взагалі не викликаючи <code>call_next</code>.</p>
+<div class="highlight"><span class="filename">news_hub/middleware.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">rate_limit</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">Request</span><span class="p">,</span> <span class="n">call_next</span><span class="p">:</span> <span class="n">CallNext</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Response</span><span class="p">:</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">    </span><span class="sd">"""Ліміт «дорогих» дій. Redis недоступний — ліміт не порахувати; політика — fail-open: запит</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="sd">    проходить без ліміту (без заголовків X-RateLimit-*), у журналі попередження. Для API новин доступність</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="sd">    важливіша за лічильник; лежачий Redis видно в журналі й моніторингу, а не в 500 для читачів.</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="sd">    """</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>    <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">method</span> <span class="o">!=</span> <span class="s2">"POST"</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">request</span><span class="o">.</span><span class="n">url</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"/api/scrape"</span><span class="p">):</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>        <span class="k">return</span> <span class="k">await</span> <span class="n">call_next</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>    <span class="n">limiter</span> <span class="o">=</span> <span class="n">RateLimiter</span><span class="p">(</span><span class="n">get_redis</span><span class="p">(</span><span class="n">request</span><span class="p">))</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>    <span class="n">client</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">client</span><span class="o">.</span><span class="n">host</span> <span class="k">if</span> <span class="n">request</span><span class="o">.</span><span class="n">client</span> <span class="k">else</span> <span class="s2">"unknown"</span>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>    <span class="k">try</span><span class="p">:</span>
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>        <span class="n">allowed</span><span class="p">,</span> <span class="n">count</span><span class="p">,</span> <span class="n">ttl</span> <span class="o">=</span> <span class="k">await</span> <span class="n">limiter</span><span class="o">.</span><span class="n">hit</span><span class="p">(</span><span class="n">client</span><span class="p">,</span> <span class="s2">"scrape"</span><span class="p">)</span>
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>    <span class="k">except</span> <span class="n">RedisError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>        <span class="c1"># fail-open: див. docstring</span>
+<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"rate limit scrape: Redis недоступний (</span><span class="si">%s</span><span class="s2">) — запит пропущено без ліміту"</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>        <span class="k">return</span> <span class="k">await</span> <span class="n">call_next</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
+<a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>    <span class="n">headers</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"X-RateLimit-Limit"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">limiter</span><span class="o">.</span><span class="n">limit</span><span class="p">),</span>
+<a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a>               <span class="s2">"X-RateLimit-Remaining"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">limiter</span><span class="o">.</span><span class="n">limit</span> <span class="o">-</span> <span class="n">count</span><span class="p">,</span> <span class="mi">0</span><span class="p">))}</span>
+<a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="n">allowed</span><span class="p">:</span>
+<a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a>        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"rate limit: </span><span class="si">%s</span><span class="s2"> count=</span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">client</span><span class="p">,</span> <span class="n">count</span><span class="p">)</span>
+<a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a>        <span class="k">return</span> <span class="n">JSONResponse</span><span class="p">(</span><span class="n">status_code</span><span class="o">=</span><span class="mi">429</span><span class="p">,</span> <span class="n">headers</span><span class="o">=</span><span class="p">{</span><span class="o">**</span><span class="n">headers</span><span class="p">,</span> <span class="s2">"Retry-After"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">ttl</span><span class="p">)},</span>
+<a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a>                            <span class="n">content</span><span class="o">=</span><span class="p">{</span><span class="s2">"detail"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"забагато запитів: </span><span class="si">{</span><span class="n">limiter</span><span class="o">.</span><span class="n">limit</span><span class="si">}</span><span class="s2"> за </span><span class="si">{</span><span class="n">limiter</span><span class="o">.</span><span class="n">window</span><span class="si">}</span><span class="s2"> с; "</span>
+<a id="__codelineno-4-22" name="__codelineno-4-22" href="#__codelineno-4-22"></a>                                               <span class="sa">f</span><span class="s2">"спробуй через </span><span class="si">{</span><span class="n">ttl</span><span class="si">}</span><span class="s2"> с"</span><span class="p">})</span>
+<a id="__codelineno-4-23" name="__codelineno-4-23" href="#__codelineno-4-23"></a>    <span class="n">response</span> <span class="o">=</span> <span class="k">await</span> <span class="n">call_next</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
+<a id="__codelineno-4-24" name="__codelineno-4-24" href="#__codelineno-4-24"></a>    <span class="n">response</span><span class="o">.</span><span class="n">headers</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">headers</span><span class="p">)</span>
+<a id="__codelineno-4-25" name="__codelineno-4-25" href="#__codelineno-4-25"></a>    <span class="k">return</span> <span class="n">response</span>
+</code></pre></div>
+<p>Рядок за рядком:</p>
+<ol>
+<li>Не <code>POST</code> або шлях не <code>/api/scrape…</code> — пропустити далі без жодного ліміту.</li>
+<li><code>request.client.host</code> — адреса того, хто підключився. Це і є «хто» з нашої задачі.</li>
+<li><code>limiter.hit(client, "scrape")</code> — <code>+1</code> до лічильника. Redis недоступний (<code>RedisError</code>) — запит іде далі без ліміту, у журнал — попередження (<a href="#redis-down">Redis недоступний</a>).</li>
+<li><code>headers</code> — два інформаційні заголовки, які отримає <strong>кожна</strong> відповідь на збір.</li>
+<li>Не дозволено — запис у журнал і <code>429</code> з <code>Retry-After</code>. <code>call_next</code> не викликається: ні ендпоінт, ні база не працюють.</li>
+<li>Дозволено — далі по ланцюгу, а до готової відповіді додати заголовки.</li>
+</ol>
+<p>Покроково — шостий <code>POST /api/scrape</code> у вікні (ліміт 5):</p>
+<pre class="mermaid"><code>flowchart TD
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px,color:#1a1a1a;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px,color:#1a1a1a;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#1a1a1a;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px,color:#1a1a1a;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px,color:#1a1a1a;
+
+    subgraph R1 ["1. чи обмежуємо цей запит"]
+        direction LR
+        a1{"POST і шлях&lt;br&gt;/api/scrape*?"} -- ні --&gt; a2["call_next&lt;br&gt;без ліміту"]
+    end
+    subgraph R2 ["2. MULTI … EXEC"]
+        direction LR
+        b1["INCR rate:scrape:127.0.0.1&lt;br&gt;→ 6"] --&gt; b2["EXPIRE 60 NX&lt;br&gt;TTL уже є — без змін"] --&gt; b3["TTL → 60"]
+    end
+    subgraph R3 ["3. рішення"]
+        direction LR
+        c1{"6 &lt;= 5?"}
+    end
+    subgraph R4 ["4a. ні: відповідає сам"]
+        direction LR
+        d1["429, Retry-After: 60&lt;br&gt;X-RateLimit-Remaining: 0"] --&gt; d2["ендпоінт і база&lt;br&gt;не виконуються"]
+    end
+    subgraph R5 ["4b. так: далі по ланцюгу"]
+        direction LR
+        e1["call_next"] --&gt; e2["+ X-RateLimit-Limit,&lt;br&gt;X-RateLimit-Remaining"]
+    end
+    R1 -- так --&gt; R2 --&gt; R3
+    R3 -- ні --&gt; R4
+    R3 -- так --&gt; R5
+
+    class a2,b1,b2,b3,e1 step
+    class a1,c1 decision
+    class d1 error
+    class d2 warning
+    class e2 success</code></pre>
+<ul>
+<li><strong>Шлях з <code>startswith("/api/scrape")</code></strong> — під ліміт потрапляють і <code>POST /api/scrape</code>, і <code>POST /api/scrape/jobs</code>, з <strong>одним</strong> лічильником (дія <code>"scrape"</code>): фоновий збір — той самий збір.</li>
+<li><strong>Ліміт рахує запит до перевірки тіла.</strong> Middleware виконується раніше, ніж FastAPI розбирає JSON, тож невалідний запит (<code>422</code>) теж витрачає ліміт. Так і задумано: інакше помилковими запитами можна було б засипати сервер без обмежень.</li>
+<li><strong><code>GET</code> не обмежується</strong> — читання дешеве, його бере на себе <a href="../cache/">кеш</a>.</li>
+</ul>
+<details class="question">
+<summary>Подумай: клієнт надсилає <code>POST /api/scrape</code> з неправильним тілом <code>{\"source\": \"nope\"}</code>. Він отримає <code>422</code>. Чи зменшиться його ліміт?</summary>
+<p>Так. Перевірено на сервері кроку з Redis 7, лічильник скинуто, два невалідні запити поспіль:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>422 залишилось: 4
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>422 залишилось: 3
+</code></pre></div>
+<p>Middleware порахував запит ще до того, як FastAPI розібрав тіло. Для захисту це правильно: невалідні запити теж навантажують сервер.</p>
+</details>
+<h2 id="result">Результат: <code>429</code>, <code>Retry-After</code>, <code>X-RateLimit-*</code><a class="headerlink" href="#result" title="Permanent link">&para;</a></h2>
+<p>Сервер кроку з Redis 7, лічильник цієї адреси скинуто. Сім зборів поспіль, потім <code>GET</code> і фоновий збір:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="k">for</span> <span class="n">attempt</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">8</span><span class="p">):</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>    <span class="n">response</span> <span class="o">=</span> <span class="n">api</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/api/scrape"</span><span class="p">,</span> <span class="n">json</span><span class="o">=</span><span class="p">{</span><span class="s2">"source"</span><span class="p">:</span> <span class="s2">"snapshot"</span><span class="p">})</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">attempt</span><span class="p">,</span> <span class="n">response</span><span class="o">.</span><span class="n">status_code</span><span class="p">,</span> <span class="s2">"ліміт:"</span><span class="p">,</span> <span class="n">response</span><span class="o">.</span><span class="n">headers</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"X-RateLimit-Limit"</span><span class="p">),</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>          <span class="s2">"залишилось:"</span><span class="p">,</span> <span class="n">response</span><span class="o">.</span><span class="n">headers</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"X-RateLimit-Remaining"</span><span class="p">),</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>          <span class="s2">"| Retry-After:"</span><span class="p">,</span> <span class="n">response</span><span class="o">.</span><span class="n">headers</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"Retry-After"</span><span class="p">))</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="nb">print</span><span class="p">(</span><span class="n">response</span><span class="o">.</span><span class="n">json</span><span class="p">())</span>
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"GET не обмежується:"</span><span class="p">,</span> <span class="n">api</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/api/news/count"</span><span class="p">)</span><span class="o">.</span><span class="n">status_code</span><span class="p">)</span>
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"jobs теж під лімітом:"</span><span class="p">,</span> <span class="n">api</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/api/scrape/jobs"</span><span class="p">,</span> <span class="n">json</span><span class="o">=</span><span class="p">{</span><span class="s2">"source"</span><span class="p">:</span> <span class="s2">"snapshot"</span><span class="p">})</span><span class="o">.</span><span class="n">status_code</span><span class="p">)</span>
+</code></pre></div>
+<details class="question">
+<summary>Подумай: на якому запиті вперше з'явиться <code>429</code>? І що отримає <code>POST /api/scrape/jobs</code> після цього?</summary>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>1 200 ліміт: 5 залишилось: 4 | Retry-After: None
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>2 200 ліміт: 5 залишилось: 3 | Retry-After: None
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>3 200 ліміт: 5 залишилось: 2 | Retry-After: None
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>4 200 ліміт: 5 залишилось: 1 | Retry-After: None
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>5 200 ліміт: 5 залишилось: 0 | Retry-After: None
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>6 429 ліміт: 5 залишилось: 0 | Retry-After: 60
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>7 429 ліміт: 5 залишилось: 0 | Retry-After: 60
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>{'detail': 'забагато запитів: 5 за 60 с; спробуй через 60 с'}
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>GET не обмежується: 200
+<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>jobs теж під лімітом: 429
+</code></pre></div>
+<p>На шостому. <code>POST /api/scrape/jobs</code> — теж <code>429</code>: він ділить лічильник <code>rate:scrape:…</code> зі звичайним збором.</p>
+</details>
+<p>У журналі сервера — попередження для кожної відмови:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>21:09:41 WARNING news_hub: rate limit: 127.0.0.1 count=8
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>21:09:41 INFO news_hub: 8580d3bf POST /api/scrape/jobs → 429 1.3 ms
+</code></pre></div>
+<ul>
+<li><code>Retry-After: 60</code> — бо всі сім запитів пройшли за частку секунди від першого; що далі від початку вікна, то менше число.</li>
+<li><code>count=8</code> — відхилені запити теж рахуються, але вікно від цього <strong>не подовжується</strong>: <code>EXPIRE … NX</code> не чіпає наявний TTL.</li>
+<li>Через хвилину ключ зникне, і перший запит нового вікна знову отримає <code>залишилось: 4</code>.</li>
+</ul>
+<p>Що <code>Retry-After</code> справді зменшується, видно, якщо почекати. П'ять зборів поспіль, пауза 3 секунди, шостий збір:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>429 Retry-After: 57
+</code></pre></div>
+<p>Вікно почалося з першого запиту, і через 3 секунди до його кінця лишилося 57.</p>
+<p>Обидва результати вище повторно перевірено 2026-12-10 на Redis 7 і FastAPI 0.166: відповіді клієнту збіглися рядок у рядок. У журналі сервера відрізнялися лише час і <code>X-Request-ID</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Заголовок</th>
+<th>Значення</th>
+<th>Для кого</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Retry-After</code></td>
+<td>секунд до нового вікна (лише в <code>429</code>)</td>
+<td>стандартний заголовок HTTP: клієнти й бібліотеки повторних спроб знають, скільки чекати</td>
+</tr>
+<tr>
+<td><code>X-RateLimit-Limit</code></td>
+<td>ліміт на вікно</td>
+<td>клієнт бачить правила</td>
+</tr>
+<tr>
+<td><code>X-RateLimit-Remaining</code></td>
+<td>скільки ще можна у цьому вікні</td>
+<td>клієнт може пригальмувати до <code>429</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>Retry-After</code> описаний у стандарті HTTP. <code>X-RateLimit-*</code> — домовленість, якої дотримується багато API: префікс <code>X-</code> позначає нестандартні заголовки.</p>
+<h2 id="fixed-window">Фіксоване вікно: межа<a class="headerlink" href="#fixed-window" title="Permanent link">&para;</a></h2>
+<p>Цей алгоритм — <strong>фіксоване вікно</strong>: лічильник живе, поки живе ключ, і обнуляється разом із ним. У стартовому коді він був названий «Sliding Window Counter» — це неправильно, ковзного вікна тут немає.</p>
+<details class="question">
+<summary>Подумай: ліміт — 3 запити за 2 секунди. Чи може клієнт за пів секунди зробити більше трьох успішних запитів?</summary>
+<p>Може, якщо ці пів секунди припадають на межу двох вікон. Наприкінці старого вікна в лічильнику ще є місце, а одразу після його кінця починається нове вікно з повним лімітом. Перевіримо, скільки саме.</p>
+</details>
+<p>Різниця видна на межі двох вікон: залишок старого вікна + повне нове. Ліміт 3 за 2 секунди, перший запит відкрив вікно, чекаємо його кінця й шлемо запит кожні 50 мс протягом пів секунди:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">window_edge</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>    <span class="n">redis</span> <span class="o">=</span> <span class="n">Redis</span><span class="o">.</span><span class="n">from_url</span><span class="p">(</span><span class="s2">"redis://localhost:6379/0"</span><span class="p">,</span> <span class="n">decode_responses</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>    <span class="k">await</span> <span class="n">redis</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span><span class="s2">"rate:edge:demo"</span><span class="p">)</span>
+<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>    <span class="n">limiter</span> <span class="o">=</span> <span class="n">RateLimiter</span><span class="p">(</span><span class="n">redis</span><span class="p">,</span> <span class="n">limit</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">window</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>    <span class="k">await</span> <span class="n">limiter</span><span class="o">.</span><span class="n">hit</span><span class="p">(</span><span class="s2">"demo"</span><span class="p">,</span> <span class="s2">"edge"</span><span class="p">)</span>                                  <span class="c1"># 1-й запит відкрив вікно</span>
+<a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>    <span class="k">while</span> <span class="k">await</span> <span class="n">redis</span><span class="o">.</span><span class="n">pttl</span><span class="p">(</span><span class="s2">"rate:edge:demo"</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">150</span><span class="p">:</span>                    <span class="c1"># чекаємо кінця вікна</span>
+<a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a>        <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mf">0.05</span><span class="p">)</span>
+<a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a>    <span class="n">start</span><span class="p">,</span> <span class="n">allowed</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">(),</span> <span class="mi">0</span>
+<a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a>    <span class="k">while</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span> <span class="o">-</span> <span class="n">start</span> <span class="o">&lt;</span> <span class="mf">0.5</span><span class="p">:</span>                           <span class="c1"># пів секунди — запит кожні 50 мс</span>
+<a id="__codelineno-10-13" name="__codelineno-10-13" href="#__codelineno-10-13"></a>        <span class="n">allowed</span> <span class="o">+=</span> <span class="p">(</span><span class="k">await</span> <span class="n">limiter</span><span class="o">.</span><span class="n">hit</span><span class="p">(</span><span class="s2">"demo"</span><span class="p">,</span> <span class="s2">"edge"</span><span class="p">))[</span><span class="mi">0</span><span class="p">]</span>
+<a id="__codelineno-10-14" name="__codelineno-10-14" href="#__codelineno-10-14"></a>        <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mf">0.05</span><span class="p">)</span>
+<a id="__codelineno-10-15" name="__codelineno-10-15" href="#__codelineno-10-15"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"за 0.5 с пройшло </span><span class="si">{</span><span class="n">allowed</span><span class="si">}</span><span class="s2"> запитів при ліміті 3 за 2 с"</span><span class="p">)</span>
+<a id="__codelineno-10-16" name="__codelineno-10-16" href="#__codelineno-10-16"></a>    <span class="k">await</span> <span class="n">redis</span><span class="o">.</span><span class="n">aclose</span><span class="p">()</span>
+<a id="__codelineno-10-17" name="__codelineno-10-17" href="#__codelineno-10-17"></a>
+<a id="__codelineno-10-18" name="__codelineno-10-18" href="#__codelineno-10-18"></a>
+<a id="__codelineno-10-19" name="__codelineno-10-19" href="#__codelineno-10-19"></a><span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">window_edge</span><span class="p">())</span>
+</code></pre></div>
+<p><code>pttl</code> — те саме, що <code>ttl</code>, але в мілісекундах. Цикл чекає, поки до кінця вікна лишиться менше 150 мс.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>за 0.5 с пройшло 5 запитів при ліміті 3 за 2 с
+</code></pre></div>
+<p>(Три запуски поспіль дали однаковий результат.) Два запити добрали старе вікно, три — відкрили нове. На межі фіксоване вікно пропускає майже вдвічі більше за ліміт.</p>
+<p>Повторний запуск 2026-12-10, тричі поспіль, дав той самий рядок усі три рази.</p>
+<pre class="mermaid"><code>flowchart TD
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px,color:#1a1a1a;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px,color:#1a1a1a;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#1a1a1a;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px,color:#1a1a1a;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px,color:#1a1a1a;
+
+    subgraph W1 ["вікно 1: 0 – 2 с"]
+        direction LR
+        w1a["0.00 с: перший запит&lt;br&gt;count 1"] --&gt; w1b["останні ~150 мс: ще два&lt;br&gt;count 2, 3 — так"]
+    end
+    subgraph W2 ["вікно 2: від ~2.0 с"]
+        direction LR
+        w2a["ключ зник&lt;br&gt;count з нуля"] --&gt; w2b["наступні три&lt;br&gt;count 1, 2, 3 — так"] --&gt; w2c["решта&lt;br&gt;count 4+ — ні"]
+    end
+    subgraph RES ["підсумок"]
+        direction LR
+        r1["за ~0.5 с на межі&lt;br&gt;пройшло 5 при ліміті 3"]
+    end
+    W1 --&gt; W2 --&gt; RES
+
+    class w1a,w2a step
+    class w1b,w2b warning
+    class w2c error
+    class r1 decision</code></pre>
+<p><strong>Ковзне вікно</strong> — інший алгоритм. Воно пам'ятає час кожного запиту і щоразу рахує лише ті, що були за останні N секунд. Межі вікна в нього немає: вікно «їде» разом з часом.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Фіксоване вікно (тут)</th>
+<th>Ковзне вікно</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>як рахує</td>
+<td>лічильник <code>INCR</code> на ключ з TTL</td>
+<td>час кожного запиту в sorted set; рахує ті, що за останні N секунд</td>
+</tr>
+<tr>
+<td>пам'ять</td>
+<td>одне число на клієнта</td>
+<td>один запис на кожен запит у вікні</td>
+</tr>
+<tr>
+<td>на межі вікон</td>
+<td>до 2× ліміту</td>
+<td>не більше ліміту за будь-які N секунд</td>
+</tr>
+<tr>
+<td>коли брати</td>
+<td>захист від спаму, як тут</td>
+<td>де ліміт — частина договору (платне API)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Sorted set</strong> — тип даних Redis: набір значень, кожне з числовою «оцінкою», упорядкований за нею. Для ковзного вікна оцінка — час запиту.</p>
+<p>Для захисту від спаму зборами фіксованого вікна досить — простота важить більше. Ковзне вікно — завдання в <a href="../checkpoint/#try-yourself">контрольній точці</a>.</p>
+<h2 id="redis-down">Redis недоступний: fail-open<a class="headerlink" href="#redis-down" title="Permanent link">&para;</a></h2>
+<p>Лічильник живе в Redis. Коли Redis не відповідає, порахувати запит неможливо, і middleware мусить обрати одне з двох:</p>
+<table>
+<thead>
+<tr>
+<th>Політика</th>
+<th>Що бачить клієнт</th>
+<th>Чим платимо</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>fail-open</strong> — пропустити без ліміту</td>
+<td>збір працює</td>
+<td>поки Redis лежить, збір можна смикати без меж</td>
+</tr>
+<tr>
+<td><strong>fail-closed</strong> — відмовити</td>
+<td><code>503</code> на кожен збір</td>
+<td>збій допоміжного сервісу вимикає основну функцію</td>
+</tr>
+</tbody>
+</table>
+<p>Для агрегатора новин обрано <strong>fail-open</strong>: ліміт захищає від зловживань, а не є умовою роботи API. Рішення записане явно — у docstring <code>rate_limit</code> і в <code>except RedisError</code>, а кожен пропущений запит лишає <code>WARNING</code> у журналі. Для входу адміна в <a href="../../08_security/admin_jwt/">кроці 8</a> політика інша — там без лічильника пароль підбирали б перебором.</p>
+<p>Сервер кроку з <code>REDIS_URL</code> на порт, де нічого не слухає, — сім зборів поспіль при ліміті 5:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="n">responses</span> <span class="o">=</span> <span class="p">[</span><span class="n">api</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/api/scrape"</span><span class="p">,</span> <span class="n">json</span><span class="o">=</span><span class="p">{</span><span class="s2">"source"</span><span class="p">:</span> <span class="s2">"snapshot"</span><span class="p">})</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">7</span><span class="p">)]</span>
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="nb">print</span><span class="p">([</span><span class="n">r</span><span class="o">.</span><span class="n">status_code</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">responses</span><span class="p">])</span>
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"X-RateLimit-Remaining"</span> <span class="ow">in</span> <span class="n">responses</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">headers</span><span class="p">)</span>
+</code></pre></div>
+<details class="question">
+<summary>Подумай: що надрукує клієнт?</summary>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>[200, 200, 200, 200, 200, 200, 200]
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>False
+</code></pre></div>
+<p>Усі сім пройшли: ліміт не рахувався, тому й заголовків <code>X-RateLimit-*</code> немає. У журналі сервера — сім рядків:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>WARNING news_hub: rate limit scrape: Redis недоступний (Error 111 connecting to 127.0.0.1:6399. Connection refused.) — запит пропущено без ліміту
+</code></pre></div>
+</details>
+<p>Тест — <code>test_redis_down_rate_limit_fails_open</code> у <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/04_middleware_redis/tests/test_redis.py"><code>tests/test_redis.py</code></a>.</p>
+<h2 id="proxy">За проксі<a class="headerlink" href="#proxy" title="Permanent link">&para;</a></h2>
+<details class="question">
+<summary>Подумай: перед агрегатором поставили nginx, і всі запити приходять від нього. Чию адресу тепер бачить <code>request.client.host</code>?</summary>
+<p>Адресу nginx — для всіх клієнтів однакову. Усі користувачі ділитимуть один лічильник. П'ять зборів одного користувача — і <code>429</code> отримують усі.</p>
+</details>
+<p><code>request.client.host</code> — адреса того, хто відкрив TCP-з'єднання. Коли перед застосунком стоїть nginx, це адреса nginx: усі клієнти ділитимуть один лічильник, і п'ять зборів одного користувача заблокують усіх. Справжню адресу проксі передає в заголовку <code>X-Forwarded-For</code>, але вірити йому можна лише від <strong>свого</strong> проксі — інакше клієнт підставить туди що завгодно й обійде ліміт. Як це налаштовано — <a href="../../11_compose_deploy/">крок 11</a>.</p>
+<p><strong>Проксі</strong> (тут — nginx) — сервер-посередник: він приймає запит від клієнта і пересилає його застосунку від свого імені. <strong>TCP-з'єднання</strong> — канал, по якому йдуть байти HTTP-запиту; його адреса — це адреса того, хто безпосередньо підключився.</p>
+<h2 id="mistakes">Пастки<a class="headerlink" href="#mistakes" title="Permanent link">&para;</a></h2>
+<p>Кожна пастка — порушене правило лічильника. Спробуй передбачити наслідок.</p>
+<h3 id="case-two-commands">Справа 1: <code>INCR</code>, потім <code>EXPIRE</code> окремо<a class="headerlink" href="#case-two-commands" title="Permanent link">&para;</a></h3>
+<p>Лічильник написано двома командами: <code>count = await redis.incr(key)</code>, а якщо <code>count == 1</code> — <code>await redis.expire(key, 60)</code>. Сервер перезапустили саме між ними.</p>
+<details class="question">
+<summary>Подумай: що станеться з клієнтом, чий запит був першим у вікні?</summary>
+<p>Ключ лишиться без TTL (<code>TTL = -1</code>), і умова <code>count == 1</code> більше ніколи не виконається. Після п'ятого запиту клієнт заблокований <strong>назавжди</strong> — доки хтось не видалить ключ вручну. Запуск — <a href="#two-commands">вище</a>.</p>
+<p><strong>Правило:</strong> <code>INCR</code> і <code>EXPIRE … NX</code> — однією транзакцією.</p>
+</details>
+<h3 id="no-nx">Справа 2: <code>EXPIRE</code> без <code>NX</code><a class="headerlink" href="#no-nx" title="Permanent link">&para;</a></h3>
+<p>Хтось прибрав <code>nx=True</code>: «нехай TTL просто ставиться на кожен запит, так навіть простіше».</p>
+<details class="question">
+<summary>Подумай: клієнт надсилає запит кожні пів секунди, вікно — 2 секунди. Коли його лічильник обнулиться?</summary>
+<p>Ніколи. Кожен запит знову ставить TTL на повні 2 секунди, тож ключ не встигає зникнути. Перевірено на Redis 7: та сама транзакція з <code>nx=True</code> і з <code>nx=False</code>, вікно 2 с, запит кожні 0.5 с протягом 5 с:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">redis.asyncio</span><span class="w"> </span><span class="kn">import</span> <span class="n">Redis</span>
+<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a>
+<a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a>
+<a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">hit</span><span class="p">(</span><span class="n">redis</span><span class="p">:</span> <span class="n">Redis</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">nx</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a>    <span class="k">async</span> <span class="k">with</span> <span class="n">redis</span><span class="o">.</span><span class="n">pipeline</span><span class="p">(</span><span class="n">transaction</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="k">as</span> <span class="n">pipe</span><span class="p">:</span>
+<a id="__codelineno-15-8" name="__codelineno-15-8" href="#__codelineno-15-8"></a>        <span class="n">pipe</span><span class="o">.</span><span class="n">incr</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+<a id="__codelineno-15-9" name="__codelineno-15-9" href="#__codelineno-15-9"></a>        <span class="n">pipe</span><span class="o">.</span><span class="n">expire</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">nx</span><span class="o">=</span><span class="n">nx</span><span class="p">)</span>          <span class="c1"># nx=False — TTL оновлюється на кожен запит</span>
+<a id="__codelineno-15-10" name="__codelineno-15-10" href="#__codelineno-15-10"></a>        <span class="n">count</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="k">await</span> <span class="n">pipe</span><span class="o">.</span><span class="n">execute</span><span class="p">()</span>
+<a id="__codelineno-15-11" name="__codelineno-15-11" href="#__codelineno-15-11"></a>    <span class="k">return</span> <span class="n">count</span>
+<a id="__codelineno-15-12" name="__codelineno-15-12" href="#__codelineno-15-12"></a>
+<a id="__codelineno-15-13" name="__codelineno-15-13" href="#__codelineno-15-13"></a>
+<a id="__codelineno-15-14" name="__codelineno-15-14" href="#__codelineno-15-14"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">nx_demo</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-15-15" name="__codelineno-15-15" href="#__codelineno-15-15"></a>    <span class="n">redis</span> <span class="o">=</span> <span class="n">Redis</span><span class="o">.</span><span class="n">from_url</span><span class="p">(</span><span class="s2">"redis://localhost:6379/0"</span><span class="p">,</span> <span class="n">decode_responses</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<a id="__codelineno-15-16" name="__codelineno-15-16" href="#__codelineno-15-16"></a>    <span class="k">for</span> <span class="n">nx</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">True</span><span class="p">,</span> <span class="kc">False</span><span class="p">):</span>
+<a id="__codelineno-15-17" name="__codelineno-15-17" href="#__codelineno-15-17"></a>        <span class="n">key</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"rate:nx:</span><span class="si">{</span><span class="n">nx</span><span class="si">}</span><span class="s2">"</span>
+<a id="__codelineno-15-18" name="__codelineno-15-18" href="#__codelineno-15-18"></a>        <span class="k">await</span> <span class="n">redis</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+<a id="__codelineno-15-19" name="__codelineno-15-19" href="#__codelineno-15-19"></a>        <span class="n">counts</span> <span class="o">=</span> <span class="p">[]</span>
+<a id="__codelineno-15-20" name="__codelineno-15-20" href="#__codelineno-15-20"></a>        <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">10</span><span class="p">):</span>                   <span class="c1"># запит кожні 0.5 с протягом 5 с, вікно 2 с</span>
+<a id="__codelineno-15-21" name="__codelineno-15-21" href="#__codelineno-15-21"></a>            <span class="n">counts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="k">await</span> <span class="n">hit</span><span class="p">(</span><span class="n">redis</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">nx</span><span class="p">))</span>
+<a id="__codelineno-15-22" name="__codelineno-15-22" href="#__codelineno-15-22"></a>            <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mf">0.5</span><span class="p">)</span>
+<a id="__codelineno-15-23" name="__codelineno-15-23" href="#__codelineno-15-23"></a>        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"nx=</span><span class="si">{</span><span class="n">nx</span><span class="si">}</span><span class="s2">:"</span><span class="p">,</span> <span class="n">counts</span><span class="p">)</span>
+<a id="__codelineno-15-24" name="__codelineno-15-24" href="#__codelineno-15-24"></a>    <span class="k">await</span> <span class="n">redis</span><span class="o">.</span><span class="n">aclose</span><span class="p">()</span>
+<a id="__codelineno-15-25" name="__codelineno-15-25" href="#__codelineno-15-25"></a>
+<a id="__codelineno-15-26" name="__codelineno-15-26" href="#__codelineno-15-26"></a>
+<a id="__codelineno-15-27" name="__codelineno-15-27" href="#__codelineno-15-27"></a><span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">nx_demo</span><span class="p">())</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>nx=True: [1, 2, 3, 4, 1, 2, 3, 4, 1, 2]
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>nx=False: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+</code></pre></div>
+<p>З <code>NX</code> лічильник обнуляється кожні 2 секунди. Без <code>NX</code> він лише росте: вікно щоразу продовжується, і клієнт, що раз перевищив ліміт, не вийде з блокування, поки не зробить паузу довшу за вікно. (Точне місце, де <code>nx=True</code> повертається до <code>1</code>, залежить від того, як запити лягають відносно кінця вікна, і між трьома запусками трохи відрізнялося. Рядок <code>nx=False</code> був однаковим усі три рази.)</p>
+<p><strong>Правило:</strong> TTL ставить лише перший запит вікна — <code>EXPIRE … NX</code>.</p>
+</details>
+<h3 id="case-proxy">Справа 3: ліміт за адресою проксі<a class="headerlink" href="#case-proxy" title="Permanent link">&para;</a></h3>
+<p>Агрегатор переїхав за nginx, а код ліміту лишився той самий.</p>
+<details class="question">
+<summary>Подумай: що побачать користувачі після першого ж активного користувача?</summary>
+<p><code>429</code> для всіх: <code>request.client.host</code> тепер — адреса nginx, і всі ділять один лічильник (<a href="#proxy">За проксі</a>). А якщо «виправити» це, просто довіряючи <code>X-Forwarded-For</code> від будь-кого, клієнт підставить туди випадкову адресу й обійде ліміт.</p>
+<p><strong>Правило:</strong> справжню адресу бери з <code>X-Forwarded-For</code> лише від свого проксі.</p>
+</details>
+<h3 id="case-endpoint">Справа 4: ліміт в ендпоінті, після перевірки тіла<a class="headerlink" href="#case-endpoint" title="Permanent link">&para;</a></h3>
+<p>Хтось переніс перевірку ліміту в сам ендпоінт <code>scrape</code>, першим рядком.</p>
+<details class="question">
+<summary>Подумай: що тепер буде з невалідними запитами?</summary>
+<p>Ендпоінт викликається лише після того, як FastAPI перевірив тіло. Невалідний запит отримає <code>422</code> і <strong>не</strong> потрапить у лічильник. Скрипт з помилкою в тілі може засипати сервер без жодного обмеження. А ще ліміт доведеться копіювати в кожен обмежений ендпоінт.</p>
+<p><strong>Правило:</strong> ліміт — у middleware, до ендпоінта і до розбору тіла.</p>
+</details>
+<h3 id="case-redis-down">Справа 5: ліміт без рішення про збій Redis<a class="headerlink" href="#case-redis-down" title="Permanent link">&para;</a></h3>
+<p><code>limiter.hit</code> викликано без <code>try</code>: Redis недоступний — і кожен <code>POST /api/scrape</code> відповідає <code>500</code>. Ліміт, що мав захищати збір, сам його вимикає, а політики ніхто не обирав.</p>
+<p><strong>Правило:</strong> вирішуй явно, що робить ліміт без Redis: fail-open з <code>WARNING</code> чи fail-closed з <code>503</code> (<a href="#redis-down">Redis недоступний</a>).</p>
+<h3 id="mistakes-summary">Усі пастки разом<a class="headerlink" href="#mistakes-summary" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Помилка</th>
+<th>Наслідок</th>
+<th>Як правильно</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>INCR</code>, потім <code>EXPIRE</code> окремою командою</td>
+<td>ключ без TTL — клієнт заблокований назавжди</td>
+<td>одна транзакція <code>INCR</code> + <code>EXPIRE … NX</code></td>
+</tr>
+<tr>
+<td><code>EXPIRE</code> без <code>NX</code></td>
+<td>вікно продовжується з кожним запитом</td>
+<td><code>EXPIRE … NX</code></td>
+</tr>
+<tr>
+<td>ліміт за <code>request.client.host</code> за проксі</td>
+<td>усі клієнти ділять один лічильник</td>
+<td><code>X-Forwarded-For</code> лише від свого проксі</td>
+</tr>
+<tr>
+<td>ліміт в ендпоінті</td>
+<td>невалідні запити (<code>422</code>) не рахуються</td>
+<td>middleware</td>
+</tr>
+<tr>
+<td><code>limiter.hit</code> без <code>except RedisError</code></td>
+<td>Redis лежить → <code>500</code> на кожен обмежений запит</td>
+<td>явна політика: fail-open + <code>WARNING</code> (вхід — fail-closed, <code>503</code>)</td>
+</tr>
+<tr>
+<td>назвати фіксоване вікно ковзним</td>
+<td>очікують «не більше ліміту за будь-які N секунд», а на межі буває 2×</td>
+<td>знай межу свого алгоритму</td>
+</tr>
+</tbody>
+</table>
+<h2 id="rule">Підсумок і правило<a class="headerlink" href="#rule" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>Rate limit</strong> — лічильник у Redis на пару «дія + адреса» з TTL вікна. Понад ліміт — <code>429</code>.</li>
+<li><strong><code>INCR</code> і <code>EXPIRE … NX</code> — одна транзакція</strong> (<code>MULTI … EXEC</code>): ключ ніколи не лишиться без TTL, а вікно не продовжується.</li>
+<li><strong>Відповідає middleware сам</strong>, не викликаючи <code>call_next</code>: ендпоінт і база не працюють, невалідні запити теж рахуються.</li>
+<li><strong><code>Retry-After</code></strong> — скільки секунд до нового вікна; <code>X-RateLimit-*</code> — правила й залишок.</li>
+<li><strong>Фіксоване вікно</strong> на межі пропускає до 2× ліміту. Для захисту від спаму цього досить.</li>
+<li><strong>Redis недоступний — fail-open:</strong> збір іде без ліміту, у журналі <code>WARNING</code>. Політику обирають явно.</li>
+</ol>
+<div class="admonition tip">
+<p class="admonition-title">Правило</p>
+<p>Лічильник ліміту — <code>INCR</code> і <code>EXPIRE … NX</code> <strong>однією транзакцією</strong>, щоб ключ ніколи не лишився без TTL. Понад ліміт — <code>429</code> з <code>Retry-After</code>, і відповідає middleware сам, не доходячи до ендпоінта. Знай межу свого алгоритму: фіксоване вікно на стику пропускає до 2× ліміту.</p>
+</div>
+<h2 id="questions">Перевір себе<a class="headerlink" href="#questions" title="Permanent link">&para;</a></h2>
+<ol>
+<li>Клієнт зробив 5 зборів о 10:00:00, а шостий — о 10:00:45. Який <code>Retry-After</code> він отримає?</li>
+<li>Чому відхилені запити (<code>429</code>) не продовжують вікно, хоча <code>count</code> для них росте?</li>
+<li><code>POST /api/scrape</code> і <code>POST /api/scrape/jobs</code> — це два ліміти по 5 чи один спільний?</li>
+<li>Чому <code>RateLimiter.hit</code> повертає <code>max(ttl, 0)</code>, а не просто <code>ttl</code>?</li>
+<li>Чим фіксоване вікно гірше за ковзне і чому тут обрали саме його?</li>
+</ol>
+<details class="success">
+<summary>Відповіді</summary>
+<ol>
+<li>Близько <code>15</code>: вікно почалося з першого запиту о 10:00:00 і триває 60 секунд.</li>
+<li>Бо <code>EXPIRE … NX</code> ставить TTL лише ключу, у якого його ще немає. Наявний TTL не змінюється.</li>
+<li>Один спільний: обидва шляхи починаються з <code>/api/scrape</code>, і middleware рахує їх під дією <code>"scrape"</code> — фоновий збір той самий збір.</li>
+<li><code>TTL</code> може повернути від'ємне число (<code>-1</code> — ключ без TTL, <code>-2</code> — ключа немає). <code>Retry-After</code> має бути невід'ємним числом секунд.</li>
+<li>На межі двох вікон воно пропускає до 2× ліміту. Але воно просте й займає одне число на клієнта, а для захисту від спаму зборами точність ковзного вікна не потрібна.</li>
+</ol>
+</details>
+<h2 id="next">Що далі<a class="headerlink" href="#next" title="Permanent link">&para;</a></h2>
+<p>Тепер збір не можна смикати без меж. Але кожен дозволений збір і далі тримає клієнта, поки сім сторінок завантажуються одна за одною. Наступний розділ — як відповісти одразу, а збирати вже після відповіді.</p>
+<p><strong>Далі:</strong> <a href="../background_jobs/">Фоновий збір: <code>202</code> і статус задачі</a>.</p>
+<p>Чотири алгоритми rate limit на однаковому трафіку й де ставити ліміт — nginx чи застосунок — у <a href="../../../06_middleware_cache_jobs/rate_limiting/">Частині VI: rate limiting</a>.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+<aside class="nk-share" aria-label="Share this page" data-nk-share-url="https://nikoriak.dev/news_hub/en/tutorials/04_middleware_redis/rate_limit/" data-nk-share-title="Rate limit: 429 і Retry-After — News Hub — FastAPI book">
+  <span class="nk-share__label">Share</span>
+  <a class="nk-share__btn" href="https://t.me/share/url?url=https%3A//nikoriak.dev/news_hub/en/tutorials/04_middleware_redis/rate_limit/&text=Rate%20limit%3A%20429%20%D1%96%20Retry-After%20%E2%80%94%20News%20Hub%20%E2%80%94%20FastAPI%20book" target="_blank" rel="noopener" title="Telegram" aria-label="Telegram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M256 8a248 248 0 1 0 0 496 248 248 0 1 0 0-496m115 168.7c-3.7 39.2-19.9 134.4-28.1 178.3-3.5 18.6-10.3 24.8-16.9 25.4-14.4 1.3-25.3-9.5-39.3-18.7-21.8-14.3-34.2-23.2-55.3-37.2-24.5-16.1-8.6-25 5.3-39.5 3.7-3.8 67.1-61.5 68.3-66.7.2-.7.3-3.1-1.2-4.4s-3.6-.8-5.1-.5c-2.2.5-37.1 23.5-104.6 69.1-9.9 6.8-18.9 10.1-26.9 9.9-8.9-.2-25.9-5-38.6-9.1-15.5-5-27.9-7.7-26.8-16.3.6-4.5 6.7-9 18.4-13.7 72.3-31.5 120.5-52.3 144.6-62.3 68.9-28.6 83.2-33.6 92.5-33.8 2.1 0 6.6.5 9.6 2.9 2 1.7 3.2 4.1 3.5 6.7.5 3.2.6 6.5.4 9.8z"/></svg></a>
+  <a class="nk-share__btn" href="viber://forward?text=Rate%20limit%3A%20429%20%D1%96%20Retry-After%20%E2%80%94%20News%20Hub%20%E2%80%94%20FastAPI%20book%20https%3A//nikoriak.dev/news_hub/en/tutorials/04_middleware_redis/rate_limit/" title="Viber" aria-label="Viber"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M444.3 49.9C431.6 38.2 380.2.9 265.6.4c0 0-135.1-8.1-200.9 52.3C28.1 89.3 15.2 143 13.8 209.5s-3.1 191.1 117 224.9h.1l-.1 51.6s-.8 20.9 13 25.1c16.6 5.2 26.4-10.7 42.3-27.8 8.7-9.4 20.7-23.2 29.8-33.7 82.2 6.9 145.3-8.9 152.5-11.2 16.6-5.4 110.5-17.4 125.7-142 15.8-128.6-7.6-209.8-49.8-246.5M458.2 287c-12.9 104-89 110.6-103 115.1-6 1.9-61.5 15.7-131.2 11.2 0 0-52 62.7-68.2 79-5.3 5.3-11.1 4.8-11-5.7 0-6.9.4-85.7.4-85.7-101.8-28.2-95.8-134.3-94.7-189.8s11.6-101 42.6-131.6c55.7-50.5 170.4-43 170.4-43 96.9.4 143.3 29.6 154.1 39.4 35.7 30.6 53.9 103.8 40.6 211.1m-139-80.8c.4 8.6-12.5 9.2-12.9.6-1.1-22-11.4-32.7-32.6-33.9-8.6-.5-7.8-13.4.7-12.9 27.9 1.5 43.4 17.5 44.8 46.2m20.3 11.3c1-42.4-25.5-75.6-75.8-79.3-8.5-.6-7.6-13.5.9-12.9 58 4.2 88.9 44.1 87.8 92.5-.1 8.6-13.1 8.2-12.9-.3m47 13.4c.1 8.6-12.9 8.7-12.9.1-.6-81.5-54.9-125.9-120.8-126.4-8.5-.1-8.5-12.9 0-12.9 73.7.5 133 51.4 133.7 139.2M375.2 329v.2c-10.8 19-31 40-51.8 33.3l-.2-.3c-21.1-5.9-70.8-31.5-102.2-56.5-16.2-12.8-31-27.9-42.4-42.4-10.3-12.9-20.7-28.2-30.8-46.6-21.3-38.5-26-55.7-26-55.7-6.7-20.8 14.2-41 33.3-51.8h.2c9.2-4.8 18-3.2 23.9 3.9 0 0 12.4 14.8 17.7 22.1 5 6.8 11.7 17.7 15.2 23.8 6.1 10.9 2.3 22-3.7 26.6l-12 9.6c-6.1 4.9-5.3 14-5.3 14s17.8 67.3 84.3 84.3c0 0 9.1.8 14-5.3l9.6-12c4.6-6 15.7-9.8 26.6-3.7 14.7 8.3 33.4 21.2 45.8 32.9 7 5.7 8.6 14.4 3.8 23.6"/></svg></a>
+  <a class="nk-share__btn" href="https://wa.me/?text=Rate%20limit%3A%20429%20%D1%96%20Retry-After%20%E2%80%94%20News%20Hub%20%E2%80%94%20FastAPI%20book%20https%3A//nikoriak.dev/news_hub/en/tutorials/04_middleware_redis/rate_limit/" target="_blank" rel="noopener" title="WhatsApp" aria-label="WhatsApp"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M380.9 97.1C339 55.1 283.2 32 223.9 32c-122.4 0-222 99.6-222 222 0 39.1 10.2 77.3 29.6 111L0 480l117.7-30.9c32.4 17.7 68.9 27 106.1 27h.1c122.3 0 224.1-99.6 224.1-222 0-59.3-25.2-115-67.1-157m-157 341.6c-33.2 0-65.7-8.9-94-25.7l-6.7-4-69.8 18.3L72 359.2l-4.4-7c-18.5-29.4-28.2-63.3-28.2-98.2 0-101.7 82.8-184.5 184.6-184.5 49.3 0 95.6 19.2 130.4 54.1s56.2 81.2 56.1 130.5c0 101.8-84.9 184.6-186.6 184.6m101.2-138.2c-5.5-2.8-32.8-16.2-37.9-18-5.1-1.9-8.8-2.8-12.5 2.8s-14.3 18-17.6 21.8c-3.2 3.7-6.5 4.2-12 1.4-32.6-16.3-54-29.1-75.5-66-5.7-9.8 5.7-9.1 16.3-30.3 1.8-3.7.9-6.9-.5-9.7s-12.5-30.1-17.1-41.2c-4.5-10.8-9.1-9.3-12.5-9.5-3.2-.2-6.9-.2-10.6-.2s-9.7 1.4-14.8 6.9c-5.1 5.6-19.4 19-19.4 46.3s19.9 53.7 22.6 57.4c2.8 3.7 39.1 59.7 94.8 83.8 35.2 15.2 49 16.5 66.6 13.9 10.7-1.6 32.8-13.4 37.4-26.4s4.6-24.1 3.2-26.4c-1.3-2.5-5-3.9-10.5-6.6"/></svg></a>
+  <a class="nk-share__btn" href="https://www.facebook.com/sharer/sharer.php?u=https%3A//nikoriak.dev/news_hub/en/tutorials/04_middleware_redis/rate_limit/" target="_blank" rel="noopener" title="Facebook" aria-label="Facebook"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M512 256C512 114.6 397.4 0 256 0S0 114.6 0 256c0 120 82.7 220.8 194.2 248.5V334.2h-52.8V256h52.8v-33.7c0-87.1 39.4-127.5 125-127.5 16.2 0 44.2 3.2 55.7 6.4V172c-6-.6-16.5-1-29.6-1-42 0-58.2 15.9-58.2 57.2V256h83.6l-14.4 78.2H287v175.9C413.8 494.8 512 386.9 512 256"/></svg></a>
+  <a class="nk-share__btn" href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A//nikoriak.dev/news_hub/en/tutorials/04_middleware_redis/rate_limit/" target="_blank" rel="noopener" title="LinkedIn" aria-label="LinkedIn"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M416 32H31.9C14.3 32 0 46.5 0 64.3v383.4C0 465.5 14.3 480 31.9 480H416c17.6 0 32-14.5 32-32.3V64.3c0-17.8-14.4-32.3-32-32.3M135.4 416H69V202.2h66.5V416zM102.2 96a38.5 38.5 0 1 1 0 77 38.5 38.5 0 1 1 0-77m282.1 320h-66.4V312c0-24.8-.5-56.7-34.5-56.7-34.6 0-39.9 27-39.9 54.9V416h-66.4V202.2h63.7v29.2h.9c8.9-16.8 30.6-34.5 62.9-34.5 67.2 0 79.7 44.3 79.7 101.9z"/></svg></a>
+  <a class="nk-share__btn" href="https://x.com/intent/post?url=https%3A//nikoriak.dev/news_hub/en/tutorials/04_middleware_redis/rate_limit/&text=Rate%20limit%3A%20429%20%D1%96%20Retry-After%20%E2%80%94%20News%20Hub%20%E2%80%94%20FastAPI%20book" target="_blank" rel="noopener" title="X" aria-label="X"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M357.2 48h70.6L273.6 224.2 455 464H313L201.7 318.6 74.5 464H3.8l164.9-188.5L-5.2 48h145.6l100.5 132.9zm-24.8 373.8h39.1L119.1 88h-42z"/></svg></a>
+  <button class="nk-share__btn nk-share__copy" type="button" title="Copy link" aria-label="Copy link" data-nk-done="Link copied"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10.59 13.41c.41.39.41 1.03 0 1.42-.39.39-1.03.39-1.42 0a5.003 5.003 0 0 1 0-7.07l3.54-3.54a5.003 5.003 0 0 1 7.07 0 5.003 5.003 0 0 1 0 7.07l-1.49 1.49c.01-.82-.12-1.64-.4-2.42l.47-.48a2.98 2.98 0 0 0 0-4.24 2.98 2.98 0 0 0-4.24 0l-3.53 3.53a2.98 2.98 0 0 0 0 4.24m2.82-4.24c.39-.39 1.03-.39 1.42 0a5.003 5.003 0 0 1 0 7.07l-3.54 3.54a5.003 5.003 0 0 1-7.07 0 5.003 5.003 0 0 1 0-7.07l1.49-1.49c-.01.82.12 1.64.4 2.43l-.47.47a2.98 2.98 0 0 0 0 4.24 2.98 2.98 0 0 0 4.24 0l3.53-3.53a2.98 2.98 0 0 0 0-4.24.973.973 0 0 1 0-1.42"/></svg></button>
+  <button class="nk-share__btn nk-share__native" type="button" hidden title="Share…" aria-label="Share…"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91s2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08"/></svg></button>
+  <span class="nk-share__status" role="status" aria-live="polite"></span>
+</aside>
+
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../cache/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Кеш стрічки в Redis">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Кеш стрічки в Redis
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../background_jobs/" class="md-footer__link md-footer__link--next" aria-label="Next: Фоновий збір: 202 і статус">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Фоновий збір: 202 і статус
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      © 2026 Viktor Nikoriak · text — <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, code — MIT
+    </div>
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"../../..","features":["navigation.tabs","navigation.sections","navigation.indexes","navigation.path","navigation.prune","navigation.footer","toc.follow","search.highlight","search.suggest","content.code.copy","content.tabs.link"],"redirect":null,"search":"../../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+
+      <script src="../../../assets/javascripts/bundle.40ef154a.min.js"></script>
+      
+      
+        <script src="../../../javascripts/mermaid_labels.js"></script>
+      
+        <script src="../../../javascripts/sidebars.js"></script>
+      
+        <script src="../../../javascripts/share.js"></script>
+      
+    
+<script>
+(function () {
+  function addSiteLinks() {
+    var bar = document.querySelector(".nk-sitebar");
+    var title = document.querySelector(".md-nav--primary > .md-nav__title");
+    if (!bar || !title || document.querySelector(".nk-drawer-links")) return;
+    var box = bar.cloneNode(true);
+    box.className = "nk-drawer-links";
+    title.insertAdjacentElement("afterend", box);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", addSiteLinks);
+  else addSiteLinks();
+})();
+</script>
+
+  </body>
+</html>

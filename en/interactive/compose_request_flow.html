@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Запит у production: nginx → api → PostgreSQL / Redis</title>
+<link rel="stylesheet" href="_engine/flow.css">
+</head>
+<body>
+<noscript>Ця схема потребує JavaScript.</noscript>
+<script>
+window.FLOW = {
+ "id": "news-hub-compose-request-flow",
+ "title": "Запит у production: <b>nginx<\/b> → <b>api<\/b> → <b>PostgreSQL<\/b> / <b>Redis<\/b>",
+ "subtitle": "Сервіси Docker Compose, порти, healthcheck і порядок запуску · код кроку 11 (steps/11_compose_deploy)",
+ "board": {
+  "w": 1080,
+  "h": 920
+ },
+ "scenes": [
+  {
+   "id": "miss",
+   "label": "① Запит: кеш порожній → PostgreSQL",
+   "color": "#2f6df0",
+   "seq": [
+    "browser",
+    "nginx",
+    "api",
+    "list",
+    "redis",
+    "postgres",
+    "miss"
+   ],
+   "edges": [
+    "r1",
+    "r2",
+    "r3",
+    "r4",
+    "r7",
+    "r8",
+    "r9"
+   ]
+  },
+  {
+   "id": "hit",
+   "label": "② Запит: є в Redis",
+   "color": "#1aa05a",
+   "seq": [
+    "browser",
+    "nginx",
+    "api",
+    "list",
+    "redis",
+    "hit"
+   ],
+   "edges": [
+    "r1",
+    "r2",
+    "r3",
+    "r4",
+    "r5",
+    "r6"
+   ]
+  },
+  {
+   "id": "ready",
+   "label": "③ /health/ready: Redis упав → 503",
+   "color": "#e0533d",
+   "seq": [
+    "browser",
+    "nginx",
+    "api",
+    "ready",
+    "r503"
+   ],
+   "edges": [
+    "r1",
+    "r2",
+    "h1",
+    "h2",
+    "h3"
+   ]
+  },
+  {
+   "id": "startup",
+   "label": "④ docker compose up: порядок",
+   "color": "#5d6679",
+   "seq": [
+    "postgres",
+    "migrate",
+    "api",
+    "nginx"
+   ],
+   "edges": [
+    "u1",
+    "u2",
+    "u3"
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "id": "browser",
+   "x": 540,
+   "y": 60,
+   "w": 360,
+   "h": 84,
+   "cat": "client",
+   "ic": "🌐",
+   "title": "Браузер / curl",
+   "sub": "GET http://сервер/api/news?lang=uk&amp;limit=5",
+   "d": {
+    "tag": "Клієнт",
+    "lead": "Ззовні відкрито <b>лише порт nginx<\/b>. API, база й Redis — у внутрішніх мережах Compose, без <code>ports<\/code>.",
+    "code": [
+     "nginx:",
+     "  image: nginx:1.27-alpine",
+     "  ports:",
+     "    - \"${HTTP_PORT:-80}:80\""
+    ],
+    "note": "<code>docker compose ps postgres redis<\/code> не показує портів назовні — smoke-тест кроку 12 це перевіряє.",
+    "src": "steps/11_compose_deploy/docker-compose.yml · services.nginx"
+   }
+  },
+  {
+   "id": "nginx",
+   "x": 540,
+   "y": 190,
+   "w": 360,
+   "h": 84,
+   "cat": "mw",
+   "ic": "🚪",
+   "title": "nginx :80",
+   "sub": "proxy_pass → api:8000",
+   "d": {
+    "tag": "Сервіс nginx",
+    "lead": "nginx приймає запит і передає його в <code>api:8000<\/code>. Адресу клієнта він <b>перезаписує<\/b>, а не дописує: інакше клієнт сам надіслав би «X-Forwarded-For: будь-що» й обійшов rate limit.",
+    "code": [
+     "upstream news_hub_api {",
+     "    server api:8000;",
+     "}",
+     "...",
+     "location / {",
+     "    proxy_pass http://news_hub_api;",
+     "    ...",
+     "    proxy_set_header X-Forwarded-For   $remote_addr;",
+     "    proxy_set_header X-Real-IP         $remote_addr;",
+     [
+      "    proxy_read_timeout 65s;  ",
+      [
+       "c",
+       "# webhook Telegram чекає відповідь до 60 с"
+      ]
+     ]
+    ],
+    "note": "<code>client_max_body_size 1m<\/code>, <code>server_tokens off<\/code>. <code>/nginx-health<\/code> відповідає сам nginx, без API.",
+    "src": "steps/11_compose_deploy/nginx/nginx.conf"
+   }
+  },
+  {
+   "id": "api",
+   "x": 540,
+   "y": 320,
+   "w": 360,
+   "h": 84,
+   "cat": "view",
+   "ic": "🐍",
+   "title": "api · uvicorn :8000",
+   "sub": "X-Forwarded-For — лише від nginx",
+   "d": {
+    "tag": "Сервіс api",
+    "lead": "Контейнер з образом кроку 10: <code>uvicorn news_hub.api:app<\/code>. <code>X-Forwarded-For<\/code> він приймає <b>лише від nginx<\/b> — фіксованої адреси 172.28.0.10 у мережі <code>edge<\/code>.",
+    "code": [
+     "environment:",
+     "  <<: *app-env",
+     [
+      "c",
+      "  # Кому вірити в X-Forwarded-For: лише nginx (фіксована адреса нижче). Інакше IP клієнта підробляється."
+     ],
+     "  FORWARDED_ALLOW_IPS: ${NGINX_IP:-172.28.0.10}",
+     "...",
+     "networks: [backend, edge]"
+    ],
+    "note": "Адреси сервісів — за іменами в мережі Compose: <code>DATABASE_URL=postgresql+asyncpg://…@postgres:5432/…<\/code>, <code>REDIS_URL=redis://redis:6379/0<\/code>, не localhost.",
+    "src": "steps/11_compose_deploy/docker-compose.yml · services.api, x-app"
+   }
+  },
+  {
+   "id": "list",
+   "x": 540,
+   "y": 450,
+   "w": 360,
+   "h": 84,
+   "cat": "view",
+   "ic": "🧭",
+   "title": "list_news()",
+   "sub": "ключ кешу news:v&lt;версія&gt;:list:&lt;хеш&gt;",
+   "d": {
+    "tag": "Ендпоінт",
+    "lead": "Стрічка новин кешується в Redis на 60 с. Ключ залежить від фільтрів і від версії кешу (<code>news:version<\/code>): після збору версія зростає, старі ключі просто не читаються.",
+    "code": [
+     "key = await cache.key(\"list\", {\"skip\": skip, \"limit\": limit, \"category\": category, \"source\": source,",
+     "                               \"lang\": lang or \"\", ...})",
+     "if (cached := await cache.get(key)) is not None:",
+     "    return cached_json(cached, \"HIT\")"
+    ],
+    "src": "steps/11_compose_deploy/news_hub/api.py · list_news"
+   }
+  },
+  {
+   "id": "redis",
+   "x": 540,
+   "y": 585,
+   "w": 270,
+   "h": 112,
+   "cat": "decision",
+   "ic": "⚡",
+   "title": "redis:6379 — є?",
+   "shape": "diamond",
+   "d": {
+    "tag": "Сервіс redis",
+    "lead": "<code>redis:7-alpine<\/code> у мережі <code>backend<\/code>. Тут кеш, rate limit, задачі, breaker. Готовність перевіряє healthcheck <code>redis-cli ping<\/code>. Redis не відповідає — для стрічки це просто промах: <code>NewsCache<\/code> пише <code>WARNING<\/code>, і запит іде в PostgreSQL.",
+    "code": [
+     "redis:",
+     "  image: redis:7-alpine",
+     "  healthcheck:",
+     "    test: [\"CMD\", \"redis-cli\", \"ping\"]"
+    ],
+    "src": "steps/11_compose_deploy/docker-compose.yml · services.redis"
+   }
+  },
+  {
+   "id": "hit",
+   "x": 900,
+   "y": 585,
+   "w": 250,
+   "h": 84,
+   "cat": "resp",
+   "ic": "⚡",
+   "title": "200 · X-Cache: HIT",
+   "sub": "база не потрібна",
+   "d": {
+    "tag": "Відповідь з кешу",
+    "lead": "Готовий JSON з Redis віддається як є: без запиту до PostgreSQL і без серіалізації.",
+    "code": [
+     "def cached_json(payload: str | bytes, state: str) -> Response:",
+     "    return Response(content=payload, media_type=\"application/json\", headers={\"X-Cache\": state})"
+    ],
+    "src": "steps/11_compose_deploy/news_hub/api.py · cached_json"
+   }
+  },
+  {
+   "id": "postgres",
+   "x": 540,
+   "y": 730,
+   "w": 360,
+   "h": 84,
+   "cat": "db",
+   "ic": "🐘",
+   "title": "postgres:5432",
+   "sub": "postgres:16-alpine · том pgdata",
+   "d": {
+    "tag": "Сервіс postgres",
+    "lead": "Промах кешу — запит до PostgreSQL. Дані живуть на томі <code>pgdata<\/code> і переживають перезапуск контейнера. Портів назовні немає.",
+    "code": [
+     "postgres:",
+     "  image: postgres:16-alpine",
+     "  ...",
+     "  volumes:",
+     "    - pgdata:/var/lib/postgresql/data",
+     "  healthcheck:",
+     "    test: [\"CMD-SHELL\", \"pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}\"]"
+    ],
+    "note": "<code>$$<\/code> — щоб змінну підставив shell у контейнері, а не Compose при читанні файлу.",
+    "src": "steps/11_compose_deploy/docker-compose.yml · services.postgres"
+   }
+  },
+  {
+   "id": "miss",
+   "x": 540,
+   "y": 860,
+   "w": 360,
+   "h": 84,
+   "cat": "resp",
+   "ic": "✅",
+   "title": "200 · X-Cache: MISS",
+   "sub": "cache.set(key, payload) на 60 с",
+   "d": {
+    "tag": "Відповідь з бази",
+    "lead": "Рядки з бази → <code>NewsOut<\/code> → JSON. Той самий JSON іде в Redis для наступних запитів і клієнту.",
+    "code": [
+     "rows = await repo.find(skip=skip, limit=limit, ...)",
+     "payload = NEWS_LIST.dump_json([NewsOut.model_validate(row) for row in rows]).decode()",
+     "await cache.set(key, payload)",
+     "return cached_json(payload, \"MISS\")"
+    ],
+    "src": "steps/11_compose_deploy/news_hub/api.py · list_news"
+   }
+  },
+  {
+   "id": "migrate",
+   "x": 170,
+   "y": 730,
+   "w": 240,
+   "h": 84,
+   "cat": "service",
+   "ic": "🧱",
+   "title": "migrate",
+   "sub": "alembic upgrade head",
+   "d": {
+    "tag": "Сервіс migrate",
+    "lead": "Міграції — окремим кроком <b>перед<\/b> API: стартує, коли postgres <b>healthy<\/b>, і завершується. API чекає, поки migrate вийде з кодом 0.",
+    "code": [
+     "migrate:",
+     "  <<: *app",
+     "  command: [\"alembic\", \"upgrade\", \"head\"]",
+     "  depends_on:",
+     "    postgres:",
+     "      condition: service_healthy",
+     "  restart: \"no\""
+    ],
+    "src": "steps/11_compose_deploy/docker-compose.yml · services.migrate"
+   }
+  },
+  {
+   "id": "ready",
+   "x": 900,
+   "y": 320,
+   "w": 250,
+   "h": 84,
+   "cat": "view",
+   "ic": "🩺",
+   "title": "ready()",
+   "sub": "SELECT 1 + PING",
+   "d": {
+    "tag": "Readiness",
+    "lead": "«Готовий приймати запити»: <code>SELECT 1<\/code> у базі й <code>PING<\/code> у Redis. Саме цю адресу питає healthcheck сервісу <code>api<\/code>, тож nginx стартує, коли API справді може відповідати.",
+    "code": [
+     "healthcheck:",
+     "  test: [\"CMD\", \"python\", \"-c\", \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=4)\"]"
+    ],
+    "note": "<code>/health<\/code> (liveness) базу не торкається — його питає HEALTHCHECK образу.",
+    "src": "steps/11_compose_deploy/docker-compose.yml · services.api; news_hub/api.py · ready"
+   }
+  },
+  {
+   "id": "r503",
+   "x": 900,
+   "y": 450,
+   "w": 250,
+   "h": 84,
+   "cat": "err",
+   "ic": "🚧",
+   "title": "503 unavailable",
+   "sub": "redis: ConnectionError",
+   "d": {
+    "tag": "Відповідь: не готовий",
+    "lead": "Redis упав — процес живий, стрічка йде з бази (кеш — промах, ліміти збору — без лічильника), але сервіс працює не повністю: задачі, вхід адміна, бот без Redis не працюють. Readiness чесно каже <code>503<\/code>. Назовні лише назва винятку; адреса й текст помилки — у журналі.",
+    "code": [
+     "ok = all(value == \"ok\" for value in checks.values())",
+     "return JSONResponse({\"status\": \"ok\" if ok else \"unavailable\", \"checks\": checks},",
+     "                    status_code=200 if ok else 503)"
+    ],
+    "note": "Приклад з OpenAPI: <code>{\"status\": \"unavailable\", \"checks\": {\"database\": \"ok\", \"redis\": \"ConnectionError\"}}<\/code>.",
+    "src": "steps/11_compose_deploy/news_hub/api.py · ready"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "r1",
+   "from": "browser",
+   "to": "nginx",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "r2",
+   "from": "nginx",
+   "to": "api",
+   "t": "req",
+   "kind": "v",
+   "fx": 520,
+   "tx": 520
+  },
+  {
+   "id": "r3",
+   "from": "api",
+   "to": "list",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "r4",
+   "from": "list",
+   "to": "redis",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "r5",
+   "from": "redis",
+   "to": "hit",
+   "t": "success",
+   "kind": "hR"
+  },
+  {
+   "id": "r6",
+   "from": "hit",
+   "to": "browser",
+   "t": "resp",
+   "kind": "retR",
+   "ch": 1066,
+   "chTop": 120,
+   "entry": 690
+  },
+  {
+   "id": "r7",
+   "from": "redis",
+   "to": "postgres",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "r8",
+   "from": "postgres",
+   "to": "miss",
+   "t": "success",
+   "kind": "v"
+  },
+  {
+   "id": "r9",
+   "from": "miss",
+   "to": "browser",
+   "t": "resp",
+   "kind": "retL",
+   "ch": 24,
+   "chTop": 120,
+   "entry": 390
+  },
+  {
+   "id": "h1",
+   "from": "api",
+   "to": "ready",
+   "t": "req",
+   "kind": "hR"
+  },
+  {
+   "id": "h2",
+   "from": "ready",
+   "to": "r503",
+   "t": "error",
+   "kind": "v"
+  },
+  {
+   "id": "h3",
+   "from": "r503",
+   "to": "browser",
+   "t": "resp",
+   "kind": "retR",
+   "ch": 1052,
+   "chTop": 134,
+   "entry": 650
+  },
+  {
+   "id": "u1",
+   "from": "postgres",
+   "to": "migrate",
+   "t": "neutral",
+   "kind": "hL"
+  },
+  {
+   "id": "u2",
+   "from": "migrate",
+   "to": "api",
+   "t": "neutral",
+   "kind": "poly",
+   "pts": [
+    [
+     170,
+     688
+    ],
+    [
+     170,
+     320
+    ],
+    [
+     360,
+     320
+    ]
+   ]
+  },
+  {
+   "id": "u3",
+   "from": "api",
+   "to": "nginx",
+   "t": "neutral",
+   "kind": "vUp",
+   "fx": 600,
+   "tx": 600
+  }
+ ],
+ "labels": [
+  {
+   "x": 726,
+   "y": 563,
+   "text": "HIT",
+   "t": "success",
+   "edges": [
+    "r5"
+   ]
+  },
+  {
+   "x": 566,
+   "y": 660,
+   "text": "MISS",
+   "t": "req",
+   "edges": [
+    "r7"
+   ]
+  },
+  {
+   "x": 325,
+   "y": 706,
+   "text": "healthy",
+   "t": "neutral",
+   "edges": [
+    "u1"
+   ]
+  },
+  {
+   "x": 170,
+   "y": 520,
+   "text": "completed_successfully",
+   "t": "neutral",
+   "edges": [
+    "u2"
+   ]
+  },
+  {
+   "x": 650,
+   "y": 255,
+   "text": "healthy",
+   "t": "neutral",
+   "edges": [
+    "u3"
+   ]
+  },
+  {
+   "x": 1066,
+   "y": 380,
+   "text": "HIT →",
+   "t": "resp",
+   "edges": [
+    "r6"
+   ],
+   "rot": true
+  },
+  {
+   "x": 1052,
+   "y": 250,
+   "text": "503 →",
+   "t": "resp",
+   "edges": [
+    "h3"
+   ],
+   "rot": true
+  },
+  {
+   "x": 24,
+   "y": 500,
+   "text": "MISS →",
+   "t": "resp",
+   "edges": [
+    "r9"
+   ],
+   "rot": true
+  }
+ ],
+ "intro": {
+  "heading": "Через які контейнери проходить один запит?",
+  "hint": "Кожен блок — сервіс із <code>docker-compose.yml<\/code> або код, що в ньому працює. Сірі стрілки — порядок запуску (<code>depends_on<\/code>).<br><br>Натисни на блок або обери <b>сценарій<\/b> і крокуй кнопками <b>‹ ›<\/b>.",
+  "legend": [
+   {
+    "t": "req",
+    "text": "Запит іде <b>вглиб<\/b>"
+   },
+   {
+    "t": "success",
+    "text": "Дані знайдено"
+   },
+   {
+    "t": "error",
+    "text": "Сервіс не готовий"
+   },
+   {
+    "t": "neutral",
+    "text": "Порядок запуску: чекає, поки…"
+   },
+   {
+    "t": "resp",
+    "dash": true,
+    "text": "Відповідь <b>повертається<\/b> клієнту"
+   }
+  ],
+  "example": {
+   "title": "Приклад на схемі",
+   "html": "Стек запущено командою <code>docker compose up -d --build --wait<\/code>. Олена відкриває <code>/api/news?lang=uk&amp;limit=5<\/code> через nginx на порту 80; адмін перевіряє <code>curl localhost/health/ready<\/code>."
+  }
+ }
+};
+</script>
+<script src="_engine/flow.js"></script>
+</body>
+</html>

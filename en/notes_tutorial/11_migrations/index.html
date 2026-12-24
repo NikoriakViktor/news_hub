@@ -1,0 +1,3684 @@
+
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="The “Zero to Hero: Notes” route · chapter 11 of 21 (part 2, database step 4 of 4) · ← 10. ORM · 11+. The whole project → Code…">
+      
+      
+        <meta name="author" content="Viktor Nikoriak">
+      
+      
+        <link rel="canonical" href="https://nikoriak.dev/news_hub/en/notes_tutorial/11_migrations/">
+      
+      
+      
+      
+        <link rel="prev" href="../10_orm/">
+      
+      
+        <link rel="next" href="../11b_whole_project/">
+      
+      
+        
+          
+        
+          
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="zensical-0.1.7">
+    
+    
+      
+        <title>11. Alembic Migrations - News Hub — FastAPI book</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.eb881c21.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+      <link rel="stylesheet" href="../../stylesheets/share.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    <meta property="og:type" content="article">
+<meta property="og:site_name" content="News Hub — FastAPI book">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="11. Alembic Migrations - News Hub — FastAPI book">
+<meta property="og:description" content="FastAPI from types and Pydantic to Docker, Compose and CI/CD, built around a news aggregator">
+<meta property="og:url" content="https://nikoriak.dev/news_hub/en/notes_tutorial/11_migrations/">
+<meta property="og:image" content="https://nikoriak.dev/news_hub/en/assets/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="News Hub — FastAPI book">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="11. Alembic Migrations - News Hub — FastAPI book">
+<meta name="twitter:description" content="FastAPI from types and Pydantic to Docker, Compose and CI/CD, built around a news aggregator">
+<meta name="twitter:image" content="https://nikoriak.dev/news_hub/en/assets/og-card.png">
+
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+            <nav class="nk-sitebar" aria-label="nikoriak.dev">
+  <a class="nk-sitebar__home" href="https://nikoriak.dev/en/">← nikoriak.dev</a>
+  <a href="https://nikoriak.dev/en/projects/">Projects</a>
+  <a href="https://nikoriak.dev/en/books/">Books</a>
+  <a href="https://nikoriak.dev/en/about/">About</a>
+  <a href="https://nikoriak.dev/en/contact/">Contact</a>
+</nav>
+
+          </div>
+          
+        </aside>
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="https://nikoriak.dev/" title="News Hub — FastAPI book" class="md-header__button md-logo" aria-label="News Hub — FastAPI book" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            News Hub — FastAPI book
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              11. Alembic Migrations
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="None" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-hidden="true"  type="radio" name="__palette" id="__palette_0">
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Select language">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-languages" viewBox="0 0 24 24"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="../../../notes_tutorial/11_migrations/" hreflang="uk" class="md-select__link">
+              Українська
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/NikoriakViktor/news_hub" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    NikoriakViktor/news_hub
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../00_getting_started/" class="md-tabs__link">
+          
+  
+  Getting Started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  Zero to Hero: Notes (a simple start)
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../tutorials/" class="md-tabs__link">
+          
+  
+  Zero to Hero: Tutorial
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../01_http_and_rest/" class="md-tabs__link">
+          
+  
+  Книга FastAPI: теорія
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../deep_dive/" class="md-tabs__link">
+          
+  
+  News Hub Deep Dive
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../labs/" class="md-tabs__link">
+          
+  
+  Practice
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../reference/" class="md-tabs__link">
+          
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../TEACHING_GUIDE/" class="md-tabs__link">
+        
+  
+  For Teachers
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="https://nikoriak.dev/" title="News Hub — FastAPI book" class="md-nav__button md-logo" aria-label="News Hub — FastAPI book" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+
+    </a>
+    News Hub — FastAPI book
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/NikoriakViktor/news_hub" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    NikoriakViktor/news_hub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    <a href="../../00_getting_started/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Getting Started
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Zero to Hero: Notes (a simple start)
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Zero to Hero: Notes (a simple start)
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01_first_api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  1. The First API
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02_reading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  2. Reading: Path and Query
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03_writing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  3. Writing: POST and the Body
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04_crud/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  4. Changing and Deleting
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../05_rules_docs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  5. Rules and Documentation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../06_dependencies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  6. Dependencies
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../07_project/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  7. A Project of Files
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../08_raw_sql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  8. The Notebook Forgets Everything: Raw SQL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../09_engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  9. SQLAlchemy: the Translator
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../10_orm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  10. ORM: Class = Table
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  11. Alembic Migrations
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  11. Alembic Migrations
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#where-we-are" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Where we are
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#story" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Story: “Add one field — and everything crashed”
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#idea" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Idea: a log of changes
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#theory" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Theory: how Alembic works
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#env" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Change 1: <code>alembic init</code> and <code>env.py</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#migration-0001" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Change 2: the first migration — a table that was already there
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#migration-0002" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Change 3: the second migration — the <code>content</code> field
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Change 3: the second migration — the content field">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#server-default" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>default</code> and <code>server_default</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#change-db" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Change 4: the server no longer creates tables
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#result" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Result: real commands
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Result: real commands">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#offline" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        See the SQL without running it
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#result-server" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The server with the new field
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Tests and migrations
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#env-pitfalls" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        When the project is bigger: three <code>env.py</code> traps
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="When the project is bigger: three env.py traps">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#pitfall-import" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Trap 1: <code>env.py</code> does not import the models → the migration drops the table
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pitfall-async" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Trap 2: an async address in an ordinary <code>env.py</code> → <code>MissingGreenlet</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pitfall-percent" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Trap 3: <code>set_main_option</code> and <code>%</code> in the password → <code>ValueError</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rule" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Summary and rule
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        How Django does it
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How Django does it">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#compare-source" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What they compare with: files or the live database
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#diff" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Compared with the previous step
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#try" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Try it
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Check yourself
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#next" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What's next
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../11b_whole_project/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  11+. The Whole Project: Django ORM and SQLAlchemy
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../12_middleware/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  12. Middleware: a Wrapper around Every Request
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../13_cache/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  13. A Cache in Redis
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../14_rate_limit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  14. Rate limit
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../15_auth/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  15. Who Are You: Passwords and Tokens
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../16_owner/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  16. Your Own Notes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../17_testing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  17. Tested: the Tests
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../18_ai_agent/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  18. The Assistant: an AI Agent in the Project
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../19_llm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  19. The Assistant in the App: an LLM API
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../django_or_fastapi/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  20. Django or FastAPI
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../next/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  21. What's Next: a News Aggregator
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    <a href="../../tutorials/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Zero to Hero: Tutorial
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    
+  
+  
+  
+  
+    <a href="../../01_http_and_rest/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Книга FastAPI: теорія
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    <a href="../../deep_dive/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  News Hub Deep Dive
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    <a href="../../labs/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Practice
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    <a href="../../reference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Reference
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../TEACHING_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  For Teachers
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#where-we-are" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Where we are
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#story" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Story: “Add one field — and everything crashed”
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#idea" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Idea: a log of changes
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#theory" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Theory: how Alembic works
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#env" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Change 1: <code>alembic init</code> and <code>env.py</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#migration-0001" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Change 2: the first migration — a table that was already there
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#migration-0002" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Change 3: the second migration — the <code>content</code> field
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Change 3: the second migration — the content field">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#server-default" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>default</code> and <code>server_default</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#change-db" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Change 4: the server no longer creates tables
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#result" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Result: real commands
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Result: real commands">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#offline" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        See the SQL without running it
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#result-server" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The server with the new field
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Tests and migrations
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#env-pitfalls" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        When the project is bigger: three <code>env.py</code> traps
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="When the project is bigger: three env.py traps">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#pitfall-import" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Trap 1: <code>env.py</code> does not import the models → the migration drops the table
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pitfall-async" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Trap 2: an async address in an ordinary <code>env.py</code> → <code>MissingGreenlet</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pitfall-percent" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Trap 3: <code>set_main_option</code> and <code>%</code> in the password → <code>ValueError</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rule" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Summary and rule
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        How Django does it
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How Django does it">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#compare-source" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What they compare with: files or the live database
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#diff" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Compared with the previous step
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#try" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Try it
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Check yourself
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#next" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What's next
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../.." class="md-path__link">
+        
+  
+  <span class="md-ellipsis">
+    Home
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Zero to Hero: Notes (a simple start)
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+
+                  
+
+  
+  
+
+
+<h1 id="11-alembic-migrations-a-log-of-schema-changes">11. Alembic Migrations: a Log of Schema Changes<a class="headerlink" href="#11-alembic-migrations-a-log-of-schema-changes" title="Permanent link">&para;</a></h1>
+<blockquote>
+<p>The <a href="../">“Zero to Hero: Notes”</a> route · chapter 11 of 21 (part 2, database step 4 of 4) · <a href="../10_orm/">← 10. ORM</a> · <a href="../11b_whole_project/">11+. The whole project →</a>
+Code: <a href="https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/db_04_alembic"><code>examples/notes_api/db_04_alembic</code></a> — <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_04_alembic/migrations/env.py"><code>migrations/env.py</code></a>, <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_04_alembic/migrations/versions/0001_create_notes_table.py"><code>migrations/versions/0001_create_notes_table.py</code></a>, <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_04_alembic/migrations/versions/0002_add_note_content.py"><code>migrations/versions/0002_add_note_content.py</code></a>, <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_04_alembic/notes_app/tables.py"><code>notes_app/tables.py</code></a>, <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_04_alembic/notes_app/db.py"><code>notes_app/db.py</code></a>.
+Theory: <a href="../../05_databases/migrations/">Migrations</a> — the same thing for the news aggregator, with PostgreSQL and an async <code>env.py</code>.</p>
+<p><strong>What you will take away from this chapter.</strong> You will finally add text (<code>content</code>) to a note, without deleting the database and without losing a single note. You will set up Alembic, generate two migrations from the table classes, read them, apply them and roll them back, and understand how a database “remembers” which version of the schema it already has. And all of this is matched exactly to <code>makemigrations</code> and <code>migrate</code> in Django.</p>
+</blockquote>
+<h2 id="where-we-are">Where we are<a class="headerlink" href="#where-we-are" title="Permanent link">&para;</a></h2>
+<p>After <a href="../10_orm/">chapter 10</a> the table is the <code>NoteRow</code> class, the storage works through an ORM session, and the table is created at startup by <code>Base.metadata.create_all(engine)</code>. Taras is still waiting for the note text.</p>
+<h2 id="story">Story: “Add one field — and everything crashed”<a class="headerlink" href="#story" title="Permanent link">&para;</a></h2>
+<p>Dmytro adds one line to <code>NoteRow</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">content</span><span class="p">:</span> <span class="n">Mapped</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span><span class="n">Text</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="s2">""</span><span class="p">)</span>
+</code></pre></div>
+<p>Dmytro restarts the server, and it starts without errors. Then he opens <code>GET /notes</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>sqlalchemy.exc.OperationalError: (sqlite3.OperationalError) no such column: notes.content
+</code></pre></div>
+<details class="question">
+<summary>Think: why did the server start, but the first request crashed?</summary>
+<p>At startup <code>create_all</code> checked: does the <code>notes</code> table exist? It does, so there is nothing to do. It <strong>does not compare</strong> the columns of the class with the columns of the table, and it cannot add a column to an existing table.</p>
+<p>But <code>select(NoteRow)</code> now asks the database for <code>notes.content</code>, which is not in the <code>notes.db</code> file. The class and the database have <strong>drifted apart</strong>.</p>
+</details>
+<p>The simplest way out is to delete <code>notes.db</code>, and <code>create_all</code> will create the table again, now with <code>content</code>. On Dmytro's laptop that takes a second. But what about the server, where Taras and his testers already have hundreds of notes?</p>
+<details class="question">
+<summary>Think: why not just go into the database and run <code>ALTER TABLE notes ADD COLUMN content TEXT</code> by hand?</summary>
+<p>You can. But then:</p>
+<ul>
+<li>on Dmytro's laptop, on a colleague's machine, in the tests and on the server, <strong>everyone</strong> has to remember to run this command, and exactly once;</li>
+<li>nobody knows which changes have already been run on a particular database, and which have not;</li>
+<li>a month later nobody remembers where this column came from;</li>
+<li>rolling the change back, if something goes wrong, is manual work again.</li>
+</ul>
+<p>You need a <strong>log of schema changes</strong> in the code, in order, and every database has to know which page of the log it stopped at.</p>
+</details>
+<h2 id="idea">Idea: a log of changes<a class="headerlink" href="#idea" title="Permanent link">&para;</a></h2>
+<p>Imagine a ship's log. Every change to the equipment is a separate numbered entry: “No. 1: install a card cabinet”, “No. 2: add a 'Text' field to every card”. Every entry has two parts: <strong>what to do</strong> and <strong>how to undo it</strong>. And on every ship in the fleet hangs a little plate: “last completed entry: No. 1”.</p>
+<p>A new entry arrives, and every ship carries out everything that comes after its plate, then updates the plate. A new ship starts from zero and goes through all the entries in order.</p>
+<table>
+<thead>
+<tr>
+<th>Log</th>
+<th>Alembic</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>the log of changes</td>
+<td>the <code>migrations/versions/</code> folder</td>
+</tr>
+<tr>
+<td>a numbered entry</td>
+<td>a <strong>migration</strong> — the file <code>0002_add_note_content.py</code></td>
+</tr>
+<tr>
+<td>“what to do” / “how to undo it”</td>
+<td>the functions <code>upgrade()</code> and <code>downgrade()</code></td>
+</tr>
+<tr>
+<td>the reference “after entry No. 1”</td>
+<td><code>down_revision = '0001'</code></td>
+</tr>
+<tr>
+<td>the plate on the ship</td>
+<td>the <code>alembic_version</code> table in the database itself</td>
+</tr>
+<tr>
+<td>“carry out everything new”</td>
+<td><code>alembic upgrade head</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="theory">Theory: how Alembic works<a class="headerlink" href="#theory" title="Permanent link">&para;</a></h2>
+<p><strong>Alembic</strong> is a migration tool for SQLAlchemy, by the same author. SQLAlchemy itself has no migrations, and <code>create_all</code> only creates missing tables.</p>
+<p>What you need to know:</p>
+<ol>
+<li><strong>A migration</strong> is a Python file with <code>revision</code> (its own number), <code>down_revision</code> (the number of the previous one) and the functions <code>upgrade()</code> / <code>downgrade()</code>. The numbers form a <strong>chain</strong>: <code>&lt;base&gt; → 0001 → 0002</code>. The last one in the chain is <code>head</code>.</li>
+<li><strong><code>alembic_version</code></strong> is a table with a single row in your database: the number of the last migration that was run. Alembic itself creates and updates it.</li>
+<li><strong><code>alembic upgrade head</code></strong> reads <code>alembic_version</code>, finds all the migrations after it in the chain and runs their <code>upgrade()</code> functions in order. An empty database goes through the whole chain.</li>
+<li><strong><code>--autogenerate</code></strong> compares the table classes (<code>Base.metadata</code>) with the real database and writes a <strong>draft</strong> migration from the difference. You must always read the draft: autogenerate does not see, for example, a renamed column (it will see “drop the old one, add a new one”), and it does not write data. The full list is in <a href="https://alembic.sqlalchemy.org/en/latest/autogenerate.html#what-does-autogenerate-detect-and-what-does-it-not-detect">What does Autogenerate Detect</a>.</li>
+<li><strong>Who creates the tables.</strong> With migrations, <strong>only</strong> Alembic does. We remove <code>create_all</code> from the server startup: two sources of truth about the schema will drift apart.</li>
+</ol>
+<pre class="mermaid"><code>flowchart TD
+    subgraph dev["The developer changes the schema"]
+        direction LR
+        cls["change the class&lt;br&gt;tables.py"] --&gt; gen["alembic revision&lt;br&gt;--autogenerate"] --&gt; read["read&lt;br&gt;and fix the draft"]
+    end
+    subgraph apply["Every database: your computer, tests, server"]
+        direction LR
+        ver{"alembic_version&lt;br&gt;= ?"} --&gt; up["upgrade() of every&lt;br&gt;newer migration"] --&gt; set["alembic_version&lt;br&gt;= head"]
+    end
+    subgraph run["Server"]
+        direction LR
+        check{"does the notes&lt;br&gt;table exist?"} --&gt;|yes| ok["start"]
+        check --&gt;|no| fail["RuntimeError:&lt;br&gt;alembic upgrade head"]
+    end
+    dev --&gt; apply --&gt; run
+    class cls,gen,up,set step;
+    class read warning;
+    class ver,check decision;
+    class ok success;
+    class fail error;
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px,color:#1a1a1a;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px,color:#1a1a1a;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#1a1a1a;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px,color:#1a1a1a;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px,color:#1a1a1a;</code></pre>
+<h2 id="env">Change 1: <code>alembic init</code> and <code>env.py</code><a class="headerlink" href="#env" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>pip<span class="w"> </span>install<span class="w"> </span>alembic
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>alembic<span class="w"> </span>init<span class="w"> </span>migrations
+</code></pre></div>
+<p>The command creates <code>alembic.ini</code> (settings) and a <code>migrations/</code> folder with <code>env.py</code> (how to connect to the database), <code>script.py.mako</code> (the template for new migrations) and an empty <code>versions/</code>.</p>
+<p>In the generated <code>env.py</code> Dmytro changes three things. In the <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_04_alembic/migrations/env.py">code of this step</a> they are marked with ★:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">alembic</span><span class="w"> </span><span class="kn">import</span> <span class="n">context</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">sqlalchemy</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_engine</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">notes_app.tables</span><span class="w"> </span><span class="kn">import</span> <span class="n">Base</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="n">DATABASE_URL</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"DATABASE_URL"</span><span class="p">,</span> <span class="s2">"sqlite:///notes.db"</span><span class="p">)</span>     <span class="c1"># ★ 1</span>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="n">target_metadata</span> <span class="o">=</span> <span class="n">Base</span><span class="o">.</span><span class="n">metadata</span>                                         <span class="c1"># ★ 2</span>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="k">def</span><span class="w"> </span><span class="nf">run_migrations_online</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>    <span class="n">engine</span> <span class="o">=</span> <span class="n">create_engine</span><span class="p">(</span><span class="n">DATABASE_URL</span><span class="p">)</span>
+<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>    <span class="k">with</span> <span class="n">engine</span><span class="o">.</span><span class="n">connect</span><span class="p">()</span> <span class="k">as</span> <span class="n">connection</span><span class="p">:</span>
+<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>        <span class="n">context</span><span class="o">.</span><span class="n">configure</span><span class="p">(</span><span class="n">connection</span><span class="o">=</span><span class="n">connection</span><span class="p">,</span> <span class="n">target_metadata</span><span class="o">=</span><span class="n">target_metadata</span><span class="p">,</span>
+<a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a>                          <span class="n">render_as_batch</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>                         <span class="c1"># ★ 3</span>
+<a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a>        <span class="k">with</span> <span class="n">context</span><span class="o">.</span><span class="n">begin_transaction</span><span class="p">():</span>
+<a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a>            <span class="n">context</span><span class="o">.</span><span class="n">run_migrations</span><span class="p">()</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>★</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. <code>DATABASE_URL</code> from an environment variable</td>
+<td>the same address as in <code>notes_app/db.py</code>. Otherwise Alembic migrates one database (from <code>alembic.ini</code>) while the server reads another</td>
+</tr>
+<tr>
+<td>2. <code>target_metadata = Base.metadata</code></td>
+<td>without this <code>--autogenerate</code> does not see the classes and generates an empty migration</td>
+</tr>
+<tr>
+<td>3. <code>render_as_batch=True</code></td>
+<td>SQLite supports only a few kinds of <code>ALTER TABLE</code>. For the rest, batch mode rebuilds the table: it creates a new one, copies the data and swaps them (<a href="https://alembic.sqlalchemy.org/en/latest/batch.html">Running "Batch" Migrations for SQLite</a>)</td>
+</tr>
+</tbody>
+</table>
+<details class="question">
+<summary>Think: <code>env.py</code> imports <code>notes_app.tables</code>. Where do you have to run the <code>alembic</code> commands from for this import to work?</summary>
+<p>From the <code>db_04_alembic</code> folder, where <code>alembic.ini</code> and the <code>notes_app/</code> package are. Alembic adds this folder to the import paths (the <code>prepend_sys_path = .</code> setting in <code>alembic.ini</code>). From another folder you will get <code>No config file 'alembic.ini' found</code> or <code>ModuleNotFoundError: notes_app</code>.</p>
+</details>
+<h2 id="migration-0001">Change 2: the first migration — a table that was already there<a class="headerlink" href="#migration-0001" title="Permanent link">&para;</a></h2>
+<p>The table from chapter 10 now has to appear through a migration too, so that the log holds the history from the very beginning. On an empty database, with the <code>NoteRow</code> class <strong>without</strong> <code>content</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>alembic<span class="w"> </span>revision<span class="w"> </span>--autogenerate<span class="w"> </span>-m<span class="w"> </span><span class="s2">"create notes table"</span><span class="w"> </span>--rev-id<span class="w"> </span><span class="m">0001</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>INFO  [alembic.autogenerate.compare] Detected added table 'notes'
+</code></pre></div>
+<p><code>--rev-id 0001</code> is a number instead of a random one (something like <code>3f2a9c1b7d04</code>), so that it is easy to read in the book. Here is the generated file, with one block added by hand:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">revision</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">'0001'</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">down_revision</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>       <span class="c1"># the first in the chain</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="k">def</span><span class="w"> </span><span class="nf">upgrade</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>    <span class="c1"># ### commands auto generated by Alembic - please adjust! ###</span>
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>    <span class="n">op</span><span class="o">.</span><span class="n">create_table</span><span class="p">(</span><span class="s1">'notes'</span><span class="p">,</span>
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>    <span class="n">sa</span><span class="o">.</span><span class="n">Column</span><span class="p">(</span><span class="s1">'id'</span><span class="p">,</span> <span class="n">sa</span><span class="o">.</span><span class="n">Integer</span><span class="p">(),</span> <span class="n">nullable</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>    <span class="n">sa</span><span class="o">.</span><span class="n">Column</span><span class="p">(</span><span class="s1">'title'</span><span class="p">,</span> <span class="n">sa</span><span class="o">.</span><span class="n">String</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="mi">100</span><span class="p">),</span> <span class="n">nullable</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
+<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>    <span class="n">sa</span><span class="o">.</span><span class="n">Column</span><span class="p">(</span><span class="s1">'done'</span><span class="p">,</span> <span class="n">sa</span><span class="o">.</span><span class="n">Boolean</span><span class="p">(),</span> <span class="n">nullable</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
+<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>    <span class="n">sa</span><span class="o">.</span><span class="n">PrimaryKeyConstraint</span><span class="p">(</span><span class="s1">'id'</span><span class="p">)</span>
+<a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>    <span class="p">)</span>
+<a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>    <span class="c1"># ### end Alembic commands ###</span>
+<a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a>
+<a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a>    <span class="c1"># Added by hand: the first notes (autogenerate sees only the schema, it does not write data)</span>
+<a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a>    <span class="n">notes</span> <span class="o">=</span> <span class="n">sa</span><span class="o">.</span><span class="n">table</span><span class="p">(</span><span class="s1">'notes'</span><span class="p">,</span> <span class="n">sa</span><span class="o">.</span><span class="n">column</span><span class="p">(</span><span class="s1">'title'</span><span class="p">,</span> <span class="n">sa</span><span class="o">.</span><span class="n">String</span><span class="p">),</span> <span class="n">sa</span><span class="o">.</span><span class="n">column</span><span class="p">(</span><span class="s1">'done'</span><span class="p">,</span> <span class="n">sa</span><span class="o">.</span><span class="n">Boolean</span><span class="p">))</span>
+<a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a>    <span class="n">op</span><span class="o">.</span><span class="n">bulk_insert</span><span class="p">(</span><span class="n">notes</span><span class="p">,</span> <span class="p">[</span>
+<a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a>        <span class="p">{</span><span class="s2">"title"</span><span class="p">:</span> <span class="s2">"Купити молоко"</span><span class="p">,</span> <span class="s2">"done"</span><span class="p">:</span> <span class="kc">False</span><span class="p">},</span>
+<a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a>        <span class="p">{</span><span class="s2">"title"</span><span class="p">:</span> <span class="s2">"Вивчити FastAPI"</span><span class="p">,</span> <span class="s2">"done"</span><span class="p">:</span> <span class="kc">False</span><span class="p">},</span>
+<a id="__codelineno-6-20" name="__codelineno-6-20" href="#__codelineno-6-20"></a>        <span class="p">{</span><span class="s2">"title"</span><span class="p">:</span> <span class="s2">"Подзвонити мамі"</span><span class="p">,</span> <span class="s2">"done"</span><span class="p">:</span> <span class="kc">True</span><span class="p">},</span>
+<a id="__codelineno-6-21" name="__codelineno-6-21" href="#__codelineno-6-21"></a>    <span class="p">])</span>
+<a id="__codelineno-6-22" name="__codelineno-6-22" href="#__codelineno-6-22"></a>
+<a id="__codelineno-6-23" name="__codelineno-6-23" href="#__codelineno-6-23"></a>
+<a id="__codelineno-6-24" name="__codelineno-6-24" href="#__codelineno-6-24"></a><span class="k">def</span><span class="w"> </span><span class="nf">downgrade</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-6-25" name="__codelineno-6-25" href="#__codelineno-6-25"></a>    <span class="n">op</span><span class="o">.</span><span class="n">drop_table</span><span class="p">(</span><span class="s1">'notes'</span><span class="p">)</span>
+</code></pre></div>
+<p>The columns in <code>create_table</code> are the same ones that <code>create_all</code> created from <code>NoteRow</code>. The first notes, which the server startup added in chapters 8–10, are now part of migration 0001: <code>"Купити молоко"</code> ("Buy milk"), <code>"Вивчити FastAPI"</code> ("Learn FastAPI") and <code>"Подзвонити мамі"</code> ("Call Mum"). This way any new database gets them exactly once.</p>
+<details class="question">
+<summary>Think: why does <code>bulk_insert</code> describe a separate <code>sa.table('notes', ...)</code> instead of importing <code>NoteRow</code>?</summary>
+<p>A migration is an entry in the log, and it must work <strong>the same way forever</strong>. <code>NoteRow</code> will change (<code>content</code> appears in the very next migration), while migration 0001 describes the table as it was <strong>at the moment of 0001</strong>. If it imported <code>NoteRow</code>, then a year later it would be inserting columns that do not exist yet at step 0001.</p>
+</details>
+<h2 id="migration-0002">Change 3: the second migration — the <code>content</code> field<a class="headerlink" href="#migration-0002" title="Permanent link">&para;</a></h2>
+<p>Now for the very change that broke the server in the story. In <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_04_alembic/notes_app/tables.py"><code>tables.py</code></a>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">NoteRow</span><span class="p">(</span><span class="n">Base</span><span class="p">):</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>    <span class="n">__tablename__</span> <span class="o">=</span> <span class="s2">"notes"</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>    <span class="nb">id</span><span class="p">:</span> <span class="n">Mapped</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span><span class="n">primary_key</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>    <span class="n">title</span><span class="p">:</span> <span class="n">Mapped</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span><span class="n">String</span><span class="p">(</span><span class="mi">100</span><span class="p">))</span>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>    <span class="n">done</span><span class="p">:</span> <span class="n">Mapped</span><span class="p">[</span><span class="nb">bool</span><span class="p">]</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>    <span class="n">content</span><span class="p">:</span> <span class="n">Mapped</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span><span class="n">Text</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">server_default</span><span class="o">=</span><span class="s2">""</span><span class="p">)</span>    <span class="c1"># new field</span>
+</code></pre></div>
+<p>and in <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_04_alembic/notes_app/schemas.py"><code>schemas.py</code></a> — <code>content</code> in <code>NoteCreate</code> (<code>Field("", max_length=1000)</code>), <code>NoteUpdate</code> (<code>str &#124; None = None</code>) and <code>Note</code>. On a database with migration 0001:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>alembic<span class="w"> </span>revision<span class="w"> </span>--autogenerate<span class="w"> </span>-m<span class="w"> </span><span class="s2">"add note content"</span><span class="w"> </span>--rev-id<span class="w"> </span><span class="m">0002</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>INFO  [alembic.autogenerate.compare] Detected added column 'notes.content'
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="n">revision</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">'0002'</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="n">down_revision</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="s1">'0001'</span>     <span class="c1"># after 0001</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="k">def</span><span class="w"> </span><span class="nf">upgrade</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>    <span class="k">with</span> <span class="n">op</span><span class="o">.</span><span class="n">batch_alter_table</span><span class="p">(</span><span class="s1">'notes'</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="k">as</span> <span class="n">batch_op</span><span class="p">:</span>
+<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>        <span class="n">batch_op</span><span class="o">.</span><span class="n">add_column</span><span class="p">(</span><span class="n">sa</span><span class="o">.</span><span class="n">Column</span><span class="p">(</span><span class="s1">'content'</span><span class="p">,</span> <span class="n">sa</span><span class="o">.</span><span class="n">Text</span><span class="p">(),</span> <span class="n">server_default</span><span class="o">=</span><span class="s1">''</span><span class="p">,</span> <span class="n">nullable</span><span class="o">=</span><span class="kc">False</span><span class="p">))</span>
+<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>
+<a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>
+<a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a><span class="k">def</span><span class="w"> </span><span class="nf">downgrade</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a>    <span class="k">with</span> <span class="n">op</span><span class="o">.</span><span class="n">batch_alter_table</span><span class="p">(</span><span class="s1">'notes'</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="k">as</span> <span class="n">batch_op</span><span class="p">:</span>
+<a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a>        <span class="n">batch_op</span><span class="o">.</span><span class="n">drop_column</span><span class="p">(</span><span class="s1">'content'</span><span class="p">)</span>
+</code></pre></div>
+<p><code>batch_alter_table</code> appeared thanks to ★ 3. To simply add a column, SQLite manages with an ordinary <code>ALTER TABLE</code>, but to drop one in <code>downgrade</code>, batch mode will rebuild the table.</p>
+<h3 id="server-default"><code>default</code> and <code>server_default</code><a class="headerlink" href="#server-default" title="Permanent link">&para;</a></h3>
+<details class="question">
+<summary>Think: the table already has three notes. The <code>content</code> column is <code>NOT NULL</code>. What will the database write into this column for the three old rows?</summary>
+<p>Without <code>server_default</code>, nothing: SQLite will refuse right at the <code>ALTER TABLE</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>Cannot add a NOT NULL column with default value NULL
+</code></pre></div>
+<p><code>server_default=""</code> adds <code>DEFAULT ''</code> to the schema itself, and the database fills the old rows with an empty string.</p>
+</details>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>default=""</code></th>
+<th><code>server_default=""</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>where it lives</td>
+<td>in Python, in SQLAlchemy</td>
+<td>in the database schema: <code>DEFAULT ''</code></td>
+</tr>
+<tr>
+<td>when it fires</td>
+<td>an <code>INSERT</code> through the ORM without a value</td>
+<td>any <code>INSERT</code> without a value, and for <strong>existing</strong> rows during <code>ADD COLUMN</code></td>
+</tr>
+<tr>
+<td>seen by autogenerate</td>
+<td>no</td>
+<td>yes — it ends up in the migration</td>
+</tr>
+</tbody>
+</table>
+<p>In detail: <a href="https://docs.sqlalchemy.org/en/20/core/defaults.html#server-invoked-ddl-explicit-default-expressions">Server-invoked DDL-Explicit Default Expressions</a>. In Django, <code>makemigrations</code> asks the same question interactively: “It is impossible to add a non-nullable field 'content' to note without specifying a default”.</p>
+<h2 id="change-db">Change 4: the server no longer creates tables<a class="headerlink" href="#change-db" title="Permanent link">&para;</a></h2>
+<p><a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_04_alembic/notes_app/db.py"><code>db.py</code></a> has neither <code>create_all</code> nor the first notes. Instead there is a check with a hint (the message says: “There is no notes table in the database. First run this from the db_04_alembic folder: alembic upgrade head”):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">get_engine</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">Engine</span><span class="p">]:</span>
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>    <span class="n">engine</span> <span class="o">=</span> <span class="n">create_engine</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"DATABASE_URL"</span><span class="p">,</span> <span class="s2">"sqlite:///notes.db"</span><span class="p">))</span>
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="n">inspect</span><span class="p">(</span><span class="n">engine</span><span class="p">)</span><span class="o">.</span><span class="n">has_table</span><span class="p">(</span><span class="s2">"notes"</span><span class="p">):</span>
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">"У базі немає таблиці notes. Спершу виконай з папки db_04_alembic: alembic upgrade head"</span><span class="p">)</span>
+<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>    <span class="k">try</span><span class="p">:</span>
+<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>        <span class="k">yield</span> <span class="n">engine</span>
+<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>    <span class="k">finally</span><span class="p">:</span>
+<a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a>        <span class="n">engine</span><span class="o">.</span><span class="n">dispose</span><span class="p">()</span>
+</code></pre></div>
+<p><code>storage.py</code> and <code>routers/notes.py</code> are unchanged from chapter 10: <code>NoteRow(**data.model_dump())</code> and <code>setattr</code> can already handle the new field, because it is in both <code>NoteCreate</code> and <code>NoteRow</code>.</p>
+<h2 id="result">Result: real commands<a class="headerlink" href="#result" title="Permanent link">&para;</a></h2>
+<p>From the <code>examples/notes_api/db_04_alembic</code> folder, with no <code>notes.db</code> file. First, the server without migrations:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>fastapi<span class="w"> </span>dev
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>RuntimeError: У базі немає таблиці notes. Спершу виконай з папки db_04_alembic: alembic upgrade head
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>ERROR:    Application startup failed. Exiting.
+</code></pre></div>
+<p>The server refused to start, and it said what to do. Better this than “it started, but the first request crashed” from the story.</p>
+<p>Now the log, step by step (real output; the service lines <code>INFO  [alembic.runtime.migration] Context impl SQLiteImpl.</code> and <code>Will assume non-transactional DDL.</code> are removed):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>$ alembic current
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>$ alembic upgrade 0001
+<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a>INFO  [alembic.runtime.migration] Running upgrade  -&gt; 0001, create notes table
+<a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a>$ alembic current
+<a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a>0001
+<a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a>$ alembic upgrade head
+<a id="__codelineno-15-8" name="__codelineno-15-8" href="#__codelineno-15-8"></a>INFO  [alembic.runtime.migration] Running upgrade 0001 -&gt; 0002, add note content
+<a id="__codelineno-15-9" name="__codelineno-15-9" href="#__codelineno-15-9"></a>$ alembic history
+<a id="__codelineno-15-10" name="__codelineno-15-10" href="#__codelineno-15-10"></a>0001 -&gt; 0002 (head), add note content
+<a id="__codelineno-15-11" name="__codelineno-15-11" href="#__codelineno-15-11"></a>&lt;base&gt; -&gt; 0001, create notes table
+<a id="__codelineno-15-12" name="__codelineno-15-12" href="#__codelineno-15-12"></a>$ alembic current
+<a id="__codelineno-15-13" name="__codelineno-15-13" href="#__codelineno-15-13"></a>0002 (head)
+<a id="__codelineno-15-14" name="__codelineno-15-14" href="#__codelineno-15-14"></a>$ alembic downgrade -1
+<a id="__codelineno-15-15" name="__codelineno-15-15" href="#__codelineno-15-15"></a>INFO  [alembic.runtime.migration] Running downgrade 0002 -&gt; 0001, add note content
+<a id="__codelineno-15-16" name="__codelineno-15-16" href="#__codelineno-15-16"></a>$ alembic current
+<a id="__codelineno-15-17" name="__codelineno-15-17" href="#__codelineno-15-17"></a>0001
+<a id="__codelineno-15-18" name="__codelineno-15-18" href="#__codelineno-15-18"></a>$ alembic upgrade head
+<a id="__codelineno-15-19" name="__codelineno-15-19" href="#__codelineno-15-19"></a>INFO  [alembic.runtime.migration] Running upgrade 0001 -&gt; 0002, add note content
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it did</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>current</code> (empty)</td>
+<td>there is no database yet, or it has no <code>alembic_version</code></td>
+</tr>
+<tr>
+<td><code>upgrade 0001</code></td>
+<td>only the first migration: the table + 3 notes</td>
+</tr>
+<tr>
+<td><code>upgrade head</code></td>
+<td>everything after the current one: <code>0001 → 0002</code></td>
+</tr>
+<tr>
+<td><code>history</code></td>
+<td>the chain from the newest down to <code>&lt;base&gt;</code></td>
+</tr>
+<tr>
+<td><code>downgrade -1</code></td>
+<td>one step back: <code>downgrade()</code> of migration 0002 removed <code>content</code></td>
+</tr>
+</tbody>
+</table>
+<p>What is in the database after <code>upgrade head</code> (read from <code>notes.db</code> with <code>sqlite3</code>):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>alembic_version: [('0002',)]
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>
+<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>CREATE TABLE "notes" (
+<a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>    id INTEGER NOT NULL, 
+<a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a>    title VARCHAR(100) NOT NULL, 
+<a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a>    done BOOLEAN NOT NULL, content TEXT DEFAULT '' NOT NULL, 
+<a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a>    PRIMARY KEY (id)
+<a id="__codelineno-16-8" name="__codelineno-16-8" href="#__codelineno-16-8"></a>)
+<a id="__codelineno-16-9" name="__codelineno-16-9" href="#__codelineno-16-9"></a>
+<a id="__codelineno-16-10" name="__codelineno-16-10" href="#__codelineno-16-10"></a>notes: [(1, 'Купити молоко', 0, ''), (2, 'Вивчити FastAPI', 0, ''), (3, 'Подзвонити мамі', 1, '')]
+</code></pre></div>
+<p>The <code>alembic_version</code> plate = <code>0002</code>. The <code>content</code> column is added at the end with <code>DEFAULT ''</code>, and the three old notes got <code>''</code>. Not one of them was lost.</p>
+<h3 id="offline">See the SQL without running it<a class="headerlink" href="#offline" title="Permanent link">&para;</a></h3>
+<p>Before you migrate the database on the server, it is useful to see what exactly will be run:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>alembic<span class="w"> </span>upgrade<span class="w"> </span><span class="m">0001</span>:0002<span class="w"> </span>--sql
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>-- Running upgrade 0001 -&gt; 0002
+<a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>
+<a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a>ALTER TABLE notes ADD COLUMN content TEXT DEFAULT '' NOT NULL;
+<a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a>
+<a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a>UPDATE alembic_version SET version_num='0002' WHERE alembic_version.version_num = '0001';
+</code></pre></div>
+<p>This is <strong>offline mode</strong>: Alembic prints the SQL instead of running it (<a href="https://alembic.sqlalchemy.org/en/latest/offline.html">Generating SQL Scripts</a>). You can see both the change itself and how the “plate” is updated. The Django counterpart is <code>python manage.py sqlmigrate notes 0002</code>.</p>
+<h3 id="result-server">The server with the new field<a class="headerlink" href="#result-server" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>fastapi<span class="w"> </span>dev
+</code></pre></div>
+<p>The real log: <code>GET /notes/1</code>, a <code>POST</code> with text, a <code>PATCH</code> of the text only. In the log <code>тіло</code> means “body”, <code>ендпоінт</code> is “endpoint”, <code>параметри</code> is “parameters” and <code>мс</code> is “ms”. The new note is <code>"Купити хліб"</code> ("Buy bread"); its text is <code>"Житній, половинку"</code> ("Rye, half a loaf"), and then <code>"Житній, цілий"</code> ("Rye, a whole loaf"):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>──► GET /notes/1
+<a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a>    SQL  SELECT notes.id, notes.title, notes.done, notes.content FROM notes WHERE notes.id = ?   параметри: (1,)
+<a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a>    ендпоінт get_note(note=Note(id=1, title='Купити молоко', done=False, content=''))
+<a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a>◄── 200 GET /notes/1 · 36.6 мс
+<a id="__codelineno-20-5" name="__codelineno-20-5" href="#__codelineno-20-5"></a>──► POST /notes   тіло: {"title": "Купити хліб", "content": "Житній, половинку"}
+<a id="__codelineno-20-6" name="__codelineno-20-6" href="#__codelineno-20-6"></a>    ендпоінт create_note(note=NoteCreate(title='Купити хліб', done=False, content='Житній, половинку'))
+<a id="__codelineno-20-7" name="__codelineno-20-7" href="#__codelineno-20-7"></a>    SQL  INSERT INTO notes (title, done, content) VALUES (?, ?, ?)   параметри: ('Купити хліб', 0, 'Житній, половинку')
+<a id="__codelineno-20-8" name="__codelineno-20-8" href="#__codelineno-20-8"></a>    SQL  COMMIT
+<a id="__codelineno-20-9" name="__codelineno-20-9" href="#__codelineno-20-9"></a>    SQL  SELECT notes.id, notes.title, notes.done, notes.content FROM notes WHERE notes.id = ?   параметри: (4,)
+<a id="__codelineno-20-10" name="__codelineno-20-10" href="#__codelineno-20-10"></a>◄── 201 POST /notes · 70.7 мс
+<a id="__codelineno-20-11" name="__codelineno-20-11" href="#__codelineno-20-11"></a>──► PATCH /notes/4   тіло: {"content": "Житній, цілий"}
+<a id="__codelineno-20-12" name="__codelineno-20-12" href="#__codelineno-20-12"></a>    SQL  SELECT notes.id, notes.title, notes.done, notes.content FROM notes WHERE notes.id = ?   параметри: (4,)
+<a id="__codelineno-20-13" name="__codelineno-20-13" href="#__codelineno-20-13"></a>    ендпоінт update_note(changes=NoteUpdate(title=None, done=None, content='Житній, цілий'), note=Note(id=4, title='Купити хліб', done=False, content='Житній, половинку'))
+<a id="__codelineno-20-14" name="__codelineno-20-14" href="#__codelineno-20-14"></a>    SQL  SELECT notes.id, notes.title, notes.done, notes.content FROM notes WHERE notes.id = ?   параметри: (4,)
+<a id="__codelineno-20-15" name="__codelineno-20-15" href="#__codelineno-20-15"></a>    SQL  UPDATE notes SET content=? WHERE notes.id = ?   параметри: ('Житній, цілий', 4)
+<a id="__codelineno-20-16" name="__codelineno-20-16" href="#__codelineno-20-16"></a>    SQL  COMMIT
+<a id="__codelineno-20-17" name="__codelineno-20-17" href="#__codelineno-20-17"></a>    SQL  SELECT notes.id, notes.title, notes.done, notes.content FROM notes WHERE notes.id = ?   параметри: (4,)
+<a id="__codelineno-20-18" name="__codelineno-20-18" href="#__codelineno-20-18"></a>◄── 200 PATCH /notes/4 · 48.0 мс
+</code></pre></div>
+<p>(the lines about the session are removed). The responses:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>{"id":1,"title":"Купити молоко","done":false,"content":""}
+<a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a>{"id":4,"title":"Купити хліб","done":false,"content":"Житній, половинку"}
+<a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a>{"id":4,"title":"Купити хліб","done":false,"content":"Житній, цілий"}
+</code></pre></div>
+<p>The new field travelled the whole way — Pydantic, ORM, SQL — and not a single line changed in <code>storage.py</code> or the router. Taras got the note text at last.</p>
+<h3 id="tests">Tests and migrations<a class="headerlink" href="#tests" title="Permanent link">&para;</a></h3>
+<p>The tests of this step (<a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_04_alembic/tests/conftest.py"><code>tests/conftest.py</code></a>) prepare a temporary database <strong>with the same migrations</strong>: they point <code>DATABASE_URL</code> at a temporary file and call <code>alembic upgrade head</code> from Python (<code>command.upgrade(config, "head")</code>). So the tests check both the code and the log of changes: a broken migration means red tests.</p>
+<h2 id="env-pitfalls">When the project is bigger: three <code>env.py</code> traps<a class="headerlink" href="#env-pitfalls" title="Permanent link">&para;</a></h2>
+<p>In our step everything is simple: <code>Base</code> and <code>NoteRow</code> are in one file, <code>tables.py</code>, the driver is synchronous, and <code>env.py</code> passes the address straight to <code>create_engine</code>.</p>
+<p>Half a year went by. Dmytro's project grew: <code>Base</code> moved to <code>database.py</code>, the models moved to <code>models.py</code>, and the app switched to the async driver <code>asyncpg</code>. Dmytro rewrote <code>env.py</code> for the new layout:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">database</span><span class="w"> </span><span class="kn">import</span> <span class="n">Base</span>
+<a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">models</span><span class="w"> </span><span class="kn">import</span> <span class="n">Note</span>  <span class="c1"># noqa: F401</span>
+<a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a>
+<a id="__codelineno-22-4" name="__codelineno-22-4" href="#__codelineno-22-4"></a><span class="n">config</span><span class="o">.</span><span class="n">set_main_option</span><span class="p">(</span><span class="s2">"sqlalchemy.url"</span><span class="p">,</span> <span class="n">settings</span><span class="o">.</span><span class="n">DATABASE_URL_asyncpg</span><span class="p">)</span>
+<a id="__codelineno-22-5" name="__codelineno-22-5" href="#__codelineno-22-5"></a><span class="n">target_metadata</span> <span class="o">=</span> <span class="n">Base</span><span class="o">.</span><span class="n">metadata</span>
+</code></pre></div>
+<p>It looks tidy. But there are three lines here, and each has its own trap. None of them shows up while the project is small, so people learn about them on a big project, and usually not at the best moment.</p>
+<p>Dmytro does not wait for the traps to catch him on the server: he reproduces them in the lab. All the outputs below come from runs of <code>alembic</code> by the script <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/19_alembic_env.py"><code>examples/engine_basics/19_alembic_env.py</code></a> (SQLAlchemy 2.1.10, Alembic 1.20.1; the files <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/expected_output/alembic_env_sqlite.txt"><code>alembic_env_sqlite.txt</code></a> and <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/expected_output/alembic_env_pg.txt"><code>alembic_env_pg.txt</code></a>). The script itself creates small projects with the same layout: <code>database.py</code> with <code>Base</code> and the engine, <code>models.py</code> with <code>Note</code> and <code>main.py</code> with a FastAPI app. In each one it runs <code>alembic init</code>, writes the same three lines into <code>env.py</code> (only with the address itself as a string instead of <code>settings.DATABASE_URL_asyncpg</code>), runs the commands, and then runs the app itself: <code>GET /notes</code> through <code>TestClient</code>. This way you see not only what Alembic said, but also what the API client got afterwards. The revision numbers (<code>07eb1a04a274</code> and so on) change from run to run.</p>
+<p>The script prints its own labels in Ukrainian: <code>код виходу</code> is “exit code”, <code>застосунок</code> is “app”, <code>Base.metadata до import models</code> is “<code>Base.metadata</code> before <code>import models</code>”, <code>Base.metadata у застосунку</code> is “<code>Base.metadata</code> in the app”, and <code>upgrade() у новій міграції</code> is “<code>upgrade()</code> in the new migration”.</p>
+<h3 id="pitfall-import">Trap 1: <code>env.py</code> does not import the models → the migration drops the table<a class="headerlink" href="#pitfall-import" title="Permanent link">&para;</a></h3>
+<p>A colleague of Dmytro's is cleaning up the code. The line <code>from models import Note</code> in <code>env.py</code> is not used anywhere: <code>Note</code> is never mentioned again in the file. The editor grays it out and offers to remove it. <code># noqa: F401</code> is there precisely to ask the linter to keep quiet about this. The colleague decides it is junk and deletes the line together with the <code># noqa</code>.</p>
+<details class="question">
+<summary>Think: the line does nothing. What could change if you remove it?</summary>
+<p>It does one thing: it <strong>executes</strong> the file <code>models.py</code>. <code>Base.metadata</code> is a catalog of tables, and a table gets into it at the moment Python executes the line <code>class Note(Base)</code>. If <code>models.py</code> was not imported, the class was not executed, and the catalog is <strong>empty</strong>. And this catalog is exactly what <code>--autogenerate</code> compares with the database.</p>
+</details>
+<p>At first all is well: the first migration created the <code>notes</code> table, and the app responds:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a>$ alembic upgrade head   → код виходу 0
+<a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a>    INFO  [alembic.runtime.migration] Running upgrade  -&gt; 07eb1a04a274, create notes
+<a id="__codelineno-23-3" name="__codelineno-23-3" href="#__codelineno-23-3"></a>$ застосунок (main.py, TestClient)
+<a id="__codelineno-23-4" name="__codelineno-23-4" href="#__codelineno-23-4"></a>    Base.metadata до import models: []
+<a id="__codelineno-23-5" name="__codelineno-23-5" href="#__codelineno-23-5"></a>    Base.metadata у застосунку:     ['notes']
+<a id="__codelineno-23-6" name="__codelineno-23-6" href="#__codelineno-23-6"></a>    GET /notes → 200 []
+</code></pre></div>
+<p>The <code>notes</code> table is already in the database. The import line has been removed. Dmytro asks for a new draft:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a>$ alembic revision --autogenerate -m oops   → код виходу 0
+<a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a>    Generating no_models_import/migrations/versions/34da8169f6df_oops.py ...  done
+<a id="__codelineno-24-3" name="__codelineno-24-3" href="#__codelineno-24-3"></a>    INFO  [alembic.autogenerate.compare.tables] Detected removed table 'notes'
+<a id="__codelineno-24-4" name="__codelineno-24-4" href="#__codelineno-24-4"></a>    upgrade() у новій міграції:
+<a id="__codelineno-24-5" name="__codelineno-24-5" href="#__codelineno-24-5"></a>        # ### commands auto generated by Alembic - please adjust! ###
+<a id="__codelineno-24-6" name="__codelineno-24-6" href="#__codelineno-24-6"></a>        op.drop_table('notes')
+<a id="__codelineno-24-7" name="__codelineno-24-7" href="#__codelineno-24-7"></a>        # ### end Alembic commands ###
+</code></pre></div>
+<p>Exit code 0, not a single error. Alembic compared the catalog (empty) with the database (it has <code>notes</code>) and honestly wrote: the table must be dropped. This is why we have the rule “<strong>read</strong> the draft”. Because if you do not read it and just run it:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a>$ alembic upgrade head   → код виходу 0
+<a id="__codelineno-25-2" name="__codelineno-25-2" href="#__codelineno-25-2"></a>    INFO  [alembic.runtime.migration] Running upgrade 07eb1a04a274 -&gt; 34da8169f6df, oops
+<a id="__codelineno-25-3" name="__codelineno-25-3" href="#__codelineno-25-3"></a>$ застосунок (main.py, TestClient)
+<a id="__codelineno-25-4" name="__codelineno-25-4" href="#__codelineno-25-4"></a>    Base.metadata до import models: []
+<a id="__codelineno-25-5" name="__codelineno-25-5" href="#__codelineno-25-5"></a>    Base.metadata у застосунку:     ['notes']
+<a id="__codelineno-25-6" name="__codelineno-25-6" href="#__codelineno-25-6"></a>    GET /notes → 500  OperationalError: (sqlite3.OperationalError) no such table: notes
+</code></pre></div>
+<p><code>upgrade head</code> also finished with code 0, but the table with all the notes is already gone. The sneakiest part is the line <code>Base.metadata у застосунку: ['notes']</code>. The app itself knows about the table: <code>main.py</code> imports <code>models</code>. Only <code>env.py</code> did not know about it. The error will be seen not by whoever ran the migration, but by the first client who opens the notes and gets a <code>500</code>.</p>
+<pre class="mermaid"><code>flowchart TD
+    subgraph E["env.py is executed"]
+        direction LR
+        e1["from database import Base"] --&gt; e2["models.py&lt;br&gt;not imported"]
+    end
+    subgraph M["Base.metadata"]
+        direction LR
+        m1["class Note(Base)&lt;br&gt;was not executed"] --&gt; m2["tables: 0"]
+    end
+    subgraph C["--autogenerate: classes against the database"]
+        direction LR
+        c1["in the classes:&lt;br&gt;nothing"] --&gt; c2["in the database:&lt;br&gt;notes"] --&gt; c3["Detected removed&lt;br&gt;table 'notes'"]
+    end
+    subgraph D["the draft …_oops.py and upgrade head"]
+        direction LR
+        d1["upgrade():&lt;br&gt;op.drop_table('notes')"] --&gt; d2["upgrade head —&lt;br&gt;the notes are gone"] --&gt; d3["GET /notes&lt;br&gt;→ 500"]
+    end
+    E --&gt; M --&gt; C --&gt; D
+    class e1,c1,c2 step;
+    class e2,m1,m2 warning;
+    class c3,d1,d2,d3 error;
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px,color:#1a1a1a;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px,color:#1a1a1a;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#1a1a1a;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px,color:#1a1a1a;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px,color:#1a1a1a;</code></pre>
+<p>On PostgreSQL it is the same: <code>Detected removed table 'notes'</code> and <code>op.drop_table('notes')</code> in the draft, and after <code>upgrade head</code> the app crashes with a PostgreSQL error:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a>    GET /notes → 500  ProgrammingError: (psycopg.errors.UndefinedTable) relation "notes" does not exist
+</code></pre></div>
+<details class="question">
+<summary>Think: the <code>db_04_alembic</code> step has no line <code>from ... import NoteRow  # noqa</code>. Why is this trap not there?</summary>
+<p><code>env.py</code> imports <code>Base</code> from <code>notes_app.tables</code>, and the <code>NoteRow</code> class is in the same file. Importing <code>Base</code> executes the whole of <code>tables.py</code>, so <code>NoteRow</code> registers itself. The trap appears as soon as <code>Base</code> and the models live in different files. Then you have to import every module with models in <code>env.py</code>, or gather them in one <code>models/__init__.py</code> and import that.</p>
+</details>
+<h3 id="pitfall-async">Trap 2: an async address in an ordinary <code>env.py</code> → <code>MissingGreenlet</code><a class="headerlink" href="#pitfall-async" title="Permanent link">&para;</a></h3>
+<p>The app now runs on <code>asyncpg</code>, and Dmytro logically gives Alembic the same address: <code>settings.DATABASE_URL_asyncpg</code>. But his <code>env.py</code> is the one created by the command <code>alembic init migrations</code>. It is written for a <strong>synchronous</strong> engine: <code>engine_from_config(...)</code> and <code>with connectable.connect()</code>, without a single <code>await</code>.</p>
+<p>Imagine a driver who has been given a car with an automatic gearbox and is feeling around for the clutch with one foot. The car works fine, the driver can drive too, they are just from different worlds. A synchronous <code>env.py</code> with an async driver is exactly this case. On SQLite (<code>sqlite+aiosqlite://…</code>) and on PostgreSQL (<code>postgresql+asyncpg://…</code>) the result is the same:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a>$ alembic revision --autogenerate -m create notes   → код виходу 1
+<a id="__codelineno-27-2" name="__codelineno-27-2" href="#__codelineno-27-2"></a>        raise exc.MissingGreenlet(
+<a id="__codelineno-27-3" name="__codelineno-27-3" href="#__codelineno-27-3"></a>    sqlalchemy.exc.MissingGreenlet: greenlet_spawn has not been called; can't call await_() here. Was IO attempted in an unexpected place?
+<a id="__codelineno-27-4" name="__codelineno-27-4" href="#__codelineno-27-4"></a>$ застосунок (main.py, TestClient)
+<a id="__codelineno-27-5" name="__codelineno-27-5" href="#__codelineno-27-5"></a>    Base.metadata до import models: []
+<a id="__codelineno-27-6" name="__codelineno-27-6" href="#__codelineno-27-6"></a>    Base.metadata у застосунку:     ['notes']
+<a id="__codelineno-27-7" name="__codelineno-27-7" href="#__codelineno-27-7"></a>    GET /notes → 500  OperationalError: (sqlite3.OperationalError) no such table: notes
+</code></pre></div>
+<p>An async driver can only work inside <code>await</code>, and Alembic's synchronous code never invites it there. No migration was created, there is no table, and the app answers <code>500</code> again (on PostgreSQL — <code>relation "notes" does not exist</code>). On SQLAlchemy 2.0 the error text is slightly different: <code>can't call await_only() here</code>. You will meet this error again: in <a href="../11b_whole_project/#lazy-contains-eager">chapter 11+</a> it appears when a lazy relationship is accessed without <code>await</code>.</p>
+<details class="question">
+<summary>Think: the app needs async because it serves hundreds of requests at the same time. What about migrations?</summary>
+<p>They do not. Migrations are run from the terminal, one at a time, and while they are running nothing else happens. There is nothing to wait for “in parallel”, so async gives them nothing. That is why the simplest way out is not to force Alembic to speak async.</p>
+</details>
+<p>Three ways out of the trap, all checked by running them:</p>
+<table>
+<thead>
+<tr>
+<th>Way</th>
+<th>What to do</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>a synchronous address of the same database</strong></td>
+<td><code>postgresql+psycopg://…</code> instead of <code>+asyncpg</code>, <code>sqlite:///…</code> instead of <code>+aiosqlite</code></td>
+<td>✅ <code>Detected added table 'notes'</code>, <code>upgrade head</code> went through, the app: <code>GET /notes → 200 []</code></td>
+</tr>
+<tr>
+<td><strong>the async template</strong></td>
+<td><code>alembic init -t async migrations</code>: an <code>env.py</code> with <code>async_engine_from_config</code>, <code>await connection.run_sync(do_run_migrations)</code> and <code>asyncio.run(...)</code></td>
+<td>✅ with the same async address, the app: <code>GET /notes → 200 []</code></td>
+</tr>
+<tr>
+<td><code>?async_fallback=True</code> in the address</td>
+<td>in SQLAlchemy 2.0 it works (exit code 0), but with warnings turned on you can see <code>SADeprecationWarning: The async_fallback dialect argument is deprecated and will be removed in SQLAlchemy 2.1.</code></td>
+<td>❌ in 2.1: PostgreSQL — <code>TypeError: connect() got an unexpected keyword argument 'async_fallback'</code>; SQLite — the parameter is ignored (<code>SAWarning: Query string argument(s) 'async_fallback' are not accepted by the pysqlite driver</code>), and <code>MissingGreenlet</code> again</td>
+</tr>
+</tbody>
+</table>
+<p>The row about SQLAlchemy 2.0 comes from the same script, run on SQLAlchemy 2.0.59 (<a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/engine_basics/expected_output/alembic_env_pg_sqlalchemy20.txt"><code>alembic_env_pg_sqlalchemy20.txt</code></a>). By default Python hides <code>DeprecationWarning</code> from libraries, so for this case the script runs <code>alembic</code> with <code>PYTHONWARNINGS=default::DeprecationWarning</code> (the heading in the output says “The same + ?async_fallback=True (with DeprecationWarning turned on)”):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a>=== 3. Те саме + ?async_fallback=True (з увімкненими DeprecationWarning)
+<a id="__codelineno-28-2" name="__codelineno-28-2" href="#__codelineno-28-2"></a>$ alembic revision --autogenerate -m create notes   → код виходу 0
+<a id="__codelineno-28-3" name="__codelineno-28-3" href="#__codelineno-28-3"></a>    Generating sync_env_fallback/migrations/versions/8683c28e2359_create_notes.py ...  done
+<a id="__codelineno-28-4" name="__codelineno-28-4" href="#__codelineno-28-4"></a>    sync_env_fallback/migrations/env.py:63: SADeprecationWarning: The async_fallback dialect argument is deprecated and will be removed in SQLAlchemy 2.1.
+<a id="__codelineno-28-5" name="__codelineno-28-5" href="#__codelineno-28-5"></a>    INFO  [alembic.autogenerate.compare.tables] Detected added table 'notes'
+</code></pre></div>
+<p>Without this flag nobody would see the warning, and after an upgrade to 2.1 the migrations would simply stop working.</p>
+<p>The simplest option is a synchronous driver for Alembic and an async one for the app, both built from one address: <code>settings.DATABASE_URL_psycopg</code> next to <code>DATABASE_URL_asyncpg</code>. If the project has only an async driver installed, use <code>alembic init -t async</code>. Do not use <code>async_fallback</code> in new projects: it is already gone in SQLAlchemy 2.1.</p>
+<p>How to choose:</p>
+<pre class="mermaid"><code>flowchart TD
+    Q0{"address in env.py&lt;br&gt;async: +asyncpg?"} --&gt;|no| OK["the ordinary env.py&lt;br&gt;works"]
+    Q0 --&gt;|yes| Q1{"is the sync driver&lt;br&gt;psycopg installed?"}
+    Q1 --&gt;|yes| SYNC["DATABASE_URL_psycopg&lt;br&gt;for Alembic"]
+    Q1 --&gt;|no| ASYNC["alembic init -t async&lt;br&gt;run_sync(...)"]
+    Q0 --&gt;|"yes, and change&lt;br&gt;nothing"| FB["async_fallback=True&lt;br&gt;in the address"]
+    FB --&gt; ERR["SQLAlchemy 2.1:&lt;br&gt;TypeError / MissingGreenlet"]
+    class Q0,Q1 decision;
+    class OK,SYNC,ASYNC success;
+    class FB warning;
+    class ERR error;
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px,color:#1a1a1a;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px,color:#1a1a1a;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#1a1a1a;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px,color:#1a1a1a;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px,color:#1a1a1a;</code></pre>
+<details class="question">
+<summary>Think: the app is on <code>asyncpg</code>, Alembic is on <code>psycopg</code>. Could they end up looking at different databases?</summary>
+<p>No, if both addresses are put together from the same parts: host, port, database name, user. Only the driver name after the <code>+</code> differs. That is why in the settings they are made two properties of one class (<code>DATABASE_URL_asyncpg</code>, <code>DATABASE_URL_psycopg</code>), and not two separate lines in <code>.env</code>.</p>
+</details>
+<h3 id="pitfall-percent">Trap 3: <code>set_main_option</code> and <code>%</code> in the password → <code>ValueError</code><a class="headerlink" href="#pitfall-percent" title="Permanent link">&para;</a></h3>
+<p>On Dmytro's laptop the migrations run without problems. On the server the administrator gives the database a password with an <code>@</code> character: <code>p@ss</code>. In a database address the <code>@</code> character is already taken: it separates the password from the host. So the password is encoded, and <code>@</code> becomes <code>%40</code>: <code>user:p%40ss@127.0.0.1</code>. <code>create_engine</code> understands such an address, but Alembic crashes before it even gets to the database:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-29-1" name="__codelineno-29-1" href="#__codelineno-29-1"></a>$ alembic current   → код виходу 1
+<a id="__codelineno-29-2" name="__codelineno-29-2" href="#__codelineno-29-2"></a>        value = self._interpolation.before_set(self, section, option,
+<a id="__codelineno-29-3" name="__codelineno-29-3" href="#__codelineno-29-3"></a>        raise ValueError("invalid interpolation syntax in %r at "
+<a id="__codelineno-29-4" name="__codelineno-29-4" href="#__codelineno-29-4"></a>    ValueError: invalid interpolation syntax in 'postgresql+psycopg://user:p%40ss@127.0.0.1:1/notes' at position 27
+</code></pre></div>
+<details class="question">
+<summary>Think: the address is the same as in the app. Why does only Alembic crash?</summary>
+<p>Because of <code>config.set_main_option("sqlalchemy.url", ...)</code>. It writes the address into the settings from <code>alembic.ini</code>, and those are read by the <code>configparser</code> module. For <code>configparser</code> the <code>%</code> sign is the start of a substitution, like <code>%(here)s</code> in <code>alembic.ini</code>. It sees <code>%40</code>, finds neither <code>(</code> nor a second <code>%</code> after the <code>%</code>, and stops at position 27 — exactly where the <code>%</code> is.</p>
+</details>
+<p>The cure: double the <code>%</code> before <code>set_main_option</code>. <code>configparser</code> will read <code>%%</code> as a single <code>%</code> and hand the address back unchanged:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-30-1" name="__codelineno-30-1" href="#__codelineno-30-1"></a><span class="n">config</span><span class="o">.</span><span class="n">set_main_option</span><span class="p">(</span><span class="s2">"sqlalchemy.url"</span><span class="p">,</span> <span class="n">url</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"%"</span><span class="p">,</span> <span class="s2">"</span><span class="si">%%</span><span class="s2">"</span><span class="p">))</span>
+</code></pre></div>
+<p>Now Alembic does get as far as the database. In the script there is no database on port 1, so the error is different, and that is a good sign: the address was read correctly.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-31-1" name="__codelineno-31-1" href="#__codelineno-31-1"></a>$ alembic current   → код виходу 1
+<a id="__codelineno-31-2" name="__codelineno-31-2" href="#__codelineno-31-2"></a>    psycopg.OperationalError: connection failed: connection to server at "127.0.0.1", port 1 failed: Connection refused
+<a id="__codelineno-31-3" name="__codelineno-31-3" href="#__codelineno-31-3"></a>    sqlalchemy.exc.OperationalError: (psycopg.OperationalError) connection failed: connection to server at "127.0.0.1", port 1 failed: Connection refused
+</code></pre></div>
+<pre class="mermaid"><code>flowchart TD
+    subgraph A["set_main_option(url)"]
+        direction LR
+        a1["user:p%40ss@..."] --&gt; a2["configparser:&lt;br&gt;%4 — not a substitution"] --&gt; a3["ValueError&lt;br&gt;position 27"]
+    end
+    subgraph B["set_main_option(url.replace('%', '%%'))"]
+        direction LR
+        b1["user:p%%40ss@..."] --&gt; b2["configparser:&lt;br&gt;%% → %"] --&gt; b3["create_engine&lt;br&gt;user:p%40ss@..."]
+    end
+    subgraph C["connecting to the database"]
+        direction LR
+        c1["password&lt;br&gt;p@ss"] --&gt; c2["127.0.0.1:1&lt;br&gt;Connection refused"]
+    end
+    A --&gt; B --&gt; C
+    class a1,b1 step;
+    class a2 warning;
+    class a3 error;
+    class b2,b3,c1 success;
+    class c2 step;
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px,color:#1a1a1a;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px,color:#1a1a1a;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#1a1a1a;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px,color:#1a1a1a;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px,color:#1a1a1a;</code></pre>
+<p>Our <code>db_04_alembic</code> avoids this trap in a different way: the address does not go into <code>config</code> at all, <code>env.py</code> passes it straight to <code>create_engine(DATABASE_URL)</code>.</p>
+<p>The three traps side by side, so you can recognize them by the symptom:</p>
+<table>
+<thead>
+<tr>
+<th>Trap</th>
+<th>How to spot it</th>
+<th>Cure</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>models not imported</td>
+<td>there is no error; the draft has <code>op.drop_table</code> / an empty <code>upgrade()</code></td>
+<td>import all the modules with models in <code>env.py</code></td>
+</tr>
+<tr>
+<td>async address</td>
+<td><code>MissingGreenlet</code></td>
+<td>a synchronous driver for migrations or <code>alembic init -t async</code></td>
+</tr>
+<tr>
+<td><code>%</code> in the address</td>
+<td><code>ValueError: invalid interpolation syntax</code></td>
+<td><code>.replace("%", "%%")</code> or the address straight in <code>create_engine</code></td>
+</tr>
+</tbody>
+</table>
+<p>And in Django Dmytro never met any of the three. <code>migrate</code> is always synchronous, Django finds the models itself through <code>INSTALLED_APPS</code>, and it takes the address from <code>settings.DATABASES</code>, without <code>configparser</code>. Everything that in Alembic lives in <code>env.py</code>, and that you can break there, Django does for you.</p>
+<h2 id="rule">Summary and rule<a class="headerlink" href="#rule" title="Permanent link">&para;</a></h2>
+<ul>
+<li>The database schema is changed <strong>only by migrations</strong>; in an app with migrations, <code>create_all</code> is not used.</li>
+<li>Changed a table class → <code>alembic revision --autogenerate -m "..."</code> → <strong>read</strong> the draft → <code>alembic upgrade head</code>.</li>
+<li>A new <code>NOT NULL</code> column in a table with data — only with <code>server_default</code>.</li>
+<li>The database remembers its version in <code>alembic_version</code>; <code>upgrade head</code> runs only what is not there yet.</li>
+<li><code>env.py</code> takes the database address from the same <code>DATABASE_URL</code> as the app.</li>
+<li><code>env.py</code> imports <strong>all</strong> the modules with models; migrations get a synchronous driver (or <code>alembic init -t async</code>).</li>
+<li>Before migrating the server, use <code>--sql</code> to see what will be run.</li>
+</ul>
+<h2 id="django">How Django does it<a class="headerlink" href="#django" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Django</th>
+<th>Alembic</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>set up the tool</td>
+<td>built in</td>
+<td><code>alembic init migrations</code> + three ★ in <code>env.py</code></td>
+</tr>
+<tr>
+<td>where the migrations are</td>
+<td><code>notes/migrations/0001_initial.py</code></td>
+<td><code>migrations/versions/0001_create_notes_table.py</code></td>
+</tr>
+<tr>
+<td>create a migration from the models</td>
+<td><code>python manage.py makemigrations</code></td>
+<td><code>alembic revision --autogenerate -m "..."</code></td>
+</tr>
+<tr>
+<td>apply</td>
+<td><code>python manage.py migrate</code></td>
+<td><code>alembic upgrade head</code></td>
+</tr>
+<tr>
+<td>roll back</td>
+<td><code>python manage.py migrate notes 0001</code></td>
+<td><code>alembic downgrade 0001</code> or <code>downgrade -1</code></td>
+</tr>
+<tr>
+<td>what has been applied</td>
+<td><code>python manage.py showmigrations</code></td>
+<td><code>alembic current</code>, <code>alembic history</code></td>
+</tr>
+<tr>
+<td>show the SQL</td>
+<td><code>python manage.py sqlmigrate notes 0002</code></td>
+<td><code>alembic upgrade 0001:0002 --sql</code></td>
+</tr>
+<tr>
+<td>where the database remembers the version</td>
+<td>the <code>django_migrations</code> table (all the applied ones)</td>
+<td>the <code>alembic_version</code> table (only the last one)</td>
+</tr>
+<tr>
+<td>reference to the previous one</td>
+<td><code>dependencies = [("notes", "0001_initial")]</code></td>
+<td><code>down_revision = '0001'</code></td>
+</tr>
+<tr>
+<td>data in a migration</td>
+<td><code>migrations.RunPython(...)</code></td>
+<td><code>op.bulk_insert(...)</code>, <code>op.execute(...)</code></td>
+</tr>
+<tr>
+<td>a new column without a default</td>
+<td><code>makemigrations</code> asks interactively</td>
+<td>a draft without <code>server_default</code> will crash on <code>upgrade</code></td>
+</tr>
+</tbody>
+</table>
+<p>The idea is the same: models → draft migration → apply. The difference is that Django itself knows where the models and the database are, while Alembic has to be told about them in <code>env.py</code>.</p>
+<h3 id="compare-source">What they compare with: files or the live database<a class="headerlink" href="#compare-source" title="Permanent link">&para;</a></h3>
+<p>Trap 1 showed that autogenerate looks at the <strong>live database</strong>. An empty catalog of classes against a database with a <code>notes</code> table, and the draft suggests <code>drop_table</code>.</p>
+<p><code>makemigrations</code> in Django looks somewhere else. It takes the migration files (<code>0001_initial.py</code>, …), “plays them back” in memory and gets the schema as it <strong>should be</strong> after them. That is what it compares the models with. It needs the database only to check the migration history: without it, it will show a warning, but it will still create the file.</p>
+<pre class="mermaid"><code>graph LR
+    subgraph DJ["makemigrations"]
+        direction TB
+        dm["models&lt;br&gt;models.py"] --&gt; dc{"compare"}
+        df["state from files&lt;br&gt;0001, 0002, ..."] --&gt; dc
+        dc --&gt; dr["new migration;&lt;br&gt;no database needed"]
+    end
+    subgraph AL["alembic revision --autogenerate"]
+        direction TB
+        am["classes&lt;br&gt;Base.metadata"] --&gt; ac{"compare"}
+        ab["live database&lt;br&gt;notes, alembic_version"] --&gt; ac
+        ac --&gt; ar["draft;&lt;br&gt;database needed"]
+    end
+    DJ ~~~ AL
+    class dm,df,am,ab step;
+    class dc,ac decision;
+    class dr success;
+    class ar warning;
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px,color:#1a1a1a;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px,color:#1a1a1a;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#1a1a1a;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px,color:#1a1a1a;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px,color:#1a1a1a;</code></pre>
+<details class="question">
+<summary>Think: you renamed the column <code>title</code> → <code>name</code>. Which of the two will sooner notice that this is a rename and not a new column?</summary>
+<p>Django. In its state from the files it sees the column <code>title</code>, in the model it sees <code>name</code> with the same type, and it asks: “Was … renamed …?”. Alembic sees <code>title</code> in the database and <code>name</code> in the classes, and generates “drop + add” — together with the column's data. That is why after a rename the Alembic draft is fixed by hand: <code>op.alter_column('notes', 'title', new_column_name='name')</code>.</p>
+</details>
+<p>Both experiments, with real outputs and on all the tables of the Django notes project, are in <a href="../11b_whole_project/#compare-source">chapter 11+</a>.</p>
+<h2 id="diff">Compared with the previous step<a class="headerlink" href="#diff" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-32-1" name="__codelineno-32-1" href="#__codelineno-32-1"></a>git<span class="w"> </span>diff<span class="w"> </span>--no-index<span class="w"> </span>--stat<span class="w"> </span>examples/notes_api/db_03_orm/notes_app<span class="w"> </span>examples/notes_api/db_04_alembic/notes_app
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-33-1" name="__codelineno-33-1" href="#__codelineno-33-1"></a> .../{db_03_orm =&gt; db_04_alembic}/notes_app/db.py   | 29 ++++++++--------------
+<a id="__codelineno-33-2" name="__codelineno-33-2" href="#__codelineno-33-2"></a> .../{db_03_orm =&gt; db_04_alembic}/notes_app/main.py | 19 +++++++-------
+<a id="__codelineno-33-3" name="__codelineno-33-3" href="#__codelineno-33-3"></a> .../notes_app/schemas.py                           |  6 ++++-
+<a id="__codelineno-33-4" name="__codelineno-33-4" href="#__codelineno-33-4"></a> .../notes_app/tables.py                            |  9 +++++--
+<a id="__codelineno-33-5" name="__codelineno-33-5" href="#__codelineno-33-5"></a> 4 files changed, 33 insertions(+), 30 deletions(-)
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>alembic.ini</code>, <code>migrations/</code></td>
+<td><strong>new</strong>: settings, <code>env.py</code> (★×3), migrations 0001 and 0002</td>
+</tr>
+<tr>
+<td><code>tables.py</code></td>
+<td>+ <code>content</code> with <code>server_default=""</code></td>
+</tr>
+<tr>
+<td><code>schemas.py</code></td>
+<td>+ <code>content</code> in three models</td>
+</tr>
+<tr>
+<td><code>db.py</code></td>
+<td>no <code>create_all</code> and no first notes; a table check with a hint</td>
+</tr>
+<tr>
+<td><code>tests/conftest.py</code></td>
+<td>a temporary database through <code>alembic upgrade head</code></td>
+</tr>
+<tr>
+<td><code>storage.py</code>, <code>routers/notes.py</code></td>
+<td><strong>no changes</strong></td>
+</tr>
+</tbody>
+</table>
+<h2 id="try">Try it<a class="headerlink" href="#try" title="Permanent link">&para;</a></h2>
+<ol>
+<li><code>alembic downgrade base</code> — and <code>alembic current</code> becomes empty, and the <code>notes</code> table is gone. Then <code>upgrade head</code> again.</li>
+<li>Add the field <code>pinned: Mapped[bool] = mapped_column(default=False, server_default=sa.false())</code> to <code>NoteRow</code> and generate <code>0003</code>. Read the draft before <code>upgrade</code>.</li>
+<li>Remove <code>server_default</code> in the <code>0003</code> draft and run <code>upgrade</code> — read the SQLite error.</li>
+<li>Rename a column in the class (<code>title</code> → <code>name</code>) and see what autogenerate suggests. Why can't you apply this draft as it is?</li>
+<li><code>alembic upgrade head --sql</code> on an empty database — all the SQL of the log as one script.</li>
+</ol>
+<h2 id="questions">Check yourself<a class="headerlink" href="#questions" title="Permanent link">&para;</a></h2>
+<details class="question">
+<summary>Why did the server start after a field was added to the class, but the requests crashed?</summary>
+<p><code>create_all</code> only creates missing tables and does not change existing ones. The class already has <code>content</code>, the database file does not, and every <code>SELECT</code> asks for a column that does not exist.</p>
+</details>
+<details class="question">
+<summary>How does <code>alembic upgrade head</code> know what to run?</summary>
+<p>From the <code>alembic_version</code> table in the database: it holds the number of the last migration that was run. Alembic walks the <code>down_revision</code> chain and runs everything after it.</p>
+</details>
+<details class="question">
+<summary>Why do you need <code>server_default</code> if there is already <code>default</code>?</summary>
+<p><code>default</code> lives in Python and fires only for new <code>INSERT</code>s through the ORM. <code>server_default</code> becomes part of the schema, and it is what the database uses to fill existing rows when a <code>NOT NULL</code> column is added.</p>
+</details>
+<details class="question">
+<summary>Which three things do you have to change in <code>env.py</code> after <code>alembic init</code>?</summary>
+<p>The database address — from the same <code>DATABASE_URL</code> as in the app; <code>target_metadata = Base.metadata</code>, so that autogenerate sees the classes; <code>render_as_batch=True</code> for SQLite.</p>
+</details>
+<details class="question">
+<summary><code>env.py</code> has the line <code>from models import Note  # noqa: F401</code>, which is not used anywhere. Why is it there?</summary>
+<p>The import executes <code>models.py</code>, and the <code>Note</code> class registers its table in <code>Base.metadata</code>. Without it the catalog is empty, and on a database with a <code>notes</code> table autogenerate writes a draft with <code>op.drop_table('notes')</code>.</p>
+</details>
+<details class="question">
+<summary>The app is on <code>asyncpg</code>. Which address do you give Alembic with an ordinary <code>env.py</code>?</summary>
+<p>The synchronous address of the same database: <code>postgresql+psycopg://…</code>. With an async address an ordinary <code>env.py</code> crashes with <code>MissingGreenlet</code>. The other way out is <code>alembic init -t async</code>.</p>
+</details>
+<details class="question">
+<summary>Why do you have to read an autogenerate migration?</summary>
+<p>It is a draft made from the difference between the classes and the database. It does not see renames (it will suggest dropping the column together with its data), does not write data and does not know what to fill existing rows with.</p>
+</details>
+<h2 id="next">What's next<a class="headerlink" href="#next" title="Permanent link">&para;</a></h2>
+<p>The notes have come all the way: a dictionary in memory → SQL by hand → SQLAlchemy Core → ORM → migrations. Dmytro compared every step with Django. But that was one table, and Dmytro's Django notes project has twelve of them: notebooks, tags, reminders, lists. Moving the <strong>whole</strong> project to SQLAlchemy and going through it by the five sublanguages of SQL is <a href="../11b_whole_project/">chapter 11+</a>. It is long and meant for those who came from Django; if you want to move on along the route, you can come back to it later and go straight to <a href="../12_middleware/">chapter 12</a>.</p>
+<p>After the database, the route goes from what lies under the endpoints to what is around them: what wraps every request — middleware, cache, rate limit (<a href="../12_middleware/">chapters 12–14</a>); who is making the request — passwords, tokens, your own notes (<a href="../15_auth/">chapters 15–16</a>); how to prove that everything works — tests (<a href="../17_testing/">chapter 17</a>); how to hand part of the work to an AI agent (<a href="../18_ai_agent/">chapter 18</a>) and how to build a language model into the app itself (<a href="../19_llm/">chapter 19</a>). At the end you will be able to honestly answer the question Dmytro started with: <a href="../django_or_fastapi/">chapter 20 — Django or FastAPI</a>.</p>
+<p>Documentation: <a href="https://alembic.sqlalchemy.org/en/latest/tutorial.html">Alembic Tutorial</a>, <a href="https://alembic.sqlalchemy.org/en/latest/autogenerate.html">Autogenerate</a>, <a href="https://alembic.sqlalchemy.org/en/latest/batch.html">Batch migrations for SQLite</a>. Migrations for PostgreSQL, with an async <code>env.py</code> and the trap “the migration went through, but the server does not see the table”, are in <a href="../../05_databases/migrations/">Migrations</a> and in the news aggregator chapter <a href="../../tutorials/03_sqlalchemy_alembic/alembic/">Alembic</a>.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+<aside class="nk-share" aria-label="Share this page" data-nk-share-url="https://nikoriak.dev/news_hub/en/notes_tutorial/11_migrations/" data-nk-share-title="11. Alembic Migrations — News Hub — FastAPI book">
+  <span class="nk-share__label">Share</span>
+  <a class="nk-share__btn" href="https://t.me/share/url?url=https%3A//nikoriak.dev/news_hub/en/notes_tutorial/11_migrations/&text=11.%20Alembic%20Migrations%20%E2%80%94%20News%20Hub%20%E2%80%94%20FastAPI%20book" target="_blank" rel="noopener" title="Telegram" aria-label="Telegram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M256 8a248 248 0 1 0 0 496 248 248 0 1 0 0-496m115 168.7c-3.7 39.2-19.9 134.4-28.1 178.3-3.5 18.6-10.3 24.8-16.9 25.4-14.4 1.3-25.3-9.5-39.3-18.7-21.8-14.3-34.2-23.2-55.3-37.2-24.5-16.1-8.6-25 5.3-39.5 3.7-3.8 67.1-61.5 68.3-66.7.2-.7.3-3.1-1.2-4.4s-3.6-.8-5.1-.5c-2.2.5-37.1 23.5-104.6 69.1-9.9 6.8-18.9 10.1-26.9 9.9-8.9-.2-25.9-5-38.6-9.1-15.5-5-27.9-7.7-26.8-16.3.6-4.5 6.7-9 18.4-13.7 72.3-31.5 120.5-52.3 144.6-62.3 68.9-28.6 83.2-33.6 92.5-33.8 2.1 0 6.6.5 9.6 2.9 2 1.7 3.2 4.1 3.5 6.7.5 3.2.6 6.5.4 9.8z"/></svg></a>
+  <a class="nk-share__btn" href="viber://forward?text=11.%20Alembic%20Migrations%20%E2%80%94%20News%20Hub%20%E2%80%94%20FastAPI%20book%20https%3A//nikoriak.dev/news_hub/en/notes_tutorial/11_migrations/" title="Viber" aria-label="Viber"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M444.3 49.9C431.6 38.2 380.2.9 265.6.4c0 0-135.1-8.1-200.9 52.3C28.1 89.3 15.2 143 13.8 209.5s-3.1 191.1 117 224.9h.1l-.1 51.6s-.8 20.9 13 25.1c16.6 5.2 26.4-10.7 42.3-27.8 8.7-9.4 20.7-23.2 29.8-33.7 82.2 6.9 145.3-8.9 152.5-11.2 16.6-5.4 110.5-17.4 125.7-142 15.8-128.6-7.6-209.8-49.8-246.5M458.2 287c-12.9 104-89 110.6-103 115.1-6 1.9-61.5 15.7-131.2 11.2 0 0-52 62.7-68.2 79-5.3 5.3-11.1 4.8-11-5.7 0-6.9.4-85.7.4-85.7-101.8-28.2-95.8-134.3-94.7-189.8s11.6-101 42.6-131.6c55.7-50.5 170.4-43 170.4-43 96.9.4 143.3 29.6 154.1 39.4 35.7 30.6 53.9 103.8 40.6 211.1m-139-80.8c.4 8.6-12.5 9.2-12.9.6-1.1-22-11.4-32.7-32.6-33.9-8.6-.5-7.8-13.4.7-12.9 27.9 1.5 43.4 17.5 44.8 46.2m20.3 11.3c1-42.4-25.5-75.6-75.8-79.3-8.5-.6-7.6-13.5.9-12.9 58 4.2 88.9 44.1 87.8 92.5-.1 8.6-13.1 8.2-12.9-.3m47 13.4c.1 8.6-12.9 8.7-12.9.1-.6-81.5-54.9-125.9-120.8-126.4-8.5-.1-8.5-12.9 0-12.9 73.7.5 133 51.4 133.7 139.2M375.2 329v.2c-10.8 19-31 40-51.8 33.3l-.2-.3c-21.1-5.9-70.8-31.5-102.2-56.5-16.2-12.8-31-27.9-42.4-42.4-10.3-12.9-20.7-28.2-30.8-46.6-21.3-38.5-26-55.7-26-55.7-6.7-20.8 14.2-41 33.3-51.8h.2c9.2-4.8 18-3.2 23.9 3.9 0 0 12.4 14.8 17.7 22.1 5 6.8 11.7 17.7 15.2 23.8 6.1 10.9 2.3 22-3.7 26.6l-12 9.6c-6.1 4.9-5.3 14-5.3 14s17.8 67.3 84.3 84.3c0 0 9.1.8 14-5.3l9.6-12c4.6-6 15.7-9.8 26.6-3.7 14.7 8.3 33.4 21.2 45.8 32.9 7 5.7 8.6 14.4 3.8 23.6"/></svg></a>
+  <a class="nk-share__btn" href="https://wa.me/?text=11.%20Alembic%20Migrations%20%E2%80%94%20News%20Hub%20%E2%80%94%20FastAPI%20book%20https%3A//nikoriak.dev/news_hub/en/notes_tutorial/11_migrations/" target="_blank" rel="noopener" title="WhatsApp" aria-label="WhatsApp"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M380.9 97.1C339 55.1 283.2 32 223.9 32c-122.4 0-222 99.6-222 222 0 39.1 10.2 77.3 29.6 111L0 480l117.7-30.9c32.4 17.7 68.9 27 106.1 27h.1c122.3 0 224.1-99.6 224.1-222 0-59.3-25.2-115-67.1-157m-157 341.6c-33.2 0-65.7-8.9-94-25.7l-6.7-4-69.8 18.3L72 359.2l-4.4-7c-18.5-29.4-28.2-63.3-28.2-98.2 0-101.7 82.8-184.5 184.6-184.5 49.3 0 95.6 19.2 130.4 54.1s56.2 81.2 56.1 130.5c0 101.8-84.9 184.6-186.6 184.6m101.2-138.2c-5.5-2.8-32.8-16.2-37.9-18-5.1-1.9-8.8-2.8-12.5 2.8s-14.3 18-17.6 21.8c-3.2 3.7-6.5 4.2-12 1.4-32.6-16.3-54-29.1-75.5-66-5.7-9.8 5.7-9.1 16.3-30.3 1.8-3.7.9-6.9-.5-9.7s-12.5-30.1-17.1-41.2c-4.5-10.8-9.1-9.3-12.5-9.5-3.2-.2-6.9-.2-10.6-.2s-9.7 1.4-14.8 6.9c-5.1 5.6-19.4 19-19.4 46.3s19.9 53.7 22.6 57.4c2.8 3.7 39.1 59.7 94.8 83.8 35.2 15.2 49 16.5 66.6 13.9 10.7-1.6 32.8-13.4 37.4-26.4s4.6-24.1 3.2-26.4c-1.3-2.5-5-3.9-10.5-6.6"/></svg></a>
+  <a class="nk-share__btn" href="https://www.facebook.com/sharer/sharer.php?u=https%3A//nikoriak.dev/news_hub/en/notes_tutorial/11_migrations/" target="_blank" rel="noopener" title="Facebook" aria-label="Facebook"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M512 256C512 114.6 397.4 0 256 0S0 114.6 0 256c0 120 82.7 220.8 194.2 248.5V334.2h-52.8V256h52.8v-33.7c0-87.1 39.4-127.5 125-127.5 16.2 0 44.2 3.2 55.7 6.4V172c-6-.6-16.5-1-29.6-1-42 0-58.2 15.9-58.2 57.2V256h83.6l-14.4 78.2H287v175.9C413.8 494.8 512 386.9 512 256"/></svg></a>
+  <a class="nk-share__btn" href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A//nikoriak.dev/news_hub/en/notes_tutorial/11_migrations/" target="_blank" rel="noopener" title="LinkedIn" aria-label="LinkedIn"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M416 32H31.9C14.3 32 0 46.5 0 64.3v383.4C0 465.5 14.3 480 31.9 480H416c17.6 0 32-14.5 32-32.3V64.3c0-17.8-14.4-32.3-32-32.3M135.4 416H69V202.2h66.5V416zM102.2 96a38.5 38.5 0 1 1 0 77 38.5 38.5 0 1 1 0-77m282.1 320h-66.4V312c0-24.8-.5-56.7-34.5-56.7-34.6 0-39.9 27-39.9 54.9V416h-66.4V202.2h63.7v29.2h.9c8.9-16.8 30.6-34.5 62.9-34.5 67.2 0 79.7 44.3 79.7 101.9z"/></svg></a>
+  <a class="nk-share__btn" href="https://x.com/intent/post?url=https%3A//nikoriak.dev/news_hub/en/notes_tutorial/11_migrations/&text=11.%20Alembic%20Migrations%20%E2%80%94%20News%20Hub%20%E2%80%94%20FastAPI%20book" target="_blank" rel="noopener" title="X" aria-label="X"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M357.2 48h70.6L273.6 224.2 455 464H313L201.7 318.6 74.5 464H3.8l164.9-188.5L-5.2 48h145.6l100.5 132.9zm-24.8 373.8h39.1L119.1 88h-42z"/></svg></a>
+  <button class="nk-share__btn nk-share__copy" type="button" title="Copy link" aria-label="Copy link" data-nk-done="Link copied"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10.59 13.41c.41.39.41 1.03 0 1.42-.39.39-1.03.39-1.42 0a5.003 5.003 0 0 1 0-7.07l3.54-3.54a5.003 5.003 0 0 1 7.07 0 5.003 5.003 0 0 1 0 7.07l-1.49 1.49c.01-.82-.12-1.64-.4-2.42l.47-.48a2.98 2.98 0 0 0 0-4.24 2.98 2.98 0 0 0-4.24 0l-3.53 3.53a2.98 2.98 0 0 0 0 4.24m2.82-4.24c.39-.39 1.03-.39 1.42 0a5.003 5.003 0 0 1 0 7.07l-3.54 3.54a5.003 5.003 0 0 1-7.07 0 5.003 5.003 0 0 1 0-7.07l1.49-1.49c-.01.82.12 1.64.4 2.43l-.47.47a2.98 2.98 0 0 0 0 4.24 2.98 2.98 0 0 0 4.24 0l3.53-3.53a2.98 2.98 0 0 0 0-4.24.973.973 0 0 1 0-1.42"/></svg></button>
+  <button class="nk-share__btn nk-share__native" type="button" hidden title="Share…" aria-label="Share…"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91s2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08"/></svg></button>
+  <span class="nk-share__status" role="status" aria-live="polite"></span>
+</aside>
+
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../10_orm/" class="md-footer__link md-footer__link--prev" aria-label="Previous: 10. ORM: Class = Table">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                10. ORM: Class = Table
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../11b_whole_project/" class="md-footer__link md-footer__link--next" aria-label="Next: 11+. The Whole Project: Django ORM and SQLAlchemy">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                11+. The Whole Project: Django ORM and SQLAlchemy
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      © 2026 Viktor Nikoriak · text — <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, code — MIT
+    </div>
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["navigation.tabs","navigation.sections","navigation.indexes","navigation.path","navigation.prune","navigation.footer","toc.follow","search.highlight","search.suggest","content.code.copy","content.tabs.link"],"redirect":null,"search":"../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+
+      <script src="../../assets/javascripts/bundle.40ef154a.min.js"></script>
+      
+      
+        <script src="../../javascripts/mermaid_labels.js"></script>
+      
+        <script src="../../javascripts/sidebars.js"></script>
+      
+        <script src="../../javascripts/share.js"></script>
+      
+    
+<script>
+(function () {
+  function addSiteLinks() {
+    var bar = document.querySelector(".nk-sitebar");
+    var title = document.querySelector(".md-nav--primary > .md-nav__title");
+    if (!bar || !title || document.querySelector(".nk-drawer-links")) return;
+    var box = bar.cloneNode(true);
+    box.className = "nk-drawer-links";
+    title.insertAdjacentElement("afterend", box);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", addSiteLinks);
+  else addSiteLinks();
+})();
+</script>
+
+  </body>
+</html>

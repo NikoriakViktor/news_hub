@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Кеш стрічки в Redis — News Hub</title>
+<link rel="stylesheet" href="_engine/flow.css">
+</head>
+<body>
+<noscript>Ця схема потребує JavaScript.</noscript>
+<script>
+window.FLOW = {
+ "id": "news-hub-cache-flow",
+ "title": "Кеш стрічки в <b>Redis</b>: cache-aside",
+ "subtitle": "HIT, MISS → база → SET з TTL, інвалідація версією після запису, Redis недоступний — промах · код кроку 4 (steps/04_middleware_redis)",
+ "board": {
+  "w": 1080,
+  "h": 1080
+ },
+ "scenes": [
+  {
+   "id": "miss",
+   "label": "① Перший запит: MISS → база",
+   "color": "#2f6df0",
+   "seq": [
+    "client",
+    "lst",
+    "key",
+    "get",
+    "find",
+    "db",
+    "dump",
+    "set",
+    "miss",
+    "client"
+   ],
+   "edges": [
+    "c1",
+    "c2",
+    "c3",
+    "c6",
+    "c7",
+    "c8",
+    "c9",
+    "c10",
+    "c11"
+   ]
+  },
+  {
+   "id": "hit",
+   "label": "② Другий запит: HIT ⚡",
+   "color": "#1aa05a",
+   "seq": [
+    "client",
+    "lst",
+    "key",
+    "get",
+    "hit",
+    "client"
+   ],
+   "edges": [
+    "c1",
+    "c2",
+    "c3",
+    "c4",
+    "c5"
+   ]
+  },
+  {
+   "id": "inv",
+   "label": "③ Запис → інвалідація",
+   "color": "#7a52d8",
+   "seq": [
+    "client",
+    "post",
+    "inv",
+    "incr",
+    "created",
+    "client"
+   ],
+   "edges": [
+    "c15",
+    "c16",
+    "c17",
+    "c18",
+    "c19"
+   ]
+  },
+  {
+   "id": "down",
+   "label": "④ Redis недоступний → MISS з бази",
+   "color": "#e0533d",
+   "seq": [
+    "client",
+    "lst",
+    "key",
+    "connerr",
+    "find",
+    "db",
+    "dump",
+    "set",
+    "miss",
+    "client"
+   ],
+   "edges": [
+    "c1",
+    "c2",
+    "c12",
+    "c13",
+    "c7",
+    "c8",
+    "c9",
+    "c10",
+    "c11"
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "id": "client",
+   "x": 540,
+   "y": 58,
+   "w": 380,
+   "h": 84,
+   "cat": "client",
+   "ic": "💻",
+   "title": "Клієнт",
+   "sub": "GET /api/news?limit=5 · двічі поспіль",
+   "d": {
+    "tag": "Клієнт",
+    "lead": "Стрічку новин читають набагато частіше, ніж змінюють. Той самий запит удруге не мусить іти в базу.",
+    "code": [
+     "GET /api/news?limit=5     # перший раз",
+     "GET /api/news?limit=5     # другий раз, за кілька секунд",
+     "",
+     "POST /api/news            # потім хтось додає новину"
+    ],
+    "note": "Заголовок відповіді <code>X-Cache</code> показує, звідки дані: <code>MISS</code> — з бази, <code>HIT</code> — з Redis."
+   }
+  },
+  {
+   "id": "lst",
+   "x": 540,
+   "y": 180,
+   "w": 380,
+   "h": 76,
+   "cat": "view",
+   "ic": "🧭",
+   "title": "list_news(repo, cache, …)",
+   "sub": "CacheDep · RepoDep · Query-параметри",
+   "d": {
+    "tag": "Ендпоінт",
+    "lead": "Ендпоінт отримує і репозиторій, і кеш. Спершу він питає кеш — до бази справа може й не дійти.",
+    "code": [
+     "@app.get(\"/api/news\", response_model=list[NewsOut], …)",
+     "async def list_news(",
+     "    repo: RepoDep,",
+     "    cache: CacheDep,",
+     "    skip: Annotated[int, Query(ge=0, …)] = 0,",
+     "    limit: Annotated[int, Query(ge=1, le=1000, …)] = 50,",
+     "    …",
+     ") -> Response:"
+    ],
+    "note": "<code>CacheDep = Annotated[NewsCache, Depends(get_cache)]</code>, а клієнт Redis створює <code>lifespan</code> у <code>app.state.redis</code>.",
+    "src": "steps/04_middleware_redis/news_hub/api.py · list_news"
+   }
+  },
+  {
+   "id": "key",
+   "x": 540,
+   "y": 295,
+   "w": 380,
+   "h": 76,
+   "cat": "cache",
+   "ic": "🔑",
+   "title": "cache.key(\"list\", params)",
+   "sub": "news:v0:list:d1ef0cddc644",
+   "d": {
+    "tag": "Ключ кешу",
+    "lead": "Ключ складається з <b>версії</b> кешу й хешу параметрів. Інші параметри (<code>limit=10</code>, <code>lang=uk</code>) — інший ключ.",
+    "code": [
+     "key = await cache.key(\"list\", {\"skip\": skip, \"limit\": limit, \"category\": category,",
+     "                               \"source\": source, \"lang\": lang or \"\"})",
+     "",
+     "async def key(self, name: str, params: dict[str, Any]) -> str:",
+     "    version = \"0\"",
+     "    try:",
+     "        version = _text(await self._redis.get(self.VERSION_KEY)) or \"0\"",
+     "    except RedisError as error:",
+     "        self._down(\"версія\", error)",
+     "    digest = hashlib.sha1(json.dumps(params, sort_keys=True,",
+     "                          ensure_ascii=False).encode()).hexdigest()[:12]",
+     "    return f\"news:v{version}:{name}:{digest}\""
+    ],
+    "note": "Для <code>?limit=5</code>: <code>news:version</code> ще немає → <code>\"0\"</code>, ключ — <code>news:v0:list:d1ef0cddc644</code>.",
+    "src": "steps/04_middleware_redis/news_hub/cache.py · NewsCache.key"
+   }
+  },
+  {
+   "id": "connerr",
+   "x": 892,
+   "y": 295,
+   "w": 264,
+   "h": 76,
+   "cat": "mw",
+   "ic": "⚠️",
+   "title": "RedisError → MISS",
+   "sub": "WARNING · далі без Redis",
+   "d": {
+    "tag": "Redis недоступний",
+    "lead": "Redis — прискорення, а не джерело правди. <code>NewsCache</code> ловить <code>RedisError</code>, пише попередження й до кінця запиту Redis не чіпає: <code>get</code> дає <code>None</code>, <code>set</code> нічого не робить.",
+    "code": [
+     "def _down(self, action: str, error: RedisError) -> None:",
+     "    self.available = False",
+     "    logger.warning(\"кеш: Redis недоступний (%s), працюємо без кешу: %s\", action, error)",
+     "",
+     "async def get(self, key: str) -> str | None:",
+     "    if not self.available:",
+     "        return None",
+     "    …",
+     "",
+     [
+      "c",
+      "# журнал сервера кроку з REDIS_URL на порт, де ніхто не слухає:"
+     ],
+     [
+      "c",
+      "# WARNING news_hub: кеш: Redis недоступний (версія), працюємо без кешу:"
+     ],
+     [
+      "c",
+      "#   Error 111 connecting to 127.0.0.1:6399. Connection refused."
+     ]
+    ],
+    "note": "Відповідь та сама, що при звичайному MISS: <code>200</code> з бази, <code>X-Cache: MISS</code>, з <code>X-Request-ID</code>. Чесний сигнал про збій — <code>WARNING</code> у журналі й <code>503</code> на <code>/health/ready</code> (крок 10).",
+    "src": "steps/04_middleware_redis/news_hub/cache.py · NewsCache._down, key, get"
+   }
+  },
+  {
+   "id": "get",
+   "x": 540,
+   "y": 420,
+   "w": 250,
+   "h": 104,
+   "cat": "decision",
+   "ic": "❓",
+   "title": "Є в Redis?",
+   "shape": "diamond",
+   "d": {
+    "tag": "cache.get(key)",
+    "lead": "Один <code>GET</code> у Redis. Є значення — це готовий JSON. Немає (<code>None</code>) — рахуємо в базі.",
+    "code": [
+     "if (cached := await cache.get(key)) is not None:",
+     "    return cached_json(cached, \"HIT\")                       # база не потрібна",
+     "",
+     "async def get(self, key: str) -> str | None:",
+     "    return _text(await self._redis.get(key))"
+    ],
+    "note": "Це <b>cache-aside</b>: застосунок сам питає кеш і сам його наповнює.",
+    "src": "steps/04_middleware_redis/news_hub/api.py · list_news"
+   }
+  },
+  {
+   "id": "hit",
+   "x": 890,
+   "y": 420,
+   "w": 240,
+   "h": 84,
+   "cat": "cache",
+   "ic": "⚡",
+   "title": "HIT · 200",
+   "sub": "X-Cache: HIT · JSON з Redis",
+   "d": {
+    "tag": "Попадання в кеш",
+    "lead": "Рядок з Redis віддається як є: без SQL і навіть без Pydantic — його вже серіалізували при MISS.",
+    "code": [
+     "def cached_json(payload: str | bytes, state: str) -> Response:",
+     "    return Response(content=payload, media_type=\"application/json\",",
+     "                    headers={\"X-Cache\": state})"
+    ],
+    "note": "Дані можуть відставати від бази на TTL — до 60 с. Тому після запису кеш скидається.",
+    "src": "steps/04_middleware_redis/news_hub/api.py · cached_json"
+   }
+  },
+  {
+   "id": "find",
+   "x": 540,
+   "y": 550,
+   "w": 380,
+   "h": 70,
+   "cat": "orm",
+   "ic": "🔎",
+   "title": "repo.find(skip=0, limit=5, …)",
+   "sub": "кеш порожній → питаємо базу",
+   "d": {
+    "tag": "Промах кешу (MISS)",
+    "lead": "Ключа немає: перший запит, минув TTL або змінилася версія. Ідемо в базу через репозиторій.",
+    "code": [
+     "rows = await repo.find(skip=skip, limit=limit, category=category,",
+     "                       source=source, lang=lang or \"\")",
+     "",
+     "stmt = select(NewsRow).order_by(NewsRow.id).offset(skip).limit(limit)"
+    ],
+    "src": "steps/04_middleware_redis/news_hub/repository.py · NewsRepository.find"
+   }
+  },
+  {
+   "id": "db",
+   "x": 540,
+   "y": 660,
+   "w": 340,
+   "h": 70,
+   "cat": "db",
+   "ic": "💾",
+   "title": "SELECT … LIMIT 5",
+   "sub": "база рахує стрічку",
+   "d": {
+    "tag": "База даних",
+    "lead": "Найдорожчий крок: SQL-запит у базу. Саме його кеш і заощаджує на всіх наступних запитах.",
+    "code": [
+     "SELECT news.id, news.url, news.title, news.source, news.lang,",
+     "       news.category, news.published_time, news.scraped_at",
+     "FROM news ORDER BY news.id",
+     " LIMIT ? OFFSET ?"
+    ],
+    "src": "steps/04_middleware_redis/news_hub/repository.py · NewsRepository.find"
+   }
+  },
+  {
+   "id": "dump",
+   "x": 540,
+   "y": 770,
+   "w": 380,
+   "h": 70,
+   "cat": "safe",
+   "ic": "📦",
+   "title": "NEWS_LIST.dump_json(...)",
+   "sub": "NewsRow → NewsOut → JSON-рядок",
+   "d": {
+    "tag": "Серіалізація",
+    "lead": "Рядки бази перетворюються на <code>NewsOut</code> і одразу на JSON-рядок. Цей самий рядок піде і в Redis, і клієнту.",
+    "code": [
+     "NEWS_LIST = TypeAdapter(list[NewsOut])",
+     "…",
+     "payload = NEWS_LIST.dump_json([NewsOut.model_validate(row) for row in rows]).decode()"
+    ],
+    "note": "Ендпоінт повертає готовий <code>Response</code>, тому <code>response_model</code> тут лише описує відповідь у <code>/docs</code>.",
+    "src": "steps/04_middleware_redis/news_hub/api.py · list_news"
+   }
+  },
+  {
+   "id": "set",
+   "x": 540,
+   "y": 880,
+   "w": 380,
+   "h": 70,
+   "cat": "cache",
+   "ic": "⏱️",
+   "title": "cache.set(key, payload)",
+   "sub": "SET … EX 60",
+   "d": {
+    "tag": "Запис у кеш",
+    "lead": "Кладемо JSON у Redis з <b>TTL 60 с</b>: навіть якщо інвалідація колись не спрацює, старі дані проживуть не довше хвилини.",
+    "code": [
+     "TTL = 60                        # секунд: скільки стрічка може «відставати» від бази",
+     "",
+     "async def set(self, key: str, payload: str) -> None:",
+     "    if not self.available:",
+     "        return",
+     "    try:",
+     "        await self._redis.set(key, payload, ex=self.TTL)",
+     "    except RedisError as error:",
+     "        self._down(\"SET\", error)"
+    ],
+    "note": "Redis недоступний — <code>set</code> нічого не робить, відповідь однаково йде клієнту.",
+    "src": "steps/04_middleware_redis/news_hub/cache.py · NewsCache.set"
+   }
+  },
+  {
+   "id": "miss",
+   "x": 540,
+   "y": 995,
+   "w": 380,
+   "h": 84,
+   "cat": "resp",
+   "ic": "📤",
+   "title": "200 · X-Cache: MISS",
+   "sub": "той самий JSON — клієнту",
+   "d": {
+    "tag": "Відповідь з бази",
+    "lead": "Клієнт отримує ту саму відповідь, що й при HIT, — лише повільніше. Наступний такий запит протягом 60 с буде <code>HIT</code>.",
+    "code": [
+     "return cached_json(payload, \"MISS\")",
+     "",
+     [
+      "c",
+      "# заголовки відповіді:"
+     ],
+     "X-Cache: MISS",
+     "X-Request-ID: …",
+     "X-Process-Time: …ms"
+    ],
+    "src": "steps/04_middleware_redis/news_hub/api.py · list_news"
+   }
+  },
+  {
+   "id": "post",
+   "x": 175,
+   "y": 300,
+   "w": 260,
+   "h": 76,
+   "cat": "view",
+   "ic": "📝",
+   "title": "POST /api/news",
+   "sub": "create_news → COMMIT",
+   "d": {
+    "tag": "Запис",
+    "lead": "Хтось додає новину. Ендпоінт працює як завжди, <code>get_db</code> робить COMMIT — і лише тоді відповідь 201 повертається в middleware.",
+    "code": [
+     "@app.post(\"/api/news\", response_model=NewsOut, status_code=status.HTTP_201_CREATED, …)",
+     "async def create_news(body: NewsCreate, repo: RepoDep) -> NewsRow:",
+     "    …",
+     "    return await repo.create(item)"
+    ],
+    "note": "Сам ендпоінт кеш <b>не чіпає</b>: інвалідація в ендпоінті йшла б до COMMIT.",
+    "src": "steps/04_middleware_redis/news_hub/api.py · create_news"
+   }
+  },
+  {
+   "id": "inv",
+   "x": 175,
+   "y": 420,
+   "w": 260,
+   "h": 76,
+   "cat": "mw",
+   "ic": "♻️",
+   "title": "invalidate_cache",
+   "sub": "запис вдався? → нова версія",
+   "d": {
+    "tag": "Middleware після відповіді",
+    "lead": "Middleware бачить метод і статус відповіді. <code>POST</code> на <code>/api/news</code> зі статусом &lt; 400 — скидаємо кеш.",
+    "code": [
+     "WRITE_METHODS = {\"POST\", \"PATCH\", \"PUT\", \"DELETE\"}",
+     "",
+     "response = await call_next(request)",
+     "path = request.url.path",
+     "if (request.method in WRITE_METHODS and response.status_code < 400",
+     "        and (path.startswith(\"/api/news\") or path == \"/api/scrape\")):",
+     "    await NewsCache(get_redis(request)).invalidate()"
+    ],
+    "note": "Чому тут: коли відповідь дійшла до middleware, COMMIT уже відбувся (<code>scope=\"function\"</code>). Паралельний GET не закешує старі дані під новою версією.",
+    "src": "steps/04_middleware_redis/news_hub/middleware.py · invalidate_cache"
+   }
+  },
+  {
+   "id": "incr",
+   "x": 175,
+   "y": 540,
+   "w": 260,
+   "h": 76,
+   "cat": "cache",
+   "ic": "➕",
+   "title": "INCR news:version",
+   "sub": "версія 0 → 1",
+   "d": {
+    "tag": "Інвалідація версією",
+    "lead": "Замість пошуку й видалення ключів — <b>одна команда</b>. Наступний <code>cache.key</code> дасть <code>news:v1:list:d1ef0cddc644</code>, якого ще немає → MISS.",
+    "code": [
+     "async def invalidate(self) -> int | None:",
+     "    \"\"\"Нова версія — усі старі ключі кешу більше не читаються. None — Redis недоступний.\"\"\"",
+     "    try:",
+     "        version: int = await self._redis.incr(self.VERSION_KEY)",
+     "    except RedisError as error:",
+     "        self._down(\"інвалідація\", error)",
+     "        return None",
+     "    return version"
+    ],
+    "note": "Старі ключі <code>news:v0:…</code> ніхто не видаляє — їх прибере TTL. <code>KEYS news:*</code> блокував би Redis на великих базах. Redis недоступний — <code>INCR</code> пропускається з <code>WARNING</code>, а клієнт однаково отримує <code>201</code>: COMMIT уже відбувся.",
+    "src": "steps/04_middleware_redis/news_hub/cache.py · NewsCache.invalidate"
+   }
+  },
+  {
+   "id": "created",
+   "x": 175,
+   "y": 660,
+   "w": 260,
+   "h": 76,
+   "cat": "resp",
+   "ic": "📤",
+   "title": "201 Created",
+   "sub": "наступний GET → MISS",
+   "d": {
+    "tag": "Відповідь на запис",
+    "lead": "Клієнт отримує нову новину. Перший після цього <code>GET /api/news?limit=5</code> іде в базу (<code>X-Cache: MISS</code>) і вже бачить її.",
+    "code": [
+     "HTTP/1.1 201 Created",
+     "",
+     "{\"title\": \"Курс гривні на сьогодні: що змінилось\",",
+     " \"url\": \"https://www.rbc.ua/ukr/news/kurs-1.html\", …, \"id\": 2, …}"
+    ],
+    "src": "steps/04_middleware_redis/news_hub/api.py · create_news"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "c1",
+   "from": "client",
+   "to": "lst",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "c2",
+   "from": "lst",
+   "to": "key",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "c3",
+   "from": "key",
+   "to": "get",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "c4",
+   "from": "get",
+   "to": "hit",
+   "t": "success",
+   "kind": "hR"
+  },
+  {
+   "id": "c5",
+   "from": "hit",
+   "to": "client",
+   "t": "resp",
+   "kind": "retR",
+   "ch": 1048,
+   "chTop": 124,
+   "entry": 680
+  },
+  {
+   "id": "c6",
+   "from": "get",
+   "to": "find",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "c7",
+   "from": "find",
+   "to": "db",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "c8",
+   "from": "db",
+   "to": "dump",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "c9",
+   "from": "dump",
+   "to": "set",
+   "t": "success",
+   "kind": "v"
+  },
+  {
+   "id": "c10",
+   "from": "set",
+   "to": "miss",
+   "t": "success",
+   "kind": "v"
+  },
+  {
+   "id": "c11",
+   "from": "miss",
+   "to": "client",
+   "t": "resp",
+   "kind": "retR",
+   "ch": 1066,
+   "chTop": 112,
+   "entry": 715
+  },
+  {
+   "id": "c12",
+   "from": "key",
+   "to": "connerr",
+   "t": "error",
+   "kind": "hR"
+  },
+  {
+   "id": "c13",
+   "from": "connerr",
+   "to": "find",
+   "t": "neutral",
+   "kind": "poly",
+   "pts": [
+    [
+     1024,
+     295
+    ],
+    [
+     1034,
+     295
+    ],
+    [
+     1034,
+     550
+    ],
+    [
+     730,
+     550
+    ]
+   ]
+  },
+  {
+   "id": "c15",
+   "from": "client",
+   "to": "post",
+   "t": "req",
+   "kind": "poly",
+   "pts": [
+    [
+     350,
+     76
+    ],
+    [
+     175,
+     76
+    ],
+    [
+     175,
+     262
+    ]
+   ]
+  },
+  {
+   "id": "c16",
+   "from": "post",
+   "to": "inv",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "c17",
+   "from": "inv",
+   "to": "incr",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "c18",
+   "from": "incr",
+   "to": "created",
+   "t": "resp",
+   "kind": "v"
+  },
+  {
+   "id": "c19",
+   "from": "created",
+   "to": "client",
+   "t": "resp",
+   "kind": "poly",
+   "pts": [
+    [
+     45,
+     660
+    ],
+    [
+     22,
+     660
+    ],
+    [
+     22,
+     40
+    ],
+    [
+     350,
+     40
+    ]
+   ]
+  }
+ ],
+ "labels": [
+  {
+   "x": 722,
+   "y": 402,
+   "text": "так",
+   "t": "success",
+   "edges": [
+    "c4"
+   ]
+  },
+  {
+   "x": 566,
+   "y": 488,
+   "text": "ні",
+   "t": "req",
+   "edges": [
+    "c6"
+   ]
+  },
+  {
+   "x": 745,
+   "y": 258,
+   "text": "RedisError",
+   "t": "error",
+   "edges": [
+    "c12"
+   ]
+  },
+  {
+   "x": 1066,
+   "y": 700,
+   "text": "MISS →",
+   "t": "resp",
+   "edges": [
+    "c11"
+   ],
+   "rot": true
+  },
+  {
+   "x": 1048,
+   "y": 330,
+   "text": "HIT →",
+   "t": "resp",
+   "edges": [
+    "c5"
+   ],
+   "rot": true
+  },
+  {
+   "x": 22,
+   "y": 450,
+   "text": "201 →",
+   "t": "resp",
+   "edges": [
+    "c19"
+   ],
+   "rot": true
+  }
+ ],
+ "intro": {
+  "heading": "Звідки береться відповідь: з бази чи з Redis?",
+  "hint": "Натисни на <b>будь-який блок</b>, щоб побачити код кроку 4.<br><br>Або обери <b>сценарій угорі</b> й крокуй кнопками <b>‹ ›</b>.",
+  "legend": [
+   {
+    "t": "req",
+    "text": "Запит іде по дані"
+   },
+   {
+    "t": "success",
+    "text": "Дані знайдено або збережено в кеш"
+   },
+   {
+    "t": "error",
+    "text": "Redis недоступний"
+   },
+   {
+    "t": "neutral",
+    "text": "Без кешу — прямо в базу"
+   },
+   {
+    "t": "resp",
+    "dash": true,
+    "text": "Відповідь <b>повертається</b> клієнту"
+   }
+  ],
+  "example": {
+   "title": "Приклад на схемі",
+   "html": "Клієнт двічі поспіль відкриває <code>GET /api/news?limit=5</code>: перший раз — <code>X-Cache: MISS</code>, другий — <code>HIT</code>. Потім <code>POST /api/news</code> додає новину, і кеш скидається. Окремо — Redis не відповідає: стрічка однаково приходить з бази, а запис — <code>201</code>."
+  }
+ }
+};
+</script>
+<script src="_engine/flow.js"></script>
+</body>
+</html>

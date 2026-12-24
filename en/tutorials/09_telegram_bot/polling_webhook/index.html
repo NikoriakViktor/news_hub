@@ -1,0 +1,5984 @@
+
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Крок 9 · розділ 5 з 5. Код: news_hub/api.py (start_bot, POST /api/telegram/webhook), news_hub/bot/settings.py, news_hub/bot/__main__.py…">
+      
+      
+        <meta name="author" content="Viktor Nikoriak">
+      
+      
+        <link rel="canonical" href="https://nikoriak.dev/news_hub/tutorials/09_telegram_bot/polling_webhook/">
+      
+      
+      
+      
+        <link rel="prev" href="../scheduled_collector/">
+      
+      
+        <link rel="next" href="../checkpoint/">
+      
+      
+        
+          
+        
+          
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="zensical-0.1.7">
+    
+    
+      
+        <title>Polling і webhook у FastAPI - News Hub — FastAPI book</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../../../assets/stylesheets/modern/main.eb881c21.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../../../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../stylesheets/extra.css">
+    
+      <link rel="stylesheet" href="../../../stylesheets/share.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    <meta property="og:type" content="article">
+<meta property="og:site_name" content="News Hub — FastAPI book">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Polling і webhook у FastAPI - News Hub — FastAPI book">
+<meta property="og:description" content="FastAPI from types and Pydantic to Docker, Compose and CI/CD, built around a news aggregator">
+<meta property="og:url" content="https://nikoriak.dev/news_hub/en/tutorials/09_telegram_bot/polling_webhook/">
+<meta property="og:image" content="https://nikoriak.dev/news_hub/en/assets/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="News Hub — FastAPI book">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Polling і webhook у FastAPI - News Hub — FastAPI book">
+<meta name="twitter:description" content="FastAPI from types and Pydantic to Docker, Compose and CI/CD, built around a news aggregator">
+<meta name="twitter:image" content="https://nikoriak.dev/news_hub/en/assets/og-card.png">
+
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+            <nav class="nk-sitebar" aria-label="nikoriak.dev">
+  <a class="nk-sitebar__home" href="https://nikoriak.dev/en/">← nikoriak.dev</a>
+  <a href="https://nikoriak.dev/en/projects/">Projects</a>
+  <a href="https://nikoriak.dev/en/books/">Books</a>
+  <a href="https://nikoriak.dev/en/about/">About</a>
+  <a href="https://nikoriak.dev/en/contact/">Contact</a>
+</nav>
+
+          </div>
+          
+        </aside>
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="https://nikoriak.dev/" title="News Hub — FastAPI book" class="md-header__button md-logo" aria-label="News Hub — FastAPI book" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            News Hub — FastAPI book
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Polling і webhook у FastAPI
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="None" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-hidden="true"  type="radio" name="__palette" id="__palette_0">
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Select language">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-languages" viewBox="0 0 24 24"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="../../../../tutorials/09_telegram_bot/polling_webhook/" hreflang="uk" class="md-select__link">
+              Українська
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/NikoriakViktor/news_hub" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    NikoriakViktor/news_hub
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../.." class="md-tabs__link">
+        
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../00_getting_started/" class="md-tabs__link">
+          
+  
+  Getting Started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../notes_tutorial/" class="md-tabs__link">
+          
+  
+  Zero to Hero: Notes (a simple start)
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../../" class="md-tabs__link">
+          
+  
+  Zero to Hero: Tutorial
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../01_http_and_rest/" class="md-tabs__link">
+          
+  
+  Книга FastAPI: теорія
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../deep_dive/" class="md-tabs__link">
+          
+  
+  News Hub Deep Dive
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../labs/" class="md-tabs__link">
+          
+  
+  Practice
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../reference/" class="md-tabs__link">
+          
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../../TEACHING_GUIDE/" class="md-tabs__link">
+        
+  
+  For Teachers
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="https://nikoriak.dev/" title="News Hub — FastAPI book" class="md-nav__button md-logo" aria-label="News Hub — FastAPI book" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+
+    </a>
+    News Hub — FastAPI book
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/NikoriakViktor/news_hub" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    NikoriakViktor/news_hub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    <a href="../../../00_getting_started/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Getting Started
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    <a href="../../../notes_tutorial/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Zero to Hero: Notes (a simple start)
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Zero to Hero: Tutorial
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Zero to Hero: Tutorial
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../00_first_api/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Крок 0. Що таке API
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_2" id="__nav_4_2_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Крок 0. Що таке API
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../00_first_api/first_app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Перший API на 13 рядків
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../00_first_api/readiness/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Перевір себе
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../01_fastapi_basics/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Крок 1. Перший API на FastAPI
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_3" id="__nav_4_3_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Крок 1. Перший API на FastAPI
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../01_fastapi_basics/fastapi_app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  FastAPI над словниками
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../01_fastapi_basics/depends_and_lifespan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Depends і lifespan
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../01_fastapi_basics/parser/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Парсер: з HTML у новини
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../01_fastapi_basics/scrape_endpoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  POST /api/scrape
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../01_fastapi_basics/openapi_and_postman/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  OpenAPI і Postman
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../01_fastapi_basics/async_measurements/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Async чи blocking
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../01_fastapi_basics/pains/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Що болить
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../01_fastapi_basics/checkpoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Контрольна точка
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../02_typing_pydantic/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Крок 2. Типи і Pydantic
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_4" id="__nav_4_4_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Крок 2. Типи і Pydantic
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../02_typing_pydantic/type_hints_typeddict/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Анотації і TypedDict
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../02_typing_pydantic/newsitem_model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Модель NewsItem
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../02_typing_pydantic/trust_boundary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Межа довіри
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../02_typing_pydantic/newsitem_in_api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  NewsItem в API
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../02_typing_pydantic/checkpoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Контрольна точка
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../03_sqlalchemy_alembic/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Крок 3. База даних: SQLAlchemy і Alembic
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_5" id="__nav_4_5_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Крок 3. База даних: SQLAlchemy і Alembic
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03_sqlalchemy_alembic/engine_and_table/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Engine, сесії й таблиця
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03_sqlalchemy_alembic/repository/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Репозиторій замість NewsStore
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03_sqlalchemy_alembic/session_per_request/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Сесія на запит і COMMIT
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03_sqlalchemy_alembic/endpoint_inputs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Що отримує ендпоінт
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03_sqlalchemy_alembic/crud/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Повний CRUD
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03_sqlalchemy_alembic/alembic/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Міграції Alembic
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03_sqlalchemy_alembic/checkpoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Контрольна точка
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_6" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../04_middleware_redis/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Крок 4. Middleware, кеш і Redis
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_6" id="__nav_4_6_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_6_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Крок 4. Middleware, кеш і Redis
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../04_middleware_redis/middleware/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Middleware
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../04_middleware_redis/cache/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Кеш стрічки в Redis
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../04_middleware_redis/rate_limit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Rate limit: 429 і Retry-After
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../04_middleware_redis/background_jobs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Фоновий збір: 202 і статус
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../04_middleware_redis/checkpoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Контрольна точка
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_7" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../05_api_testing/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Крок 5. Тестування API
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_7" id="__nav_4_7_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_7_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_7">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Крок 5. Тестування API
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../05_api_testing/test_layers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Шари тестів: unit і integration
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../05_api_testing/html_fixtures/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Збережені сторінки замість рядків
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../05_api_testing/mock_network/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Мок мережі: patch where used
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../05_api_testing/fake_server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Фейк замість моку
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../05_api_testing/async_client/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  httpx.AsyncClient
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../05_api_testing/coverage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Покриття
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../05_api_testing/min_versions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Мінімальні версії
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../05_api_testing/checkpoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Контрольна точка
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_8" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../06_ai_dev_tools/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Крок 6. AI-інструменти розробника
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_8" id="__nav_4_8_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_8_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_8">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Крок 6. AI-інструменти розробника
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../06_ai_dev_tools/ai_ready_project/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Проєкт для AI-агента
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../06_ai_dev_tools/two_prompts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Одне завдання — два запити
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../06_ai_dev_tools/review_with_tests/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Рецензія AI-коду тестами
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../06_ai_dev_tools/checkpoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Контрольна точка
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_9" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../07_llm_api/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Крок 7. Аналіз новин через LLM API
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_9" id="__nav_4_9_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_9_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_9">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Крок 7. Аналіз новин через LLM API
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../07_llm_api/llm_client/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Один інтерфейс LLMClient
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../07_llm_api/gemini_pool/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Async-клієнт і пул моделей
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../07_llm_api/json_schema/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  JSON за схемою + Pydantic
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../07_llm_api/prompt_injection/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Промпт: новина — як дані
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../07_llm_api/circuit_breaker/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Circuit breaker
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../07_llm_api/db_cache_cost/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  База, кеш і вартість
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../07_llm_api/endpoints_and_tests/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Нові ендпоінти й тести
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../07_llm_api/checkpoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Контрольна точка
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_10" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../08_security/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Крок 8. Безпека: JWT, SSRF, webhook
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_10" id="__nav_4_10_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_10_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_10">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Крок 8. Безпека: JWT, SSRF, webhook
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../08_security/admin_jwt/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Адмін і JWT
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../08_security/ssrf/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  SSRF: куди ходить сервер
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../08_security/webhooks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Підписані webhook
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../08_security/security_tests/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Тести безпеки
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../08_security/checkpoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Контрольна точка
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_11" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Крок 9. Telegram-бот
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_11" id="__nav_4_11_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_11_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_4_11">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Крок 9. Telegram-бот
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../bot_structure/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Фабрики, роутер, залежності
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../html_replies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  HTML: екранування і 4096
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../subscriptions_notify/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Підписки і сповіщення
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../scheduled_collector/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Збір новин за розкладом
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Polling і webhook у FastAPI
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Polling і webhook у FastAPI
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#task" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Задача
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#idea" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Ідея: пошта до запитання і кур'єр
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#modes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Два способи доставки
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Зміна 1: налаштування зі змінних середовища
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Зміна 1: налаштування зі змінних середовища">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#bot-admins" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Хто адмін у боті — там само, де адмін API
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#polling" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Зміна 2: polling для розробки
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Зміна 2: polling для розробки">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#polling-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Наживо: API, бот і двійник
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#webhook" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Зміна 3: webhook у FastAPI
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Зміна 3: webhook у FastAPI">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#sequence" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Час у запиті
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#webhook-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Результат: webhook наживо
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Тести
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#origin" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Звідки взялося
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rule" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Правило
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Підсумок
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Довідка
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#check" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Перевір себе
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../checkpoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Контрольна точка
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_12" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../10_docker/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Крок 10. Docker-образ
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_12" id="__nav_4_12_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_12_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_12">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Крок 10. Docker-образ
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../10_docker/image_contents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Що потрапляє в образ
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../10_docker/layers_cache/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Шари й кеш
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../10_docker/user_data_env/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Користувач, дані, змінні
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../10_docker/health_shutdown/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Здоров'я і зупинка
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../10_docker/checkpoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Контрольна точка
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_13" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../11_compose_deploy/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Крок 11. Docker Compose і деплой
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_13" id="__nav_4_13_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_13_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_13">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Крок 11. Docker Compose і деплой
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../11_compose_deploy/startup_order/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Порядок запуску
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../11_compose_deploy/nginx_real_ip/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  nginx і IP клієнта
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../11_compose_deploy/env_secrets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Секрети в .env
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../11_compose_deploy/external_services/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Зовнішній сервіс не зупиняє старт
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../11_compose_deploy/deploy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Деплой на сервер
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../11_compose_deploy/backup_restore/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Бекап і відновлення
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../11_compose_deploy/checkpoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Контрольна точка
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_14" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../12_ci_cd/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Крок 12. CI/CD на GitHub Actions
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_14" id="__nav_4_14_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_14_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_14">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Крок 12. CI/CD на GitHub Actions
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../12_ci_cd/triggers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Коли CI запускається
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../12_ci_cd/what_to_check/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Що саме перевіряти
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../12_ci_cd/order_and_parallel/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Порядок і паралельність
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../12_ci_cd/permissions_and_publish/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Права, секрети, публікація
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../12_ci_cd/checkpoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Контрольна точка
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    
+  
+  
+  
+  
+    <a href="../../../01_http_and_rest/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Книга FastAPI: теорія
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    <a href="../../../deep_dive/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  News Hub Deep Dive
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    <a href="../../../labs/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Practice
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    <a href="../../../reference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Reference
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../TEACHING_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  For Teachers
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#task" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Задача
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#idea" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Ідея: пошта до запитання і кур'єр
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#modes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Два способи доставки
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Зміна 1: налаштування зі змінних середовища
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Зміна 1: налаштування зі змінних середовища">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#bot-admins" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Хто адмін у боті — там само, де адмін API
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#polling" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Зміна 2: polling для розробки
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Зміна 2: polling для розробки">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#polling-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Наживо: API, бот і двійник
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#webhook" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Зміна 3: webhook у FastAPI
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Зміна 3: webhook у FastAPI">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#sequence" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Час у запиті
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#webhook-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Результат: webhook наживо
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Тести
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#origin" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Звідки взялося
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rule" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Правило
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Підсумок
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Довідка
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#check" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Перевір себе
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../../.." class="md-path__link">
+        
+  
+  <span class="md-ellipsis">
+    Home
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../../" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Zero to Hero: Tutorial
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Крок 9. Telegram-бот
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+
+                  
+
+  
+  
+
+
+<h1 id="polling-і-webhook-у-fastapi">Polling і webhook у FastAPI<a class="headerlink" href="#polling-і-webhook-у-fastapi" title="Permanent link">&para;</a></h1>
+<blockquote>
+<p>Крок 9 · розділ 5 з 5. Код: <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/api.py"><code>news_hub/api.py</code></a> (<code>start_bot</code>, <code>POST /api/telegram/webhook</code>), <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/settings.py"><code>news_hub/bot/settings.py</code></a>, <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/__main__.py"><code>news_hub/bot/__main__.py</code></a>, <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/tests/integration/test_telegram_webhook.py"><code>tests/integration/test_telegram_webhook.py</code></a>.
+Приклад: <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/telegram_bot/settings_demo.py"><code>examples/telegram_bot/settings_demo.py</code></a>.
+Теорія: <a href="../../../09_integrations/">Частина IX. Інтеграції</a>, <a href="../../../08_security/">Частина VIII. Безпека API</a>.</p>
+<p><strong>Що ти винесеш з цього розділу.</strong> Ти дізнаєшся два способи, якими Telegram доставляє повідомлення боту, і коли який обрати. Ти запустиш бота окремим процесом на своїй машині, а потім — усередині FastAPI на сервері, і побачиш, як захистити публічну адресу, на яку може постукати будь-хто. Усе — наживо, проти двійника Telegram, зі справжнім журналом.</p>
+</blockquote>
+<h2 id="task">Задача<a class="headerlink" href="#task" title="Permanent link">&para;</a></h2>
+<p>Довести update від Telegram до <code>Dispatcher</code> з <a href="../bot_structure/">розділу 1</a>. На машині розробника публічної адреси немає, на сервері вона є. Тому потрібні два режими, і обидва — з тим самим ботом:</p>
+<ul>
+<li><strong>розробка:</strong> запуск однією командою, без https;</li>
+<li><strong>сервер:</strong> бот — частина застосунку FastAPI, update приходить HTTP-запитом, і цей запит захищений так само, як webhook кроку 8.</li>
+</ul>
+<h2 id="idea">Ідея: пошта до запитання і кур'єр<a class="headerlink" href="#idea" title="Permanent link">&para;</a></h2>
+<p>Уяви, що ти чекаєш листів. Є два способи їх отримувати.</p>
+<p><strong>Пошта до запитання.</strong> Ти сам ходиш на пошту й питаєш: «Є щось для мене?» Якщо немає — чекаєш і питаєш знову. Тобі не потрібна адреса: досить знати, де пошта. Але ходити треба постійно.</p>
+<p><strong>Кур'єр.</strong> Ти даєш пошті свою адресу, і кур'єр приносить кожен лист сам, щойно він прийшов. Ходити нікуди не треба, але потрібна адреса, яку кур'єр може знайти, і двері, які не відчинять будь-кому, хто назветься кур'єром.</p>
+<p>І одне правило пошти: <strong>або до запитання, або кур'єр.</strong> Якщо ти дав адресу, листи до запитання вже не лежать.</p>
+<table>
+<thead>
+<tr>
+<th>Пошта</th>
+<th>Telegram</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>до запитання: «є щось?»</td>
+<td><strong>polling</strong>: бот викликає <code>getUpdates</code></td>
+</tr>
+<tr>
+<td>кур'єр на твою адресу</td>
+<td><strong>webhook</strong>: Telegram робить <code>POST</code> на нашу URL-адресу</td>
+</tr>
+<tr>
+<td>адреса, яку можна знайти</td>
+<td>публічна адреса з <code>https://</code></td>
+</tr>
+<tr>
+<td>пароль кур'єра на дверях</td>
+<td>секретний заголовок <code>X-Telegram-Bot-Api-Secret-Token</code></td>
+</tr>
+<tr>
+<td>«або — або»</td>
+<td>поки webhook увімкнено, <code>getUpdates</code> → <code>409 Conflict</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="modes">Два способи доставки<a class="headerlink" href="#modes" title="Permanent link">&para;</a></h2>
+<pre class="mermaid"><code>flowchart TD
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px,color:#1a1a1a;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px,color:#1a1a1a;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#1a1a1a;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px,color:#1a1a1a;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px,color:#1a1a1a;
+
+    Q1{"є публічна адреса&lt;br&gt;з https?"} -- ні --&gt; P["polling:&lt;br&gt;python -m news_hub.bot"]
+    Q1 -- так --&gt; Q2{"бот — частина&lt;br&gt;вебзастосунку?"}
+    Q2 -- так --&gt; W["webhook у FastAPI:&lt;br&gt;POST /api/telegram/webhook"]
+    Q2 -- ні --&gt; P2["polling або окремий&lt;br&gt;webhook-сервіс"]
+    P --&gt; N1["бот питає getUpdates;&lt;br&gt;по дані — HTTP на API_URL"]
+    W --&gt; N2["Telegram сам надсилає update;&lt;br&gt;бот ходить в API без мережі"]
+
+    class Q1,Q2 decision
+    class P,P2,W success
+    class N1,N2 warning</code></pre>
+<details class="question">
+<summary>Подумай: polling простіший і не потребує https. Навіщо тоді взагалі webhook?</summary>
+<p>Polling — це постійні запитання. Бот питає Telegram «є нові?» знову й знову, і майже щоразу чує «ні». На одному сервері це дрібниця. Але процес polling має працювати <strong>завжди</strong> і окремо від API, а отже — це ще один сервіс, який треба запускати, перезапускати й моніторити.</p>
+<p>Webhook вбудовується в застосунок, який і так працює на сервері з https: окремого процесу немає, update приходить миттєво, і бот ходить в API без мережі (<code>ASGITransport</code>). Ціна — публічна адреса, на яку може постукати будь-хто. Тому її треба захистити.</p>
+</details>
+<p>Ще одна різниця, специфічна для News Hub: <strong>де живе бот і як він дістає дані</strong>.</p>
+<ul>
+<li><strong>Polling</strong> — окремий процес <code>python -m news_hub.bot</code>. Бази він не відкриває; по дані ходить HTTP-запитами на <code>API_URL</code> (за замовчуванням <code>http://127.0.0.1:8000</code>).</li>
+<li><strong>Webhook</strong> — бот у процесі API. Той самий <code>NewsHubClient</code> ходить у той самий застосунок через <code>httpx.ASGITransport(app)</code> (<a href="../bot_structure/#client">розділ 1</a>).</li>
+</ul>
+<p>А розсилка, збирач за розкладом і ранковий дайджест <strong>завжди</strong> живуть в API — у будь-якому режимі. Тому <code>BOT_TOKEN</code> потрібен і процесу API, навіть якщо бот працює через polling.</p>
+<h2 id="settings">Зміна 1: налаштування зі змінних середовища<a class="headerlink" href="#settings" title="Permanent link">&para;</a></h2>
+<div class="highlight"><span class="filename">news_hub/bot/settings.py</span><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># Telegram приймає secret_token лише з цих символів, 1–256 (https://core.telegram.org/bots/api#setwebhook)</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="n">SECRET_TOKEN</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"^[A-Za-z0-9_-]{32,256}$"</span><span class="p">)</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="k">class</span><span class="w"> </span><span class="nc">BotSettings</span><span class="p">:</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">token</span><span class="p">:</span> <span class="nb">str</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">api_url</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>            <span class="c1"># двійник або локальний Bot API server; None — api.telegram.org</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">webhook_url</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>        <span class="c1"># задано — webhook; ні — polling (python -m news_hub.bot)</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n">webhook_secret</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="n">news_api_url</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">DEFAULT_API_URL</span>   <span class="c1"># API_URL: куди бот у режимі polling ходить по дані (наш FastAPI)</span>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    <span class="n">webapp_url</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>         <span class="c1"># WEBAPP_URL: адреса Mini App (лише https://)</span>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>    <span class="c1"># Хто адмін у боті (BOT_ADMIN_IDS) — не тут, а в AdminSettings (security.py): одне правило для API і бота</span>
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="k">def</span><span class="w"> </span><span class="nf">load_bot_settings</span><span class="p">(</span><span class="n">env</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">BotSettings</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>    <span class="n">token</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"BOT_TOKEN"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
+<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="n">token</span><span class="p">:</span>
+<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>        <span class="k">return</span> <span class="kc">None</span>
+<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>    <span class="n">webhook_url</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"TELEGRAM_WEBHOOK_URL"</span><span class="p">)</span> <span class="ow">or</span> <span class="kc">None</span>
+<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>    <span class="n">secret</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"TELEGRAM_WEBHOOK_SECRET"</span><span class="p">)</span> <span class="ow">or</span> <span class="kc">None</span>
+<a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>    <span class="k">if</span> <span class="n">webhook_url</span><span class="p">:</span>
+<a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>        <span class="k">if</span> <span class="ow">not</span> <span class="n">webhook_url</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"https://"</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">env</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"TELEGRAM_API_URL"</span><span class="p">):</span>
+<a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">"TELEGRAM_WEBHOOK_URL: Telegram надсилає webhook лише на https://"</span><span class="p">)</span>
+<a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a>        <span class="k">if</span> <span class="n">secret</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">SECRET_TOKEN</span><span class="o">.</span><span class="n">fullmatch</span><span class="p">(</span><span class="n">secret</span><span class="p">):</span>
+<a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a>            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">"TELEGRAM_WEBHOOK_SECRET: 32–256 символів A-Z a-z 0-9 _ - "</span>
+<a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a>                               <span class="s2">"(згенеруй: python -c 'import secrets; print(secrets.token_urlsafe(48))')"</span><span class="p">)</span>
+<a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a>    <span class="k">return</span> <span class="n">BotSettings</span><span class="p">(</span><span class="n">token</span><span class="o">=</span><span class="n">token</span><span class="p">,</span> <span class="n">api_url</span><span class="o">=</span><span class="n">env</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"TELEGRAM_API_URL"</span><span class="p">)</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">,</span> <span class="n">webhook_url</span><span class="o">=</span><span class="n">webhook_url</span><span class="p">,</span>
+<a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a>                       <span class="n">webhook_secret</span><span class="o">=</span><span class="n">secret</span><span class="p">,</span> <span class="n">news_api_url</span><span class="o">=</span><span class="n">env</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"API_URL"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">DEFAULT_API_URL</span><span class="p">,</span>
+<a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a>                       <span class="n">webapp_url</span><span class="o">=</span><span class="n">load_webapp_url</span><span class="p">(</span><span class="n">env</span><span class="p">))</span>
+</code></pre></div>
+<p>Прочитаймо по рядках:</p>
+<ul>
+<li><strong>немає <code>BOT_TOKEN</code> → <code>None</code>.</strong> Бота немає, API працює як у кроці 8;</li>
+<li><strong>є <code>TELEGRAM_WEBHOOK_URL</code> → режим webhook.</strong> Тоді адреса має бути <code>https://</code> (виняток — коли <code>TELEGRAM_API_URL</code> веде на двійника) і потрібен секрет;</li>
+<li><strong><code>API_URL</code></strong> — куди polling-бот ходить по дані;</li>
+<li><strong><code>WEBAPP_URL</code></strong> — адреса Mini App, лише <code>https://</code>.</li>
+</ul>
+<p>Вивід <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/telegram_bot/settings_demo.py"><code>settings_demo.py</code></a> (у квадратних дужках — які змінні задано):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>--- load_bot_settings
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>[]
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>    None
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>['BOT_TOKEN']
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>    BotSettings(token='1:x', api_url=None, webhook_url=None, webhook_secret=None, news_api_url='http://127.0.0.1:8000', webapp_url=None)
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>['API_URL', 'BOT_TOKEN', 'WEBAPP_URL']
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>    BotSettings(token='1:x', api_url=None, webhook_url=None, webhook_secret=None, news_api_url='http://api:8000', webapp_url='https://news.example/app')
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>['BOT_TOKEN', 'WEBAPP_URL']
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>    RuntimeError: WEBAPP_URL: Telegram відкриває Mini App лише за https:// (наприклад https://news.example/app)
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>['BOT_TOKEN', 'TELEGRAM_WEBHOOK_SECRET', 'TELEGRAM_WEBHOOK_URL']
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>    RuntimeError: TELEGRAM_WEBHOOK_URL: Telegram надсилає webhook лише на https://
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>['BOT_TOKEN', 'TELEGRAM_WEBHOOK_URL']
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>    RuntimeError: TELEGRAM_WEBHOOK_SECRET: 32–256 символів A-Z a-z 0-9 _ - (згенеруй: python -c 'import secrets; print(secrets.token_urlsafe(48))')
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>['BOT_TOKEN', 'TELEGRAM_WEBHOOK_SECRET', 'TELEGRAM_WEBHOOK_URL']
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>    RuntimeError: TELEGRAM_WEBHOOK_SECRET: 32–256 символів A-Z a-z 0-9 _ - (згенеруй: python -c 'import secrets; print(secrets.token_urlsafe(48))')
+</code></pre></div>
+<p>Останні два випадки — без секрету взагалі і з секретом <code>short</code>: та сама помилка. <code>secrets.token_urlsafe(48)</code> дає 64 символи з потрібного набору.</p>
+<details class="question">
+<summary>Подумай: Telegram сам дозволяє <code>secret_token</code> довжиною від 1 символу. Навіщо <code>news_hub</code> вимагає щонайменше 32?</summary>
+<p>Секрет з одного-двох символів підбирається перебором за хвилини: це лише кілька тисяч варіантів. А webhook — публічна адреса без JWT; секрет — єдине, що відрізняє Telegram від будь-кого. Тому правило те саме, що для <code>JWT_SECRET</code> у кроці 8: довгий і випадковий.</p>
+<p>І перевірка — <strong>на старті</strong>, а не на першому update: краще застосунок, що не стартує з поясненням, ніж бот, що мовчить.</p>
+</details>
+<table>
+<thead>
+<tr>
+<th>Змінна</th>
+<th>За замовчуванням</th>
+<th>Що робить</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>BOT_TOKEN</code></td>
+<td>—</td>
+<td>токен бота від @BotFather; без нього бота немає, API працює як у кроці 8</td>
+</tr>
+<tr>
+<td><code>TELEGRAM_WEBHOOK_URL</code></td>
+<td>—</td>
+<td>задано — режим webhook; лише <code>https://</code>, крім випадку з <code>TELEGRAM_API_URL</code></td>
+</tr>
+<tr>
+<td><code>TELEGRAM_WEBHOOK_SECRET</code></td>
+<td>—</td>
+<td>обов'язковий з webhook: 32–256 символів <code>A-Z a-z 0-9 _ -</code></td>
+</tr>
+<tr>
+<td><code>TELEGRAM_API_URL</code></td>
+<td>api.telegram.org</td>
+<td>інший сервер Bot API: двійник або локальний Bot API server</td>
+</tr>
+<tr>
+<td><code>API_URL</code></td>
+<td><code>http://127.0.0.1:8000</code></td>
+<td>куди polling-бот ходить по дані</td>
+</tr>
+<tr>
+<td><code>WEBAPP_URL</code></td>
+<td>—</td>
+<td>адреса Mini App (лише <code>https://</code>); тоді кнопка меню відкриває її</td>
+</tr>
+<tr>
+<td><code>BOT_ADMIN_IDS</code></td>
+<td>—</td>
+<td><code>user_id</code> через кому: кому дозволено <code>/scrape</code> і «🛠 Адмін»; читає <code>load_admin_settings</code> (нижче)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="bot-admins">Хто адмін у боті — там само, де адмін API<a class="headerlink" href="#bot-admins" title="Permanent link">&para;</a></h3>
+<p><strong>Було.</strong> Перша версія кроку читала <code>BOT_ADMIN_IDS</code> у <code>load_bot_settings</code> і клала в <code>BotSettings.admin_ids</code>. Вийшло два незалежні правила «хто адмін»: адмін API — з <code>AdminSettings</code> (крок 8), адмін бота — зі свого списку. Бот з <code>BOT_ADMIN_IDS=1001</code> давав <code>/scrape</code>, навіть коли адмін-доступ API не налаштовано зовсім (запис в API — <code>503</code>). А <code>BOT_ADMIN_IDS=1001,@olena</code> падав на старті з голим <code>ValueError: invalid literal for int() with base 10: '@olena'</code>.</p>
+<p><strong>Стало.</strong> <code>BOT_ADMIN_IDS</code> — поле тих самих <code>AdminSettings</code>, що й ім'я та хеш пароля:</p>
+<div class="highlight"><span class="filename">news_hub/security.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="k">class</span><span class="w"> </span><span class="nc">AdminSettings</span><span class="p">:</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>    <span class="n">jwt_secret</span><span class="p">:</span> <span class="nb">str</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>    <span class="n">username</span><span class="p">:</span> <span class="nb">str</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    <span class="n">password_hash</span><span class="p">:</span> <span class="nb">str</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>    <span class="n">expire_minutes</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">30</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>    <span class="n">telegram_ids</span><span class="p">:</span> <span class="nb">frozenset</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">()</span>     <span class="c1"># адміни в боті: /scrape (крок 9)</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="k">def</span><span class="w"> </span><span class="nf">parse_telegram_ids</span><span class="p">(</span><span class="n">raw</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">frozenset</span><span class="p">[</span><span class="nb">int</span><span class="p">]:</span>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w">    </span><span class="sd">"""BOT_ADMIN_IDS=1001, 2002 → {1001, 2002}. Не число — помилка при старті, а не «адміна немає»."""</span>
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>    <span class="n">items</span> <span class="o">=</span> <span class="p">[</span><span class="n">item</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">raw</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">" "</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">","</span><span class="p">)</span> <span class="k">if</span> <span class="n">item</span><span class="p">]</span>
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="nb">all</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">isascii</span><span class="p">()</span> <span class="ow">and</span> <span class="n">item</span><span class="o">.</span><span class="n">isdecimal</span><span class="p">()</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">items</span><span class="p">):</span>
+<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>        <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">"BOT_ADMIN_IDS — числові id Telegram через кому, наприклад 1001,2002"</span><span class="p">)</span>
+<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>    <span class="k">return</span> <span class="nb">frozenset</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">item</span><span class="p">)</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">items</span><span class="p">)</span>
+<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a>
+<a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a>
+<a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a><span class="k">def</span><span class="w"> </span><span class="nf">load_admin_settings</span><span class="p">(</span><span class="n">env</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AdminSettings</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a>    <span class="n">secret</span><span class="p">,</span> <span class="n">password_hash</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"JWT_SECRET"</span><span class="p">,</span> <span class="s2">""</span><span class="p">),</span> <span class="n">env</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"ADMIN_PASSWORD_HASH"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
+<a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a>    <span class="n">telegram_ids</span> <span class="o">=</span> <span class="n">parse_telegram_ids</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"BOT_ADMIN_IDS"</span><span class="p">,</span> <span class="s2">""</span><span class="p">))</span>
+<a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="n">secret</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">password_hash</span><span class="p">:</span>
+<a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a>        <span class="k">if</span> <span class="n">telegram_ids</span><span class="p">:</span>
+<a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a>            <span class="c1"># Раніше бот мав власний список адмінів і працював без адмінки API: два правила «хто адмін».</span>
+<a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a>            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">"BOT_ADMIN_IDS задано, а адмін-доступ — ні: задай JWT_SECRET і ADMIN_PASSWORD_HASH "</span>
+<a id="__codelineno-2-25" name="__codelineno-2-25" href="#__codelineno-2-25"></a>                               <span class="s2">"(адмін один для API і бота)"</span><span class="p">)</span>
+<a id="__codelineno-2-26" name="__codelineno-2-26" href="#__codelineno-2-26"></a>        <span class="k">return</span> <span class="kc">None</span>
+<a id="__codelineno-2-27" name="__codelineno-2-27" href="#__codelineno-2-27"></a>    <span class="o">...</span>                                            <span class="c1"># перевірки секрету й хешу — як у кроці 8</span>
+<a id="__codelineno-2-28" name="__codelineno-2-28" href="#__codelineno-2-28"></a>    <span class="k">return</span> <span class="n">AdminSettings</span><span class="p">(</span><span class="o">...</span><span class="p">,</span> <span class="n">telegram_ids</span><span class="o">=</span><span class="n">telegram_ids</span><span class="p">)</span>
+<a id="__codelineno-2-29" name="__codelineno-2-29" href="#__codelineno-2-29"></a>
+<a id="__codelineno-2-30" name="__codelineno-2-30" href="#__codelineno-2-30"></a>
+<a id="__codelineno-2-31" name="__codelineno-2-31" href="#__codelineno-2-31"></a><span class="k">def</span><span class="w"> </span><span class="nf">telegram_admin_ids</span><span class="p">(</span><span class="n">settings</span><span class="p">:</span> <span class="n">AdminSettings</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">frozenset</span><span class="p">[</span><span class="nb">int</span><span class="p">]:</span>
+<a id="__codelineno-2-32" name="__codelineno-2-32" href="#__codelineno-2-32"></a><span class="w">    </span><span class="sd">"""Кому в боті можна /scrape: адмінку не налаштовано — нікому."""</span>
+<a id="__codelineno-2-33" name="__codelineno-2-33" href="#__codelineno-2-33"></a>    <span class="k">return</span> <span class="n">settings</span><span class="o">.</span><span class="n">telegram_ids</span> <span class="k">if</span> <span class="n">settings</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">frozenset</span><span class="p">()</span>
+</code></pre></div>
+<p>Перевірка (<code>settings_demo.py</code>): адміни з налаштованим доступом, без <code>BOT_ADMIN_IDS</code>, без адмінки взагалі; потім три помилки — <code>BOT_ADMIN_IDS</code> без адмінки, <code>1001,@olena</code> і повноширинні цифри <code>１００１</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>--- хто адмін у боті: AdminSettings.telegram_ids
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>frozenset({1001, 2002})
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>frozenset()
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>frozenset()
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>RuntimeError: BOT_ADMIN_IDS задано, а адмін-доступ — ні: задай JWT_SECRET і ADMIN_PASSWORD_HASH (адмін один для API і бота)
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>RuntimeError: BOT_ADMIN_IDS — числові id Telegram через кому, наприклад 1001,2002
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>RuntimeError: BOT_ADMIN_IDS — числові id Telegram через кому, наприклад 1001,2002
+</code></pre></div>
+<p><code>１００１</code> — «повноширинні» цифри: <code>isdecimal()</code> для них <code>True</code>, тому потрібен ще <code>isascii()</code> (та сама пастка, що з <code>²</code> у часі webhook, <a href="../../08_security/webhooks/#change">крок 8</a>). Тести — <code>test_bot_admins_are_part_of_admin_settings</code> і <code>test_bad_bot_admins_fail_at_start</code> (3 випадки) у <code>tests/unit/test_security.py</code>. Правило те саме, що для секретів у кроці 8: погано налаштовано — застосунок не стартує; адмін-доступ не налаштовано — адміна немає <strong>ніде</strong>, ні в API, ні в боті.</p>
+<details class="question">
+<summary>Подумай: у кроці 9 адмінка потрібна боту не лише для <code>/scrape</code>. Навіщо polling-боту <code>JWT_SECRET</code>, навіть якщо адмінів у ньому немає?</summary>
+<p>Щоб підписувати запити до API. Підписки чату — ендпоінти з роллю <code>bot</code> (<a href="../subscriptions_notify/#subscriptions">розділ 3</a>), і токен цієї ролі бот підписує сам ключем <code>JWT_SECRET</code> (<code>TokenSigner</code>). Без ключа бот не зміг би навіть показати Олені її підписки.</p>
+<p>Тому <code>python -m news_hub.bot</code> без адмінки взагалі не стартує, з поясненням (<a href="#polling">зміна 2</a>).</p>
+</details>
+<h2 id="polling">Зміна 2: polling для розробки<a class="headerlink" href="#polling" title="Permanent link">&para;</a></h2>
+<div class="highlight"><span class="filename">news_hub/bot/__main__.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>    <span class="n">logging</span><span class="o">.</span><span class="n">basicConfig</span><span class="p">(</span><span class="n">level</span><span class="o">=</span><span class="n">logging</span><span class="o">.</span><span class="n">INFO</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"</span><span class="si">%(asctime)s</span><span class="s2"> </span><span class="si">%(levelname)s</span><span class="s2"> </span><span class="si">%(name)s</span><span class="s2">: </span><span class="si">%(message)s</span><span class="s2">"</span><span class="p">)</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>    <span class="n">settings</span> <span class="o">=</span> <span class="n">load_bot_settings</span><span class="p">()</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>    <span class="k">if</span> <span class="n">settings</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>        <span class="k">raise</span> <span class="ne">SystemExit</span><span class="p">(</span><span class="s2">"Задай BOT_TOKEN (від @BotFather); для двійника — ще TELEGRAM_API_URL"</span><span class="p">)</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>    <span class="n">admin</span> <span class="o">=</span> <span class="n">load_admin_settings</span><span class="p">()</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>    <span class="k">if</span> <span class="n">admin</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>        <span class="k">raise</span> <span class="ne">SystemExit</span><span class="p">(</span><span class="s2">"Бот підписує запити до API ключем JWT_SECRET: задай JWT_SECRET і ADMIN_PASSWORD_HASH "</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>                         <span class="s2">"(ті самі, що й для API)"</span><span class="p">)</span>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>    <span class="n">redis</span> <span class="o">=</span> <span class="n">make_redis</span><span class="p">()</span>
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>    <span class="n">client</span> <span class="o">=</span> <span class="n">NewsHubClient</span><span class="p">(</span><span class="n">settings</span><span class="o">.</span><span class="n">news_api_url</span><span class="p">,</span> <span class="n">TokenSigner</span><span class="p">(</span><span class="n">admin</span><span class="p">))</span>
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>    <span class="n">bot</span> <span class="o">=</span> <span class="n">create_bot</span><span class="p">(</span><span class="n">settings</span><span class="o">.</span><span class="n">token</span><span class="p">,</span> <span class="n">settings</span><span class="o">.</span><span class="n">api_url</span><span class="p">)</span>
+<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>    <span class="n">dp</span> <span class="o">=</span> <span class="n">create_dispatcher</span><span class="p">(</span><span class="n">client</span><span class="p">,</span> <span class="n">redis</span><span class="p">,</span> <span class="n">telegram_admin_ids</span><span class="p">(</span><span class="n">admin</span><span class="p">),</span> <span class="n">settings</span><span class="o">.</span><span class="n">webapp_url</span><span class="p">)</span>
+<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>    <span class="k">try</span><span class="p">:</span>
+<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>        <span class="k">await</span> <span class="n">bot</span><span class="o">.</span><span class="n">delete_webhook</span><span class="p">()</span>
+<a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>        <span class="k">await</span> <span class="n">setup_bot_profile</span><span class="p">(</span><span class="n">bot</span><span class="p">,</span> <span class="n">settings</span><span class="o">.</span><span class="n">webapp_url</span><span class="p">)</span>
+<a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a>        <span class="k">await</span> <span class="n">dp</span><span class="o">.</span><span class="n">start_polling</span><span class="p">(</span><span class="n">bot</span><span class="p">,</span> <span class="n">allowed_updates</span><span class="o">=</span><span class="n">allowed_updates</span><span class="p">(</span><span class="n">dp</span><span class="p">))</span>
+<a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a>    <span class="k">finally</span><span class="p">:</span>
+<a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a>        <span class="k">await</span> <span class="n">bot</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+<a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a>        <span class="k">await</span> <span class="n">client</span><span class="o">.</span><span class="n">aclose</span><span class="p">()</span>
+<a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a>        <span class="k">await</span> <span class="n">redis</span><span class="o">.</span><span class="n">aclose</span><span class="p">()</span>
+</code></pre></div>
+<p>По кроках:</p>
+<ol>
+<li><strong>налаштування бота й адмінки</strong> — без них зупинка з поясненням (<code>SystemExit</code>);</li>
+<li><strong>клієнт API</strong> — справжній HTTP на <code>API_URL</code> з <code>TokenSigner</code> (у webhook — <code>ASGITransport</code>);</li>
+<li><strong><code>delete_webhook()</code> — першим.</strong> Telegram не віддає update обома способами одночасно: поки на боті висить webhook (наприклад, від сервера), <code>getUpdates</code> отримує <code>409</code>;</li>
+<li><strong><code>setup_bot_profile</code></strong> — меню команд, опис, кнопка меню;</li>
+<li><strong><code>start_polling(..., allowed_updates=allowed_updates(dp))</code></strong> — які види update просити. <code>allowed_updates(dp)</code> питає сам диспетчер, на що в нього є handlers: <code>message</code> і <code>callback_query</code>;</li>
+<li><strong><code>finally</code></strong> — закрити все, що відкрили, навіть після Ctrl+C.</li>
+</ol>
+<details class="question">
+<summary>Подумай: навіщо <code>allowed_updates</code>? Хіба Telegram і так не надсилає все?</summary>
+<p>Telegram <strong>запам'ятовує</strong> останній список <code>allowed_updates</code>. Якщо колись бот попросив лише <code>["message"]</code>, а потім з'явилися inline-кнопки, натискання (<code>callback_query</code>) просто не приходитимуть — і кнопки «мовчатимуть» без жодної помилки.</p>
+<p>Тому список не пишемо руками, а беремо з диспетчера: додав handler кнопок — <code>callback_query</code> з'явився в списку сам. Тест <code>test_profile_and_allowed_updates</code> перевіряє, що там є і <code>message</code>, і <code>callback_query</code>.</p>
+</details>
+<h3 id="polling-run">Наживо: API, бот і двійник<a class="headerlink" href="#polling-run" title="Permanent link">&para;</a></h3>
+<p>Чотири термінали з папки кроку. База — файл SQLite після <code>alembic upgrade head</code>, Redis — <code>fakeredis://</code>. <code>JWT_SECRET</code> і <code>ADMIN_PASSWORD_HASH</code> — з <code>python -m news_hub.security</code> (<a href="../../08_security/admin_jwt/#bcrypt">крок 8</a>), однакові для API і бота:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>python<span class="w"> </span>-m<span class="w"> </span>tests.telegram_twin<span class="w"> </span>--port<span class="w"> </span><span class="m">18081</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">ADMIN_PASSWORD_HASH</span><span class="o">=</span><span class="s1">'$2b$12$…'</span><span class="w"> </span><span class="nv">JWT_SECRET</span><span class="o">=</span><span class="s1">'…'</span><span class="w"> </span><span class="nv">REDIS_URL</span><span class="o">=</span>fakeredis://
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>uvicorn<span class="w"> </span>news_hub.api:app<span class="w"> </span>--port<span class="w"> </span><span class="m">18047</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="nv">API_URL</span><span class="o">=</span>http://127.0.0.1:18047<span class="w"> </span><span class="nv">BOT_TOKEN</span><span class="o">=</span><span class="m">123456</span>:TEST-TOKEN<span class="w"> </span><span class="nv">TELEGRAM_API_URL</span><span class="o">=</span>http://127.0.0.1:18081<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">    </span><span class="nv">BOT_ADMIN_IDS</span><span class="o">=</span><span class="m">1001</span><span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>news_hub.bot
+</code></pre></div>
+<p>У четвертому терміналі — «користувач» 1001 (він же адмін):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>curl<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>localhost:18081/_twin/say<span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"text": "/news", "chat_id": 1001}'</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>curl<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>localhost:18081/_twin/say<span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"text": "/scrape snapshot", "chat_id": 1001}'</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>curl<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>localhost:18081/_twin/say<span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"text": "/news 2", "chat_id": 1001}'</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>curl<span class="w"> </span><span class="s1">'localhost:18081/_twin/sent?chat_id=1001'</span>
+</code></pre></div>
+<p>Кожен <code>/_twin/say</code> відповідає <code>{"mode": "polling", "queued": 1}</code> — update чекає в черзі, поки бот його не забере. <code>/_twin/sent</code> повертає JSON-список; тут — по рядку на повідомлення:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>'📰 &lt;b&gt;Свіжі новини&lt;/b&gt;\n\nНовин поки немає — зазирни трохи згодом.'
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>'Зібрано: 168, нових: 168, відхилено: 0'
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>'📰 &lt;b&gt;Свіжі новини&lt;/b&gt; · 1–2\n\n&lt;b&gt;1.&lt;/b&gt; &lt;b&gt;&lt;a href="https://www.rbc.ua/rus/news/skilki-koshtue-gurtozhitok-2025-tsini-universitetah-1753704354.html"&gt;Скільки коштує гуртожиток у 2025: ціни в університетах Києва, Львова та Харкова&lt;/a&gt;&lt;/b&gt;\n&lt;i&gt;rbc.ua · щойно&lt;/i&gt;\n\n&lt;b&gt;2.&lt;/b&gt; &lt;b&gt;&lt;a href="https://www.rbc.ua/rus/news/bilshe-9-travnya-k-ukrayina-zminila-format-1778170522.html"&gt;Більше не "9 травня": як Україна змінила формат вшанування перемоги над нацизмом&lt;/a&gt;&lt;/b&gt;\n&lt;i&gt;rbc.ua · щойно&lt;/i&gt;'
+</code></pre></div>
+<p>Найцікавіше — у журналі <strong>бота</strong>: кожен update — HTTP-запити до нашого API:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>2026-12-16 11:39:33,806 INFO aiogram.dispatcher: Start polling
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>2026-12-16 11:39:33,807 INFO aiogram.dispatcher: Run polling for bot @news_hub_bot id=123456 - 'news_hub'
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>2026-12-16 11:39:34,867 INFO httpx: HTTP Request: GET http://127.0.0.1:18047/api/events?skip=0&amp;limit=6&amp;lang=uk "HTTP/1.1 200 OK"
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>2026-12-16 11:39:34,879 INFO httpx: HTTP Request: GET http://127.0.0.1:18047/api/news/stats "HTTP/1.1 200 OK"
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>2026-12-16 11:39:34,883 INFO aiogram.event: Update id=1 is handled. Duration 67 ms by bot id=123456
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>2026-12-16 11:39:36,886 INFO httpx: HTTP Request: POST http://127.0.0.1:18047/api/scrape "HTTP/1.1 200 OK"
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>2026-12-16 11:39:36,887 INFO aiogram.event: Update id=3 is handled. Duration 57 ms by bot id=123456
+<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>2026-12-16 11:39:38,856 INFO httpx: HTTP Request: GET http://127.0.0.1:18047/api/events?skip=0&amp;limit=3&amp;lang=uk "HTTP/1.1 200 OK"
+<a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>2026-12-16 11:39:38,863 INFO httpx: HTTP Request: GET http://127.0.0.1:18047/api/news/stats "HTTP/1.1 200 OK"
+<a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>2026-12-16 11:39:38,865 INFO aiogram.event: Update id=5 is handled. Duration 20 ms by bot id=123456
+</code></pre></div>
+<p>А в журналі <strong>API</strong> — ті самі запити з його боку:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>11:39:34 INFO news_hub: 9616b662 GET /api/events → 200 22.2 ms
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>11:39:34 INFO news_hub: 890e6e59 GET /api/news/stats → 200 9.8 ms
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>11:39:36 INFO news_hub: 3d4cb47b POST /api/scrape → 200 52.8 ms
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>11:39:38 INFO news_hub: 999b9d97 GET /api/events → 200 8.8 ms
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>11:39:38 INFO news_hub: cd3447c5 GET /api/news/stats → 200 5.4 ms
+</code></pre></div>
+<details class="question">
+<summary>Подумай: <code>/news 2</code> просить дві новини, а бот запитує в API <code>limit=3</code>. <code>/news</code> (5 новин) — <code>limit=6</code>. Звідки «зайва» новина?</summary>
+<p>Щоб знати, чи показувати кнопку «Старіші ➡️». Якщо API повернув на одну новину більше, ніж треба показати, — далі ще щось є. Це дешевше, ніж окремий запит «скільки всього новин». <code>news_page</code> у <code>views.py</code> показує <code>size</code> новин, а «зайва» лише вмикає кнопку.</p>
+</details>
+<p>Без налаштувань бот не стартує, і кожна відмова пояснює, що робити:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>Задай BOT_TOKEN (від @BotFather); для двійника — ще TELEGRAM_API_URL
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>Бот підписує запити до API ключем JWT_SECRET: задай JWT_SECRET і ADMIN_PASSWORD_HASH (ті самі, що й для API)
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>RuntimeError: BOT_ADMIN_IDS задано, а адмін-доступ — ні: задай JWT_SECRET і ADMIN_PASSWORD_HASH (адмін один для API і бота)
+</code></pre></div>
+<h2 id="webhook">Зміна 3: webhook у FastAPI<a class="headerlink" href="#webhook" title="Permanent link">&para;</a></h2>
+<p>З <code>BOT_TOKEN</code> застосунок збирає бота в <code>lifespan</code>, а з <code>TELEGRAM_WEBHOOK_URL</code> — ще й реєструє webhook:</p>
+<div class="highlight"><span class="filename">news_hub/api.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">start_bot</span><span class="p">(</span><span class="n">app</span><span class="p">:</span> <span class="n">FastAPI</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="w">    </span><span class="sd">"""Крок 9: бот у процесі API. Сповіщення, збирач і ранковий дайджест — тут у будь-якому режимі.</span>
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="sd">    У режимі webhook тут же й обробка update: бот ходить у цей самий застосунок через `httpx.ASGITransport(app)` —</span>
+<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="sd">    той самий клієнт API, що й у polling, з усіма middleware, але без мережі й без запиту «самому собі».</span>
+<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="sd">    """</span>
+<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a>    <span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">telegram</span> <span class="o">=</span> <span class="n">settings</span> <span class="o">=</span> <span class="n">load_bot_settings</span><span class="p">()</span>
+<a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a>    <span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">bot</span> <span class="o">=</span> <span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">dispatcher</span> <span class="o">=</span> <span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">bot_client</span> <span class="o">=</span> <span class="kc">None</span>
+<a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a>    <span class="k">if</span> <span class="n">settings</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a>        <span class="k">return</span>
+<a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a>    <span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">bot</span> <span class="o">=</span> <span class="n">bot</span> <span class="o">=</span> <span class="n">create_bot</span><span class="p">(</span><span class="n">settings</span><span class="o">.</span><span class="n">token</span><span class="p">,</span> <span class="n">settings</span><span class="o">.</span><span class="n">api_url</span><span class="p">)</span>
+<a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a>    <span class="n">signer</span> <span class="o">=</span> <span class="n">TokenSigner</span><span class="p">(</span><span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">admin</span><span class="p">)</span> <span class="k">if</span> <span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">admin</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span>
+<a id="__codelineno-11-13" name="__codelineno-11-13" href="#__codelineno-11-13"></a>    <span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">bot_client</span> <span class="o">=</span> <span class="n">client</span> <span class="o">=</span> <span class="n">NewsHubClient</span><span class="p">(</span><span class="s2">"http://news_hub"</span><span class="p">,</span> <span class="n">signer</span><span class="p">,</span> <span class="n">transport</span><span class="o">=</span><span class="n">httpx</span><span class="o">.</span><span class="n">ASGITransport</span><span class="p">(</span><span class="n">app</span><span class="o">=</span><span class="n">app</span><span class="p">))</span>
+<a id="__codelineno-11-14" name="__codelineno-11-14" href="#__codelineno-11-14"></a>    <span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">dispatcher</span> <span class="o">=</span> <span class="n">dp</span> <span class="o">=</span> <span class="n">create_dispatcher</span><span class="p">(</span><span class="n">client</span><span class="p">,</span> <span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">redis</span><span class="p">,</span> <span class="n">telegram_admin_ids</span><span class="p">(</span><span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">admin</span><span class="p">),</span>
+<a id="__codelineno-11-15" name="__codelineno-11-15" href="#__codelineno-11-15"></a>                                                  <span class="n">settings</span><span class="o">.</span><span class="n">webapp_url</span><span class="p">)</span>
+<a id="__codelineno-11-16" name="__codelineno-11-16" href="#__codelineno-11-16"></a>    <span class="k">if</span> <span class="n">settings</span><span class="o">.</span><span class="n">webhook_url</span><span class="p">:</span>
+<a id="__codelineno-11-17" name="__codelineno-11-17" href="#__codelineno-11-17"></a>        <span class="k">await</span> <span class="n">bot</span><span class="o">.</span><span class="n">set_webhook</span><span class="p">(</span><span class="n">settings</span><span class="o">.</span><span class="n">webhook_url</span><span class="p">,</span> <span class="n">secret_token</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">webhook_secret</span><span class="p">,</span>
+<a id="__codelineno-11-18" name="__codelineno-11-18" href="#__codelineno-11-18"></a>                              <span class="n">allowed_updates</span><span class="o">=</span><span class="n">allowed_updates</span><span class="p">(</span><span class="n">dp</span><span class="p">))</span>
+<a id="__codelineno-11-19" name="__codelineno-11-19" href="#__codelineno-11-19"></a>    <span class="k">await</span> <span class="n">setup_bot_profile</span><span class="p">(</span><span class="n">bot</span><span class="p">,</span> <span class="n">settings</span><span class="o">.</span><span class="n">webapp_url</span><span class="p">)</span>
+</code></pre></div>
+<p>А при зупинці (<code>lifespan</code> після <code>yield</code>):</p>
+<div class="highlight"><span class="filename">news_hub/api.py (фрагмент lifespan)</span><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>    <span class="k">if</span> <span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">bot_client</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>        <span class="k">await</span> <span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">bot_client</span><span class="o">.</span><span class="n">aclose</span><span class="p">()</span>
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>    <span class="k">if</span> <span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">bot</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>        <span class="k">await</span> <span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">bot</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>   <span class="c1"># webhook НЕ видаляємо: під час перезапуску його вже міг</span>
+</code></pre></div>
+<details class="question">
+<summary>Подумай: бот, клієнт і диспетчер лежать в <code>app.state</code>. Чому не <code>Depends(..., scope=\"lifespan\")</code>, як сховище в кроці 1?</summary>
+<p>Бо ними користуються не лише ендпоінти. Диспетчер обробляє update <strong>у фоновій задачі</strong> після відповіді webhook, <code>Notifier</code> надсилає повідомлення з фонової задачі після збору, а збирач — з циклу розкладу, який запускає сам <code>lifespan</code>. Жодне з цих місць не є ендпоінтом, тож <code>Depends</code> туди не дотягується. Об'єкти, спільні для запитів і для коду поза запитами, створюються один раз у <code>lifespan</code> і живуть в <code>app.state</code> (<a href="../scheduled_collector/#app-state">Збирач за розкладом</a>).</p>
+</details>
+<p>Сам ендпоінт:</p>
+<div class="highlight"><span class="filename">news_hub/api.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="n">TELEGRAM_SECRET_HEADER</span> <span class="o">=</span> <span class="s2">"X-Telegram-Bot-Api-Secret-Token"</span>
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="nd">@app</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/api/telegram/webhook"</span><span class="p">,</span> <span class="n">tags</span><span class="o">=</span><span class="p">[</span><span class="s2">"telegram"</span><span class="p">],</span> <span class="n">summary</span><span class="o">=</span><span class="s2">"Update від Telegram"</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="n">TELEGRAM_WEBHOOK_DOC</span><span class="p">,</span>
+<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>          <span class="n">responses</span><span class="o">=</span><span class="p">{</span><span class="mi">400</span><span class="p">:</span> <span class="n">error_doc</span><span class="p">(</span><span class="s2">"Тіло запиту — не update Telegram."</span><span class="p">,</span> <span class="s2">"це не update Telegram"</span><span class="p">),</span>
+<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>                     <span class="mi">401</span><span class="p">:</span> <span class="n">error_doc</span><span class="p">(</span><span class="s2">"Секретний заголовок `X-Telegram-Bot-Api-Secret-Token` не збігається."</span><span class="p">,</span>
+<a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>                                    <span class="s2">"неправильний секрет webhook"</span><span class="p">),</span>
+<a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a>                     <span class="mi">413</span><span class="p">:</span> <span class="n">BODY_TOO_LARGE</span><span class="p">,</span>
+<a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a>                     <span class="mi">503</span><span class="p">:</span> <span class="n">error_doc</span><span class="p">(</span><span class="s2">"Бот вимкнений або працює в режимі polling."</span><span class="p">,</span>
+<a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a>                                    <span class="s2">"бот вимкнений або працює через polling"</span><span class="p">)})</span>
+<a id="__codelineno-13-11" name="__codelineno-13-11" href="#__codelineno-13-11"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">telegram_webhook</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">Request</span><span class="p">,</span> <span class="n">background</span><span class="p">:</span> <span class="n">BackgroundTasks</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">bool</span><span class="p">]:</span>
+<a id="__codelineno-13-12" name="__codelineno-13-12" href="#__codelineno-13-12"></a>    <span class="n">bot</span><span class="p">,</span> <span class="n">dispatcher</span><span class="p">,</span> <span class="n">settings</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">bot</span><span class="p">,</span> <span class="n">request</span><span class="o">.</span><span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">dispatcher</span><span class="p">,</span> <span class="n">request</span><span class="o">.</span><span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">telegram</span>
+<a id="__codelineno-13-13" name="__codelineno-13-13" href="#__codelineno-13-13"></a>    <span class="k">if</span> <span class="n">bot</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">dispatcher</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">settings</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">settings</span><span class="o">.</span><span class="n">webhook_secret</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-13-14" name="__codelineno-13-14" href="#__codelineno-13-14"></a>        <span class="k">raise</span> <span class="n">HTTPException</span><span class="p">(</span><span class="n">status</span><span class="o">.</span><span class="n">HTTP_503_SERVICE_UNAVAILABLE</span><span class="p">,</span> <span class="n">detail</span><span class="o">=</span><span class="s2">"бот вимкнений або працює через polling"</span><span class="p">)</span>
+<a id="__codelineno-13-15" name="__codelineno-13-15" href="#__codelineno-13-15"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="n">verify_secret_token</span><span class="p">(</span><span class="n">settings</span><span class="o">.</span><span class="n">webhook_secret</span><span class="o">.</span><span class="n">encode</span><span class="p">(),</span> <span class="n">request</span><span class="o">.</span><span class="n">headers</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">TELEGRAM_SECRET_HEADER</span><span class="p">)):</span>
+<a id="__codelineno-13-16" name="__codelineno-13-16" href="#__codelineno-13-16"></a>        <span class="k">raise</span> <span class="n">HTTPException</span><span class="p">(</span><span class="n">status</span><span class="o">.</span><span class="n">HTTP_401_UNAUTHORIZED</span><span class="p">,</span> <span class="n">detail</span><span class="o">=</span><span class="s2">"неправильний секрет webhook"</span><span class="p">)</span>
+<a id="__codelineno-13-17" name="__codelineno-13-17" href="#__codelineno-13-17"></a>    <span class="k">try</span><span class="p">:</span>
+<a id="__codelineno-13-18" name="__codelineno-13-18" href="#__codelineno-13-18"></a>        <span class="n">update</span> <span class="o">=</span> <span class="n">Update</span><span class="o">.</span><span class="n">model_validate</span><span class="p">(</span><span class="k">await</span> <span class="n">request</span><span class="o">.</span><span class="n">json</span><span class="p">(),</span> <span class="n">context</span><span class="o">=</span><span class="p">{</span><span class="s2">"bot"</span><span class="p">:</span> <span class="n">bot</span><span class="p">})</span>
+<a id="__codelineno-13-19" name="__codelineno-13-19" href="#__codelineno-13-19"></a>    <span class="k">except</span> <span class="p">(</span><span class="ne">ValueError</span><span class="p">,</span> <span class="n">ValidationError</span><span class="p">)</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+<a id="__codelineno-13-20" name="__codelineno-13-20" href="#__codelineno-13-20"></a>        <span class="k">raise</span> <span class="n">HTTPException</span><span class="p">(</span><span class="n">status</span><span class="o">.</span><span class="n">HTTP_400_BAD_REQUEST</span><span class="p">,</span> <span class="n">detail</span><span class="o">=</span><span class="s2">"це не update Telegram"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">error</span>
+<a id="__codelineno-13-21" name="__codelineno-13-21" href="#__codelineno-13-21"></a>    <span class="n">background</span><span class="o">.</span><span class="n">add_task</span><span class="p">(</span><span class="n">dispatcher</span><span class="o">.</span><span class="n">feed_update</span><span class="p">,</span> <span class="n">bot</span><span class="p">,</span> <span class="n">update</span><span class="p">)</span>
+<a id="__codelineno-13-22" name="__codelineno-13-22" href="#__codelineno-13-22"></a>    <span class="k">return</span> <span class="p">{</span><span class="s2">"ok"</span><span class="p">:</span> <span class="kc">True</span><span class="p">}</span>
+</code></pre></div>
+<div class="highlight"><span class="filename">news_hub/webhooks.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">verify_secret_token</span><span class="p">(</span><span class="n">expected</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span> <span class="n">received</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="w">    </span><span class="sd">"""Для Telegram (крок 9): заголовок X-Telegram-Bot-Api-Secret-Token, порівняння без витоку часу."""</span>
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>    <span class="k">return</span> <span class="n">received</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">hmac</span><span class="o">.</span><span class="n">compare_digest</span><span class="p">(</span><span class="n">received</span><span class="o">.</span><span class="n">encode</span><span class="p">(),</span> <span class="n">expected</span><span class="p">)</span>
+</code></pre></div>
+<p>Шлях одного запиту, покроково:</p>
+<pre class="mermaid"><code>flowchart TD
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px,color:#1a1a1a;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px,color:#1a1a1a;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#1a1a1a;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px,color:#1a1a1a;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px,color:#1a1a1a;
+
+    subgraph S1 ["1. бот увімкнений у режимі webhook?"]
+        direction LR
+        a1{"bot, dispatcher&lt;br&gt;і webhook_secret є?"} -- ні --&gt; a2["503 бот вимкнений&lt;br&gt;або працює через polling"]
+    end
+    subgraph S2 ["2. секретний заголовок"]
+        direction LR
+        b1{"verify_secret_token&lt;br&gt;compare_digest"} -- ні --&gt; b2["401 неправильний&lt;br&gt;секрет webhook"]
+    end
+    subgraph S3 ["3. тіло — це update?"]
+        direction LR
+        c1{"Update.model_validate"} -- ні --&gt; c2["400 це не&lt;br&gt;update Telegram"]
+    end
+    subgraph S4 ["4. відповідь і обробка"]
+        direction LR
+        d1["200 ok: true"] --&gt; d2["після відповіді:&lt;br&gt;dispatcher.feed_update"]
+    end
+    S1 -- так --&gt; S2
+    S2 -- так --&gt; S3
+    S3 -- так --&gt; S4
+
+    class a1,b1,c1 decision
+    class a2,b2,c2 error
+    class d1 success
+    class d2 warning</code></pre>
+<details class="question">
+<summary>Подумай: чому спершу секрет, а потім розбір тіла? Хіба не все одно, в якому порядку відмовляти?</summary>
+<p>Не все одно. Розбір чужого JSON — це робота, яку може замовити будь-хто: великий чи хитро вкладений документ змушує сервер витрачати процесор і пам'ять. Секрет перевіряється за мікросекунди і не залежить від тіла. Тому чуже тіло ми <strong>не розбираємо взагалі</strong> — точно як webhook кроку 8, де підпис HMAC перевіряється до <code>json.loads</code>.</p>
+</details>
+<details class="question">
+<summary>Подумай: чому <code>200</code> одразу, а обробка — у <code>BackgroundTasks</code>? Бот же все одно відповість людині.</summary>
+<p>Telegram чекає відповіді на webhook недовго. Не дочекавшись, він вважає доставку невдалою і <strong>надсилає той самий update повторно</strong>. Якщо обробка <code>/news</code> триває довше (запит до API, модель), бот відповів би людині двічі. Швидке <code>200</code> каже Telegram «отримав», а вся робота йде після.</p>
+<p>Наслідок: порядок відповідей не гарантований. Два швидкі update можуть оброблятися паралельно.</p>
+</details>
+<p>Ще кілька рішень цього ендпоінта:</p>
+<ul>
+<li><strong>секрет у заголовку, а шлях без секрету</strong> — шлях потрапляє в журнали доступу (uvicorn, nginx);</li>
+<li><strong><code>compare_digest</code>, а не <code>==</code></strong> — <code>==</code> зупиняється на першому неспівпадінні, і за часом відповіді секрет можна підбирати по символу;</li>
+<li><strong>без <code>AdminDep</code></strong> — у Telegram немає нашого JWT; захист — секретний заголовок. Тому шлях додано в <code>PUBLIC</code> тесту <code>test_admin_api.py</code> з поясненням;</li>
+<li><strong>webhook не видаляється при зупинці</strong> — під час перезапуску новий процес уже поставив webhook; старий, прибираючи його, лишив би бота без update.</li>
+</ul>
+<p>Тест кроку 8 <code>test_every_other_endpoint_requires_admin</code> спрацював, як і мав: новий <code>POST</code> без <code>AdminDep</code> зробив його червоним, доки шлях не додали в <code>PUBLIC</code> — свідомо, з коментарем:</p>
+<div class="highlight"><span class="filename">tests/integration/test_admin_api.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>    <span class="p">(</span><span class="s2">"POST"</span><span class="p">,</span> <span class="s2">"/api/telegram/webhook"</span><span class="p">),</span>              <span class="c1"># крок 9: свій захист — секретний заголовок Telegram</span>
+</code></pre></div>
+<h3 id="sequence">Час у запиті<a class="headerlink" href="#sequence" title="Permanent link">&para;</a></h3>
+<pre class="mermaid"><code>sequenceDiagram
+    participant U as користувач у Telegram
+    participant T as Telegram Bot API
+    participant A as news_hub (FastAPI)
+    participant D as Dispatcher (aiogram)
+    participant C as NewsHubClient
+
+    Note over A,T: старт: setWebhook(url, secret_token, allowed_updates)
+    U-&gt;&gt;T: /news 1
+    T-&gt;&gt;A: POST /api/telegram/webhook&lt;br/&gt;X-Telegram-Bot-Api-Secret-Token
+    A-&gt;&gt;A: verify_secret_token → Update.model_validate
+    A--&gt;&gt;T: 200 {"ok": true}
+    A-&gt;&gt;D: feed_update (після відповіді)
+    D-&gt;&gt;C: api.news(0, 1)
+    C-&gt;&gt;A: GET /api/events (ASGITransport, без мережі)
+    A--&gt;&gt;C: 200 [...]
+    D-&gt;&gt;T: sendMessage(chat_id, HTML)
+    T--&gt;&gt;U: 📰 Свіжі новини · 1–1</code></pre>
+<h2 id="webhook-run">Результат: webhook наживо<a class="headerlink" href="#webhook-run" title="Permanent link">&para;</a></h2>
+<p>uvicorn з ботом, «Telegram» — двійник. <code>TELEGRAM_WEBHOOK_URL</code> на <code>http://</code> дозволено лише тому, що задано <code>TELEGRAM_API_URL</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>python<span class="w"> </span>-m<span class="w"> </span>tests.telegram_twin<span class="w"> </span>--port<span class="w"> </span><span class="m">18081</span>
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">REDIS_URL</span><span class="o">=</span>fakeredis://<span class="w"> </span><span class="nv">BOT_TOKEN</span><span class="o">=</span><span class="m">123456</span>:TEST-TOKEN<span class="w"> </span><span class="nv">TELEGRAM_API_URL</span><span class="o">=</span>http://127.0.0.1:18081
+<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a><span class="nb">export</span><span class="w"> </span><span class="nv">TELEGRAM_WEBHOOK_URL</span><span class="o">=</span>http://127.0.0.1:18047/api/telegram/webhook
+<a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a><span class="nb">export</span><span class="w"> </span><span class="nv">TELEGRAM_WEBHOOK_SECRET</span><span class="o">=</span><span class="s2">"</span><span class="k">$(</span>python<span class="w"> </span>-c<span class="w"> </span><span class="s1">'import secrets; print(secrets.token_urlsafe(48))'</span><span class="k">)</span><span class="s2">"</span>
+<a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a>uvicorn<span class="w"> </span>news_hub.api:app<span class="w"> </span>--port<span class="w"> </span><span class="m">18047</span>
+</code></pre></div>
+<p>Webhook зареєстрував <code>lifespan</code>, і <code>/_twin/say</code> тепер не ставить update у чергу, а надсилає його на нашу адресу:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>$ curl -s localhost:18081/bot123456:TEST-TOKEN/getWebhookInfo
+<a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>{"ok": true, "result": {"url": "http://127.0.0.1:18047/api/telegram/webhook", "has_custom_certificate": false, "pending_update_count": 0}}
+<a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>$ curl -s -X POST localhost:18081/_twin/say -d '{"text": "/news 1", "chat_id": 2002}'
+<a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a>{"mode": "webhook", "status": 200}
+<a id="__codelineno-17-5" name="__codelineno-17-5" href="#__codelineno-17-5"></a>$ curl -s -X POST localhost:18081/_twin/say -d '{"text": "/start", "chat_id": 2002, "first_name": "&lt;Олена &amp; Ко&gt;"}'
+<a id="__codelineno-17-6" name="__codelineno-17-6" href="#__codelineno-17-6"></a>{"mode": "webhook", "status": 200}
+</code></pre></div>
+<p>Що отримав чат 2002 (перші 160 символів кожного повідомлення):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>"Привіт, &lt;b&gt;&amp;lt;Олена &amp;amp; Ко&amp;gt;&lt;/b&gt;! 👋\nЯ — бот новинного агрегатора news_hub: збираю свіжі новини з українських сайтів, показую головне й пишу сам, коли з'явл"
+<a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>'📰 &lt;b&gt;Свіжі новини&lt;/b&gt; · 1–1\n\n&lt;b&gt;1.&lt;/b&gt; &lt;b&gt;&lt;a href="https://www.rbc.ua/rus/news/skilki-koshtue-gurtozhitok-2025-tsini-universitetah-1753704354.html"&gt;Скільки кошт'
+</code></pre></div>
+<p>Журнал uvicorn:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>11:39:59 INFO news_hub: 09da533a POST /api/telegram/webhook → 200 7.3 ms
+<a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a>11:39:59 INFO news_hub: 0633c754 POST /api/telegram/webhook → 200 1.0 ms
+<a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a>11:39:59 INFO news_hub: fe6b63d4 GET /api/events → 200 15.1 ms
+<a id="__codelineno-19-4" name="__codelineno-19-4" href="#__codelineno-19-4"></a>11:39:59 INFO news_hub: bb92088b GET /api/news/stats → 200 8.4 ms
+</code></pre></div>
+<p>Що тут видно:</p>
+<ul>
+<li><strong><code>200</code> за кілька мілісекунд</strong> — обробка йде вже після відповіді.</li>
+<li><strong><code>GET /api/events</code> і <code>GET /api/news/stats</code> — після обох <code>200</code>.</strong> Це бот у фоновій задачі ходить в API через <code>ASGITransport</code>: запит проходить middleware журналу, як будь-який інший, але без мережі. Рядків uvicorn <code>INFO: 127.0.0.1… "GET …"</code> для них немає: uvicorn їх не бачив.</li>
+<li><strong>Привітання прийшло першим</strong>, хоча <code>/start</code> надіслано другим: <code>/start</code> не ходить в API, а <code>/news 1</code> — ходить. Порядок відповідей не гарантований.</li>
+</ul>
+<p>Чужі запити — повз двійника, напряму:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>$ curl -s -w ' %{http_code}\n' -X POST localhost:18047/api/telegram/webhook -H 'Content-Type: application/json' -d '{"update_id": 1}'
+<a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a>{"detail":"неправильний секрет webhook"} 401
+<a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a>$ curl -s -w ' %{http_code}\n' -X POST localhost:18047/api/telegram/webhook -H "X-Telegram-Bot-Api-Secret-Token: $TELEGRAM_WEBHOOK_SECRET" -H 'Content-Type: application/json' -d '{"hello": "world"}'
+<a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a>{"detail":"це не update Telegram"} 400
+<a id="__codelineno-20-5" name="__codelineno-20-5" href="#__codelineno-20-5"></a>$ curl -s localhost:18081/bot123456:TEST-TOKEN/getUpdates
+<a id="__codelineno-20-6" name="__codelineno-20-6" href="#__codelineno-20-6"></a>{"ok": false, "error_code": 409, "description": "Conflict: can't use getUpdates method while webhook is active"}
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>11:40:01 INFO news_hub: 34382c40 POST /api/telegram/webhook → 401 0.4 ms
+<a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a>11:40:01 INFO news_hub: fa9740f9 POST /api/telegram/webhook → 400 0.5 ms
+</code></pre></div>
+<p>Зупиняємо uvicorn — webhook лишається:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>$ curl -s localhost:18081/bot123456:TEST-TOKEN/getWebhookInfo
+<a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a>{"ok": true, "result": {"url": "http://127.0.0.1:18047/api/telegram/webhook", "has_custom_certificate": false, "pending_update_count": 0}}
+<a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a>$ curl -s -X POST localhost:18081/_twin/say -d '{"text": "/help", "chat_id": 2002}'
+<a id="__codelineno-22-4" name="__codelineno-22-4" href="#__codelineno-22-4"></a>{"mode": "webhook", "error": "ClientConnectorError: Cannot connect to host 127.0.0.1:18047 ssl:default [Connect call failed ('127.0.0.1', 18047)]"}
+</code></pre></div>
+<p>Новий процес, що стартує на місці старого, отримає наступні update. Перемкнутися на polling — <code>python -m news_hub.bot</code>: він сам викличе <code>deleteWebhook</code>. API при цьому вимкнений, і бот чесно про це каже:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a>$ curl -s localhost:18081/bot123456:TEST-TOKEN/getWebhookInfo      # після старту python -m news_hub.bot
+<a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a>{"ok": true, "result": {"url": "", "has_custom_certificate": false, "pending_update_count": 0}}
+<a id="__codelineno-23-3" name="__codelineno-23-3" href="#__codelineno-23-3"></a>$ curl -s -X POST localhost:18081/_twin/say -d '{"text": "/news 1", "chat_id": 3003}'
+<a id="__codelineno-23-4" name="__codelineno-23-4" href="#__codelineno-23-4"></a>{"mode": "polling", "queued": 1}
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a>2026-12-16 11:40:07,923 INFO news_hub: API відповів 0: API недоступний: ConnectError
+<a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a>2026-12-16 11:40:07,926 INFO aiogram.event: Update id=6 is handled. Duration 16 ms by bot id=123456
+</code></pre></div>
+<p>Чат 3003 отримав <code>'😕 Сервер новин зараз недоступний. Спробуй трохи пізніше.'</code> — handler помилок з <a href="../bot_structure/#errors">розділу 1</a>.</p>
+<p>На сервері — те саме без <code>TELEGRAM_API_URL</code> і з <code>TELEGRAM_WEBHOOK_URL=https://&lt;твій домен&gt;/api/telegram/webhook</code>: Telegram надсилає webhook лише на <code>https://</code>.</p>
+<h2 id="tests">Тести<a class="headerlink" href="#tests" title="Permanent link">&para;</a></h2>
+<div class="highlight"><span class="filename">tests/integration/test_telegram_webhook.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a><span class="nd">@pytest</span><span class="o">.</span><span class="n">mark</span><span class="o">.</span><span class="n">parametrize</span><span class="p">(</span><span class="s2">"headers"</span><span class="p">,</span> <span class="p">[{},</span> <span class="p">{</span><span class="s2">"X-Telegram-Bot-Api-Secret-Token"</span><span class="p">:</span> <span class="s2">"guess"</span><span class="p">},</span>
+<a id="__codelineno-25-2" name="__codelineno-25-2" href="#__codelineno-25-2"></a>                                     <span class="p">{</span><span class="s2">"X-Telegram-Bot-Api-Secret-Token"</span><span class="p">:</span> <span class="n">WEBHOOK_SECRET</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]}])</span>
+<a id="__codelineno-25-3" name="__codelineno-25-3" href="#__codelineno-25-3"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">test_wrong_secret_is_401</span><span class="p">(</span><span class="n">bot_api</span><span class="p">:</span> <span class="n">httpx</span><span class="o">.</span><span class="n">AsyncClient</span><span class="p">,</span> <span class="n">twin</span><span class="p">:</span> <span class="n">TelegramTwin</span><span class="p">,</span> <span class="n">headers</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-25-4" name="__codelineno-25-4" href="#__codelineno-25-4"></a><span class="w">    </span><span class="sd">"""JWT адміна в клієнті webhook не допомагає: Telegram не має токена — лише секретний заголовок."""</span>
+<a id="__codelineno-25-5" name="__codelineno-25-5" href="#__codelineno-25-5"></a>    <span class="n">response</span> <span class="o">=</span> <span class="k">await</span> <span class="n">bot_api</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="n">URL</span><span class="p">,</span> <span class="n">json</span><span class="o">=</span><span class="n">twin</span><span class="o">.</span><span class="n">make_update</span><span class="p">(</span><span class="s2">"/scrape snapshot"</span><span class="p">),</span> <span class="n">headers</span><span class="o">=</span><span class="n">headers</span><span class="p">)</span>
+<a id="__codelineno-25-6" name="__codelineno-25-6" href="#__codelineno-25-6"></a>    <span class="k">assert</span> <span class="n">response</span><span class="o">.</span><span class="n">status_code</span> <span class="o">==</span> <span class="mi">401</span>
+<a id="__codelineno-25-7" name="__codelineno-25-7" href="#__codelineno-25-7"></a>    <span class="k">assert</span> <span class="n">twin</span><span class="o">.</span><span class="n">sent</span><span class="p">()</span> <span class="o">==</span> <span class="p">[]</span>                                             <span class="c1"># update не дійшов до бота</span>
+<a id="__codelineno-25-8" name="__codelineno-25-8" href="#__codelineno-25-8"></a>
+<a id="__codelineno-25-9" name="__codelineno-25-9" href="#__codelineno-25-9"></a>
+<a id="__codelineno-25-10" name="__codelineno-25-10" href="#__codelineno-25-10"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">test_lifespan_sets_webhook_and_keeps_it</span><span class="p">(</span><span class="n">twin</span><span class="p">:</span> <span class="n">TelegramTwin</span><span class="p">,</span> <span class="n">monkeypatch</span><span class="p">:</span> <span class="n">pytest</span><span class="o">.</span><span class="n">MonkeyPatch</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-25-11" name="__codelineno-25-11" href="#__codelineno-25-11"></a><span class="w">    </span><span class="sd">"""З BOT_TOKEN + TELEGRAM_WEBHOOK_URL застосунок сам реєструє webhook із секретом — і не видаляє його при</span>
+<a id="__codelineno-25-12" name="__codelineno-25-12" href="#__codelineno-25-12"></a><span class="sd">    зупинці: під час перезапуску новий процес уже поставив свій webhook."""</span>
+<a id="__codelineno-25-13" name="__codelineno-25-13" href="#__codelineno-25-13"></a>    <span class="n">monkeypatch</span><span class="o">.</span><span class="n">setenv</span><span class="p">(</span><span class="s2">"BOT_TOKEN"</span><span class="p">,</span> <span class="n">twin</span><span class="o">.</span><span class="n">token</span><span class="p">)</span>
+<a id="__codelineno-25-14" name="__codelineno-25-14" href="#__codelineno-25-14"></a>    <span class="n">monkeypatch</span><span class="o">.</span><span class="n">setenv</span><span class="p">(</span><span class="s2">"TELEGRAM_API_URL"</span><span class="p">,</span> <span class="n">twin</span><span class="o">.</span><span class="n">url</span><span class="p">)</span>
+<a id="__codelineno-25-15" name="__codelineno-25-15" href="#__codelineno-25-15"></a>    <span class="n">monkeypatch</span><span class="o">.</span><span class="n">setenv</span><span class="p">(</span><span class="s2">"TELEGRAM_WEBHOOK_URL"</span><span class="p">,</span> <span class="s2">"https://news.example/api/telegram/webhook"</span><span class="p">)</span>
+<a id="__codelineno-25-16" name="__codelineno-25-16" href="#__codelineno-25-16"></a>    <span class="n">monkeypatch</span><span class="o">.</span><span class="n">setenv</span><span class="p">(</span><span class="s2">"TELEGRAM_WEBHOOK_SECRET"</span><span class="p">,</span> <span class="n">WEBHOOK_SECRET</span><span class="p">)</span>
+<a id="__codelineno-25-17" name="__codelineno-25-17" href="#__codelineno-25-17"></a>    <span class="k">async</span> <span class="k">with</span> <span class="n">app</span><span class="o">.</span><span class="n">router</span><span class="o">.</span><span class="n">lifespan_context</span><span class="p">(</span><span class="n">app</span><span class="p">):</span>
+<a id="__codelineno-25-18" name="__codelineno-25-18" href="#__codelineno-25-18"></a>        <span class="k">assert</span> <span class="p">(</span><span class="n">twin</span><span class="o">.</span><span class="n">webhook_url</span><span class="p">,</span> <span class="n">twin</span><span class="o">.</span><span class="n">webhook_secret</span><span class="p">)</span> <span class="o">==</span> <span class="p">(</span><span class="s2">"https://news.example/api/telegram/webhook"</span><span class="p">,</span> <span class="n">WEBHOOK_SECRET</span><span class="p">)</span>
+<a id="__codelineno-25-19" name="__codelineno-25-19" href="#__codelineno-25-19"></a>        <span class="k">assert</span> <span class="p">[</span><span class="n">method</span> <span class="k">for</span> <span class="n">method</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">twin</span><span class="o">.</span><span class="n">calls</span><span class="p">]</span> <span class="o">==</span> <span class="p">[</span><span class="s2">"setWebhook"</span><span class="p">,</span> <span class="s2">"setMyCommands"</span><span class="p">,</span> <span class="s2">"setMyDescription"</span><span class="p">,</span>
+<a id="__codelineno-25-20" name="__codelineno-25-20" href="#__codelineno-25-20"></a>                                                        <span class="s2">"setMyShortDescription"</span><span class="p">,</span> <span class="s2">"setChatMenuButton"</span><span class="p">]</span>
+<a id="__codelineno-25-21" name="__codelineno-25-21" href="#__codelineno-25-21"></a>        <span class="k">assert</span> <span class="nb">set</span><span class="p">(</span><span class="n">twin</span><span class="o">.</span><span class="n">allowed_updates</span><span class="p">)</span> <span class="o">==</span> <span class="p">{</span><span class="s2">"message"</span><span class="p">,</span> <span class="s2">"callback_query"</span><span class="p">}</span>   <span class="c1"># інакше кнопки мовчать</span>
+<a id="__codelineno-25-22" name="__codelineno-25-22" href="#__codelineno-25-22"></a>    <span class="k">assert</span> <span class="n">twin</span><span class="o">.</span><span class="n">webhook_url</span>                                              <span class="c1"># після зупинки webhook на місці</span>
+</code></pre></div>
+<p><code>bot_api</code> — клієнт адміна з JWT, тож перший тест перевіряє і те, що JWT тут нічого не дає. Секрет без останнього символу (<code>WEBHOOK_SECRET[:-1]</code>) — теж <code>401</code>. Ще у файлі: відповідь на <code>/help</code> із секретом, натискання кнопки «Старіші ➡️» через webhook (<code>editMessageText</code> того самого повідомлення), <code>400</code> на чуже тіло і <code>503</code> без бота.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a>$ pytest -q tests/integration/test_telegram_webhook.py
+<a id="__codelineno-26-2" name="__codelineno-26-2" href="#__codelineno-26-2"></a>8 passed in 1.94s
+</code></pre></div>
+<h2 id="origin">Звідки взялося<a class="headerlink" href="#origin" title="Permanent link">&para;</a></h2>
+<p>Основа — webhook зі стартового шаблону бекенду бота (<code>backend/api/webhook.py</code>, <code>backend/app.py</code>). Що змінилося:</p>
+<ul>
+<li><strong>секрет у шляху <code>/webhook/{SECRET}</code> + заголовок, порівняння <code>!=</code></strong> → шлях без секрету; заголовок <code>X-Telegram-Bot-Api-Secret-Token</code> через <code>verify_secret_token</code> кроку 8. Шлях потрапляє в журнали, а <code>compare_digest</code> порівнює за сталий час;</li>
+<li><strong><code>await dp.feed_update(...)</code> до відповіді</strong> → відповідь <code>200</code> одразу, обробка — <code>BackgroundTasks</code>: Telegram, не дочекавшись відповіді, надсилає update повторно;</li>
+<li><strong>при зупинці — <code>await bot.delete_webhook()</code></strong> → webhook лишається: інакше перезапуск лишив би бота без update;</li>
+<li><strong>бот створюється завжди, <code>settings.validate()</code> вимагає <code>BOT_TOKEN</code></strong> → без <code>BOT_TOKEN</code> бота немає, API працює як у кроці 8;</li>
+<li><strong>бот зі своїм доступом до бази</strong> → бот — клієнт API: у webhook через <code>ASGITransport</code>, у polling через <code>API_URL</code>;</li>
+<li><strong><code>TELEGRAM_WEBHOOK_SECRET</code> без перевірки</strong> → 32–256 символів <code>A-Z a-z 0-9 _ -</code>, інакше застосунок не стартує.</li>
+</ul>
+<p>Поглиблено: Bot API — <a href="https://core.telegram.org/bots/api#getupdates">getUpdates</a>, <a href="https://core.telegram.org/bots/api#setwebhook">setWebhook</a>, <a href="https://core.telegram.org/bots/webhooks">Marvin's Patent Pending Guide to All Things Webhook</a>; aiogram — <a href="https://docs.aiogram.dev/en/latest/dispatcher/webhook.html">webhook</a>.</p>
+<h2 id="rule">Правило<a class="headerlink" href="#rule" title="Permanent link">&para;</a></h2>
+<div class="admonition tip">
+<p class="admonition-title">Правило</p>
+<p>Polling — для розробки, webhook — для сервера, ніколи одночасно. Webhook — публічний ендпоінт без JWT, тож його захист — секрет у заголовку, порівняний <code>compare_digest</code>, і перевіряється він <strong>до</strong> розбору тіла. Відповідай <code>200</code> одразу, обробляй після відповіді, а webhook при зупинці не видаляй. <code>allowed_updates</code> бери з диспетчера, а не пиши руками.</p>
+</div>
+<h2 id="summary">Підсумок<a class="headerlink" href="#summary" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>Polling</strong> — бот питає <code>getUpdates</code>, окремий процес, по дані — HTTP на <code>API_URL</code>.</li>
+<li><strong>Webhook</strong> — Telegram робить <code>POST</code>, бот у процесі API, по дані — <code>ASGITransport</code>.</li>
+<li><strong>Налаштування перевіряються на старті</strong>: <code>https://</code>, секрет 32–256 символів, <code>WEBAPP_URL</code>, <code>BOT_ADMIN_IDS</code> лише з адмінкою.</li>
+<li><strong>Ендпоінт webhook</strong>: <code>503</code> → <code>401</code> → <code>400</code> → <code>200</code> і обробка після відповіді.</li>
+<li><strong>Webhook не видаляється при зупинці</strong>; polling сам викликає <code>deleteWebhook</code>.</li>
+</ol>
+<h2 id="reference">Довідка<a class="headerlink" href="#reference" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Polling</th>
+<th>Webhook</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Хто ініціює</td>
+<td>бот питає Telegram <code>getUpdates</code> («є нові?»)</td>
+<td>Telegram сам робить <code>POST</code> на нашу адресу</td>
+</tr>
+<tr>
+<td>Що потрібно</td>
+<td>лише вихід в інтернет</td>
+<td>публічна адреса з <code>https://</code></td>
+</tr>
+<tr>
+<td>Де в <code>news_hub</code></td>
+<td><code>python -m news_hub.bot</code></td>
+<td><code>POST /api/telegram/webhook</code> у FastAPI</td>
+</tr>
+<tr>
+<td>Як бот дістає дані</td>
+<td>HTTP на <code>API_URL</code></td>
+<td><code>httpx.ASGITransport(app)</code></td>
+</tr>
+<tr>
+<td>Одночасно</td>
+<td>ні: поки webhook увімкнено, <code>getUpdates</code> → <code>409 Conflict</code></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Відповідь ендпоінта</th>
+<th>Коли</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>503</code></td>
+<td>бота немає (<code>BOT_TOKEN</code> не задано) або він у режимі polling</td>
+</tr>
+<tr>
+<td><code>401</code></td>
+<td>секретного заголовка немає або він не збігається</td>
+</tr>
+<tr>
+<td><code>400</code></td>
+<td>тіло — не update Telegram</td>
+</tr>
+<tr>
+<td><code>200 {"ok": true}</code></td>
+<td>update прийнято, обробка — після відповіді</td>
+</tr>
+</tbody>
+</table>
+<h2 id="check">Перевір себе<a class="headerlink" href="#check" title="Permanent link">&para;</a></h2>
+<ol>
+<li>Ти запустив <code>python -m news_hub.bot</code> на ноутбуці, а на сервері в цей час працює API з webhook. Що станеться з ботом на сервері?</li>
+<li>Чому <code>TELEGRAM_WEBHOOK_URL=http://…</code> дозволено, лише коли задано <code>TELEGRAM_API_URL</code>?</li>
+<li>Хтось надіслав на <code>/api/telegram/webhook</code> справжній update, але без заголовка. Що він отримає і чи дійде update до бота?</li>
+</ol>
+<details class="success">
+<summary>Відповіді</summary>
+<ol>
+<li>Polling-бот на старті викличе <code>deleteWebhook</code>, і сервер перестане отримувати update: Telegram тепер віддає їх лише через <code>getUpdates</code>, тобто на ноутбук. Повернути — перезапустити API (він знову викличе <code>setWebhook</code>). Тому один токен — один режим; для розробки краще окремий бот від @BotFather.</li>
+<li>Справжній Telegram надсилає webhook лише на <code>https://</code>. <code>TELEGRAM_API_URL</code> означає «не справжній Telegram» (двійник чи локальний сервер Bot API), і там <code>http://</code> дозволено для локальної перевірки.</li>
+<li><code>401 неправильний секрет webhook</code>. Тіло навіть не розбирається, update до бота не доходить — це перевіряє <code>test_wrong_secret_is_401</code> (<code>twin.sent() == []</code>).</li>
+</ol>
+</details>
+<p><strong>Далі:</strong> <a href="../checkpoint/">Контрольна точка</a> — тести кроку, практика, самоперевірка.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+<aside class="nk-share" aria-label="Share this page" data-nk-share-url="https://nikoriak.dev/news_hub/en/tutorials/09_telegram_bot/polling_webhook/" data-nk-share-title="Polling і webhook у FastAPI — News Hub — FastAPI book">
+  <span class="nk-share__label">Share</span>
+  <a class="nk-share__btn" href="https://t.me/share/url?url=https%3A//nikoriak.dev/news_hub/en/tutorials/09_telegram_bot/polling_webhook/&text=Polling%20%D1%96%20webhook%20%D1%83%20FastAPI%20%E2%80%94%20News%20Hub%20%E2%80%94%20FastAPI%20book" target="_blank" rel="noopener" title="Telegram" aria-label="Telegram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M256 8a248 248 0 1 0 0 496 248 248 0 1 0 0-496m115 168.7c-3.7 39.2-19.9 134.4-28.1 178.3-3.5 18.6-10.3 24.8-16.9 25.4-14.4 1.3-25.3-9.5-39.3-18.7-21.8-14.3-34.2-23.2-55.3-37.2-24.5-16.1-8.6-25 5.3-39.5 3.7-3.8 67.1-61.5 68.3-66.7.2-.7.3-3.1-1.2-4.4s-3.6-.8-5.1-.5c-2.2.5-37.1 23.5-104.6 69.1-9.9 6.8-18.9 10.1-26.9 9.9-8.9-.2-25.9-5-38.6-9.1-15.5-5-27.9-7.7-26.8-16.3.6-4.5 6.7-9 18.4-13.7 72.3-31.5 120.5-52.3 144.6-62.3 68.9-28.6 83.2-33.6 92.5-33.8 2.1 0 6.6.5 9.6 2.9 2 1.7 3.2 4.1 3.5 6.7.5 3.2.6 6.5.4 9.8z"/></svg></a>
+  <a class="nk-share__btn" href="viber://forward?text=Polling%20%D1%96%20webhook%20%D1%83%20FastAPI%20%E2%80%94%20News%20Hub%20%E2%80%94%20FastAPI%20book%20https%3A//nikoriak.dev/news_hub/en/tutorials/09_telegram_bot/polling_webhook/" title="Viber" aria-label="Viber"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M444.3 49.9C431.6 38.2 380.2.9 265.6.4c0 0-135.1-8.1-200.9 52.3C28.1 89.3 15.2 143 13.8 209.5s-3.1 191.1 117 224.9h.1l-.1 51.6s-.8 20.9 13 25.1c16.6 5.2 26.4-10.7 42.3-27.8 8.7-9.4 20.7-23.2 29.8-33.7 82.2 6.9 145.3-8.9 152.5-11.2 16.6-5.4 110.5-17.4 125.7-142 15.8-128.6-7.6-209.8-49.8-246.5M458.2 287c-12.9 104-89 110.6-103 115.1-6 1.9-61.5 15.7-131.2 11.2 0 0-52 62.7-68.2 79-5.3 5.3-11.1 4.8-11-5.7 0-6.9.4-85.7.4-85.7-101.8-28.2-95.8-134.3-94.7-189.8s11.6-101 42.6-131.6c55.7-50.5 170.4-43 170.4-43 96.9.4 143.3 29.6 154.1 39.4 35.7 30.6 53.9 103.8 40.6 211.1m-139-80.8c.4 8.6-12.5 9.2-12.9.6-1.1-22-11.4-32.7-32.6-33.9-8.6-.5-7.8-13.4.7-12.9 27.9 1.5 43.4 17.5 44.8 46.2m20.3 11.3c1-42.4-25.5-75.6-75.8-79.3-8.5-.6-7.6-13.5.9-12.9 58 4.2 88.9 44.1 87.8 92.5-.1 8.6-13.1 8.2-12.9-.3m47 13.4c.1 8.6-12.9 8.7-12.9.1-.6-81.5-54.9-125.9-120.8-126.4-8.5-.1-8.5-12.9 0-12.9 73.7.5 133 51.4 133.7 139.2M375.2 329v.2c-10.8 19-31 40-51.8 33.3l-.2-.3c-21.1-5.9-70.8-31.5-102.2-56.5-16.2-12.8-31-27.9-42.4-42.4-10.3-12.9-20.7-28.2-30.8-46.6-21.3-38.5-26-55.7-26-55.7-6.7-20.8 14.2-41 33.3-51.8h.2c9.2-4.8 18-3.2 23.9 3.9 0 0 12.4 14.8 17.7 22.1 5 6.8 11.7 17.7 15.2 23.8 6.1 10.9 2.3 22-3.7 26.6l-12 9.6c-6.1 4.9-5.3 14-5.3 14s17.8 67.3 84.3 84.3c0 0 9.1.8 14-5.3l9.6-12c4.6-6 15.7-9.8 26.6-3.7 14.7 8.3 33.4 21.2 45.8 32.9 7 5.7 8.6 14.4 3.8 23.6"/></svg></a>
+  <a class="nk-share__btn" href="https://wa.me/?text=Polling%20%D1%96%20webhook%20%D1%83%20FastAPI%20%E2%80%94%20News%20Hub%20%E2%80%94%20FastAPI%20book%20https%3A//nikoriak.dev/news_hub/en/tutorials/09_telegram_bot/polling_webhook/" target="_blank" rel="noopener" title="WhatsApp" aria-label="WhatsApp"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M380.9 97.1C339 55.1 283.2 32 223.9 32c-122.4 0-222 99.6-222 222 0 39.1 10.2 77.3 29.6 111L0 480l117.7-30.9c32.4 17.7 68.9 27 106.1 27h.1c122.3 0 224.1-99.6 224.1-222 0-59.3-25.2-115-67.1-157m-157 341.6c-33.2 0-65.7-8.9-94-25.7l-6.7-4-69.8 18.3L72 359.2l-4.4-7c-18.5-29.4-28.2-63.3-28.2-98.2 0-101.7 82.8-184.5 184.6-184.5 49.3 0 95.6 19.2 130.4 54.1s56.2 81.2 56.1 130.5c0 101.8-84.9 184.6-186.6 184.6m101.2-138.2c-5.5-2.8-32.8-16.2-37.9-18-5.1-1.9-8.8-2.8-12.5 2.8s-14.3 18-17.6 21.8c-3.2 3.7-6.5 4.2-12 1.4-32.6-16.3-54-29.1-75.5-66-5.7-9.8 5.7-9.1 16.3-30.3 1.8-3.7.9-6.9-.5-9.7s-12.5-30.1-17.1-41.2c-4.5-10.8-9.1-9.3-12.5-9.5-3.2-.2-6.9-.2-10.6-.2s-9.7 1.4-14.8 6.9c-5.1 5.6-19.4 19-19.4 46.3s19.9 53.7 22.6 57.4c2.8 3.7 39.1 59.7 94.8 83.8 35.2 15.2 49 16.5 66.6 13.9 10.7-1.6 32.8-13.4 37.4-26.4s4.6-24.1 3.2-26.4c-1.3-2.5-5-3.9-10.5-6.6"/></svg></a>
+  <a class="nk-share__btn" href="https://www.facebook.com/sharer/sharer.php?u=https%3A//nikoriak.dev/news_hub/en/tutorials/09_telegram_bot/polling_webhook/" target="_blank" rel="noopener" title="Facebook" aria-label="Facebook"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M512 256C512 114.6 397.4 0 256 0S0 114.6 0 256c0 120 82.7 220.8 194.2 248.5V334.2h-52.8V256h52.8v-33.7c0-87.1 39.4-127.5 125-127.5 16.2 0 44.2 3.2 55.7 6.4V172c-6-.6-16.5-1-29.6-1-42 0-58.2 15.9-58.2 57.2V256h83.6l-14.4 78.2H287v175.9C413.8 494.8 512 386.9 512 256"/></svg></a>
+  <a class="nk-share__btn" href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A//nikoriak.dev/news_hub/en/tutorials/09_telegram_bot/polling_webhook/" target="_blank" rel="noopener" title="LinkedIn" aria-label="LinkedIn"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M416 32H31.9C14.3 32 0 46.5 0 64.3v383.4C0 465.5 14.3 480 31.9 480H416c17.6 0 32-14.5 32-32.3V64.3c0-17.8-14.4-32.3-32-32.3M135.4 416H69V202.2h66.5V416zM102.2 96a38.5 38.5 0 1 1 0 77 38.5 38.5 0 1 1 0-77m282.1 320h-66.4V312c0-24.8-.5-56.7-34.5-56.7-34.6 0-39.9 27-39.9 54.9V416h-66.4V202.2h63.7v29.2h.9c8.9-16.8 30.6-34.5 62.9-34.5 67.2 0 79.7 44.3 79.7 101.9z"/></svg></a>
+  <a class="nk-share__btn" href="https://x.com/intent/post?url=https%3A//nikoriak.dev/news_hub/en/tutorials/09_telegram_bot/polling_webhook/&text=Polling%20%D1%96%20webhook%20%D1%83%20FastAPI%20%E2%80%94%20News%20Hub%20%E2%80%94%20FastAPI%20book" target="_blank" rel="noopener" title="X" aria-label="X"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M357.2 48h70.6L273.6 224.2 455 464H313L201.7 318.6 74.5 464H3.8l164.9-188.5L-5.2 48h145.6l100.5 132.9zm-24.8 373.8h39.1L119.1 88h-42z"/></svg></a>
+  <button class="nk-share__btn nk-share__copy" type="button" title="Copy link" aria-label="Copy link" data-nk-done="Link copied"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10.59 13.41c.41.39.41 1.03 0 1.42-.39.39-1.03.39-1.42 0a5.003 5.003 0 0 1 0-7.07l3.54-3.54a5.003 5.003 0 0 1 7.07 0 5.003 5.003 0 0 1 0 7.07l-1.49 1.49c.01-.82-.12-1.64-.4-2.42l.47-.48a2.98 2.98 0 0 0 0-4.24 2.98 2.98 0 0 0-4.24 0l-3.53 3.53a2.98 2.98 0 0 0 0 4.24m2.82-4.24c.39-.39 1.03-.39 1.42 0a5.003 5.003 0 0 1 0 7.07l-3.54 3.54a5.003 5.003 0 0 1-7.07 0 5.003 5.003 0 0 1 0-7.07l1.49-1.49c-.01.82.12 1.64.4 2.43l-.47.47a2.98 2.98 0 0 0 0 4.24 2.98 2.98 0 0 0 4.24 0l3.53-3.53a2.98 2.98 0 0 0 0-4.24.973.973 0 0 1 0-1.42"/></svg></button>
+  <button class="nk-share__btn nk-share__native" type="button" hidden title="Share…" aria-label="Share…"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91s2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08"/></svg></button>
+  <span class="nk-share__status" role="status" aria-live="polite"></span>
+</aside>
+
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../scheduled_collector/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Збір новин за розкладом">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Збір новин за розкладом
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../checkpoint/" class="md-footer__link md-footer__link--next" aria-label="Next: Контрольна точка">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Контрольна точка
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      © 2026 Viktor Nikoriak · text — <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, code — MIT
+    </div>
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"../../..","features":["navigation.tabs","navigation.sections","navigation.indexes","navigation.path","navigation.prune","navigation.footer","toc.follow","search.highlight","search.suggest","content.code.copy","content.tabs.link"],"redirect":null,"search":"../../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+
+      <script src="../../../assets/javascripts/bundle.40ef154a.min.js"></script>
+      
+      
+        <script src="../../../javascripts/mermaid_labels.js"></script>
+      
+        <script src="../../../javascripts/sidebars.js"></script>
+      
+        <script src="../../../javascripts/share.js"></script>
+      
+    
+<script>
+(function () {
+  function addSiteLinks() {
+    var bar = document.querySelector(".nk-sitebar");
+    var title = document.querySelector(".md-nav--primary > .md-nav__title");
+    if (!bar || !title || document.querySelector(".nk-drawer-links")) return;
+    var box = bar.cloneNode(true);
+    box.className = "nk-drawer-links";
+    title.insertAdjacentElement("afterend", box);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", addSiteLinks);
+  else addSiteLinks();
+})();
+</script>
+
+  </body>
+</html>

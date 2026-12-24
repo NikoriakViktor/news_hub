@@ -1,0 +1,5944 @@
+
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Що ти винесеш з цього розділу. Ти побачиш, що робити з роботою, яка триває довше, ніж клієнт готовий чекати на відповідь: відповісти одразу 202 Accepted…">
+      
+      
+        <meta name="author" content="Viktor Nikoriak">
+      
+      
+        <link rel="canonical" href="https://nikoriak.dev/news_hub/06_middleware_cache_jobs/background_jobs/">
+      
+      
+      
+      
+        <link rel="prev" href="../rate_limiting/">
+      
+      
+        <link rel="next" href="../../07_testing/">
+      
+      
+        
+          
+        
+          
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="zensical-0.1.7">
+    
+    
+      
+        <title>Фонові задачі й черги - News Hub — FastAPI book</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.eb881c21.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+      <link rel="stylesheet" href="../../stylesheets/share.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    <meta property="og:type" content="article">
+<meta property="og:site_name" content="News Hub — FastAPI book">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Фонові задачі й черги - News Hub — FastAPI book">
+<meta property="og:description" content="FastAPI from types and Pydantic to Docker, Compose and CI/CD, built around a news aggregator">
+<meta property="og:url" content="https://nikoriak.dev/news_hub/en/06_middleware_cache_jobs/background_jobs/">
+<meta property="og:image" content="https://nikoriak.dev/news_hub/en/assets/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="News Hub — FastAPI book">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Фонові задачі й черги - News Hub — FastAPI book">
+<meta name="twitter:description" content="FastAPI from types and Pydantic to Docker, Compose and CI/CD, built around a news aggregator">
+<meta name="twitter:image" content="https://nikoriak.dev/news_hub/en/assets/og-card.png">
+
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+            <nav class="nk-sitebar" aria-label="nikoriak.dev">
+  <a class="nk-sitebar__home" href="https://nikoriak.dev/en/">← nikoriak.dev</a>
+  <a href="https://nikoriak.dev/en/projects/">Projects</a>
+  <a href="https://nikoriak.dev/en/books/">Books</a>
+  <a href="https://nikoriak.dev/en/about/">About</a>
+  <a href="https://nikoriak.dev/en/contact/">Contact</a>
+</nav>
+
+          </div>
+          
+        </aside>
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="https://nikoriak.dev/" title="News Hub — FastAPI book" class="md-header__button md-logo" aria-label="News Hub — FastAPI book" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            News Hub — FastAPI book
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Фонові задачі й черги
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="None" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-hidden="true"  type="radio" name="__palette" id="__palette_0">
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Select language">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-languages" viewBox="0 0 24 24"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="../../../06_middleware_cache_jobs/background_jobs/" hreflang="uk" class="md-select__link">
+              Українська
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/NikoriakViktor/news_hub" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    NikoriakViktor/news_hub
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../00_getting_started/" class="md-tabs__link">
+          
+  
+  Getting Started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../notes_tutorial/" class="md-tabs__link">
+          
+  
+  Zero to Hero: Notes (a simple start)
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../tutorials/" class="md-tabs__link">
+          
+  
+  Zero to Hero: Tutorial
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+  
+  
+  
+    
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../../01_http_and_rest/" class="md-tabs__link">
+          
+  
+  Книга FastAPI: теорія
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../deep_dive/" class="md-tabs__link">
+          
+  
+  News Hub Deep Dive
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../labs/" class="md-tabs__link">
+          
+  
+  Practice
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../reference/" class="md-tabs__link">
+          
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../TEACHING_GUIDE/" class="md-tabs__link">
+        
+  
+  For Teachers
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="https://nikoriak.dev/" title="News Hub — FastAPI book" class="md-nav__button md-logo" aria-label="News Hub — FastAPI book" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+
+    </a>
+    News Hub — FastAPI book
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/NikoriakViktor/news_hub" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    NikoriakViktor/news_hub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    <a href="../../00_getting_started/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Getting Started
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    <a href="../../notes_tutorial/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Zero to Hero: Notes (a simple start)
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    <a href="../../tutorials/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Zero to Hero: Tutorial
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Книга FastAPI: теорія
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Книга FastAPI: теорія
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../01_http_and_rest/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Частина I. HTTP і дизайн REST API
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5_1" id="__nav_5_1_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_1_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5_1">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Частина I. HTTP і дизайн REST API
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../01_http_and_rest/http_anatomy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  HTTP-запит і відповідь
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../01_http_and_rest/http_methods/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Методи HTTP
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../01_http_and_rest/status_codes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Коди відповідей
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../01_http_and_rest/rest_principles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Принципи REST
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../01_http_and_rest/collections/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Колекції і пагінація
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../01_http_and_rest/versioning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Версіонування API
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../01_http_and_rest/errors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Формат помилок
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../01_http_and_rest/http_clients/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  HTTP-клієнти
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../01_http_and_rest/browser_devtools/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Сторінка очима браузера
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../01_http_and_rest/html_parsing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Парсинг HTML: BeautifulSoup
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../01_http_and_rest/scraping_responsibly/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Скрапінг відповідально
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    <a href="../../01_http_and_rest/api_styles/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Поглиблення
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../03_fastapi_core/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Частина II. Ядро FastAPI
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5_2" id="__nav_5_2_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Частина II. Ядро FastAPI
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03_fastapi_core/what_is_fastapi/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Що таке FastAPI
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03_fastapi_core/path_and_query/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Параметри шляху і запиту
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03_fastapi_core/request_body/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Тіло запиту і валідація
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03_fastapi_core/responses_and_errors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Відповідь і помилки
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03_fastapi_core/openapi/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  OpenAPI
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03_fastapi_core/dependencies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Залежності: Depends
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03_fastapi_core/dependencies_lifecycle/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Залежності: час життя і ліміти
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03_fastapi_core/routers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Більший застосунок: APIRouter
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    <a href="../../03_fastapi_core/fastapi_flask_django/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Порівняння: для тих, хто знає Django
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../02_typing_and_pydantic/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Частина III. Типи і Pydantic
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5_3" id="__nav_5_3_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Частина III. Типи і Pydantic
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../02_typing_and_pydantic/type_hints/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Анотації типів
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../02_typing_and_pydantic/pydantic_models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Моделі Pydantic 2
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../02_typing_and_pydantic/strict_mode/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Режими lax і strict
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../02_typing_and_pydantic/validators/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Валідатори і computed_field
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../02_typing_and_pydantic/special_types/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  URL, email і дати
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../02_typing_and_pydantic/validation_error/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  ValidationError
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../02_typing_and_pydantic/settings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  pydantic-settings і .env
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../02_typing_and_pydantic/config_dict/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  ConfigDict
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../02_typing_and_pydantic/trust_boundary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Межа довіри
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../04_async/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Частина IV. Async і конкурентність
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5_4" id="__nav_5_4_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Частина IV. Async і конкурентність
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../04_async/concurrency_basics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Чекати чи рахувати
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../04_async/asgi_vs_wsgi/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  ASGI і WSGI
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../04_async/endpoint_types/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Три типи ендпоінтів
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../04_async/blocking_code/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Блокуючий код
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../04_async/concurrency_patterns/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Паралельні запити
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../05_databases/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Частина V. Бази даних: SQLAlchemy async і Alembic
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5_5" id="__nav_5_5_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Частина V. Бази даних: SQLAlchemy async і Alembic
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../05_databases/sql_for_api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  SQL для API
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../05_databases/session_lab/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Практикум SQLAlchemy — від Mapped до rollback
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../05_databases/sqlalchemy_async/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  SQLAlchemy async
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../05_databases/transactions_and_uow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Транзакції й Unit of Work
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../05_databases/orm_architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Django ORM і SQLAlchemy — архітектура
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../05_databases/repository_pattern/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Патерн Repository
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../05_databases/connection_pool/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Пул з'єднань
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../05_databases/migrations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Міграції Alembic
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_6" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Частина VI. Middleware, кеш і фонові задачі
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5_6" id="__nav_5_6_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_6_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_5_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Частина VI. Middleware, кеш і фонові задачі
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../middleware/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Middleware
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CORS
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../redis_basics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Redis для API
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../caching/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Стратегії кешу
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rate_limiting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Rate limit
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Фонові задачі й черги
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Фонові задачі й черги
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#story" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Історія: кнопка, яка «зависає»
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#plain-python" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Спершу — простий Python
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#problem" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Проблема
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#solution" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Як це вирішує FastAPI: <code>BackgroundTasks</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#mental-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Ментальна модель
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#inside" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Як працює <code>BackgroundTasks</code>
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Як працює BackgroundTasks">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#sync-async" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>def</code> чи <code>async def</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#dependencies" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Що задача застане від залежностей запиту
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#restart" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Що буде при перезапуску
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#queue" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Черга задач
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Черга задач">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#reliable" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Задача не має зникати разом з воркером
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#retries" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Повтори і «мертві» задачі
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#idempotency" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Ідемпотентність
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#arq" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        arq: черга на asyncio
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#which-queue" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Яку чергу обрати
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#status" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Статус задачі
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#news-hub" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        У News Hub
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#mistakes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Типові помилки
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#debugging" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Налагодження
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#security" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Безпека
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Питання
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Довідка
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#next" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Що далі
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_7" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../07_testing/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Частина VII. Тестування API
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5_7" id="__nav_5_7_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_7_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5_7">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Частина VII. Тестування API
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../07_testing/pytest_basics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Основи pytest
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../07_testing/fixtures/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Фікстури
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../07_testing/test_doubles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Підміни: mock і fake
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../07_testing/testing_fastapi/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Тестування FastAPI
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../07_testing/test_databases/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Тести з базою даних
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../07_testing/quality/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Якість тестів
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_8" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../08_security/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Частина VIII. Безпека API
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5_8" id="__nav_5_8_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_8_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5_8">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Частина VIII. Безпека API
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../08_security/passwords/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Паролі: хеш, сіль, вартість
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../08_security/authentication/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Автентифікація: сесії і JWT
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../08_security/authorization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Авторизація: ролі, scopes, об'єкти
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../08_security/ssrf_and_outbound/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  SSRF і вихідні запити
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../08_security/webhooks_and_signatures/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Webhook і підписи
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../08_security/secrets_and_headers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Секрети, заголовки, проксі
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../08_security/owasp_api_top10/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  OWASP API Top 10
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_9" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../09_integrations/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Частина IX. Інтеграції: AI, LLM, Telegram
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5_9" id="__nav_5_9_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_9_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5_9">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Частина IX. Інтеграції: AI, LLM, Telegram
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../09_integrations/websockets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  WebSocket у FastAPI
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../09_integrations/llm_api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  LLM API
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../09_integrations/llm_reliability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Надійність LLM
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../09_integrations/telegram_bots/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Telegram-бот
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../09_integrations/ai_dev_tools/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  AI-агент у проєкті
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_10" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../10_docker_and_ci/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Частина X. Docker, Compose і CI/CD
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5_10" id="__nav_5_10_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_10_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5_10">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Частина X. Docker, Compose і CI/CD
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../10_docker_and_ci/docker_image/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Docker-образ
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../10_docker_and_ci/compose/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Docker Compose
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../10_docker_and_ci/production_server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Сервер у production
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../10_docker_and_ci/ci_cd/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CI/CD на GitHub Actions
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../10_docker_and_ci/microservices/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Мікросервіси: коли варто
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    <a href="../../deep_dive/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  News Hub Deep Dive
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    <a href="../../labs/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Practice
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    <a href="../../reference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Reference
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../TEACHING_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  For Teachers
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#story" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Історія: кнопка, яка «зависає»
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#plain-python" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Спершу — простий Python
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#problem" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Проблема
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#solution" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Як це вирішує FastAPI: <code>BackgroundTasks</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#mental-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Ментальна модель
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#inside" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Як працює <code>BackgroundTasks</code>
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Як працює BackgroundTasks">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#sync-async" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>def</code> чи <code>async def</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#dependencies" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Що задача застане від залежностей запиту
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#restart" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Що буде при перезапуску
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#queue" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Черга задач
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Черга задач">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#reliable" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Задача не має зникати разом з воркером
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#retries" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Повтори і «мертві» задачі
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#idempotency" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Ідемпотентність
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#arq" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        arq: черга на asyncio
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#which-queue" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Яку чергу обрати
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#status" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Статус задачі
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#news-hub" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        У News Hub
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#mistakes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Типові помилки
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#debugging" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Налагодження
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#security" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Безпека
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Питання
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Довідка
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#next" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Що далі
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../.." class="md-path__link">
+        
+  
+  <span class="md-ellipsis">
+    Home
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../../01_http_and_rest/" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Книга FastAPI: теорія
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+        
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Частина VI. Middleware, кеш і фонові задачі
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+
+                  
+
+  
+  
+
+
+<h1 id="фонові-задачі-й-черги">Фонові задачі й черги<a class="headerlink" href="#фонові-задачі-й-черги" title="Permanent link">&para;</a></h1>
+<blockquote>
+<p><strong>Що ти винесеш з цього розділу.</strong> Ти побачиш, що робити з роботою, яка триває довше, ніж клієнт готовий чекати на відповідь: відповісти одразу <code>202 Accepted</code>, а працювати потім, «у фоні». Спершу простий Python: потік, запущений з обробника, і як він зникає разом із процесом. Потім <code>BackgroundTasks</code> з FastAPI зсередини: коли саме виконуються задачі, що буде з винятком, <code>def</code> чи <code>async def</code>, що задача застане від залежностей запиту і що з нею станеться при перезапуску сервера. Далі черга задач: надійна черга на Redis власноруч, повтори з паузою, «мертві» задачі, ідемпотентність, черга arq і порівняння arq, Celery, RQ, Dramatiq. Наприкінці — як усе це влаштовано в News Hub. Код: <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/cache_jobs/background_jobs_demo.py"><code>examples/cache_jobs/background_jobs_demo.py</code></a>, <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/cache_jobs/background_deps_demo.py"><code>background_deps_demo.py</code></a>, <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/cache_jobs/arq_demo.py"><code>arq_demo.py</code></a>, <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/cache_jobs/plain_python_demo.py"><code>plain_python_demo.py</code></a>. Версії: FastAPI 0.168.1, uvicorn, Redis 7.4, arq.</p>
+</blockquote>
+<h2 id="story">Історія: кнопка, яка «зависає»<a class="headerlink" href="#story" title="Permanent link">&para;</a></h2>
+<p>Андрій додав у мобільний застосунок адмінську кнопку «зібрати новини». Вона викликає <code>POST /api/scrape</code>, і той збирає сторінки rbc.ua прямо під час запиту. Поки сторінок сім, відповідь приходить за кілька секунд. Але редакція просить двадцять сторінок, а потім ще аналіз кожної новини через LLM.</p>
+<p>Тепер кнопка крутить індикатор хвилину. Телефон Андрія вимикає екран, з'єднання рветься, і застосунок показує «помилка мережі». А на сервері збір тим часом завершився успішно — тільки про це вже ніхто не дізнався. Андрій натискає ще раз, і збір іде вдруге.</p>
+<details class="question">
+<summary>Подумай: як зробити, щоб кнопка відповідала одразу, а збір усе одно відбувся?</summary>
+<p>Розділити «прийняти завдання» і «виконати завдання». Сервер одразу відповідає: «прийнято, ось номер задачі», а збирає вже після відповіді. Клієнт час від часу питає за номером: «ну як?»</p>
+<p>Так працює хімчистка. Тобі не кажуть «почекай дві години біля прилавка» — тобі дають квитанцію з номером, і ти приходиш пізніше. Квитанція — це статус <code>202 Accepted</code> з <code>job_id</code>, а «ну як?» — <code>GET /api/scrape/jobs/{job_id}</code>.</p>
+<p>Лишається питання: <strong>хто</strong> і <strong>де</strong> виконує роботу після відповіді. Почнемо з найпростішого способу.</p>
+</details>
+<h2 id="plain-python">Спершу — простий Python<a class="headerlink" href="#plain-python" title="Permanent link">&para;</a></h2>
+<p>Найпростіше «після відповіді» — запустити потік (<code>threading.Thread</code>) і одразу повернути відповідь, не чекаючи його (<a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/cache_jobs/plain_python_demo.py"><code>plain_python_demo.py</code></a>, розділ 6):</p>
+<div class="highlight"><span class="filename">plain_python_demo.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">send_notifications</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">stamp</span><span class="p">(</span><span class="s2">"задача: старт"</span><span class="p">)</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mf">0.3</span><span class="p">)</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">stamp</span><span class="p">(</span><span class="s2">"задача: кінець"</span><span class="p">)</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="k">def</span><span class="w"> </span><span class="nf">handle_request</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">threading</span><span class="o">.</span><span class="n">Thread</span><span class="p">(</span><span class="n">target</span><span class="o">=</span><span class="n">send_notifications</span><span class="p">)</span><span class="o">.</span><span class="n">start</span><span class="p">()</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">stamp</span><span class="p">(</span><span class="s2">"обробник повернув 202"</span><span class="p">)</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="k">return</span> <span class="mi">202</span><span class="p">,</span> <span class="s2">"прийнято"</span>
+</code></pre></div>
+<details class="question">
+<summary>Подумай: що з'явиться в журналі раніше — «обробник повернув 202» чи «задача: кінець»? Скільки чекав обробник?</summary>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>--- 6. фонова задача простим Python: потік після відповіді
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>    0 ms  задача: старт
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>    0 ms  обробник повернув 202
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>  300 ms  задача: кінець
+</code></pre></div>
+<p>Обробник повернув відповідь одразу, на 0 мс, а задача працювала ще 300 мс уже без нього. Саме цього ми й хотіли.</p>
+</details>
+<p>А що, якщо сервер зупиниться, поки задача ще працює? Розділ 7 запускає окремий процес: він стартує потік-демон (<code>daemon=True</code> — такий потік не тримає процес живим) з 2-секундною задачею і завершується через 0.2 с.</p>
+<details class="question">
+<summary>Подумай: чи надрукує задача «задача: кінець»?</summary>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>--- 7. процес завершився раніше за задачу (daemon-потік)
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>['задача: старт', 'сервер зупиняється']
+</code></pre></div>
+<p>Ні. Процес завершився — і задача зникла посеред роботи, без жодної помилки в журналі. Ніхто не дізнається, що збір не відбувся.</p>
+</details>
+<p>Що болить у «потоці з обробника»:</p>
+<ul>
+<li><strong>Задача живе в пам'яті процесу.</strong> Перезапуск, падіння, оновлення сервера — і вона зникає без сліду.</li>
+<li><strong>Ніхто не знає, чим вона закінчилась.</strong> Клієнт отримав <code>202</code> і пішов, виняток у потоці бачить лише журнал.</li>
+<li><strong>Немає повторів.</strong> Сайт тимчасово не відповів — задача просто впала.</li>
+<li><strong>Потоки не безкоштовні.</strong> Тисяча натискань — тисяча потоків.</li>
+</ul>
+<h2 id="problem">Проблема<a class="headerlink" href="#problem" title="Permanent link">&para;</a></h2>
+<p>Збір новин триває секунди, аналіз сотні новин через LLM — хвилини, розсилка сповіщень залежить від чужого сервера. Тримати HTTP-запит відкритим увесь цей час не можна: клієнт, проксі й балансувальник обірвуть його за таймаутом. Тому відповідають одразу, а працюють потім, «у фоні». FastAPI має для цього <code>BackgroundTasks</code>, і для більшості задач цього досить.</p>
+<p>Але «у фоні» ставить нові питання. Що буде із задачею, якщо сервер перезапустили? Хто дізнається, що вона впала? Як повторити її, якщо сайт тимчасово не відповідав? І як не надіслати сповіщення двічі, коли задачу повторили? Відповіді на них і відрізняють <code>BackgroundTasks</code> від черги задач (arq, Celery, RQ, Dramatiq).</p>
+<p>Як News Hub відповідає <code>202</code> і зберігає статус задачі, показано на <a href="../../tutorials/04_middleware_redis/background_jobs/">кроці 4</a>. Тут розберемо, що відбувається всередині, і коли потрібна справжня черга.</p>
+<h2 id="solution">Як це вирішує FastAPI: <code>BackgroundTasks</code><a class="headerlink" href="#solution" title="Permanent link">&para;</a></h2>
+<p>У FastAPI не треба запускати потоки самому. Ендпоінт оголошує параметр типу <code>BackgroundTasks</code>, додає в нього функції через <code>add_task</code>, і FastAPI виконає їх <strong>після</strong> того, як відповідь пішла клієнту:</p>
+<div class="highlight"><span class="filename">background_jobs_demo.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nd">@app</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/jobs"</span><span class="p">,</span> <span class="n">status_code</span><span class="o">=</span><span class="n">status</span><span class="o">.</span><span class="n">HTTP_202_ACCEPTED</span><span class="p">)</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">create_job</span><span class="p">(</span><span class="n">background</span><span class="p">:</span> <span class="n">BackgroundTasks</span><span class="p">,</span> <span class="n">scenario</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"ok"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>    <span class="k">if</span> <span class="n">scenario</span> <span class="o">==</span> <span class="s2">"ok"</span><span class="p">:</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>        <span class="n">background</span><span class="o">.</span><span class="n">add_task</span><span class="p">(</span><span class="n">slow_task</span><span class="p">,</span> <span class="s2">"A"</span><span class="p">)</span>              <span class="c1"># кожна по 300 мс</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>        <span class="n">background</span><span class="o">.</span><span class="n">add_task</span><span class="p">(</span><span class="n">slow_task</span><span class="p">,</span> <span class="s2">"B"</span><span class="p">)</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>    <span class="k">elif</span> <span class="n">scenario</span> <span class="o">==</span> <span class="s2">"fail-first"</span><span class="p">:</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>        <span class="n">background</span><span class="o">.</span><span class="n">add_task</span><span class="p">(</span><span class="n">failing_task</span><span class="p">)</span>                <span class="c1"># кидає RuntimeError</span>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>        <span class="n">background</span><span class="o">.</span><span class="n">add_task</span><span class="p">(</span><span class="n">slow_task</span><span class="p">,</span> <span class="s2">"after-fail"</span><span class="p">)</span>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>    <span class="o">...</span>
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>    <span class="k">return</span> <span class="p">{</span><span class="s2">"job_id"</span><span class="p">:</span> <span class="s2">"demo"</span><span class="p">}</span>
+</code></pre></div>
+<p>Це квитанція з хімчистки, але хімчистка — в тому самому приміщенні, що й прийомка: задача виконується в процесі сервера. Тому <code>BackgroundTasks</code> знімає лише частину болю з простого Python: керувати потоками не треба, і FastAPI сам дочекається задач при коректній зупинці. А задача все одно живе в пам'яті процесу. Коли цього замало, роботу виносять в окремий процес — у <strong>чергу задач</strong>.</p>
+<h2 id="mental-model">Ментальна модель<a class="headerlink" href="#mental-model" title="Permanent link">&para;</a></h2>
+<pre class="mermaid"><code>flowchart TD
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px,color:#1a1a1a;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px,color:#1a1a1a;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#1a1a1a;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px,color:#1a1a1a;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px,color:#1a1a1a;
+
+    subgraph BT ["BackgroundTasks: той самий процес"]
+        direction LR
+        a1["запит"] --&gt; a2["відповідь 202"] --&gt; a3["задача в процесі&lt;br&gt;сервера"]
+    end
+    subgraph Q ["черга: окремий процес"]
+        direction LR
+        b1["запит"] --&gt; b2["задача → Redis&lt;br&gt;відповідь 202"] --&gt; b3["воркер бере&lt;br&gt;з черги"]
+    end
+    subgraph R ["перезапуск посеред роботи"]
+        direction LR
+        c1["BackgroundTasks:&lt;br&gt;задача зникла"]
+        c2["черга: задача лишилась&lt;br&gt;у Redis, виконається знову"]
+    end
+    BT --&gt; R
+    Q --&gt; R
+
+    class a1,a2,b1,b2 step
+    class a3,b3 warning
+    class c1 error
+    class c2 success</code></pre>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>BackgroundTasks</code></th>
+<th>черга (arq, Celery, RQ, Dramatiq)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>де виконується</td>
+<td>у процесі сервера, після відповіді</td>
+<td>в окремому процесі-воркері, можна на іншій машині</td>
+</tr>
+<tr>
+<td>де живе задача</td>
+<td>у пам'яті процесу</td>
+<td>у брокері (Redis, RabbitMQ)</td>
+</tr>
+<tr>
+<td>перезапуск посеред роботи</td>
+<td>задача пропала</td>
+<td>лишилась у брокері, її виконає воркер</td>
+</tr>
+<tr>
+<td>повтори, відкладений запуск, розклад</td>
+<td>немає</td>
+<td>є</td>
+</tr>
+<tr>
+<td>статус і результат</td>
+<td>пишеш сам (як <code>JobStore</code> у News Hub)</td>
+<td>вбудовані</td>
+</tr>
+<tr>
+<td>масштабування</td>
+<td>разом із сервером</td>
+<td>воркерів окремо від API</td>
+</tr>
+<tr>
+<td>інфраструктура</td>
+<td>нічого</td>
+<td>брокер + процес воркера + моніторинг</td>
+</tr>
+</tbody>
+</table>
+<h2 id="inside">Як працює <code>BackgroundTasks</code><a class="headerlink" href="#inside" title="Permanent link">&para;</a></h2>
+<p><a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/cache_jobs/background_jobs_demo.py"><code>examples/cache_jobs/background_jobs_demo.py</code></a> викликає застосунок з розділу <a href="#solution">вище</a> напряму через ASGI і позначає час кожної події. Перший сценарій додає дві задачі по 300 мс, другий — задачу, що кидає виняток, і ще одну після неї.</p>
+<details class="question">
+<summary>Подумай: дві задачі по 300 мс. Коли клієнт отримає <code>202</code>? Задачі підуть одночасно чи по черзі? А що буде з другою задачею, якщо перша кинула виняток?</summary>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>--- 1. BackgroundTasks: відповідь іде одразу, задачі — після неї, по черзі
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>    7 ms  ендпоінт повернув 202
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>    7 ms  клієнт отримав статус 202
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>    7 ms  задача A: старт
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>  307 ms  задача A: кінець
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>  307 ms  задача B: старт
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>  608 ms  задача B: кінець
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>  608 ms  виклик ASGI завершився
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>--- 2. виняток у першій задачі: клієнт уже отримав 202, друга задача не запускається
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>    0 ms  ендпоінт повернув 202
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>    0 ms  клієнт отримав статус 202
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>    0 ms  задача fail: старт
+<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>    0 ms  виклик ASGI завершився винятком RuntimeError: джерело недоступне
+</code></pre></div>
+</details>
+<ul>
+<li><strong>Задачі виконуються після того, як відповідь відправлено</strong>, і в тому самому виклику ASGI. Для сервера запит не завершився, доки не завершилися задачі.</li>
+<li><strong>Задачі йдуть послідовно</strong>, у порядку <code>add_task</code>, а не паралельно: B стартувала, лише коли закінчилась A.</li>
+<li><strong>Виняток у задачі зупиняє решту.</strong> Задача <code>after-fail</code> не запустилась узагалі. Клієнт отримав <code>202</code> і ніколи не дізнається, що щось пішло не так: виняток бачить лише сервер у журналі (<code>Exception in ASGI application</code>). Тому <code>run_scrape_job</code> у News Hub ловить усі винятки й пише <code>failed</code> у статус.</li>
+</ul>
+<h3 id="sync-async"><code>def</code> чи <code>async def</code><a class="headerlink" href="#sync-async" title="Permanent link">&para;</a></h3>
+<p>Фонова задача може бути звичайною функцією (<code>def</code>) або корутиною (<code>async def</code>). Демо ставить задачу з блокуючим <code>time.sleep(0.3)</code> у двох варіантах і в цей час надсилає інший запит <code>GET /ping</code>.</p>
+<details class="question">
+<summary>Подумай: у якому варіанті <code>GET /ping</code> чекатиме, доки задача заблокована?</summary>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>--- 3. блокуючий код у задачі: def проти async def — скільки чекає інший запит
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>block-sync   GET /ping чекав відповіді: 16 ms
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>block-async  GET /ping чекав відповіді: 303 ms
+</code></pre></div>
+<p>В <code>async def</code>. Усі 300 мс блокування інший запит стояв.</p>
+</details>
+<p>Задачу, оголошену через звичайну <code>def</code>, FastAPI виконує в пулі потоків, і цикл подій лишається вільним. <code>async def</code> виконується в циклі подій, тож <code>time.sleep(0.3)</code> або синхронний HTTP-клієнт усередині неї зупиняють <strong>увесь сервер</strong>: інший запит чекав 303 мс. Правило те саме, що для ендпоінтів (<a href="../../04_async/">Частина IV</a>). У <code>async def</code> — лише неблокуючі виклики (<code>await</code>), а блокуючий код — у <code>def</code> або <code>asyncio.to_thread</code>. Важкі обчислення на CPU не підходять ні для того, ні для іншого: у потоці їх тримає GIL, і вони гальмують сервер. Їх виносять в окремий процес або воркер.</p>
+<h3 id="dependencies">Що задача застане від залежностей запиту<a class="headerlink" href="#dependencies" title="Permanent link">&para;</a></h3>
+<p>Ендпоінт отримує сесію бази із залежності з <code>yield</code>: до <code>yield</code> сесію відкривають, після — фіксують і закривають. Найпростіше передати цю саму сесію у фонову задачу. Але задача запускається <strong>після</strong> відповіді — а коли саме закривається сесія?</p>
+<p><a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/cache_jobs/background_deps_demo.py"><code>examples/cache_jobs/background_deps_demo.py</code></a> імітує сесію об'єктом із прапорцем <code>closed</code> і передає її в задачу з двох ендпоінтів. Різниця лише в області життя (<code>scope</code>) залежності:</p>
+<div class="highlight"><span class="filename">background_deps_demo.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">RequestSessionDep</span> <span class="o">=</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">Session</span><span class="p">,</span> <span class="n">Depends</span><span class="p">(</span><span class="n">get_session</span><span class="p">)]</span>                     <span class="c1"># scope="request"</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">FunctionSessionDep</span> <span class="o">=</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">Session</span><span class="p">,</span> <span class="n">Depends</span><span class="p">(</span><span class="n">get_session</span><span class="p">,</span> <span class="n">scope</span><span class="o">=</span><span class="s2">"function"</span><span class="p">)]</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="nd">@app</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/jobs/function-scope"</span><span class="p">,</span> <span class="n">status_code</span><span class="o">=</span><span class="n">status</span><span class="o">.</span><span class="n">HTTP_202_ACCEPTED</span><span class="p">)</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">job_function_scope</span><span class="p">(</span><span class="n">session</span><span class="p">:</span> <span class="n">FunctionSessionDep</span><span class="p">,</span> <span class="n">background</span><span class="p">:</span> <span class="n">BackgroundTasks</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>    <span class="n">background</span><span class="o">.</span><span class="n">add_task</span><span class="p">(</span><span class="n">save_news</span><span class="p">,</span> <span class="n">session</span><span class="p">)</span>
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>    <span class="k">return</span> <span class="p">{</span><span class="s2">"status"</span><span class="p">:</span> <span class="s2">"queued"</span><span class="p">}</span>
+</code></pre></div>
+<details class="question">
+<summary>Подумай: у якому з двох варіантів задача застане сесію вже закритою?</summary>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>--- 1a. сесія запиту в задачі, scope="request" (за замовчуванням)
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>  залежність: відкрито сесія №1
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>  ендпоінт: повертає 202
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>  задача: старт, сесія №1 closed=False
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>  задача: новину записано
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>  залежність: закрито сесія №1
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>  клієнт: 202
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>--- 1b. сесія запиту в задачі, scope="function"
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>  залежність: відкрито сесія №2
+<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>  ендпоінт: повертає 202
+<a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>  залежність: закрито сесія №2
+<a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a>  задача: старт, сесія №2 closed=True
+<a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a>  задача: сесія №2 вже закрита
+<a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a>  клієнт: 202
+</code></pre></div>
+<p>З <code>scope="function"</code>. Код після <code>yield</code> виконується одразу після ендпоінта, ще до відповіді, тож задача отримує закриту сесію. З <code>scope="request"</code> (за замовчуванням) сесію закривають лише після фонових задач.</p>
+<p>(Рядок «клієнт: 202» стоїть останнім, бо тестовий клієнт чекає весь виклик ASGI. Справжній клієнт отримує <code>202</code> раніше, як у <a href="#inside">розділі вище</a>.)</p>
+</details>
+<p>News Hub використовує саме <code>scope="function"</code>: COMMIT має відбутися <strong>до</strong> відповіді, щоб клієнт не отримав <code>201</code> на запис, якого немає в базі (<a href="../../03_fastapi_core/dependencies_lifecycle/#story">Життєвий цикл залежностей</a>). Тож передати сесію запиту в задачу там неможливо. Але навіть зі <code>scope="request"</code> це погана ідея: сесія запиту зав'язана на його транзакцію, а задача тоді може пережити запит лише тому, що FastAPI відкладає закриття.</p>
+<p>Правильно — щоб задача відкривала <strong>свою</strong> сесію і робила свій COMMIT:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>--- 2. задача відкриває власну сесію (як run_scrape_job у News Hub)
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>  ендпоінт: повертає 202
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>  задача: відкрила власну сесія №3
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>  задача: записала й закрила сесія №3
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>  клієнт: 202
+</code></pre></div>
+<details class="question">
+<summary>Подумай: а клієнт Redis і фабрику сесій задача теж відкриває сама?</summary>
+<p>Ні. Це ресурси на весь час роботи застосунку: створювати клієнт Redis на кожну задачу — те саме, що на кожен запит (<a href="../redis_basics/#client">Redis для API</a>). Ендпоінт <code>POST /api/scrape/jobs</code> отримує їх залежностями й передає в задачу <strong>аргументами</strong>:</p>
+<div class="highlight"><span class="filename">steps/04_middleware_redis/news_hub/api.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="n">job</span> <span class="o">=</span> <span class="k">await</span> <span class="n">JobStore</span><span class="p">(</span><span class="n">redis</span><span class="p">)</span><span class="o">.</span><span class="n">create</span><span class="p">(</span><span class="n">request</span><span class="o">.</span><span class="n">source</span><span class="p">,</span> <span class="n">request</span><span class="o">.</span><span class="n">mode</span><span class="p">)</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="n">background</span><span class="o">.</span><span class="n">add_task</span><span class="p">(</span><span class="n">run_scrape_job</span><span class="p">,</span> <span class="n">job</span><span class="o">.</span><span class="n">job_id</span><span class="p">,</span> <span class="k">lambda</span><span class="p">:</span> <span class="n">collect</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">scrapers</span><span class="p">),</span> <span class="n">redis</span><span class="p">,</span> <span class="n">session_factory</span><span class="p">)</span>
+</code></pre></div>
+<p>Сама задача <code>Depends</code> не має: FastAPI виконує її після відповіді й нічого в неї не підставляє. Клієнт Redis при цьому той самий, що <code>lifespan</code> поклав у <code>app.state.redis</code>. Тому в кроках 4–12 Redis свідомо живе в <code>app.state</code>, а не лише в залежності з <code>scope="lifespan"</code>, як сховище на кроці 1: його ділять ендпоінти, middleware і фонові задачі (<a href="../../03_fastapi_core/dependencies_lifecycle/#lifespan-deps">Життєвий цикл залежностей</a>).</p>
+</details>
+<h3 id="restart">Що буде при перезапуску<a class="headerlink" href="#restart" title="Permanent link">&para;</a></h3>
+<p>Розділ 4 демо запускає справжній uvicorn, ставить 2-секундну задачу й зупиняє сервер через 0.3 с — трьома способами.</p>
+<details class="question">
+<summary>Подумай: сервер отримав сигнал зупинки, а задача ще працює. Чи встигне вона закінчитись?</summary>
+<p>Залежить від сигналу:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>--- 4. сервер зупиняють посеред 2-секундної задачі
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>SIGTERM (за замовчуванням)                 відповідь 202; процес завершився за 1.8 с; вивід: ['задача: старт', 'задача: кінець']
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>SIGTERM --timeout-graceful-shutdown 1      відповідь 202; процес завершився за 1.2 с; вивід: ['задача: старт', 'ERROR:    Cancel 1 running task(s), timeout graceful shutdown exceeded', '… CancelledError у задачі']
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>SIGKILL (за замовчуванням)                 відповідь 202; процес завершився за 0.0 с; вивід: ['задача: старт']
+</code></pre></div>
+</details>
+<ul>
+<li><strong><code>SIGTERM</code></strong> (так зупиняють <code>docker stop</code>, Compose, systemd) запускає коректну зупинку. uvicorn перестає приймати нові запити й <strong>чекає</strong> незавершені, а з ними й фонові задачі. Задача встигла.</li>
+<li><strong>З <code>--timeout-graceful-shutdown 1</code></strong> uvicorn чекав секунду й скасував задачу (<code>CancelledError</code>).</li>
+<li><strong><code>SIGKILL</code></strong> — задача просто зникла, без жодного сліду в журналі. Те саме, що з потоком-демоном у <a href="#plain-python">простому Python</a>.</li>
+</ul>
+<p>У Docker між <code>SIGTERM</code> і <code>SIGKILL</code> за замовчуванням 10 секунд (<code>docker stop -t</code>, <code>stop_grace_period</code> у Compose). Задача, яка триває хвилину, при кожному оновленні контейнера обривається. Окрім того, падіння процесу, нестача пам'яті (OOM killer) чи перезавантаження сервера вбивають її без попередження. Статус такої задачі в News Hub назавжди лишиться <code>running</code>, доки його не прибере TTL (<a href="../../tutorials/04_middleware_redis/background_jobs/#limits">межі <code>BackgroundTasks</code></a>).</p>
+<h2 id="queue">Черга задач<a class="headerlink" href="#queue" title="Permanent link">&para;</a></h2>
+<p>Черга розділяє «прийняти задачу» і «виконати задачу» між різними процесами. API (producer, «виробник») кладе задачу в брокер і відповідає, а воркер (consumer, «споживач») забирає й виконує.</p>
+<p>Аналогія: кухня ресторану. Офіціант (API) не готує сам — він чіпляє замовлення на гачок над кухнею (брокер) і повертається до гостей. Кухарі (воркери) знімають замовлення з гачка по одному. Якщо офіціанта змінили посеред зміни, замовлення лишились на гачку. Хочеш швидше — постав більше кухарів, а не офіціантів.</p>
+<p>Найпростіша черга — список у Redis: <code>RPUSH</code> додає, <code>BLPOP</code> забирає, чекаючи, якщо черга порожня. Кожну задачу отримає <strong>рівно один</strong> воркер, бо <code>BLPOP</code> атомарно знімає елемент. Тож більше воркерів означає більше задач за секунду.</p>
+<pre class="mermaid"><code>flowchart LR
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px,color:#1a1a1a;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px,color:#1a1a1a;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#1a1a1a;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px,color:#1a1a1a;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px,color:#1a1a1a;
+
+    A["API&lt;br&gt;producer"] -- "LPUSH" --&gt; Q[("ready&lt;br&gt;список у Redis")]
+    Q -- "LMOVE" --&gt; P[("processing")]
+    P --&gt; W1["воркер 1"]
+    P --&gt; W2["воркер 2"]
+    W1 -- "успіх: LREM" --&gt; D["готово"]
+    W2 -- "3 невдачі" --&gt; DL[("dead")]
+
+    class A,W1,W2 step
+    class Q,P warning
+    class D success
+    class DL error</code></pre>
+<p>Головне питання черги: <strong>що буде, коли воркер помре з задачею в руках?</strong> Демо, розділи 5–7, реалізує надійну чергу власноруч, щоб було видно, що саме роблять бібліотеки.</p>
+<h3 id="reliable">Задача не має зникати разом з воркером<a class="headerlink" href="#reliable" title="Permanent link">&para;</a></h3>
+<p>Кухар зняв замовлення з гачка й упав. Якщо замовлення було в його кишені — воно втрачене. Якщо він переніс його на другий гачок «готується» і знімає звідти лише коли страва готова — замовлення можна повернути.</p>
+<div class="highlight"><span class="filename">background_jobs_demo.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">take</span><span class="p">(</span><span class="n">r</span><span class="p">:</span> <span class="n">Redis</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">object</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="w">    </span><span class="sd">"""LMOVE ready → processing (атомарно): задача не зникне, якщо воркер помре."""</span>
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>    <span class="n">raw</span> <span class="o">=</span> <span class="k">await</span> <span class="n">r</span><span class="o">.</span><span class="n">lmove</span><span class="p">(</span><span class="n">QUEUE</span><span class="p">,</span> <span class="n">PROCESSING</span><span class="p">,</span> <span class="s2">"RIGHT"</span><span class="p">,</span> <span class="s2">"LEFT"</span><span class="p">)</span>
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>    <span class="k">return</span> <span class="p">(</span><span class="n">raw</span><span class="p">,</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">raw</span><span class="p">))</span> <span class="k">if</span> <span class="n">raw</span> <span class="k">else</span> <span class="kc">None</span>
+<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>
+<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">ack</span><span class="p">(</span><span class="n">r</span><span class="p">:</span> <span class="n">Redis</span><span class="p">,</span> <span class="n">raw</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>            <span class="c1"># лише після успішного виконання</span>
+<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a>    <span class="k">await</span> <span class="n">r</span><span class="o">.</span><span class="n">lrem</span><span class="p">(</span><span class="n">PROCESSING</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">raw</span><span class="p">)</span>
+</code></pre></div>
+<details class="question">
+<summary>Подумай: воркер взяв задачу й помер до <code>ack</code>. Де вона опиниться в простій черзі (<code>RPOP</code>) і в надійній (<code>LMOVE</code>)?</summary>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>--- 5. воркер помер з задачею в руках: BLPOP-стиль проти LMOVE + processing
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>проста черга (RPOP): у черзі 0 — задача пропала
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>надійна черга: ready = 0 processing = 1
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>прибиральник повернув у чергу: 1 | ready = 1
+</code></pre></div>
+<p>У простій — ніде. У надійній вона лежить у <code>processing</code>, і «прибиральник» повертає її в <code>ready</code>.</p>
+</details>
+<p>З <code>RPOP</code>/<code>BLPOP</code> задача зникає з Redis у момент, коли воркер її взяв. Якщо воркер помре, вона втрачена. <code>LMOVE</code> атомарно переносить задачу в список <code>processing</code>, і видаляють її звідти лише після успіху. «Прибиральник» повертає в чергу задачі, які зависли в <code>processing</code>. У справжній черзі він повертає лише ті, що висять довше за таймаут задачі, бо інакше відбирав би задачі в живих воркерів. Так влаштовані черги, які гарантують доставку <strong>щонайменше один раз</strong> (at-least-once).</p>
+<h3 id="retries">Повтори і «мертві» задачі<a class="headerlink" href="#retries" title="Permanent link">&para;</a></h3>
+<p>Сайт rbc.ua інколи не відповідає секунду-дві. А інколи змінює розмітку сторінки, і розбір падає щоразу. Демо ставить дві задачі: <code>flaky</code> падає двічі й на третій раз вдається, <code>broken</code> падає завжди. Кожна має три спроби з паузою, що подвоюється.</p>
+<details class="question">
+<summary>Подумай: що станеться з кожною задачею? І що робити з тією, яка вичерпала спроби?</summary>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>--- 6. повтори з паузою й «мертві» задачі
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>   flaky: спроба 1 — сайт не відповів; повтор через 50 ms
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>   broken: спроба 1 — сторінка змінила розмітку; повтор через 50 ms
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>   flaky: спроба 2 — сайт не відповів; повтор через 100 ms
+<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>   broken: спроба 2 — сторінка змінила розмітку; повтор через 100 ms
+<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>   flaky: спроба 3 — успіх
+<a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>   broken: спроба 3 — сторінка змінила розмітку; у dead-чергу
+<a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a>dead-черга: ['broken']
+</code></pre></div>
+<p><code>flaky</code> врятували повтори. <code>broken</code> повтори не допоможуть ніколи, і її відклали в окрему dead-чергу — щоб людина подивилась.</p>
+</details>
+<ul>
+<li><strong>Повтор із паузою, що росте</strong> (50, 100, 200 мс… — exponential backoff), рятує від тимчасових збоїв: мережа, <code>503</code>, <code>429</code> від чужого API. Повтори без паузи лише добивають сервер, який і так не відповідає. До паузи часто додають випадковий розкид, щоб тисяча задач не повторилася в ту саму мить.</li>
+<li><strong>Обмеження спроб</strong> обов'язкове. Помилка в коді чи даних (<code>ValueError</code> — сторінка змінила розмітку) повтором не виправиться.</li>
+<li><strong>Dead-черга</strong> зберігає задачі, які вичерпали спроби, разом із помилкою. Їх переглядають і перезапускають вручну, коли виправили причину.</li>
+<li>Що повторювати, вирішує код. Мережеві помилки й <code>5xx</code> — так, <code>4xx</code> і помилки валідації — ні.</li>
+</ul>
+<h3 id="idempotency">Ідемпотентність<a class="headerlink" href="#idempotency" title="Permanent link">&para;</a></h3>
+<p>At-least-once означає, що задача <strong>може виконатися двічі</strong>: воркер зробив роботу, але помер до <code>ack</code>; клієнт не дочекався <code>202</code> і надіслав запит ще раз; користувач двічі натиснув кнопку, як Андрій в <a href="#story">історії</a>. Тому задача має бути <strong>ідемпотентною</strong>: повторне виконання не повинно змінювати результат. Як вимикач світла «увімкнути», а не «перемкнути»: скільки разів не натискай «увімкнути», світло горить.</p>
+<div class="highlight"><span class="filename">background_jobs_demo.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">notify_idempotent</span><span class="p">(</span><span class="n">news_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="k">await</span> <span class="n">r</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="sa">f</span><span class="s2">"demo:done:</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"1"</span><span class="p">,</span> <span class="n">nx</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">ex</span><span class="o">=</span><span class="mi">24</span> <span class="o">*</span> <span class="mi">3600</span><span class="p">):</span>
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>        <span class="k">return</span> <span class="kc">False</span>                                    <span class="c1"># уже робили — нічого не повторюємо</span>
+<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>    <span class="k">await</span> <span class="n">r</span><span class="o">.</span><span class="n">rpush</span><span class="p">(</span><span class="s2">"demo:sent"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"сповіщення про новину </span><span class="si">{</span><span class="n">news_id</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>    <span class="k">return</span> <span class="kc">True</span>
+</code></pre></div>
+<details class="question">
+<summary>Подумай: та сама задача «надіслати сповіщення про новину 42» прийшла двічі. Скільки сповіщень отримає підписник без ключа і з ключем <code>news-42</code>?</summary>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>--- 7. ідемпотентність: та сама задача прийшла двічі (повтор після таймауту, подвійний клік)
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>без ключа: надіслано 2 сповіщення
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>з ключем news-42: [True, False] | надіслано 1
+</code></pre></div>
+<p>Без ключа — два. З ключем другий виклик побачив, що <code>SET … NX</code> не вдався («вже зроблено»), і нічого не надіслав.</p>
+</details>
+<table>
+<thead>
+<tr>
+<th>Спосіб</th>
+<th>Приклад</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ключ «вже зроблено» <code>SET … NX EX</code></td>
+<td>сповіщення, оплата, webhook: ключ з id події</td>
+</tr>
+<tr>
+<td>унікальне обмеження в базі</td>
+<td><code>INSERT … ON CONFLICT DO NOTHING</code> — повтор не створить дубліката</td>
+</tr>
+<tr>
+<td>операція, ідемпотентна за природою</td>
+<td>«встановити статус <code>done</code>», а не «додати 1»</td>
+</tr>
+<tr>
+<td>той самий <code>job_id</code> у черзі</td>
+<td>arq не поставить задачу з <code>_job_id</code>, яка вже є</td>
+</tr>
+<tr>
+<td>ключ ідемпотентності від клієнта</td>
+<td>заголовок <code>Idempotency-Key</code> у <code>POST</code>: повторний запит із тим самим ключем повертає перший результат</td>
+</tr>
+</tbody>
+</table>
+<p>Ключ «вже зроблено» має сенс ставити <strong>після</strong> успіху або разом із результатом в одній транзакції. Інакше задача, що впала після <code>SET NX</code>, вже ніколи не повториться. У демо порядок спрощено: побічний ефект — один <code>RPUSH</code> у тому самому Redis.</p>
+<h2 id="arq">arq: черга на asyncio<a class="headerlink" href="#arq" title="Permanent link">&para;</a></h2>
+<p>Власна черга з демо показує механіку, але в продакшні беруть готову бібліотеку. <strong>arq</strong> — черга задач на Redis для <code>async</code>-коду: задачі — це <code>async def</code>, а API ставить їх у чергу одним викликом.</p>
+<p><a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/cache_jobs/arq_demo.py"><code>examples/cache_jobs/arq_demo.py</code></a> потребує справжнього Redis (<code>REDIS_URL=redis://localhost:6390/0</code>). Воркер для демо запущено в тому самому процесі в режимі <code>burst</code> (виконати все, що є в черзі, і завершитись), а в розділі 4 — окремим процесом:</p>
+<div class="highlight"><span class="filename">arq_demo.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">scrape</span><span class="p">(</span><span class="n">ctx</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">source</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>    <span class="k">if</span> <span class="n">ctx</span><span class="p">[</span><span class="s2">"job_try"</span><span class="p">]</span> <span class="o">&lt;</span> <span class="mi">3</span><span class="p">:</span>
+<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>        <span class="k">raise</span> <span class="n">Retry</span><span class="p">(</span><span class="n">defer</span><span class="o">=</span><span class="mf">0.2</span><span class="p">)</span>                 <span class="c1"># повторити пізніше, не займаючи воркер</span>
+<a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>    <span class="k">return</span> <span class="p">{</span><span class="s2">"source"</span><span class="p">:</span> <span class="n">source</span><span class="p">,</span> <span class="s2">"news_saved"</span><span class="p">:</span> <span class="mi">168</span><span class="p">,</span> <span class="s2">"tries"</span><span class="p">:</span> <span class="n">ctx</span><span class="p">[</span><span class="s2">"job_try"</span><span class="p">]}</span>
+<a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a>
+<a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a><span class="n">pool</span> <span class="o">=</span> <span class="k">await</span> <span class="n">create_pool</span><span class="p">(</span><span class="n">RedisSettings</span><span class="o">.</span><span class="n">from_dsn</span><span class="p">(</span><span class="n">REDIS_URL</span><span class="p">))</span>
+<a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a><span class="n">job</span> <span class="o">=</span> <span class="k">await</span> <span class="n">pool</span><span class="o">.</span><span class="n">enqueue_job</span><span class="p">(</span><span class="s2">"scrape"</span><span class="p">,</span> <span class="s2">"rbc"</span><span class="p">,</span> <span class="n">_job_id</span><span class="o">=</span><span class="s2">"scrape:rbc"</span><span class="p">)</span>     <span class="c1"># у API: поставити й відповісти 202</span>
+</code></pre></div>
+<details class="question">
+<summary>Подумай: що повернеться, якщо поставити задачу з тим самим <code>_job_id</code> ще раз? І що буде з задачею, якщо воркер убити <code>SIGKILL</code> посеред роботи?</summary>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>--- 1. постановка в чергу: відповідь API не чекає виконання
+<a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>job_id: scrape:rbc | статус: queued
+<a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>той самий _job_id ще раз → None (дубль не поставлено)
+<a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a>--- 2. воркер (окремий процес у житті; тут — burst у тому самому процесі)
+<a id="__codelineno-17-5" name="__codelineno-17-5" href="#__codelineno-17-5"></a>спроб scrape: 3 | статус: complete
+<a id="__codelineno-17-6" name="__codelineno-17-6" href="#__codelineno-17-6"></a>результат: {'source': 'rbc', 'news_saved': 168, 'tries': 3}
+<a id="__codelineno-17-7" name="__codelineno-17-7" href="#__codelineno-17-7"></a>broken: success = False | result = ValueError('сторінка змінила розмітку') | job_try = 1
+<a id="__codelineno-17-8" name="__codelineno-17-8" href="#__codelineno-17-8"></a>воркер: виконано 1 | з помилкою 1 | повторів 2
+<a id="__codelineno-17-9" name="__codelineno-17-9" href="#__codelineno-17-9"></a>--- 3. після виконання результат живе keep_result секунд — той самий _job_id знову не ставиться
+<a id="__codelineno-17-10" name="__codelineno-17-10" href="#__codelineno-17-10"></a>enqueue scrape:rbc → None
+<a id="__codelineno-17-11" name="__codelineno-17-11" href="#__codelineno-17-11"></a>--- 4. воркер убили (SIGKILL) посеред задачі
+<a id="__codelineno-17-12" name="__codelineno-17-12" href="#__codelineno-17-12"></a>після SIGKILL: статус in_progress | старти: ['спроба 1']
+<a id="__codelineno-17-13" name="__codelineno-17-13" href="#__codelineno-17-13"></a>новий воркер: статус complete через 14 с | старти: ['спроба 1', 'спроба 2'] | результат: зібрано
+</code></pre></div>
+<p>Дубль не ставиться (<code>None</code>). А задача пережила <code>SIGKILL</code>: новий воркер виконав її знову — на відміну від <code>BackgroundTasks</code> у <a href="#restart">розділі про перезапуск</a>.</p>
+</details>
+<p>Що з цього видно:</p>
+<ul>
+<li><strong>Статус і результат вбудовані</strong>: <code>queued</code> → <code>in_progress</code> → <code>complete</code>, результат зберігається <code>keep_result</code> секунд. Власний <code>JobStore</code> не потрібен.</li>
+<li><strong><code>_job_id</code> — ідемпотентність постановки</strong>: поки задача в черзі або її результат живий, дубль не ставиться (<code>None</code>).</li>
+<li><strong>Повторює лише <code>Retry</code>.</strong> Звичайний виняток (<code>ValueError</code>) — одразу <code>failed</code> після першої спроби, хоча <code>max_tries=5</code>. Повтори для тимчасових помилок задача вмикає сама.</li>
+<li><strong>Задача пережила <code>SIGKILL</code> воркера.</strong> Вона лишилась у Redis зі статусом <code>in_progress</code>, і новий воркер виконав її знову (<code>спроба 2</code>). Чекати довелося 14 с: arq вважає задачу завислою, лише коли зникне її позначка «в роботі», а та живе <code>job_timeout + 10</code> секунд (тут <code>job_timeout=2</code>). Задачу виконано двічі, тож вона мусить бути ідемпотентною.</li>
+</ul>
+<h2 id="which-queue">Яку чергу обрати<a class="headerlink" href="#which-queue" title="Permanent link">&para;</a></h2>
+<p>Демо запускало лише arq. Решту в книзі не встановлено й не запускалось, таблиця спирається на їхню документацію.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>arq</th>
+<th>Celery</th>
+<th>RQ</th>
+<th>Dramatiq</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>задачі</td>
+<td><code>async def</code></td>
+<td>звичайні функції</td>
+<td>звичайні функції</td>
+<td>звичайні функції</td>
+</tr>
+<tr>
+<td>брокер</td>
+<td>Redis</td>
+<td>RabbitMQ, Redis, SQS…</td>
+<td>Redis</td>
+<td>RabbitMQ, Redis</td>
+</tr>
+<tr>
+<td>повтори</td>
+<td><code>Retry</code> з коду; задачі, обірвані зупинкою воркера, виконуються знову</td>
+<td><code>autoretry_for</code>, <code>self.retry()</code></td>
+<td><code>Retry(max=...)</code> при постановці</td>
+<td>за замовчуванням, з паузою, що росте</td>
+</tr>
+<tr>
+<td>підтвердження</td>
+<td>після виконання</td>
+<td><strong>за замовчуванням до виконання</strong>; <code>acks_late=True</code> — після</td>
+<td>—</td>
+<td>після виконання</td>
+</tr>
+<tr>
+<td>розклад (cron)</td>
+<td>вбудований <code>cron</code></td>
+<td><code>celery beat</code> (окремий процес)</td>
+<td>вбудований планувальник</td>
+<td><code>periodiq</code> / APScheduler</td>
+</tr>
+<tr>
+<td>моніторинг</td>
+<td>мінімальний</td>
+<td>Flower</td>
+<td><code>rq-dashboard</code></td>
+<td><code>dramatiq-dashboard</code></td>
+</tr>
+<tr>
+<td>коли брати</td>
+<td>async-застосунок на FastAPI, Redis уже є</td>
+<td>великі системи, складні сценарії (ланцюжки, групи), RabbitMQ</td>
+<td>прості синхронні задачі, мінімум налаштувань</td>
+<td>надійні повтори з коробки, простіше за Celery</td>
+</tr>
+</tbody>
+</table>
+<p>Як обирати:</p>
+<ol>
+<li><strong>Задача коротка, втрата некритична, зовнішній ефект ідемпотентний</strong> — <code>BackgroundTasks</code>. Приклади: лист-сповіщення, запис аудиту, прогрів кешу.</li>
+<li><strong>Задача довга або її не можна загубити, потрібні повтори, розклад чи окремі воркери</strong> — черга. Для async-коду на FastAPI з Redis природно взяти arq. Celery — коли потрібні його можливості або він уже є в системі.</li>
+<li><strong>Кожна задача в черзі — at-least-once</strong>, тож проєктуй її ідемпотентною з першого дня.</li>
+</ol>
+<details class="question">
+<summary>Подумай: що з цього — <code>BackgroundTasks</code>, а що — черга: запис в аудит-журнал після входу адміна; щоденна розсилка дайджесту тисячам підписників; аналіз 500 новин через платну LLM?</summary>
+<p>Аудит — <code>BackgroundTasks</code>: коротко, а втрата одного запису при падінні сервера неприємна, але не катастрофа. Розсилка тисячам — черга: довго, потрібні повтори для тих, кому Telegram відмовив, і не можна надіслати двічі. Аналіз 500 новин — черга, якщо він триває довше за вікно коректної зупинки або його треба масштабувати окремо. Інакше — <code>BackgroundTasks</code> з комітом після кожної новини, щоб збій не скасовував уже зроблене (так у News Hub).</p>
+</details>
+<h2 id="status">Статус задачі<a class="headerlink" href="#status" title="Permanent link">&para;</a></h2>
+<p>Незалежно від інструмента API відповідає однаково: <code>202 Accepted</code> з id задачі (і бажано <code>Location</code> на ресурс статусу), а клієнт опитує <code>GET /jobs/{id}</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Стан</th>
+<th>Що означає</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>queued</code></td>
+<td>прийнято, ще не почато</td>
+</tr>
+<tr>
+<td><code>running</code></td>
+<td>виконується; <code>started_at</code>, прогрес, якщо є</td>
+</tr>
+<tr>
+<td><code>done</code></td>
+<td>готово; результат або посилання на нього</td>
+</tr>
+<tr>
+<td><code>failed</code></td>
+<td>помилка; текст <strong>без</strong> секретів і внутрішніх деталей</td>
+</tr>
+</tbody>
+</table>
+<p>Статус живе обмежений час (TTL). Якщо задача може зависнути, зберігай час останнього оновлення, щоб <code>running</code> без оновлень годину можна було визнати завислим. Альтернативи опитуванню — webhook на адресу клієнта або сповіщення через WebSocket/SSE (<a href="../../01_http_and_rest/api_styles/#webhook">Які бувають API</a>).</p>
+<h2 id="news-hub">У News Hub<a class="headerlink" href="#news-hub" title="Permanent link">&para;</a></h2>
+<div class="admonition tip">
+<p class="admonition-title">Інтерактивна схема</p>
+<p><a href="../../interactive/background_jobs_flow.html" target="_blank">Фоновий збір: 202, статус задачі в Redis, done / failed</a></p>
+</div>
+<p>News Hub використовує <code>BackgroundTasks</code>: <code>POST /api/scrape/jobs</code> → <code>202</code> + <code>job_id</code>, статус — hash <code>job:&lt;id&gt;</code> у Redis з TTL доба (<a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/news_hub/jobs.py"><code>jobs.py</code></a>). Задача на кроці 4:</p>
+<div class="highlight"><span class="filename">steps/04_middleware_redis/news_hub/jobs.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">run_scrape_job</span><span class="p">(</span><span class="n">job_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">collect</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[],</span> <span class="n">Awaitable</span><span class="p">[</span><span class="n">ScrapeOutcome</span><span class="p">]],</span> <span class="n">redis</span><span class="p">:</span> <span class="n">Redis</span><span class="p">,</span>
+<a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>                         <span class="n">session_factory</span><span class="p">:</span> <span class="n">async_sessionmaker</span><span class="p">[</span><span class="n">AsyncSession</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a>    <span class="n">jobs</span> <span class="o">=</span> <span class="n">JobStore</span><span class="p">(</span><span class="n">redis</span><span class="p">)</span>
+<a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a>    <span class="k">await</span> <span class="n">jobs</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">job_id</span><span class="p">,</span> <span class="n">status</span><span class="o">=</span><span class="s2">"running"</span><span class="p">)</span>
+<a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a>    <span class="k">try</span><span class="p">:</span>
+<a id="__codelineno-18-6" name="__codelineno-18-6" href="#__codelineno-18-6"></a>        <span class="n">outcome</span> <span class="o">=</span> <span class="k">await</span> <span class="n">collect</span><span class="p">()</span>
+<a id="__codelineno-18-7" name="__codelineno-18-7" href="#__codelineno-18-7"></a>        <span class="n">valid</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">validate_news</span><span class="p">(</span><span class="n">outcome</span><span class="o">.</span><span class="n">news</span><span class="p">)</span>
+<a id="__codelineno-18-8" name="__codelineno-18-8" href="#__codelineno-18-8"></a>        <span class="k">async</span> <span class="k">with</span> <span class="n">session_factory</span><span class="p">()</span> <span class="k">as</span> <span class="n">session</span><span class="p">:</span>          <span class="c1"># своя сесія: сесія запиту вже закрита</span>
+<a id="__codelineno-18-9" name="__codelineno-18-9" href="#__codelineno-18-9"></a>            <span class="n">saved</span> <span class="o">=</span> <span class="k">await</span> <span class="n">NewsRepository</span><span class="p">(</span><span class="n">session</span><span class="p">)</span><span class="o">.</span><span class="n">add_many</span><span class="p">(</span><span class="n">valid</span><span class="p">)</span>
+<a id="__codelineno-18-10" name="__codelineno-18-10" href="#__codelineno-18-10"></a>            <span class="k">await</span> <span class="n">session</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
+<a id="__codelineno-18-11" name="__codelineno-18-11" href="#__codelineno-18-11"></a>        <span class="k">await</span> <span class="n">NewsCache</span><span class="p">(</span><span class="n">redis</span><span class="p">)</span><span class="o">.</span><span class="n">invalidate</span><span class="p">()</span>                <span class="c1"># після COMMIT</span>
+<a id="__codelineno-18-12" name="__codelineno-18-12" href="#__codelineno-18-12"></a>        <span class="k">await</span> <span class="n">jobs</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">job_id</span><span class="p">,</span> <span class="n">status</span><span class="o">=</span><span class="s2">"done"</span><span class="p">,</span> <span class="n">news_found</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">outcome</span><span class="o">.</span><span class="n">news</span><span class="p">),</span> <span class="n">news_saved</span><span class="o">=</span><span class="n">saved</span><span class="p">,</span>
+<a id="__codelineno-18-13" name="__codelineno-18-13" href="#__codelineno-18-13"></a>                          <span class="n">finished_at</span><span class="o">=</span><span class="n">_now</span><span class="p">())</span>
+<a id="__codelineno-18-14" name="__codelineno-18-14" href="#__codelineno-18-14"></a>    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>                             <span class="c1"># задачу ніхто не чекає — фіксуємо помилку в статусі</span>
+<a id="__codelineno-18-15" name="__codelineno-18-15" href="#__codelineno-18-15"></a>        <span class="n">logger</span><span class="o">.</span><span class="n">exception</span><span class="p">(</span><span class="s2">"scrape job </span><span class="si">%s</span><span class="s2"> failed"</span><span class="p">,</span> <span class="n">job_id</span><span class="p">)</span>
+<a id="__codelineno-18-16" name="__codelineno-18-16" href="#__codelineno-18-16"></a>        <span class="k">await</span> <span class="n">jobs</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">job_id</span><span class="p">,</span> <span class="n">status</span><span class="o">=</span><span class="s2">"failed"</span><span class="p">,</span> <span class="n">error</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">error</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">error</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">finished_at</span><span class="o">=</span><span class="n">_now</span><span class="p">())</span>
+</code></pre></div>
+<p>Що з цієї сторінки там застосовано:</p>
+<table>
+<thead>
+<tr>
+<th>Принцип</th>
+<th>У News Hub</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>задача не бере ресурсів запиту</td>
+<td>своя сесія бази через <code>session_factory()</code>, свій COMMIT (<a href="../../tutorials/04_middleware_redis/background_jobs/#run-job">крок 4</a>); клієнт Redis — аргументом, той самий, що в <code>app.state</code></td>
+</tr>
+<tr>
+<td>виняток не губиться</td>
+<td><code>except Exception</code> → статус <code>failed</code> з текстом помилки</td>
+</tr>
+<tr>
+<td>часткова робота не пропадає</td>
+<td>аналіз LLM комітить кожну новину окремо: збій на 30-й не скасовує 29 (<a href="../../tutorials/07_llm_api/endpoints_and_tests/#job">крок 7</a>)</td>
+</tr>
+<tr>
+<td>збій побічного ефекту ≠ збій задачі</td>
+<td>розсилка сповіщень після збору в <code>try/except</code>: новини вже в базі (<a href="../../tutorials/09_telegram_bot/subscriptions_notify/">крок 9</a>)</td>
+</tr>
+<tr>
+<td>ідемпотентність</td>
+<td>з кроку 9 збір вставляє лише нові новини (<code>insert_new</code>), і сповіщають лише про щойно вставлені; повторний збір не дублює ні новин, ні сповіщень</td>
+</tr>
+<tr>
+<td>розклад</td>
+<td>на кроці 8 збір запускає зовнішній планувальник через підписаний webhook, і повтор того самого запиту відхиляється <code>SET NX</code> (<a href="../../tutorials/08_security/webhooks/#change">крок 8</a>). З кроку 9 є ще й власний цикл розкладу: <code>lifespan</code> запускає його через <code>asyncio.create_task</code>, а слот <code>SET collector:slot NX EX &lt;інтервал&gt;</code> у Redis пускає один збір на інтервал, скільки б процесів API не було (<a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/collector.py"><code>collector.py</code></a>, <code>SCRAPE_INTERVAL_MINUTES</code>; покроково — <a href="../../tutorials/09_telegram_bot/scheduled_collector/">збір новин за розкладом</a>)</td>
+</tr>
+<tr>
+<td>перезапуск</td>
+<td>задача обривається, статус лишається <code>running</code> до TTL — свідомий компроміс</td>
+</tr>
+</tbody>
+</table>
+<p>Цикл розкладу з кроку 9 — ще одна причина тримати Redis в <code>app.state</code>. Його запускає сам <code>lifespan</code>, поза будь-яким запитом, тож жодного <code>Depends</code> там немає взагалі: збирач отримує <code>app.state.redis</code> прямо при створенні.</p>
+<p>Для агрегатора цього досить: збір можна повторити будь-коли, і він ідемпотентний. Черга з окремим воркером знадобилася б, якби задачі тривали довше за <code>stop_grace_period</code>, їх не можна було б повторити вручну або аналіз LLM треба було б масштабувати окремо від API.</p>
+<h2 id="mistakes">Типові помилки<a class="headerlink" href="#mistakes" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Помилка</th>
+<th>Наслідок</th>
+<th>Як правильно</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>передати в задачу сесію бази запиту</td>
+<td>зі <code>scope="function"</code> сесія вже закрита; з <code>"request"</code> задача зав'язана на чужу транзакцію</td>
+<td>своя сесія й свій COMMIT (<a href="../../tutorials/04_middleware_redis/background_jobs/#run-job">крок 4</a>)</td>
+</tr>
+<tr>
+<td>виняток у задачі без <code>try/except</code></td>
+<td>клієнт бачить <code>queued</code>/<code>running</code> назавжди; наступні задачі не запускаються</td>
+<td>ловити й писати <code>failed</code></td>
+</tr>
+<tr>
+<td><code>time.sleep</code> / синхронний клієнт в <code>async def</code> задачі</td>
+<td>зупиняє весь сервер</td>
+<td><code>def</code> (пул потоків) або <code>await</code></td>
+</tr>
+<tr>
+<td>важкі обчислення в <code>BackgroundTasks</code></td>
+<td>займають процес сервера</td>
+<td>окремий процес або воркер</td>
+</tr>
+<tr>
+<td>хвилинна задача в <code>BackgroundTasks</code> за Docker</td>
+<td>обривається на кожному оновленні</td>
+<td>черга або <code>stop_grace_period</code> більший за задачу</td>
+</tr>
+<tr>
+<td><code>BLPOP</code> як «надійна» черга</td>
+<td>задача зникає з воркером</td>
+<td><code>LMOVE</code> + <code>processing</code> або готова черга</td>
+</tr>
+<tr>
+<td>нескінченні повтори без паузи</td>
+<td>добивають чужий сервер, черга забивається</td>
+<td>обмеження спроб, пауза, що росте, dead-черга</td>
+</tr>
+<tr>
+<td>неідемпотентна задача в черзі</td>
+<td>дублікати при повторі</td>
+<td>ключ «вже зроблено», унікальні обмеження</td>
+</tr>
+<tr>
+<td>Celery з налаштуваннями за замовчуванням для задач, які не можна загубити</td>
+<td>підтвердження до виконання: задача, яку обірвало падіння воркера, не повториться</td>
+<td><code>acks_late=True</code> + ідемпотентність</td>
+</tr>
+<tr>
+<td>черга задач у Redis з <code>allkeys-lru</code></td>
+<td>Redis викидає задачі під навантаженням</td>
+<td><code>noeviction</code> для Redis черги (<a href="../redis_basics/#memory">Пам'ять і диск</a>)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="debugging">Налагодження<a class="headerlink" href="#debugging" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>«Задача не виконалась»:</strong> шукай <code>Exception in ASGI application</code> у журналі uvicorn. Так виглядає виняток у <code>BackgroundTasks</code>, якого задача не зловила.</li>
+<li><strong>«Статус завис у <code>running</code>»:</strong> чи не перезапускався сервер (<code>docker compose ps</code>, <code>docker inspect</code> — <code>RestartCount</code>, <code>OOMKilled</code>).</li>
+<li><strong>Черга на Redis:</strong> <code>LLEN</code>, <code>LRANGE … 0 10</code> для списків; для arq — ключі <code>arq:queue</code> (sorted set), <code>arq:job:&lt;id&gt;</code>, <code>arq:in-progress:&lt;id&gt;</code>, <code>arq:result:&lt;id&gt;</code>.</li>
+<li><strong>Повтори:</strong> журнал воркера має показувати номер спроби (<code>job_try</code>) і причину. Без цього не відрізнити тимчасовий збій від помилки в коді.</li>
+<li><strong>Відтворити падіння:</strong> <code>kill -9</code> воркера посеред задачі, як розділ 4 <code>arq_demo.py</code>. Це єдиний спосіб переконатися, що задача справді переживе падіння.</li>
+</ul>
+<h2 id="security">Безпека<a class="headerlink" href="#security" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Дані задачі — це вхід від користувача.</strong> Воркер перевіряє їх так само, як ендпоінт, бо в брокер може писати не лише API.</li>
+<li><strong>Серіалізація:</strong> <code>pickle</code> у брокері означає виконання коду для будь-кого, хто може писати в Redis. arq за замовчуванням використовує <code>pickle</code>, Celery — JSON. Redis черги не має бути доступним ззовні (<a href="../redis_basics/#security">Безпека Redis</a>).</li>
+<li><strong>Текст помилки в статусі</strong> бачить клієнт. Ні трасувань, ні адрес внутрішніх сервісів, ні секретів: деталі — у журнал, клієнту — коротка причина.</li>
+<li><strong>Ліміт на постановку задач</strong>: кожна задача — це робота воркера. Без <a href="../rate_limiting/">rate limit</a> і обмеження довжини черги один клієнт заповнить її на години.</li>
+<li><strong>id задачі</strong> має бути непередбачуваним (<code>uuid4</code>), якщо статус показує чужі дані. Перебором послідовних id можна переглядати чужі задачі.</li>
+</ul>
+<h2 id="questions">Питання<a class="headerlink" href="#questions" title="Permanent link">&para;</a></h2>
+<ol>
+<li>Коли виконуються задачі <code>BackgroundTasks</code> — до відповіді чи після? Паралельно чи по черзі?</li>
+<li>Що станеться з другою задачею, якщо перша кинула виняток? Що побачить клієнт?</li>
+<li>Чому <code>time.sleep</code> у фоновій задачі <code>async def</code> гальмує інші запити, а в <code>def</code> — ні?</li>
+<li>Чому фонова задача News Hub відкриває власну сесію бази, а не бере сесію запиту?</li>
+<li>Що буде з фоновою задачею при <code>docker stop</code>, якщо вона триває 5 секунд? А 30?</li>
+<li>Чим <code>LMOVE</code> у список <code>processing</code> кращий за <code>BLPOP</code>?</li>
+<li>Чому задача в черзі може виконатися двічі і що з цим робити?</li>
+<li>Які винятки arq повторює автоматично?</li>
+<li>Коли News Hub варто було б перейти з <code>BackgroundTasks</code> на чергу?</li>
+</ol>
+<details class="success">
+<summary>Відповіді</summary>
+<ol>
+<li>Після відправлення відповіді, у тому самому виклику ASGI, по черзі в порядку <code>add_task</code>.</li>
+<li>Друга не запуститься. Клієнт уже отримав <code>202</code> і нічого не дізнається; виняток буде лише в журналі сервера.</li>
+<li><code>async def</code> виконується в циклі подій, і <code>time.sleep</code> його зупиняє. <code>def</code> FastAPI виконує в пулі потоків, тож цикл подій вільний.</li>
+<li><code>SessionDep</code> має <code>scope="function"</code>: сесію закривають одразу після ендпоінта, до відповіді, тож задача отримала б закриту сесію. До того ж задача має свою транзакцію й свій COMMIT.</li>
+<li>5 секунд: uvicorn на <code>SIGTERM</code> дочекається її в межах 10 секунд до <code>SIGKILL</code>. 30 секунд: Docker уб'є процес через 10 секунд, і задача пропаде.</li>
+<li>Задача лишається в Redis, доки воркер не підтвердить успіх, і якщо воркер помре, її можна повернути в чергу. <code>BLPOP</code> видаляє задачу в момент, коли її взяли.</li>
+<li>Воркер міг виконати роботу й померти до підтвердження, або задачу поставили двічі. Задачу роблять ідемпотентною: ключ «вже зроблено», унікальні обмеження, <code>_job_id</code>.</li>
+<li>Лише <code>Retry</code>, кинутий задачею. Задачі, обірвані зупинкою чи падінням воркера, виконуються знову. Звичайний виняток одразу робить задачу <code>failed</code>.</li>
+<li>Коли задачі тривають довше за вікно коректної зупинки, їх не можна просто повторити вручну, потрібні автоматичні повтори чи розклад, або аналіз треба масштабувати окремо від API.</li>
+</ol>
+</details>
+<h2 id="reference">Довідка<a class="headerlink" href="#reference" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Задача</th>
+<th>Як</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>відповісти одразу, працювати після</td>
+<td><code>background: BackgroundTasks</code> + <code>background.add_task(f, *args)</code>, статус <code>202</code></td>
+</tr>
+<tr>
+<td>блокуючий код у задачі</td>
+<td><code>def</code>, а не <code>async def</code></td>
+</tr>
+<tr>
+<td>база в задачі</td>
+<td>своя сесія з фабрики й свій COMMIT; ресурси застосунку — аргументами</td>
+</tr>
+<tr>
+<td>статус задачі</td>
+<td><code>202</code> + <code>job_id</code>; hash у Redis з TTL; <code>queued</code> → <code>running</code> → <code>done</code>/<code>failed</code></td>
+</tr>
+<tr>
+<td>задача не має зникнути</td>
+<td>черга: <code>LMOVE ready → processing</code>, <code>LREM</code> після успіху; або arq</td>
+</tr>
+<tr>
+<td>тимчасові збої</td>
+<td>обмежені повтори з паузою, що росте; dead-черга</td>
+</tr>
+<tr>
+<td>повтор не має дублювати</td>
+<td>ідемпотентність: <code>SET … NX EX</code>, унікальні обмеження, <code>_job_id</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="next">Що далі<a class="headerlink" href="#next" title="Permanent link">&para;</a></h2>
+<p><a href="../">Частина VI. Middleware, кеш і фонові задачі</a> — огляд частини. Практика — <a href="../../tutorials/04_middleware_redis/">крок 4</a>, а тести одночасних запитів до ліміту й фонового збору — <a href="../../tutorials/05_api_testing/">крок 5</a>. Наступна частина — <a href="../../07_testing/">Частина VII. Тестування API</a>: усе, що в цій частині трапляється «інколи» (гонка за ліміт, задача, що впала у фоні), треба вміти відтворити й перевірити щоразу.</p>
+<p><strong>Джерела:</strong> FastAPI — <a href="https://fastapi.tiangolo.com/tutorial/background-tasks/">Background Tasks</a>, <a href="https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-with-yield/">Dependencies with yield</a>; <a href="https://starlette.dev/background/">Starlette — Background Tasks</a>; <a href="https://uvicorn.dev/settings/">Uvicorn — Settings</a> (<code>--timeout-graceful-shutdown</code>); <a href="https://docs.docker.com/reference/cli/docker/container/stop/">Docker — docker container stop</a>; Redis — <a href="https://redis.io/docs/latest/commands/lmove/">LMOVE: reliable queue pattern</a>; <a href="https://arq-docs.helpmanual.io/">arq</a>; <a href="https://docs.celeryq.dev/en/stable/userguide/tasks.html">Celery — Tasks</a>; <a href="https://python-rq.org/docs/">RQ</a>; <a href="https://dramatiq.io/">Dramatiq</a>; MDN — <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/202">202 Accepted</a>; IETF — <a href="https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/">The Idempotency-Key HTTP Header Field</a> (чернетка).</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+<aside class="nk-share" aria-label="Share this page" data-nk-share-url="https://nikoriak.dev/news_hub/en/06_middleware_cache_jobs/background_jobs/" data-nk-share-title="Фонові задачі й черги — News Hub — FastAPI book">
+  <span class="nk-share__label">Share</span>
+  <a class="nk-share__btn" href="https://t.me/share/url?url=https%3A//nikoriak.dev/news_hub/en/06_middleware_cache_jobs/background_jobs/&text=%D0%A4%D0%BE%D0%BD%D0%BE%D0%B2%D1%96%20%D0%B7%D0%B0%D0%B4%D0%B0%D1%87%D1%96%20%D0%B9%20%D1%87%D0%B5%D1%80%D0%B3%D0%B8%20%E2%80%94%20News%20Hub%20%E2%80%94%20FastAPI%20book" target="_blank" rel="noopener" title="Telegram" aria-label="Telegram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M256 8a248 248 0 1 0 0 496 248 248 0 1 0 0-496m115 168.7c-3.7 39.2-19.9 134.4-28.1 178.3-3.5 18.6-10.3 24.8-16.9 25.4-14.4 1.3-25.3-9.5-39.3-18.7-21.8-14.3-34.2-23.2-55.3-37.2-24.5-16.1-8.6-25 5.3-39.5 3.7-3.8 67.1-61.5 68.3-66.7.2-.7.3-3.1-1.2-4.4s-3.6-.8-5.1-.5c-2.2.5-37.1 23.5-104.6 69.1-9.9 6.8-18.9 10.1-26.9 9.9-8.9-.2-25.9-5-38.6-9.1-15.5-5-27.9-7.7-26.8-16.3.6-4.5 6.7-9 18.4-13.7 72.3-31.5 120.5-52.3 144.6-62.3 68.9-28.6 83.2-33.6 92.5-33.8 2.1 0 6.6.5 9.6 2.9 2 1.7 3.2 4.1 3.5 6.7.5 3.2.6 6.5.4 9.8z"/></svg></a>
+  <a class="nk-share__btn" href="viber://forward?text=%D0%A4%D0%BE%D0%BD%D0%BE%D0%B2%D1%96%20%D0%B7%D0%B0%D0%B4%D0%B0%D1%87%D1%96%20%D0%B9%20%D1%87%D0%B5%D1%80%D0%B3%D0%B8%20%E2%80%94%20News%20Hub%20%E2%80%94%20FastAPI%20book%20https%3A//nikoriak.dev/news_hub/en/06_middleware_cache_jobs/background_jobs/" title="Viber" aria-label="Viber"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M444.3 49.9C431.6 38.2 380.2.9 265.6.4c0 0-135.1-8.1-200.9 52.3C28.1 89.3 15.2 143 13.8 209.5s-3.1 191.1 117 224.9h.1l-.1 51.6s-.8 20.9 13 25.1c16.6 5.2 26.4-10.7 42.3-27.8 8.7-9.4 20.7-23.2 29.8-33.7 82.2 6.9 145.3-8.9 152.5-11.2 16.6-5.4 110.5-17.4 125.7-142 15.8-128.6-7.6-209.8-49.8-246.5M458.2 287c-12.9 104-89 110.6-103 115.1-6 1.9-61.5 15.7-131.2 11.2 0 0-52 62.7-68.2 79-5.3 5.3-11.1 4.8-11-5.7 0-6.9.4-85.7.4-85.7-101.8-28.2-95.8-134.3-94.7-189.8s11.6-101 42.6-131.6c55.7-50.5 170.4-43 170.4-43 96.9.4 143.3 29.6 154.1 39.4 35.7 30.6 53.9 103.8 40.6 211.1m-139-80.8c.4 8.6-12.5 9.2-12.9.6-1.1-22-11.4-32.7-32.6-33.9-8.6-.5-7.8-13.4.7-12.9 27.9 1.5 43.4 17.5 44.8 46.2m20.3 11.3c1-42.4-25.5-75.6-75.8-79.3-8.5-.6-7.6-13.5.9-12.9 58 4.2 88.9 44.1 87.8 92.5-.1 8.6-13.1 8.2-12.9-.3m47 13.4c.1 8.6-12.9 8.7-12.9.1-.6-81.5-54.9-125.9-120.8-126.4-8.5-.1-8.5-12.9 0-12.9 73.7.5 133 51.4 133.7 139.2M375.2 329v.2c-10.8 19-31 40-51.8 33.3l-.2-.3c-21.1-5.9-70.8-31.5-102.2-56.5-16.2-12.8-31-27.9-42.4-42.4-10.3-12.9-20.7-28.2-30.8-46.6-21.3-38.5-26-55.7-26-55.7-6.7-20.8 14.2-41 33.3-51.8h.2c9.2-4.8 18-3.2 23.9 3.9 0 0 12.4 14.8 17.7 22.1 5 6.8 11.7 17.7 15.2 23.8 6.1 10.9 2.3 22-3.7 26.6l-12 9.6c-6.1 4.9-5.3 14-5.3 14s17.8 67.3 84.3 84.3c0 0 9.1.8 14-5.3l9.6-12c4.6-6 15.7-9.8 26.6-3.7 14.7 8.3 33.4 21.2 45.8 32.9 7 5.7 8.6 14.4 3.8 23.6"/></svg></a>
+  <a class="nk-share__btn" href="https://wa.me/?text=%D0%A4%D0%BE%D0%BD%D0%BE%D0%B2%D1%96%20%D0%B7%D0%B0%D0%B4%D0%B0%D1%87%D1%96%20%D0%B9%20%D1%87%D0%B5%D1%80%D0%B3%D0%B8%20%E2%80%94%20News%20Hub%20%E2%80%94%20FastAPI%20book%20https%3A//nikoriak.dev/news_hub/en/06_middleware_cache_jobs/background_jobs/" target="_blank" rel="noopener" title="WhatsApp" aria-label="WhatsApp"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M380.9 97.1C339 55.1 283.2 32 223.9 32c-122.4 0-222 99.6-222 222 0 39.1 10.2 77.3 29.6 111L0 480l117.7-30.9c32.4 17.7 68.9 27 106.1 27h.1c122.3 0 224.1-99.6 224.1-222 0-59.3-25.2-115-67.1-157m-157 341.6c-33.2 0-65.7-8.9-94-25.7l-6.7-4-69.8 18.3L72 359.2l-4.4-7c-18.5-29.4-28.2-63.3-28.2-98.2 0-101.7 82.8-184.5 184.6-184.5 49.3 0 95.6 19.2 130.4 54.1s56.2 81.2 56.1 130.5c0 101.8-84.9 184.6-186.6 184.6m101.2-138.2c-5.5-2.8-32.8-16.2-37.9-18-5.1-1.9-8.8-2.8-12.5 2.8s-14.3 18-17.6 21.8c-3.2 3.7-6.5 4.2-12 1.4-32.6-16.3-54-29.1-75.5-66-5.7-9.8 5.7-9.1 16.3-30.3 1.8-3.7.9-6.9-.5-9.7s-12.5-30.1-17.1-41.2c-4.5-10.8-9.1-9.3-12.5-9.5-3.2-.2-6.9-.2-10.6-.2s-9.7 1.4-14.8 6.9c-5.1 5.6-19.4 19-19.4 46.3s19.9 53.7 22.6 57.4c2.8 3.7 39.1 59.7 94.8 83.8 35.2 15.2 49 16.5 66.6 13.9 10.7-1.6 32.8-13.4 37.4-26.4s4.6-24.1 3.2-26.4c-1.3-2.5-5-3.9-10.5-6.6"/></svg></a>
+  <a class="nk-share__btn" href="https://www.facebook.com/sharer/sharer.php?u=https%3A//nikoriak.dev/news_hub/en/06_middleware_cache_jobs/background_jobs/" target="_blank" rel="noopener" title="Facebook" aria-label="Facebook"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M512 256C512 114.6 397.4 0 256 0S0 114.6 0 256c0 120 82.7 220.8 194.2 248.5V334.2h-52.8V256h52.8v-33.7c0-87.1 39.4-127.5 125-127.5 16.2 0 44.2 3.2 55.7 6.4V172c-6-.6-16.5-1-29.6-1-42 0-58.2 15.9-58.2 57.2V256h83.6l-14.4 78.2H287v175.9C413.8 494.8 512 386.9 512 256"/></svg></a>
+  <a class="nk-share__btn" href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A//nikoriak.dev/news_hub/en/06_middleware_cache_jobs/background_jobs/" target="_blank" rel="noopener" title="LinkedIn" aria-label="LinkedIn"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M416 32H31.9C14.3 32 0 46.5 0 64.3v383.4C0 465.5 14.3 480 31.9 480H416c17.6 0 32-14.5 32-32.3V64.3c0-17.8-14.4-32.3-32-32.3M135.4 416H69V202.2h66.5V416zM102.2 96a38.5 38.5 0 1 1 0 77 38.5 38.5 0 1 1 0-77m282.1 320h-66.4V312c0-24.8-.5-56.7-34.5-56.7-34.6 0-39.9 27-39.9 54.9V416h-66.4V202.2h63.7v29.2h.9c8.9-16.8 30.6-34.5 62.9-34.5 67.2 0 79.7 44.3 79.7 101.9z"/></svg></a>
+  <a class="nk-share__btn" href="https://x.com/intent/post?url=https%3A//nikoriak.dev/news_hub/en/06_middleware_cache_jobs/background_jobs/&text=%D0%A4%D0%BE%D0%BD%D0%BE%D0%B2%D1%96%20%D0%B7%D0%B0%D0%B4%D0%B0%D1%87%D1%96%20%D0%B9%20%D1%87%D0%B5%D1%80%D0%B3%D0%B8%20%E2%80%94%20News%20Hub%20%E2%80%94%20FastAPI%20book" target="_blank" rel="noopener" title="X" aria-label="X"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M357.2 48h70.6L273.6 224.2 455 464H313L201.7 318.6 74.5 464H3.8l164.9-188.5L-5.2 48h145.6l100.5 132.9zm-24.8 373.8h39.1L119.1 88h-42z"/></svg></a>
+  <button class="nk-share__btn nk-share__copy" type="button" title="Copy link" aria-label="Copy link" data-nk-done="Link copied"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10.59 13.41c.41.39.41 1.03 0 1.42-.39.39-1.03.39-1.42 0a5.003 5.003 0 0 1 0-7.07l3.54-3.54a5.003 5.003 0 0 1 7.07 0 5.003 5.003 0 0 1 0 7.07l-1.49 1.49c.01-.82-.12-1.64-.4-2.42l.47-.48a2.98 2.98 0 0 0 0-4.24 2.98 2.98 0 0 0-4.24 0l-3.53 3.53a2.98 2.98 0 0 0 0 4.24m2.82-4.24c.39-.39 1.03-.39 1.42 0a5.003 5.003 0 0 1 0 7.07l-3.54 3.54a5.003 5.003 0 0 1-7.07 0 5.003 5.003 0 0 1 0-7.07l1.49-1.49c-.01.82.12 1.64.4 2.43l-.47.47a2.98 2.98 0 0 0 0 4.24 2.98 2.98 0 0 0 4.24 0l3.53-3.53a2.98 2.98 0 0 0 0-4.24.973.973 0 0 1 0-1.42"/></svg></button>
+  <button class="nk-share__btn nk-share__native" type="button" hidden title="Share…" aria-label="Share…"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91s2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08"/></svg></button>
+  <span class="nk-share__status" role="status" aria-live="polite"></span>
+</aside>
+
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../rate_limiting/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Rate limit">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Rate limit
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../../07_testing/" class="md-footer__link md-footer__link--next" aria-label="Next: Overview">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Overview
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      © 2026 Viktor Nikoriak · text — <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, code — MIT
+    </div>
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["navigation.tabs","navigation.sections","navigation.indexes","navigation.path","navigation.prune","navigation.footer","toc.follow","search.highlight","search.suggest","content.code.copy","content.tabs.link"],"redirect":null,"search":"../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+
+      <script src="../../assets/javascripts/bundle.40ef154a.min.js"></script>
+      
+      
+        <script src="../../javascripts/mermaid_labels.js"></script>
+      
+        <script src="../../javascripts/sidebars.js"></script>
+      
+        <script src="../../javascripts/share.js"></script>
+      
+    
+<script>
+(function () {
+  function addSiteLinks() {
+    var bar = document.querySelector(".nk-sitebar");
+    var title = document.querySelector(".md-nav--primary > .md-nav__title");
+    if (!bar || !title || document.querySelector(".nk-drawer-links")) return;
+    var box = bar.cloneNode(true);
+    box.className = "nk-drawer-links";
+    title.insertAdjacentElement("afterend", box);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", addSiteLinks);
+  else addSiteLinks();
+})();
+</script>
+
+  </body>
+</html>

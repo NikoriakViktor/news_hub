@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Аналіз новини LLM: провайдер, перевірка, circuit breaker</title>
+<link rel="stylesheet" href="_engine/flow.css">
+</head>
+<body>
+<noscript>Ця схема потребує JavaScript.</noscript>
+<script>
+window.FLOW = {
+ "id": "news-hub-llm-analysis-flow",
+ "title": "Аналіз новини <b>LLM<\/b>: провайдер, перевірка, <b>circuit breaker<\/b>",
+ "subtitle": "Шлях запиту від клієнта до моделі й назад · код кроку 7 (steps/07_llm_api)",
+ "board": {
+  "w": 1080,
+  "h": 1330
+ },
+ "scenes": [
+  {
+   "id": "ok",
+   "label": "① Успіх ✅",
+   "color": "#1aa05a",
+   "seq": [
+    "client",
+    "endpoint",
+    "make_llm",
+    "guarded",
+    "cache",
+    "prompt",
+    "breaker",
+    "provider",
+    "validate",
+    "save",
+    "r200"
+   ],
+   "edges": [
+    "e1",
+    "e2",
+    "e3",
+    "e5",
+    "e6",
+    "e7",
+    "e10",
+    "e14",
+    "e18",
+    "e20",
+    "e21"
+   ]
+  },
+  {
+   "id": "invalid",
+   "label": "② Невалідна відповідь ❌",
+   "color": "#c98e1c",
+   "seq": [
+    "client",
+    "endpoint",
+    "guarded",
+    "cache",
+    "prompt",
+    "breaker",
+    "provider",
+    "validate",
+    "retry",
+    "invalid"
+   ],
+   "edges": [
+    "e1",
+    "e4",
+    "e5",
+    "e6",
+    "e7",
+    "e10",
+    "e14",
+    "e15",
+    "e16",
+    "e17"
+   ]
+  },
+  {
+   "id": "down",
+   "label": "③ Провайдер лежить → 502",
+   "color": "#e0533d",
+   "seq": [
+    "client",
+    "endpoint",
+    "guarded",
+    "cache",
+    "prompt",
+    "breaker",
+    "provider",
+    "fail",
+    "r502"
+   ],
+   "edges": [
+    "e1",
+    "e4",
+    "e5",
+    "e6",
+    "e7",
+    "e10",
+    "e11",
+    "e12",
+    "e13"
+   ]
+  },
+  {
+   "id": "open",
+   "label": "④ Breaker відкритий → 503",
+   "color": "#7a52d8",
+   "seq": [
+    "client",
+    "endpoint",
+    "guarded",
+    "cache",
+    "prompt",
+    "breaker",
+    "r503"
+   ],
+   "edges": [
+    "e1",
+    "e4",
+    "e5",
+    "e6",
+    "e7",
+    "e8",
+    "e9"
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "id": "client",
+   "x": 540,
+   "y": 60,
+   "w": 380,
+   "h": 84,
+   "cat": "client",
+   "ic": "🧑‍💻",
+   "title": "POST /api/news/1/analyze",
+   "sub": "клієнт просить аналіз новини «Реформа ЗСУ»",
+   "d": {
+    "tag": "Клієнт",
+    "lead": "Клієнт (Swagger, curl) просить проаналізувати новину з <b>id=1<\/b>. Тіла немає: усе, що потрібно, — заголовок новини в базі.",
+    "code": [
+     "$ curl -X POST localhost:8000/api/news/1/analyze"
+    ],
+    "note": "<code>?force=true<\/code> — аналізувати заново. Перед ендпоінтом стоїть rate limit: не більше <b>10<\/b> запитів на аналіз за 60 с з однієї адреси (<code>ANALYZE_RATE_LIMIT<\/code>), далі <b>429<\/b> і <code>Retry-After<\/code>.",
+    "src": "steps/07_llm_api/news_hub/middleware.py · limited_action"
+   }
+  },
+  {
+   "id": "endpoint",
+   "x": 540,
+   "y": 200,
+   "w": 360,
+   "h": 84,
+   "cat": "view",
+   "ic": "🧭",
+   "title": "analyze()",
+   "sub": "новина з бази · уже аналізували?",
+   "d": {
+    "tag": "Ендпоінт",
+    "lead": "FastAPI спершу розв'язує залежності: <code>RowDep<\/code> бере новину з бази (немає — <b>404<\/b>), <code>LLMDep<\/code> дає клієнт моделі. Якщо новину вже аналізували, модель <b>не викликається<\/b>: відповідь з бази, <code>source=\"db\"<\/code>.",
+    "code": [
+     "async def analyze(row: RowDep, repo: RepoDep, llm: LLMDep, redis: RedisDep,",
+     "                  force: Annotated[bool, Query(...)] = False) -> AnalyzeOut:",
+     "    if row.analyzed_at is not None and not force:",
+     "        ...",
+     "        return AnalyzeOut(news_id=row.id, source=\"db\", ...)",
+     "    result = await analyze_news(row.title, llm, AnalysisCache(redis), refresh=force)"
+    ],
+    "src": "steps/07_llm_api/news_hub/api.py · analyze"
+   }
+  },
+  {
+   "id": "make_llm",
+   "x": 190,
+   "y": 290,
+   "w": 270,
+   "h": 96,
+   "cat": "service",
+   "ic": "🔀",
+   "title": "make_llm()",
+   "sub": "вибір провайдера при старті · LLM_PROVIDER",
+   "d": {
+    "tag": "Вибір провайдера",
+    "lead": "Провайдера обирають <b>один раз<\/b>, у <code>lifespan<\/code>, за змінною <code>LLM_PROVIDER<\/code>: <b>gemini<\/b> (за замовчуванням), <b>claude<\/b>, <b>anthropic<\/b> або <b>fake<\/b>. Немає ключа — <code>None<\/code>, і ендпоінт відповідає <b>503<\/b> «LLM не налаштовано».",
+    "code": [
+     "provider = provider or os.getenv(\"LLM_PROVIDER\", \"gemini\")",
+     "if provider == \"fake\":",
+     "    return FakeLLM()",
+     "if provider == \"gemini\":",
+     "    if not (key := os.getenv(\"GEMINI_API_KEY\")):",
+     "        return None",
+     "    ...",
+     "    return GeminiClient(key, models)",
+     "if provider == \"claude\":",
+     "    ...",
+     "    return AnthropicClient(key, ..., effort=..., name=\"claude\")"
+    ],
+    "note": "Решта коду бачить лише протокол <code>LLMClient<\/code> з методом <code>generate()<\/code>: який провайдер відповідає, вона не знає. Тести підміняють <code>get_llm_client<\/code> на <code>FakeLLM<\/code>.",
+    "src": "steps/07_llm_api/news_hub/llm.py · make_llm"
+   }
+  },
+  {
+   "id": "guarded",
+   "x": 540,
+   "y": 360,
+   "w": 380,
+   "h": 84,
+   "cat": "mw",
+   "ic": "🛡️",
+   "title": "get_llm() → GuardedLLM",
+   "sub": "будь-який клієнт — лише через breaker",
+   "d": {
+    "tag": "Залежність",
+    "lead": "Залежність <code>get_llm<\/code> загортає клієнт провайдера в <b>GuardedLLM<\/b> з <code>CircuitBreaker<\/code> у Redis. Інтерфейс той самий, тож <code>analyze_news<\/code> не знає, що між ним і моделлю стоїть запобіжник.",
+    "code": [
+     "def get_llm(client: Annotated[LLMClient, Depends(get_llm_client)], redis: RedisDep) -> LLMClient:",
+     "    \"\"\"Будь-який клієнт — лише через breaker.\"\"\"",
+     "    return GuardedLLM(client, CircuitBreaker(redis))"
+    ],
+    "src": "steps/07_llm_api/news_hub/api.py · get_llm"
+   }
+  },
+  {
+   "id": "cache",
+   "x": 540,
+   "y": 480,
+   "w": 380,
+   "h": 76,
+   "cat": "cache",
+   "ic": "⚡",
+   "title": "AnalysisCache.get()",
+   "sub": "llm:analysis:&lt;хеш заголовка&gt; у Redis",
+   "d": {
+    "tag": "Кеш аналізу",
+    "lead": "Той самий заголовок двічі не аналізуємо: готовий <code>NewsAnalysis<\/code> лежить у Redis 7 днів за хешем тексту. <b>Промах<\/b> — ідемо до моделі. Влучання — <code>source=\"cache\"<\/code>, без платного виклику.",
+    "code": [
+     "def text_hash(title: str) -> str:",
+     "    return hashlib.sha256(f\"v{PROMPT_VERSION}:{title.strip()}\".encode()).hexdigest()[:16]",
+     "...",
+     "raw = await self._redis.get(f\"llm:analysis:{text_hash(title)}\")"
+    ],
+    "note": "<code>PROMPT_VERSION<\/code> — у ключі: змінили промпт чи схему → нова версія → старий кеш не читається.",
+    "src": "steps/07_llm_api/news_hub/analysis.py · AnalysisCache.get"
+   }
+  },
+  {
+   "id": "prompt",
+   "x": 540,
+   "y": 595,
+   "w": 380,
+   "h": 76,
+   "cat": "service",
+   "ic": "📝",
+   "title": "build_prompt()",
+   "sub": "заголовок — дані між &lt;news&gt; і &lt;/news&gt;",
+   "d": {
+    "tag": "Промпт",
+    "lead": "Заголовок новини — це <b>дані<\/b>, а не інструкція. Він стоїть між мітками, а <code>SYSTEM_PROMPT<\/code> каже не виконувати нічого з того, що там написано.",
+    "code": [
+     "def build_prompt(title: str) -> str:",
+     "    clean = title.replace(\"<news>\", \"\").replace(\"<\/news>\", \"\")",
+     "    return f\"Проаналізуй новину.\\n<news>\\n{clean}\\n<\/news>\""
+    ],
+    "note": "Мітки з самого заголовка прибираються: інакше текст «закрив» би блок даних і дописав свої вказівки (промпт-ін'єкція).",
+    "danger": true,
+    "src": "steps/07_llm_api/news_hub/analysis.py · build_prompt"
+   }
+  },
+  {
+   "id": "breaker",
+   "x": 540,
+   "y": 725,
+   "w": 260,
+   "h": 112,
+   "cat": "decision",
+   "ic": "❓",
+   "title": "breaker відкритий?",
+   "shape": "diamond",
+   "d": {
+    "tag": "Circuit breaker",
+    "lead": "<code>GuardedLLM.generate<\/code> спершу питає Redis, чи живий ключ <code>cb:llm:open<\/code>. Немає ключа — <b>закрито<\/b>, викликаємо провайдера. Є — <b>відкрито<\/b>: провайдера не турбуємо, одразу <code>CircuitOpen<\/code>.",
+    "code": [
+     "if wait := await self.breaker.retry_after():",
+     "    raise CircuitOpen(wait)",
+     "...",
+     "ttl: int = await self._redis.ttl(self.open_key)"
+    ],
+    "note": "Стани в коді — лише два: <b>закрито<\/b> і <b>відкрито<\/b>. Окремого half-open немає: коли TTL ключа (300 с) мине, ключ зникає сам, і наступний запит знову йде до провайдера. Redis недоступний → breaker вважається закритим.",
+    "src": "steps/07_llm_api/news_hub/llm.py · GuardedLLM.generate, CircuitBreaker.retry_after"
+   }
+  },
+  {
+   "id": "r503",
+   "x": 890,
+   "y": 725,
+   "w": 290,
+   "h": 84,
+   "cat": "err",
+   "ic": "⏸",
+   "title": "503 + Retry-After",
+   "sub": "CircuitOpen → llm_error_handler",
+   "d": {
+    "tag": "Відповідь: breaker відкритий",
+    "lead": "Швидка відмова: модель не викликали, клієнт одразу знає, <b>скільки секунд<\/b> чекати.",
+    "code": [
+     "if isinstance(error, CircuitOpen):",
+     "    return JSONResponse(status_code=503, headers={\"Retry-After\": str(error.retry_after)},",
+     "                        content={\"detail\": str(error)})"
+    ],
+    "note": "detail: «LLM тимчасово вимкнено після серії збоїв; спробуй через N с».",
+    "src": "steps/07_llm_api/news_hub/api.py · llm_error_handler"
+   }
+  },
+  {
+   "id": "provider",
+   "x": 540,
+   "y": 865,
+   "w": 360,
+   "h": 96,
+   "cat": "ext",
+   "ic": "🌐",
+   "title": "GeminiClient.generate()",
+   "sub": "пул моделей · тайм-аут LLM_TIMEOUT=30 · повтор 503/504",
+   "d": {
+    "tag": "Виклик провайдера",
+    "lead": "Gemini: моделі пулу по черзі. <b>404/408/429/5xx<\/b> — пробуємо наступну модель; <b>503/504<\/b> — ще й один повтор тієї ж моделі після паузи 1 с, якщо вкладаємось у тайм-аут. 400/401/403 — наша помилка, пул не перебираємо. Claude: SDK сам повторює (<code>max_retries=2<\/code>).",
+    "code": [
+     "MODEL_POOL = [\"gemini-3.5-flash-lite\", \"gemini-flash-lite-latest\", \"gemini-3.5-flash\", \"gemini-2.5-flash\"]",
+     "RETRY_NEXT_MODEL = {404, 408, 429, 500, 502, 503, 504}",
+     "RETRY_SAME_MODEL = {503, 504}",
+     "...",
+     "response = await self._client.aio.models.generate_content(model=model, contents=prompt,",
+     "                                                          config=config)"
+    ],
+    "note": "Відповідь просимо лише JSON за схемою (<code>response_json_schema=schema.model_json_schema()<\/code>), <code>temperature=0.2<\/code>. Відповів — <code>record_success()<\/code> обнуляє лічильник збоїв.",
+    "src": "steps/07_llm_api/news_hub/llm.py · GeminiClient.generate"
+   }
+  },
+  {
+   "id": "fail",
+   "x": 190,
+   "y": 865,
+   "w": 260,
+   "h": 96,
+   "cat": "err",
+   "ic": "💥",
+   "title": "LLMUnavailable",
+   "sub": "record_failure(): INCR cb:llm:failures",
+   "d": {
+    "tag": "Збій провайдера",
+    "lead": "Жодна модель не відповіла (чи ключ не прийнято) → <code>LLMUnavailable<\/code>. Breaker рахує збій атомарно. <b>5 збоїв<\/b> за 300 с → ключ <code>cb:llm:open<\/code> на 300 с: breaker <b>відкрито<\/b>.",
+    "code": [
+     "except LLMUnavailable:",
+     "    await self.breaker.record_failure()",
+     "    raise",
+     "...",
+     "pipe.incr(self.failures_key)",
+     "pipe.expire(self.failures_key, self.window, nx=True)",
+     "...",
+     "if failures >= self.threshold:",
+     "    await self._redis.set(self.open_key, 1, ex=self.cooldown)"
+    ],
+    "note": "<code>InvalidLLMOutput<\/code> (модель відповіла, але не те) збоєм провайдера <b>не рахується<\/b>.",
+    "src": "steps/07_llm_api/news_hub/llm.py · GuardedLLM.generate, CircuitBreaker.record_failure"
+   }
+  },
+  {
+   "id": "r502",
+   "x": 190,
+   "y": 1005,
+   "w": 260,
+   "h": 84,
+   "cat": "err",
+   "ic": "😕",
+   "title": "502 Bad Gateway",
+   "sub": "провайдер LLM недоступний",
+   "d": {
+    "tag": "Відповідь: провайдер недоступний",
+    "lead": "Подробиці (моделі, коди) — лише в журналі. Клієнт бачить коротку причину.",
+    "code": [
+     "reason = \"невалідна відповідь моделі\" if isinstance(error, InvalidLLMOutput) else \"провайдер LLM недоступний\"",
+     "return JSONResponse(status_code=502, content={\"detail\": f\"{reason}: {error}\"})"
+    ],
+    "note": "detail: «провайдер LLM недоступний: моделі Gemini зараз недоступні».",
+    "src": "steps/07_llm_api/news_hub/api.py · llm_error_handler"
+   }
+  },
+  {
+   "id": "validate",
+   "x": 540,
+   "y": 1005,
+   "w": 260,
+   "h": 112,
+   "cat": "decision",
+   "ic": "❓",
+   "title": "NewsAnalysis?",
+   "shape": "diamond",
+   "d": {
+    "tag": "Межа довіри",
+    "lead": "Відповідь моделі — такі самі <b>чужі дані<\/b>, як HTML з сайту. Її перевіряє Pydantic: <code>extra=\"forbid\"<\/code>, тема — лише з переліку, тональність — одна з трьох, до 5 ключових слів.",
+    "code": [
+     "class NewsAnalysis(BaseModel):",
+     "    model_config = ConfigDict(extra=\"forbid\", str_strip_whitespace=True)",
+     "    summary: str = Field(min_length=5, max_length=300)",
+     "    category: Topic",
+     "    sentiment: Sentiment",
+     "    keywords: list[str] = Field(max_length=5)"
+    ],
+    "src": "steps/07_llm_api/news_hub/analysis.py · NewsAnalysis, _parse"
+   }
+  },
+  {
+   "id": "retry",
+   "x": 890,
+   "y": 1005,
+   "w": 290,
+   "h": 96,
+   "cat": "service",
+   "ic": "🔁",
+   "title": "ще одна спроба",
+   "sub": "промпт + текст помилок валідації",
+   "d": {
+    "tag": "Повтор",
+    "lead": "Одна повторна спроба: моделі показують, <b>що саме<\/b> не так. Більше — лише витрата токенів. Другий виклик іде знову через <code>GuardedLLM<\/code>.",
+    "code": [
+     "problems = \"; \".join(f\"{'.'.join(map(str, e['loc'])) or 'json'}: {e['msg']}\" for e in error.errors())",
+     "retry_prompt = f\"{prompt}\\n\\nПопередня відповідь не пройшла перевірку: {problems}. Поверни лише JSON за схемою.\"",
+     "reply = await llm.generate(retry_prompt, system=SYSTEM_PROMPT, schema=NewsAnalysis)"
+    ],
+    "src": "steps/07_llm_api/news_hub/analysis.py · analyze_news"
+   }
+  },
+  {
+   "id": "invalid",
+   "x": 890,
+   "y": 1140,
+   "w": 290,
+   "h": 84,
+   "cat": "err",
+   "ic": "❌",
+   "title": "502 · InvalidLLMOutput",
+   "sub": "невалідна відповідь моделі",
+   "d": {
+    "tag": "Відповідь: невалідна двічі",
+    "lead": "Друга відповідь теж не пройшла схему → <code>InvalidLLMOutput<\/code> → <b>502<\/b>. Нічого не записано ні в базу, ні в кеш.",
+    "code": [
+     "except ValidationError as again:",
+     "    raise InvalidLLMOutput(f\"{reply.model}: відповідь не пройшла перевірку двічі: \"",
+     "                           f\"{again.error_count()} помилок\") from again"
+    ],
+    "note": "Claude теж кидає <code>InvalidLLMOutput<\/code>: <code>stop_reason<\/code> «refusal» чи «max_tokens» — не відповідь.",
+    "src": "steps/07_llm_api/news_hub/analysis.py · analyze_news"
+   }
+  },
+  {
+   "id": "save",
+   "x": 540,
+   "y": 1140,
+   "w": 380,
+   "h": 84,
+   "cat": "db",
+   "ic": "💾",
+   "title": "cache.set() + save_analysis()",
+   "sub": "Redis на 7 днів · рядок новини в базі",
+   "d": {
+    "tag": "Збереження",
+    "lead": "Перевірений аналіз іде в кеш Redis (<code>TTL = 7 * 24 * 3600<\/code>) і в рядок новини: <code>summary<\/code>, <code>ai_category<\/code>, <code>sentiment<\/code>, <code>keywords<\/code>, <code>analyzed_at<\/code>.",
+    "code": [
+     "if cache:",
+     "    await cache.set(title, analysis)",
+     "...",
+     "row.summary, row.ai_category, row.sentiment = analysis.summary, analysis.category, analysis.sentiment",
+     "row.keywords = list(analysis.keywords)",
+     "row.analyzed_at = analyzed_at = datetime.now(timezone.utc)",
+     "await self._session.flush()"
+    ],
+    "note": "COMMIT робить залежність сесії вже після ендпоінта.",
+    "src": "steps/07_llm_api/news_hub/analysis.py · analyze_news; repository.py · save_analysis"
+   }
+  },
+  {
+   "id": "r200",
+   "x": 540,
+   "y": 1270,
+   "w": 340,
+   "h": 84,
+   "cat": "resp",
+   "ic": "✅",
+   "title": "200 AnalyzeOut",
+   "sub": "source=\"llm\" · model · токени · analysis",
+   "d": {
+    "tag": "Відповідь",
+    "lead": "Клієнт отримує результат і звідки він: <code>llm<\/code> — новий виклик моделі (з назвою моделі й токенами), <code>cache<\/code> — з Redis, <code>db<\/code> — уже був у базі.",
+    "code": [
+     "{\"news_id\":1,\"source\":\"llm\",\"model\":\"fake\",\"input_tokens\":11,\"output_tokens\":24,",
+     " \"analyzed_at\":\"2026-12-16T11:10:29.635618Z\",",
+     " \"analysis\":{\"summary\":\"Реформа ЗСУ\",\"category\":\"Інше\",\"sentiment\":\"нейтральна\",\"keywords\":[\"реформа\"]}}"
+    ],
+    "note": "Справжній вивід з книги — з <code>FakeLLM<\/code> (<code>model: \"fake\"<\/code>), без мережі й ключа.",
+    "src": "steps/07_llm_api/news_hub/api.py · analyze"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "from": "client",
+   "to": "endpoint",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "e2",
+   "from": "endpoint",
+   "to": "make_llm",
+   "t": "neutral",
+   "kind": "curve",
+   "f": [
+    360,
+    200
+   ],
+   "c1": [
+    250,
+    200
+   ],
+   "c2": [
+    190,
+    205
+   ],
+   "t2": [
+    190,
+    242
+   ]
+  },
+  {
+   "id": "e3",
+   "from": "make_llm",
+   "to": "guarded",
+   "t": "neutral",
+   "kind": "hR"
+  },
+  {
+   "id": "e4",
+   "from": "endpoint",
+   "to": "guarded",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "e5",
+   "from": "guarded",
+   "to": "cache",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "e6",
+   "from": "cache",
+   "to": "prompt",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "e7",
+   "from": "prompt",
+   "to": "breaker",
+   "t": "req",
+   "kind": "v"
+  },
+  {
+   "id": "e8",
+   "from": "breaker",
+   "to": "r503",
+   "t": "error",
+   "kind": "hR"
+  },
+  {
+   "id": "e9",
+   "from": "r503",
+   "to": "client",
+   "t": "resp",
+   "kind": "retR",
+   "ch": 1052,
+   "chTop": 134,
+   "entry": 650
+  },
+  {
+   "id": "e10",
+   "from": "breaker",
+   "to": "provider",
+   "t": "success",
+   "kind": "v"
+  },
+  {
+   "id": "e11",
+   "from": "provider",
+   "to": "fail",
+   "t": "error",
+   "kind": "hL"
+  },
+  {
+   "id": "e12",
+   "from": "fail",
+   "to": "r502",
+   "t": "error",
+   "kind": "v"
+  },
+  {
+   "id": "e13",
+   "from": "r502",
+   "to": "client",
+   "t": "resp",
+   "kind": "retL",
+   "ch": 36,
+   "chTop": 134,
+   "entry": 420
+  },
+  {
+   "id": "e14",
+   "from": "provider",
+   "to": "validate",
+   "t": "success",
+   "kind": "v"
+  },
+  {
+   "id": "e15",
+   "from": "validate",
+   "to": "retry",
+   "t": "error",
+   "kind": "hR"
+  },
+  {
+   "id": "e16",
+   "from": "retry",
+   "to": "invalid",
+   "t": "error",
+   "kind": "v"
+  },
+  {
+   "id": "e17",
+   "from": "invalid",
+   "to": "client",
+   "t": "resp",
+   "kind": "retR",
+   "ch": 1066,
+   "chTop": 120,
+   "entry": 700
+  },
+  {
+   "id": "e18",
+   "from": "validate",
+   "to": "save",
+   "t": "success",
+   "kind": "v"
+  },
+  {
+   "id": "e19",
+   "from": "retry",
+   "to": "save",
+   "t": "success",
+   "kind": "curve",
+   "f": [
+    890,
+    1053
+   ],
+   "c1": [
+    890,
+    1090
+   ],
+   "c2": [
+    760,
+    1120
+   ],
+   "t2": [
+    730,
+    1125
+   ]
+  },
+  {
+   "id": "e20",
+   "from": "save",
+   "to": "r200",
+   "t": "success",
+   "kind": "v"
+  },
+  {
+   "id": "e21",
+   "from": "r200",
+   "to": "client",
+   "t": "resp",
+   "kind": "retL",
+   "ch": 20,
+   "chTop": 120,
+   "entry": 392
+  }
+ ],
+ "labels": [
+  {
+   "x": 205,
+   "y": 214,
+   "text": "app.state.llm",
+   "t": "neutral",
+   "edges": [
+    "e2"
+   ]
+  },
+  {
+   "x": 566,
+   "y": 795,
+   "text": "закрито ✓",
+   "t": "success",
+   "edges": [
+    "e10"
+   ]
+  },
+  {
+   "x": 680,
+   "y": 702,
+   "text": "відкрито",
+   "t": "error",
+   "edges": [
+    "e8"
+   ]
+  },
+  {
+   "x": 566,
+   "y": 935,
+   "text": "LLMReply",
+   "t": "success",
+   "edges": [
+    "e14"
+   ]
+  },
+  {
+   "x": 566,
+   "y": 1076,
+   "text": "валідна ✓",
+   "t": "success",
+   "edges": [
+    "e18"
+   ]
+  },
+  {
+   "x": 680,
+   "y": 982,
+   "text": "✗",
+   "t": "error",
+   "edges": [
+    "e15"
+   ]
+  },
+  {
+   "x": 940,
+   "y": 1074,
+   "text": "знову ✗",
+   "t": "error",
+   "edges": [
+    "e16"
+   ]
+  },
+  {
+   "x": 790,
+   "y": 1074,
+   "text": "✓ 2-га спроба",
+   "t": "success",
+   "edges": [
+    "e19"
+   ]
+  },
+  {
+   "x": 1052,
+   "y": 420,
+   "text": "503 Retry-After →",
+   "t": "resp",
+   "edges": [
+    "e9"
+   ],
+   "rot": true
+  },
+  {
+   "x": 1066,
+   "y": 880,
+   "text": "502 →",
+   "t": "resp",
+   "edges": [
+    "e17"
+   ],
+   "rot": true
+  },
+  {
+   "x": 36,
+   "y": 560,
+   "text": "502 →",
+   "t": "resp",
+   "edges": [
+    "e13"
+   ],
+   "rot": true
+  },
+  {
+   "x": 20,
+   "y": 1150,
+   "text": "200 →",
+   "t": "resp",
+   "edges": [
+    "e21"
+   ],
+   "rot": true
+  }
+ ],
+ "intro": {
+  "heading": "Що відбувається між запитом і відповіддю моделі?",
+  "hint": "Натисни на <b>будь-який блок<\/b>, щоб побачити код кроку 7.<br><br>Або обери <b>сценарій угорі<\/b> й крокуй кнопками <b>‹ ›<\/b>: успіх, невалідна відповідь моделі, збій провайдера, відкритий breaker.",
+  "legend": [
+   {
+    "t": "req",
+    "text": "Запит іде <b>вглиб<\/b>"
+   },
+   {
+    "t": "success",
+    "text": "Успішний шлях → аналіз збережено"
+   },
+   {
+    "t": "error",
+    "text": "Збій провайдера чи невалідна відповідь"
+   },
+   {
+    "t": "neutral",
+    "text": "Налаштування, вибране при старті"
+   },
+   {
+    "t": "resp",
+    "dash": true,
+    "text": "Відповідь <b>повертається<\/b> клієнту"
+   }
+  ],
+  "example": {
+   "title": "Приклад на схемі",
+   "html": "Новина з <code>id=1<\/code> «Реформа ЗСУ» ще не аналізована. Клієнт надсилає <code>POST /api/news/1/analyze<\/code>; провайдер — Gemini (<code>LLM_PROVIDER=gemini<\/code>), у тестах і в прикладі виводу — <code>FakeLLM<\/code>."
+  }
+ }
+};
+</script>
+<script src="_engine/flow.js"></script>
+</body>
+</html>

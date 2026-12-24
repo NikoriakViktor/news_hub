@@ -1,0 +1,3495 @@
+
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Маршрут «Zero to Hero: нотатки» · розділ 12 з 21 · ← 11+. Увесь проєкт · 13. Кеш у Redis → Код: mw_01_middleware/notes_app/middleware.py…">
+      
+      
+        <meta name="author" content="Viktor Nikoriak">
+      
+      
+        <link rel="canonical" href="https://nikoriak.dev/news_hub/notes_tutorial/12_middleware/">
+      
+      
+      
+      
+        <link rel="prev" href="../11b_whole_project/">
+      
+      
+        <link rel="next" href="../13_cache/">
+      
+      
+        
+          
+        
+          
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="zensical-0.1.7">
+    
+    
+      
+        <title>12. Middleware: a Wrapper around Every Request - News Hub — FastAPI book</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.eb881c21.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+      <link rel="stylesheet" href="../../stylesheets/share.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    <meta property="og:type" content="article">
+<meta property="og:site_name" content="News Hub — FastAPI book">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="12. Middleware: a Wrapper around Every Request - News Hub — FastAPI book">
+<meta property="og:description" content="FastAPI from types and Pydantic to Docker, Compose and CI/CD, built around a news aggregator">
+<meta property="og:url" content="https://nikoriak.dev/news_hub/en/notes_tutorial/12_middleware/">
+<meta property="og:image" content="https://nikoriak.dev/news_hub/en/assets/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="News Hub — FastAPI book">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="12. Middleware: a Wrapper around Every Request - News Hub — FastAPI book">
+<meta name="twitter:description" content="FastAPI from types and Pydantic to Docker, Compose and CI/CD, built around a news aggregator">
+<meta name="twitter:image" content="https://nikoriak.dev/news_hub/en/assets/og-card.png">
+
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+            <nav class="nk-sitebar" aria-label="nikoriak.dev">
+  <a class="nk-sitebar__home" href="https://nikoriak.dev/en/">← nikoriak.dev</a>
+  <a href="https://nikoriak.dev/en/projects/">Projects</a>
+  <a href="https://nikoriak.dev/en/books/">Books</a>
+  <a href="https://nikoriak.dev/en/about/">About</a>
+  <a href="https://nikoriak.dev/en/contact/">Contact</a>
+</nav>
+
+          </div>
+          
+        </aside>
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="https://nikoriak.dev/" title="News Hub — FastAPI book" class="md-header__button md-logo" aria-label="News Hub — FastAPI book" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            News Hub — FastAPI book
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              12. Middleware: a Wrapper around Every Request
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="None" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-hidden="true"  type="radio" name="__palette" id="__palette_0">
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Select language">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-languages" viewBox="0 0 24 24"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="../../../notes_tutorial/12_middleware/" hreflang="uk" class="md-select__link">
+              Українська
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/NikoriakViktor/news_hub" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    NikoriakViktor/news_hub
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../00_getting_started/" class="md-tabs__link">
+          
+  
+  Getting Started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  Zero to Hero: Notes (a simple start)
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../tutorials/" class="md-tabs__link">
+          
+  
+  Zero to Hero: Tutorial
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../01_http_and_rest/" class="md-tabs__link">
+          
+  
+  Книга FastAPI: теорія
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../deep_dive/" class="md-tabs__link">
+          
+  
+  News Hub Deep Dive
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../labs/" class="md-tabs__link">
+          
+  
+  Practice
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../reference/" class="md-tabs__link">
+          
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../TEACHING_GUIDE/" class="md-tabs__link">
+        
+  
+  For Teachers
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="https://nikoriak.dev/" title="News Hub — FastAPI book" class="md-nav__button md-logo" aria-label="News Hub — FastAPI book" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+
+    </a>
+    News Hub — FastAPI book
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/NikoriakViktor/news_hub" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    NikoriakViktor/news_hub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    <a href="../../00_getting_started/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Getting Started
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Zero to Hero: Notes (a simple start)
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Zero to Hero: Notes (a simple start)
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01_first_api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  1. The First API
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02_reading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  2. Reading: Path and Query
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03_writing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  3. Writing: POST and the Body
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04_crud/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  4. Changing and Deleting
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../05_rules_docs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  5. Rules and Documentation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../06_dependencies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  6. Dependencies
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../07_project/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  7. A Project of Files
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../08_raw_sql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  8. The Notebook Forgets Everything: Raw SQL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../09_engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  9. SQLAlchemy: the Translator
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../10_orm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  10. ORM: Class = Table
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../11_migrations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  11. Alembic Migrations
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../11b_whole_project/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  11+. The Whole Project: Django ORM and SQLAlchemy
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  12. Middleware: a Wrapper around Every Request
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  12. Middleware: a Wrapper around Every Request
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#where" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Де ми зараз
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#story" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Історія: «Скільки це триває і який це був запит?»
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#idea" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Ідея: рамка на вході в бізнес-центр
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#theory" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Теорія: middleware — функція навколо ендпоінта
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Теорія: middleware — функція навколо ендпоінта">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#order" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Цибуля: порядок шарів
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#sees-everything" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Middleware бачить і те, що FastAPI відхилив сам
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#reveal" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Відкриття: middleware був з тобою з першого розділу
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#change" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Зміна в коді: <code>middleware.py</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#change-main" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Зміна в коді: <code>main.py</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#result" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Результат
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django-same" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Те саме в Django
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#builtin" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Готові middleware: CORS і GZip
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Готові middleware: CORS і GZip">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#cors" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        CORS: вебфронтенд Тараса
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#gzip" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        GZip: стиснення великих відповідей
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#gzip-order" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Пастка: GZip і порядок
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django-default" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Що в Django «з коробки»
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#middleware-vs-dependency" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Middleware чи залежність?
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rule" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Правило
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Як це в Django
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#diff" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Порівняння з попереднім кроком
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#try" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Що спробувати
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Перевір себе
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#next" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Що далі
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../13_cache/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  13. A Cache in Redis
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../14_rate_limit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  14. Rate limit
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../15_auth/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  15. Who Are You: Passwords and Tokens
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../16_owner/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  16. Your Own Notes
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../17_testing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  17. Tested: the Tests
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../18_ai_agent/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  18. The Assistant: an AI Agent in the Project
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../19_llm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  19. The Assistant in the App: an LLM API
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../django_or_fastapi/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  20. Django or FastAPI
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../next/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  21. What's Next: a News Aggregator
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    <a href="../../tutorials/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Zero to Hero: Tutorial
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    
+  
+  
+  
+  
+    <a href="../../01_http_and_rest/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Книга FastAPI: теорія
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    <a href="../../deep_dive/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  News Hub Deep Dive
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    <a href="../../labs/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Practice
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    <a href="../../reference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Reference
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../TEACHING_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  For Teachers
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#where" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Де ми зараз
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#story" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Історія: «Скільки це триває і який це був запит?»
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#idea" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Ідея: рамка на вході в бізнес-центр
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#theory" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Теорія: middleware — функція навколо ендпоінта
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Теорія: middleware — функція навколо ендпоінта">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#order" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Цибуля: порядок шарів
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#sees-everything" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Middleware бачить і те, що FastAPI відхилив сам
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#reveal" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Відкриття: middleware був з тобою з першого розділу
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#change" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Зміна в коді: <code>middleware.py</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#change-main" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Зміна в коді: <code>main.py</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#result" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Результат
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django-same" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Те саме в Django
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#builtin" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Готові middleware: CORS і GZip
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Готові middleware: CORS і GZip">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#cors" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        CORS: вебфронтенд Тараса
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#gzip" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        GZip: стиснення великих відповідей
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#gzip-order" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Пастка: GZip і порядок
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django-default" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Що в Django «з коробки»
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#middleware-vs-dependency" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Middleware чи залежність?
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rule" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Правило
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#django" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Як це в Django
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#diff" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Порівняння з попереднім кроком
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#try" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Що спробувати
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Перевір себе
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#next" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Що далі
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../.." class="md-path__link">
+        
+  
+  <span class="md-ellipsis">
+    Home
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Zero to Hero: Notes (a simple start)
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+
+                  
+
+  
+  
+
+
+<h1 id="middleware">12. Middleware: обгортка кожного запиту<a class="headerlink" href="#middleware" title="Permanent link">&para;</a></h1>
+<blockquote>
+<p>Маршрут <a href="../">«Zero to Hero: нотатки»</a> · розділ 12 з 21 · <a href="../11b_whole_project/">← 11+. Увесь проєкт</a> · <a href="../13_cache/">13. Кеш у Redis →</a>
+Код: <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/mw_01_middleware/notes_app/middleware.py"><code>mw_01_middleware/notes_app/middleware.py</code></a>, <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/mw_01_middleware/notes_app/main.py"><code>mw_01_middleware/notes_app/main.py</code></a>, <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/mw_02_builtin/notes_app/main.py"><code>mw_02_builtin/notes_app/main.py</code></a>, Django для порівняння — <a href="https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/django_mw"><code>django_mw</code></a>.
+Теорія: <a href="../../06_middleware_cache_jobs/middleware/">Middleware</a>, <a href="../../06_middleware_cache_jobs/middleware/#order">порядок middleware</a>, <a href="../../06_middleware_cache_jobs/cors/">CORS</a>.</p>
+<p><strong>Що ти винесеш з цього розділу.</strong> Ти напишеш свій перший <strong>middleware</strong> — функцію, яку FastAPI викликає для кожного запиту до ендпоінта і після нього. Ти побачиш «цибулю»: у якому порядку шари middleware бачать запит і відповідь, і чому middleware працює навіть тоді, коли FastAPI відповідає <code>404</code> сам. Ти дізнаєшся, що консольний журнал, який супроводжує тебе з першого розділу, — теж middleware. Ті самі три middleware ти побачиш у Django і порівняєш дві моделі. Потім підключиш готові middleware — CORS для вебфронтенду і GZip для стиснення — і зловиш пастку з їх порядком, яку видно лише в заголовках відповіді.</p>
+</blockquote>
+<h2 id="where">Де ми зараз<a class="headerlink" href="#where" title="Permanent link">&para;</a></h2>
+<p>Після <a href="../11_migrations/">розділу 11</a> нотатки живуть у базі SQLite, схему бази ведуть міграції Alembic, у нотатки з'явилось поле <code>content</code>. Ендпоінти в <code>routers/notes.py</code> не змінювались з <a href="../07_project/">розділу 7</a>: змінювалось лише сховище під ними. (Якщо ти прочитав <a href="../11b_whole_project/">розділ 11+</a>, там був увесь Django-проєкт на SQLAlchemy; маршрут далі продовжує той самий API нотаток з <code>db_04_alembic</code>.)</p>
+<p>Тепер зміниться не сховище і не ендпоінти, а те, що <strong>навколо</strong> них.</p>
+<h2 id="story">Історія: «Скільки це триває і який це був запит?»<a class="headerlink" href="#story" title="Permanent link">&para;</a></h2>
+<p>Тарас пише Дмитрові:</p>
+<p>— Іноді список нотаток відкривається довго. Я не розумію — це мережа чи твій сервер? І коли щось ламається, я не знаю, як тобі пояснити, <em>який саме</em> запит зламався. «Десь о пів на третю я натиснув зберегти» — так собі опис.</p>
+<p>Дмитро думає: треба, щоб <strong>кожна</strong> відповідь мала два заголовки:</p>
+<ul>
+<li><code>X-Process-Time</code> — скільки мілісекунд сервер обробляв запит (без мережі);</li>
+<li><code>X-Request-ID</code> — короткий номер запиту. Тарас пише в баг-репорті «запит <code>b5aad63c</code>», а Дмитро знаходить цей номер у консолі сервера.</li>
+</ul>
+<p>Ендпоінтів шість, плюс <code>/health</code>. Плюс ті, що з'являться пізніше.</p>
+<details class="question">
+<summary>Подумай: а що, як дописати секундомір і номер запиту в кожен ендпоінт? Що з цього вийде?</summary>
+<p>Сім копій того самого коду. Восьмий ендпоінт хтось обов'язково додасть без них. А ще в ендпоінт не потрапляють запити, які FastAPI відхиляє сам: адреси немає (<code>404</code>), не той тип параметра (<code>422</code>). Саме такі запити Тарасу найважче пояснити — а заголовків у них не буде.</p>
+<p>Потрібне <strong>одне</strong> місце, через яке проходить кожен запит — і до того, як FastAPI вирішить, яку функцію викликати, і після того, як відповідь готова.</p>
+</details>
+<h2 id="idea">Ідея: рамка на вході в бізнес-центр<a class="headerlink" href="#idea" title="Permanent link">&para;</a></h2>
+<p>Уяви бізнес-центр з десятком офісів. На вході — пункт пропуску: охоронець записує час, коли ти зайшов, і видає картку відвідувача з номером. Ти йдеш в офіс (ендпоінт), робиш свої справи, повертаєшся. На виході охоронець записує час виходу і забирає картку.</p>
+<p>Охоронцю байдуже, в який офіс ти ходив. Він працює однаково для всіх — навіть для того, хто прийшов в офіс, якого не існує, і одразу пішов назад.</p>
+<p>Пунктів може бути кілька — рамка металошукача, потім рецепція. Тоді заходиш крізь рамку, потім рецепцію, а виходиш навпаки: рецепція, потім рамка. Це <strong>цибуля</strong>: шари, які запит проходить ззовні всередину, а відповідь — зсередини назовні.</p>
+<details class="question">
+<summary>Подумай: чому на виході порядок пунктів обернений?</summary>
+<p>Бо кожен пункт <strong>обгортає</strong> все, що всередині нього. Рамка не випустить тебе, поки ти не вийшов з рецепції: рецепція — всередині рамки. Хто ближче до дверей, той бачить тебе першим на вході і останнім на виході.</p>
+</details>
+<h2 id="theory">Теорія: middleware — функція навколо ендпоінта<a class="headerlink" href="#theory" title="Permanent link">&para;</a></h2>
+<p><strong>Middleware</strong> — функція, яку FastAPI викликає для <strong>кожного</strong> HTTP-запиту. Вона отримує запит і <code>call_next</code> — «передати запит далі»:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">назва</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">call_next</span><span class="p">):</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="o">...</span>                                   <span class="c1"># ДО: запит ще не дійшов до ендпоінта</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">response</span> <span class="o">=</span> <span class="k">await</span> <span class="n">call_next</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>   <span class="c1"># далі: наступний middleware → … → ендпоінт</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="o">...</span>                                   <span class="c1"># ПІСЛЯ: відповідь уже є, можна дописати заголовки</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="k">return</span> <span class="n">response</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Частина</th>
+<th>Що там можна</th>
+<th>Що там видно</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ДО <code>call_next</code></td>
+<td>прочитати заголовки, адресу, метод; покласти щось у <code>request.state</code>; одразу повернути відповідь (і тоді ендпоінт не викличеться)</td>
+<td>лише запит; <strong>маршрут ще невідомий</strong></td>
+</tr>
+<tr>
+<td><code>await call_next(request)</code></td>
+<td>—</td>
+<td>тут FastAPI шукає маршрут, рахує залежності, перевіряє дані, викликає ендпоінт</td>
+</tr>
+<tr>
+<td>ПІСЛЯ <code>call_next</code></td>
+<td>дописати заголовки, записати в журнал, виміряти час</td>
+<td>готова відповідь: статус, заголовки</td>
+</tr>
+</tbody>
+</table>
+<p>Middleware — <code>async def</code>, бо <code>call_next</code> треба чекати (<code>await</code>). Ендпоінти лишаються звичайними <code>def</code>.</p>
+<p><code>request.state</code> — «кишеня» запиту: middleware кладе туди значення, а ендпоінт і залежності того самого запиту можуть його прочитати (<code>request.state.request_id</code>).</p>
+<h3 id="order">Цибуля: порядок шарів<a class="headerlink" href="#order" title="Permanent link">&para;</a></h3>
+<p>У FastAPI правило таке: <strong>middleware, підключений останнім, — найзовнішній</strong>. Він бачить запит першим, а відповідь — останнім.</p>
+<pre class="mermaid"><code>flowchart LR
+    client(["клієнт"]) --&gt;|запит| log["request_log&lt;br&gt;підключений 3-м"]
+    log --&gt; rid["add_request_id&lt;br&gt;підключений 2-м"]
+    rid --&gt; pt["add_process_time&lt;br&gt;підключений 1-м"]
+    pt --&gt; ep["ендпоінт"]
+    ep -.-&gt;|відповідь| pt
+    pt -.-&gt; rid
+    rid -.-&gt; log
+    log -.-&gt; client
+    class log,rid,pt step;
+    class ep success;
+    class client decision;
+    classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px,color:#1a1a1a;
+    classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px,color:#1a1a1a;
+    classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#1a1a1a;
+    classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px,color:#1a1a1a;
+    classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px,color:#1a1a1a;</code></pre>
+<p>Чому так: кожне нове <code>app.middleware(...)</code> <strong>обгортає</strong> весь застосунок, зібраний до нього. Останнє обгортання — найзовнішнє.</p>
+<h3 id="sees-everything">Middleware бачить і те, що FastAPI відхилив сам<a class="headerlink" href="#sees-everything" title="Permanent link">&para;</a></h3>
+<p>Пошук маршруту відбувається <strong>всередині</strong> <code>call_next</code>. Тому middleware отримує кожен запит: і <code>GET /notes/1</code>, і <code>GET /nope</code>, на який FastAPI відповідає <code>404 {"detail": "Not Found"}</code> без жодного нашого рядка коду.</p>
+<p>Перевір сам: у middleware до <code>call_next</code> у <code>request.scope</code> ще немає маршруту, а після — є:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>route ДО call_next: None | ПІСЛЯ: /notes
+</code></pre></div>
+<details class="question">
+<summary>Подумай: що це означає для залежностей? Чи можна зробити секундомір залежністю?</summary>
+<p>Залежність викликається лише тоді, коли маршрут уже знайдено, а вхідні дані перевірено. Для <code>GET /nope</code> і для <code>GET /notes?limit=0</code> (<code>422</code>) жодна залежність не викличеться — і заголовка не буде. Крім того, залежність закінчує роботу до того, як FastAPI збере відповідь, тож вона не знає ні статусу, ні повного часу. Для «кожен запит, завжди» потрібен middleware.</p>
+</details>
+<h3 id="reveal">Відкриття: middleware був з тобою з першого розділу<a class="headerlink" href="#reveal" title="Permanent link">&para;</a></h3>
+<p>Згадай рядки, які консоль сервера друкує з <a href="../01_first_api/">розділу 1</a>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>──► GET /notes/2
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>    ендпоінт get_note(note_id=2)
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>◄── 200 GET /notes/2 · 1.2 мс
+</code></pre></div>
+<p>Їх друкує функція <code>log_requests</code> з файлу <code>request_log.py</code>. Ти досі сприймав її як «допоміжний файл, який не треба розуміти». Тепер можна відкрити: всередині — той самий <code>@app.middleware("http")</code>, з <code>call_next</code>, ДО і ПІСЛЯ. Рядок <code>──►</code> — це ДО, рядок <code>◄──</code> — ПІСЛЯ, а примітка «FastAPI відповів сам» з'являється, коли між ними не викликалась жодна наша функція. Ти користувався middleware одинадцять розділів поспіль.</p>
+<h2 id="change">Зміна в коді: <code>middleware.py</code><a class="headerlink" href="#change" title="Permanent link">&para;</a></h2>
+<p>Новий файл кроку <a href="https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/mw_01_middleware"><code>mw_01_middleware</code></a> — два middleware:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">add_process_time</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">Request</span><span class="p">,</span> <span class="n">call_next</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Response</span><span class="p">:</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">    </span><span class="sd">"""Заголовок X-Process-Time: скільки мілісекунд сервер обробляв запит (без мережі)."""</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>    <span class="n">log_layer</span><span class="p">(</span><span class="s2">"middleware add_process_time: ДО — запускаємо секундомір"</span><span class="p">)</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>    <span class="n">start</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>    <span class="n">response</span> <span class="o">=</span> <span class="k">await</span> <span class="n">call_next</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>    <span class="n">ms</span> <span class="o">=</span> <span class="p">(</span><span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span> <span class="o">-</span> <span class="n">start</span><span class="p">)</span> <span class="o">*</span> <span class="mi">1000</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>    <span class="n">response</span><span class="o">.</span><span class="n">headers</span><span class="p">[</span><span class="s2">"X-Process-Time"</span><span class="p">]</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">ms</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">ms"</span>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>    <span class="n">log_layer</span><span class="p">(</span><span class="sa">f</span><span class="s2">"middleware add_process_time: ПІСЛЯ — </span><span class="si">{</span><span class="n">ms</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> мс, дописали X-Process-Time"</span><span class="p">)</span>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>    <span class="k">return</span> <span class="n">response</span>
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>
+<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">add_request_id</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">Request</span><span class="p">,</span> <span class="n">call_next</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Response</span><span class="p">:</span>
+<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="w">    </span><span class="sd">"""Заголовок X-Request-ID: номер запиту, щоб знайти його в логах. Якщо клієнт надіслав свій — беремо його."""</span>
+<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>    <span class="n">request_id</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">headers</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"X-Request-ID"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">uuid</span><span class="o">.</span><span class="n">uuid4</span><span class="p">()</span><span class="o">.</span><span class="n">hex</span><span class="p">[:</span><span class="mi">8</span><span class="p">]</span>
+<a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a>    <span class="n">request</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">request_id</span> <span class="o">=</span> <span class="n">request_id</span>         <span class="c1"># ендпоінт і залежності можуть прочитати request.state.request_id</span>
+<a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a>    <span class="n">log_layer</span><span class="p">(</span><span class="sa">f</span><span class="s2">"middleware add_request_id: ДО — номер запиту </span><span class="si">{</span><span class="n">request_id</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a>    <span class="n">response</span> <span class="o">=</span> <span class="k">await</span> <span class="n">call_next</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
+<a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a>    <span class="n">response</span><span class="o">.</span><span class="n">headers</span><span class="p">[</span><span class="s2">"X-Request-ID"</span><span class="p">]</span> <span class="o">=</span> <span class="n">request_id</span>
+<a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a>    <span class="n">log_layer</span><span class="p">(</span><span class="s2">"middleware add_request_id: ПІСЛЯ — дописали X-Request-ID"</span><span class="p">)</span>
+<a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a>    <span class="k">return</span> <span class="n">response</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Рядок</th>
+<th>Навіщо</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>time.perf_counter()</code></td>
+<td>годинник для вимірювання проміжків: не стрибає, коли система переводить час</td>
+</tr>
+<tr>
+<td><code>request.headers.get("X-Request-ID") or uuid4().hex[:8]</code></td>
+<td>якщо клієнт уже має свій номер (наприклад, Тарас генерує його в застосунку) — беремо його; ні — створюємо 8 символів</td>
+</tr>
+<tr>
+<td><code>response.headers[...] = ...</code></td>
+<td>дописати заголовок до вже готової відповіді — так можна лише ПІСЛЯ <code>call_next</code></td>
+</tr>
+<tr>
+<td><code>log_layer(...)</code></td>
+<td>новий помічник у <code>request_log.py</code>: друкує рядок middleware, але не рахує його як «ендпоінт викликався» — тому примітка «FastAPI відповів сам» лишається чесною</td>
+</tr>
+</tbody>
+</table>
+<h2 id="change-main">Зміна в коді: <code>main.py</code><a class="headerlink" href="#change-main" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># Те саме, що декоратор @app.middleware("http") над функцією. Останній підключений — найзовнішній.</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">app</span><span class="o">.</span><span class="n">middleware</span><span class="p">(</span><span class="s2">"http"</span><span class="p">)(</span><span class="n">add_process_time</span><span class="p">)</span>     <span class="c1"># 1-й: найближчий до ендпоінта</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">app</span><span class="o">.</span><span class="n">middleware</span><span class="p">(</span><span class="s2">"http"</span><span class="p">)(</span><span class="n">add_request_id</span><span class="p">)</span>       <span class="c1"># 2-й: обгортає add_process_time</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">log_requests</span><span class="p">(</span><span class="n">app</span><span class="p">)</span>                            <span class="c1"># 3-й: найзовнішній — друкує ──► і ◄── (див. request_log.py)</span>
+</code></pre></div>
+<p><code>app.middleware("http")(функція)</code> — це той самий декоратор <code>@app.middleware("http")</code>, лише записаний як виклик: так функції можна тримати в окремому файлі, а порядок видно в одному місці.</p>
+<p>Зверни увагу: <code>log_requests(app)</code> переїхав <strong>нижче</strong> — у попередніх кроках він стояв одразу після <code>FastAPI()</code>. Тепер він підключається останнім, щоб бути найзовнішнім і друкувати <code>──►</code> до всіх інших шарів.</p>
+<h2 id="result">Результат<a class="headerlink" href="#result" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>fastapi<span class="w"> </span>dev<span class="w">                    </span><span class="c1"># або uvicorn notes_app.main:app --port 8441</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>$ curl -i http://127.0.0.1:8441/notes/1
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>HTTP/1.1 200 OK
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>content-length: 70
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>content-type: application/json
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>x-process-time: 21.4ms
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>x-request-id: b5aad63c
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>{"id":1,"title":"Купити молоко","done":false,"content":""}
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>
+<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>$ curl -i -H "X-Request-ID: taras-42" http://127.0.0.1:8441/notes/99
+<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>HTTP/1.1 404 Not Found
+<a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>content-length: 52
+<a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>content-type: application/json
+<a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a>x-process-time: 1.7ms
+<a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a>x-request-id: taras-42
+<a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a>
+<a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a>{"detail":"Нотатку 99 не знайдено"}
+<a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a>
+<a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a>$ curl -i http://127.0.0.1:8441/nope
+<a id="__codelineno-6-20" name="__codelineno-6-20" href="#__codelineno-6-20"></a>HTTP/1.1 404 Not Found
+<a id="__codelineno-6-21" name="__codelineno-6-21" href="#__codelineno-6-21"></a>content-length: 22
+<a id="__codelineno-6-22" name="__codelineno-6-22" href="#__codelineno-6-22"></a>content-type: application/json
+<a id="__codelineno-6-23" name="__codelineno-6-23" href="#__codelineno-6-23"></a>x-process-time: 0.2ms
+<a id="__codelineno-6-24" name="__codelineno-6-24" href="#__codelineno-6-24"></a>x-request-id: b93bc931
+<a id="__codelineno-6-25" name="__codelineno-6-25" href="#__codelineno-6-25"></a>
+<a id="__codelineno-6-26" name="__codelineno-6-26" href="#__codelineno-6-26"></a>{"detail":"Not Found"}
+</code></pre></div>
+<p>(Рядки <code>date</code> і <code>server</code> прибрано.) Заголовки є в усіх трьох відповідях — і в <code>200</code>, і в нашому <code>404</code>, і в <code>404</code>, який FastAPI дав сам. Номер <code>taras-42</code>, надісланий клієнтом, повернувся без змін.</p>
+<p>Консоль сервера:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>──► GET /notes/1
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>  middleware add_request_id: ДО — номер запиту b5aad63c
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>  middleware add_process_time: ДО — запускаємо секундомір
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>    залежність get_session: відкрили сесію
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>    залежність get_note_or_404(note_id=1)
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>    SQL  SELECT notes.id, notes.title, notes.done, notes.content FROM notes WHERE notes.id = ?   параметри: (1,)
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>    ендпоінт get_note(note=Note(id=1, title='Купити молоко', done=False, content=''))
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>  middleware add_process_time: ПІСЛЯ — 21.4 мс, дописали X-Process-Time
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>  middleware add_request_id: ПІСЛЯ — дописали X-Request-ID
+<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>◄── 200 GET /notes/1 · 22.0 мс
+<a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>    залежність get_session: закриваємо сесію
+<a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a>
+<a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a>──► GET /nope
+<a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a>  middleware add_request_id: ДО — номер запиту b93bc931
+<a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a>  middleware add_process_time: ДО — запускаємо секундомір
+<a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a>  middleware add_process_time: ПІСЛЯ — 0.2 мс, дописали X-Process-Time
+<a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a>  middleware add_request_id: ПІСЛЯ — дописали X-Request-ID
+<a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a>◄── 404 GET /nope · 0.4 мс   ← FastAPI відповів сам, наш код не викликався
+</code></pre></div>
+<p>Цибуля видна по відступах: <code>request_log</code> (──►) → <code>add_request_id</code> ДО → <code>add_process_time</code> ДО → залежності й ендпоінт → <code>add_process_time</code> ПІСЛЯ → <code>add_request_id</code> ПІСЛЯ → <code>request_log</code> (◄──).</p>
+<details class="question">
+<summary>Подумай: <code>X-Process-Time</code> каже 21.4 мс, а рядок <code>◄──</code> — 22.0 мс. Звідки різниця?</summary>
+<p><code>add_process_time</code> — найвнутрішній шар: він міряє лише те, що всередині нього (залежності, SQL, ендпоінт). <code>request_log</code> — найзовнішній: його секундомір охоплює ще й <code>add_request_id</code> і сам <code>add_process_time</code>. Різниця — час роботи самих middleware. Хочеш, щоб <code>X-Process-Time</code> охоплював усе, — підключи його останнім.</p>
+</details>
+<details class="question">
+<summary>Подумай: «залежність get_session: закриваємо сесію» надрукована вже ПІСЛЯ рядка <code>◄──</code>. Чому?</summary>
+<p>Це звичайна залежність з <code>yield</code> (<a href="../06_dependencies/">розділ 6</a>): частина після <code>yield</code> виконується, коли відповідь уже пішла клієнту. Middleware на той момент уже повернув відповідь — тому рядок нижче.</p>
+</details>
+<h2 id="django-same">Те саме в Django<a class="headerlink" href="#django-same" title="Permanent link">&para;</a></h2>
+<p>Дмитро знає Django, тож відкриває <a href="https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/django_mw"><code>django_mw</code></a> — ті самі нотатки в пам'яті і ті самі три middleware, написані «по-джангівськи». Middleware у Django — <strong>клас</strong>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">ProcessTimeMiddleware</span><span class="p">:</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">get_response</span><span class="p">):</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">get_response</span> <span class="o">=</span> <span class="n">get_response</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">request</span><span class="p">):</span>
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>        <span class="n">log</span><span class="p">(</span><span class="s2">"  middleware ProcessTimeMiddleware: ДО — запускаємо секундомір"</span><span class="p">)</span>
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>        <span class="n">start</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
+<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>        <span class="n">response</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_response</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
+<a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>        <span class="n">ms</span> <span class="o">=</span> <span class="p">(</span><span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span> <span class="o">-</span> <span class="n">start</span><span class="p">)</span> <span class="o">*</span> <span class="mi">1000</span>
+<a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>        <span class="n">response</span><span class="p">[</span><span class="s2">"X-Process-Time"</span><span class="p">]</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">ms</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">ms"</span>
+<a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>        <span class="n">log</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  middleware ProcessTimeMiddleware: ПІСЛЯ — </span><span class="si">{</span><span class="n">ms</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> мс, дописали X-Process-Time"</span><span class="p">)</span>
+<a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>        <span class="k">return</span> <span class="n">response</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>FastAPI</th>
+<th>Django</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>async def mw(request, call_next)</code></td>
+<td>клас: <code>__init__(self, get_response)</code> один раз під час старту, <code>__call__(self, request)</code> на кожен запит</td>
+</tr>
+<tr>
+<td><code>await call_next(request)</code></td>
+<td><code>self.get_response(request)</code></td>
+</tr>
+<tr>
+<td><code>request.state.request_id = ...</code></td>
+<td><code>request.request_id = ...</code> (атрибут прямо на запиті)</td>
+</tr>
+<tr>
+<td><code>response.headers["X-Request-ID"] = ...</code></td>
+<td><code>response["X-Request-ID"] = ...</code></td>
+</tr>
+<tr>
+<td>підключення: <code>app.middleware("http")(f)</code> / <code>app.add_middleware(Клас)</code></td>
+<td>список <code>MIDDLEWARE</code> у <code>settings.py</code></td>
+</tr>
+<tr>
+<td><strong>останній</strong> підключений — найзовнішній</td>
+<td><strong>перший</strong> у списку — найзовнішній</td>
+</tr>
+</tbody>
+</table>
+<p>Порядок у Django записаний списком — і читається згори вниз, ззовні всередину:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="n">MIDDLEWARE</span> <span class="o">=</span> <span class="p">[</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>    <span class="s2">"notes.middleware.RequestLogMiddleware"</span><span class="p">,</span>       <span class="c1"># 1-й: найзовнішній — друкує ──► і ◄──</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>    <span class="s2">"notes.middleware.RequestIdMiddleware"</span><span class="p">,</span>        <span class="c1"># 2-й</span>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>    <span class="s2">"notes.middleware.ProcessTimeMiddleware"</span><span class="p">,</span>      <span class="c1"># 3-й: найближчий до view</span>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>    <span class="s2">"django.middleware.common.CommonMiddleware"</span><span class="p">,</span>   <span class="c1"># вбудований: /notes → /notes/ (APPEND_SLASH) тощо</span>
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="p">]</span>
+</code></pre></div>
+<p>Консоль <code>python manage.py runserver 8442</code> на ті самі запити:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>  middleware RequestLogMiddleware: __init__ — один раз під час старту
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>...
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>──► GET /notes/1
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>  middleware RequestIdMiddleware: ДО — номер запиту 18ff0678
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>  middleware ProcessTimeMiddleware: ДО — запускаємо секундомір
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>  middleware RequestLogMiddleware.process_view: далі буде view note_detail{'note_id': 1}
+<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>    view note_detail(note_id=1)
+<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>  middleware ProcessTimeMiddleware: ПІСЛЯ — 0.6 мс, дописали X-Process-Time
+<a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>  middleware RequestIdMiddleware: ПІСЛЯ — дописали X-Request-ID
+<a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a>◄── 200 GET /notes/1 · 0.8 мс
+<a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a>[18/Dec/2026 04:06:16] "GET /notes/1 HTTP/1.1" 200 62
+<a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a>
+<a id="__codelineno-10-13" name="__codelineno-10-13" href="#__codelineno-10-13"></a>──► GET /nope
+<a id="__codelineno-10-14" name="__codelineno-10-14" href="#__codelineno-10-14"></a>  middleware RequestIdMiddleware: ДО — номер запиту 424ccac9
+<a id="__codelineno-10-15" name="__codelineno-10-15" href="#__codelineno-10-15"></a>  middleware ProcessTimeMiddleware: ДО — запускаємо секундомір
+<a id="__codelineno-10-16" name="__codelineno-10-16" href="#__codelineno-10-16"></a>  middleware ProcessTimeMiddleware: ПІСЛЯ — 3.0 мс, дописали X-Process-Time
+<a id="__codelineno-10-17" name="__codelineno-10-17" href="#__codelineno-10-17"></a>  middleware RequestIdMiddleware: ПІСЛЯ — дописали X-Request-ID
+<a id="__codelineno-10-18" name="__codelineno-10-18" href="#__codelineno-10-18"></a>◄── 404 GET /nope · 3.1 мс
+<a id="__codelineno-10-19" name="__codelineno-10-19" href="#__codelineno-10-19"></a>Not Found: /nope
+</code></pre></div>
+<p>Та сама цибуля. Дві відмінності, які варто запам'ятати:</p>
+<ol>
+<li><strong><code>process_view</code>.</strong> Django має додатковий «гачок»: після всіх ДО, але перед самою view, він викликає <code>process_view(request, view_func, view_args, view_kwargs)</code> — і middleware <strong>вже знає</strong>, яка view обробить запит (<code>note_detail</code>, <code>note_id=1</code>). У FastAPI-middleware маршрут до <code>call_next</code> ще невідомий. Для <code>GET /nope</code> view немає — і <code>process_view</code> не викликався.</li>
+<li>
+<p><strong>Відповідь на <code>/nope</code>.</strong> Django в режимі <code>DEBUG</code> віддає HTML-сторінку помилки:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>$ curl -s -o /dev/null -w "%{http_code} %{size_download} байтів %{content_type}\n" http://127.0.0.1:8442/nope
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>404 2560 байтів text/html; charset=utf-8
+</code></pre></div>
+<p>FastAPI на той самий запит відповів JSON <code>{"detail":"Not Found"}</code> на 22 байти. Django — фреймворк для сайтів; API для нього — додаткова роль.</p>
+</li>
+</ol>
+<details class="question">
+<summary>Подумай: у FastAPI <code>log_requests</code> підключено останнім, а в Django <code>RequestLogMiddleware</code> стоїть першим у списку. Вони роблять одне й те саме?</summary>
+<p>Так: обидва найзовнішні. Правило різне, суть однакова — найзовнішній шар бачить запит першим і відповідь останнім. У Django порядок читається як список «ззовні всередину», у FastAPI — як послідовність обгортань «зсередини назовні».</p>
+</details>
+<h2 id="builtin">Готові middleware: CORS і GZip<a class="headerlink" href="#builtin" title="Permanent link">&para;</a></h2>
+<p>Писати все самому не треба: FastAPI (через Starlette) має готові middleware-класи. Підключаються вони <code>app.add_middleware(Клас, налаштування=...)</code>, правило порядку те саме.</p>
+<h3 id="cors">CORS: вебфронтенд Тараса<a class="headerlink" href="#cors" title="Permanent link">&para;</a></h3>
+<p>Тарас робить ще й вебверсію застосунку. Під час розробки вона живе на <code>http://localhost:5173</code>, а API — на <code>http://127.0.0.1:8000</code>. Для браузера це <strong>різні сайти</strong> (інший порт — уже інше «походження», origin). І браузер не дозволить JavaScript-коду з одного сайту читати відповіді іншого, поки той явно не скаже «цьому сайту можна». Це правило — <strong>CORS</strong> (Cross-Origin Resource Sharing).</p>
+<p>Для «складних» запитів — <code>PATCH</code>, <code>DELETE</code>, <code>POST</code> з JSON — браузер спершу надсилає <strong>попередній запит</strong> (preflight): <code>OPTIONS</code> з питанням «можна з <code>localhost:5173</code> зробити <code>PATCH</code>?». І лише після «так» — справжній запит.</p>
+<p>У кроці <a href="https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/mw_02_builtin"><code>mw_02_builtin</code></a>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="n">CORS_ORIGINS</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"CORS_ORIGINS"</span><span class="p">,</span> <span class="s2">"http://localhost:5173"</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">","</span><span class="p">)</span>
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="n">app</span><span class="o">.</span><span class="n">add_middleware</span><span class="p">(</span>
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>    <span class="n">CORSMiddleware</span><span class="p">,</span>
+<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>    <span class="n">allow_origins</span><span class="o">=</span><span class="n">CORS_ORIGINS</span><span class="p">,</span>                       <span class="c1"># з яких сайтів можна</span>
+<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>    <span class="n">allow_methods</span><span class="o">=</span><span class="p">[</span><span class="s2">"GET"</span><span class="p">,</span> <span class="s2">"POST"</span><span class="p">,</span> <span class="s2">"PATCH"</span><span class="p">,</span> <span class="s2">"DELETE"</span><span class="p">],</span>  <span class="c1"># якими методами</span>
+<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>    <span class="n">allow_headers</span><span class="o">=</span><span class="p">[</span><span class="s2">"Content-Type"</span><span class="p">,</span> <span class="s2">"X-Request-ID"</span><span class="p">],</span>    <span class="c1"># які заголовки браузер може надіслати</span>
+<a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a>    <span class="n">expose_headers</span><span class="o">=</span><span class="p">[</span><span class="s2">"X-Request-ID"</span><span class="p">,</span> <span class="s2">"X-Process-Time"</span><span class="p">],</span> <span class="c1"># які заголовки відповіді JavaScript може прочитати</span>
+<a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a><span class="p">)</span>
+</code></pre></div>
+<p>Браузер ми не запускаємо, але його запити можна повторити <code>curl</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>$ curl -i -X OPTIONS http://127.0.0.1:8443/notes/1 -H "Origin: http://localhost:5173" -H "Access-Control-Request-Method: PATCH"
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>HTTP/1.1 200 OK
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>vary: Origin, Access-Control-Request-Method, Access-Control-Request-Headers, Access-Control-Request-Private-Network
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>access-control-allow-methods: GET, POST, PATCH, DELETE
+<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>access-control-max-age: 600
+<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>access-control-allow-headers: Accept, Accept-Language, Content-Language, Content-Type, X-Request-ID
+<a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>access-control-allow-origin: http://localhost:5173
+<a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a>content-length: 2
+<a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a>content-type: text/plain; charset=utf-8
+<a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a>
+<a id="__codelineno-13-11" name="__codelineno-13-11" href="#__codelineno-13-11"></a>OK
+<a id="__codelineno-13-12" name="__codelineno-13-12" href="#__codelineno-13-12"></a>
+<a id="__codelineno-13-13" name="__codelineno-13-13" href="#__codelineno-13-13"></a>$ curl -i -X OPTIONS http://127.0.0.1:8443/notes/1 -H "Origin: https://evil.example" -H "Access-Control-Request-Method: PATCH"
+<a id="__codelineno-13-14" name="__codelineno-13-14" href="#__codelineno-13-14"></a>HTTP/1.1 400 Bad Request
+<a id="__codelineno-13-15" name="__codelineno-13-15" href="#__codelineno-13-15"></a>...
+<a id="__codelineno-13-16" name="__codelineno-13-16" href="#__codelineno-13-16"></a>Disallowed CORS origin
+<a id="__codelineno-13-17" name="__codelineno-13-17" href="#__codelineno-13-17"></a>
+<a id="__codelineno-13-18" name="__codelineno-13-18" href="#__codelineno-13-18"></a>$ curl -i http://127.0.0.1:8443/notes/1 -H "Origin: http://localhost:5173"
+<a id="__codelineno-13-19" name="__codelineno-13-19" href="#__codelineno-13-19"></a>HTTP/1.1 200 OK
+<a id="__codelineno-13-20" name="__codelineno-13-20" href="#__codelineno-13-20"></a>x-process-time: 16.6ms
+<a id="__codelineno-13-21" name="__codelineno-13-21" href="#__codelineno-13-21"></a>x-request-id: e7bd3908
+<a id="__codelineno-13-22" name="__codelineno-13-22" href="#__codelineno-13-22"></a>access-control-expose-headers: X-Request-ID, X-Process-Time
+<a id="__codelineno-13-23" name="__codelineno-13-23" href="#__codelineno-13-23"></a>access-control-allow-origin: http://localhost:5173
+<a id="__codelineno-13-24" name="__codelineno-13-24" href="#__codelineno-13-24"></a>vary: Origin
+<a id="__codelineno-13-25" name="__codelineno-13-25" href="#__codelineno-13-25"></a>
+<a id="__codelineno-13-26" name="__codelineno-13-26" href="#__codelineno-13-26"></a>{"id":1,"title":"Купити молоко","done":false,"content":""}
+</code></pre></div>
+<p>У консолі сервера на обидва <code>OPTIONS</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>──► OPTIONS /notes/1
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>◄── 200 OPTIONS /notes/1 · 1.2 мс   ← FastAPI відповів сам, наш код не викликався
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>
+<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>──► OPTIONS /notes/1
+<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>◄── 400 OPTIONS /notes/1 · 0.1 мс   ← FastAPI відповів сам, наш код не викликався
+</code></pre></div>
+<p>Немає навіть рядків <code>add_request_id</code>: <code>CORSMiddleware</code> стоїть <strong>зовні</strong> від наших middleware і на <code>OPTIONS</code> відповідає сам — далі запит не йде. Це і є «middleware може відповісти, не викликаючи <code>call_next</code>».</p>
+<details class="question">
+<summary>Подумай: <code>curl</code> з <code>Origin: https://evil.example</code> для звичайного <code>GET</code> усе одно отримає нотатку. Навіщо тоді CORS?</summary>
+<p>CORS захищає не сервер, а <strong>користувача в браузері</strong>: чужий сайт, відкритий у сусідній вкладці, не зможе прочитати відповідь нашого API від імені користувача. <code>curl</code>, Postman, мобільний застосунок Тараса правила CORS не перевіряють — для них це просто заголовки. Від небажаних клієнтів захищають автентифікація і rate limit (<a href="../14_rate_limit/">розділ 14</a>), а не CORS. Детально — <a href="../../06_middleware_cache_jobs/cors/#preflight">CORS: попередній запит</a>.</p>
+</details>
+<h3 id="gzip">GZip: стиснення великих відповідей<a class="headerlink" href="#gzip" title="Permanent link">&para;</a></h3>
+<p><code>GZipMiddleware</code> стискає відповідь, якщо клієнт надіслав <code>Accept-Encoding: gzip</code> і відповідь більша за <code>minimum_size</code>. Дмитро створює нотатку з довгим <code>content</code> (900 символів) і порівнює:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>$ curl -s -o /dev/null -D - http://127.0.0.1:8443/notes -H "Accept-Encoding: gzip" -w "%{size_download} байтів передано\n"
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>HTTP/1.1 200 OK
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>content-length: 187
+<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a>content-type: application/json
+<a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a>vary: Accept-Encoding, Origin
+<a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a>content-encoding: gzip
+<a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a>x-process-time: 6.5ms
+<a id="__codelineno-15-8" name="__codelineno-15-8" href="#__codelineno-15-8"></a>x-request-id: d3c42a80
+<a id="__codelineno-15-9" name="__codelineno-15-9" href="#__codelineno-15-9"></a>
+<a id="__codelineno-15-10" name="__codelineno-15-10" href="#__codelineno-15-10"></a>187 байтів передано
+<a id="__codelineno-15-11" name="__codelineno-15-11" href="#__codelineno-15-11"></a>$ curl -s -o /dev/null -w "%{size_download} байтів без стиснення\n" http://127.0.0.1:8443/notes
+<a id="__codelineno-15-12" name="__codelineno-15-12" href="#__codelineno-15-12"></a>1920 байтів без стиснення
+<a id="__codelineno-15-13" name="__codelineno-15-13" href="#__codelineno-15-13"></a>$ curl -s -o /dev/null -D - http://127.0.0.1:8443/health -H "Accept-Encoding: gzip"
+<a id="__codelineno-15-14" name="__codelineno-15-14" href="#__codelineno-15-14"></a>HTTP/1.1 200 OK
+<a id="__codelineno-15-15" name="__codelineno-15-15" href="#__codelineno-15-15"></a>content-length: 15
+<a id="__codelineno-15-16" name="__codelineno-15-16" href="#__codelineno-15-16"></a>content-type: application/json
+<a id="__codelineno-15-17" name="__codelineno-15-17" href="#__codelineno-15-17"></a>x-process-time: 10.8ms
+<a id="__codelineno-15-18" name="__codelineno-15-18" href="#__codelineno-15-18"></a>x-request-id: e107b9d8
+<a id="__codelineno-15-19" name="__codelineno-15-19" href="#__codelineno-15-19"></a>vary: Origin
+</code></pre></div>
+<p>1920 байтів → 187: повторюваний текст стискається вдесятеро. А <code>{"status":"ok"}</code> (15 байтів) не стиснутий: стискати дрібниці — марно витрачати процесор.</p>
+<h3 id="gzip-order">Пастка: GZip і порядок<a class="headerlink" href="#gzip-order" title="Permanent link">&para;</a></h3>
+<p>Спершу Дмитро поставив GZip так само, як CORS, — зовні від своїх middleware. І тест упав: <code>/health</code> теж приходив стиснутим. Ось пастка в мінімальному вигляді: застосунок з одним ендпоінтом <code>/health</code> і одним «прозорим» middleware <code>@app.middleware("http")</code>, а GZip — то зовні, то всередині (офіційний приклад GZip — <a href="https://fastapi.tiangolo.com/uk/advanced/middleware/#gzipmiddleware">GZipMiddleware</a>):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">passthrough</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">call_next</span><span class="p">):</span>
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>    <span class="k">return</span> <span class="k">await</span> <span class="n">call_next</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
+<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>
+<a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a><span class="k">if</span> <span class="n">gzip_outside</span><span class="p">:</span>                       <span class="c1"># GZip підключено ОСТАННІМ — він зовні</span>
+<a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a>    <span class="n">app</span><span class="o">.</span><span class="n">middleware</span><span class="p">(</span><span class="s2">"http"</span><span class="p">)(</span><span class="n">passthrough</span><span class="p">)</span>
+<a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a>    <span class="n">app</span><span class="o">.</span><span class="n">add_middleware</span><span class="p">(</span><span class="n">GZipMiddleware</span><span class="p">,</span> <span class="n">minimum_size</span><span class="o">=</span><span class="mi">500</span><span class="p">)</span>
+<a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a><span class="k">else</span><span class="p">:</span>                                  <span class="c1"># GZip підключено ПЕРШИМ — він найближче до ендпоінта</span>
+<a id="__codelineno-16-8" name="__codelineno-16-8" href="#__codelineno-16-8"></a>    <span class="n">app</span><span class="o">.</span><span class="n">add_middleware</span><span class="p">(</span><span class="n">GZipMiddleware</span><span class="p">,</span> <span class="n">minimum_size</span><span class="o">=</span><span class="mi">500</span><span class="p">)</span>
+<a id="__codelineno-16-9" name="__codelineno-16-9" href="#__codelineno-16-9"></a>    <span class="n">app</span><span class="o">.</span><span class="n">middleware</span><span class="p">(</span><span class="s2">"http"</span><span class="p">)(</span><span class="n">passthrough</span><span class="p">)</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>GZip зовні     → content-encoding: gzip, content-length: None
+<a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>GZip всередині → content-encoding: None, content-length: 15
+</code></pre></div>
+<p>Middleware з <code>@app.middleware("http")</code> передає тіло відповіді далі <strong>потоком</strong>, без заголовка <code>Content-Length</code>. GZip, що стоїть зовні, не знає розміру — і на всяк випадок стискає все. GZip, що стоїть всередині, бачить готову відповідь ендпоінта з <code>Content-Length: 15</code> і чесно її пропускає.</p>
+<p>Тому в <code>mw_02_builtin</code> GZip підключено <strong>першим</strong>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="n">app</span><span class="o">.</span><span class="n">add_middleware</span><span class="p">(</span><span class="n">GZipMiddleware</span><span class="p">,</span> <span class="n">minimum_size</span><span class="o">=</span><span class="mi">500</span><span class="p">)</span>   <span class="c1"># найближчий до ендпоінта: бачить готову відповідь і її розмір</span>
+<a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a><span class="n">app</span><span class="o">.</span><span class="n">middleware</span><span class="p">(</span><span class="s2">"http"</span><span class="p">)(</span><span class="n">add_process_time</span><span class="p">)</span>
+<a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a><span class="n">app</span><span class="o">.</span><span class="n">middleware</span><span class="p">(</span><span class="s2">"http"</span><span class="p">)(</span><span class="n">add_request_id</span><span class="p">)</span>
+<a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a><span class="n">app</span><span class="o">.</span><span class="n">add_middleware</span><span class="p">(</span><span class="n">CORSMiddleware</span><span class="p">,</span> <span class="o">...</span><span class="p">)</span>                <span class="c1"># зовні: на OPTIONS відповідає сам</span>
+<a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a><span class="n">log_requests</span><span class="p">(</span><span class="n">app</span><span class="p">)</span>                                      <span class="c1"># найзовнішній</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>запит ──► request_log ──► CORS ──► add_request_id ──► add_process_time ──► GZip ──► ендпоінт
+</code></pre></div>
+<p>Помилку видно лише в заголовках відповіді — тіло клієнт розпаковує сам, і JSON виглядає правильно. Тест <code>test_gzip_only_big_responses</code> перевіряє саме заголовок.</p>
+<h2 id="django-default">Що в Django «з коробки»<a class="headerlink" href="#django-default" title="Permanent link">&para;</a></h2>
+<p>Новий Django-проєкт (<code>startproject</code>) уже має сім middleware у <code>settings.MIDDLEWARE</code>. Новий FastAPI-застосунок — жодного: підключаєш лише те, що потрібно.</p>
+<table>
+<thead>
+<tr>
+<th>Django (<code>settings.MIDDLEWARE</code> нового проєкту)</th>
+<th>Що робить</th>
+<th>У FastAPI</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SecurityMiddleware</code></td>
+<td>безпечні заголовки, перенаправлення на HTTPS</td>
+<td>частково: <code>HTTPSRedirectMiddleware</code>, <code>TrustedHostMiddleware</code>; заголовки — свій middleware</td>
+</tr>
+<tr>
+<td><code>SessionMiddleware</code></td>
+<td>сесія в cookie</td>
+<td><code>starlette.middleware.sessions.SessionMiddleware</code> (потрібен пакет <code>itsdangerous</code>); для API частіше токени</td>
+</tr>
+<tr>
+<td><code>CommonMiddleware</code></td>
+<td><code>APPEND_SLASH</code>: <code>/notes</code> → <code>/notes/</code></td>
+<td>роутер сам: <code>GET /notes/</code> → <code>307</code> на <code>/notes</code></td>
+</tr>
+<tr>
+<td><code>CsrfViewMiddleware</code></td>
+<td>захист форм від CSRF</td>
+<td>немає: API з токеном у заголовку CSRF не потребує</td>
+</tr>
+<tr>
+<td><code>AuthenticationMiddleware</code></td>
+<td><code>request.user</code> для кожного запиту</td>
+<td>залежність <code>get_current_user</code> на потрібних ендпоінтах (<a href="../../08_security/">Частина VIII</a>)</td>
+</tr>
+<tr>
+<td><code>MessageMiddleware</code></td>
+<td>«flash»-повідомлення для шаблонів</td>
+<td>немає: шаблонів немає</td>
+</tr>
+<tr>
+<td><code>XFrameOptionsMiddleware</code></td>
+<td>заголовок <code>X-Frame-Options</code></td>
+<td>свій middleware на 3 рядки</td>
+</tr>
+<tr>
+<td>— (окремий пакет <a href="https://pypi.org/project/django-cors-headers/"><code>django-cors-headers</code></a>)</td>
+<td>CORS</td>
+<td><code>CORSMiddleware</code> — вбудований</td>
+</tr>
+<tr>
+<td><code>django.middleware.gzip.GZipMiddleware</code> (не в списку за замовчуванням)</td>
+<td>стиснення</td>
+<td><code>GZipMiddleware</code> — вбудований</td>
+</tr>
+</tbody>
+</table>
+<p>Повний перелік і рекомендований порядок у Django — <a href="https://docs.djangoproject.com/en/5.2/ref/middleware/#middleware-ordering">Middleware ordering</a>.</p>
+<h2 id="middleware-vs-dependency">Middleware чи залежність?<a class="headerlink" href="#middleware-vs-dependency" title="Permanent link">&para;</a></h2>
+<p>Обидва — «код, що виконується біля ендпоінта». Ось як обирати:</p>
+<table>
+<thead>
+<tr>
+<th>Питання</th>
+<th>Middleware</th>
+<th>Залежність (<code>Depends</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>для яких запитів?</td>
+<td><strong>для всіх</strong>, навіть <code>404</code> і <code>422</code> від FastAPI, навіть <code>/docs</code></td>
+<td>лише для ендпоінтів, де її підключили</td>
+</tr>
+<tr>
+<td>знає маршрут і параметри?</td>
+<td>ні (до <code>call_next</code>)</td>
+<td>так: <code>note_id</code>, тіло, модель</td>
+</tr>
+<tr>
+<td>бачить готову відповідь?</td>
+<td>так: статус, заголовки, час</td>
+<td>ні (лише через <code>Response</code>-параметр — дописати заголовок)</td>
+</tr>
+<tr>
+<td>може використати інші залежності (сесія, Redis)?</td>
+<td>ні</td>
+<td>так</td>
+</tr>
+<tr>
+<td>видно в <code>/docs</code>?</td>
+<td>ні</td>
+<td>так: параметри, відповіді</td>
+</tr>
+<tr>
+<td>типові задачі</td>
+<td>журнал, номер запиту, час, CORS, стиснення</td>
+<td>знайти нотатку, сесія бази, користувач, права, rate limit на запис</td>
+</tr>
+</tbody>
+</table>
+<p>Правило з однієї фрази: <strong>якщо це про HTTP взагалі — middleware; якщо про конкретні ендпоінти і їхні дані — залежність.</strong> Детальніше — <a href="../../06_middleware_cache_jobs/middleware/#middleware-vs-depends">Middleware чи <code>Depends</code></a>.</p>
+<h2 id="rule">Правило<a class="headerlink" href="#rule" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Middleware — <code>async def mw(request, call_next)</code>: ДО → <code>await call_next(request)</code> → ПІСЛЯ → <code>return response</code>.</li>
+<li>Останній підключений у FastAPI (перший у списку Django) — найзовнішній.</li>
+<li>Middleware бачить кожен запит, навіть ті, на які FastAPI відповів сам; маршрут до <code>call_next</code> ще невідомий.</li>
+<li>Готові middleware підключаються <code>app.add_middleware(Клас, ...)</code>; CORS — зовні, GZip — найближче до ендпоінта.</li>
+<li>Усе, що стосується конкретних ендпоінтів і їхніх даних, — залежність, а не middleware.</li>
+</ul>
+<h2 id="django">Як це в Django<a class="headerlink" href="#django" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Що</th>
+<th>Django</th>
+<th>FastAPI</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>форма middleware</td>
+<td>клас: <code>__init__(get_response)</code>, <code>__call__(request)</code></td>
+<td>функція <code>async def mw(request, call_next)</code> або клас ASGI</td>
+</tr>
+<tr>
+<td>де підключити</td>
+<td><code>settings.MIDDLEWARE</code></td>
+<td><code>app.middleware("http")</code>, <code>app.add_middleware(...)</code></td>
+</tr>
+<tr>
+<td>порядок</td>
+<td>перший у списку — зовні</td>
+<td>останній підключений — зовні</td>
+</tr>
+<tr>
+<td>«яка view буде»</td>
+<td><code>process_view</code></td>
+<td>у middleware — ні; є в залежностях і після <code>call_next</code> (<code>request.scope["route"]</code>)</td>
+</tr>
+<tr>
+<td>обробка винятків</td>
+<td><code>process_exception</code></td>
+<td><code>app.exception_handler(...)</code></td>
+</tr>
+<tr>
+<td>готові middleware за замовчуванням</td>
+<td>7 у новому проєкті</td>
+<td>0</td>
+</tr>
+<tr>
+<td>CORS</td>
+<td>пакет <code>django-cors-headers</code></td>
+<td><code>CORSMiddleware</code> вбудований</td>
+</tr>
+</tbody>
+</table>
+<p>Як влаштований життєвий цикл запиту в Django — у Django-книзі: <a href="https://nikoriak.dev/notes_chat_app/02_django_core/request_lifecycle/">Життєвий цикл запиту</a>. Офіційно: <a href="https://docs.djangoproject.com/en/5.2/topics/http/middleware/">Django middleware</a>, <a href="https://docs.djangoproject.com/en/5.2/topics/http/middleware/#writing-your-own-middleware">свій middleware</a>, <a href="https://docs.djangoproject.com/en/5.2/topics/http/middleware/#process-view"><code>process_view</code></a>.</p>
+<h2 id="diff">Порівняння з попереднім кроком<a class="headerlink" href="#diff" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>git<span class="w"> </span>diff<span class="w"> </span>--no-index<span class="w"> </span>--stat<span class="w"> </span>examples/notes_api/db_04_alembic/notes_app<span class="w"> </span>examples/notes_api/mw_01_middleware/notes_app
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a> .../notes_app/db.py                                |  2 +-
+<a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a> .../notes_app/main.py                              | 38 ++++++++++------
+<a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a> .../mw_01_middleware/notes_app/middleware.py       | 53 ++++++++++++++++++++++
+<a id="__codelineno-21-4" name="__codelineno-21-4" href="#__codelineno-21-4"></a> .../notes_app/request_log.py                       | 12 ++++-
+<a id="__codelineno-21-5" name="__codelineno-21-5" href="#__codelineno-21-5"></a> 4 files changed, 88 insertions(+), 17 deletions(-)
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>git<span class="w"> </span>diff<span class="w"> </span>--no-index<span class="w"> </span>--stat<span class="w"> </span>examples/notes_api/mw_01_middleware/notes_app<span class="w"> </span>examples/notes_api/mw_02_builtin/notes_app
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a> .../notes_app/main.py                              | 51 +++++++++++++++-------
+<a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a> 1 file changed, 35 insertions(+), 16 deletions(-)
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Файл</th>
+<th>Зміна</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>middleware.py</code></td>
+<td><strong>новий</strong> (<code>mw_01</code>): <code>add_process_time</code>, <code>add_request_id</code></td>
+</tr>
+<tr>
+<td><code>main.py</code></td>
+<td>підключення middleware; <code>log_requests</code> — останнім; у <code>mw_02</code> — <code>CORSMiddleware</code>, <code>GZipMiddleware</code></td>
+</tr>
+<tr>
+<td><code>request_log.py</code></td>
+<td>+ <code>log_layer</code></td>
+</tr>
+<tr>
+<td><code>db.py</code></td>
+<td>лише текст підказки про <code>alembic upgrade head</code></td>
+</tr>
+<tr>
+<td><code>routers/notes.py</code>, <code>storage.py</code>, <code>schemas.py</code></td>
+<td><strong>без змін</strong></td>
+</tr>
+</tbody>
+</table>
+<h2 id="try">Що спробувати<a class="headerlink" href="#try" title="Permanent link">&para;</a></h2>
+<ol>
+<li>Поміняй місцями два рядки <code>app.middleware("http")(...)</code> у <code>mw_01</code> і подивись, як змінився порядок у консолі.</li>
+<li>Підключи <code>add_process_time</code> <strong>останнім</strong> — і порівняй <code>X-Process-Time</code> з часом у рядку <code>◄──</code>.</li>
+<li>У <code>add_request_id</code> прибери <code>return response</code>. Що відповість сервер? (Підказка: middleware мусить повернути відповідь.)</li>
+<li>У <code>mw_02</code> задай <code>CORS_ORIGINS=http://localhost:3000</code> і повтори <code>OPTIONS</code> з <code>Origin: http://localhost:5173</code>.</li>
+<li>Переставь <code>GZipMiddleware</code> нижче <code>add_request_id</code> і запусти <code>pytest -q</code>. Який тест упаде і чому?</li>
+<li>Запусти <code>django_mw</code> (<code>python manage.py runserver 8001</code>) і порівняй консолі на однакових запитах.</li>
+</ol>
+<h2 id="questions">Перевір себе<a class="headerlink" href="#questions" title="Permanent link">&para;</a></h2>
+<details class="question">
+<summary>Що таке <code>call_next</code> і що станеться, якщо його не викликати?</summary>
+<p><code>call_next(request)</code> передає запит наступному шару цибулі — аж до ендпоінта — і повертає відповідь. Не викликати його можна навмисно: тоді middleware сам повертає відповідь, а ендпоінт не викличеться (так <code>CORSMiddleware</code> відповідає на <code>OPTIONS</code>).</p>
+</details>
+<details class="question">
+<summary>Три middleware підключено в порядку A, B, C. Хто бачить запит першим у FastAPI? А в Django, якщо <code>MIDDLEWARE = [A, B, C]</code>?</summary>
+<p>У FastAPI — C (останній підключений — найзовнішній). У Django — A (перший у списку — найзовнішній).</p>
+</details>
+<details class="question">
+<summary>Чому <code>X-Request-ID</code> є навіть у відповіді <code>404 Not Found</code> на <code>/nope</code>?</summary>
+<p>Middleware обгортає весь застосунок, зокрема пошук маршруту. FastAPI шукає маршрут усередині <code>call_next</code>, не знаходить і повертає <code>404</code> — а middleware ПІСЛЯ все одно дописує заголовок.</p>
+</details>
+<details class="question">
+<summary>Що є в Django-middleware і чого немає в FastAPI-middleware?</summary>
+<p><code>process_view</code> — виклик після всіх ДО, коли вже відомо, яка view і з якими аргументами обробить запит. У FastAPI маршрут знаходять усередині <code>call_next</code>; знання про ендпоінт і його параметри — у залежностях.</p>
+</details>
+<details class="question">
+<summary>Чому <code>GZipMiddleware</code> у цьому проєкті підключено першим, а <code>CORSMiddleware</code> — пізніше?</summary>
+<p>GZip має бачити готову відповідь ендпоінта з <code>Content-Length</code>, щоб не стискати дрібні відповіді; middleware з <code>@app.middleware("http")</code> передають тіло потоком без цього заголовка. CORS — навпаки, зовні: на попередній запит <code>OPTIONS</code> він відповідає сам, і йому не треба проходити крізь наші шари.</p>
+</details>
+<h2 id="next">Що далі<a class="headerlink" href="#next" title="Permanent link">&para;</a></h2>
+<p>Тепер Тарас бачить у кожній відповіді <code>X-Process-Time</code>. І бачить, що перший <code>GET /notes</code> триває 20 мс, а наступні — по 2–6 мс, хоча нотатки ніхто не змінював. Кожен раз сервер ходить у базу по той самий список. У <a href="../13_cache/">розділі 13</a> список ляже в Redis — і повторний запит обійдеться без SQL.</p>
+<p>Документація: <a href="https://fastapi.tiangolo.com/uk/tutorial/middleware/">Middleware</a>, <a href="https://fastapi.tiangolo.com/uk/tutorial/middleware/#multiple-middleware-execution-order">порядок кількох middleware</a>, <a href="https://fastapi.tiangolo.com/uk/tutorial/cors/">CORS</a>, <a href="https://fastapi.tiangolo.com/uk/advanced/middleware/">вбудовані middleware</a>, <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS">CORS у MDN</a>.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+<aside class="nk-share" aria-label="Share this page" data-nk-share-url="https://nikoriak.dev/news_hub/en/notes_tutorial/12_middleware/" data-nk-share-title="12. Middleware: a Wrapper around Every Request — News Hub — FastAPI book">
+  <span class="nk-share__label">Share</span>
+  <a class="nk-share__btn" href="https://t.me/share/url?url=https%3A//nikoriak.dev/news_hub/en/notes_tutorial/12_middleware/&text=12.%20Middleware%3A%20a%20Wrapper%20around%20Every%20Request%20%E2%80%94%20News%20Hub%20%E2%80%94%20FastAPI%20book" target="_blank" rel="noopener" title="Telegram" aria-label="Telegram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M256 8a248 248 0 1 0 0 496 248 248 0 1 0 0-496m115 168.7c-3.7 39.2-19.9 134.4-28.1 178.3-3.5 18.6-10.3 24.8-16.9 25.4-14.4 1.3-25.3-9.5-39.3-18.7-21.8-14.3-34.2-23.2-55.3-37.2-24.5-16.1-8.6-25 5.3-39.5 3.7-3.8 67.1-61.5 68.3-66.7.2-.7.3-3.1-1.2-4.4s-3.6-.8-5.1-.5c-2.2.5-37.1 23.5-104.6 69.1-9.9 6.8-18.9 10.1-26.9 9.9-8.9-.2-25.9-5-38.6-9.1-15.5-5-27.9-7.7-26.8-16.3.6-4.5 6.7-9 18.4-13.7 72.3-31.5 120.5-52.3 144.6-62.3 68.9-28.6 83.2-33.6 92.5-33.8 2.1 0 6.6.5 9.6 2.9 2 1.7 3.2 4.1 3.5 6.7.5 3.2.6 6.5.4 9.8z"/></svg></a>
+  <a class="nk-share__btn" href="viber://forward?text=12.%20Middleware%3A%20a%20Wrapper%20around%20Every%20Request%20%E2%80%94%20News%20Hub%20%E2%80%94%20FastAPI%20book%20https%3A//nikoriak.dev/news_hub/en/notes_tutorial/12_middleware/" title="Viber" aria-label="Viber"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M444.3 49.9C431.6 38.2 380.2.9 265.6.4c0 0-135.1-8.1-200.9 52.3C28.1 89.3 15.2 143 13.8 209.5s-3.1 191.1 117 224.9h.1l-.1 51.6s-.8 20.9 13 25.1c16.6 5.2 26.4-10.7 42.3-27.8 8.7-9.4 20.7-23.2 29.8-33.7 82.2 6.9 145.3-8.9 152.5-11.2 16.6-5.4 110.5-17.4 125.7-142 15.8-128.6-7.6-209.8-49.8-246.5M458.2 287c-12.9 104-89 110.6-103 115.1-6 1.9-61.5 15.7-131.2 11.2 0 0-52 62.7-68.2 79-5.3 5.3-11.1 4.8-11-5.7 0-6.9.4-85.7.4-85.7-101.8-28.2-95.8-134.3-94.7-189.8s11.6-101 42.6-131.6c55.7-50.5 170.4-43 170.4-43 96.9.4 143.3 29.6 154.1 39.4 35.7 30.6 53.9 103.8 40.6 211.1m-139-80.8c.4 8.6-12.5 9.2-12.9.6-1.1-22-11.4-32.7-32.6-33.9-8.6-.5-7.8-13.4.7-12.9 27.9 1.5 43.4 17.5 44.8 46.2m20.3 11.3c1-42.4-25.5-75.6-75.8-79.3-8.5-.6-7.6-13.5.9-12.9 58 4.2 88.9 44.1 87.8 92.5-.1 8.6-13.1 8.2-12.9-.3m47 13.4c.1 8.6-12.9 8.7-12.9.1-.6-81.5-54.9-125.9-120.8-126.4-8.5-.1-8.5-12.9 0-12.9 73.7.5 133 51.4 133.7 139.2M375.2 329v.2c-10.8 19-31 40-51.8 33.3l-.2-.3c-21.1-5.9-70.8-31.5-102.2-56.5-16.2-12.8-31-27.9-42.4-42.4-10.3-12.9-20.7-28.2-30.8-46.6-21.3-38.5-26-55.7-26-55.7-6.7-20.8 14.2-41 33.3-51.8h.2c9.2-4.8 18-3.2 23.9 3.9 0 0 12.4 14.8 17.7 22.1 5 6.8 11.7 17.7 15.2 23.8 6.1 10.9 2.3 22-3.7 26.6l-12 9.6c-6.1 4.9-5.3 14-5.3 14s17.8 67.3 84.3 84.3c0 0 9.1.8 14-5.3l9.6-12c4.6-6 15.7-9.8 26.6-3.7 14.7 8.3 33.4 21.2 45.8 32.9 7 5.7 8.6 14.4 3.8 23.6"/></svg></a>
+  <a class="nk-share__btn" href="https://wa.me/?text=12.%20Middleware%3A%20a%20Wrapper%20around%20Every%20Request%20%E2%80%94%20News%20Hub%20%E2%80%94%20FastAPI%20book%20https%3A//nikoriak.dev/news_hub/en/notes_tutorial/12_middleware/" target="_blank" rel="noopener" title="WhatsApp" aria-label="WhatsApp"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M380.9 97.1C339 55.1 283.2 32 223.9 32c-122.4 0-222 99.6-222 222 0 39.1 10.2 77.3 29.6 111L0 480l117.7-30.9c32.4 17.7 68.9 27 106.1 27h.1c122.3 0 224.1-99.6 224.1-222 0-59.3-25.2-115-67.1-157m-157 341.6c-33.2 0-65.7-8.9-94-25.7l-6.7-4-69.8 18.3L72 359.2l-4.4-7c-18.5-29.4-28.2-63.3-28.2-98.2 0-101.7 82.8-184.5 184.6-184.5 49.3 0 95.6 19.2 130.4 54.1s56.2 81.2 56.1 130.5c0 101.8-84.9 184.6-186.6 184.6m101.2-138.2c-5.5-2.8-32.8-16.2-37.9-18-5.1-1.9-8.8-2.8-12.5 2.8s-14.3 18-17.6 21.8c-3.2 3.7-6.5 4.2-12 1.4-32.6-16.3-54-29.1-75.5-66-5.7-9.8 5.7-9.1 16.3-30.3 1.8-3.7.9-6.9-.5-9.7s-12.5-30.1-17.1-41.2c-4.5-10.8-9.1-9.3-12.5-9.5-3.2-.2-6.9-.2-10.6-.2s-9.7 1.4-14.8 6.9c-5.1 5.6-19.4 19-19.4 46.3s19.9 53.7 22.6 57.4c2.8 3.7 39.1 59.7 94.8 83.8 35.2 15.2 49 16.5 66.6 13.9 10.7-1.6 32.8-13.4 37.4-26.4s4.6-24.1 3.2-26.4c-1.3-2.5-5-3.9-10.5-6.6"/></svg></a>
+  <a class="nk-share__btn" href="https://www.facebook.com/sharer/sharer.php?u=https%3A//nikoriak.dev/news_hub/en/notes_tutorial/12_middleware/" target="_blank" rel="noopener" title="Facebook" aria-label="Facebook"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M512 256C512 114.6 397.4 0 256 0S0 114.6 0 256c0 120 82.7 220.8 194.2 248.5V334.2h-52.8V256h52.8v-33.7c0-87.1 39.4-127.5 125-127.5 16.2 0 44.2 3.2 55.7 6.4V172c-6-.6-16.5-1-29.6-1-42 0-58.2 15.9-58.2 57.2V256h83.6l-14.4 78.2H287v175.9C413.8 494.8 512 386.9 512 256"/></svg></a>
+  <a class="nk-share__btn" href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A//nikoriak.dev/news_hub/en/notes_tutorial/12_middleware/" target="_blank" rel="noopener" title="LinkedIn" aria-label="LinkedIn"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M416 32H31.9C14.3 32 0 46.5 0 64.3v383.4C0 465.5 14.3 480 31.9 480H416c17.6 0 32-14.5 32-32.3V64.3c0-17.8-14.4-32.3-32-32.3M135.4 416H69V202.2h66.5V416zM102.2 96a38.5 38.5 0 1 1 0 77 38.5 38.5 0 1 1 0-77m282.1 320h-66.4V312c0-24.8-.5-56.7-34.5-56.7-34.6 0-39.9 27-39.9 54.9V416h-66.4V202.2h63.7v29.2h.9c8.9-16.8 30.6-34.5 62.9-34.5 67.2 0 79.7 44.3 79.7 101.9z"/></svg></a>
+  <a class="nk-share__btn" href="https://x.com/intent/post?url=https%3A//nikoriak.dev/news_hub/en/notes_tutorial/12_middleware/&text=12.%20Middleware%3A%20a%20Wrapper%20around%20Every%20Request%20%E2%80%94%20News%20Hub%20%E2%80%94%20FastAPI%20book" target="_blank" rel="noopener" title="X" aria-label="X"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M357.2 48h70.6L273.6 224.2 455 464H313L201.7 318.6 74.5 464H3.8l164.9-188.5L-5.2 48h145.6l100.5 132.9zm-24.8 373.8h39.1L119.1 88h-42z"/></svg></a>
+  <button class="nk-share__btn nk-share__copy" type="button" title="Copy link" aria-label="Copy link" data-nk-done="Link copied"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10.59 13.41c.41.39.41 1.03 0 1.42-.39.39-1.03.39-1.42 0a5.003 5.003 0 0 1 0-7.07l3.54-3.54a5.003 5.003 0 0 1 7.07 0 5.003 5.003 0 0 1 0 7.07l-1.49 1.49c.01-.82-.12-1.64-.4-2.42l.47-.48a2.98 2.98 0 0 0 0-4.24 2.98 2.98 0 0 0-4.24 0l-3.53 3.53a2.98 2.98 0 0 0 0 4.24m2.82-4.24c.39-.39 1.03-.39 1.42 0a5.003 5.003 0 0 1 0 7.07l-3.54 3.54a5.003 5.003 0 0 1-7.07 0 5.003 5.003 0 0 1 0-7.07l1.49-1.49c-.01.82.12 1.64.4 2.43l-.47.47a2.98 2.98 0 0 0 0 4.24 2.98 2.98 0 0 0 4.24 0l3.53-3.53a2.98 2.98 0 0 0 0-4.24.973.973 0 0 1 0-1.42"/></svg></button>
+  <button class="nk-share__btn nk-share__native" type="button" hidden title="Share…" aria-label="Share…"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91s2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08"/></svg></button>
+  <span class="nk-share__status" role="status" aria-live="polite"></span>
+</aside>
+
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../11b_whole_project/" class="md-footer__link md-footer__link--prev" aria-label="Previous: 11+. The Whole Project: Django ORM and SQLAlchemy">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                11+. The Whole Project: Django ORM and SQLAlchemy
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../13_cache/" class="md-footer__link md-footer__link--next" aria-label="Next: 13. A Cache in Redis">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                13. A Cache in Redis
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      © 2026 Viktor Nikoriak · text — <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, code — MIT
+    </div>
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["navigation.tabs","navigation.sections","navigation.indexes","navigation.path","navigation.prune","navigation.footer","toc.follow","search.highlight","search.suggest","content.code.copy","content.tabs.link"],"redirect":null,"search":"../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+
+      <script src="../../assets/javascripts/bundle.40ef154a.min.js"></script>
+      
+      
+        <script src="../../javascripts/mermaid_labels.js"></script>
+      
+        <script src="../../javascripts/sidebars.js"></script>
+      
+        <script src="../../javascripts/share.js"></script>
+      
+    
+<script>
+(function () {
+  function addSiteLinks() {
+    var bar = document.querySelector(".nk-sitebar");
+    var title = document.querySelector(".md-nav--primary > .md-nav__title");
+    if (!bar || !title || document.querySelector(".nk-drawer-links")) return;
+    var box = bar.cloneNode(true);
+    box.className = "nk-drawer-links";
+    title.insertAdjacentElement("afterend", box);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", addSiteLinks);
+  else addSiteLinks();
+})();
+</script>
+
+  </body>
+</html>
