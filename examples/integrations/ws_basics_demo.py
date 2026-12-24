@@ -19,10 +19,10 @@ from fastapi.testclient import TestClient
 MESSAGES: list[str] = []          # «сервер»: список повідомлень чату
 
 
-async def anna_writes() -> None:
-    await asyncio.sleep(0.35)     # Анна пише через 0.35 с після старту
-    MESSAGES.append("Анна: Привіт")
-    print(f"   t={time.perf_counter() - START:.2f} с  Анна надіслала повідомлення")
+async def taras_writes() -> None:
+    await asyncio.sleep(0.35)     # Тарас пише через 0.35 с після старту
+    MESSAGES.append("Тарас: Привіт")
+    print(f"   t={time.perf_counter() - START:.2f} с  Тарас надіслав повідомлення")
 
 
 def get_messages(after: int) -> list[str]:
@@ -49,7 +49,7 @@ async def plain_python() -> None:
     global START
     print("--- 1. простий Python: Олена питає сервер кожні 0.3 с упродовж 1.5 с")
     START = time.perf_counter()
-    await asyncio.gather(anna_writes(), olena_polls(interval=0.3, duration=1.5))
+    await asyncio.gather(taras_writes(), olena_polls(interval=0.3, duration=1.5))
 
 
 START = 0.0

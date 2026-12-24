@@ -4,9 +4,9 @@
 
 ## Story: "Why isn't this request in the log?" { #story }
 
-Oksana writes the backend of News Hub, a news aggregator. Andrii makes a mobile app that reads the feed from her API. One morning Andrii writes: "Last night the app got an error several times. Here are the times. What happened?"
+Dmytro writes the backend of News Hub, a news aggregator. Taras makes a mobile app that reads the feed from his API. One morning Taras writes: "Last night the app got an error several times. Here are the times. What happened?"
 
-Oksana opens the log and sees only some of the requests. She had added the log line to each endpoint by hand. But `GET /api/newz`, with a typo, ended in a `404`: there is no such endpoint, so there is no log line either. And two more endpoints, added by a colleague, don't write to the log at all: someone forgot.
+Dmytro opens the log and sees only some of the requests. He had added the log line to each endpoint by hand. But `GET /api/newz`, with a typo, ended in a `404`: there is no such endpoint, so there is no log line either. And two more endpoints, which he had added late one evening, don't write to the log at all: he forgot.
 
 ??? question "Think: where should code live if every request needs it, even a request that has no endpoint?"
     Not in the endpoints. It should stand **in front of** them, on the path of every request: the request enters this code, the code passes it on, and the response comes back out through the same code. Then nobody can "forget" it in a new endpoint, and a `404` will pass through it too.
@@ -97,7 +97,7 @@ Compare it with `with_timing` from plain Python: "before", a call to whatever is
 
 ## Why wrappers can be nested { #composition }
 
-Andrii wants the log to show the requests rejected by the limit too. Oksana suggests two orders. In which of them will the record of the `429` disappear?
+Taras wants the log to show the requests rejected by the limit too. Dmytro suggests two orders. In which of them will the record of the `429` disappear?
 
 ```python
 def journal(app):
@@ -128,7 +128,7 @@ In real ASGI we pass `scope, receive, send` instead of `allowed`. An instance of
 
 ### The same composition in FastAPI { #real-stack }
 
-Oksana tries this on ready-made layers. `add_middleware` wraps the app each time, so these two versions build the same onion:
+Dmytro tries this on ready-made layers. `add_middleware` wraps the app each time, so these two versions build the same onion:
 
 ```python
 app = FastAPI()
@@ -332,7 +332,7 @@ The demo has a route `/items/{item_id}`: `7` exists, `0` is a `404` through `HTT
 
 - **Before `call_next` there is no route yet.** `path_params` is empty and `scope["route"]` is `None`. After `call_next` the router has already written them into the shared `scope`, so you can take the path template (`/items/{item_id}`) for metrics. But middleware cannot make a **"let in or not" decision based on the route**. That is what a dependency is for.
 - **A `404` from `HTTPException`** looks like an ordinary response to the middleware: it was built inside.
-- **An unhandled exception (`/items/13`)** does not come back from `call_next` as a response, it is **raised**. The code after `call_next` does not run: no header, and no "after" line in the log. So the very requests that matter most for an investigation disappear from the log. This is the same `/boom` as in [plain Python](#plain-python), and these are the very requests Oksana could not find.
+- **An unhandled exception (`/items/13`)** does not come back from `call_next` as a response, it is **raised**. The code after `call_next` does not run: no header, and no "after" line in the log. So the very requests that matter most for an investigation disappear from the log. This is the same `/boom` as in [plain Python](#plain-python), and these are the very requests Dmytro could not find.
 - **`HTTPException` in the middleware itself (`/guarded`)** gives a `500`, not a `401`. `ExceptionMiddleware` stands inside and does not catch an exception from an outer layer. Middleware that wants to refuse **returns** a response (`JSONResponse(status_code=401, ...)`) instead of raising an exception.
 
 ??? question "Think: how do you get the `500`s into the log after all, while `ServerErrorMiddleware` still builds the `500` response for the client as before?"
@@ -510,7 +510,7 @@ app.middleware("http")(request_context)
 ```
 
 ??? question "Think: `request_context` is registered last. Where will it be in the onion, and why is that right for the log?"
-    Outermost. Then it also sees the `429`s that `rate_limit` returns itself without letting the request in, and Oksana's log finally contains every refusal. If `request_context` had been added first, it would be the innermost one, and the `429`s would pass it by.
+    Outermost. Then it also sees the `429`s that `rate_limit` returns itself without letting the request in, and Dmytro's log finally contains every refusal. If `request_context` had been added first, it would be the innermost one, and the `429`s would pass it by.
 
 Each of them is explained in [step 4](../tutorials/04_middleware_redis/middleware.md) and [rate limit](../tutorials/04_middleware_redis/rate_limit.md). What on this page applies to News Hub:
 

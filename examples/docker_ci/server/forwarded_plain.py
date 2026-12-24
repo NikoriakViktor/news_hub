@@ -26,7 +26,7 @@ def client_ip_trusted(peer: str, headers: dict[str, str], trusted: set[str]) -> 
 
 CASES = [
     ("Олена через nginx", NGINX, {"x-forwarded-for": "93.184.216.34"}),
-    ("Ірина через nginx", NGINX, {"x-forwarded-for": "198.51.100.7"}),
+    ("Тарас через nginx", NGINX, {"x-forwarded-for": "198.51.100.7"}),
     ("зловмисник напряму, з підробкою", "203.0.113.66", {"x-forwarded-for": "6.6.6.6"}),
 ]
 

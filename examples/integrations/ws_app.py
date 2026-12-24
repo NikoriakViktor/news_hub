@@ -22,7 +22,7 @@ from redis.asyncio import Redis
 logger = logging.getLogger("ws_app")
 
 ALLOWED_ORIGINS = frozenset({"https://news.example", "http://localhost:8000", "http://127.0.0.1:8000"})
-TOKENS = {"t-olena": "olena", "t-anna": "anna", "t-bob": "bob"}          # у справжньому застосунку — JWT
+TOKENS = {"t-olena": "olena", "t-taras": "taras", "t-bob": "bob"}        # у справжньому застосунку — JWT
 AUTH_TIMEOUT = 5.0                                                     # секунд на перше повідомлення
 
 # Коди закриття 4000–4999 — для застосунку (RFC 6455, §7.4.2): клієнт за ними розуміє, що перепідключатися марно
@@ -98,7 +98,7 @@ class RedisHub:
 
 def create_app(hub: Hub, members: dict[str, set[str]] | None = None) -> FastAPI:
     app = FastAPI()
-    app.state.members = members if members is not None else {"newsroom": {"olena", "anna"}}
+    app.state.members = members if members is not None else {"newsroom": {"olena", "taras"}}
 
     def is_member(room: str, user: str) -> bool:
         return user in app.state.members.get(room, set())
