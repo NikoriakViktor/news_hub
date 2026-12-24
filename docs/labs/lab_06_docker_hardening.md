@@ -359,3 +359,5 @@ $ pytest -q
       варто давати.
 - [ ] Подумай, що ще можна прибрати з образу (оболонку `sh`, `apt`) і що тоді перестане працювати
       (`docker exec ... sh`, `command -v` у тестах).
+
+**Офіційна документація:** [Dockerfile reference](https://docs.docker.com/reference/dockerfile/) — `USER`, `CMD`, `HEALTHCHECK`; [Docker: Building best practices](https://docs.docker.com/build/building/best-practices/) — шари й розмір образу; [FastAPI in Containers](https://fastapi.tiangolo.com/uk/deployment/docker/) — образ і команда запуску.

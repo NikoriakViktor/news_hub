@@ -238,3 +238,5 @@ flowchart TD
     3. Хибна тональність (одна з трьох дозволених) і зайва ключова фраза в межах 5 слів. Не більше, бо схема не дає нових полів чи довільного тексту, а `news_hub` не виконує відповідь.
 
 **Далі:** [Circuit breaker](circuit_breaker.md) — що робити, коли провайдер лежить не секунду, а хвилини.
+
+**Офіційна документація:** [Claude: Mitigate jailbreaks and prompt injections](https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks) — захист від ін'єкцій.

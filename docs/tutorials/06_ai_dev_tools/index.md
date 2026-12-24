@@ -168,3 +168,5 @@ git diff --no-index steps/05_api_testing/news_hub steps/06_ai_dev_tools/news_hub
 Почни з розділу [Проєкт для AI-агента](ai_ready_project.md) і йди за [порядком читання](#reading-order); крок закриває [контрольна точка](checkpoint.md). А після кроку — ось що далі.
 
 [Крок 7. Аналіз новин через LLM API](../07_llm_api/index.md): LLM переходить з інструмента розробника всередину агрегатора — дає новині підсумок, тему й тональність. Відповідь моделі — теж «дані від AI»: її перевірятиме Pydantic, як `NewsItem` перевіряє дані з парсера.
+
+**Офіційна документація:** [Claude Code: Overview](https://code.claude.com/docs/en/overview) — встановлення й перші кроки; [Claude Code: Best practices](https://code.claude.com/docs/en/best-practices) — як ставити задачу.

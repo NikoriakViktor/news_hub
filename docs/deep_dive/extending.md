@@ -505,3 +505,5 @@ FAILED tests/unit/test_architecture.py::test_bot_is_only_an_api_client[views.py]
 
 Це остання сторінка розділу. Повернутись до карти — [огляд Deep Dive](README.md); пройти шлях від початку —
 [Zero to Hero](../tutorials/README.md).
+
+**Офіційна документація:** [Bigger Applications](https://fastapi.tiangolo.com/uk/tutorial/bigger-applications/) — `APIRouter` і кілька файлів; [Dependencies](https://fastapi.tiangolo.com/uk/tutorial/dependencies/) — `Depends` і псевдоніми `Annotated`.

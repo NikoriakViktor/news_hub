@@ -329,3 +329,5 @@ calls: 2
     4. Ми класифікуємо: потрібні стабільні відповіді на той самий заголовок, а не різноманітність.
 
 **Далі:** [Промпт: інструкція окремо, новина — як дані](prompt_injection.md) — що буде, якщо заголовок сам почне командувати моделлю.
+
+**Офіційна документація:** [Claude: Structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs) — відповідь за схемою; [Gemini: Structured output](https://aistudio.google.com/docs/structured-output) — відповідь за схемою; [Pydantic: JSON Schema](https://pydantic.dev/docs/validation/latest/concepts/json_schema/) — схема з моделі.

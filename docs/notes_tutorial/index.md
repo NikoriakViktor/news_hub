@@ -136,3 +136,5 @@ flowchart TD
 Перед стартом знадобиться Python 3.10+ і базові знання Python: функції, словники, класи. Типи й Pydantic пояснюються по дорозі; докладно — у [Частині III](../02_typing_and_pydantic/README.md). Якщо знаєш Django — кожен розділ має табличку «як це в Django». Сама Django-версія нотаток — у книзі [Notes Chat App](https://nikoriak.dev/notes_chat_app/).
 
 Далі: [розділ 1. Перший API](01_first_api.md) — Тарас чекає хоча б одну адресу, яка відповідає, і з неї все почнеться.
+
+**Офіційна документація:** [Tutorial — User Guide](https://fastapi.tiangolo.com/uk/tutorial/) — офіційний порядок тем.

@@ -690,3 +690,5 @@ docker stop trace-redis
 ## Що далі { #next }
 
 [Модель даних і Redis](data_model.md) — що саме лежить у таблицях і ключах, які цей запит читав і писав.
+
+**Офіційна документація:** [Middleware](https://fastapi.tiangolo.com/tutorial/middleware/) — код навколо кожного запиту; [Dependencies](https://fastapi.tiangolo.com/uk/tutorial/dependencies/) — `Depends` і псевдоніми `Annotated`; [Response Model](https://fastapi.tiangolo.com/uk/tutorial/response-model/) — тип відповіді й фільтрація полів.

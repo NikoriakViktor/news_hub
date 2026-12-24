@@ -422,3 +422,5 @@ print(response.status_code, response.text)
     4. Він має побачити відповідь ендпоінта одразу після COMMIT і лише для запитів, які справді дійшли до ендпоінта. Відповіді `429` від `rate_limit` до нього не доходять — і правильно: запису не було.
 
 **Далі:** [Кеш стрічки в Redis](cache.md). Тепер, коли кожен запит проходить через одне місце, можна поставити перед базою кеш: однакові запити отримуватимуть готову відповідь, а `invalidate_cache` скидатиме її після кожного успішного запису.
+
+**Офіційна документація:** [Middleware](https://fastapi.tiangolo.com/tutorial/middleware/) — код навколо кожного запиту; [Advanced Middleware](https://fastapi.tiangolo.com/uk/advanced/middleware/) — готові middleware.

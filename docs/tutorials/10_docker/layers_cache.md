@@ -255,3 +255,5 @@ flowchart TD
     3. Шар `pip install` узято з кешу: кеш залежить від тексту команди, а не від PyPI. Перезбери з `docker build --no-cache` (або змінивши `requirements.txt`).
 
 **Далі:** [Користувач, дані й змінні середовища](user_data_env.md) — від чийого імені працює контейнер і де лежить база.
+
+**Офіційна документація:** [Docker: Build cache](https://docs.docker.com/build/cache/) — порядок інструкцій; [FastAPI in Containers](https://fastapi.tiangolo.com/uk/deployment/docker/) — образ і команда запуску.

@@ -89,3 +89,5 @@ FastAPI забирає рутину на межі HTTP. Але решту роб
 - Маршрут нотаток — [розділи 1–7](../notes_tutorial/01_first_api.md): від першого ендпоінта до проєкту з файлів з `APIRouter`; висновки — у [розділі 20](../notes_tutorial/django_or_fastapi.md).
 
 Далі: [Що таке FastAPI](what_is_fastapi.md) — як звичайна функція стає ендпоінтом; на цьому стоять усі наступні розділи.
+
+**Офіційна документація:** [Tutorial — User Guide](https://fastapi.tiangolo.com/uk/tutorial/) — офіційний порядок тем; [Reference](https://fastapi.tiangolo.com/reference/) — усі класи й параметри.

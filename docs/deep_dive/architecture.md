@@ -595,3 +595,5 @@ flowchart TD
 
 [Життєвий цикл запиту](request_lifecycle.md) — той самий застосунок, але в русі: один запит від nginx до
 відповіді, з журналом запуску.
+
+**Офіційна документація:** [Bigger Applications](https://fastapi.tiangolo.com/uk/tutorial/bigger-applications/) — `APIRouter` і кілька файлів; [Lifespan Events](https://fastapi.tiangolo.com/advanced/events/) — старт і зупинка застосунку; [Dependencies](https://fastapi.tiangolo.com/uk/tutorial/dependencies/) — `Depends` і псевдоніми `Annotated`.

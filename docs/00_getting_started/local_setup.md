@@ -68,3 +68,5 @@ fastapi dev
 ```
 
 Точні команди кожного кроку — у розділі «Запуск» на його сторінці.
+
+**Офіційна документація:** [Virtual Environments](https://fastapi.tiangolo.com/uk/virtual-environments/) — окреме середовище для проєкту; [FastAPI CLI](https://fastapi.tiangolo.com/fastapi-cli/) — `fastapi dev` і `fastapi run`.

@@ -637,3 +637,5 @@ $ bash -c 'set -e; false || true; echo "після || true код: $?"'
     5. Допустимий усередині збору значення, яке далі явно перевіряють (`check` у `smoke.sh`). Небезпечний на кроці, що сам є перевіркою (`pytest || true`).
 
 **Далі:** [Порядок і паралельність](order_and_parallel.md).
+
+**Офіційна документація:** [GitHub Actions: Service containers](https://docs.github.com/en/actions/tutorials/use-containerized-services/use-docker-service-containers) — PostgreSQL і Redis у CI; [mypy](https://mypy.readthedocs.io/en/stable/) — перевірка типів.

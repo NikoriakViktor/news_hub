@@ -150,3 +150,5 @@ DRF коротший для типового CRUD над моделлю: `ModelV
 ## Що далі { #next }
 
 [Розділ 21](next.md): Дмитро повертається до ідеї, яку відклав на початку маршруту, — новинного бота. Там видно, як читати великий проєкт книги, новинний агрегатор, після нотаток і що в ньому з'явиться нового.
+
+**Офіційна документація:** [Features](https://fastapi.tiangolo.com/uk/features/) — що FastAPI дає з коробки; [Alternatives, Inspiration and Comparisons](https://fastapi.tiangolo.com/uk/alternatives/) — порівняння з Django, Flask та іншими; [Django](https://docs.djangoproject.com/en/5.2/) — для порівняння.

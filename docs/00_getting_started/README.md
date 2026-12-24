@@ -33,3 +33,5 @@ flowchart LR
 | [Налаштування](local_setup.md) | Python, venv, залежності кроку, PostgreSQL і Redis |
 | [Структура репозиторію](repository_structure.md) | `steps/`, `examples/`, `docs/`, CI |
 | [Як читати кроки](how_to_use.md) | маршрут, порівняння кроків, приклади поза кроками |
+
+**Офіційна документація:** [Tutorial — User Guide](https://fastapi.tiangolo.com/uk/tutorial/) — офіційний порядок тем.

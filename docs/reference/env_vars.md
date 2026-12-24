@@ -133,3 +133,5 @@ grep -n '\${\?[A-Z_]\+' docker-compose.yml Dockerfile scripts/*.sh .env.example
 для `${…}` у `docker-compose.yml` і як `env_file` для `api`, `migrate`, `bot`. Створити з випадковими секретами —
 `python scripts/make_env.py` ([Команди](commands.md#scripts)). Сам застосунок `.env` не читає: локально змінні
 задають через `export`.
+
+**Офіційна документація:** [Settings and Environment Variables](https://fastapi.tiangolo.com/uk/advanced/settings/) — налаштування через Pydantic; [Pydantic: Settings](https://pydantic.dev/docs/validation/latest/concepts/pydantic_settings/) — змінні середовища.

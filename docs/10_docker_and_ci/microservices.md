@@ -402,3 +402,5 @@ News Hub — **модульний моноліт з кількома проце�
 - **News Hub**: модульний моноліт; `api`, `migrate`, `bot`, `twin` — процеси з одного образу.
 
 **Джерела:** Martin Fowler — [Microservices](https://martinfowler.com/articles/microservices.html), [MonolithFirst](https://martinfowler.com/bliki/MonolithFirst.html), [Microservice Prerequisites](https://martinfowler.com/bliki/MicroservicePrerequisites.html); Sam Newman — [Backends For Frontends](https://samnewman.io/patterns/architectural/bff/); Chris Richardson — [microservices.io](https://microservices.io/patterns/) (патерни «API Gateway / Backends for Frontends», «Database per service», «Transactional outbox»); HTTPX — [Transports: ASGI](https://www.python-httpx.org/advanced/transports/); [OpenTelemetry Python](https://opentelemetry.io/docs/languages/python/).
+
+**Офіційна документація:** [Deployment Concepts](https://fastapi.tiangolo.com/uk/deployment/concepts/) — HTTPS, перезапуск, кілька процесів; [Bigger Applications](https://fastapi.tiangolo.com/uk/tutorial/bigger-applications/) — `APIRouter` і кілька файлів; [Docker Compose](https://docs.docker.com/compose/) — кілька сервісів разом.

@@ -578,3 +578,5 @@ print("X-RateLimit-Remaining" in responses[-1].headers)
 **Далі:** [Фоновий збір: `202` і статус задачі](background_jobs.md).
 
 Чотири алгоритми rate limit на однаковому трафіку й де ставити ліміт — nginx чи застосунок — у [Частині VI: rate limiting](../../06_middleware_cache_jobs/rate_limiting.md).
+
+**Офіційна документація:** [Redis: INCR](https://redis.io/docs/latest/commands/incr/) — лічильник і rate limit; [Middleware](https://fastapi.tiangolo.com/tutorial/middleware/) — код навколо кожного запиту.

@@ -356,3 +356,5 @@ asyncpg.exceptions.DuplicateTableError: relation "subscriptions" already exists
 - [ ] Можеш пояснити, чому `alembic check` стоїть **після** другого `upgrade`, а не після першого.
 - [ ] Подумай: що станеться з round-trip, якщо `downgrade` видаляє стовпець з даними? Чому для бази з даними
       відкат міграції — окреме рішення, а не автоматична дія?
+
+**Офіційна документація:** [GitHub Actions: Workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) — `on`, `jobs`, `needs`, `permissions`.

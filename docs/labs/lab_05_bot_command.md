@@ -526,3 +526,5 @@ Success: no issues found in 43 source files
 - `/api/news/stats` кешується в Redis, а `/api/news/keywords` — ні. Чи варто кешувати теми? Що тоді має скидати цей кеш?
 - Слова «НБУ» і «Нацбанк» — одна тема, а `top_keywords` рахує їх окремо. Де таке об'єднання мало б жити: у промпті LLM,
   у `top_keywords` чи в окремому словнику синонімів? Що з цього можна покрити тестом без мережі?
+
+**Офіційна документація:** [aiogram](https://docs.aiogram.dev/en/latest/) — обробники й роутери; [Telegram Bot API](https://core.telegram.org/bots/api) — усі методи бота.

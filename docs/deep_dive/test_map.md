@@ -393,3 +393,5 @@ flowchart LR
 ## Що далі { #next }
 
 [Як розширювати](extending.md) — які з цих тестів зачепить твоя зміна і які треба дописати.
+
+**Офіційна документація:** [Testing](https://fastapi.tiangolo.com/uk/tutorial/testing/) — `TestClient`; [Testing Dependencies with Overrides](https://fastapi.tiangolo.com/uk/advanced/testing-dependencies/) — `dependency_overrides`; [pytest: Fixtures](https://docs.pytest.org/en/stable/how-to/fixtures.html) — підготовка даних.

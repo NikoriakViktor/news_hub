@@ -459,3 +459,5 @@ FastAPI 0.16x. `include_router` більше не копіює маршрути 
 - [ ] Можеш пояснити, чому `get_scrapers` має бути **тим самим** об'єктом у `deps.py` і в `news_hub.api`.
 - [ ] Знайшов у своєму розв'язку всі `__file__` і перевірив, від якої папки тепер рахуються шляхи.
 - [ ] Відкрив `/docs`: теги й ендпоінти ті самі, у тому самому порядку тегів.
+
+**Офіційна документація:** [Bigger Applications](https://fastapi.tiangolo.com/uk/tutorial/bigger-applications/) — `APIRouter` і кілька файлів.

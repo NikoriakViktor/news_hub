@@ -34,3 +34,5 @@ pytest -q demos/test_scope_leak.py # будь-який навмисно черв
 - Маршрут нотаток — [розділ 17](../notes_tutorial/17_testing.md): шари тестів, `dependency_overrides`, покриття й CI на нотатках.
 
 Далі: [Основи pytest](pytest_basics.md) — як pytest знаходить і запускає перевірки, які ти вже писав на простому `assert`.
+
+**Офіційна документація:** [Testing](https://fastapi.tiangolo.com/uk/tutorial/testing/) — `TestClient`; [pytest: Get Started](https://docs.pytest.org/en/stable/getting-started.html) — перший тест.

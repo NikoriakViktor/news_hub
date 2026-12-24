@@ -758,3 +758,5 @@ flowchart TD
 ## Що далі { #next }
 
 [Карта тестів](test_map.md) — як кожен з цих патернів перевіряється і що в тестах справжнє.
+
+**Офіційна документація:** [Dependencies](https://fastapi.tiangolo.com/uk/tutorial/dependencies/) — `Depends` і псевдоніми `Annotated`; [Advanced Dependencies](https://fastapi.tiangolo.com/uk/advanced/advanced-dependencies/) — `scope`, `max_concurrency`; [SQLAlchemy: Session Basics](https://docs.sqlalchemy.org/en/21/orm/session_basics.html) — `commit`, `rollback`, `flush`.

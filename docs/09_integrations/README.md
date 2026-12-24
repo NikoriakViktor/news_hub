@@ -39,3 +39,5 @@ python ws_basics_demo.py        # почни звідси: опитування 
 - Маршрут нотаток — [розділи 18–19](../notes_tutorial/18_ai_agent.md): AI-агент у проєкті нотаток і мовна модель у самому застосунку.
 
 Далі: [WebSocket у FastAPI](websockets.md) — перший випадок, коли сервер пише клієнту сам.
+
+**Офіційна документація:** [Lifespan Events](https://fastapi.tiangolo.com/advanced/events/) — старт і зупинка застосунку; [Claude: Messages API](https://platform.claude.com/docs/en/build-with-claude/working-with-messages) — запит і відповідь; [aiogram](https://docs.aiogram.dev/en/latest/) — обробники й роутери.

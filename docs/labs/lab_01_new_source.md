@@ -515,3 +515,5 @@ Success: no issues found in 15 source files
 - Чому `parse_feed` визначає формат за коренем документа, а не за `Content-Type` чи закінченням `.xml` в адресі?
 - `scrape_feeds` поки ніхто не викликає з API. Що потрібно, щоб `POST /api/scrape` збирав і стрічки? Зверніть увагу на `ScrapeRequest.only_rbc`, і на те, що довільні URL користувача — це SSRF ([крок 8](../tutorials/08_security/ssrf.md)).
 - `mypy --strict news_hub` чистий? `_text` і `_kyiv_datetime` мають однакові назви в `rss.py` і `atom.py`. Чи варто їх об'єднувати, і що тоді стане спільною залежністю?
+
+**Офіційна документація:** [Beautiful Soup](https://www.crummy.com/software/BeautifulSoup/bs4/doc/) — пошук по HTML; [Pydantic: Models](https://pydantic.dev/docs/validation/latest/concepts/models/) — перевірка й серіалізація.

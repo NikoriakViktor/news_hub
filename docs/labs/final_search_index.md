@@ -566,3 +566,5 @@ $ docker compose exec postgres psql -U news -d news_hub -c '\d news' | grep trgm
 
 Структура відповіді: коротка пряма відповідь → один факт → що зробиш далі. «Не знаю, перевірю так-то» — сильна
 відповідь; вигадана цифра — слабка, її перевірять.
+
+**Офіційна документація:** [PostgreSQL: Full Text Search](https://www.postgresql.org/docs/current/textsearch.html) — `tsvector` і `tsquery`; [Query Parameter Models](https://fastapi.tiangolo.com/uk/tutorial/query-param-models/) — група параметрів однією моделлю.

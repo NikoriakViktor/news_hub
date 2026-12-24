@@ -532,3 +532,5 @@ GET /api/events/top      → 200 {"hours":24,"events":[],"more":[]}
 
 [Каталог патернів](patterns.md) — назви для рішень, які ти щойно бачив: Repository, Unit of Work, Cache-aside…
 і де кожне з них у коді.
+
+**Офіційна документація:** [SQLAlchemy: Declarative Tables](https://docs.sqlalchemy.org/en/21/orm/declarative_tables.html) — `Mapped` і `mapped_column`; [PostgreSQL: Indexes](https://www.postgresql.org/docs/current/indexes.html) — коли індекс допомагає.

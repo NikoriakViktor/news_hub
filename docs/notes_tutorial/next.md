@@ -148,3 +148,5 @@ flowchart TD
 ## Що далі { #next }
 
 [Zero to Hero: новинний агрегатор](../tutorials/README.md) — карта всіх кроків, а далі [крок 0](../tutorials/00_first_api/index.md): бот Тараса зламався від нового дизайну сайту, і з цього починається фільтр Дмитра. Теорія до всього, що ти бачив у нотатках, — у [Книзі FastAPI: теорія](../01_http_and_rest/README.md): HTTP, Pydantic, ядро FastAPI, бази даних.
+
+**Офіційна документація:** [Bigger Applications](https://fastapi.tiangolo.com/uk/tutorial/bigger-applications/) — `APIRouter` і кілька файлів; [Tutorial — User Guide](https://fastapi.tiangolo.com/uk/tutorial/) — офіційний порядок тем.

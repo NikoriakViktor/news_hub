@@ -447,3 +447,5 @@ Success: no issues found in 18 source files
 - Видайте редактору токен на 30 днів і звільніть його через тиждень. Що з цим токеном, поки він не прострочиться? Що в News Hub довелося б змінити, щоб відкликати токен одразу (ідеї: короткий `exp` + refresh, список відкликаних `jti` у Redis)?
 - `sub` редактора записано в токені, але ніде не використовується. Як записати в базу, **хто** змінив заголовок (стовпець `updated_by`, нова міграція), і чому `sub` треба брати з токена, а не з тіла запиту?
 - У `/docs` обидві залежності показані тим самим замком `HTTPBearer`. Як з документації дізнатися, якої ролі вимагає ендпоінт? Підказка: `description` або `responses={403: …}` у декораторі.
+
+**Офіційна документація:** [OAuth2 with Password, Bearer with JWT](https://fastapi.tiangolo.com/uk/tutorial/security/oauth2-jwt/) — хеш пароля й токен; [OAuth2 scopes](https://fastapi.tiangolo.com/advanced/security/oauth2-scopes/) — різні права в одному токені; [Dependencies](https://fastapi.tiangolo.com/uk/tutorial/dependencies/) — `Depends` і псевдоніми `Annotated`.

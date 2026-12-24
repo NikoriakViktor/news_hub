@@ -358,3 +358,5 @@ $ pytest -q tests/integration/test_bot_api.py -k "collector or schedule"
     4. API не стартує: `RuntimeError: SCRAPE_INTERVAL_MINUTES: не частіше, ніж раз на 5 хв` і `Application startup failed`.
 
 **Далі:** [Polling і webhook у FastAPI](polling_webhook.md) — як update від користувача потрапляє в диспетчер.
+
+**Офіційна документація:** [Lifespan Events](https://fastapi.tiangolo.com/advanced/events/) — старт і зупинка застосунку; [asyncio](https://docs.python.org/3/library/asyncio-task.html) — корутини й задачі.

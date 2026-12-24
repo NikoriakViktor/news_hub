@@ -190,3 +190,5 @@ git diff --no-index steps/08_security/news_hub steps/09_telegram_bot/news_hub
 Почни з розділу [Фабрики, роутер, залежності](bot_structure.md) і йди за [порядком читання](#reading-order); крок закриває [контрольна точка](checkpoint.md). А після кроку — ось що далі.
 
 [Крок 10. Docker-образ](../10_docker/index.md): тепер у застосунку є API, база, Redis, бот і збирач, і все це запускається кількома командами з десятком змінних середовища. Крок 10 пакує `news_hub` в образ, а `BOT_TOKEN` і секрети лишаються змінними середовища — не в образі.
+
+**Офіційна документація:** [aiogram](https://docs.aiogram.dev/en/latest/) — обробники й роутери; [Telegram Bot API](https://core.telegram.org/bots/api) — усі методи бота.

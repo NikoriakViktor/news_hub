@@ -351,3 +351,5 @@ $ docker compose logs --no-log-prefix nginx | grep telegram
     4. Пауза рахується після невдалої спроби, а сама спроба теж триває: пошук імені `twin` у DNS Docker займає кілька секунд, перш ніж повернути «Name or service not known».
 
 **Далі:** [Деплой на сервер](deploy.md) — як цей стек переноситься на справжню машину.
+
+**Офіційна документація:** [Compose file reference](https://docs.docker.com/reference/compose-file/services/) — `depends_on`, `healthcheck`; [Behind a Proxy](https://fastapi.tiangolo.com/uk/advanced/behind-a-proxy/) — `root_path` і заголовки проксі.

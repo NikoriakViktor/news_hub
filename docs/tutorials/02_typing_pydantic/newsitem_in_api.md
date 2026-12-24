@@ -209,3 +209,5 @@ class ScrapeRequest(BaseModel):
     4. `NewsItem` гарантує, що поле є, а mypy знає його тип. `item["category"]` на словнику без цього ключа — `KeyError` і `500` під час роботи.
 
 **Далі:** [Контрольна точка](checkpoint.md) — перевір, що крок робочий, практика і чесний перелік того, чого Pydantic не вирішить.
+
+**Офіційна документація:** [Response Model](https://fastapi.tiangolo.com/uk/tutorial/response-model/) — тип відповіді й фільтрація полів; [Pydantic: Models](https://pydantic.dev/docs/validation/latest/concepts/models/) — перевірка й серіалізація.

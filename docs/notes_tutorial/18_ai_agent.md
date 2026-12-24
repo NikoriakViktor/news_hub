@@ -493,3 +493,5 @@ ai_02_spec_review (порівняно з ai_01_agent_setup):
 У нотаток тепер є все: API, база, кеш, вхід, тести, CI — і навіть помічник, якому можна доручити роботу, бо її є чим перевірити. Тут модель **писала** код. У [розділі 19](19_llm.md) вона почне **працювати** всередині застосунку: перетворювати вільний текст на нотатки — і ти навчишся писати для неї промпт так, щоб це можна було довести тестами.
 
 Документація Claude Code: [пам'ять і `CLAUDE.md`](https://code.claude.com/docs/en/memory), [налаштування](https://code.claude.com/docs/en/settings), [дозволи](https://code.claude.com/docs/en/permissions), [hooks](https://code.claude.com/docs/en/hooks), [skills](https://code.claude.com/docs/en/skills), [неінтерактивний режим `-p`](https://code.claude.com/docs/en/headless), [безпека](https://code.claude.com/docs/en/security).
+
+**Офіційна документація:** [Claude Code: Memory](https://code.claude.com/docs/en/memory) — `CLAUDE.md`; [Claude Code: Settings](https://code.claude.com/docs/en/settings) — дозволи; [Claude Code: Hooks](https://code.claude.com/docs/en/hooks) — команди після дій агента.

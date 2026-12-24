@@ -61,3 +61,5 @@
 - Маршрут нотаток — [розділи 2, 3 і 5](../notes_tutorial/02_reading.md): анотація типу перевіряє параметр, `NoteCreate` перевіряє тіло, `Field` додає правила.
 
 Далі: [Анотації типів](type_hints.md) — що з анотації читає FastAPI, а що лише `mypy`.
+
+**Офіційна документація:** [Python Types Intro](https://fastapi.tiangolo.com/uk/python-types/) — анотації типів; [Pydantic: Models](https://pydantic.dev/docs/validation/latest/concepts/models/) — перевірка й серіалізація.

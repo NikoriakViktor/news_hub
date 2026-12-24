@@ -336,3 +336,5 @@ $ pytest -q tests/unit/test_bot_formatting.py tests/unit/test_bot_input.py
     3. Бо межі рядків — безпечні місця для розрізу: кожен рядок — цілий HTML. В одному довгому рядку функція не знала б, де закінчується тег.
 
 **Далі:** [Підписки і сповіщення](subscriptions_notify.md) — повідомлення, які бот надсилає сам, без команди.
+
+**Офіційна документація:** [Telegram: Formatting options](https://core.telegram.org/bots/api#formatting-options) — дозволені HTML-теги.

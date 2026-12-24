@@ -67,3 +67,5 @@ flowchart LR
 - Маршрут нотаток — [розділи 12–14](../notes_tutorial/12_middleware.md): middleware, кеш у Redis і rate limit на нотатках.
 
 Далі: [Middleware](middleware.md) — перша зупинка запиту, з якої починається вся частина.
+
+**Офіційна документація:** [Middleware](https://fastapi.tiangolo.com/tutorial/middleware/) — код навколо кожного запиту; [Background Tasks](https://fastapi.tiangolo.com/uk/tutorial/background-tasks/) — робота після відповіді; [Redis: Commands](https://redis.io/docs/latest/commands/) — довідник команд.

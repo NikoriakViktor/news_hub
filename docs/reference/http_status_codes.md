@@ -135,3 +135,5 @@ grep -n "HTTPException(\|status_code=" news_hub/*.py
 webhook — [Підписані webhook](../tutorials/08_security/webhooks.md); `/health/ready` —
 [Здоров'я і зупинка](../tutorials/10_docker/health_shutdown.md); `500` замість `201` —
 [Сесія на запит](../tutorials/03_sqlalchemy_alembic/session_per_request.md#result).
+
+**Офіційна документація:** [MDN: HTTP status codes](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status) — значення кожного коду; [Response Status Code](https://fastapi.tiangolo.com/uk/tutorial/response-status-code/) — який код повернути; [Handling Errors](https://fastapi.tiangolo.com/uk/tutorial/handling-errors/) — `HTTPException` і власні обробники.

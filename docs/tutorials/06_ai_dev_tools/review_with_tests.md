@@ -387,3 +387,5 @@ print(TestClient(app).get("/importance").text)
     5. Ні. Порядок ключів JSON-об'єкта — не частина контракту: проміжний сервіс, кеш чи інша бібліотека можуть його змінити. Якщо порядок важливий — віддавай список або сортуй на клієнті.
 
 **Далі:** [Контрольна точка](checkpoint.md) — перевірка кроку, практика, самоперевірка.
+
+**Офіційна документація:** [Claude Code: Best practices](https://code.claude.com/docs/en/best-practices) — як ставити задачу; [pytest: Get Started](https://docs.pytest.org/en/stable/getting-started.html) — перший тест.

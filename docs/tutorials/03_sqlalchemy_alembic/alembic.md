@@ -391,3 +391,5 @@ alembic upgrade head && fastapi dev
 | `server_default=sa.func.now()` | `CURRENT_TIMESTAMP` | `now()` |
 
 **Далі:** [Контрольна точка](checkpoint.md). Крок зібрано: база, репозиторій, сесія на запит, CRUD, міграції. Лишилось перевірити, що все працює, і закріпити практикою.
+
+**Офіційна документація:** [Alembic: Tutorial](https://alembic.sqlalchemy.org/en/latest/tutorial.html) — перша міграція; [Alembic: Autogenerate](https://alembic.sqlalchemy.org/en/latest/autogenerate.html) — що він помічає, а що ні.

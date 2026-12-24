@@ -384,3 +384,5 @@ $ TEST_DATABASE_URL=postgresql+asyncpg://news:news@localhost:5589/news_hub_test 
       за `scraped_at`, курсором стає пара `(scraped_at, id)`: `WHERE (scraped_at, id) < (:t, :id)` — `scraped_at` не
       унікальний, а курсор мусить бути. Який індекс тоді потрібен?
 - [ ] Можеш пояснити, чому `OFFSET` пропускає новини при видаленні, а курсор — ні, не дивлячись у тест.
+
+**Офіційна документація:** [Query Parameters and String Validations](https://fastapi.tiangolo.com/uk/tutorial/query-params-str-validations/) — `Annotated` і правила `Query`; [PostgreSQL: LIMIT and OFFSET](https://www.postgresql.org/docs/current/queries-limit.html) — ціна великого `OFFSET`.

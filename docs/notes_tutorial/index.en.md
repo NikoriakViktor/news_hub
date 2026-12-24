@@ -138,3 +138,5 @@ flowchart TD
 Before you start you will need Python 3.10+ and basic Python: functions, dictionaries, classes. Types and Pydantic are explained along the way; for the details see [Part III](../02_typing_and_pydantic/README.md). If you know Django, every chapter has a small "How Django does it" table. The Django version of the notes itself is in the book [Notes Chat App](https://nikoriak.dev/notes_chat_app/).
 
 Next: [chapter 1. The First API](01_first_api.md). Taras is waiting for at least one address that answers, and that is where it all begins.
+
+**Official documentation:** [Tutorial — User Guide](https://fastapi.tiangolo.com/tutorial/) — the official order of topics.

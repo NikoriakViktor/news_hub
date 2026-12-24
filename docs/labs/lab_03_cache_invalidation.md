@@ -423,3 +423,5 @@ $ TEST_DATABASE_URL=postgresql+asyncpg://news:news@localhost:5589/news_hub_test 
       навантаження? Як би ти це протестував?
 - [ ] Можеш пояснити, чому прапорець ставить ендпоінт, а `INCR` робить middleware, і що зламається, якщо
       поміняти їх місцями.
+
+**Офіційна документація:** [Middleware](https://fastapi.tiangolo.com/tutorial/middleware/) — код навколо кожного запиту; [Redis: EXPIRE](https://redis.io/docs/latest/commands/expire/) — час життя ключа.

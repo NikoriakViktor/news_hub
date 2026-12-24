@@ -262,3 +262,5 @@ flowchart TD
 Слова є, карта є. Тепер час побачити все наживо: написати сервер, надіслати йому запит з браузера й отримати першу помилку.
 
 [Перший API на 13 рядків](first_app.md).
+
+**Офіційна документація:** [FastAPI: First Steps](https://fastapi.tiangolo.com/uk/tutorial/first-steps/) — перший застосунок і `/docs`; [MDN: HTTP](https://developer.mozilla.org/en-US/docs/Web/HTTP) — методи, заголовки, коди.

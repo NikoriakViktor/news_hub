@@ -236,3 +236,5 @@ def test_pravda_rss_broken_xml_is_empty_list() -> None:
 ## Що далі { #next }
 
 [Крок 7. Аналіз новин через LLM API](../07_llm_api/index.md) — LLM усередині агрегатора: кожна новина отримує підсумок, тему й тональність за спільним інтерфейсом `LLMClient`. Відповідь моделі — теж «дані від AI»: її перевіряє Pydantic, а в тестах виклик провайдера підміняється, щоб тести не ходили в мережу.
+
+**Офіційна документація:** [Claude Code: Best practices](https://code.claude.com/docs/en/best-practices) — як ставити задачу.

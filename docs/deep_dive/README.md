@@ -179,3 +179,5 @@ SQLite-файл, `LLM_PROVIDER=fake`, `WEB_SEARCH=off`, але Redis — спр�
 | які тести імпортують модуль | `python examples/deep_dive/test_imports.py steps/12_ci_cd` |
 | Redis недоступний | `python ../../examples/deep_dive/redis_down.py` з `steps/12_ci_cd` |
 | перевірки перед комітом | `pytest -m unit`, `pytest`, `mypy --strict news_hub`; Compose — `scripts/smoke.sh` |
+
+**Офіційна документація:** [Bigger Applications](https://fastapi.tiangolo.com/uk/tutorial/bigger-applications/) — `APIRouter` і кілька файлів.

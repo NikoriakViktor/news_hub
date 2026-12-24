@@ -53,3 +53,5 @@
 [`examples/meteo_api`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/meteo_api) — API метеостанцій: REST, gRPC-версія для порівняння, клієнт-карта.
 
 Далі: [HTTP-запит і відповідь зсередини](http_anatomy.md) — з чого складається одне повідомлення; на цьому стоїть уся частина.
+
+**Офіційна документація:** [MDN: HTTP](https://developer.mozilla.org/en-US/docs/Web/HTTP) — методи, заголовки, коди; [Tutorial — User Guide](https://fastapi.tiangolo.com/uk/tutorial/) — офіційний порядок тем.

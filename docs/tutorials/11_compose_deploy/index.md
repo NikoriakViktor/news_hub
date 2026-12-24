@@ -200,3 +200,5 @@ $ git diff --no-index --stat steps/10_docker/news_hub steps/11_compose_deploy/ne
 Почни з розділу [Порядок запуску](startup_order.md) і йди за [порядком читання](#reading-order); крок закриває [контрольна точка](checkpoint.md). А після кроку — ось що далі.
 
 [Крок 12. CI/CD на GitHub Actions](../12_ci_cd/index.md): те, що тут перевіряли руками, — тести, типи, збірка образу, запуск і перевірка `/health/ready` — робитиме GitHub Actions на кожен pull request.
+
+**Офіційна документація:** [Docker Compose](https://docs.docker.com/compose/) — кілька сервісів разом; [Deployment Concepts](https://fastapi.tiangolo.com/uk/deployment/concepts/) — HTTPS, перезапуск, кілька процесів.

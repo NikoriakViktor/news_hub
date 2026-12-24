@@ -34,3 +34,5 @@ python basics_demo.py           # почни звідси: чекати чи р�
 - [Крок 8. Безпека](../tutorials/08_security/index.md) — `steps/08_security`: [`bcrypt` у пулі потоків](../tutorials/08_security/admin_jwt.md#threadpool), щоб вхід адміна не зупиняв цикл подій.
 
 Далі: [Чекати чи рахувати](concurrency_basics.md) — два види роботи сервера, від яких залежить усе інше в частині.
+
+**Офіційна документація:** [Concurrency and async / await](https://fastapi.tiangolo.com/uk/async/) — коли `def`, а коли `async def`; [asyncio](https://docs.python.org/3/library/asyncio-task.html) — корутини й задачі.

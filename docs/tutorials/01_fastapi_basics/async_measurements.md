@@ -260,3 +260,5 @@ python load_test.py                           # в іншому термінал
     4. httpx на сотнях одночасних з'єднань сам стає вузьким місцем: 500 запитів до `/health` — 5.66 с проти 0.22 с через aiohttp.
 
 **Далі:** [Що болить](pains.md). Сервіс готовий: приймає запити, описує себе, не зависає. Перш ніж перевіряти крок, подивимось, що він **пропускає** — і чому FastAPI тут не допоможе.
+
+**Офіційна документація:** [Concurrency and async / await](https://fastapi.tiangolo.com/uk/async/) — коли `def`, а коли `async def`; [asyncio](https://docs.python.org/3/library/asyncio-task.html) — корутини й задачі.

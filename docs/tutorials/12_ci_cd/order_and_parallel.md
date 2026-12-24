@@ -296,3 +296,5 @@ flowchart TD
     4. Він займатиме раннер до шести годин (межа GitHub), і PR увесь цей час чекатиме результату.
 
 **Далі:** [Права, секрети, публікація](permissions_and_publish.md).
+
+**Офіційна документація:** [GitHub Actions: Workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) — `on`, `jobs`, `needs`, `permissions`.

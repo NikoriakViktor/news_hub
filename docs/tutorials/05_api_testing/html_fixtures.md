@@ -347,3 +347,5 @@ def test_broken_iso_datetime_is_rejected():
     4. `return None` перетворив би битий час на «часу немає», і новина з поламаними даними пройшла б мовчки. `return value` віддає рядок звичайній перевірці поля, і та відхиляє новину з помилкою в `published_time`.
 
 **Далі:** [Мок мережі: patch where used](mock_network.md) — `fetch_one` без інтернету. Парсер і модель тепер перевірені разом. Але код, що **завантажує** сторінки з rbc.ua, досі не виконує жоден тест.
+
+**Офіційна документація:** [pytest: Fixtures](https://docs.pytest.org/en/stable/how-to/fixtures.html) — підготовка даних; [pytest: Parametrize](https://docs.pytest.org/en/stable/how-to/parametrize.html) — один тест, багато даних.
