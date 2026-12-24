@@ -2,7 +2,7 @@
 
 **Автор:** Viktor Nikoriak · текст — [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.uk), код — MIT
 
-Новинний агрегатор на FastAPI, зібраний за 13 кроків: від парсера з анотаціями типів до стеку
+Новинний агрегатор на FastAPI, зібраний за 14 кроків: від парсера з анотаціями типів до стеку
 nginx → API → PostgreSQL + Redis у Docker Compose і CI/CD на GitHub Actions.
 
 ```mermaid
@@ -50,7 +50,7 @@ flowchart LR
 |---|---|
 | [Як користуватися](00_getting_started/README.md) | передумови, налаштування, структура репозиторію |
 | [Zero to Hero: нотатки](notes_tutorial/index.md) | **простий старт**: 34 кроки API нотаток — 12 у пам'яті, 4 з базою (сирий SQL → SQLAlchemy → Alembic), 4 навколо запиту (middleware, кеш Redis, rate limit), 4 про вхід (паролі, JWT, свої нотатки), 4 про тести (шари, підміна залежностей, покриття, CI), 2 про AI-агента (`CLAUDE.md`, дозволи, hook; специфікація і рецензія коду агента), 2 про LLM у застосунку (Claude за інтерфейсом; сім варіантів промпту й eval), 2 про сторінку для браузера (`app.frontend()`; згенерований клієнт); код — `examples/notes_api` |
-| [Zero to Hero](tutorials/README.md) | **головний маршрут**: покроковий туторіал, 13 кроків — по одному на папку `steps/NN` |
+| [Zero to Hero](tutorials/README.md) | **головний маршрут**: покроковий туторіал, 14 кроків — по одному на папку `steps/NN` |
 | Книга FastAPI | теорія до кроків: HTTP і REST → типи → FastAPI → async → бази → middleware і кеш → тести → безпека → інтеграції → Docker і CI. Читай частину, на яку посилається крок |
 | [News Hub Deep Dive](deep_dive/README.md) | фінальна версія: архітектура, модулі, запит від початку до кінця |
 | [Практика](labs/README.md) | лабораторні до кроків і фінальна лаба |

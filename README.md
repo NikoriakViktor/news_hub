@@ -34,6 +34,7 @@ git diff --no-index steps/04_middleware_redis steps/05_api_testing
 | 11 | [`steps/11_compose_deploy`](steps/11_compose_deploy) | Compose: nginx, PostgreSQL, Redis, міграції, бот, бекап |
 | 12 | [`steps/12_ci_cd`](steps/12_ci_cd) | CI/CD: тести ×2 Python, мінімальні версії, mypy, smoke, ghcr.io |
 | 13 | [`steps/13_streams`](steps/13_streams) | потоки: експорт JSON Lines, перебіг задачі й підсумок дня через SSE |
+| 14 | [`steps/14_telemetry`](steps/14_telemetry) | телеметрія: OpenTelemetry, Jaeger, пауза після збою Redis |
 
 Ще приклади:
 
