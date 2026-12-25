@@ -930,4 +930,6 @@ fastapi dev
 
 [Залежності: час життя і ліміти](dependencies_lifecycle.md) — коли саме виконується прибирання після `yield`, ресурси на весь час роботи сервера і ліміт одночасних викликів.
 
+**Глибше.** У книзі «Архітектура і патерни на Python»: [Composition Root](https://nikoriak.dev/python-architecture-patterns/architecture/composition_root/) — де складати залежності, коли фреймворку немає.
+
 **Джерела:** FastAPI — [Dependencies](https://fastapi.tiangolo.com/tutorial/dependencies/) (розділ «Integrated with OpenAPI»), [Classes as Dependencies](https://fastapi.tiangolo.com/tutorial/dependencies/classes-as-dependencies/), [Sub-dependencies](https://fastapi.tiangolo.com/tutorial/dependencies/sub-dependencies/), [Dependencies in path operation decorators](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-in-path-operation-decorators/), [Global Dependencies](https://fastapi.tiangolo.com/tutorial/dependencies/global-dependencies/), [Dependencies with yield](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-with-yield/), [Testing Dependencies with Overrides](https://fastapi.tiangolo.com/advanced/testing-dependencies/).
