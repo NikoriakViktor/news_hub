@@ -57,4 +57,6 @@ flowchart BT
 
 Далі: [SQL для API](sql_for_api.md) — запити, індекси й обмеження, які ховаються під кожною сходинкою.
 
+**Ще не обрав базу?** У книзі «Архітектура і патерни на Python»: [SQL, документи, граф чи вектори](https://nikoriak.dev/python-architecture-patterns/architecture/choose_database/) і [як спроєктувати таблиці](https://nikoriak.dev/python-architecture-patterns/architecture/schema_design/).
+
 **Офіційна документація:** [SQL (Relational) Databases](https://fastapi.tiangolo.com/uk/tutorial/sql-databases/) — сесія на запит; [SQLAlchemy: ORM Quick Start](https://docs.sqlalchemy.org/en/21/orm/quickstart.html) — клас, сесія, запит; [Alembic: Tutorial](https://alembic.sqlalchemy.org/en/latest/tutorial.html) — перша міграція.

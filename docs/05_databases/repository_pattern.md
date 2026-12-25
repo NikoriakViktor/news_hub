@@ -345,4 +345,6 @@ def test_duplicate_is_409(client: TestClient) -> None:
 
 [Пул з'єднань](connection_pool.md) — звідки сесія бере з'єднання, що буде, коли їх не вистачає, і скільки з'єднань відкриють N воркерів.
 
+**Глибше.** У книзі «Архітектура і патерни на Python»: [Repository](https://nikoriak.dev/python-architecture-patterns/architecture/repository/), [Unit of Work](https://nikoriak.dev/python-architecture-patterns/architecture/unit_of_work/) і [сервісний шар](https://nikoriak.dev/python-architecture-patterns/architecture/service_layer/) без прив'язки до FastAPI.
+
 **Джерела:** Martin Fowler — [Repository](https://martinfowler.com/eaaCatalog/repository.html), [Unit of Work](https://martinfowler.com/eaaCatalog/unitOfWork.html); Python — [typing.Protocol](https://docs.python.org/3/library/typing.html#typing.Protocol); FastAPI — [Testing Dependencies with Overrides](https://fastapi.tiangolo.com/advanced/testing-dependencies/); SQLAlchemy — [Session Basics](https://docs.sqlalchemy.org/en/20/orm/session_basics.html); [OWASP API Security Top 10 2023 — API1 Broken Object Level Authorization](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/).
