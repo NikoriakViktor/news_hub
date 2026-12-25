@@ -1,13 +1,13 @@
 """DTO: що саме йде назовні. Сходинки AddDTO → DTO → RelDTO."""
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class NoteAddDTO(BaseModel):            # тіло POST
-    title: str
+    title: str = Field(min_length=1, max_length=200)    # як String(200) у таблиці: SQLite довжину сам не перевіряє
     done: bool = False
-    priority: int = 1
+    priority: int = Field(1, ge=1, le=3)
     notebook_id: int
 
 

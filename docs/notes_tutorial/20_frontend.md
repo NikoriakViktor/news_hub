@@ -1,6 +1,6 @@
 # 20. Олена відкриває браузер { #frontend }
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 20 з 23 · [← 19. Помічник у застосунку: LLM API](19_llm.md) · [21. Контракт, який не мовчить →](21_client.md)
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 20 з 24 · [← 19. Помічник у застосунку: LLM API](19_llm.md) · [21. Контракт, який не мовчить →](21_client.md)
 > Код: [`web_01_frontend`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/web_01_frontend); головне: [`dist/index.html`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/web_01_frontend/dist/index.html), [`dist/assets/app.js`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/web_01_frontend/dist/assets/app.js), останній рядок [`notes_app/main.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/web_01_frontend/notes_app/main.py), [тести](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/web_01_frontend/tests/integration/test_frontend.py).
 > Теорія: [CORS](../06_middleware_cache_jobs/cors.md), [сторінка очима браузера](../01_http_and_rest/browser_devtools.md), [де зберігати токен у браузері](../08_security/authentication.md#browser-storage).
 
@@ -293,7 +293,7 @@ fastapi dev --host 0.0.0.0
 (Ліміт задає змінна `RATE_LIMIT`: `RATE_LIMIT=60 fastapi dev --host 0.0.0.0`.)
 
 ??? warning "Домашня мережа — не інтернет"
-    Адреса починається з `http://`, без `s`: пароль і токен ідуть мережею відкритим текстом. Удома, у своїй мережі, це терпимо. Виставляти так сервер в інтернет не можна. Як застосунок живе на справжньому сервері за `https` — [сервер у production](../10_docker_and_ci/production_server.md#tls).
+    Адреса починається з `http://`, без `s`: пароль і токен ідуть мережею відкритим текстом. Удома, у своїй мережі, це терпимо. Виставляти так сервер в інтернет не можна. Як застосунок живе на справжньому сервері за `https` — [сервер у production](../10_docker_and_ci/production_server.md#tls), а найкоротший шлях до адреси в інтернеті — [розділ 22](22_cloud.md).
 
 ## Ціна запасної сторінки { #typo }
 

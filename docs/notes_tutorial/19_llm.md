@@ -1,6 +1,6 @@
 # 19. Помічник у застосунку: LLM API { #llm }
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 19 з 23 · [← 18. Помічник: AI-агент у проєкті](18_ai_agent.md) · [20. Олена відкриває браузер →](20_frontend.md)
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 19 з 24 · [← 18. Помічник: AI-агент у проєкті](18_ai_agent.md) · [20. Олена відкриває браузер →](20_frontend.md)
 > Код: [`llm_01_claude_client`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/llm_01_claude_client) — Claude у застосунку, [`llm_02_prompt_variants`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/llm_02_prompt_variants) — сім варіантів промпту й eval; головне: [`notes_app/llm.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/llm_01_claude_client/notes_app/llm.py), [`notes_app/prompts.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/llm_02_prompt_variants/notes_app/prompts.py), [`evals/results/summary.md`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/llm_02_prompt_variants/evals/results/summary.md).
 > Теорія: [LLM API](../09_integrations/llm_api.md), [надійність LLM](../09_integrations/llm_reliability.md).
 

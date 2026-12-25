@@ -1,6 +1,6 @@
-# 22. Django чи FastAPI: що обрати { #django-or-fastapi }
+# 23. Django чи FastAPI: що обрати { #django-or-fastapi }
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 22 з 23 · [← 21. Контракт, який не мовчить](21_client.md) · [23. Далі: новини →](next.md)
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 23 з 24 · [← 22. Адреса, яка не залежить від ноутбука](22_cloud.md) · [24. Далі: новини →](next.md)
 > Коду в цьому розділі немає — лише висновки з усього шляху.
 > Теорія: [FastAPI, Flask і Django](../03_fastapi_core/fastapi_flask_django.md), [FastAPI і DRF](../03_fastapi_core/fastapi_vs_drf.md), [Від Django до FastAPI](../reference/django_to_fastapi.md).
 

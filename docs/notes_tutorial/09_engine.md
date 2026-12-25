@@ -1,6 +1,6 @@
 # 9. SQLAlchemy: перекладач між кодом і базою
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 9 з 23 (частина 2, крок бази 2 з 4) · [← 8. Сирий SQL](08_raw_sql.md) · [10. ORM →](10_orm.md)
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 9 з 24 (частина 2, крок бази 2 з 4) · [← 8. Сирий SQL](08_raw_sql.md) · [10. ORM →](10_orm.md)
 > Код: [`examples/notes_api/db_02_engine_text`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/db_02_engine_text) — [`notes_app/db.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_02_engine_text/notes_app/db.py), [`notes_app/storage.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_02_engine_text/notes_app/storage.py), [`notes_app/request_log.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_02_engine_text/notes_app/request_log.py).
 > Теорія: [Пул з'єднань](../05_databases/connection_pool.md) — там те саме для новинного агрегатора, в асинхронному варіанті.
 

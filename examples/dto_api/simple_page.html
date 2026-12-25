@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Моя сторінка до API нотаток</title>
+</head>
+<body>
+<h1>Записники</h1>
+
+<button id="load">Показати записники</button>
+<p id="status"></p>
+<ul id="list"></ul>
+
+<h2>Нова нотатка</h2>
+<form id="new-note">
+  <input name="title" placeholder="Назва" required>
+  <input name="notebook_id" type="number" value="1" min="1" title="номер записника">
+  <button>Додати</button>
+</form>
+
+<script>
+// 1. Адреса сервера. Свій комп'ютер — http://127.0.0.1:8000 (спершу запусти: fastapi dev).
+//    Сервер у хмарі — встав його адресу, наприклад "https://назва.fastapicloud.dev".
+const API = "http://127.0.0.1:8000";
+
+const list = document.getElementById("list");
+const status = document.getElementById("status");
+
+// 2. GET: попросити в сервера записники й показати їх списком.
+async function loadNotebooks() {
+  const response = await fetch(API + "/api/notebooks");
+  const notebooks = await response.json();               // JSON → масив об'єктів JavaScript
+  status.textContent = `GET /api/notebooks → ${response.status}, запитів SQL: ${response.headers.get("X-SQL-Count")}`;
+  list.replaceChildren();
+  for (const notebook of notebooks) {
+    const item = document.createElement("li");
+    // textContent, а не innerHTML: назви пишуть інші люди, і HTML у них має лишатися текстом
+    item.textContent = `${notebook.id}. ${notebook.title}: ` + notebook.notes.map(note => note.title).join(", ");
+    list.append(item);
+  }
+}
+
+// 3. POST: надіслати нову нотатку. Дані йдуть у тілі запиту як JSON.
+async function addNote(event) {
+  event.preventDefault();                                 // не перезавантажувати сторінку
+  const form = new FormData(event.target);
+  const response = await fetch(API + "/api/notes", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ title: form.get("title"), notebook_id: Number(form.get("notebook_id")) }),
+  });
+  if (response.ok) {
+    await loadNotebooks();                                // 201 — показати оновлений список
+  } else {
+    status.textContent = `POST /api/notes → ${response.status}: ${JSON.stringify(await response.json())}`;
+  }
+}
+
+document.getElementById("load").onclick = loadNotebooks;
+document.getElementById("new-note").onsubmit = addNote;
+</script>
+</body>
+</html>

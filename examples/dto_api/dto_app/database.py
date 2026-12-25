@@ -12,6 +12,14 @@ session_factory = sessionmaker(engine, expire_on_commit=False)
 current_sql: ContextVar[list[str] | None] = ContextVar("current_sql", default=None)
 
 
+def _foreign_keys(dbapi_connection, connection_record):
+    """SQLite перевіряє зовнішні ключі, лише якщо попросити — на кожному новому з'єднанні."""
+    dbapi_connection.execute("PRAGMA foreign_keys=ON")
+
+
+event.listen(engine, "connect", _foreign_keys)
+
+
 @event.listens_for(engine, "before_cursor_execute")
 def _count_sql(conn, cursor, statement, parameters, context, executemany):
     sql = current_sql.get()
