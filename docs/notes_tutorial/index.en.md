@@ -26,7 +26,7 @@ Dmytro could start on the bot right away. But he does it differently, and on pur
 
 The book has a big project that runs all the way through it: the [news aggregator](../tutorials/README.md). There, a page parser, asynchronous requests and data snapshots appear from the very first steps. It is a real project, but at the start it has too many new things at once.
 
-Notes are the simplest subject there is, and everyone understands it: a text, "done or not", a number. Nothing has to be downloaded from the internet. So each step of this route adds **one** new FastAPI idea, and everything else stays familiar. And when the route is over, in [chapter 23](next.md) Dmytro will take the news bot apart into the very same pieces.
+Notes are the simplest subject there is, and everyone understands it: a text, "done or not", a number. Nothing has to be downloaded from the internet. So each step of this route adds **one** new FastAPI idea, and everything else stays familiar. And when the route is over, in [chapter 24](next.md) Dmytro will take the news bot apart into the very same pieces.
 
 | | Notes (this route) | News aggregator |
 |---|---|---|
@@ -67,12 +67,13 @@ flowchart TD
     end
     subgraph web["Part 7. A page for the browser"]
         direction LR
-        w1["20<br>a page,<br>CORS"] --> w2["21<br>a client<br>from OpenAPI"]
+        w1["20<br>a page,<br>CORS"] --> w2["21<br>a client<br>from OpenAPI"] --> w3["22<br>an address<br>on the internet"]
     end
     api --> db --> mw --> auth --> tst --> ai --> web
-    web --> next["22 Django or FastAPI?<br>23 what's next: news"]
+    web --> next["23 Django or FastAPI?<br>24 what's next: news"]
     class a1,a2,a3,a5,a7,d1,d2,d3,d4,m1,m3,m4,u1,u3,t1,i1,i2,w1 step;
-    class w2 success;
+    class w2 step;
+    class w3 success;
     class next decision;
     classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px,color:#1a1a1a;
     classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px,color:#1a1a1a;
@@ -105,7 +106,8 @@ flowchart TD
 | [19. The Assistant in the App: an LLM API](19_llm.md) | Claude behind an interface, `FakeLLM` in tests, the model's answer through Pydantic, a limit; seven prompt variants and an eval on real answers | `llm_01_claude_client`, `llm_02_prompt_variants` |
 | [20. Olena Opens the Browser](20_frontend.md) | a page from the same server: `app.frontend()`, CORS, login in the browser | `web_01_frontend` |
 | [21. A Contract That Speaks Up](21_client.md) | a TypeScript client generated from OpenAPI, a contract test | `web_02_client` |
-| [22. Django or FastAPI](django_or_fastapi.md) | what each one gives you, which one to choose | — |
+| [22. An Address That Does Not Need the Laptop](22_cloud.md) | `fastapi login`, `fastapi deploy`, `.fastapicloudignore`, what to check before strangers come | `examples/dto_api` |
+| [23. Django or FastAPI](django_or_fastapi.md) | what each one gives you, which one to choose | — |
 | [23. What's Next: News](next.md) | how to read the news aggregator after the notes | — |
 
 ## How to work { #how-to-work }

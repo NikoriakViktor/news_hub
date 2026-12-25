@@ -1,6 +1,6 @@
 # 13. Кеш у Redis: той самий список без SQL { #cache }
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 13 з 23 · [← 12. Middleware](12_middleware.md) · [14. Rate limit →](14_rate_limit.md)
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 13 з 24 · [← 12. Middleware](12_middleware.md) · [14. Rate limit →](14_rate_limit.md)
 > Код: [`mw_03_redis_cache/notes_app/cache.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/mw_03_redis_cache/notes_app/cache.py), [`mw_03_redis_cache/notes_app/dependencies.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/mw_03_redis_cache/notes_app/dependencies.py), [тести кроку](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/mw_03_redis_cache/tests/test_main.py); Django для порівняння — [`django_mw/notes/views.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/django_mw/notes/views.py).
 > Теорія: [Redis: основи](../06_middleware_cache_jobs/redis_basics.md), [Кешування](../06_middleware_cache_jobs/caching.md), [інвалідація кешу](../06_middleware_cache_jobs/caching.md#invalidation).
 
@@ -212,7 +212,7 @@ StorageDep = Annotated[NoteStorage, Depends(get_cached_storage)]
 Змінилось одне: яку функцію викликає `StorageDep`. Роутер, ендпоінти, `NoteDep` — без змін. Так само, як у розділах 8–11, коли під ендпоінтами словник змінився на SQLite, а SQLite — на ORM.
 
 ??? question "Подумай: чому кеш не зробили middleware? Middleware теж бачить кожен `GET /notes` і міг би запам'ятовувати відповідь."
-    Middleware знає лише HTTP: адресу, заголовки, тіло. Він **не знає**, коли нотатки змінились — скажімо, `PATCH /notes/2` змінює список, а `GET /health` — ні; `POST /notes` з помилкою `422` теж нічого не змінює. Довелося б у middleware дублювати знання про те, які запити що змінюють. Сховище ж знає точно: щойно `create` зробив `COMMIT` — список застарів. Кешуємо там, де відомо **і що читаємо, і коли змінюємо**. (Новинний агрегатор книги таки скидає кеш у middleware — але з умовою «успішний запис у новини», див. [розділ 23](next.md).)
+    Middleware знає лише HTTP: адресу, заголовки, тіло. Він **не знає**, коли нотатки змінились — скажімо, `PATCH /notes/2` змінює список, а `GET /health` — ні; `POST /notes` з помилкою `422` теж нічого не змінює. Довелося б у middleware дублювати знання про те, які запити що змінюють. Сховище ж знає точно: щойно `create` зробив `COMMIT` — список застарів. Кешуємо там, де відомо **і що читаємо, і коли змінюємо**. (Новинний агрегатор книги таки скидає кеш у middleware — але з умовою «успішний запис у новини», див. [розділ 24](next.md).)
 
 ## Результат { #result }
 

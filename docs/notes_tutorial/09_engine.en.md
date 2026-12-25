@@ -1,6 +1,6 @@
 # 9. SQLAlchemy: the Translator
 
-> Route ["Zero to Hero: Notes"](index.md) · chapter 9 of 23 (part 2, database step 2 of 4) · [← 8. Raw SQL](08_raw_sql.md) · [10. ORM →](10_orm.md)
+> Route ["Zero to Hero: Notes"](index.md) · chapter 9 of 24 (part 2, database step 2 of 4) · [← 8. Raw SQL](08_raw_sql.md) · [10. ORM →](10_orm.md)
 > Code: [`examples/notes_api/db_02_engine_text`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/db_02_engine_text) — [`notes_app/db.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_02_engine_text/notes_app/db.py), [`notes_app/storage.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_02_engine_text/notes_app/storage.py), [`notes_app/request_log.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_02_engine_text/notes_app/request_log.py).
 > Theory: [Connection pool](../05_databases/connection_pool.md) — the same thing for the news aggregator, in the async version.
 

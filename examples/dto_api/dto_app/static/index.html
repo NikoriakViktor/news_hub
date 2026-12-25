@@ -39,6 +39,12 @@
   <h1>Notes DTO API</h1>
   <p class="lead">Кожна кнопка — запит до цього ж сервера. Відповідь — JSON, який FastAPI зібрав з DTO. «SQL» — скільки запитів пішло в базу (заголовок <code>X-SQL-Count</code>).</p>
 
+  <form id="api-form">
+    <label style="flex:1 1 320px">Адреса API <input id="api" placeholder="порожньо — цей самий сервер"></label>
+    <button type="submit">Запам'ятати</button>
+    <span class="meta" style="font-size:13px">Сторінку відкрито з диска чи з PyCharm? Впиши сюди адресу сервера: <code>http://127.0.0.1:8000</code> або адресу з хмари.</span>
+  </form>
+
   <div class="requests" id="requests"></div>
 
   <form id="new-note">
@@ -63,6 +69,13 @@ const REQUESTS = [
 const out = document.getElementById("out");
 const status = document.getElementById("status");
 let raw = false, last = null;
+
+// Де сервер. Порожньо — той, що віддав цю сторінку. Сторінка з диска (file://) чи з PyCharm сервера не має,
+// тож типово шукає його на 127.0.0.1:8000. Іншу адресу можна вписати в поле або передати як ?api=https://…
+const apiInput = document.getElementById("api");
+const servedByApi = location.protocol.startsWith("http") && location.port !== "63342" && location.port !== "63343";
+apiInput.value = new URLSearchParams(location.search).get("api") ?? localStorage.getItem("dto-api") ?? (servedByApi ? "" : "http://127.0.0.1:8000");
+const api = () => apiInput.value.trim().replace(/\/+$/, "");
 
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
 
@@ -98,10 +111,17 @@ function render() {
 }
 
 async function run(method, url, body) {
-  if (url === "/docs") { window.open(url, "_blank"); return; }
+  if (url === "/docs") { window.open(api() + url, "_blank"); return; }
   document.querySelectorAll("button.req").forEach(b => b.setAttribute("aria-pressed", b.dataset.url === url));
   const t0 = performance.now();
-  const r = await fetch(url, body ? { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : { method });
+  let r;
+  try {
+    r = await fetch(api() + url, body ? { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : { method });
+  } catch (error) {
+    last = null; render();
+    status.replaceChildren(el("span", "bad", `Сервер ${api() || location.origin} не відповідає. Він запущений? Адреса правильна?`));
+    return;
+  }
   const ms = Math.round(performance.now() - t0);
   last = await r.json();
   status.replaceChildren(
@@ -130,6 +150,12 @@ document.getElementById("new-note").onsubmit = (e) => {
   e.preventDefault();
   const f = new FormData(e.target);
   run("POST", "/api/notes", { title: f.get("title"), notebook_id: Number(f.get("notebook_id")), priority: Number(f.get("priority")) });
+};
+
+document.getElementById("api-form").onsubmit = (e) => {
+  e.preventDefault();
+  localStorage.setItem("dto-api", apiInput.value.trim());
+  run("GET", "/api/notebooks");
 };
 
 run("GET", "/api/notebooks");

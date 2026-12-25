@@ -1,6 +1,6 @@
 # 21. Контракт, який не мовчить { #client }
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 21 з 23 · [← 20. Олена відкриває браузер](20_frontend.md) · [22. Django чи FastAPI →](django_or_fastapi.md)
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 21 з 24 · [← 20. Олена відкриває браузер](20_frontend.md) · [22. Адреса, яка не залежить від ноутбука →](22_cloud.md)
 > Код: [`web_02_client`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/web_02_client); головне: [`openapi.json`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/web_02_client/openapi.json), [`export_openapi.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/web_02_client/export_openapi.py), [`frontend/src/app.ts`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/web_02_client/frontend/src/app.ts), [`tests/integration/test_contract.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/web_02_client/tests/integration/test_contract.py).
 > Теорія: [OpenAPI: опис API з коду](../03_fastapi_core/openapi.md).
 
@@ -407,6 +407,6 @@ web_02_client (порівняно з web_01_frontend):
 
 ## Що далі { #next }
 
-Сторінка й API тепер говорять однією мовою, а Олена знову бачить свої галочки. Дмитро озирається: ті самі нотатки він колись зробив на Django, тепер — на FastAPI, від першого ендпоінта до сторінки в браузері. Тарас питає прямо: «То що краще?» Чесна відповідь — у [розділі 22](django_or_fastapi.md).
+Сторінка й API тепер говорять однією мовою, а Олена знову бачить свої галочки. Але все це живе на ноутбуці Дмитра, а Тарас уже просить посилання для знайомих. Як за дві команди отримати адресу в інтернеті і що перевірити до них — у [розділі 22](22_cloud.md).
 
 **Офіційна документація:** [Генерація SDK](https://fastapi.tiangolo.com/uk/advanced/generate-clients/) — клієнт з OpenAPI, Hey API, назви методів і `generate_unique_id_function`; [operationId у налаштуваннях ендпоінта](https://fastapi.tiangolo.com/uk/advanced/path-operation-advanced-configuration/#openapi-operationid) — як задати ім'я одній операції; [Розширення OpenAPI](https://fastapi.tiangolo.com/uk/how-to/extending-openapi/) — звідки береться `app.openapi()`; [Hey API](https://heyapi.dev/) — налаштування генератора; [Pydantic: псевдоніми](https://docs.pydantic.dev/latest/concepts/alias/) — `serialization_alias`.

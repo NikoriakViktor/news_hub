@@ -1,5 +1,6 @@
 """Запити, які одразу повертають DTO (як SyncORM.convert_workers_to_dto у поширеному прикладі)."""
 from sqlalchemy import Integer, func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, contains_eager, joinedload, selectinload
 
 from .models import Note, Notebook
@@ -60,8 +61,13 @@ def notebook_stats(session: Session) -> list[NotebookStatsDTO]:
     return [NotebookStatsDTO.model_validate(row, from_attributes=True) for row in session.execute(query).all()]
 
 
-def add_note(session: Session, data) -> NoteDTO:
+def add_note(session: Session, data) -> NoteDTO | None:
+    """Нова нотатка або None, якщо записника з таким notebook_id немає (база відхилила зовнішній ключ)."""
     note = Note(**data.model_dump())
     session.add(note)
-    session.commit()
+    try:
+        session.commit()
+    except IntegrityError:
+        session.rollback()
+        return None
     return NoteDTO.model_validate(note)

@@ -2,7 +2,7 @@
 
 In the previous step you wrote SQL through the Engine. [Trace how an object gets inserted in another project](../05_databases/session_lab.md), then come back to the notes. What will replace the `INSERT` call, and who will now decide when the write happens?
 
-> Route [“Zero to Hero: Notes”](index.md) · chapter 10 of 23 (part 2, database step 3 of 4) · [← 9. SQLAlchemy](09_engine.md) · [11. Alembic Migrations →](11_migrations.md)
+> Route [“Zero to Hero: Notes”](index.md) · chapter 10 of 24 (part 2, database step 3 of 4) · [← 9. SQLAlchemy](09_engine.md) · [11. Alembic Migrations →](11_migrations.md)
 > Code: [`examples/notes_api/db_03_orm`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/db_03_orm) — [`notes_app/tables.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_03_orm/notes_app/tables.py), [`notes_app/db.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_03_orm/notes_app/db.py), [`notes_app/storage.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_03_orm/notes_app/storage.py), [`notes_app/schemas.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_03_orm/notes_app/schemas.py).
 > Theory: [Part V. Databases](../05_databases/README.md#ladder) — the “ladder of abstractions” from `sqlite3` to the ORM; [SQLAlchemy 2.0 async](../05_databases/sqlalchemy_async.md) — the async version for the news aggregator.
 

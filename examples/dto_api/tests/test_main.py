@@ -13,6 +13,7 @@ from sqlalchemy.pool import StaticPool
 def client(monkeypatch):
     engine = create_engine("sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
     event.listen(engine, "before_cursor_execute", database._count_sql)
+    event.listen(engine, "connect", database._foreign_keys)
     monkeypatch.setattr(database, "engine", engine)
     monkeypatch.setattr(database, "session_factory", sessionmaker(engine, expire_on_commit=False))
     import dto_app.seed as seed
@@ -63,3 +64,14 @@ def test_post_note_and_validation(client):
     assert r.status_code == 201 and r.json()["id"] == 6 and "created_at" in r.json()
     assert r.headers["X-SQL-Count"] == "1"            # INSERT … RETURNING; без expire_on_commit=False — 2
     assert client.post("/api/notes", json={"notebook_id": 3}).status_code == 422
+
+
+def test_post_to_missing_notebook_does_not_break_the_list(client):
+    r = client.post("/api/notes", json={"title": "Нічия", "notebook_id": 99})
+    assert r.status_code == 404 and r.json() == {"detail": "Записника 99 немає"}
+    assert client.get("/api/notes").status_code == 200        # раніше: 201, а потім 500 для всіх
+
+
+@pytest.mark.parametrize("body", [{"title": ""}, {"title": "я" * 201}, {"title": "Ок", "priority": 4}])
+def test_post_limits(client, body):
+    assert client.post("/api/notes", json={"notebook_id": 1, **body}).status_code == 422

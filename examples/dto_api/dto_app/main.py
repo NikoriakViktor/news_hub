@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, Query, Request
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
@@ -88,6 +88,13 @@ def stats(session: SessionDep) -> list[NotebookStatsDTO]:
 
 
 @app.post("/api/notes", status_code=201, summary="Нова нотатка",
-          description="Тіло — `NoteAddDTO`, відповідь — `NoteDTO` (з `id` і `created_at` від бази).")
+          description="Тіло — `NoteAddDTO`, відповідь — `NoteDTO` (з `id` і `created_at` від бази). "
+                      "Записника з таким `notebook_id` немає → `404`.",
+          responses={404: {"description": "Записника з таким `notebook_id` немає."}})
 def create_note(data: NoteAddDTO, session: SessionDep) -> NoteDTO:
-    return queries.add_note(session, data)
+    # Без перевірки нотатка «без записника» збереглася б, а GET /api/notes після цього падав би з 500 для всіх:
+    # NoteRelDTO вимагає записник. Перевіряє сама база — зовнішній ключ (database.py).
+    note = queries.add_note(session, data)
+    if note is None:
+        raise HTTPException(status_code=404, detail=f"Записника {data.notebook_id} немає")
+    return note
