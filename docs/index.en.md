@@ -1,5 +1,7 @@
 # News Hub — a FastAPI book
 
+![The Python and FastAPI logos with the line Modern APIs, built fast](assets/img/fastapi-modern-apis.webp){ width="1536" height="1024" style="height:auto;border-radius:12px" }
+
 **Author:** Viktor Nikoriak · text — [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.uk), code — MIT
 
 A news aggregator on FastAPI, built in 12 steps: from a parser with type annotations to an

@@ -1,5 +1,7 @@
 # News Hub — книга про FastAPI
 
+![Логотипи Python і FastAPI, підпис Modern APIs, built fast](assets/img/fastapi-modern-apis.webp){ width="1536" height="1024" style="height:auto;border-radius:12px" }
+
 **Автор:** Viktor Nikoriak · текст — [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.uk), код — MIT
 
 Новинний агрегатор на FastAPI, зібраний за 15 кроків: від парсера з анотаціями типів до стеку
