@@ -12,6 +12,9 @@
 <meta property="og:locale" content="{{ 'en_US' if en else 'uk_UA' }}">
 <meta property="og:title" content="{{ ptitle }}">
 <meta property="og:description" content="{{ desc }}">
+{%- if not home %}
+<meta property="article:author" content="https://nikoriak.dev/about/">
+{%- endif %}
 {%- if page and page.canonical_url %}
 <meta property="og:url" content="{{ page.canonical_url }}">
 {%- endif %}
@@ -85,7 +88,24 @@
 {% endblock %}
 
 {#- «Поділитися» under every page's content. -#}
+{#- The author's line under the heading of every page; the book's home page names the author in its own text.
+    The line is a <div>, so that tools/page_descriptions.py does not take it for the first paragraph. -#}
 {% block content %}
-{{ super() }}
+{%- set en = config.theme.language == "en" -%}
+{%- set body %}{{ super() }}{% endset -%}
+{#- Zensical has the filter `split`, MkDocs (Jinja2) has the string method. -#}
+{%- if "split" is filter -%}
+{%- set parts = body | split("</h1>", 1) | list -%}
+{%- else -%}
+{%- set parts = body.split("</h1>", 1) -%}
+{%- endif -%}
+{%- if parts | length == 2 and page and page.canonical_url != config.site_url -%}
+{#- Only after the first heading: a notebook may have several. -#}
+{{ parts[0] | safe }}</h1>
+<div class="nk-author">{{ "Author" if en else "Автор" }}: <a rel="author" href="https://nikoriak.dev/{{ 'en/' if en else '' }}about/">{{ "Viktor Nikoriak" if en else "Віктор Нікоряк" }}</a></div>
+{{ parts[1] | safe }}
+{%- else -%}
+{{ body | safe }}
+{%- endif %}
 {% include "partials/share.html" %}
 {% endblock %}
