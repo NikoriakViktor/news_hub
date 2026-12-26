@@ -344,6 +344,6 @@ git diff --no-index --stat examples/notes_api/mw_03_redis_cache/notes_app exampl
 
 ## Що далі { #next }
 
-Нотатки тепер мають усе, що потрібно маленькому справжньому API: базу з міграціями, журнал і номери запитів, кеш і захист від надто старанних клієнтів. Лишилась одна велика дірка: API не знає, **хто** робить запит. Будь-хто може прочитати, змінити й видалити будь-яку нотатку. Тарас хоче, щоб його нотатки бачив лише він, — це [розділ 15](15_auth.md): паролі, вхід і токени.
+**Точка росту.** Нотатки тепер мають усе, що потрібно маленькому справжньому API: базу з міграціями, журнал і номери запитів, кеш і захист від надто старанних клієнтів. Лишилась одна велика дірка: API не знає, **хто** робить запит. Будь-хто може прочитати, змінити й видалити будь-яку нотатку. Тарас хоче, щоб його нотатки бачив лише він, — це [розділ 15](15_auth.md): паролі, вхід і токени.
 
 Документація: [`INCR`](https://redis.io/docs/latest/commands/incr/) (там же — патерн rate limiter), [`EXPIRE`](https://redis.io/docs/latest/commands/expire/), [транзакції Redis](https://redis.io/docs/latest/develop/interact/transactions/), [`429` у MDN](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/429), [залежності роутера](https://fastapi.tiangolo.com/uk/tutorial/bigger-applications/#include-an-apirouter-with-a-custom-prefix-tags-responses-and-dependencies).

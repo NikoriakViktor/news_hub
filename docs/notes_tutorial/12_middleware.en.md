@@ -564,6 +564,6 @@ git diff --no-index --stat examples/notes_api/mw_01_middleware/notes_app example
 
 ## What's next { #next }
 
-Now Taras sees `X-Process-Time` in every response. And he sees that the first `GET /notes` takes 20 ms, and the next ones 2–6 ms, although nobody has changed the notes. Every time the server goes to the database for the same list. In [chapter 13](13_cache.md) the list will go into Redis, and a repeated request will do without SQL.
+**Growth point.** Now Taras sees `X-Process-Time` in every response. And he sees that the first `GET /notes` takes 20 ms, and the next ones 2–6 ms, although nobody has changed the notes. Every time the server goes to the database for the same list. In [chapter 13](13_cache.md) the list will go into Redis, and a repeated request will do without SQL.
 
 Documentation: [Middleware](https://fastapi.tiangolo.com/tutorial/middleware/), [the order of several middleware](https://fastapi.tiangolo.com/tutorial/middleware/#multiple-middleware-execution-order), [CORS](https://fastapi.tiangolo.com/tutorial/cors/), [built-in middleware](https://fastapi.tiangolo.com/advanced/middleware/), [CORS on MDN](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS).

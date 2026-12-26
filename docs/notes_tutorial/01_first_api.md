@@ -321,6 +321,6 @@ git diff --no-index examples/notes_api/api_01_hello/main.py examples/notes_api/a
 
 ## Що далі { #next }
 
-Тарас отримав увесь список. Але на екрані однієї нотатки йому потрібна **одна** нотатка — за номером. І пошук. [Розділ 2. Читаємо: шлях і рядок запиту](02_reading.md).
+**Точка росту.** Тарас отримав увесь список. Але на екрані однієї нотатки йому потрібна **одна** нотатка — за номером. І пошук. [Розділ 2. Читаємо: шлях і рядок запиту](02_reading.md).
 
 Офіційна документація FastAPI (українською): [Перші кроки](https://fastapi.tiangolo.com/uk/tutorial/first-steps/) — [операція шляху і декоратор](https://fastapi.tiangolo.com/uk/tutorial/first-steps/#step-3-create-a-path-operation), [інтерактивна документація `/docs`](https://fastapi.tiangolo.com/uk/tutorial/first-steps/#interactive-api-docs).

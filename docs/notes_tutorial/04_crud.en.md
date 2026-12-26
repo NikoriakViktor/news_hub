@@ -380,6 +380,6 @@ The internal field `secret` from step 7 has been removed: the response model has
 
 ## What's next { #next }
 
-CRUD is ready. But the server will accept a note with an empty title `""` or a title of 10,000 characters. `limit=-1` too. And `null` in `PATCH` breaks the data. [Chapter 5. Rules and Documentation: `Field`, `Query`, `summary`](05_rules_docs.md).
+**Growth point.** CRUD is ready. But the server will accept a note with an empty title `""` or a title of 10,000 characters. `limit=-1` too. And `null` in `PATCH` breaks the data. [Chapter 5. Rules and Documentation: `Field`, `Query`, `summary`](05_rules_docs.md).
 
 Official FastAPI documentation: [Body - Updates](https://fastapi.tiangolo.com/tutorial/body-updates/) — [partial updates with `PATCH`](https://fastapi.tiangolo.com/tutorial/body-updates/#partial-updates-with-patch), [`exclude_unset`](https://fastapi.tiangolo.com/tutorial/body-updates/#using-pydantics-exclude-unset-parameter); [Response Status Code](https://fastapi.tiangolo.com/tutorial/response-status-code/); [Handling Errors](https://fastapi.tiangolo.com/tutorial/handling-errors/).

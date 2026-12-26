@@ -422,6 +422,6 @@ git diff --no-index --stat examples/notes_api/mw_02_builtin/notes_app examples/n
 
 ## Що далі { #next }
 
-Кеш захищає базу від частих **читань**. А що, як хтось почне **писати** — скрипт з помилкою, що створює нотатку в нескінченному циклі? Кожен `POST` — `INSERT`, `COMMIT` і скидання кешу. У [розділі 14](14_rate_limit.md) Redis знадобиться ще раз: рахувати зміни кожного клієнта і на шостій за хвилину відповідати `429`.
+**Точка росту.** Кеш захищає базу від частих **читань**. А що, як хтось почне **писати** — скрипт з помилкою, що створює нотатку в нескінченному циклі? Кожен `POST` — `INSERT`, `COMMIT` і скидання кешу. У [розділі 14](14_rate_limit.md) Redis знадобиться ще раз: рахувати зміни кожного клієнта і на шостій за хвилину відповідати `429`.
 
 Документація: [redis-py](https://redis.readthedocs.io/en/stable/), [`INCR`](https://redis.io/docs/latest/commands/incr/), [`EXPIRE`](https://redis.io/docs/latest/commands/expire/), [`TTL`](https://redis.io/docs/latest/commands/ttl/), [fakeredis](https://fakeredis.readthedocs.io/en/latest/), [залежності з `yield` і `scope`](https://fastapi.tiangolo.com/uk/tutorial/dependencies/dependencies-with-yield/). Те саме в новинному агрегаторі (async) — [Кеш стрічки](../tutorials/04_middleware_redis/cache.md).

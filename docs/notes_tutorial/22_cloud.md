@@ -231,6 +231,6 @@ flowchart LR
 
 ## Що далі { #next }
 
-Знайомі Тараса пишуть свої сторінки, а ноутбук Дмитра вимкнено. Нотатки пройшли шлях від `GET /` до адреси в інтернеті. Час відповісти на питання, яке Тарас ставить давно: «То що краще, Django чи FastAPI?» — [розділ 23](django_or_fastapi.md).
+**Точка росту.** Знайомі Тараса пишуть свої сторінки, а ноутбук Дмитра вимкнено. Нотатки пройшли шлях від `GET /` до адреси в інтернеті. Час відповісти на питання, яке Тарас ставить давно: «То що краще, Django чи FastAPI?» — [розділ 23](django_or_fastapi.md).
 
 **Офіційна документація:** [FastAPI Cloud](https://fastapi.tiangolo.com/deployment/fastapicloud/) — розгортання з FastAPI; [Migrate an Existing Project](https://fastapicloud.com/docs/getting-started/existing-project/) — що перевірити до першого `fastapi deploy`; [Autoscaling](https://fastapicloud.com/docs/advanced-features/autoscaling/) — сон і кількість копій; [SQLite: Foreign Key Support](https://www.sqlite.org/foreignkeys.html) — чому зовнішні ключі треба вмикати.

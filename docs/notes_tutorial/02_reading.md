@@ -392,6 +392,6 @@ git diff --no-index examples/notes_api/api_04_not_found/main.py examples/notes_a
 
 ## Що далі { #next }
 
-Тарас уміє читати нотатки. Тепер він хоче **створювати** їх зі свого застосунку — і тут адреси вже не вистачить. [Розділ 3. Пишемо: `POST` і тіло запиту](03_writing.md).
+**Точка росту.** Тарас уміє читати нотатки. Тепер він хоче **створювати** їх зі свого застосунку — і тут адреси вже не вистачить. [Розділ 3. Пишемо: `POST` і тіло запиту](03_writing.md).
 
 Офіційна документація FastAPI (українською): [Параметри шляху](https://fastapi.tiangolo.com/uk/tutorial/path-params/) — [з типами](https://fastapi.tiangolo.com/uk/tutorial/path-params/#path-parameters-with-types), [перевірка даних](https://fastapi.tiangolo.com/uk/tutorial/path-params/#data-validation); [Параметри запиту](https://fastapi.tiangolo.com/uk/tutorial/query-params/) — [необов'язкові](https://fastapi.tiangolo.com/uk/tutorial/query-params/#optional-parameters), [перетворення типів](https://fastapi.tiangolo.com/uk/tutorial/query-params/#query-parameter-type-conversion); [Обробка помилок: `HTTPException`](https://fastapi.tiangolo.com/uk/tutorial/handling-errors/#use-httpexception).

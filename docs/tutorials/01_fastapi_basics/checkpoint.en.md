@@ -201,7 +201,7 @@ Locally with one user everything works. What happens when rbc.ua takes 10 second
 
 ## What is next { #next }
 
-The service works, but it has two weaknesses.
+**Growth point.** The service works, but it has two weaknesses.
 
 1. **It trusts the parser.** Whatever comes from the site goes to Taras as it is, and `/docs` does not know which fields a news item has. The next step is [Step 2. Types and Pydantic](../02_typing_pydantic/index.md): the `NewsItem` model becomes the boundary between other people's data and our code, and `/docs` becomes precise.
 2. **It forgets.** After a restart the storage is empty. [Step 3. The Database: SQLAlchemy and Alembic](../03_sqlalchemy_alembic/index.md) will close this.

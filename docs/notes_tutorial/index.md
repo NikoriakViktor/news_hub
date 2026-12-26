@@ -82,33 +82,33 @@ flowchart TD
     classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px,color:#1a1a1a;
 ```
 
-| Розділ | Що нового | Код |
-|---|---|---|
-| [1. Перший API](01_first_api.md) | `FastAPI()`, ендпоінт, `/docs`, кілька адрес | `api_01_hello`, `api_02_more_endpoints` |
-| [2. Читаємо](02_reading.md) | параметр шляху, `404`, параметри рядка запиту `?search=` | `api_03`–`api_05` |
-| [3. Пишемо](03_writing.md) | `POST`, тіло JSON, модель `NoteCreate`, модель відповіді, клієнт `requests` | `api_06`, `api_07`, `client` |
-| [4. Змінюємо й видаляємо](04_crud.md) | `PATCH`, `DELETE`, `204` | `api_08_crud` |
-| [5. Правила і документація](05_rules_docs.md) | `Field`, `Query`, `summary`, `tags` | `api_09_validation_docs` |
-| [6. Залежності](06_dependencies.md) | `Depends`, модель параметрів, ланцюжок, `yield` | `api_10`, `api_11` |
-| [7. Проєкт з файлів](07_project.md) | `APIRouter`, сховище `scope="lifespan"`, `-> Note` | `api_12_project` |
-| [8. Записник забуває все](08_raw_sql.md) | SQLite, сирий SQL, з'єднання на запит, SQL-ін'єкція | `db_01_sqlite_raw` |
-| [9. SQLAlchemy: перекладач](09_engine.md) | `engine`, пул з'єднань, `text()`, `:name` | `db_02_engine_text` |
-| [10. ORM: клас = таблиця](10_orm.md) | `NoteRow`, `select()`, сесія, `from_attributes` | `db_03_orm` |
-| [11. Міграції](11_migrations.md) | Alembic, нове поле без втрати даних | `db_04_alembic` |
-| [11+. Увесь проєкт: Django ORM і SQLAlchemy](11b_whole_project.md) | усі таблиці Django-проєкту нотаток на SQLAlchemy; п'ять підмов SQL (DDL, DML, DQL, TCL, DCL) на PostgreSQL; міграції Django ↔ Alembic | `orm_compare` |
-| [12. Middleware](12_middleware.md) | код до і після кожного запиту, «цибуля», CORS, GZip; ті самі middleware у Django | `mw_01_middleware`, `mw_02_builtin`, `django_mw` |
-| [13. Кеш у Redis](13_cache.md) | Redis, однаковий запит без SQL, скидання кешу версією | `mw_03_redis_cache` |
-| [14. Rate limit](14_rate_limit.md) | не більше N змін за хвилину, `429`, `Retry-After` | `mw_04_rate_limit` |
-| [15. Хто ти: паролі й токени](15_auth.md) | користувачі, хеш пароля Argon2, вхід `POST /token`, JWT, `401` | `auth_01_users`, `auth_02_token` |
-| [16. Свої нотатки](16_owner.md) | власник нотатки, чужа → `404`, кеш на користувача, ліміт спроб входу | `auth_03_owner`, `auth_04_login_limit` |
-| [17. Перевірено: тести](17_testing.md) | unit та integration, маркери, `dependency_overrides`, `parametrize`, покриття гілок, справжній Redis, CI | `test_01_layers` … `test_04_ci` |
-| [18. Помічник: AI-агент у проєкті](18_ai_agent.md) | `CLAUDE.md`, дозволи `allow`/`ask`/`deny`, hook після кожної правки, skill; два запуски агента: словами проти тестів-специфікації, рецензія | `ai_01_agent_setup`, `ai_02_spec_review`, `ai_experiment` |
-| [19. Помічник у застосунку: LLM API](19_llm.md) | Claude за інтерфейсом, `FakeLLM` у тестах, відповідь моделі через Pydantic, ліміт; сім варіантів промпту й eval на справжніх відповідях | `llm_01_claude_client`, `llm_02_prompt_variants` |
-| [20. Олена відкриває браузер](20_frontend.md) | сторінка з того самого сервера: `app.frontend()`, CORS, вхід у браузері | `web_01_frontend` |
-| [21. Контракт, який не мовчить](21_client.md) | клієнт TypeScript, згенерований з OpenAPI, тест контракту | `web_02_client` |
-| [22. Адреса, яка не залежить від ноутбука](22_cloud.md) | `fastapi login`, `fastapi deploy`, `.fastapicloudignore`, що перевірити до приходу незнайомих | `examples/dto_api` |
-| [23. Django чи FastAPI](django_or_fastapi.md) | що дає кожен, що обрати | — |
-| [24. Далі: новини](next.md) | як читати новинний агрегатор після нотаток | — |
+| Розділ | Чого бракувало | Що нового | Код |
+|---|---|---|---|
+| [1. Перший API](01_first_api.md) | немає нічого: є лише HTML-сайт | `FastAPI()`, ендпоінт, `/docs`, кілька адрес | `api_01_hello`, `api_02_more_endpoints` |
+| [2. Читаємо](02_reading.md) | є список, а потрібна одна нотатка | параметр шляху, `404`, параметри рядка запиту `?search=` | `api_03`–`api_05` |
+| [3. Пишемо](03_writing.md) | читати можна, створити ні | `POST`, тіло JSON, модель `NoteCreate`, модель відповіді, клієнт `requests` | `api_06`, `api_07`, `client` |
+| [4. Змінюємо й видаляємо](04_crud.md) | галочку «виконано» не поставити, помилку не видалити | `PATCH`, `DELETE`, `204` | `api_08_crud` |
+| [5. Правила і документація](05_rules_docs.md) | сервер приймає порожню назву й `limit=-1` | `Field`, `Query`, `summary`, `tags` | `api_09_validation_docs` |
+| [6. Залежності](06_dependencies.md) | той самий пошук нотатки повторено тричі | `Depends`, модель параметрів, ланцюжок, `yield` | `api_10`, `api_11` |
+| [7. Проєкт з файлів](07_project.md) | усе в одному файлі на півтори сотні рядків | `APIRouter`, сховище `scope="lifespan"`, `-> Note` | `api_12_project` |
+| [8. Записник забуває все](08_raw_sql.md) | після перезапуску нотатки зникають | SQLite, сирий SQL, з'єднання на запит, SQL-ін'єкція | `db_01_sqlite_raw` |
+| [9. SQLAlchemy: перекладач](09_engine.md) | SQL прив'язаний до SQLite | `engine`, пул з'єднань, `text()`, `:name` | `db_02_engine_text` |
+| [10. ORM: клас = таблиця](10_orm.md) | кожен рядок SQL пише людина | `NoteRow`, `select()`, сесія, `from_attributes` | `db_03_orm` |
+| [11. Міграції](11_migrations.md) | нове поле не додати без втрати бази | Alembic, нове поле без втрати даних | `db_04_alembic` |
+| [11+. Увесь проєкт: Django ORM і SQLAlchemy](11b_whole_project.md) | одна таблиця, а в проєкті їх дванадцять | усі таблиці Django-проєкту нотаток на SQLAlchemy; п'ять підмов SQL (DDL, DML, DQL, TCL, DCL) на PostgreSQL; міграції Django ↔ Alembic | `orm_compare` |
+| [12. Middleware](12_middleware.md) | не видно, скільки триває запит і хто його надіслав | код до і після кожного запиту, «цибуля», CORS, GZip; ті самі middleware у Django | `mw_01_middleware`, `mw_02_builtin`, `django_mw` |
+| [13. Кеш у Redis](13_cache.md) | за тим самим списком сервер щоразу йде в базу | Redis, однаковий запит без SQL, скидання кешу версією | `mw_03_redis_cache` |
+| [14. Rate limit](14_rate_limit.md) | скрипт із помилкою створює нотатки без кінця | не більше N змін за хвилину, `429`, `Retry-After` | `mw_04_rate_limit` |
+| [15. Хто ти: паролі й токени](15_auth.md) | API не знає, хто робить запит | користувачі, хеш пароля Argon2, вхід `POST /token`, JWT, `401` | `auth_01_users`, `auth_02_token` |
+| [16. Свої нотатки](16_owner.md) | вхід є, а нотатки спільні | власник нотатки, чужа → `404`, кеш на користувача, ліміт спроб входу | `auth_03_owner`, `auth_04_login_limit` |
+| [17. Перевірено: тести](17_testing.md) | усе перевірено руками, один раз | unit та integration, маркери, `dependency_overrides`, `parametrize`, покриття гілок, справжній Redis, CI | `test_01_layers` … `test_04_ci` |
+| [18. Помічник: AI-агент у проєкті](18_ai_agent.md) | роботи більше, ніж часу | `CLAUDE.md`, дозволи `allow`/`ask`/`deny`, hook після кожної правки, skill; два запуски агента: словами проти тестів-специфікації, рецензія | `ai_01_agent_setup`, `ai_02_spec_review`, `ai_experiment` |
+| [19. Помічник у застосунку: LLM API](19_llm.md) | вільний текст доводиться переписувати в поля руками | Claude за інтерфейсом, `FakeLLM` у тестах, відповідь моделі через Pydantic, ліміт; сім варіантів промпту й eval на справжніх відповідях | `llm_01_claude_client`, `llm_02_prompt_variants` |
+| [20. Олена відкриває браузер](20_frontend.md) | усе видно лише в застосунку або в `/docs` | сторінка з того самого сервера: `app.frontend()`, CORS, вхід у браузері | `web_01_frontend` |
+| [21. Контракт, який не мовчить](21_client.md) | перейменоване поле тихо зламало сторінку | клієнт TypeScript, згенерований з OpenAPI, тест контракту | `web_02_client` |
+| [22. Адреса, яка не залежить від ноутбука](22_cloud.md) | усе живе на ноутбуці | `fastapi login`, `fastapi deploy`, `.fastapicloudignore`, що перевірити до приходу незнайомих | `examples/dto_api` |
+| [23. Django чи FastAPI](django_or_fastapi.md) | два фреймворки, і треба обрати | що дає кожен, що обрати | — |
+| [24. Далі: новини](next.md) | новини розкидані по десятку сайтів | як читати новинний агрегатор після нотаток | — |
 
 ## Як працювати { #how-to-work }
 

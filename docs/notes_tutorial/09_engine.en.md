@@ -1170,6 +1170,6 @@ Compare the `storage.py` of the two steps: `git diff --no-index examples/notes_a
 
 ## What's next { #next }
 
-A human still writes the SQL: every `SELECT`, every `INSERT`, and we translate the result rows into `Note` by hand. Add a new field, and you have to rewrite all the commands. In [chapter 10](10_orm.md) the table will become a Python class, and SQLAlchemy will build the SQL — like `models.py` and `Note.objects` in Django.
+**Growth point.** A human still writes the SQL: every `SELECT`, every `INSERT`, and we translate the result rows into `Note` by hand. Add a new field, and you have to rewrite all the commands. In [chapter 10](10_orm.md) the table will become a Python class, and SQLAlchemy will build the SQL — like `models.py` and `Note.objects` in Django.
 
 Documentation: [SQLAlchemy: creating an engine](https://docs.sqlalchemy.org/en/20/tutorial/engine.html), [the `echo` log](https://docs.sqlalchemy.org/en/20/core/engines.html#configuring-logging), [Asynchronous I/O](https://docs.sqlalchemy.org/en/20/orm/extensions/asyncio.html), [connections, `text()`, `commit()`](https://docs.sqlalchemy.org/en/20/tutorial/dbapi_transactions.html), [FastAPI lifespan dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).

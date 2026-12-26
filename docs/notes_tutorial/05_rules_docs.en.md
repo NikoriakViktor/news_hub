@@ -419,7 +419,7 @@ What you will see in the diff:
 
 ## What's next { #next }
 
-There are rules and there is documentation. But Dmytro notices a repetition: the call `find_note(note_id)` stands in three endpoints: `get`, `patch`, `delete`. If he forgets it in a fourth one, there will be a `500` instead of a `404`. And the `skip`/`limit` rules will be needed in one more list too: copy them? In [chapter 6](06_dependencies.md) FastAPI will call shared code before an endpoint by itself: **dependencies**.
+**Growth point.** There are rules and there is documentation. But Dmytro notices a repetition: the call `find_note(note_id)` stands in three endpoints: `get`, `patch`, `delete`. If he forgets it in a fourth one, there will be a `500` instead of a `404`. And the `skip`/`limit` rules will be needed in one more list too: copy them? In [chapter 6](06_dependencies.md) FastAPI will call shared code before an endpoint by itself: **dependencies**.
 
 **Official FastAPI documentation:**
 

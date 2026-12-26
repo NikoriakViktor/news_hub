@@ -426,6 +426,6 @@ git diff --no-index --stat examples/notes_api/mw_02_builtin/notes_app examples/n
 
 ## What's next { #next }
 
-The cache protects the database from frequent **reads**. But what if someone starts to **write**: a script with a bug that creates a note in an endless loop? Every `POST` is an `INSERT`, a `COMMIT` and a cache drop. In [chapter 14](14_rate_limit.md) Redis comes in handy once more: to count the changes of each client and to answer the sixth one in a minute with `429`.
+**Growth point.** The cache protects the database from frequent **reads**. But what if someone starts to **write**: a script with a bug that creates a note in an endless loop? Every `POST` is an `INSERT`, a `COMMIT` and a cache drop. In [chapter 14](14_rate_limit.md) Redis comes in handy once more: to count the changes of each client and to answer the sixth one in a minute with `429`.
 
 Documentation: [redis-py](https://redis.readthedocs.io/en/stable/), [`INCR`](https://redis.io/docs/latest/commands/incr/), [`EXPIRE`](https://redis.io/docs/latest/commands/expire/), [`TTL`](https://redis.io/docs/latest/commands/ttl/), [fakeredis](https://fakeredis.readthedocs.io/en/latest/), [dependencies with `yield` and `scope`](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-with-yield/). The same in the news aggregator (async): [Caching the feed](../tutorials/04_middleware_redis/cache.md).

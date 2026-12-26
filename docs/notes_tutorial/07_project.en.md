@@ -359,7 +359,7 @@ git diff --no-index examples/notes_api/api_09_validation_docs/main.py examples/n
 
 ## What's next: restart the server { #next }
 
-Taras writes at ten in the evening: “I added five notes in the app today, and now they are gone. I didn't do anything, honestly.” Dmytro looks at the console: at 21:58 he saved a file, and `fastapi dev` restarted the server.
+**Growth point.** Taras writes at ten in the evening: “I added five notes in the app today, and now they are gone. I didn't do anything, honestly.” Dmytro looks at the console: at 21:58 he saved a file, and `fastapi dev` restarted the server.
 
 Let's check for ourselves. We have just created note 4, `Купити хліб` (“Buy bread”), and marked it as done. **Now restart the server** and ask again:
 

@@ -966,6 +966,6 @@ git diff --no-index --stat examples/notes_api/db_02_engine_text/notes_app exampl
 
 ## Що далі { #next }
 
-Тарас усе ще чекає на поле з текстом нотатки. У [розділі 11](11_migrations.md) Дмитро додасть його — не видаляючи бази і не втрачаючи жодної нотатки — за допомогою міграцій Alembic.
+**Точка росту.** Тарас усе ще чекає на поле з текстом нотатки. У [розділі 11](11_migrations.md) Дмитро додасть його — не видаляючи бази і не втрачаючи жодної нотатки — за допомогою міграцій Alembic.
 
 Документація: [SQLAlchemy ORM Quick Start](https://docs.sqlalchemy.org/en/20/orm/quickstart.html), [`select`, `where`, `order_by`](https://docs.sqlalchemy.org/en/20/tutorial/data_select.html), [зміна і видалення через ORM](https://docs.sqlalchemy.org/en/20/tutorial/orm_data_manipulation.html), [FastAPI: SQL (реляційні) бази даних](https://fastapi.tiangolo.com/tutorial/sql-databases/).

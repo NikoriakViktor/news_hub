@@ -210,6 +210,8 @@ $ curl localhost:8080/health/ready
 
 ## Що далі { #next }
 
+**Точка росту.** Оновити сервер тепер може одна команда. Вона так само швидко викотить і зламаний код: ніщо не змушує перед нею запустити 609 тестів. «Зазвичай запускаю» означає «колись забуду».
+
 [Крок 12. CI/CD на GitHub Actions](../12_ci_cd/index.md) — тести на кількох версіях Python, `mypy --strict`, збірка образу й перевірка всього стеку в CI на кожен pull request, публікація образу.
 
 **Офіційна документація:** [Docker Compose](https://docs.docker.com/compose/) — кілька сервісів разом; [Deployment Concepts](https://fastapi.tiangolo.com/uk/deployment/concepts/) — HTTPS, перезапуск, кілька процесів.

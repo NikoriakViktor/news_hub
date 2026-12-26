@@ -410,6 +410,6 @@ llm_02_prompt_variants (порівняно з llm_01_claude_client):
 
 ## Що далі { #next }
 
-Нотатки тепер не лише зберігають справи, а й допомагають їх записати, і кожен виклик моделі — під входом, лімітом, перевіркою й тестами. Лишилося одне: побачити все це можна тільки в застосунку Тараса або в `/docs`. А Олена хоче відкрити свої нотатки на ноутбуці, у звичайному браузері, — [розділ 20](20_frontend.md).
+**Точка росту.** Нотатки тепер не лише зберігають справи, а й допомагають їх записати, і кожен виклик моделі — під входом, лімітом, перевіркою й тестами. Лишилося одне: побачити все це можна тільки в застосунку Тараса або в `/docs`. А Олена хоче відкрити свої нотатки на ноутбуці, у звичайному браузері, — [розділ 20](20_frontend.md).
 
 Документація: [промпт-інжиніринг](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview), [structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs), [effort](https://platform.claude.com/docs/en/build-with-claude/effort), [як будувати eval](https://platform.claude.com/docs/en/test-and-evaluate/develop-tests), [помилки API](https://platform.claude.com/docs/en/api/errors), [ціни](https://platform.claude.com/docs/en/about-claude/pricing), [Python SDK](https://github.com/anthropics/anthropic-sdk-python).

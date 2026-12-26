@@ -235,6 +235,6 @@ To put mum's notes online, you have to remove the password from the migration, s
 
 ## What's next { #next }
 
-Taras's friends are writing their pages, and Dmytro's laptop is switched off. The notes have gone the way from `GET /` to an address on the internet. It is time to answer the question Taras has been asking for a long time: "So which is better, Django or FastAPI?" See [chapter 23](django_or_fastapi.md).
+**Growth point.** Taras's friends are writing their pages, and Dmytro's laptop is switched off. The notes have gone the way from `GET /` to an address on the internet. It is time to answer the question Taras has been asking for a long time: "So which is better, Django or FastAPI?" See [chapter 23](django_or_fastapi.md).
 
 **Official documentation:** [FastAPI Cloud](https://fastapi.tiangolo.com/deployment/fastapicloud/) — deploying from FastAPI; [Migrate an Existing Project](https://fastapicloud.com/docs/getting-started/existing-project/) — what to check before the first `fastapi deploy`; [Autoscaling](https://fastapicloud.com/docs/advanced-features/autoscaling/) — sleep and the number of copies; [SQLite: Foreign Key Support](https://www.sqlite.org/foreignkeys.html) — why foreign keys have to be switched on.

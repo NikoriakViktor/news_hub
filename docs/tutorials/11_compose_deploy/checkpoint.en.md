@@ -210,6 +210,8 @@ What you can do now, and where it was:
 
 ## What is next { #next }
 
+**Growth point.** One command now updates the server. It will roll out broken code just as fast: nothing makes you run the 609 tests first. "I usually run them" means "one day I will forget".
+
 [Step 12. CI/CD on GitHub Actions](../12_ci_cd/index.md): tests on several Python versions, `mypy --strict`, building the image and checking the whole stack in CI on every pull request, publishing the image.
 
 **Official documentation:** [Docker Compose](https://docs.docker.com/compose/): several services together; [Deployment Concepts](https://fastapi.tiangolo.com/deployment/concepts/): HTTPS, restarts, several processes.

@@ -382,6 +382,6 @@ The last row matters. In Django, Olena's page could be made with templates and f
 
 ## What's next { #next }
 
-For a week Olena writes notes from the laptop, and everyone is happy. On Friday Dmytro tidies up `schemas.py` and gives the `done` field a name he likes better. The tests are green. And in the evening his mum calls: "Why is everything I've done not done again?" See [chapter 21](21_client.md).
+**Growth point.** For a week Olena writes notes from the laptop, and everyone is happy. On Friday Dmytro tidies up `schemas.py` and gives the `done` field a name he likes better. The tests are green. And in the evening his mum calls: "Why is everything I've done not done again?" See [chapter 21](21_client.md).
 
 **Official documentation:** [Frontend](https://fastapi.tiangolo.com/tutorial/frontend/) — `app.frontend()`, the fallback page, `check_dir`, a router with a prefix; [CORS](https://fastapi.tiangolo.com/tutorial/cors/) — what an origin is and how to allow another one; [Static files](https://fastapi.tiangolo.com/tutorial/static-files/) — plain files without page addresses; [Simple OAuth2 with Password and Bearer](https://fastapi.tiangolo.com/tutorial/security/simple-oauth2/) — the `POST /token` form; [MDN: sessionStorage](https://developer.mozilla.org/en-US/docs/Web/API/Window/sessionStorage) — how long a tab's box lives.

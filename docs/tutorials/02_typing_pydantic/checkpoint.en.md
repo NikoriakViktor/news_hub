@@ -267,6 +267,6 @@ A model is a trust boundary, not the whole security and not the whole logic of a
 
 ## What Next { #next }
 
-Now the service trusts only checked data, and `/docs` describes a news item down to the field. One weakness from step 1 remains: after a restart all the news disappears. [Step 3. The Database: SQLAlchemy and Alembic](../03_sqlalchemy_alembic/index.md) will replace `NewsStore` with a database that has the same methods — and the same `NewsItem` will stand between the database and the API response.
+**Growth point.** Now the service trusts only checked data, and `/docs` describes a news item down to the field. One weakness from step 1 remains: after a restart all the news disappears. [Step 3. The Database: SQLAlchemy and Alembic](../03_sqlalchemy_alembic/index.md) will replace `NewsStore` with a database that has the same methods — and the same `NewsItem` will stand between the database and the API response.
 
 **Official documentation:** [Pydantic: Models](https://pydantic.dev/docs/validation/latest/concepts/models/) — validation and serialization; [Response Model](https://fastapi.tiangolo.com/tutorial/response-model/) — the response type and field filtering.

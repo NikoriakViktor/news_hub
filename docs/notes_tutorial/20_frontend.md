@@ -380,6 +380,6 @@ urlpatterns = [
 
 ## Що далі { #next }
 
-Тиждень Олена пише нотатки з ноутбука, і всі задоволені. У п'ятницю Дмитро прибирає в `schemas.py` і дає полю `done` ім'я, яке йому більше подобається. Тести зелені. А ввечері дзвонить мама: «Чому все, що я зробила, знову не зроблене?» — [розділ 21](21_client.md).
+**Точка росту.** Тиждень Олена пише нотатки з ноутбука, і всі задоволені. У п'ятницю Дмитро прибирає в `schemas.py` і дає полю `done` ім'я, яке йому більше подобається. Тести зелені. А ввечері дзвонить мама: «Чому все, що я зробила, знову не зроблене?» — [розділ 21](21_client.md).
 
 **Офіційна документація:** [Фронтенд](https://fastapi.tiangolo.com/uk/tutorial/frontend/) — `app.frontend()`, запасна сторінка, `check_dir`, роутер з префіксом; [CORS](https://fastapi.tiangolo.com/uk/tutorial/cors/) — що таке походження і як дозволити інше; [Статичні файли](https://fastapi.tiangolo.com/uk/tutorial/static-files/) — просто файли без адрес сторінки; [Простий OAuth2 з паролем і Bearer](https://fastapi.tiangolo.com/uk/tutorial/security/simple-oauth2/) — форма `POST /token`; [MDN: sessionStorage](https://developer.mozilla.org/en-US/docs/Web/API/Window/sessionStorage) — скільки живе скринька вкладки.

@@ -293,7 +293,7 @@ Everything you put together in the step, in one table. Each row is a concept and
 
 ## What comes next { #next }
 
-Now every `GET /api/news` is an SQL query to the database. The next question is how not to go to the database for the same thing every time, and how to protect the API from requests that come too often.
+**Growth point.** Now every `GET /api/news` is an SQL query to the database. The next question is how not to go to the database for the same thing every time, and how to protect the API from requests that come too often.
 
 [Step 4. Middleware, Cache and Redis](../04_middleware_redis/index.md): a cache of `GET /api/news` in front of the repository, a limit on how often requests can come, collection in the background.
 

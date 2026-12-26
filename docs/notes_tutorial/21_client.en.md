@@ -411,6 +411,6 @@ The commands in the Django column are taken from the package's documentation; we
 
 ## What's next { #next }
 
-The page and the API now speak the same language, and Olena sees her ticks again. But all of this lives on Dmytro's laptop, and Taras is already asking for a link for his friends. How to get an address on the internet with two commands, and what to check before that, is in [chapter 22](22_cloud.md).
+**Growth point.** The page and the API now speak the same language, and Olena sees her ticks again. But all of this lives on Dmytro's laptop, and Taras is already asking for a link for his friends. How to get an address on the internet with two commands, and what to check before that, is in [chapter 22](22_cloud.md).
 
 **Official documentation:** [Generating SDKs](https://fastapi.tiangolo.com/advanced/generate-clients/) — a client from OpenAPI, Hey API, method names and `generate_unique_id_function`; [operationId in path operation configuration](https://fastapi.tiangolo.com/advanced/path-operation-advanced-configuration/#openapi-operationid) — how to name one operation; [Extending OpenAPI](https://fastapi.tiangolo.com/how-to/extending-openapi/) — where `app.openapi()` comes from; [Hey API](https://heyapi.dev/) — generator settings; [Pydantic: aliases](https://docs.pydantic.dev/latest/concepts/alias/) — `serialization_alias`.

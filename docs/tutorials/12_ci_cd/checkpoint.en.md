@@ -250,7 +250,7 @@ Find four problems.
 
 ## What comes next { #next }
 
-The system checks and publishes itself. One complaint of Olena is left: she presses `Підсумок дня` ("Summary of the day") and looks at an empty screen for a few seconds.
+**Growth point.** The system checks and publishes itself. One complaint of Olena is left: she presses `Підсумок дня` ("Summary of the day") and looks at an empty screen for a few seconds.
 
 - [Step 13. Streams: Do Not Wait for the End](../13_streams/index.md): an answer that starts at once.
 

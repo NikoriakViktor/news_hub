@@ -253,6 +253,8 @@ $ docker inspect -f '{{.State.ExitCode}}' fb
 
 ## Що далі { #next }
 
+**Точка росту.** Образ однаковий скрізь, але щоб він запрацював, ти набрав чотири команди в правильному порядку: мережа, Redis, міграції, API. Помилка в порядку на сервері проявиться вже на живих людях. Хто пам'ятатиме цей порядок замість тебе?
+
 [Крок 11. Docker Compose і деплой](../11_compose_deploy/index.md) — мережа, том, порядок запуску (спершу база, потім міграції, потім API, коли `/health/ready` відповідає) і nginx — в одному `docker-compose.yml`; PostgreSQL замість SQLite; деплой на сервер.
 
 **Офіційна документація:** [FastAPI in Containers](https://fastapi.tiangolo.com/uk/deployment/docker/) — образ і команда запуску; [Dockerfile reference](https://docs.docker.com/reference/dockerfile/) — `USER`, `CMD`, `HEALTHCHECK`.

@@ -341,6 +341,6 @@ Neither `routers/notes.py` nor `routers/auth.py` is in the lists.
 
 ## What's next { #next }
 
-The notes are now a real little service with users. But does all of it really work, and will it keep working after the next change? We will sort the tests into layers, override dependencies, measure coverage and hand it all to a pipeline: [chapter 17](17_testing.md).
+**Growth point.** The notes are now a real little service with users. But does all of it really work, and will it keep working after the next change? We will sort the tests into layers, override dependencies, measure coverage and hand it all to a pipeline: [chapter 17](17_testing.md).
 
 Documentation: [OWASP API1:2023 BOLA](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/), [OWASP A01](https://owasp.org/Top10/A01_2021-Broken_Access_Control/), [OWASP A07](https://owasp.org/Top10/A07_2021-Identification_and_Authentication_Failures/), [FastAPI: current user](https://fastapi.tiangolo.com/tutorial/security/get-current-user/), [DRF: permissions](https://www.django-rest-framework.org/api-guide/permissions/).
