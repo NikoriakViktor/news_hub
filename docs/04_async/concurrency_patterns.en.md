@@ -473,6 +473,7 @@ async def scrape_all_async(pages: list[str] | None = None) -> ScrapeOutcome:
     ```
 
     All three techniques of this chapter together: `Semaphore(4)` means someone else's site sees no more than four requests; each task catches its own errors and returns `""`, "what succeeded"; `gather` does everything at once.
+
 - **Deliberately one by one**: the Telegram mailing in `notify.py` sends messages one after another with a pause of `SEND_PAUSE = 0.05` s (≈ 20 per second, below the Telegram limit). Concurrency would do harm here: `429` from Telegram.
 
 ## Common mistakes { #mistakes }
