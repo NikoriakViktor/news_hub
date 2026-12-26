@@ -2,7 +2,7 @@
 
 > **Code of this step:** [`steps/05_api_testing`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/05_api_testing). Examples for the chapters: [`examples/testing/step05/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/testing/step05).
 >
-> **Prerequisites:** [Step 4. Middleware, caching and Redis](../04_middleware_redis/index.md): a cache and a rate limit on Redis, background scraping, 47 tests (`TestClient`, SQLite in memory, fakeredis).
+> **Prerequisites:** [Step 4. Middleware, Cache and Redis](../04_middleware_redis/index.md): a cache and a rate limit on Redis, background scraping, 47 tests (`TestClient`, SQLite in memory, fakeredis).
 
 > **What you will take away from this step.** You will learn to ask not "are all the tests green?" but "**what** do my tests not see?". You will split the tests into fast and slow ones, check network code without the internet (first with a mock, then with a real local server), send ten requests at the same time, read a coverage report as a list of questions, and run the tests on the oldest allowed versions of the libraries. Each of these techniques will find one real bug in `news_hub` that the 47 green tests of step 4 missed.
 
@@ -199,6 +199,6 @@ In the committed files that is 28 files, `727 insertions(+), 171 deletions(-)`. 
 
 Start with the chapter [Test Layers: Unit and Integration](test_layers.md) and follow the [reading order](#reading-order); the [checkpoint](checkpoint.md) closes the step. And after the step, here is what comes next.
 
-[Step 6. AI tools for the developer](../06_ai_dev_tools/index.md): an AI agent adds a second news source, and its code has to be checked the same way as your own, even when all its tests are green. The tests of this step are the first tool for such a check. And in step 7 one more external boundary appears, a call to an LLM API, and we will mock it by the rules of this step.
+[Step 6. AI Developer Tools](../06_ai_dev_tools/index.md): an AI agent adds a second news source, and its code has to be checked the same way as your own, even when all its tests are green. The tests of this step are the first tool for such a check. And in step 7 one more external boundary appears, a call to an LLM API, and we will mock it by the rules of this step.
 
 **Official documentation:** [Testing](https://fastapi.tiangolo.com/tutorial/testing/), `TestClient`; [pytest: Get Started](https://docs.pytest.org/en/stable/getting-started.html), your first test.

@@ -401,7 +401,7 @@ Whether to deploy automatically or by hand, and what CI must check for that: [st
 
 ## The supply chain: lock, vulnerabilities, secrets { #supply-chain }
 
-Tests check **your** code. But 69 more packages written by others get into the image, and everything that was ever committed gets into the git history.
+Tests check **your** code. But 68 more packages written by others get into the image, and everything that was ever committed gets into the git history.
 
 ??? question "Think: which of these will none of your tests find?"
     - Someone added a package to `requirements.txt` but forgot to regenerate the lock: an old version went into the image.

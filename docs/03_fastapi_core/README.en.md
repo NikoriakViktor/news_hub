@@ -91,9 +91,9 @@ FastAPI takes away the routine at the HTTP boundary. But you do the rest of the 
 
 Later, when the notes are behind you, the same ideas in the news aggregator:
 
-- [Step 1. The First API in FastAPI](../tutorials/01_fastapi_basics/index.md) — `steps/01_fastapi_basics`
-- [Step 3. The Database](../tutorials/03_sqlalchemy_alembic/index.md) — the `get_store` dependency gives way to a database session
-- [Step 8. Security](../tutorials/08_security/index.md) — the `AdminDep` dependency checks the JWT
+- [Step 1. The First API with FastAPI](../tutorials/01_fastapi_basics/index.md) — `steps/01_fastapi_basics`
+- [Step 3. The Database: SQLAlchemy and Alembic](../tutorials/03_sqlalchemy_alembic/index.md) — the `get_store` dependency gives way to a database session
+- [Step 8. Security: JWT, SSRF, Webhooks](../tutorials/08_security/index.md) — the `AdminDep` dependency checks the JWT
 
 Next: [What Is FastAPI](what_is_fastapi.md) — how an ordinary function becomes an endpoint; all the following chapters stand on this.
 

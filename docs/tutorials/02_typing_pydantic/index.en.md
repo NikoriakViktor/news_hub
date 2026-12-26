@@ -2,7 +2,7 @@
 
 > **Code of this step:** [`steps/02_typing_pydantic`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/02_typing_pydantic).
 >
-> **Prerequisites:** [Step 1. Your First API with FastAPI](../01_fastapi_basics/index.md) — a service on top of dictionaries and its pains; classes and `@classmethod`.
+> **Prerequisites:** [Step 1. The First API with FastAPI](../01_fastapi_basics/index.md) — a service on top of dictionaries and its pains; classes and `@classmethod`.
 
 > **What you will take away from this step.** You will take the working but "trusting" service from step 1 and teach it not to take data at its word. `mypy` will find errors in the code before you run it. The Pydantic model `NewsItem` will stop errors in the data. Bad news items will no longer disappear silently: you will see each one together with the reason. And `/docs` will finally learn which fields a news item has.
 >
@@ -177,6 +177,6 @@ valid, rejected = validate_news(parse_rbc_news(html))
 
 Start with the chapter [Type Annotations and `TypedDict`](type_hints_typeddict.md) and follow the [reading order](#reading-order); the [checkpoint](checkpoint.md) closes the step. And after the step, here is what comes next.
 
-After this step the service trusts only checked data, and `/docs` describes a news item down to the field. One weakness from step 1 remains: after a restart the store is empty. [Step 3. A Database: SQLAlchemy and Alembic](../03_sqlalchemy_alembic/index.md) will replace `NewsStore` with a database that has the same methods — and the same `NewsItem` model will become the boundary between the database and the API.
+After this step the service trusts only checked data, and `/docs` describes a news item down to the field. One weakness from step 1 remains: after a restart the store is empty. [Step 3. The Database: SQLAlchemy and Alembic](../03_sqlalchemy_alembic/index.md) will replace `NewsStore` with a database that has the same methods — and the same `NewsItem` model will become the boundary between the database and the API.
 
 **Official documentation:** [Python Types Intro](https://fastapi.tiangolo.com/python-types/) — type annotations; [Pydantic: Models](https://pydantic.dev/docs/validation/latest/concepts/models/) — validation and serialization.

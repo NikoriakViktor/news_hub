@@ -33,9 +33,9 @@ python ws_basics_demo.py        # start here: polling versus WebSocket
 
 ## In practice: Zero to Hero { #practice }
 
-- [Step 6. AI developer tools](../tutorials/06_ai_dev_tools/index.md): `steps/06_ai_dev_tools`
-- [Step 7. News analysis through an LLM API](../tutorials/07_llm_api/index.md): `steps/07_llm_api`: a model pool, a breaker in Redis, a cache, markers in the prompt, `FakeLLM`.
-- [Step 9. A Telegram bot](../tutorials/09_telegram_bot/index.md): `steps/09_telegram_bot`: subscriptions, broadcasting, a webhook.
+- [Step 6. AI Developer Tools](../tutorials/06_ai_dev_tools/index.md): `steps/06_ai_dev_tools`
+- [Step 7. Analyzing News through an LLM API](../tutorials/07_llm_api/index.md): `steps/07_llm_api`: a model pool, a breaker in Redis, a cache, markers in the prompt, `FakeLLM`.
+- [Step 9. Telegram Bot](../tutorials/09_telegram_bot/index.md): `steps/09_telegram_bot`: subscriptions, broadcasting, a webhook.
 - The notes route, [chapters 18–19](../notes_tutorial/18_ai_agent.md): an AI agent in the notes project and a language model in the application itself.
 
 Next: [WebSocket in FastAPI](websockets.md), the first case where the server writes to the client on its own.

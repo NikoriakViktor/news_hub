@@ -189,7 +189,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 | [`requirements.txt`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/requirements.txt) | `PyJWT>=2.6`, `bcrypt>=4.0` | змінено |
 | [`tests/integration/conftest.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/tests/integration/conftest.py) | тестові секрети; `client` з токеном адміна, `anon` без токена | змінено |
 | [`news_hub/jobs.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/news_hub/jobs.py) | `new_job_id()`, `JobStore.create(..., job_id=None)` — для webhook | змінено |
-| 6 нових файлів тестів у `tests/unit/` і `tests/integration/` | 127 тестів безпеки + 1 у `test_api.py` — [перелік](security_tests.md#files) | нові |
+| 6 нових файлів тестів у `tests/unit/` і `tests/integration/` | 127 тестів безпеки + по 1 у `test_api.py` і `test_redis.py` — [перелік](security_tests.md#files) | нові |
 | [`postman/news_hub.postman_collection.json`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/postman/news_hub.postman_collection.json) | + «Без токена стерти все — 401», «Вхід адміна → token»; авторизація Bearer `{{token}}`; змінна `adminPassword` | змінено |
 | `parser.py`, `rss.py`, `models.py`, `scraper.py`, `db.py`, `cache.py`, `llm.py`, `analysis.py`, `snapshot.py` | з кроку 7 | без змін |
 
@@ -252,7 +252,7 @@ git diff --no-index --stat steps/07_llm_api steps/08_security
 git diff --no-index steps/07_llm_api/news_hub steps/08_security/news_hub
 ```
 
-Без файлів `__pycache__` — 22 змінені файли: три нові модулі (`security.py` — 202 рядки, `safe_fetch.py` — 174, `webhooks.py` — 94), `api.py` (+431 / −33 рядки), `middleware.py` (+61), `jobs.py` (+7), міграція `0003`, 6 нових файлів тестів. Тестів було 187, стало 315: +128, з них 68 unit і 60 integration.
+Без файлів `__pycache__` — 22 змінені файли: три нові модулі (`security.py` — 202 рядки, `safe_fetch.py` — 174, `webhooks.py` — 94), `api.py` (+431 / −33 рядки), `middleware.py` (+61), `jobs.py` (+7), міграція `0003`, 6 нових файлів тестів. Тестів було 193, стало 322: +129, з них 68 unit і 61 integration.
 
 ## Що далі { #next }
 

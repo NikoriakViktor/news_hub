@@ -149,7 +149,7 @@ smoke: усе гаразд
 ??? success "Що покаже запуск"
 
     1. Workflow не запуститься зовсім (скрипт з [розділу 1](triggers.md#result): `pull_request  feature-a  …  ні`). У PR не буде ні галочки, ні хрестика — і його можна злити без перевірки.
-    2. `pytest · мінімальні версії (Python 3.11)`: `uv` ставить `pyjwt==2.4.0`, і `1 failed, 608 passed` — `test_clock_skew_is_tolerated_but_limited`: `DID NOT RAISE <class 'jwt.exceptions.ImmatureSignatureError'>`. Решта jobs зелені: вони ставлять найновішу PyJWT. З `fastapi>=0.163` — `600 passed`: `requirements-dev.txt` вимагає `fastapi[standard]>=0.166`, і `uv` однаково ставить 0.166 ([деталі](what_to_check.md#min-versions-broken)).
+    2. `pytest · мінімальні версії (Python 3.11)`: `uv` ставить `pyjwt==2.4.0`, і `1 failed, 608 passed` — `test_clock_skew_is_tolerated_but_limited`: `DID NOT RAISE <class 'jwt.exceptions.ImmatureSignatureError'>`. Решта jobs зелені: вони ставлять найновішу PyJWT. З `fastapi>=0.163` — `609 passed`: `requirements-dev.txt` вимагає `fastapi[standard]>=0.166`, і `uv` однаково ставить 0.166 ([деталі](what_to_check.md#min-versions-broken)).
     3. Одинадцять перевірок зелені, дванадцята — `✗ база й Redis без портів назовні: очікували , отримали 127.0.0.1:55452->5432/tcp`; далі `docker compose ps -a` і журнали, потім `down -v`. Код виходу 1 — job `docker` червоний, `publish` не запуститься.
 
 ### Спробуй самостійно: покриття як артефакт { #coverage-artifact }

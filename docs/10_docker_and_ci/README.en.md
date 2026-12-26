@@ -61,8 +61,8 @@ python ci/ci_by_hand.py                     # CI by hand: Docker is required
 
 ## In practice: Zero to Hero { #practice }
 
-- [Step 10. The Docker image](../tutorials/10_docker/index.md) — `steps/10_docker`: what gets into the image, layers and cache, the user and the data, health and shutdown.
-- [Step 11. Docker Compose and deployment](../tutorials/11_compose_deploy/index.md) — `steps/11_compose_deploy`: startup order, variables and secrets, nginx and the real client address, deployment, backups.
+- [Step 10. The Docker Image](../tutorials/10_docker/index.md) — `steps/10_docker`: what gets into the image, layers and cache, the user and the data, health and shutdown.
+- [Step 11. Docker Compose and Deployment](../tutorials/11_compose_deploy/index.md) — `steps/11_compose_deploy`: startup order, variables and secrets, nginx and the real client address, deployment, backups.
 - [Step 12. CI/CD on GitHub Actions](../tutorials/12_ci_cd/index.md) — `steps/12_ci_cd`: triggers, order and parallelism, what exactly to check, permissions and publishing.
 - The notes route: [chapter 17](../notes_tutorial/17_testing.md#ci), the notes tests in CI.
 

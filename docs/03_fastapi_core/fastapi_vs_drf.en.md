@@ -193,6 +193,6 @@ News Hub is exactly the third case: a separate service that constantly goes out 
 
 ## What's next { #next }
 
-[Part III. Types and Pydantic](../02_typing_and_pydantic/README.md): in this part a Pydantic model only showed up in the request body. Next comes how it works, where it turns `"5"` into `5`, how it reads `.env`, and why data from a database, a parser or an LLM must be checked just like a request. Everything from this part on a real project: [Step 1. The First API in FastAPI](../tutorials/01_fastapi_basics/index.md).
+[Part III. Types and Pydantic](../02_typing_and_pydantic/README.md): in this part a Pydantic model only showed up in the request body. Next comes how it works, where it turns `"5"` into `5`, how it reads `.env`, and why data from a database, a parser or an LLM must be checked just like a request. Everything from this part on a real project: [Step 1. The First API with FastAPI](../tutorials/01_fastapi_basics/index.md).
 
 **Sources:** [Django REST Framework](https://www.django-rest-framework.org/); [FastAPI — Body: Updates](https://fastapi.tiangolo.com/tutorial/body-updates/).

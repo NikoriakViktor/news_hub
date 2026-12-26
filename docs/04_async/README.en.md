@@ -29,9 +29,9 @@ You do not need the internet: the demos start local uvicorn servers themselves a
 
 ## In practice: Zero to Hero { #practice }
 
-- [Step 1. A First API with FastAPI](../tutorials/01_fastapi_basics/index.md) — `steps/01_fastapi_basics`: collecting pages with `asyncio.gather` and the ["async or blocking" measurements](../tutorials/01_fastapi_basics/async_measurements.md) on a demo application.
+- [Step 1. The First API with FastAPI](../tutorials/01_fastapi_basics/index.md) — `steps/01_fastapi_basics`: collecting pages with `asyncio.gather` and the ["async or blocking" measurements](../tutorials/01_fastapi_basics/async_measurements.md) on a demo application.
 - [Step 4. Middleware, Cache and Redis](../tutorials/04_middleware_redis/index.md) — `steps/04_middleware_redis`: asynchronous Redis, background tasks and resources created in `lifespan`.
-- [Step 8. Security](../tutorials/08_security/index.md) — `steps/08_security`: [`bcrypt` in the thread pool](../tutorials/08_security/admin_jwt.md#threadpool), so that the admin login does not stop the event loop.
+- [Step 8. Security: JWT, SSRF, Webhooks](../tutorials/08_security/index.md) — `steps/08_security`: [`bcrypt` in the thread pool](../tutorials/08_security/admin_jwt.md#threadpool), so that the admin login does not stop the event loop.
 
 Next: [Waiting or Computing](concurrency_basics.md) — the two kinds of server work that everything else in this part depends on.
 
