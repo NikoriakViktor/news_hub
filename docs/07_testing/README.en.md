@@ -30,7 +30,7 @@ pytest -q demos/test_scope_leak.py # any example that is red on purpose
 ## In Practice: Zero to Hero
 
 - [Step 1. Storage through `Depends` and a lifespan dependency](../tutorials/01_fastapi_basics/depends_and_lifespan.md#tests): the first `TestClient` and the first dependency override.
-- [Step 5. Testing an API](../tutorials/05_api_testing/index.md), `steps/05_api_testing`: test layers, mocking the network, a fake server, `AsyncClient`, coverage, minimum versions.
+- [Step 5. Testing the API](../tutorials/05_api_testing/index.md), `steps/05_api_testing`: test layers, mocking the network, a fake server, `AsyncClient`, coverage, minimum versions.
 - The notes route, [chapter 17](../notes_tutorial/17_testing.md): test layers, `dependency_overrides`, coverage and CI on the notes.
 
 Next: [pytest Basics](pytest_basics.md): how pytest finds and runs the checks you have already written with a plain `assert`.

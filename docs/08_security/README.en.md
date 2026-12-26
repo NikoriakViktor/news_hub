@@ -31,7 +31,7 @@ python token_plain_demo.py      # start here: a login token in plain Python
 
 ## Practice: Zero to Hero { #practice }
 
-- [Step 8. Security: JWT, SSRF, webhook](../tutorials/08_security/index.md) — `steps/08_security`: everything from this part on the real News Hub application, with attack tests.
+- [Step 8. Security: JWT, SSRF, Webhooks](../tutorials/08_security/index.md) — `steps/08_security`: everything from this part on the real News Hub application, with attack tests.
 - The notes route: [chapters 15–16](../notes_tutorial/15_auth.md): passwords, JWT, the note's owner and a limit on login attempts.
 
 A separate short question: [JWT vs REST API: the difference](jwt_vs_rest_api.md).

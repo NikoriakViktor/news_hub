@@ -2,7 +2,7 @@
 
 > **Code for this step:** [`steps/03_sqlalchemy_alembic`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/03_sqlalchemy_alembic).
 >
-> **Before you start:** [Step 1. Your First API with FastAPI](../01_fastapi_basics/index.md): you have a FastAPI application and the `NewsStore` storage passed through `Depends`.
+> **Before you start:** [Step 1. The First API with FastAPI](../01_fastapi_basics/index.md): you have a FastAPI application and the `NewsStore` storage passed through `Depends`.
 
 > **What you will take away from this step.** You will move the news from the memory of a process into a database. You will understand what an engine, a session and a transaction are, why you need a repository and why COMMIT has to happen before the client gets the response. You will add full CRUD for a single news item and learn to change the database schema with migrations without losing data.
 >

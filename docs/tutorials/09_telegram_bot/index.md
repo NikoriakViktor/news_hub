@@ -183,7 +183,7 @@ git diff --no-index --stat steps/08_security steps/09_telegram_bot
 git diff --no-index steps/08_security/news_hub steps/09_telegram_bot/news_hub
 ```
 
-`--no-index` порівнює папки на диску, а не в git, тож якщо ти вже запускав тести чи mypy, у `--stat` потраплять і файли `__pycache__/*.pyc` та `.mypy_cache` — їх можна пропустити. Без них: 79 файлів, `+11422 −145`. Найбільші зміни в коді застосунку — `api.py` (+1126), `webapp/index.html` (977 рядків), `bot/handlers.py` (694), `bot/views.py` (413), `analytics.py` (405), `bot/client.py` (398), `assist.py` (346), `collector.py` (309). Тестів стало 592 замість 315.
+`--no-index` порівнює папки на диску, а не в git, тож якщо ти вже запускав тести чи mypy, у `--stat` потраплять і файли `__pycache__/*.pyc` та `.mypy_cache` — їх можна пропустити. Без них: 79 файлів, `+11422 −145`. Найбільші зміни в коді застосунку — `api.py` (+1126), `webapp/index.html` (977 рядків), `bot/handlers.py` (694), `bot/views.py` (413), `analytics.py` (405), `bot/client.py` (398), `assist.py` (346), `collector.py` (309). Тестів стало 600 замість 322.
 
 ## Що далі { #next }
 

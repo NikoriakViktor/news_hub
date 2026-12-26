@@ -212,7 +212,7 @@ git diff --no-index steps/09_telegram_bot/news_hub steps/10_docker/news_hub
 git diff --no-index steps/09_telegram_bot/requirements.txt steps/10_docker/requirements.txt
 ```
 
-Без кешів (`__pycache__`, `.mypy_cache`): 17 файлів, `+416 −37`. Нові файли — `Dockerfile`, `.dockerignore`, `requirements-dev.txt`, `tests/docker/test_image.py` (113 рядків), `tests/integration/test_health.py` (52 рядки). У коді застосунку змінились лише `api.py` (`/health/ready`) і `security.py` (`--env-file`). Тестів стало 597 замість 592: 3 для `/health/ready` і 2 для `env_lines`; ще 6 тестів образу запускаються окремо.
+Без кешів (`__pycache__`, `.mypy_cache`): 17 файлів, `+416 −37`. Нові файли — `Dockerfile`, `.dockerignore`, `requirements-dev.txt`, `tests/docker/test_image.py` (113 рядків), `tests/integration/test_health.py` (52 рядки). У коді застосунку змінились лише `api.py` (`/health/ready`) і `security.py` (`--env-file`). Тестів стало 606 замість 600: серед нових 3 для `/health/ready` і 2 для `env_lines`; ще 6 тестів образу запускаються окремо.
 
 ## Що далі { #next }
 

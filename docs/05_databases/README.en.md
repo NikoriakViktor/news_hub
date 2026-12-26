@@ -52,7 +52,7 @@ Every section of this part follows the same plan: **plain Python first** (`sqlit
 
 ## In practice: Zero to Hero
 
-- [Step 3. The database: SQLAlchemy and Alembic](../tutorials/03_sqlalchemy_alembic/index.md) — `steps/03_sqlalchemy_alembic`
+- [Step 3. The Database: SQLAlchemy and Alembic](../tutorials/03_sqlalchemy_alembic/index.md) — `steps/03_sqlalchemy_alembic`
 - The notes route, [chapters 8–11](../notes_tutorial/08_raw_sql.md): the same ladder (raw SQL, engine, ORM, migrations), but synchronous and on SQLite.
 
 Next: [SQL for an API](sql_for_api.md), the queries, indexes and constraints hidden under every rung.

@@ -43,7 +43,7 @@ Late 2021. Dmytro knows Django and is learning FastAPI on the simplest thing at 
 
 | Who you are | Route |
 |---|---|
-| You have never written an API | [Step 0. What an API is](tutorials/00_first_api/index.md): client and server, a first API in 13 lines, a self-check |
+| You have never written an API | [Step 0. What an API Is and What We Will Build](tutorials/00_first_api/index.md): client and server, a first API in 13 lines, a self-check |
 | You are starting FastAPI and want the simplest way in | [Zero to Hero: Notes](notes_tutorial/index.md): a notes API from scratch, from "Hello" to a database with migrations, one new idea per step |
 | You are starting FastAPI | [Getting Started](00_getting_started/README.md) → [Zero to Hero](tutorials/README.md), step by step; take the theory from the parts of the book each step points to |
 | You know Django | [Zero to Hero: Notes](notes_tutorial/index.md) — the same notes as in Django, compared at every step; or [Part II. The FastAPI core](03_fastapi_core/README.md) → [Zero to Hero](tutorials/README.md) from step 2 |
