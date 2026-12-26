@@ -43,7 +43,7 @@
 | [Cache-aside з версією](#cache-aside) | швидке читання без застарілих даних після запису | `cache.py:51` `NewsCache`, `middleware.py:232` | 4 |
 | [Middleware — ланцюжок обробників](#middleware) | одне правило для всіх запитів | `api.py:316–319`, `middleware.py:61` `LIMITS`, `bot/factory.py:58–59` | 4, 9 |
 | [Ліміт на ціль, а не лише на джерело](#login-guard) | підбір пароля з багатьох адрес | `security.py:133` `LoginGuard` | 8 |
-| [Межа довіри](#trust-boundary) | чужі дані перевіряються один раз, на вході | `models.py` `validate_news`, `analysis.py:43` `NewsAnalysis` | 1, 7 |
+| [Межа довіри](#trust-boundary) | чужі дані перевіряються один раз, на вході | `models.py` `validate_news`, `analysis.py:43` `NewsAnalysis` | 2, 7 |
 | [Fail-fast і вимкнена частина](#fail-fast) | погана конфігурація — помилка при старті, відсутня — `503` | `security.py:79`, `webhooks.py:47`, `bot/settings.py:31`, `llm.py:404`, `collector.py:77` | 8, 9, 11 |
 | [Фонова задача зі статусом](#background-job) | довга дія не тримає HTTP-запит | `jobs.py:59` `JobStore`, `:85`, `:110` | 4, 7 |
 | [Ідемпотентність](#idempotency) | повтор того самого запиту нічого не ламає | `repository.py:114`, `:301`, `webhooks.py:79`, `collector.py:131` | 3, 8, 9 |
@@ -111,7 +111,7 @@ flowchart LR
     один шар: перетворити повідомлення на HTTP-запит і відповідь — на екран. Уся логіка — за API. Як саме —
     [Клієнт API замість спільної бази](#api-client).
 
-**Крок:** ядро — крок 2 (FastAPI поверх парсера), шар даних — крок 3, сценарії — кроки 4, 7, 9.
+**Крок:** ядро — крок 1 (FastAPI поверх парсера), шар даних — крок 3, сценарії — кроки 4, 7, 9.
 
 ## Repository { #repository }
 
@@ -250,7 +250,7 @@ def install(self) -> None:
     Детально — [Архітектура → що живе в `api`](architecture.md#inside-api) і
     [Залежності і lifespan](../03_fastapi_core/dependencies_lifecycle.md#lifespan-deps).
 
-**Крок:** 2 (`NewsStore` через `Depends`), далі — у кожному кроці, де з'являлась нова залежність.
+**Крок:** 1 (`NewsStore` через `Depends`), далі — у кожному кроці, де з'являлась нова залежність.
 
 ## Strategy через `Protocol` { #strategy }
 
@@ -496,7 +496,7 @@ flowchart TD
 (RSS у кроці 6, світові стрічки в кроці 9) не міг «забути» перевірку доменів. Дані, яким не віримо, — HTML
 чужого сайту, RSS, відповідь моделі, тіло запиту, заголовок новини в промпті (між `<news>` і `</news>`).
 
-**Крок:** 1, [Межа довіри](../tutorials/02_typing_pydantic/trust_boundary.md); LLM — 7,
+**Крок:** 2, [Межа довіри](../tutorials/02_typing_pydantic/trust_boundary.md); LLM — 7,
 [Промпт-ін'єкція](../tutorials/07_llm_api/prompt_injection.md).
 
 ## Fail-fast і вимкнена частина { #fail-fast }

@@ -110,7 +110,7 @@ Django-книга: [вхід, сесії, права](https://nikoriak.dev/notes
 |---|---|---|
 | `settings.py` з константами | змінні середовища: `os.getenv(...)` у модулях і `load_*_settings()` | [Змінні середовища](env_vars.md) |
 | `django-environ`, `.env` | `pydantic-settings` (`BaseSettings`) — або `os.getenv`, як у News Hub | [Налаштування](../02_typing_and_pydantic/settings.md) |
-| `DEBUG = True` | `uvicorn --reload` лише в розробці; `/docs` доступна завжди | — |
+| `DEBUG = True` | `uvicorn --reload` лише в розробці; `/docs` відкрита, доки її не вимкнеш (`DOCS_ENABLED=false`, крок 8) | — |
 | `ImproperlyConfigured` при старті | `RuntimeError` з `load_admin_settings()` у `lifespan`: застосунок не стартує | [крок 8](../tutorials/08_security/checkpoint.md#mistakes) |
 
 Django-книга: [змінні середовища й секрети](https://nikoriak.dev/notes_chat_app/10_linux_and_devops/linux_08_environment_variables_and_secrets_full/).
