@@ -140,7 +140,7 @@ The last row is for Olena: she will subscribe to what is hers and read a short d
     `NewsRepository` from step 3: a class over a database session through which the endpoints read and write news without knowing SQL.
 
 ??? question "Why does `async` appear in the news, when the notes did not have it?"
-    Notes are written by a person, one at a time, so ordinary `def` is enough: FastAPI runs them in a thread pool. The server collects news by itself from many pages at once; while one page is loading, it can wait for others. `async`/`await` makes it possible to do this in one thread. For the details see [Part IV. Asynchrony](../04_async/README.md).
+    Notes are written by a person, one at a time, so ordinary `def` is enough: FastAPI runs them in a thread pool. The server collects news by itself from many pages at once; while one page is loading, it can wait for others. `async`/`await` makes it possible to do this in one thread. For the details see [Part IV. Async and Concurrency](../04_async/README.md).
 
 ??? question "Why `url` with `unique=True`, when the notes had no such restriction?"
     The server collects the news again and again, and the same item will come a second time. A unique `url` at the **database** level guarantees that there will be no duplicate, even if two collecting runs go at the same time. Notes are written by a person, and two identical notes are normal.
