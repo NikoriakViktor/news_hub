@@ -13,12 +13,13 @@ TOPICS = {"Політика", "Економіка", "Спорт", "Інше"}
 
 
 def build_request(messages: list[dict[str, str]], system: str) -> urllib.request.Request:
-    """Те саме, що надсилає SDK: POST з JSON-тілом і ключем у заголовку."""
+    """Те саме, що надсилає SDK: POST з JSON-тілом, ключем і версією API в заголовках."""
     body = {"model": "demo-model", "max_tokens": 300, "system": system, "messages": messages}
     return urllib.request.Request(
         "https://api.anthropic.com/v1/messages", method="POST",
         data=json.dumps(body, ensure_ascii=False).encode(),
-        headers={"Authorization": "Bearer <ключ>", "Content-Type": "application/json"},
+        headers={"Authorization": "Bearer <ключ>", "Content-Type": "application/json",
+                 "anthropic-version": "2026-10-21"},
     )
 
 
