@@ -279,7 +279,7 @@ POST 5 → 201  Remaining=2
 # settings.py
 REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.AnonRateThrottle"],
-    "DEFAULT_THROTTLE_RATES": {"anon": "5/min"},
+    "DEFAULT_THROTTLE_RATES": {"anon": "5/min", "notes_write": "5/min"},
 }
 
 # або для окремої view

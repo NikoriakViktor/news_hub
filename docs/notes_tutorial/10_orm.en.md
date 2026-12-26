@@ -63,7 +63,7 @@ class Note(models.Model):
 | bool with a default | `BooleanField(default=False)` | `Mapped[bool]` + `default=False` |
 | may be empty | `null=True` | <code>Mapped[str &#124; None]</code> — the type itself decides `NULL` / `NOT NULL` |
 
-`Mapped[...]` is a type annotation, like in Pydantic. SQLAlchemy reads the column type from it, and whether the column may be `NULL`; and your editor knows that `row.title` is a `str`. In detail: [Declaring Mapped Classes](https://docs.sqlalchemy.org/en/20/tutorial/metadata.html#declaring-mapped-classes). For how the same thing is described in Django, see [Django Models](https://nikoriak.dev/notes_chat_app/03_database_and_orm/django_models/) in the Django book.
+`Mapped[...]` is a type annotation, like in Pydantic. SQLAlchemy reads the column type from it, and whether the column may be `NULL`; and your editor knows that `row.title` is a `str`. In detail: [Declaring Mapped Classes](https://docs.sqlalchemy.org/en/20/tutorial/metadata.html#declaring-mapped-classes). For how the same thing is described in Django, see [Django Models](https://nikoriak.dev/notes_chat_app/en/03_database_and_orm/django_models/) in the Django book.
 
 ```mermaid
 erDiagram
@@ -903,7 +903,7 @@ graph LR
 
 Neither result is “right” by itself: an order without a delivery may be exactly what you need. But in SQLAlchemy you get “all or nothing” without a single line of code, and in Django only if you remember about `atomic()`.
 
-Here Dmytro has one table. If you want to see these two characters in a real project, go to [chapter 11+](11b_whole_project.md) and the **infographic [Django ORM and SQLAlchemy](orm_compare.html)**. There, **all** the tables of a Django notes project move to SQLAlchemy — notebooks, tags, M:N, reminders, to-do and shopping lists — and go through the five sublanguages of SQL (DDL, DML, DQL, TCL, DCL) on PostgreSQL. You will also find `Mapped`, `mapped_column()` and `relationship()` there, the column types of both ORMs and what they turn into in the database. Every class, SQL command and database answer comes from a real run. The code is in [`examples/orm_compare`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/orm_compare). A full overview of the Django ORM is in the Django book: [Django ORM](https://nikoriak.dev/notes_chat_app/03_database_and_orm/django_orm_full/).
+Here Dmytro has one table. If you want to see these two characters in a real project, go to [chapter 11+](11b_whole_project.md) and the **infographic [Django ORM and SQLAlchemy](orm_compare.html)**. There, **all** the tables of a Django notes project move to SQLAlchemy — notebooks, tags, M:N, reminders, to-do and shopping lists — and go through the five sublanguages of SQL (DDL, DML, DQL, TCL, DCL) on PostgreSQL. You will also find `Mapped`, `mapped_column()` and `relationship()` there, the column types of both ORMs and what they turn into in the database. Every class, SQL command and database answer comes from a real run. The code is in [`examples/orm_compare`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/orm_compare). A full overview of the Django ORM is in the Django book: [Django ORM](https://nikoriak.dev/notes_chat_app/en/03_database_and_orm/django_orm_full/).
 
 ## Compared with the previous step { #diff }
 

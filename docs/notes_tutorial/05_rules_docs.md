@@ -227,6 +227,10 @@ class NoteUpdate(BaseModel):
     """Вхід для PATCH: надсилаєш лише те, що міняєш."""
     title: str | None = Field(None, min_length=1, max_length=100)
     done: bool | None = None
+
+    @field_validator("title", "done")
+    @classmethod
+    def not_null(cls, value): ...   # тіло — вище, у розділі про null
 ```
 
 **3. Правила для параметрів запиту і документація ендпоінтів:**
@@ -370,9 +374,10 @@ git diff --no-index examples/notes_api/api_08_crud/main.py examples/notes_api/ap
 
 Що побачиш у диффі:
 
-- імпорти: `+ from typing import Annotated`, `Query`, `Field`;
+- імпорти: `+ from typing import Annotated`, `Query`, `Field`, `field_validator`;
 - `FastAPI(title=...)` → `FastAPI(title=..., description=..., version=...)`;
 - `title: str` → `title: str = Field(min_length=1, max_length=100, ...)`;
+- `NoteUpdate`: + валідатор `not_null`;
 - `limit: int = 10` → `limit: Annotated[int, Query(ge=1, le=100, ...)] = 10`;
 - у кожному декораторі: `+ tags=[...], summary="..."`;
 - новий ендпоінт `GET /health`;

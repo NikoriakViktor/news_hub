@@ -29,7 +29,7 @@ def skeleton(kind: str, code: str) -> str:
     if kind == "text":
         return code
     code = re.sub(r'"""(.*?)"""', '""""""', code, flags=re.S)
-    code = re.sub(r"(?m)(^|\s)(#|--)\s.*$", "", code)
+    code = re.sub(r"(?m)(^|\s)(#|--|//)\s.*$", "", code)
     return re.sub(r"\s+", " ", code).strip()
 
 
@@ -37,7 +37,7 @@ def facts(text: str) -> dict[str, list]:
     prose = FENCE.sub("", text)
     return {
         "headings": [(len(a), c or "") for a, c in re.findall(r"^(#{1,6}) .*?(\{ *#[\w-]+ *\})?\s*$", prose, re.M)],
-        "links": sorted(link.replace("tiangolo.com/uk/", "tiangolo.com/") for link in re.findall(r"\]\(([^)\s]+)", prose)),
+        "links": sorted(re.sub(r"(nikoriak\.dev/[\w-]+/)en/", r"\1", link.replace("tiangolo.com/uk/", "tiangolo.com/")) for link in re.findall(r"\]\(([^)\s]+)", prose)),
         "admonitions": re.findall(r"^ *([?!]{3}\+? \w+)", prose, re.M),
         "tabs": re.findall(r"^ *(===) ", prose, re.M),
         "tables": [row.count("|") for row in re.findall(r"^ *\|[-:| ]+\|\s*$", prose, re.M)],
