@@ -54,12 +54,12 @@ flowchart LR
 
 | Розділ | Код | Стан |
 |---|---|---|
-| [Middleware](middleware.md) | `steps/04/news_hub/middleware.py` | готово |
+| [Middleware](middleware.md) | `steps/04_middleware_redis/news_hub/middleware.py` | готово |
 | [CORS](cors.md) | `examples/cors/cors_app.py`, `cors_demo.py` | готово |
 | [Redis для API](redis_basics.md) | `examples/cache_jobs/redis_demo.py` | готово |
-| [Стратегії кешу](caching.md) | `steps/04/news_hub/cache.py`, `examples/cache_jobs/cache_demo.py` | готово |
-| [Rate limit](rate_limiting.md) | `steps/04/news_hub/middleware.py`, `examples/cache_jobs/rate_limit_demo.py` | готово |
-| [Фонові задачі й черги](background_jobs.md) | `steps/04/news_hub/jobs.py`, `examples/cache_jobs/background_jobs_demo.py`, `background_deps_demo.py`, `arq_demo.py` | готово |
+| [Стратегії кешу](caching.md) | `steps/04_middleware_redis/news_hub/cache.py`, `examples/cache_jobs/cache_demo.py` | готово |
+| [Rate limit](rate_limiting.md) | `steps/04_middleware_redis/news_hub/middleware.py`, `examples/cache_jobs/rate_limit_demo.py` | готово |
+| [Фонові задачі й черги](background_jobs.md) | `steps/04_middleware_redis/news_hub/jobs.py`, `examples/cache_jobs/background_jobs_demo.py`, `background_deps_demo.py`, `arq_demo.py` | готово |
 
 ## На практиці — Zero to Hero
 
