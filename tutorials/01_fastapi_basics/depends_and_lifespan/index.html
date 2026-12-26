@@ -5767,14 +5767,14 @@
 <a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="n">StoreDep</span> <span class="o">=</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">NewsStore</span><span class="p">,</span> <span class="n">Depends</span><span class="p">(</span><span class="n">get_store</span><span class="p">,</span> <span class="n">scope</span><span class="o">=</span><span class="s2">"lifespan"</span><span class="p">)]</span>
 </code></pre></div>
 <p>Розберемо від простого до складного.</p>
-<p><strong>Крок 2: функція з <code>yield</code>.</strong> <code>get_store</code> не <code>return</code>-ить сховище, а <code>yield</code>-ить його. Такі функції ти бачив у Python — це генератори: вони зупиняються на <code>yield</code> і продовжуються пізніше. FastAPI користується цим так:</p>
+<p><strong>Крок 1: функція з <code>yield</code>.</strong> <code>get_store</code> не <code>return</code>-ить сховище, а <code>yield</code>-ить його. Такі функції ти бачив у Python — це генератори: вони зупиняються на <code>yield</code> і продовжуються пізніше. FastAPI користується цим так:</p>
 <ul>
 <li>усе <strong>до</strong> <code>yield</code> — підготовка: створити сховище;</li>
 <li>сам <code>yield store</code> — «ось сховище, користуйтеся»; тут функція чекає, хоч годину, хоч місяць;</li>
 <li>усе <strong>після</strong> <code>yield</code> — прибирання: очистити сховище.</li>
 </ul>
 <p>Відкрив і закрив — поруч, в одній функції. Не треба шукати по файлу, де ресурс створюється, а де закривається.</p>
-<p><strong>Крок 1: <code>Depends(get_store)</code>.</strong> Це інструкція для FastAPI: «перед викликом ендпоінта виклич <code>get_store</code> і передай результат у параметр». Ендпоінт <code>list_news(store: StoreDep, ...)</code> нічого не створює сам.</p>
+<p><strong>Крок 2: <code>Depends(get_store)</code>.</strong> Це інструкція для FastAPI: «перед викликом ендпоінта виклич <code>get_store</code> і передай результат у параметр». Ендпоінт <code>list_news(store: StoreDep, ...)</code> нічого не створює сам.</p>
 <details class="question">
 <summary>Подумай: <code>get_store</code> ніде в нашому коді не викликається. Хто її викликає і коли?</summary>
 <p>FastAPI. Перед викликом <code>list_news</code> він читає її підпис, бачить <code>store: StoreDep</code>, а в <code>StoreDep</code> — <code>Depends(get_store, ...)</code>. Тоді він сам викликає <code>get_store</code> і передає те, що вона віддала через <code>yield</code>, у параметр <code>store</code>.</p>
@@ -6018,7 +6018,7 @@
 <h2 id="rule">Правило<a class="headerlink" href="#rule" title="Permanent link">&para;</a></h2>
 <div class="admonition tip">
 <p class="admonition-title">Правило</p>
-<p>Ресурс, який живе довше за запит (сховище, пул з'єднань, HTTP-клієнт), створюй у залежності з <code>yield</code> і <code>scope="lifespan"</code>: до <code>yield</code> — створити, після — закрити. Ендпоінт просить ресурс через <code>Depends</code>, а не створює його. Тоді тест підмінює ресурс одним рядком. Якщо ресурс потрібен ще й middleware чи фоновим задачам — функція <code>lifespan</code> + <code>app.state</code> (<a href="#lifespan-function">нижче</a>).</p>
+<p>Ресурс, який живе довше за запит (сховище, пул з'єднань, HTTP-клієнт), створюй у залежності з <code>yield</code> і <code>scope="lifespan"</code>: до <code>yield</code> — створити, після — закрити. Ендпоінт просить ресурс через <code>Depends</code>, а не створює його. Тоді тест підмінює ресурс одним рядком. Якщо ресурс потрібен ще й middleware чи фоновим задачам — функція <code>lifespan</code> + <code>app.state</code> (<a href="#lifespan-function">вище</a>).</p>
 </div>
 <h2 id="summary">Підсумок<a class="headerlink" href="#summary" title="Permanent link">&para;</a></h2>
 <ol>
