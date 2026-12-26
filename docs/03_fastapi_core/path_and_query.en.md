@@ -126,7 +126,7 @@ def get_note(note_id: int) -> dict:
 
 `{note_id}` in the path means "a variable part goes here". The function argument with the **same name** gets its value.
 
-??? question "Think: text comes from the address. What will the function get for `/notes/2`: the string `\"2\"` or the number `2`? And what happens at `/notes/abc`?"
+??? question "Think: text comes from the address. What will the function get for `/notes/2`: the string `"2"` or the number `2`? And what happens at `/notes/abc`?"
     ```text
        GET /notes/2                           → 200 {'note_id': 2, 'type': 'int'}
        GET /notes/abc                         → 422 [(['path', 'note_id'], 'Input should be a valid integer, unable to parse string as an integer')]
@@ -333,7 +333,7 @@ def list_notes_v3(f: Annotated[NoteFilter, Query()]) -> dict:
 
 The address has not changed for the client: `?search=мол&skip=1`, without any `f.`. Something else changed: the rules live in one class, it can be used in several endpoints, and `extra="forbid"` finally catches typos. The same kind of model, `Pagination`, is in [chapter 6 of the notes](../notes_tutorial/06_dependencies.md#query-model).
 
-??? question "Think: then why not always turn on `extra=\"forbid\"`?"
+??? question "Think: then why not always turn on `extra="forbid"`?"
     Because an unknown parameter is not always a mistake. Clients and proxies sometimes add their own: advertising tags (`?utm_source=...`), "cache busters" (`?_=1734...`). A strict model would answer them with `422`. Turn on `forbid` where the clients are yours and a typo costs more than compatibility.
 
 ## Headers and cookies work the same way { #headers }

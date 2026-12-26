@@ -296,7 +296,7 @@ What we can see here:
 2. **`'мол'` went as a parameter** (it is the start of the Ukrainian word for “milk”): `LIKE '%' || ? || '%'` — SQLAlchemy glues `%` to the parameter in the SQL itself. The ORM protects you from injection on its own, just like the Django ORM.
 3. **`POST`: `INSERT`, `COMMIT`, and then a `SELECT`** — that is `session.refresh(row)` reading the row it has just saved.
 
-??? question "Think: in chapters 8–9 a `PATCH` with the body `{\"done\": true}` gave `UPDATE notes SET title = ?, done = ?`. What is in the log now, and why?"
+??? question "Think: in chapters 8–9 a `PATCH` with the body `{"done": true}` gave `UPDATE notes SET title = ?, done = ?`. What is in the log now, and why?"
     `UPDATE notes SET done=? WHERE notes.id = ?` — just one column. The session watches every loaded object and remembers which attributes have changed since loading. We changed only `row.done`, so only `done` ended up in the `UPDATE`. We did not write a single line for this: the ORM itself knows what changed.
 
 The same `PATCH /notes/4` from the log, step by step — what is lying on the session's “desk” at each moment:
@@ -363,7 +363,7 @@ On the left is an ordinary notes app: add, search, filter, mark as done (the che
 
 The layers the request has passed are green. The layer where it stopped is red. Under the strip there are three panels: ① the request (method, address, body), ② what the server did (dependencies, endpoint, every SQL command with its parameters), ③ the response (status, time, JSON). The block «А що буде, якщо…» (“What happens if…”) sends bad requests by itself, so you can see where they stop.
 
-??? question "Think: a `POST` with an empty title, `{\"title\": \"\"}`. Which layer will it reach, and how many SQL commands will it run?"
+??? question "Think: a `POST` with an empty title, `{"title": ""}`. Which layer will it reach, and how many SQL commands will it run?"
     It reaches Pydantic: `title` has `min_length=1`, so the endpoint is not called and there is zero SQL. But the session has already been opened: FastAPI prepares the `get_session` dependency before it checks the body. The real steps are below.
 
 The real steps of four requests from the console (the page shows the same; `відкрили сесію` is “opened the session”, `закриваємо сесію` is “closing the session”, and the last line says “not a single step: FastAPI answered by itself”):

@@ -155,7 +155,7 @@ Two more cases that happen in real life (through `TestClient`):
 
 Broken JSON gives `422` too, and `loc` shows the position of the character where parsing stopped.
 
-??? question "Think: `\"yes\"` became `True`, and the extra field `color` disappeared without an error. Is that good or bad?"
+??? question "Think: `"yes"` became `True`, and the extra field `color` disappeared without an error. Is that good or bad?"
     It depends on the API. The usual mode of Pydantic is **lax**: it converts what it can and does not complain about extras. That is easier for clients.
 
     But Taras could send `"colour"` with a different spelling for years and not know that the server ignores it. A model can be made strict: with `model_config = ConfigDict(extra="forbid")` an extra field gives `422`. For strict mode, see [Part III: strict mode](../02_typing_and_pydantic/strict_mode.md) and [`ConfigDict`](../02_typing_and_pydantic/config_dict.md).
@@ -443,10 +443,10 @@ git diff --no-index examples/notes_api/api_06_create/main.py examples/notes_api/
 ??? question "1. Where does FastAPI take the parameter `note: NoteCreate` from: the path, the query string or the body? And `note_id: int`?"
     `note: NoteCreate` comes from the body (the annotation is a Pydantic model). `note_id: int` comes from the path if the path has `{note_id}`, otherwise from the query string.
 
-??? question "2. The client sent `{\"title\": 123}`. What happens?"
+??? question "2. The client sent `{"title": 123}`. What happens?"
     `422`, `string_type`: in its usual mode Pydantic does **not** convert a number to a string for a `str` field. (But it does convert the string `"yes"` to a `bool`.)
 
-??? question "3. Why did a `POST` with `params={\"title\": ...}` give `422` with `loc: [\"body\"]` and not `[\"body\", \"title\"]`?"
+??? question "3. Why did a `POST` with `params={"title": ...}` give `422` with `loc: ["body"]` and not `["body", "title"]`?"
     There was no body at all. FastAPI never got to checking the fields: the whole body is missing.
 
 ??? question "4. You removed `response_model=Note`, and the function returns a dictionary with `secret`. What will the client see?"

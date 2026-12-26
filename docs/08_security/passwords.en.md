@@ -152,7 +152,7 @@ The same principle in Django: `pbkdf2_sha256$1000000$<salt>$<hash>` is PBKDF2 wi
 
 `rounds` in bcrypt is an exponent: `2^rounds` iterations. Every +1 doubles the time, both for the server and for the attacker. The cost is chosen so that one check on **your** server takes tens to hundreds of milliseconds: the user will not notice, and guessing becomes millions of times more expensive.
 
-??? question "Think: why not set `rounds=20`, \"just to be sure\"?"
+??? question "Think: why not set `rounds=20`, "just to be sure"?"
     Because the server pays too. `rounds=13` is already almost half a second, and every +1 doubles it. With `rounds=20` one login would take a minute, and a hundred simultaneous login attempts would take up the whole processor. Cost is a balance: unnoticeable for a person, expensive for guessing. There is a warning about this below.
 
 | Algorithm | Parameters | What it makes harder |
@@ -178,7 +178,7 @@ bcrypt has an old peculiarity you need to know:
    argon2: True
 ```
 
-??? question "Think: the password is only 37 letters. Why does bcrypt say \"longer than 72 bytes\"?"
+??? question "Think: the password is only 37 letters. Why does bcrypt say "longer than 72 bytes"?"
     Because the limit is in **bytes**, not characters. The letter `я` takes 2 bytes in UTF-8, so 37 letters are 74 bytes. Latin letters take 1 byte each, Cyrillic ones 2, emoji 4. The length for bcrypt is checked as `len(password.encode())`.
 
 By its algorithm bcrypt takes only the first 72 **bytes** of the password. Old versions of the library silently cut off a longer password, and two passwords with the same first 72 bytes were treated as identical. `bcrypt` 5 raises `ValueError` in both `hashpw` and `checkpw`. The limit is in bytes, not characters: Cyrillic takes 2 bytes per letter, so 37 letters are already 74 bytes. How News Hub handles this (a long password is "the wrong password", not a `500`) is shown in [step 8](../tutorials/08_security/admin_jwt.md#bcrypt).

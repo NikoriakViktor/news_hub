@@ -240,7 +240,7 @@ def install(self) -> None:
 Тест бота передає в диспетчер клієнт з `ASGITransport` над тестовою базою — і handlers навіть не знають, що це
 тест.
 
-??? question "Подумай: чому Redis, LLM і бот не стали `Depends(..., scope=\"lifespan\")`, як сховище в кроці 1? Тоді й `app.state` не знадобився б."
+??? question "Подумай: чому Redis, LLM і бот не стали `Depends(..., scope="lifespan")`, як сховище в кроці 1? Тоді й `app.state` не знадобився б."
     Бо `Depends` існує лише там, де FastAPI обробляє **ендпоінт**. А Redis потрібен і middleware (`rate_limit`,
     `invalidate_cache` — до маршрутизації), і фоновим задачам після відповіді, і циклу розкладу, і слухачу
     `live.listen`, які запускає сам `lifespan`. Їм `Depends` ніхто не розв'яже.

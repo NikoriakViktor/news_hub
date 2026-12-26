@@ -8,7 +8,7 @@ One day is left before the News Hub release. Dmytro has gone through the whole p
 
 You can make a checklist of "what I have already done", but it will only show what Dmytro **managed to remember**. Something else is needed: a list of what **usually gets broken** in APIs, compiled not by him but by people who have been analyzing real break-ins for years. And go through it item by item: "we have this covered, here is the test", "this does not concern us, here is why", "this is open, here is where".
 
-??? question "Think: how does a \"risk map\" differ from a \"tick ten boxes\" checklist?"
+??? question "Think: how does a "risk map" differ from a "tick ten boxes" checklist?"
     A checklist ends at the tenth item: everything is ticked, so it is safe. A map shows **where to look** and for every item requires proof: a test, a line of code, a deliberate decision "we do not do it, because…". A map also honestly marks "partly" and "not covered". A tick "API4: done" says nothing; a line "`le=` on parameters, 1 MB of body in nginx, a limit on login, and here are the tests" does. So in the table below "covered" means "there is a defense and a test for it", not "there are no vulnerabilities".
 
 ## What OWASP Is and Why There Are Two Lists { #what-is-owasp }
@@ -148,7 +148,7 @@ class Tags(BaseModel):
 
 It is not a bug in the code but a scenario that is abused automatically: a bot buying up all the tickets, registering a thousand accounts for a bonus, sending spam through "invite a friend". Every single request is legal; the harm is in the quantity and automation. The defense comes from business logic: limits on the **action** (not only per IP), delays, CAPTCHA, device checks, manual moderation for the suspicious ones.
 
-??? question "Think: how does API6 differ from API4 if both are about \"too much\"?"
+??? question "Think: how does API6 differ from API4 if both are about "too much"?"
     API4 is about the **server's** resources: one request with `limit=1000000` does harm by itself. In API6 every request is cheap and correct: "buy one ticket", "invite one friend". The harm is to the **business**, and only in total: a bot bought all the tickets, a spammer sent thousands of invitations. So the limit is put not on a parameter but on an action per person or account per period, and it is chosen knowing how honest users use the function.
 
 **In News Hub** the most expensive process is analysis of news with a paid model. It is available only to the admin, has its own rate limit and a result cache, and for the bot a ceiling on new analyses per digest (`DIGEST_ANALYZE = 3`). Collection through the bot takes its limit from the same `LIMITS["scrape"]` table as `POST /api/scrape*`. Earlier the bot had only the general limit of 20 messages per minute ([before → after](authorization.md#news-hub-two-entries)). There are no public "business processes" (registration, purchase).
@@ -243,7 +243,7 @@ class PartnerNews(BaseModel):
     url: HttpUrl
 ```
 
-??? question "Think: the partner always sent `{\"title\": …, \"url\": …}`. What can arrive if they are hacked, and what of it will the model let through?"
+??? question "Think: the partner always sent `{"title": …, "url": …}`. What can arrive if they are hacked, and what of it will the model let through?"
     Anything: a link `javascript:alert(document.cookie)` (a click in the app will execute the script), a megabyte title, a missing field. The model rejects all three and silently ignores a new unknown field (`debug`):
 
     ```text
@@ -280,7 +280,7 @@ The list for web applications is wider than the API one: it includes the supply 
 | **A09** Security Logging and Alerting Failures | no security events in the log | `rate limit` and `/scrape` from a non-admin are a `warning` in the log; failed logins and per-name lockouts are visible only as `401`/`429` in the `request_context` line, there is no separate event |
 | **A10** Mishandling of Exceptional Conditions | `500` with details, "fail open" | fail fast at startup; a general `500` with `X-Request-ID`; Redis unavailable: login closed (`503`), cache: a miss; LLM: timeouts, retries, circuit breaker |
 
-??? question "Think: what is \"fail open\" in line A10, and why does News Hub choose \"fail fast\"?"
+??? question "Think: what is "fail open" in line A10, and why does News Hub choose "fail fast"?"
     "Fail open" is when a check broke and the system **lets through**: Redis with the limit counter is unavailable, "well, then no limit"; there is no secret, "let us take an empty one". "Fail fast" is the opposite: an application without `JWT_SECRET` or with a short secret does not start at all and says what is missing. Better a visible error at deploy than an invisible hole in operation.
 
     While running, the decision is made for each check separately and written explicitly in the code. The **login** limit without Redis is fail-closed: `503`, because otherwise a password could be brute-forced (`FAIL_CLOSED_ACTIONS` in `middleware.py`). The collection and analysis limits are fail-open with a `WARNING` in the log: they protect against abuse, they do not open access, and a Redis failure should not switch off the feed ([Rate limiting](../06_middleware_cache_jobs/rate_limiting.md#news-hub)).

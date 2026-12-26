@@ -372,7 +372,7 @@ The internal field `secret` from step 7 has been removed: the response model has
 ??? question "3. Why does a repeated `DELETE /notes/1` give `404` and not `204`?"
     The note is already gone, so `find_note` raises `404`. Some APIs answer `204` in this case ("the state the client wanted has been reached anyway"). Both variants are used; the main thing is to be consistent.
 
-??? question "4. The client sent a `PATCH` with `{\"done\": \"так\"}` (\"yes\"). Who answers and with what code?"
+??? question "4. The client sent a `PATCH` with `{"done": "так"}` ("yes"). Who answers and with what code?"
     FastAPI, `422`, `bool_parsing`, `loc: ["body", "done"]`. The function `update_note` is not called.
 
 ??? question "5. How do you find out in `requests` that a `DELETE` succeeded?"

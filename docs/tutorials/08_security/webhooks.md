@@ -63,7 +63,7 @@ for label, data in [("те саме тіло", body), ("змінене тіло"
     ok = hmac.compare_digest(sig, hmac.new(KEY, data, hashlib.sha256).hexdigest())
 ```
 
-??? question "Подумай: підпис від `{\"source\": \"snapshot\"}` перевіряють на тілі `{\"source\":\"snapshot\"}` (без пробілу). Збігається? А той самий запит, повторений через добу?"
+??? question "Подумай: підпис від `{"source": "snapshot"}` перевіряють на тілі `{"source":"snapshot"}` (без пробілу). Збігається? А той самий запит, повторений через добу?"
     ```text
     --- 2. Простий Python: HMAC від тіла — секрет не передається
     підпис: 9bcfc984b2b7ff3e…

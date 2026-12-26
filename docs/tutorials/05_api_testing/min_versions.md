@@ -176,7 +176,7 @@ except TypeError as error:
 print("join з if cls:", repr(" ".join(cls for cls in values if cls)))
 ```
 
-??? question "Подумай: тег `<p>` без атрибута `class`. Що має повернути `get_attribute_list(\"class\")` — порожній список чи щось інше?"
+??? question "Подумай: тег `<p>` без атрибута `class`. Що має повернути `get_attribute_list("class")` — порожній список чи щось інше?"
     Залежить від версії — і в цьому вся проблема. Один і той самий скрипт у двох середовищах:
 
     ```text title="beautifulsoup4 4.12.0"

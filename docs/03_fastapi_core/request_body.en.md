@@ -6,7 +6,7 @@
 
 In the [previous chapter](path_and_query.md) Taras only **read** notes: a number in the address, filters after `?`. Now Olena wants to **add** a note from her phone. A title, "done or not", a shopping list, tags: this is no longer a couple of numbers, and it will not fit into an address.
 
-??? question "Think: where in an HTTP request do you put a \"note\" document?"
+??? question "Think: where in an HTTP request do you put a "note" document?"
     In the request **body**. The address says *where* to send it (`POST /notes`), and the body carries the document itself, most often JSON:
 
     ```text
@@ -233,7 +233,7 @@ def update_note(changes: NoteUpdate) -> dict:
     return {"changes": fields, "stored": STORED}
 ```
 
-??? question "Think: why `exclude_unset=True`? What happens without it if you send only `{\"done\": true}`?"
+??? question "Think: why `exclude_unset=True`? What happens without it if you send only `{"done": true}`?"
     Without it `model_dump()` returns **all** the fields, and the ones that were not sent come with their default values: `{'title': None, 'done': True}`. The note's title would be erased, although the client did not touch it. `exclude_unset=True` keeps only what really came in the body.
 
 ```text

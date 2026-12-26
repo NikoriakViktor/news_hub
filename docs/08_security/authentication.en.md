@@ -17,7 +17,7 @@ Taras is writing a mobile app for Dmytro's notes. Olena opens the app and types 
 
 HTTP does not remember earlier requests: for the server every request is new. After login the client gets a **credential**: a session identifier in a cookie or a token in a header. This chapter is about how these credentials work.
 
-Authentication answers the question **"who are you"**. What this person is allowed to do is authorization, [the next page](authorization.md).
+If you came with the question "JWT or REST API", start with [the short page about the difference](jwt_vs_rest_api.md). Authentication answers the question **"who are you"**. What this person is allowed to do is authorization, [the next page](authorization.md).
 
 ## The Idea in Simple Words { #idea }
 
@@ -223,7 +223,7 @@ def read_me_step2(current_user: Annotated[User, Depends(get_current_user_step2)]
    GET /users/me, Bearer olena            → 200 {'username': 'olenafakedecoded', 'full_name': 'Олена Коваль', 'disabled': False}
 ```
 
-??? question "Think: what is already good here, although the \"decoding\" is fake?"
+??? question "Think: what is already good here, although the "decoding" is fake?"
     The structure. The chain "header → token → user" lives in one place, and the endpoint just asks for a `User`. When the fake decoding is replaced by a real one (step 4), no endpoint will change. To avoid repeating `Annotated[User, Depends(...)]` in every endpoint, people make an alias: `CurrentUserDep = Annotated[User, Depends(get_current_user)]`.
 
 ## Step 3. Form Login: `OAuth2PasswordRequestForm` { #password-form }
@@ -492,7 +492,7 @@ A JWT "needs no state" until you need to log out. Logout is a server that **reme
 
 (In the output: `вихід` is "logout", `сесію відкликано` "the session is revoked", `другий пристрій` "the second device", `відкликаних родин на сервері` "revoked families on the server".)
 
-??? question "Think: why are there \"2 revoked families on the server\", although `/logout` was called only once?"
+??? question "Think: why are there "2 revoked families on the server", although `/logout` was called only once?"
     The first family was revoked by rotation in the previous section (reuse of a refresh token). The second by `/logout`. Every revocation is a record that the server has to keep until the `exp` of that family's tokens passes.
 
 | Method | What to store | What it revokes | Price |
@@ -622,7 +622,7 @@ sequenceDiagram
 
 (In the output: `якщо такий email є, лист надіслано` is "if such an email exists, a message was sent", `листів` "emails", `посилання` "link", `те саме посилання вдруге` "the same link a second time", `посилання вже використано` "the link has already been used", `вхід зі старим паролем` "login with the old password".)
 
-??? question "Think: the reset token is a JWT with no record on the server at all. How then did \"the same link a second time\" get `401`?"
+??? question "Think: the reset token is a JWT with no record on the server at all. How then did "the same link a second time" get `401`?"
     The token contains `pwd`, a fingerprint of the current password hash. After `confirm` the hash changed, so did the fingerprint, and the old token no longer matches. The server remembered nothing: "single use" follows from the change of the password itself.
 
 - **The same response** for a known and an unknown email, otherwise the reset form becomes a way to check who is registered. The response time must be the same too: the email is sent in the background, not inside the request.

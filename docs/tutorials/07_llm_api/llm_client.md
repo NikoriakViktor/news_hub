@@ -302,7 +302,7 @@ class FakeLLM:
         return LLMReply(text=reply, model="fake", input_tokens=len(prompt) // 4, output_tokens=len(reply) // 4)
 ```
 
-??? question "Подумай: сценарій `FakeLLM([OK, LLMUnavailable(\"503\")])`, три виклики поспіль. Що поверне кожен?"
+??? question "Подумай: сценарій `FakeLLM([OK, LLMUnavailable("503")])`, три виклики поспіль. Що поверне кожен?"
     Перший — `OK`, другий — виняток, третій (черга порожня) — `demo_reply`. Запуск `client_demo.py`:
 
     ```text

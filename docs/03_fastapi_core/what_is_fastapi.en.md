@@ -169,7 +169,7 @@ The problem: in the signature `max_chars: int = 20` there is room for a **type**
 
 Python has `typing.Annotated` for this. Writing `Annotated[int, something]` means: "the type is `int`, and here is a note attached to it". Like a sticker on a box: the contents of the box are the same, but the courier reads the sticker "Fragile, glass".
 
-??? question "Think: if you call such a function directly, as an ordinary Python function, `f(0)`, will Python check the rule \"from 1\"?"
+??? question "Think: if you call such a function directly, as an ordinary Python function, `f(0)`, will Python check the rule "from 1"?"
     No. For Python itself, `Annotated[int, …]` is just `int`. It keeps the note but does not act on it. The one who knows how will read and act on it: FastAPI.
 
 ```python

@@ -262,7 +262,7 @@ def patch_note_v2(body: NoteUpdate, user: Writer, note: Annotated[Note, Depends(
     return note
 ```
 
-??? question "Think: we have just said \"someone else's is `404`\". Why then does Taras get `403` on `PATCH /v2/notes/1`?"
+??? question "Think: we have just said "someone else's is `404`". Why then does Taras get `403` on `PATCH /v2/notes/1`?"
     Because Taras sees note `1` (the group one) anyway: `GET /v2/notes/1` returned it with `200`. There is nothing to hide, so `403` is honest and more useful: the client knows the problem is the rights, not the number.
 
     ```text
@@ -338,7 +338,7 @@ class NoteUpdate(BaseModel):
     title: str = Field(min_length=1, max_length=200)
 ```
 
-??? question "Think: Taras sends the body `{\"title\": \"x\", \"owner_id\": 1}` into his own note `3`. What happens in `/v1` and in `/v2`?"
+??? question "Think: Taras sends the body `{"title": "x", "owner_id": 1}` into his own note `3`. What happens in `/v1` and in `/v2`?"
     ```text
     --- 4. API3 масове присвоєння: owner_id у тілі
        Тарас PATCH /v1/notes/3 + owner_id=1     → 200 {'id': 3, 'title': 'x'}

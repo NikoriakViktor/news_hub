@@ -155,7 +155,7 @@ The consequence: inside `list_notes` you can **trust** `limit`, it is certainly 
 
 In [chapter 4](04_crud.md#pitfall-null) a `PATCH` with the body `{"title": null}` broke the server with `500`. The reason: in `NoteUpdate` the value `None` meant two different things, "the field was not sent" and "`null` was sent". `Field(min_length=1)` will not help here: length rules apply only to strings, and `None` is not a string.
 
-??? question "Think: how do you tell \"not sent\" from \"`null` was sent\" if the model field equals `None` in both cases?"
+??? question "Think: how do you tell "not sent" from "`null` was sent" if the model field equals `None` in both cases?"
     Look at **whether the field check was run**. If the field was not sent, Pydantic takes the default value and by default **does not check** it. But if `null` came in the body, the field check runs with `None`. So a check that sees `None` knows for certain: the client sent `null` explicitly.
 
 You write such a check of your own for a field with the `@field_validator` decorator. This is a **validator**:

@@ -375,7 +375,7 @@ git diff --no-index examples/notes_api/api_04_not_found/main.py examples/notes_a
 
 ## Перевір себе { #check }
 
-??? question "1. Функція `def get_note(id: int)`, а декоратор `@app.get(\"/notes/{note_id}\")`. Що буде на `/notes/2`?"
+??? question "1. Функція `def get_note(id: int)`, а декоратор `@app.get("/notes/{note_id}")`. Що буде на `/notes/2`?"
     Назви не збігаються. FastAPI вважатиме `id` параметром **рядка запиту** (у шляху його нема) і обов'язковим (немає значення за замовчуванням). Відповідь — `422` з `loc: ["query", "id"]`, `missing`.
 
 ??? question "2. Хто відповів у кожному випадку — FastAPI чи твій код: `/notes/abc`, `/notes/99`, `/nothing`?"
@@ -387,7 +387,7 @@ git diff --no-index examples/notes_api/api_04_not_found/main.py examples/notes_a
 ??? question "4. Чи важливий порядок параметрів у `?search=и&limit=2` і `?limit=2&search=и`?"
     Ні. FastAPI шукає параметри за іменем. Обидва запити дали однаковий результат — дві нотатки.
 
-??? question "5. Чому `raise HTTPException`, а не `return {\"detail\": \"...\"}`?"
+??? question "5. Чому `raise HTTPException`, а не `return {"detail": "..."}`?"
     `return` віддав би `200` з цим словником: клієнт вирішив би, що все добре. `raise` дає статус `404` і перериває функцію (навіть якщо його кинула інша функція, яку ендпоінт викликав).
 
 ## Що далі { #next }

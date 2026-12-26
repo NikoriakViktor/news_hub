@@ -155,7 +155,7 @@ From the simplest to the most reliable. The main question for each row: what doe
 
 The sender chooses: we accept what it can do, and do it as well as possible.
 
-??? question "Think: how do \"a secret in the path\" and \"a secret header\" differ from HMAC, if all three are \"something the attacker does not know\"?"
+??? question "Think: how do "a secret in the path" and "a secret header" differ from HMAC, if all three are "something the attacker does not know"?"
     In the first two the secret **travels in every request**. Intercept one request and you have the secret and can send any body. With HMAC the request carries only the signature of **this** body: an intercepted request does not let you sign another one. And a secret in the path also settles in the nginx and uvicorn access logs, because they write the whole path.
 
 ## Step 1. HMAC of the Body: GitHub Style { #github-style }
@@ -372,7 +372,7 @@ The provider waits for an answer for seconds (GitHub, 10 s) and on a timeout rep
 | `4xx` to a forgery | for a real provider a `401` is a signal that the keys have drifted apart |
 | `5xx`, timeout | repeats later, usually with a growing pause |
 
-??? question "Think: you are tempted to answer a duplicate with `409 Conflict`, that would be \"honest\". Why is `2xx` better?"
+??? question "Think: you are tempted to answer a duplicate with `409 Conflict`, that would be "honest". Why is `2xx` better?"
     For the provider any non-`2xx` answer means "delivery failed". It will repeat it, get `409` again, and so on until the attempts run out, and in the provider's log the webhook will be marked as broken. A `2xx` with "already processed" tells the truth in a language the provider understands: the event was received.
 
 ## Step 7. If We Send the Webhook { #outgoing }

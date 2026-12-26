@@ -328,7 +328,7 @@ class NoteUpdate(BaseModel):
     title: str = Field(min_length=1, max_length=200)
 ```
 
-??? question "Подумай: Тарас надсилає у свою нотатку `3` тіло `{\"title\": \"x\", \"owner_id\": 1}`. Що станеться в `/v1` і в `/v2`?"
+??? question "Подумай: Тарас надсилає у свою нотатку `3` тіло `{"title": "x", "owner_id": 1}`. Що станеться в `/v1` і в `/v2`?"
     ```text
     --- 4. API3 масове присвоєння: owner_id у тілі
        Тарас PATCH /v1/notes/3 + owner_id=1     → 200 {'id': 3, 'title': 'x'}

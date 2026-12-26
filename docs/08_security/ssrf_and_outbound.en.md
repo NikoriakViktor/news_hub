@@ -228,7 +228,7 @@ A **URL parser** is the code that splits an address string into parts: scheme, l
 - **`user@host`**: everything before `@` is the login, the host comes after. An "allowed" `evil.example` at the start of the string means nothing. It is simpler to forbid a login in the URL altogether.
 - **`#`** starts the fragment: everything after it is not the address.
 
-??? question "Think: in the third line `urlparse` says \"host `evil.example`\". You checked it against the allowlist, but the request is made by a browser engine or another library. What will happen?"
+??? question "Think: in the third line `urlparse` says "host `evil.example`". You checked it against the allowlist, but the request is made by a browser engine or another library. What will happen?"
     Another library may read the same string differently. The WHATWG URL standard (browsers follow it) reads `\` as `/`, and the host becomes `127.0.0.1`. `yarl` refuses to parse it at all. Checking with one parser and requesting with another is a classic bypass.
 
 - **The backslash.** `urlparse` and `httpx` consider the host to be `evil.example`, `yarl` refuses to parse, and WHATWG URL reads `\` as `/`, so the host becomes `127.0.0.1`.
@@ -397,7 +397,7 @@ Checking the address is the main thing but not everything. Every outgoing reques
 | the response is untrusted input | validation with a model, like any request body ([OWASP API10](owasp_api_top10.md#api10)) |
 | a separate network or an egress proxy | if the check is bypassed, the process still does not see internal services |
 
-??? question "Think: the address is checked, it really is public. Why are a timeout and a size limit also security and not just \"convenience\"?"
+??? question "Think: the address is checked, it really is public. Why are a timeout and a size limit also security and not just "convenience"?"
     Because a public server can belong to an attacker too. It can send the answer one byte per minute, and every such request occupies a server worker. Or send 10 GB without `Content-Length`, and the process crashes when memory runs out. A few such "sources", and the server serves nobody (denial of service).
 
 !!! tip "Interactive diagram"

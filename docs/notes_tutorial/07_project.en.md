@@ -348,10 +348,10 @@ git diff --no-index examples/notes_api/api_09_validation_docs/main.py examples/n
 ??? question "1. Dmytro adds a router for categories. Which files will he change, and which not?"
     He will create `routers/categories.py` with `APIRouter(prefix="/categories", tags=["categories"])`, add models to `schemas.py` and the line `app.include_router(categories.router)` to `main.py`. `routers/notes.py` will not change.
 
-??? question "2. What happens if you remove `scope=\"lifespan\"` in `dependencies.py`?"
+??? question "2. What happens if you remove `scope="lifespan"` in `dependencies.py`?"
     `get_storage` becomes a per-request dependency: **every** request creates a new `NoteStorage()` with the three starting notes. `POST` will create a note, and the next `GET` will no longer see it: a different request, a different storage.
 
-??? question "3. `@router.get(\"\")` has an empty path. What is the full address?"
+??? question "3. `@router.get("")` has an empty path. What is the full address?"
     `/notes`: `prefix="/notes"` + `""`. And `@router.get("/{note_id}")` → `/notes/{note_id}`.
 
 ??? question "4. `get_note` has `-> Note`, and `delete_note` has `-> None`. What will `/docs` show for `DELETE`?"

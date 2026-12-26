@@ -564,7 +564,7 @@ exec "$@"
 
 `"$@"` — усі аргументи скрипту, тобто `CMD`. `exec` **замінює** процес shell процесом з `CMD`.
 
-??? question "Подумай: а якщо написати просто `\"$@\"`, без `exec`? Команда однаково запуститься. Що зміниться?"
+??? question "Подумай: а якщо написати просто `"$@"`, без `exec`? Команда однаково запуститься. Що зміниться?"
     Зміниться, **хто PID 1**. Без `exec` ([`entrypoint-noexec.sh`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/docker_ci/app/entrypoint-noexec.sh)) shell лишається PID 1:
 
     ```text

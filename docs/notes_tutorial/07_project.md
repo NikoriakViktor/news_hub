@@ -342,10 +342,10 @@ git diff --no-index examples/notes_api/api_09_validation_docs/main.py examples/n
 ??? question "1. Дмитро додає роутер категорій. Які файли він змінить, а які — ні?"
     Створить `routers/categories.py` з `APIRouter(prefix="/categories", tags=["categories"])`, додасть моделі в `schemas.py` і рядок `app.include_router(categories.router)` у `main.py`. `routers/notes.py` не зміниться.
 
-??? question "2. Що буде, якщо в `dependencies.py` прибрати `scope=\"lifespan\"`?"
+??? question "2. Що буде, якщо в `dependencies.py` прибрати `scope="lifespan"`?"
     `get_storage` стане залежністю на запит: на **кожен** запит створюватиметься новий `NoteStorage()` з трьома початковими нотатками. `POST` створить нотатку, а наступний `GET` її вже не побачить — інший запит, інше сховище.
 
-??? question "3. У `@router.get(\"\")` порожній шлях. Яка повна адреса?"
+??? question "3. У `@router.get("")` порожній шлях. Яка повна адреса?"
     `/notes`: `prefix="/notes"` + `""`. А `@router.get("/{note_id}")` → `/notes/{note_id}`.
 
 ??? question "4. `get_note` має `-> Note`, а `delete_note` — `-> None`. Що буде в `/docs` для `DELETE`?"

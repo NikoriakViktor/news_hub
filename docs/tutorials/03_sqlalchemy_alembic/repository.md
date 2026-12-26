@@ -155,7 +155,7 @@ add_many = (postgresql.insert(NewsRow)
 print(add_many.compile(dialect=pg))
 ```
 
-??? question "Подумай: ми написали `NewsRow.lang == \"uk\"`. Чи з'явиться рядок `'uk'` у тексті SQL?"
+??? question "Подумай: ми написали `NewsRow.lang == "uk"`. Чи з'явиться рядок `'uk'` у тексті SQL?"
     Ні:
 
     ```text

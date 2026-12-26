@@ -6,7 +6,7 @@
 
 Dmytro is writing the News Hub backend. Everything works, the tests are green. Before publishing he asks himself: "And what will happen when an attacker sees this server?"
 
-??? question "Think: where do you start if \"security\" is everything at once?"
+??? question "Think: where do you start if "security" is everything at once?"
     With the path of one request. A request comes in → the server finds out **who** it is (authentication; but first passwords have to be stored correctly) → decides **what they are allowed to do** (authorization) → does something, sometimes going to other systems itself (SSRF) or accepting requests from them (webhook) → answers. Around it are secrets, headers and proxies. The chapters of this part go in exactly that order, and the last one gathers everything into the OWASP risk map.
 
 ## Chapters { #chapters }
@@ -33,5 +33,7 @@ python token_plain_demo.py      # start here: a login token in plain Python
 
 - [Step 8. Security: JWT, SSRF, webhook](../tutorials/08_security/index.md) — `steps/08_security`: everything from this part on the real News Hub application, with attack tests.
 - The notes route: [chapters 15–16](../notes_tutorial/15_auth.md): passwords, JWT, the note's owner and a limit on login attempts.
+
+A separate short question: [JWT vs REST API: the difference](jwt_vs_rest_api.md).
 
 Next: [Passwords: Hash, Salt, Cost](passwords.md) — the first door on the request's path.
