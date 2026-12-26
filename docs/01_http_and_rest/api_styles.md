@@ -299,7 +299,7 @@ async def news_events(last_event_id: Annotated[int, Header()] = 0) -> AsyncItera
     retry: 3000
 
     event: news
-    data: {"id": 1, "title": "Новина 1"}
+    data: {"id": 1, "title": "\u041d\u043e\u0432\u0438\u043d\u0430 1"}
     id: 1
     ...
     --- SSE з Last-Event-ID: 3
