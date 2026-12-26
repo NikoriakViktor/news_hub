@@ -185,4 +185,21 @@
 | той самий job: gitleaks знайшов секрет | у якомусь коміті історії — схоже на ключ чи токен | справжній секрет — **замінити** (видалення з історії не скасовує витоку); навчальне значення — точним рядком в allowlist `.gitleaks.toml` | [Секрети в git](../08_security/secrets_and_headers.md#debugging) |
 | образ кроку 12: `ModuleNotFoundError` на щойно доданий пакет | Dockerfile ставить `requirements.lock` (`--require-hashes`), а не `requirements.txt` | перегенерувати lock (рядок вище) | [Supply chain у News Hub](../08_security/owasp_api_top10.md#owasp-top10-2025) |
 
+## Часті питання { #faq }
+
+| Питання | Коротка відповідь | Де в книзі |
+|---|---|---|
+| Навіщо дві моделі на одну новину (`NewsItem` і `NewsRow`)? | одна перевіряє дані на вході, друга — рядок таблиці; їхні причини змінюватися різні | [крок 3](../tutorials/03_sqlalchemy_alembic/index.md) |
+| Чому `/api/news/search` повертає `422`, а не результат? | маршрут з параметром `/{news_id}` оголошено раніше — конкретні шляхи йдуть першими | [крок 1](../tutorials/01_fastapi_basics/checkpoint.md), [крок 3](../tutorials/03_sqlalchemy_alembic/checkpoint.md) |
+| `async def` чи `def`? | `async def` — лише з `await` на неблокуючих викликах; блокуючий код — у `def` | [Частина IV](../04_async/README.md) |
+| Чому не можна передати сесію бази у фонову задачу? | задача живе довше за запит: сесія вже закрита, COMMIT ніхто не зробить | [крок 4](../tutorials/04_middleware_redis/index.md) |
+| Чому інвалідація кешу в middleware, а не в ендпоінті? | COMMIT робить `get_db` після ендпоінта; інвалідація до COMMIT дає старі дані під новою версією | [крок 4](../tutorials/04_middleware_redis/index.md) |
+| Тести зелені на fakeredis і SQLite — цього досить? | для логіки — так; для гонок, `ON CONFLICT`, планів запитів — прогін на справжніх серверах | [крок 5](../tutorials/05_api_testing/index.md), [крок 12](../tutorials/12_ci_cd/what_to_check.md) |
+| Навіщо `FakeLLM`, якщо є ключ? | тести без мережі, без грошей і з передбачуваною відповіддю | [крок 7](../tutorials/07_llm_api/index.md) |
+| JWT можна «розшифрувати» — це дірка? | JWT підписаний, а не зашифрований: читати може будь-хто, підробити — лише власник секрету | [Частина VIII](../08_security/README.md) |
+| Чому бот не ходить в API по HTTP? | бот і API — два інтерфейси над тими самими репозиторіями; зайвий мережевий виклик — ще одна точка збою | [крок 9](../tutorials/09_telegram_bot/index.md) |
+| Чому в образі немає `pytest`? | продакшн-контейнеру потрібні лише залежності запуску (`requirements.txt`) | [крок 10](../tutorials/10_docker/index.md) |
+| Навіщо `alembic check` у CI, якщо міграції вже є? | ловить модель, змінену без міграції (і навпаки) | [крок 12](../tutorials/12_ci_cd/what_to_check.md#alembic-check) |
+| Я створив індекс, а запит не прискорився | індекс має збігатися з виразом, який реально надсилає код; дивись `EXPLAIN` | [фінальна лаба](../labs/final_search_index.md#measure) |
+
 **Офіційна документація:** [Handling Errors](https://fastapi.tiangolo.com/uk/tutorial/handling-errors/) — `HTTPException` і власні обробники; [FastAPI CLI](https://fastapi.tiangolo.com/fastapi-cli/) — `fastapi dev` і `fastapi run`.
