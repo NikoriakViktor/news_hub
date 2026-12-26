@@ -84,7 +84,7 @@ class CallRecorder:
         return "id-1"
 ```
 
-??? question "Подумай: на цій машині SMTP-сервера на `127.0.0.1:2525` немає. Що поверне `send_digest_smtp` для двох підписників? А `send_digest` з `InMemoryMailer(down={\"taras@example.com\"})`?"
+??? question "Подумай: на цій машині SMTP-сервера на `127.0.0.1:2525` немає. Що поверне `send_digest_smtp` для двох підписників? А `send_digest` з `InMemoryMailer(down={"taras@example.com"})`?"
     ```text
     $ python demos/plain_doubles.py
     1. справжня пошта
@@ -313,7 +313,7 @@ def test_fake_has_state_and_rules() -> None:
 
 `mock.Mock(wraps=fake)` — шпигун: кожен виклик він записує, а потім передає справжньому об'єкту. Тож листи і «пішли» у фейк, і записані в шпигуні.
 
-??? question "Подумай: хтось переписав `send_digest` так, що `subject` передається позиційно: `mailer.send(email, f\"Дайджест…\", body)`. Листи ті самі. Який із двох тестів почервоніє — на мок (`assert_called_once_with(..., subject=...)`) чи на фейк (`fake.outbox == [...]`)?"
+??? question "Подумай: хтось переписав `send_digest` так, що `subject` передається позиційно: `mailer.send(email, f"Дайджест…", body)`. Листи ті самі. Який із двох тестів почервоніє — на мок (`assert_called_once_with(..., subject=...)`) чи на фейк (`fake.outbox == [...]`)?"
     Тест на мок: `call("olena@…", "Дайджест…", "• …")` не дорівнює `call("olena@…", subject="Дайджест…", body="• …")`. Тест на фейк лишиться зеленим: у `outbox` ті самі три значення. Поведінка не змінилася, а тест на мок упав — він перевіряв **форму виклику**, а не результат.
 
 Фейк перевіряє **результат** — що опинилося в «скриньці», — а не форму виклику.
@@ -433,7 +433,7 @@ def test_patch_as_decorator(fake_send: mock.Mock) -> None:
 
 `Mock` приймає **будь-який** виклик — у цьому його сила і його брехня.
 
-??? question "Подумай: у коді одруківка — `mailer.send(\"olena@…\", subjekt=\"Дайджест\")` і `mailer.sned(\"olena@…\")`. Що зробить звичайний `Mock()`?"
+??? question "Подумай: у коді одруківка — `mailer.send("olena@…", subjekt="Дайджест")` і `mailer.sned("olena@…")`. Що зробить звичайний `Mock()`?"
     Нічого — прийме обидва виклики:
 
     ```text

@@ -184,7 +184,7 @@ for raw in ({"category": "Економіка"}, {"title": None}, {}):
 
 `UPDATE` ендпоінт не пише: після `setattr` сесія знає, що рядок змінено, і `commit()` у `get_db` відправить `UPDATE` ([розділ 3](session_per_request.md#get-db)).
 
-??? question "Подумай: навіщо валідатор `not_null`? Без нього `{\"title\": null}` пройде перевірку тіла — тип `str | None` дозволяє `None`. Що станеться далі?"
+??? question "Подумай: навіщо валідатор `not_null`? Без нього `{"title": null}` пройде перевірку тіла — тип `str | None` дозволяє `None`. Що станеться далі?"
     `setattr(row, "title", None)`, а потім відповідь `NewsOut` вимагає `title: str`. Падає вже **відповідь**, і клієнт отримує `500`, а не `422`. Деталі — у попередженні нижче.
 
 !!! warning "Навіщо `not_null`: без нього `PATCH {"title": null}` → `500`, а не `422`"
@@ -211,7 +211,7 @@ async def delete_news(row: RowDep, repo: RepoDep) -> Response:
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 ```
 
-??? question "Подумай: що повернути клієнту після видалення? Видалену новину, `{\"ok\": true}` чи нічого?"
+??? question "Подумай: що повернути клієнту після видалення? Видалену новину, `{"ok": true}` чи нічого?"
     Нічого. `204 No Content` означає «зроблено, і тіла немає». Тому ендпоінт повертає порожню `Response`, а не словник. Клієнту не потрібні дані того, чого вже немає.
 
 Зверни увагу на дві залежності: `RowDep` і `RepoDep`. Вони отримують ту саму сесію ([розділ 3](session_per_request.md#get-db)): знайти й видалити — одна транзакція.
@@ -366,7 +366,7 @@ DELETE /api/news/{news_id}    ['204', '404', '422']
 
 Хтось «спростив» `update_news` і прибрав `exclude_unset=True`: `for field, value in body.model_dump().items()`.
 
-??? question "Подумай: клієнт надсилає `PATCH {\"category\": \"Економіка\"}`. Що станеться із заголовком?"
+??? question "Подумай: клієнт надсилає `PATCH {"category": "Економіка"}`. Що станеться із заголовком?"
     `model_dump()` без `exclude_unset` дає `{'title': None, 'category': 'Економіка'}` (запуск вище). Цикл виконає `setattr(row, "title", None)`. Відповідь `NewsOut` вимагає `title: str`, тож клієнт отримає `500`, а зміну категорії буде відкочено разом з усім. Перевірили в копії кроку з `body.model_dump()` (тестовий клієнт, SQLite):
 
     ```text

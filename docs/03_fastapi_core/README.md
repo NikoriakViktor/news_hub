@@ -71,7 +71,7 @@ flowchart LR
 | [Залежності: час життя і ліміти](dependencies_lifecycle.md) | `scope="function"`, `lifespan`, `Depends(scope="lifespan")`, `max_concurrency` | [7. Проєкт з файлів](../notes_tutorial/07_project.md), [10. ORM](../notes_tutorial/10_orm.md) | `SessionDep` з `COMMIT` до відповіді |
 | [Більший застосунок: `APIRouter`](routers.md) | роутери, `prefix`, `tags`, залежності роутера, `include_router` | [7. Проєкт з файлів](../notes_tutorial/07_project.md) | [Лаба 8](../labs/lab_08_api_routers.md) |
 | [FastAPI, Flask і Django](fastapi_flask_django.md) | той самий API на трьох фреймворках; ASGI і WSGI; як обрати; код — `examples/frameworks_compared` | — | — |
-| [FastAPI і Django REST Framework](fastapi_vs_drf.md) | той самий API нотаток на обох; що чому відповідає; як обрати; код — `examples/fastapi_vs_drf` | [20. Django чи FastAPI](../notes_tutorial/django_or_fastapi.md) | — |
+| [FastAPI і Django REST Framework](fastapi_vs_drf.md) | той самий API нотаток на обох; що чому відповідає; як обрати; код — `examples/fastapi_vs_drf` | [23. Django чи FastAPI](../notes_tutorial/django_or_fastapi.md) | — |
 
 Версії, на яких перевірено приклади: FastAPI 0.166–0.168, Pydantic 2.14, uvicorn 0.56–0.57 (розділи 1–6 і 8 — FastAPI 0.168.4, 2026-12-24). Нижня межа в `requirements.txt` кроку 2 — `fastapi>=0.166` (Python 3.11+); що нового у FastAPI 0.163–0.166 — [довідник](../reference/whats_new.md).
 
@@ -87,7 +87,7 @@ FastAPI забирає рутину на межі HTTP. Але решту роб
 
 ## На практиці — Zero to Hero { #practice }
 
-- Маршрут нотаток — [розділи 1–7](../notes_tutorial/01_first_api.md): від першого ендпоінта до проєкту з файлів з `APIRouter`; висновки — у [розділі 20](../notes_tutorial/django_or_fastapi.md).
+- Маршрут нотаток — [розділи 1–7](../notes_tutorial/01_first_api.md): від першого ендпоінта до проєкту з файлів з `APIRouter`; висновки — у [розділі 23](../notes_tutorial/django_or_fastapi.md).
 
 Далі, коли нотатки вже позаду, — ті самі ідеї в новинному агрегаторі:
 

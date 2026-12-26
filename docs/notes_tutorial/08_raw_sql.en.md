@@ -364,7 +364,7 @@ Taras will not lose his test notes again.
 
 Dmytro looks at `conn.execute("... WHERE id = ?", (note_id,))` and thinks: "What are these question marks for? An f-string is shorter: `f"... WHERE id = {note_id}"`."
 
-??? question "Think: a function deletes a note by its title: `f\"DELETE FROM notes WHERE title = '{title}'\"`. What happens if a user sends the title `x' OR '1'='1`?"
+??? question "Think: a function deletes a note by its title: `f"DELETE FROM notes WHERE title = '{title}'"`. What happens if a user sends the title `x' OR '1'='1`?"
     Put the string into the template by hand:
 
     ```sql
@@ -418,7 +418,7 @@ def list(self, search: str = "", done: bool | None = None, skip: int = 0, limit:
     return [row_to_note(row) for row in self.conn.execute(sql, params)]
 ```
 
-??? question "Think: there is an f-string here too: `f\"%{search}%\"`. Isn't that the same injection?"
+??? question "Think: there is an f-string here too: `f"%{search}%"`. Isn't that the same injection?"
     No. This f-string builds the **value of a parameter**, not the text of the command. The command contains `?`, and the string `'%мол%'` travels separately, like any other value. The text of the command is put together only from our own pieces (`" AND done = ?"`), and nothing in them comes from the user.
 
 | Python in the dictionary | SQL here |
@@ -509,7 +509,7 @@ git diff --no-index --stat examples/notes_api/api_12_project/notes_app examples/
 ??? question "Why is a connection opened for every request, while the table is created once?"
     It is enough to create the table before the first request: this is shared preparation (`scope="lifespan"`). A connection, though, is a transaction: every request must have its own, so that the changes of simultaneous requests do not get mixed up.
 
-??? question "Why is `f\"%{search}%\"` safe, while `f\"... WHERE title = '{title}'\"` is not?"
+??? question "Why is `f"%{search}%"` safe, while `f"... WHERE title = '{title}'"` is not?"
     The first builds a **value** that travels as a parameter, separately from the command. The second puts the user's text **into the command itself**, and a quote from that text can change its meaning.
 
 ## What's next { #next }

@@ -375,7 +375,7 @@ urlpatterns = [
 ??? question "Чому токен у `sessionStorage` — ризик, якщо сторінка наша?"
     Його прочитає будь-який скрипт, що опиниться на сторінці. Досить один раз вставити дані з бази через `innerHTML`, і назва нотатки стане кодом. Тому `textContent`, жодних чужих скриптів і короткий термін токена.
 
-??? question "Чому в `index.html` написано `src=\"/assets/app.js\"`, а не `src=\"assets/app.js\"`?"
+??? question "Чому в `index.html` написано `src="/assets/app.js"`, а не `src="assets/app.js"`?"
     Адреса без `/` на початку рахується від поточної сторінки. На `/` вийшло б `/assets/app.js`, а на `/my/4` — `/my/assets/app.js`, якого немає. Тест `test_html_links_are_absolute_and_exist` ловить саме це.
 
 ## Що далі { #next }

@@ -44,7 +44,7 @@ app = with_log(with_timing(router))           # log is outermost, timing is insi
 
 The strings in the code are Ukrainian: `"[новини]"` is "[news]", `"база недоступна"` is "the database is unavailable", and `"немає"` is "not found".
 
-??? question "Think: in what order will the lines `log→`, `timing→`, `←timing`, `←log` appear? And what will happen on `/boom`, where the \"database\" raises an exception?"
+??? question "Think: in what order will the lines `log→`, `timing→`, `←timing`, `←log` appear? And what will happen on `/boom`, where the "database" raises an exception?"
     ```text
     --- 1. middleware простим Python: функція, що загортає обробник
       log→ /news
@@ -384,7 +384,7 @@ The second line lists what the middleware saw: only the `http` request, no WebSo
 
 ## Middleware or a dependency { #middleware-vs-depends }
 
-??? question "Think: admin endpoints must check a token. Should you write that in middleware with `if request.url.path.startswith(\"/api/admin\")` or as a dependency?"
+??? question "Think: admin endpoints must check a token. Should you write that in middleware with `if request.url.path.startswith("/api/admin")` or as a dependency?"
     As a dependency. Middleware doesn't know the route (see [above](#blind-spots)), so a prefix check is a string comparison before routing. A new admin route without this prefix goes through unchecked. `/API/admin` and `//api/admin` get past the check too: FastAPI itself answers them with `404`, but if a proxy or another layer normalizes the path after the check, there is no protection. A dependency runs for the route that was found, sees the parsed parameters, and its `HTTPException` is handled properly.
 
 The main table is in [step 4](../tutorials/04_middleware_redis/middleware.md#middleware-vs-depends). The short rule: middleware is for things that concern **every request, whatever the route** (log, request ID, headers, compression). A dependency is for things that need **the route or parsed data** (user, permissions, database session). If all endpoints need a dependency, attach it at the level of the app or a router: `FastAPI(dependencies=[...])`, `APIRouter(dependencies=[...])` ([Dependencies](../03_fastapi_core/dependencies.md#levels)). Then it still runs only for routes that were found, and still sees the `HTTPException` handlers.

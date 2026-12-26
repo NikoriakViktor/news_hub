@@ -223,7 +223,7 @@ def update_note(changes: NoteUpdate) -> dict:
     return {"changes": fields, "stored": STORED}
 ```
 
-??? question "Подумай: навіщо `exclude_unset=True`? Що буде без нього, якщо надіслати лише `{\"done\": true}`?"
+??? question "Подумай: навіщо `exclude_unset=True`? Що буде без нього, якщо надіслати лише `{"done": true}`?"
     Без нього `model_dump()` поверне **усі** поля, а ненадіслані — зі значенням за замовчуванням: `{'title': None, 'done': True}`. І назву нотатки буде стерто, хоча клієнт її не чіпав. `exclude_unset=True` залишає лише те, що справді прийшло в тілі.
 
 ```text

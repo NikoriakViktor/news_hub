@@ -229,7 +229,7 @@ flowchart TD
 
 Почнемо з першої перевірки. Браузер, відкриваючи WebSocket, сам додає до рукостискання заголовок **`Origin`** — адресу сторінки, з якої йде з'єднання (`https://news.example`).
 
-??? question "Подумай: на сторінці `evil.example` скрипт робить `new WebSocket(\"wss://news.example/ws/…\")`. Для `fetch` браузер застосував би CORS. А тут?"
+??? question "Подумай: на сторінці `evil.example` скрипт робить `new WebSocket("wss://news.example/ws/…")`. Для `fetch` браузер застосував би CORS. А тут?"
     WebSocket **не підпадає під CORS**: браузер дозволяє сторінці `evil.example` відкрити з'єднання до чужого сайту, і cookie сесії `news.example` поїде разом із рукостисканням. Якщо сервер автентифікує за cookie, чужий сайт читає чат від імені користувача — це **Cross-Site WebSocket Hijacking** (CSWSH, «викрадення WebSocket з чужого сайту»). Заголовок `Origin` браузер ставить сам, і сторінка не може його підробити. Тож сервер має його перевірити.
 
 ```python title="ws_app.py (фрагмент)"
@@ -257,7 +257,7 @@ async def room_ws(websocket: WebSocket, room: str) -> None:
    https://news.example.evil.com        HTTP 403
 ```
 
-??? question "Подумай: чому в коді `origin not in ALLOWED_ORIGINS`, а не коротше `origin.startswith(\"https://news.example\")`?"
+??? question "Подумай: чому в коді `origin not in ALLOWED_ORIGINS`, а не коротше `origin.startswith("https://news.example")`?"
     Подивись на останній рядок виводу: `https://news.example.evil.com` **починається** з `https://news.example`, але це піддомен чужого домену `evil.com`, який атакувальник може купити. `startswith` пропустив би його; точний збіг з множиною — ні.
 
 Правила для `Origin`:
@@ -366,7 +366,7 @@ class ChatIn(BaseModel):
     text: str = Field(min_length=1, max_length=500)
 ```
 
-??? question "Подумай: клієнт надіслав `{\"text\": \"привіт\", \"admin\": true}`. Закрити з'єднання чи відповісти помилкою?"
+??? question "Подумай: клієнт надіслав `{"text": "привіт", "admin": true}`. Закрити з'єднання чи відповісти помилкою?"
     Відповісти помилкою в той самий сокет. Тест `test_invalid_message_is_an_error_not_a_disconnect` (він проходить — див. [прогін тестів](#tests)) перевіряє саме це:
 
     ```python title="test_ws.py (фрагмент)"

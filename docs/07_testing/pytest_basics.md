@@ -324,7 +324,7 @@ def test_slugify_rejects_title_without_words() -> None:
 - `match` — регулярний вираз, який **шукається** (`re.search`) у тексті винятку; спецсимволи (`.`, `(`, `?`) екранують `re.escape(...)`.
 - `as error` — `ExceptionInfo`: `error.value` — сам виняток, `error.type` — клас.
 
-??? question "Подумай: а що, як винятку не буде зовсім? Наприклад, `pytest.raises(ValueError)` навколо `reading_time(\"текст\", wpm=1)`?"
+??? question "Подумай: а що, як винятку не буде зовсім? Наприклад, `pytest.raises(ValueError)` навколо `reading_time("текст", wpm=1)`?"
     Тест упаде — бо обіцянка «тут буде виняток» не справдилась:
 
     ```text

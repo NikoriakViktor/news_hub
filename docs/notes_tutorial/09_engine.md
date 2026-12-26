@@ -940,7 +940,7 @@ def update(self, note_id: int, changes: dict) -> Note:
     return note
 ```
 
-??? question "Подумай: у `update` ми передаємо `note.model_dump()` — словник `{\"id\": 4, \"title\": ..., \"done\": ...}`. Чому SQLAlchemy знає, яке значення куди підставити?"
+??? question "Подумай: у `update` ми передаємо `note.model_dump()` — словник `{"id": 4, "title": ..., "done": ...}`. Чому SQLAlchemy знає, яке значення куди підставити?"
     За **іменами**. У SQL стоять `:title`, `:done`, `:id` — і саме такі ключі є в словнику моделі `Note`. З `?` довелося б стежити за порядком: `(note.title, note.done, note_id)`, і переплутати місцями два значення — тиха помилка. Іменовані параметри цю помилку прибирають.
 
 `INSERT ... RETURNING` — база вставляє рядок і **одразу повертає** його, разом з виданим id. Не треба окремо питати «який id ти дала?». SQLite вміє `RETURNING` з версії 3.35, PostgreSQL — давно.
@@ -1143,7 +1143,7 @@ git diff --no-index --stat examples/notes_api/db_01_sqlite_raw/notes_app example
 ??? question "Чим `engine` відрізняється від з'єднання?"
     З'єднання — одна «розмова» з базою. `engine` — фабрика з'єднань з пулом: він знає адресу й діалект, видає з'єднання і забирає їх назад. З'єднань багато й вони короткі, engine — один на весь сервер.
 
-??? question "Чому `get_engine` — `scope=\"lifespan\"`, а `get_connection` — на запит?"
+??? question "Чому `get_engine` — `scope="lifespan"`, а `get_connection` — на запит?"
     Engine і пул дорого створювати, і вони спільні для всіх запитів. З'єднання ж несе транзакцію конкретного запиту, тому в кожного запиту воно своє.
 
 ??? question "Чим `:title` кращий за `?`?"

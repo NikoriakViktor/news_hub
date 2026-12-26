@@ -269,7 +269,7 @@ print(f"200 з порожньою сторінкою: {page.count} новин, e
 
 Для цього є `mock.patch`: він тимчасово замінює ім'я в модулі на мок і **сам** повертає справжнє значення після `with` — навіть якщо тест упав. Друга болячка з [простого Python](#plain-python) зникає. А перша лишається: patch теж міняє лише **одне** ім'я в **одному** модулі.
 
-??? question "Подумай: після `from .parser import parse_rbc_news` у `scraper.py` — який рядок для `mock.patch` правильний: `\"news_hub.parser.parse_rbc_news\"` чи `\"news_hub.scraper.parse_rbc_news\"`?"
+??? question "Подумай: після `from .parser import parse_rbc_news` у `scraper.py` — який рядок для `mock.patch` правильний: `"news_hub.parser.parse_rbc_news"` чи `"news_hub.scraper.parse_rbc_news"`?"
     `"news_hub.scraper.parse_rbc_news"`. Перевірка (`examples/testing/step05/patch_where_used.py`):
 
     ```python
@@ -383,7 +383,7 @@ assert [n["url"] for n in outcome.news] == [same["url"], other["url"]]     # «s
 
 `side_effect` тут — не виняток, а **функція**: мок викликає її з тими самими аргументами і повертає її результат. Так «відповідь сторінки» залежить від `url`: сторінка `a` дає одну новину, сторінка `b` — дві, і одна з них та сама, що на сторінці `a`.
 
-??? question "Подумай: `fetch_one` і `scrape_all_async` лежать в одному файлі. Навіщо тоді `mock.patch(\"news_hub.scraper.fetch_one\")`, хіба не можна просто `scraper.fetch_one = fake_fetch`?"
+??? question "Подумай: `fetch_one` і `scrape_all_async` лежать в одному файлі. Навіщо тоді `mock.patch("news_hub.scraper.fetch_one")`, хіба не можна просто `scraper.fetch_one = fake_fetch`?"
     Можна — це та сама підміна, що в простому Python, і ім'я правильне: `scrape_all_async` шукає `fetch_one` у глобальних іменах модуля `scraper`. Але прибирати за собою довелося б вручну. `mock.patch` повертає справжню функцію навіть тоді, коли тест упав посередині, — тож підміна не протече в наступні тести.
 
 ## Результат { #result }

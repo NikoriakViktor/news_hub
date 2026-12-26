@@ -16,7 +16,7 @@ Taras is drawing two screens in his app. The first one is the list. You tap a no
 
 "Do I have to load the whole list every time just to show one note?" he asks. "And what if there are a thousand of them?"
 
-??? question "Think: how can a client tell the server \"give me note number 2\"? Where in an HTTP request is there a place for this number?"
+??? question "Think: how can a client tell the server "give me note number 2"? Where in an HTTP request is there a place for this number?"
     A `GET` request usually has no body, there is only the **address** (and the headers). So the number has to be in the address. There are two usual ways:
 
     - in the **path**: `/notes/2`, "the resource note number 2";
@@ -284,7 +284,7 @@ limit=-1 -> 200 [{"id":1,"title":"Купити молоко","done":false},{"id"
 
 In Python `result[:-1]` means "everything except the last one". The client asked for something that makes no sense and got a strange but "successful" answer. We will add the rule "from 1 to 100" in [chapter 5](05_rules_docs.md) with `Query(ge=1, le=100)`.
 
-??? question "Think: will `/notes?search=МОЛ` find `Купити молоко` (\"Buy milk\")?"
+??? question "Think: will `/notes?search=МОЛ` find `Купити молоко` ("Buy milk")?"
     Yes: the output is `search=МОЛ -> 200 [{"id":1,"title":"Купити молоко","done":false}]`. The function compares `search.lower()` with `title.lower()`, so it is Python that makes the search ignore letter case.
 
     Remember this result. In [chapter 8](08_raw_sql.md), when the SQLite database does the search, `МОЛ` will **no longer** find `молоко`, and you will see that a database has its own rules.
@@ -381,7 +381,7 @@ git diff --no-index examples/notes_api/api_04_not_found/main.py examples/notes_a
 
 ## Check yourself { #check }
 
-??? question "1. The function is `def get_note(id: int)`, and the decorator is `@app.get(\"/notes/{note_id}\")`. What happens on `/notes/2`?"
+??? question "1. The function is `def get_note(id: int)`, and the decorator is `@app.get("/notes/{note_id}")`. What happens on `/notes/2`?"
     The names do not match. FastAPI will treat `id` as a **query string** parameter (it is not in the path) and a required one (it has no default value). The answer is `422` with `loc: ["query", "id"]`, `missing`.
 
 ??? question "2. Who answered in each case, FastAPI or your code: `/notes/abc`, `/notes/99`, `/nothing`?"
@@ -393,7 +393,7 @@ git diff --no-index examples/notes_api/api_04_not_found/main.py examples/notes_a
 ??? question "4. Does the order of the parameters matter in `?search=и&limit=2` and `?limit=2&search=и`?"
     No. FastAPI looks up parameters by name. Both requests gave the same result: two notes.
 
-??? question "5. Why `raise HTTPException` and not `return {\"detail\": \"...\"}`?"
+??? question "5. Why `raise HTTPException` and not `return {"detail": "..."}`?"
     `return` would give `200` with this dictionary: the client would decide that all is well. `raise` gives status `404` and interrupts the function (even if it was raised by another function that the endpoint called).
 
 ## What's next { #next }

@@ -286,7 +286,7 @@ FastAPI 0.16x. `include_router` більше не копіює маршрути 
     Простий вихід — щоб `api.py` не імпортував модулі роутерів на ім'я взагалі: `routers/__init__.py` збирає готовий
     кортеж `ROUTERS`, а `api.py` робить `from .routers import ROUTERS`.
 
-??? question "Подумай: сторінку Mini App шукають як `FilePath(__file__).parent / \"webapp\" / \"index.html\"`. Що станеться, коли цей рядок переїде в `routers/webapp.py`?"
+??? question "Подумай: сторінку Mini App шукають як `FilePath(__file__).parent / "webapp" / "index.html"`. Що станеться, коли цей рядок переїде в `routers/webapp.py`?"
     `__file__` тепер — `news_hub/routers/webapp.py`, і `parent` — папка `routers`. Прогін з рядком, перенесеним як є:
 
     ```text

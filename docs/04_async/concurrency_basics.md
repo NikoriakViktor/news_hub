@@ -237,7 +237,7 @@ async def fetch_async(name: str, wait: float) -> str:
     return f"{name}: ok"
 ```
 
-??? question "Подумай: що станеться, якщо просто викликати `fetch_async(\"rbc\", 0.1)` — без `await`? Чи надрукується «надіслав запит»?"
+??? question "Подумай: що станеться, якщо просто викликати `fetch_async("rbc", 0.1)` — без `await`? Чи надрукується «надіслав запит»?"
     Ні. Запуск [`coroutine_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/coroutine_demo.py) 2026-12-16:
 
     ```text

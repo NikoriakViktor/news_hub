@@ -327,7 +327,7 @@ def db(engine: Engine) -> Iterator[Session]:
 - `transaction.rollback()` після `yield` — наш фінальний `ROLLBACK`. Він виконається й тоді, коли тест упав ([Фікстури, `yield`](fixtures.md#yield)).
 - Той самий `db` фікстура `client` передає в застосунок через `dependency_overrides[get_db]` ([Тестування FastAPI](testing_fastapi.md#overrides)): API пише в ту саму транзакцію, і після тесту від нього теж нічого не лишається.
 
-??? question "Подумай: без `join_transaction_mode=\"create_savepoint\"` ендпоінт після `IntegrityError` викликає `db.rollback()`. Що зникне?"
+??? question "Подумай: без `join_transaction_mode="create_savepoint"` ендпоінт після `IntegrityError` викликає `db.rollback()`. Що зникне?"
     Уся зовнішня транзакція — разом з даними, які тест підготував на початку. Сесія без цього режиму вважає зовнішню транзакцію своєю, і її `rollback()` відкочує все. Сценарій «перша новина є, дубль → `409`, перша новина на місці» став би неможливим: після `409` зникла б і перша. З режимом `create_savepoint` `rollback()` відкочує лише точку збереження — тобто лише невдалу вставку.
 
 ```python title="tests/test_db.py (фрагмент)"

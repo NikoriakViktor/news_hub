@@ -944,7 +944,7 @@ def update(self, note_id: int, changes: dict) -> Note:
     return note
 ```
 
-??? question "Think: in `update` we pass `note.model_dump()` — the dictionary `{\"id\": 4, \"title\": ..., \"done\": ...}`. How does SQLAlchemy know which value goes where?"
+??? question "Think: in `update` we pass `note.model_dump()` — the dictionary `{"id": 4, "title": ..., "done": ...}`. How does SQLAlchemy know which value goes where?"
     By **name**. The SQL contains `:title`, `:done`, `:id`, and the dictionary of the `Note` model has exactly these keys. With `?` you would have to watch the order: `(note.title, note.done, note_id)`, and swapping two values is a silent error. Named parameters remove this error.
 
 `INSERT ... RETURNING` means the database inserts a row and **returns it right away**, together with the id it gave out. There is no need to ask separately "which id did you give it?". SQLite has supported `RETURNING` since version 3.35, PostgreSQL for a long time.
@@ -1147,7 +1147,7 @@ Compare the `storage.py` of the two steps: `git diff --no-index examples/notes_a
 ??? question "How does an `engine` differ from a connection?"
     A connection is one "conversation" with the database. An `engine` is a connection factory with a pool: it knows the address and the dialect, hands out connections and takes them back. There are many connections and they are short; there is one engine for the whole server.
 
-??? question "Why is `get_engine` `scope=\"lifespan\"`, while `get_connection` is per request?"
+??? question "Why is `get_engine` `scope="lifespan"`, while `get_connection` is per request?"
     The engine and the pool are expensive to create, and all requests share them. A connection, on the other hand, carries the transaction of a specific request, so each request has its own.
 
 ??? question "Why is `:title` better than `?`?"

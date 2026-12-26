@@ -250,7 +250,7 @@ def test_failed_commit_is_500_not_200(client: TestClient) -> None:
 
 ## Результат: що буде без `scope="function"` { #result }
 
-??? question "Подумай: прибери `scope=\"function\"` і запусти цей тест. Який код відповіді отримає клієнт?"
+??? question "Подумай: прибери `scope="function"` і запусти цей тест. Який код відповіді отримає клієнт?"
     У копії кроку замінили `Depends(get_db, scope="function")` на `Depends(get_db)` і запустили тести (FastAPI 0.166.0):
 
     ```text

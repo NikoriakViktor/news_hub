@@ -237,7 +237,7 @@ def test_invalid_body_is_422(client: TestClient, body: dict[str, str], loc: list
 
 Фікстура `client` дає готовий `TestClient` з тестовою базою і фейковою поштою — як саме, [нижче](#overrides).
 
-??? question "Подумай: у відповіді `422` є і `msg` (`\"String should have at least 5 characters\"`), і `loc` (`[\"body\", \"title\"]`). Що надійніше перевіряти в тесті і чому?"
+??? question "Подумай: у відповіді `422` є і `msg` (`"String should have at least 5 characters"`), і `loc` (`["body", "title"]`). Що надійніше перевіряти в тесті і чому?"
     `loc`. Текст `msg` пише Pydantic, і він змінюється між версіями (формулювання, мова, деталі). Шлях до поля — частина контракту API: клієнт за ним знаходить, яке поле підсвітити червоним. Тест на `msg` почервоніє від оновлення бібліотеки, хоча API не змінився.
 
 - **Статус і тіло разом.** `assert (response.status_code, response.json()) == (404, {"detail": "новину не знайдено"})` — одним рядком, і при падінні видно обидва.
@@ -501,7 +501,7 @@ async def aclient() -> AsyncIterator[httpx.AsyncClient]:
 
 ## Помилка сервера: `500` і `raise_server_exceptions` { #server-errors }
 
-??? question "Подумай: пошта кидає `RuntimeError(\"SMTP пароль: hunter2\")`, і `send_digest` його не ловить (ловить лише `ConnectionError`). Що отримає тест, який чекає `status_code == 500`?"
+??? question "Подумай: пошта кидає `RuntimeError("SMTP пароль: hunter2")`, і `send_digest` його не ловить (ловить лише `ConnectionError`). Що отримає тест, який чекає `status_code == 500`?"
     Не `500`, а сам виняток: `TestClient` за замовчуванням **передає** необроблений виняток застосунку в тест.
 
     ```text
@@ -555,7 +555,7 @@ def test_request_id_middleware(client: TestClient, sent: str, kept: bool) -> Non
         assert rid != sent and len(rid) == 32
 ```
 
-??? question "Подумай: Тарас просив `X-Request-ID` у **кожній** відповіді. У тесті `500` вище є рядок `assert \"X-Request-ID\" not in response.headers`. Чому заголовка там немає?"
+??? question "Подумай: Тарас просив `X-Request-ID` у **кожній** відповіді. У тесті `500` вище є рядок `assert "X-Request-ID" not in response.headers`. Чому заголовка там немає?"
     Бо необроблений виняток пролітає крізь `call_next` у middleware `request_id` — до рядка `response.headers["X-Request-ID"] = rid` справа не доходить. Відповідь `500` формує `ServerErrorMiddleware`, що стоїть **зовні** всіх middleware застосунку. Тест чесно фіксує цю межу: обіцянку «у кожній відповіді» застосунок поки не виконує.
 
 - Перевір обидва шляхи: заголовок прийнято і замінено. Значення, яке приходить від клієнта і потрапляє в журнали, — вхідні дані, і їх перевіряють так само, як тіло.

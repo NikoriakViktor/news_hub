@@ -4032,7 +4032,7 @@ Without `label()` the fields of a `Row` are named after the functions, and the D
     Internal Server Error
 ```
 
-??? question "Think: the endpoint prints `print(f\"{rows=}\")` and sees `('Робота', 2, 2.5)`. Is that what the client will get?"
+??? question "Think: the endpoint prints `print(f"{rows=}")` and sees `('Робота', 2, 2.5)`. Is that what the client will get?"
     No. These are tuples from the database, before `response_model`. The client will get whatever `NotebookStatsDTO` makes of them, or a 500, as in the first request. The `rows=` output looks plausible, so the mismatch is easy to miss. Look at the response (`◄──` and the JSON): it shows both the status and the field names.
 
 **See it in the browser.** [`examples/dto_api`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/dto_api) has the same DTOs in a FastAPI project with a `/` page: request buttons, JSON as a tree and an SQL counter for every response (`selectinload` — 2, without it — 4, `joinedload` — 1). One `GET /api/notebooks` request over time:

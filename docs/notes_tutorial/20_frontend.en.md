@@ -377,7 +377,7 @@ The last row matters. In Django, Olena's page could be made with templates and f
 ??? question "Why is a token in `sessionStorage` a risk if the page is ours?"
     Any script that gets onto the page can read it. It is enough to insert data from the database through `innerHTML` once, and a note's title becomes code. Hence `textContent`, no third-party scripts and a short token lifetime.
 
-??? question "Why does `index.html` say `src=\"/assets/app.js\"` and not `src=\"assets/app.js\"`?"
+??? question "Why does `index.html` say `src="/assets/app.js"` and not `src="assets/app.js"`?"
     An address without `/` at the start is counted from the current page. On `/` it would give `/assets/app.js`, but on `/my/4` it would give `/my/assets/app.js`, which does not exist. The test `test_html_links_are_absolute_and_exist` catches exactly this.
 
 ## What's next { #next }

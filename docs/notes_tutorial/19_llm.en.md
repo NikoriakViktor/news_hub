@@ -206,7 +206,7 @@ Dmytro adds a rule to the prompt, "dreams are not tasks", and Japan is now fine.
 
 Checking a prompt with one example in `/docs` is like checking a function with one `print`. A prompt is code too, and it needs tests too. For a language model they are called an **eval**: a set of input texts and the rules by which the answer is graded.
 
-??? question "Think: why can't an eval say `assert reply == '{\"notes\": [{\"title\": \"Купити молоко\", ...}]}'`?"
+??? question "Think: why can't an eval say `assert reply == '{"notes": [{"title": "Купити молоко", ...}]}'`?"
     The model words it a little differently each time: "Купити молоко" ("Buy milk"), "Купити молока" ("Buy some milk"), "Купити молоко завтра" ("Buy milk tomorrow"). All three are right. So an eval checks the **substance**: how many notes there are, which word stems appear in the titles (`молок`, "milk"), what must not be there (`хліб`, "bread", after "no need for bread"), and what is marked `done`.
 
 ### Seven variants, each changes one thing { #variants }

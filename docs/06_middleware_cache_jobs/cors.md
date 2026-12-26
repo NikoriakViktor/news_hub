@@ -105,7 +105,7 @@ app.add_middleware(CORSMiddleware, allow_origins=["https://ui.example.com"])
 
 Браузер надсилає запит одразу, якщо він «простий»: `GET`, `HEAD` або `POST` лише з безпечними заголовками і `Content-Type` одним із `application/x-www-form-urlencoded`, `multipart/form-data`, `text/plain`. Такий запит міг надіслати й звичайна HTML-форма, тож нового ризику він не додає.
 
-??? question "Подумай: Тарас робить `fetch` з `method: \"DELETE\"` і заголовком `Authorization`. Чи надішле браузер цей запит одразу?"
+??? question "Подумай: Тарас робить `fetch` з `method: "DELETE"` і заголовком `Authorization`. Чи надішле браузер цей запит одразу?"
     Ні. Спершу браузер спитає сервер окремим запитом `OPTIONS`: «чи можна з `ui.example.com` зробити `DELETE` із заголовком `authorization`?». Це і є **preflight** — попередній запит. Лише якщо відповідь дозволяє, браузер надішле сам `DELETE`.
 
 Preflight потрібен для всього, що не «просте»:
@@ -221,7 +221,7 @@ app.add_middleware(
 
 За специфікацією Fetch браузер не віддає відповідь на запит з cookie, якщо в ній `Access-Control-Allow-Origin: *`. Можна подумати, що ця комбінація просто не працює.
 
-??? question "Подумай: `allow_origins=[\"*\"]` і `allow_credentials=True`. Що Starlette поставить в `Access-Control-Allow-Origin` для запиту з `evil.example`?"
+??? question "Подумай: `allow_origins=["*"]` і `allow_credentials=True`. Що Starlette поставить в `Access-Control-Allow-Origin` для запиту з `evil.example`?"
     Не `*`, а саме `https://evil.example`. **Starlette підставляє в `Access-Control-Allow-Origin` джерело, з якого прийшов запит**:
 
     ```text
@@ -246,7 +246,7 @@ app.add_middleware(
 
 Під «credentials» у CORS розуміють те, що браузер додає до запиту **сам**: cookie, вбудовану HTTP-автентифікацію (Basic, яку пам'ятає браузер) і клієнтські TLS-сертифікати. Заголовок `Authorization: Bearer ...`, який скрипт ставить вручну, сюди **не належить**. Для нього `allow_credentials` не потрібен. Потрібен `"Authorization"` в `allow_headers`, бо це нестандартний заголовок і він викликає preflight.
 
-??? question "Подумай: API приймає JWT у заголовку `Authorization`. Що втратить чужий сайт, навіть якщо `allow_origins=[\"*\"]`?"
+??? question "Подумай: API приймає JWT у заголовку `Authorization`. Що втратить чужий сайт, навіть якщо `allow_origins=["*"]`?"
     Токен. Браузер не додає `Authorization` сам — його ставить скрипт, а скрипт чужого сайту токена користувача не знає. Тож чужий сайт отримає лише `401`.
 
 Звідси практичне правило: API з JWT у заголовку (як News Hub) не потребує `allow_credentials=True`. Чужий сайт не знає токена користувача, тож навіть з `["*"]` він отримає лише `401`.
@@ -297,7 +297,7 @@ class Settings(BaseSettings):
         return value
 ```
 
-??? question "Подумай: навіщо валідатор обрізає `/` у кінці? Що станеться з `allow_origins=[\"https://ui.example.com/\"]`?"
+??? question "Подумай: навіщо валідатор обрізає `/` у кінці? Що станеться з `allow_origins=["https://ui.example.com/"]`?"
     Заголовка CORS не буде зовсім:
 
     ```text

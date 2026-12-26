@@ -310,13 +310,13 @@ git diff --no-index examples/notes_api/api_01_hello/main.py examples/notes_api/a
 
 ## Check yourself { #check }
 
-??? question "1. What does the line `@app.get(\"/notes\")` do at the moment Python reads the file?"
+??? question "1. What does the line `@app.get("/notes")` do at the moment Python reads the file?"
     It only registers the function under it as the answer to `GET /notes`. The function itself is called later, for every such request.
 
 ??? question "2. In the server console there is not a single line between `──► GET /favicon.ico` and `◄── 404`. What does that mean?"
     The browser asked for the site icon on its own, and the application has no such address. FastAPI answered `404` by itself, our code was not called.
 
-??? question "3. A function returned `{\"done\": False}`. What does the client receive?"
+??? question "3. A function returned `{"done": False}`. What does the client receive?"
     The JSON text `{"done":false}` with status code `200`. FastAPI does the Python → JSON conversion.
 
 ??? question "4. Where does `/docs` take the description of an endpoint from?"

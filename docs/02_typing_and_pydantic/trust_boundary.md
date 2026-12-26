@@ -427,8 +427,8 @@ except ValidationError as error:         # include_input=False: сирі bytes �
 
 | Межа | Сире | Модель / перевірка | Відмова | Файл, крок |
 |---|---|---|---|---|
-| HTML стрічки | `list[RawNews]` | `NewsItem` через `validate_news` | `Rejected` з причинами | `models.py`, 1 |
-| файл знімка | JSON | `TypeAdapter(list[RawNews])` | `ValidationError` при завантаженні | `snapshot.py`, 1 |
+| HTML стрічки | `list[RawNews]` | `NewsItem` через `validate_news` | `Rejected` з причинами | `models.py`, 2 |
+| файл знімка | JSON | `TypeAdapter(list[RawNews])` | `ValidationError` при завантаженні | `snapshot.py`, 2 |
 | збір новин | тіло `POST /api/scrape` | `ScrapeRequest` | `422` | `api.py`, 2 |
 | нова новина | `NewsCreate` (рядки) | `NewsItem.from_raw` у `try` | `422` без `body` у `loc` | `api.py`, 3 |
 | зміна новини | тіло `PATCH` | `NewsPatch` + `not_null` | `422` | `api.py`, 3 |
@@ -605,8 +605,8 @@ Webhook спершу розбирає тіло моделлю, а потім п�
 
 | Межа | Сире | Модель / перевірка | Відмова | Файл, крок |
 |---|---|---|---|---|
-| HTML стрічки | `list[RawNews]` | `NewsItem` через `validate_news` | `Rejected` з причинами | `models.py`, 1 |
-| файл знімка | JSON | `TypeAdapter(list[RawNews])` | `ValidationError` при завантаженні | `snapshot.py`, 1 |
+| HTML стрічки | `list[RawNews]` | `NewsItem` через `validate_news` | `Rejected` з причинами | `models.py`, 2 |
+| файл знімка | JSON | `TypeAdapter(list[RawNews])` | `ValidationError` при завантаженні | `snapshot.py`, 2 |
 | збір новин | тіло `POST /api/scrape` | `ScrapeRequest` | `422` | `api.py`, 2 |
 | нова новина | `NewsCreate` (рядки) | `NewsItem.from_raw` у `try` | `422` без `body` у `loc` | `api.py`, 3 |
 | зміна новини | тіло `PATCH` | `NewsPatch` + `not_null` | `422` | `api.py`, 3 |

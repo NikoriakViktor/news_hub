@@ -362,7 +362,7 @@ response = client.get("/health")
 print(response.status_code, response.text)
 ```
 
-??? question "Подумай: ендпоінт `/health` працює правильно і повертає `{\"status\": \"ok\"}`. Що отримає клієнт?"
+??? question "Подумай: ендпоінт `/health` працює правильно і повертає `{"status": "ok"}`. Що отримає клієнт?"
     ```text
     500 Internal Server Error
     ```

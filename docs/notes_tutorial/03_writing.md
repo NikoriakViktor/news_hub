@@ -151,7 +151,7 @@ $ curl -X POST http://127.0.0.1:8000/notes -H 'Content-Type: application/json' -
 
 Зламаний JSON — теж `422`, і `loc` показує позицію символу, де розбір зупинився.
 
-??? question "Подумай: `\"yes\"` став `True`, а зайве поле `color` зникло без помилки. Це добре чи погано?"
+??? question "Подумай: `"yes"` став `True`, а зайве поле `color` зникло без помилки. Це добре чи погано?"
     Залежить від API. Типовий режим Pydantic — **поблажливий** (lax): перетворює, що може, і не скаржиться на зайве. Клієнтам так простіше.
 
     Але Тарас може роками надсилати `"colour"` з помилкою в слові й не знати, що сервер його ігнорує. Модель можна зробити суворою: `model_config = ConfigDict(extra="forbid")` — зайве поле дасть `422`. Про суворий режим — [Частина III: суворий режим](../02_typing_and_pydantic/strict_mode.md) і [`ConfigDict`](../02_typing_and_pydantic/config_dict.md).
@@ -431,10 +431,10 @@ git diff --no-index examples/notes_api/api_06_create/main.py examples/notes_api/
 ??? question "1. Звідки FastAPI бере параметр `note: NoteCreate` — зі шляху, з рядка запиту чи з тіла? А `note_id: int`?"
     `note: NoteCreate` — з тіла (анотація — модель Pydantic). `note_id: int` — зі шляху, якщо в шляху є `{note_id}`, інакше з рядка запиту.
 
-??? question "2. Клієнт надіслав `{\"title\": 123}`. Що буде?"
+??? question "2. Клієнт надіслав `{"title": 123}`. Що буде?"
     `422`, `string_type`: Pydantic у звичайному режимі **не** перетворює число на рядок для поля `str`. (А от рядок `"yes"` на `bool` — перетворює.)
 
-??? question "3. Чому `POST` з `params={\"title\": ...}` дав `422` з `loc: [\"body\"]`, а не `[\"body\", \"title\"]`?"
+??? question "3. Чому `POST` з `params={"title": ...}` дав `422` з `loc: ["body"]`, а не `["body", "title"]`?"
     Тіла не було взагалі. FastAPI не дійшов до перевірки полів: бракує самого тіла цілком.
 
 ??? question "4. Ти прибрав `response_model=Note`, а функція повертає словник з `secret`. Що побачить клієнт?"
