@@ -330,7 +330,7 @@ git diff --no-index examples/notes_api/api_11_depends_chain/main.py examples/not
 git diff --no-index examples/notes_api/api_09_validation_docs/main.py examples/notes_api/api_12_project/notes_app/routers/notes.py
 ```
 
-- один `main.py` → пакет `notes_app/` з п'яти файлів + `pyproject.toml` з `entrypoint`;
+- один `main.py` → пакет `notes_app/` з шести модулів + `pyproject.toml` з `entrypoint`;
 - `@app.get("/notes/{note_id}", tags=["notes"])` → `@router.get("/{note_id}")` у `APIRouter(prefix="/notes", tags=["notes"])`;
 - словник `NOTES` → клас `NoteStorage`; залежності повертають модель `Note`, а не `dict`;
 - `Depends(get_storage)` → `Depends(get_storage, scope="lifespan")`;

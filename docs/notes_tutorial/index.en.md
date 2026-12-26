@@ -108,7 +108,7 @@ flowchart TD
 | [21. A Contract That Speaks Up](21_client.md) | a TypeScript client generated from OpenAPI, a contract test | `web_02_client` |
 | [22. An Address That Does Not Need the Laptop](22_cloud.md) | `fastapi login`, `fastapi deploy`, `.fastapicloudignore`, what to check before strangers come | `examples/dto_api` |
 | [23. Django or FastAPI](django_or_fastapi.md) | what each one gives you, which one to choose | — |
-| [23. What's Next: News](next.md) | how to read the news aggregator after the notes | — |
+| [24. What's Next: News](next.md) | how to read the news aggregator after the notes | — |
 
 ## How to work { #how-to-work }
 
@@ -143,7 +143,7 @@ flowchart TD
 
 6. **Break it on purpose:** send the wrong number, an empty field, an id that does not exist. See who answered: FastAPI or your code.
 
-Before you start you will need Python 3.10+ and basic Python: functions, dictionaries, classes. Types and Pydantic are explained along the way; for the details see [Part III](../02_typing_and_pydantic/README.md). If you know Django, every chapter has a small "How Django does it" table. The Django version of the notes itself is in the book [Notes Chat App](https://nikoriak.dev/notes_chat_app/).
+Before you start you will need Python 3.10+ and basic Python: functions, dictionaries, classes. Types and Pydantic are explained along the way; for the details see [Part III](../02_typing_and_pydantic/README.md). If you know Django, every chapter has a small "How Django does it" table. The Django version of the notes itself is in the book [Notes Chat App](https://nikoriak.dev/notes_chat_app/en/).
 
 Next: [chapter 1. The First API](01_first_api.md). Taras is waiting for at least one address that answers, and that is where it all begins.
 

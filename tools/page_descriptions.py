@@ -19,6 +19,8 @@ from collections import Counter
 from pathlib import Path
 
 LIMIT = 155
+PROMISE = re.compile(r'(?:Що ти винесеш з цього розділу|What you will take away from this chapter)\W+(?=\w)')
+NAVIGATION = re.compile(r'^(?:Маршрут «|(?:The )?[“"]?Zero to Hero|Route ["“]|The [“"]Zero)')
 META = re.compile(r'(<meta (?:name|property)="(?:description|og:description|twitter:description)" content=")([^"]*)(")')
 DESC = re.compile(r'<meta name="description" content="([^"]*)"')
 ARTICLE = re.compile(r'<article[^>]*>(.*?)</article>', re.S)
@@ -49,6 +51,10 @@ def first_paragraph(page: str) -> str | None:
         if SKIP.search(inner):
             continue
         text = text_of(inner)
+        if promise := PROMISE.search(text):  # the chapter's own summary is the best snippet
+            return shorten(text[promise.end():])
+        if NAVIGATION.search(text):
+            continue
         if len(text) < 20 and not parts:
             continue
         parts.append(text)
