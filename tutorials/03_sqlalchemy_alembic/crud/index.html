@@ -5970,7 +5970,7 @@
 </details>
 <p><code>UPDATE</code> ендпоінт не пише: після <code>setattr</code> сесія знає, що рядок змінено, і <code>commit()</code> у <code>get_db</code> відправить <code>UPDATE</code> (<a href="../session_per_request/#get-db">розділ 3</a>).</p>
 <details class="question">
-<summary>Подумай: навіщо валідатор <code>not_null</code>? Без нього <code>{\"title\": null}</code> пройде перевірку тіла — тип <code>str | None</code> дозволяє <code>None</code>. Що станеться далі?</summary>
+<summary>Подумай: навіщо валідатор <code>not_null</code>? Без нього <code>{"title": null}</code> пройде перевірку тіла — тип <code>str | None</code> дозволяє <code>None</code>. Що станеться далі?</summary>
 <p><code>setattr(row, "title", None)</code>, а потім відповідь <code>NewsOut</code> вимагає <code>title: str</code>. Падає вже <strong>відповідь</strong>, і клієнт отримує <code>500</code>, а не <code>422</code>. Деталі — у попередженні нижче.</p>
 </details>
 <div class="admonition warning">
@@ -5991,7 +5991,7 @@
 <a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>    <span class="k">return</span> <span class="n">Response</span><span class="p">(</span><span class="n">status_code</span><span class="o">=</span><span class="n">status</span><span class="o">.</span><span class="n">HTTP_204_NO_CONTENT</span><span class="p">)</span>
 </code></pre></div>
 <details class="question">
-<summary>Подумай: що повернути клієнту після видалення? Видалену новину, <code>{\"ok\": true}</code> чи нічого?</summary>
+<summary>Подумай: що повернути клієнту після видалення? Видалену новину, <code>{"ok": true}</code> чи нічого?</summary>
 <p>Нічого. <code>204 No Content</code> означає «зроблено, і тіла немає». Тому ендпоінт повертає порожню <code>Response</code>, а не словник. Клієнту не потрібні дані того, чого вже немає.</p>
 </details>
 <p>Зверни увагу на дві залежності: <code>RowDep</code> і <code>RepoDep</code>. Вони отримують ту саму сесію (<a href="../session_per_request/#get-db">розділ 3</a>): знайти й видалити — одна транзакція.</p>
@@ -6117,7 +6117,7 @@
 <h2 id="pitfall">Пастка: «<code>PATCH</code> стер мені заголовок»<a class="headerlink" href="#pitfall" title="Permanent link">&para;</a></h2>
 <p>Хтось «спростив» <code>update_news</code> і прибрав <code>exclude_unset=True</code>: <code>for field, value in body.model_dump().items()</code>.</p>
 <details class="question">
-<summary>Подумай: клієнт надсилає <code>PATCH {\"category\": \"Економіка\"}</code>. Що станеться із заголовком?</summary>
+<summary>Подумай: клієнт надсилає <code>PATCH {"category": "Економіка"}</code>. Що станеться із заголовком?</summary>
 <p><code>model_dump()</code> без <code>exclude_unset</code> дає <code>{'title': None, 'category': 'Економіка'}</code> (запуск вище). Цикл виконає <code>setattr(row, "title", None)</code>. Відповідь <code>NewsOut</code> вимагає <code>title: str</code>, тож клієнт отримає <code>500</code>, а зміну категорії буде відкочено разом з усім. Перевірили в копії кроку з <code>body.model_dump()</code> (тестовий клієнт, SQLite):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>PATCH 500 | GET Новини
 </code></pre></div>

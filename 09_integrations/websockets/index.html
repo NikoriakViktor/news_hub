@@ -5295,7 +5295,7 @@
 <h2 id="origin">Рукостискання і <code>Origin</code><a class="headerlink" href="#origin" title="Permanent link">&para;</a></h2>
 <p>Почнемо з першої перевірки. Браузер, відкриваючи WebSocket, сам додає до рукостискання заголовок <strong><code>Origin</code></strong> — адресу сторінки, з якої йде з'єднання (<code>https://news.example</code>).</p>
 <details class="question">
-<summary>Подумай: на сторінці <code>evil.example</code> скрипт робить <code>new WebSocket(\"wss://news.example/ws/…\")</code>. Для <code>fetch</code> браузер застосував би CORS. А тут?</summary>
+<summary>Подумай: на сторінці <code>evil.example</code> скрипт робить <code>new WebSocket("wss://news.example/ws/…")</code>. Для <code>fetch</code> браузер застосував би CORS. А тут?</summary>
 <p>WebSocket <strong>не підпадає під CORS</strong>: браузер дозволяє сторінці <code>evil.example</code> відкрити з'єднання до чужого сайту, і cookie сесії <code>news.example</code> поїде разом із рукостисканням. Якщо сервер автентифікує за cookie, чужий сайт читає чат від імені користувача — це <strong>Cross-Site WebSocket Hijacking</strong> (CSWSH, «викрадення WebSocket з чужого сайту»). Заголовок <code>Origin</code> браузер ставить сам, і сторінка не може його підробити. Тож сервер має його перевірити.</p>
 </details>
 <div class="highlight"><span class="filename">ws_app.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">ALLOWED_ORIGINS</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s2">"https://news.example"</span><span class="p">,</span> <span class="s2">"http://localhost:8000"</span><span class="p">,</span> <span class="s2">"http://127.0.0.1:8000"</span><span class="p">})</span>
@@ -5319,7 +5319,7 @@
 <a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>   https://news.example.evil.com        HTTP 403
 </code></pre></div>
 <details class="question">
-<summary>Подумай: чому в коді <code>origin not in ALLOWED_ORIGINS</code>, а не коротше <code>origin.startswith(\"https://news.example\")</code>?</summary>
+<summary>Подумай: чому в коді <code>origin not in ALLOWED_ORIGINS</code>, а не коротше <code>origin.startswith("https://news.example")</code>?</summary>
 <p>Подивись на останній рядок виводу: <code>https://news.example.evil.com</code> <strong>починається</strong> з <code>https://news.example</code>, але це піддомен чужого домену <code>evil.com</code>, який атакувальник може купити. <code>startswith</code> пропустив би його; точний збіг з множиною — ні.</p>
 </details>
 <p>Правила для <code>Origin</code>:</p>
@@ -5453,7 +5453,7 @@
 <a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>    <span class="n">text</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span><span class="n">min_length</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">max_length</span><span class="o">=</span><span class="mi">500</span><span class="p">)</span>
 </code></pre></div>
 <details class="question">
-<summary>Подумай: клієнт надіслав <code>{\"text\": \"привіт\", \"admin\": true}</code>. Закрити з'єднання чи відповісти помилкою?</summary>
+<summary>Подумай: клієнт надіслав <code>{"text": "привіт", "admin": true}</code>. Закрити з'єднання чи відповісти помилкою?</summary>
 <p>Відповісти помилкою в той самий сокет. Тест <code>test_invalid_message_is_an_error_not_a_disconnect</code> (він проходить — див. <a href="#tests">прогін тестів</a>) перевіряє саме це:</p>
 <div class="highlight"><span class="filename">test_ws.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="n">olena</span><span class="o">.</span><span class="n">send_text</span><span class="p">(</span><span class="s1">'{"text": "привіт", "admin": true}'</span><span class="p">)</span>   <span class="c1"># одна помилка: порядок кількох Pydantic може змінити</span>
 <a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="k">assert</span> <span class="n">olena</span><span class="o">.</span><span class="n">receive_json</span><span class="p">()</span> <span class="o">==</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"error"</span><span class="p">,</span> <span class="s2">"detail"</span><span class="p">:</span> <span class="s2">"extra_forbidden"</span><span class="p">}</span>
