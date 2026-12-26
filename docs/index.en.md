@@ -8,8 +8,8 @@ A news aggregator on FastAPI, built in 12 steps: from a parser with type annotat
 nginx → API → PostgreSQL + Redis stack in Docker Compose with CI/CD on GitHub Actions.
 
 <!-- en-only -->
-!!! note "The English edition is in progress"
-    The book is being translated from Ukrainian page by page. A page that is not translated yet opens in Ukrainian. Program output is always shown exactly as the examples print it, so some of it is in Ukrainian.
+!!! note "Output in Ukrainian"
+    Program output is shown exactly as the examples print it, so some of it is in Ukrainian.
 <!-- /en-only -->
 
 ```mermaid
