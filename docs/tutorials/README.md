@@ -30,10 +30,14 @@ flowchart TD
         direction LR
         S10["10 · Docker"] --> S11["11 · Compose<br>і деплой"] --> S12["12 · CI/CD"]
     end
-    A --> B --> C
+    subgraph D["йдемо далі"]
+        direction LR
+        S13["13 · потоки"] --> S14["14 · телеметрія"] --> S15["15 · хмара"]
+    end
+    A --> B --> C --> D
 
-    class S0,S1,S2,S3,S4,S5,S6,S7,S8,S9,S10,S11 step
-    class S12 success
+    class S0,S1,S2,S3,S4,S5,S6,S7,S8,S9,S10,S11,S12,S13,S14 step
+    class S15 success
 ```
 
 | Крок | Що болить | Що додається | Тестів |

@@ -621,7 +621,7 @@ print("створено:", created.status_code, "count =", api.get("/api/news/co
     INFO news_hub: 45533308 GET /api/news/count → 200 1.8 ms
     ```
 
-    Обидва читання — `MISS` з бази, жодного HIT: кешу немає. `POST /api/news` — `201`, новина в базі (`count = 169`). На кожен запит — одне попередження: після першої помилки `NewsCache` Redis не чіпає. Чому `POST /api/scrape` пройшов без ліміту — [наступний розділ](rate_limit.md#redis-down).
+    Обидва читання — `MISS` з бази, жодного HIT: кешу немає. `POST /api/news` — `201`, новина в базі (`count = 169`). Кеш попереджає один раз на запит: після першої помилки `NewsCache` Redis не чіпає. У `POST /api/scrape` попереджень два, бо перше — від ліміту запитів. Чому `POST /api/scrape` пройшов без ліміту — [наступний розділ](rate_limit.md#redis-down).
 
 ```mermaid
 flowchart TD

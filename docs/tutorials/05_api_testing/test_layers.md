@@ -269,7 +269,7 @@ flowchart LR
         UP["parser, models<br>на fixtures/*.html"]
         US["fetch_one"] --> UM["Mock<br>ClientSession"]
     end
-    subgraph I ["integration: 47 тестів"]
+    subgraph I ["integration: 53 тести"]
         TC["TestClient /<br>httpx.AsyncClient"] --> APP["FastAPI app<br>middleware, Depends"]
         APP --> DB["SQLite у пам'яті<br>або PostgreSQL"]
         APP --> RD["fakeredis<br>або Redis"]

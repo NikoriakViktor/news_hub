@@ -242,7 +242,7 @@ flowchart TD
     pydantic.errors.PydanticUserError: Please use `typing_extensions.TypedDict` instead of `typing.TypedDict` on Python < 3.12.
     ```
 
-    `typing_extensions` встановлюється разом із Pydantic і є в `requirements.txt` кроку. З ним усі 12 тестів проходять і на 3.10, і на 3.12.
+    `typing_extensions` встановлюється разом із Pydantic і є в `requirements.txt` кроку. З ним усі 25 тестів кроку проходять і на 3.11, і на 3.12.
 
 ## Розгадка: що бачить `mypy` { #mypy }
 
@@ -284,7 +284,7 @@ def hour(item: NewsItem) -> int:
 
 ```text
 $ mypy --strict news_hub
-Success: no issues found in 4 source files
+Success: no issues found in 7 source files
 ```
 
 `--strict` вмикає найсуворіші перевірки: кожна функція має анотації, і жодного неявного `Any`. `Any` — це особливий тип «що завгодно»: з ним `mypy` перестає перевіряти.

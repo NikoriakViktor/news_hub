@@ -10,7 +10,7 @@
 
 ## Де ми зараз { #where }
 
-Ця книга будує **новинний агрегатор** News Hub. Агрегатор — програма, яка збирає новини з сайтів в одне місце. Для Дмитра це не зручність, а фільтр: після 24 лютого він хоче читати менше, без дублів і тоді, коли сам вирішить ([крок 0](../00_first_api/index.md#story)). За 12 кроків він обросте API, перевіркою даних, базою, кешем, підсумками від LLM, Telegram-ботом і Docker. Кожен наступний крок — рефакторинг попереднього: ми не переписуємо проєкт, а покращуємо той самий код.
+Ця книга будує **новинний агрегатор** News Hub. Агрегатор — програма, яка збирає новини з сайтів в одне місце. Для Дмитра це не зручність, а фільтр: після 24 лютого він хоче читати менше, без дублів і тоді, коли сам вирішить ([крок 0](../00_first_api/index.md#story)). За 15 кроків він обросте API, перевіркою даних, базою, кешем, підсумками від LLM, Telegram-ботом і Docker. Кожен наступний крок — рефакторинг попереднього: ми не переписуємо проєкт, а покращуємо той самий код.
 
 Починаємо не з нуля. Є робочий стартовий парсер сайту rbc.ua — функція `parse_rbc_news(html) -> list[dict]`. Вона отримує HTML сторінки й повертає список словників. Як вона шукає новини? Спершу — блоки з відомими CSS-класами. Якщо таких немає, бере всі посилання, де в адресі є `/news/`, а в тексті — щось на кшталт «14:19 Заголовок». Кожна новина — словник з п'ятьма рядками: `title`, `url`, `category`, `description`, `datetime`. Як саме вона це робить, розібрано рядок за рядком у розділі [Парсер: з HTML у новини](parser.md).
 
@@ -119,7 +119,7 @@ flowchart TD
 | [`news_hub/store.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_fastapi_basics/news_hub/store.py) | `NewsStore` — словники новин у пам'яті, ключ — `url`; мова й джерело — з рядка URL | новий |
 | [`news_hub/scraper.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_fastapi_basics/news_hub/scraper.py) | `scrape_all_async`, `scrape_sequential` на aiohttp | новий |
 | [`postman/news_hub.postman_collection.json`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_fastapi_basics/postman/news_hub.postman_collection.json) | 7 запитів з перевірками | новий |
-| [`tests/test_api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_fastapi_basics/tests/test_api.py) | 12 тестів API через `TestClient` і 3 тести `test_pain_*`, що фіксують, що код пропускає | новий |
+| [`tests/test_api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_fastapi_basics/tests/test_api.py) | 13 тестів через `TestClient`: 10 про API і 3 `test_pain_*`, що фіксують, що код пропускає | новий |
 | [`news_hub/parser.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_fastapi_basics/news_hub/parser.py), `snapshot.py`, `data/` | стартовий парсер `parse_rbc_news` (BeautifulSoup; розібраний у [розділі 3](parser.md)) і знімок 168 новин | стартові |
 
 ## Порядок читання { #reading-order }
