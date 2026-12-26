@@ -372,6 +372,6 @@ git diff --no-index examples/notes_api/api_07_response_model/main.py examples/no
 
 ## Що далі { #next }
 
-CRUD готовий. Але нотатку з порожньою назвою `""` або назвою на 10 000 символів сервер прийме. `limit=-1` — теж. А `null` у `PATCH` ламає дані. [Розділ 5. Правила і документація: `Field`, `Query`, `summary`](05_rules_docs.md).
+**Точка росту.** CRUD готовий. Але нотатку з порожньою назвою `""` або назвою на 10 000 символів сервер прийме. `limit=-1` — теж. А `null` у `PATCH` ламає дані. [Розділ 5. Правила і документація: `Field`, `Query`, `summary`](05_rules_docs.md).
 
 Офіційна документація FastAPI (українською): [Тіло — оновлення](https://fastapi.tiangolo.com/uk/tutorial/body-updates/) — [часткове оновлення `PATCH`](https://fastapi.tiangolo.com/uk/tutorial/body-updates/#partial-updates-with-patch), [`exclude_unset`](https://fastapi.tiangolo.com/uk/tutorial/body-updates/#using-pydantics-exclude-unset-parameter); [Код статусу відповіді](https://fastapi.tiangolo.com/uk/tutorial/response-status-code/); [Обробка помилок](https://fastapi.tiangolo.com/uk/tutorial/handling-errors/).

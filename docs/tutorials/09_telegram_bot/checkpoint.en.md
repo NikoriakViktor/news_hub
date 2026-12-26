@@ -237,6 +237,8 @@ Whom will the bot never answer? The output of such a greeting against the double
 
 ## What Is Next { #next }
 
+**Growth point.** The bot writes on its own while Dmytro's laptop is on. Try to run everything on another computer: it needs the same version of Python, the same libraries, a dozen variables and the migrations. Any small thing may be different.
+
 [Step 10. The Docker Image](../10_docker/index.md): `news_hub` in an image: the API, the bot and migrations run the same way on any machine, while `BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` and other secrets come as environment variables, not from the image.
 
 **Official documentation:** [aiogram](https://docs.aiogram.dev/en/latest/) — handlers and routers; [Telegram Bot API](https://core.telegram.org/bots/api) — all the methods of a bot.

@@ -255,6 +255,8 @@ $ docker inspect -f '{{.State.ExitCode}}' fb
 
 ## What comes next { #next }
 
+**Growth point.** The image is the same everywhere, but to make it work you typed four commands in the right order: the network, Redis, the migrations, the API. On a server a mistake in the order shows up in front of real people. Who will remember the order instead of you?
+
 [Step 11. Docker Compose and Deployment](../11_compose_deploy/index.md): the network, the volume, the start order (first the database, then migrations, then the API, when `/health/ready` answers) and nginx in one `docker-compose.yml`; PostgreSQL instead of SQLite; deployment to a server.
 
 **Official documentation:** [FastAPI in Containers](https://fastapi.tiangolo.com/deployment/docker/): the image and the start command; [Dockerfile reference](https://docs.docker.com/reference/dockerfile/): `USER`, `CMD`, `HEALTHCHECK`.

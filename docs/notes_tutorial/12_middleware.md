@@ -558,6 +558,6 @@ git diff --no-index --stat examples/notes_api/mw_01_middleware/notes_app example
 
 ## Що далі { #next }
 
-Тепер Тарас бачить у кожній відповіді `X-Process-Time`. І бачить, що перший `GET /notes` триває 20 мс, а наступні — по 2–6 мс, хоча нотатки ніхто не змінював. Кожен раз сервер ходить у базу по той самий список. У [розділі 13](13_cache.md) список ляже в Redis — і повторний запит обійдеться без SQL.
+**Точка росту.** Тепер Тарас бачить у кожній відповіді `X-Process-Time`. І бачить, що перший `GET /notes` триває 20 мс, а наступні — по 2–6 мс, хоча нотатки ніхто не змінював. Кожен раз сервер ходить у базу по той самий список. У [розділі 13](13_cache.md) список ляже в Redis — і повторний запит обійдеться без SQL.
 
 Документація: [Middleware](https://fastapi.tiangolo.com/uk/tutorial/middleware/), [порядок кількох middleware](https://fastapi.tiangolo.com/uk/tutorial/middleware/#multiple-middleware-execution-order), [CORS](https://fastapi.tiangolo.com/uk/tutorial/cors/), [вбудовані middleware](https://fastapi.tiangolo.com/uk/advanced/middleware/), [CORS у MDN](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS).

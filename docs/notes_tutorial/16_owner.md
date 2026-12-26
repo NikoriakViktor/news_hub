@@ -339,6 +339,6 @@ $ git diff --no-index --stat auth_03_owner auth_04_login_limit    (без README
 
 ## Що далі { #next }
 
-Нотатки тепер — справжній маленький сервіс з користувачами. Але чи справді все це працює — і чи працюватиме після наступної зміни? Розкладемо тести на шари, підмінимо залежності, виміряємо покриття й віддамо все конвеєру — [розділ 17](17_testing.md).
+**Точка росту.** Нотатки тепер — справжній маленький сервіс з користувачами. Але чи справді все це працює — і чи працюватиме після наступної зміни? Розкладемо тести на шари, підмінимо залежності, виміряємо покриття й віддамо все конвеєру — [розділ 17](17_testing.md).
 
 Документація: [OWASP API1:2023 BOLA](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/), [OWASP A01](https://owasp.org/Top10/A01_2021-Broken_Access_Control/), [OWASP A07](https://owasp.org/Top10/A07_2021-Identification_and_Authentication_Failures/), [FastAPI: поточний користувач](https://fastapi.tiangolo.com/uk/tutorial/security/get-current-user/), [DRF: дозволи](https://www.django-rest-framework.org/api-guide/permissions/).

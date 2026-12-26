@@ -398,6 +398,6 @@ git diff --no-index examples/notes_api/api_04_not_found/main.py examples/notes_a
 
 ## What's next { #next }
 
-Taras can read notes. Now he wants to **create** them from his app, and here an address is not enough any more. [Chapter 3. Writing: `POST` and the request body](03_writing.md).
+**Growth point.** Taras can read notes. Now he wants to **create** them from his app, and here an address is not enough any more. [Chapter 3. Writing: `POST` and the request body](03_writing.md).
 
 Official FastAPI documentation: [Path Parameters](https://fastapi.tiangolo.com/tutorial/path-params/) — [with types](https://fastapi.tiangolo.com/tutorial/path-params/#path-parameters-with-types), [data validation](https://fastapi.tiangolo.com/tutorial/path-params/#data-validation); [Query Parameters](https://fastapi.tiangolo.com/tutorial/query-params/) — [optional ones](https://fastapi.tiangolo.com/tutorial/query-params/#optional-parameters), [type conversion](https://fastapi.tiangolo.com/tutorial/query-params/#query-parameter-type-conversion); [Handling Errors: `HTTPException`](https://fastapi.tiangolo.com/tutorial/handling-errors/#use-httpexception).

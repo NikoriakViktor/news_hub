@@ -407,6 +407,6 @@ web_02_client (порівняно з web_01_frontend):
 
 ## Що далі { #next }
 
-Сторінка й API тепер говорять однією мовою, а Олена знову бачить свої галочки. Але все це живе на ноутбуці Дмитра, а Тарас уже просить посилання для знайомих. Як за дві команди отримати адресу в інтернеті і що перевірити до них — у [розділі 22](22_cloud.md).
+**Точка росту.** Сторінка й API тепер говорять однією мовою, а Олена знову бачить свої галочки. Але все це живе на ноутбуці Дмитра, а Тарас уже просить посилання для знайомих. Як за дві команди отримати адресу в інтернеті і що перевірити до них — у [розділі 22](22_cloud.md).
 
 **Офіційна документація:** [Генерація SDK](https://fastapi.tiangolo.com/uk/advanced/generate-clients/) — клієнт з OpenAPI, Hey API, назви методів і `generate_unique_id_function`; [operationId у налаштуваннях ендпоінта](https://fastapi.tiangolo.com/uk/advanced/path-operation-advanced-configuration/#openapi-operationid) — як задати ім'я одній операції; [Розширення OpenAPI](https://fastapi.tiangolo.com/uk/how-to/extending-openapi/) — звідки береться `app.openapi()`; [Hey API](https://heyapi.dev/) — налаштування генератора; [Pydantic: псевдоніми](https://docs.pydantic.dev/latest/concepts/alias/) — `serialization_alias`.

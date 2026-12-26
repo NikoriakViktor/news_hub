@@ -511,7 +511,7 @@ An agent does not care whether it is Django or FastAPI: `CLAUDE.md`, the permiss
 
 ## What's next { #next }
 
-The notes now have everything: an API, a database, a cache, login, tests, CI, and even a helper you can give work to, because there is something to check it with. Here the model **wrote** code. In [chapter 19](19_llm.md) it starts to **work** inside the application: turning free text into notes, and you will learn to write a prompt for it in such a way that this can be proved with tests.
+**Growth point.** The notes now have everything: an API, a database, a cache, login, tests, CI, and even a helper you can give work to, because there is something to check it with. Here the model **wrote** code. In [chapter 19](19_llm.md) it starts to **work** inside the application: turning free text into notes, and you will learn to write a prompt for it in such a way that this can be proved with tests.
 
 Claude Code documentation: [memory and `CLAUDE.md`](https://code.claude.com/docs/en/memory), [settings](https://code.claude.com/docs/en/settings), [permissions](https://code.claude.com/docs/en/permissions), [hooks](https://code.claude.com/docs/en/hooks), [skills](https://code.claude.com/docs/en/skills), [non-interactive mode `-p`](https://code.claude.com/docs/en/headless), [security](https://code.claude.com/docs/en/security).
 

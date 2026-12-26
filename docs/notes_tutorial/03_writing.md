@@ -445,6 +445,6 @@ git diff --no-index examples/notes_api/api_06_create/main.py examples/notes_api/
 
 ## Що далі { #next }
 
-Тарас створює нотатки. Але користувач поставив галочку «виконано» — і змінити нотатку нема як. А помилкову нотатку — не видалити. [Розділ 4. Змінюємо й видаляємо: `PATCH` і `DELETE`](04_crud.md).
+**Точка росту.** Тарас створює нотатки. Але користувач поставив галочку «виконано» — і змінити нотатку нема як. А помилкову нотатку — не видалити. [Розділ 4. Змінюємо й видаляємо: `PATCH` і `DELETE`](04_crud.md).
 
 Офіційна документація FastAPI (українською): [Тіло запиту](https://fastapi.tiangolo.com/uk/tutorial/body/) — [модель даних](https://fastapi.tiangolo.com/uk/tutorial/body/#create-your-data-model), [результат](https://fastapi.tiangolo.com/uk/tutorial/body/#results); [Модель відповіді](https://fastapi.tiangolo.com/uk/tutorial/response-model/) — [параметр `response_model`](https://fastapi.tiangolo.com/uk/tutorial/response-model/#response-model-parameter); [Код статусу відповіді](https://fastapi.tiangolo.com/uk/tutorial/response-status-code/). Бібліотека `requests`: [Quickstart](https://requests.readthedocs.io/en/latest/user/quickstart/) — [параметри в адресі](https://requests.readthedocs.io/en/latest/user/quickstart/#passing-parameters-in-urls), [складніші `POST`](https://requests.readthedocs.io/en/latest/user/quickstart/#more-complicated-post-requests).

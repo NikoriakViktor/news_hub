@@ -82,33 +82,33 @@ flowchart TD
     classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px,color:#1a1a1a;
 ```
 
-| Chapter | What's new | Code |
-|---|---|---|
-| [1. The First API](01_first_api.md) | `FastAPI()`, an endpoint, `/docs`, several addresses | `api_01_hello`, `api_02_more_endpoints` |
-| [2. Reading](02_reading.md) | path parameter, `404`, query string parameters `?search=` | `api_03`–`api_05` |
-| [3. Writing](03_writing.md) | `POST`, JSON body, the `NoteCreate` model, response model, a `requests` client | `api_06`, `api_07`, `client` |
-| [4. Changing and Deleting](04_crud.md) | `PATCH`, `DELETE`, `204` | `api_08_crud` |
-| [5. Rules and Documentation](05_rules_docs.md) | `Field`, `Query`, `summary`, `tags` | `api_09_validation_docs` |
-| [6. Dependencies](06_dependencies.md) | `Depends`, a parameter model, a chain, `yield` | `api_10`, `api_11` |
-| [7. A Project of Files](07_project.md) | `APIRouter`, storage with `scope="lifespan"`, `-> Note` | `api_12_project` |
-| [8. The Notebook Forgets Everything](08_raw_sql.md) | SQLite, raw SQL, a connection per request, SQL injection | `db_01_sqlite_raw` |
-| [9. SQLAlchemy: the Translator](09_engine.md) | `engine`, connection pool, `text()`, `:name` | `db_02_engine_text` |
-| [10. ORM: Class = Table](10_orm.md) | `NoteRow`, `select()`, session, `from_attributes` | `db_03_orm` |
-| [11. Migrations](11_migrations.md) | Alembic, a new field without losing data | `db_04_alembic` |
-| [11+. The Whole Project: Django ORM and SQLAlchemy](11b_whole_project.md) | all the tables of the Django notes project in SQLAlchemy; the five sublanguages of SQL (DDL, DML, DQL, TCL, DCL) on PostgreSQL; migrations Django ↔ Alembic | `orm_compare` |
-| [12. Middleware](12_middleware.md) | code before and after every request, the "onion", CORS, GZip; the same middleware in Django | `mw_01_middleware`, `mw_02_builtin`, `django_mw` |
-| [13. A Cache in Redis](13_cache.md) | Redis, a repeated request without SQL, resetting the cache with a version | `mw_03_redis_cache` |
-| [14. Rate Limit](14_rate_limit.md) | no more than N changes per minute, `429`, `Retry-After` | `mw_04_rate_limit` |
-| [15. Who Are You: Passwords and Tokens](15_auth.md) | users, Argon2 password hash, login with `POST /token`, JWT, `401` | `auth_01_users`, `auth_02_token` |
-| [16. Your Own Notes](16_owner.md) | a note's owner, someone else's note → `404`, a cache per user, a limit on login attempts | `auth_03_owner`, `auth_04_login_limit` |
-| [17. Tested: the Tests](17_testing.md) | unit and integration, markers, `dependency_overrides`, `parametrize`, branch coverage, a real Redis, CI | `test_01_layers` … `test_04_ci` |
-| [18. The Assistant: an AI Agent in the Project](18_ai_agent.md) | `CLAUDE.md`, `allow`/`ask`/`deny` permissions, a hook after every edit, a skill; two runs of the agent: plain words versus tests as a specification, a review | `ai_01_agent_setup`, `ai_02_spec_review`, `ai_experiment` |
-| [19. The Assistant in the App: an LLM API](19_llm.md) | Claude behind an interface, `FakeLLM` in tests, the model's answer through Pydantic, a limit; seven prompt variants and an eval on real answers | `llm_01_claude_client`, `llm_02_prompt_variants` |
-| [20. Olena Opens the Browser](20_frontend.md) | a page from the same server: `app.frontend()`, CORS, login in the browser | `web_01_frontend` |
-| [21. A Contract That Speaks Up](21_client.md) | a TypeScript client generated from OpenAPI, a contract test | `web_02_client` |
-| [22. An Address That Does Not Need the Laptop](22_cloud.md) | `fastapi login`, `fastapi deploy`, `.fastapicloudignore`, what to check before strangers come | `examples/dto_api` |
-| [23. Django or FastAPI](django_or_fastapi.md) | what each one gives you, which one to choose | — |
-| [24. What's Next: News](next.md) | how to read the news aggregator after the notes | — |
+| Chapter | What was missing | What's new | Code |
+|---|---|---|---|
+| [1. The First API](01_first_api.md) | there is nothing yet, only an HTML site | `FastAPI()`, an endpoint, `/docs`, several addresses | `api_01_hello`, `api_02_more_endpoints` |
+| [2. Reading](02_reading.md) | there is a list, but one note is needed | path parameter, `404`, query string parameters `?search=` | `api_03`–`api_05` |
+| [3. Writing](03_writing.md) | notes can be read but not created | `POST`, JSON body, the `NoteCreate` model, response model, a `requests` client | `api_06`, `api_07`, `client` |
+| [4. Changing and Deleting](04_crud.md) | "done" cannot be ticked, a mistake cannot be deleted | `PATCH`, `DELETE`, `204` | `api_08_crud` |
+| [5. Rules and Documentation](05_rules_docs.md) | the server accepts an empty title and `limit=-1` | `Field`, `Query`, `summary`, `tags` | `api_09_validation_docs` |
+| [6. Dependencies](06_dependencies.md) | the same search for a note is repeated three times | `Depends`, a parameter model, a chain, `yield` | `api_10`, `api_11` |
+| [7. A Project of Files](07_project.md) | everything is in one file of a hundred and fifty lines | `APIRouter`, storage with `scope="lifespan"`, `-> Note` | `api_12_project` |
+| [8. The Notebook Forgets Everything](08_raw_sql.md) | notes vanish after a restart | SQLite, raw SQL, a connection per request, SQL injection | `db_01_sqlite_raw` |
+| [9. SQLAlchemy: the Translator](09_engine.md) | the SQL is tied to SQLite | `engine`, connection pool, `text()`, `:name` | `db_02_engine_text` |
+| [10. ORM: Class = Table](10_orm.md) | a person writes every line of SQL | `NoteRow`, `select()`, session, `from_attributes` | `db_03_orm` |
+| [11. Migrations](11_migrations.md) | a new field means losing the database | Alembic, a new field without losing data | `db_04_alembic` |
+| [11+. The Whole Project: Django ORM and SQLAlchemy](11b_whole_project.md) | one table, and the project has twelve | all the tables of the Django notes project in SQLAlchemy; the five sublanguages of SQL (DDL, DML, DQL, TCL, DCL) on PostgreSQL; migrations Django ↔ Alembic | `orm_compare` |
+| [12. Middleware](12_middleware.md) | nobody sees how long a request takes or who sent it | code before and after every request, the "onion", CORS, GZip; the same middleware in Django | `mw_01_middleware`, `mw_02_builtin`, `django_mw` |
+| [13. A Cache in Redis](13_cache.md) | the server goes to the database for the same list every time | Redis, a repeated request without SQL, resetting the cache with a version | `mw_03_redis_cache` |
+| [14. Rate Limit](14_rate_limit.md) | a script with a bug creates notes without end | no more than N changes per minute, `429`, `Retry-After` | `mw_04_rate_limit` |
+| [15. Who Are You: Passwords and Tokens](15_auth.md) | the API does not know who is asking | users, Argon2 password hash, login with `POST /token`, JWT, `401` | `auth_01_users`, `auth_02_token` |
+| [16. Your Own Notes](16_owner.md) | there is a login, but the notes are shared | a note's owner, someone else's note → `404`, a cache per user, a limit on login attempts | `auth_03_owner`, `auth_04_login_limit` |
+| [17. Tested: the Tests](17_testing.md) | everything was checked by hand, once | unit and integration, markers, `dependency_overrides`, `parametrize`, branch coverage, a real Redis, CI | `test_01_layers` … `test_04_ci` |
+| [18. The Assistant: an AI Agent in the Project](18_ai_agent.md) | there is more work than time | `CLAUDE.md`, `allow`/`ask`/`deny` permissions, a hook after every edit, a skill; two runs of the agent: plain words versus tests as a specification, a review | `ai_01_agent_setup`, `ai_02_spec_review`, `ai_experiment` |
+| [19. The Assistant in the App: an LLM API](19_llm.md) | free text has to be copied into fields by hand | Claude behind an interface, `FakeLLM` in tests, the model's answer through Pydantic, a limit; seven prompt variants and an eval on real answers | `llm_01_claude_client`, `llm_02_prompt_variants` |
+| [20. Olena Opens the Browser](20_frontend.md) | everything is visible only in the app or in `/docs` | a page from the same server: `app.frontend()`, CORS, login in the browser | `web_01_frontend` |
+| [21. A Contract That Speaks Up](21_client.md) | a renamed field silently broke the page | a TypeScript client generated from OpenAPI, a contract test | `web_02_client` |
+| [22. An Address That Does Not Need the Laptop](22_cloud.md) | everything lives on a laptop | `fastapi login`, `fastapi deploy`, `.fastapicloudignore`, what to check before strangers come | `examples/dto_api` |
+| [23. Django or FastAPI](django_or_fastapi.md) | two frameworks, and a choice to make | what each one gives you, which one to choose | — |
+| [24. What's Next: News](next.md) | the news is scattered over a dozen sites | how to read the news aggregator after the notes | — |
 
 ## How to work { #how-to-work }
 

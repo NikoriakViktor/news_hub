@@ -617,6 +617,6 @@ $ git diff --no-index --stat test_03_coverage test_04_ci               (без R
 
 ## Що далі { #next }
 
-Нотатки тепер не лише вміють усе, а й **доводять** це тестами на кожен push. А коли кожну зміну можна перевірити однією командою, частину роботи можна доручити помічникові, якому не довіряєш наосліп, — AI-агентові, [розділ 18](18_ai_agent.md).
+**Точка росту.** Нотатки тепер не лише вміють усе, а й **доводять** це тестами на кожен push. А коли кожну зміну можна перевірити однією командою, частину роботи можна доручити помічникові, якому не довіряєш наосліп, — AI-агентові, [розділ 18](18_ai_agent.md).
 
 Документація: [FastAPI: тестування](https://fastapi.tiangolo.com/uk/tutorial/testing/), [FastAPI: тестування з підміною залежностей](https://fastapi.tiangolo.com/uk/advanced/testing-dependencies/), [pytest](https://docs.pytest.org/en/stable/), [pytest: фікстури](https://docs.pytest.org/en/stable/how-to/fixtures.html), [pytest: parametrize](https://docs.pytest.org/en/stable/how-to/parametrize.html), [pytest-cov](https://pytest-cov.readthedocs.io/en/latest/), [coverage.py: гілки](https://coverage.readthedocs.io/en/latest/branch.html), [coverage.py: виключення](https://coverage.readthedocs.io/en/latest/excluding.html).

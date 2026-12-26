@@ -473,6 +473,6 @@ $ git diff --no-index --stat auth_01_users auth_02_token          (без README
 
 ## Що далі { #next }
 
-Сервер знає, хто прийшов, — але нотатки й досі спільні. У [розділі 16](16_owner.md) кожна нотатка отримає власника, чужа стане `404`, кеш навчиться не змішувати користувачів, а `/token` — не пускати перебір паролів.
+**Точка росту.** Сервер знає, хто прийшов, — але нотатки й досі спільні. У [розділі 16](16_owner.md) кожна нотатка отримає власника, чужа стане `404`, кеш навчиться не змішувати користувачів, а `/token` — не пускати перебір паролів.
 
 Документація: [Безпека в FastAPI](https://fastapi.tiangolo.com/uk/tutorial/security/), [перші кроки](https://fastapi.tiangolo.com/uk/tutorial/security/first-steps/), [поточний користувач](https://fastapi.tiangolo.com/uk/tutorial/security/get-current-user/), [OAuth2 з паролем](https://fastapi.tiangolo.com/uk/tutorial/security/simple-oauth2/), [хеш і JWT](https://fastapi.tiangolo.com/uk/tutorial/security/oauth2-jwt/#password-hashing); [pwdlib](https://frankie567.github.io/pwdlib/), [PyJWT: `exp`](https://pyjwt.readthedocs.io/en/stable/usage.html#expiration-time-claim-exp), [JWT — RFC 7519](https://datatracker.ietf.org/doc/html/rfc7519), [OWASP: зберігання паролів](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html); Django: [автентифікація](https://docs.djangoproject.com/en/5.2/topics/auth/default/), [simplejwt](https://django-rest-framework-simplejwt.readthedocs.io/en/latest/).

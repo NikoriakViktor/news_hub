@@ -249,6 +249,8 @@ for item in raw:
 
 ## What comes next { #next }
 
+**Growth point.** 92 tests guard the filter, but there is still one news source, rbc.ua: the same view and the same emphasis. Dmytro needs a second one and has little time after work. Can he give the code to a helper whose word he does not trust?
+
 [Step 6. AI Developer Tools](../06_ai_dev_tools/index.md): an AI agent adds a second news source to the project, and we check the code it wrote, even when all its tests are green. The tests of this step are the first tool for such a check.
 
 **Official documentation:** [Testing](https://fastapi.tiangolo.com/tutorial/testing/), `TestClient`; [Testing Dependencies with Overrides](https://fastapi.tiangolo.com/advanced/testing-dependencies/), `dependency_overrides`.

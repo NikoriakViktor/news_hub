@@ -240,6 +240,8 @@ is_safe_url: True
 
 ## What next { #next }
 
+**Growth point.** The API is protected, but it is silent until someone asks. Dmytro's mum Olena will not open `/api/news` every hour: she needs the news to come to her, in the place she visits every day anyway.
+
 [Step 9. Telegram Bot](../09_telegram_bot/index.md): a bot on the same API. The Telegram webhook comes to `news_hub` and is checked with `verify_secret_token`; the secrets (`JWT_SECRET`, `ADMIN_PASSWORD_HASH`, `WEBHOOK_SECRET`) still live only in environment variables, and in steps 10–12 in the container environment and CI secrets, not in the image and not in git.
 
 **Official documentation:** [Security](https://fastapi.tiangolo.com/tutorial/security/): OAuth2, Bearer, `/docs`; [Using the Request Directly](https://fastapi.tiangolo.com/advanced/using-request-directly/): the raw bytes of the body.

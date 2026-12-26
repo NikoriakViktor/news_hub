@@ -512,6 +512,6 @@ git diff --no-index --stat examples/notes_api/api_12_project/notes_app examples/
 
 ## Що далі { #next }
 
-SQL, написаний руками, прив'язаний до SQLite: `sqlite3.connect`, знаки `?`, `cursor.lastrowid`. А на сервері зазвичай PostgreSQL. У [розділі 9](09_engine.md) той самий SQL поїде через SQLAlchemy — адреса бази одним рядком, пул з'єднань і іменовані параметри.
+**Точка росту.** SQL, написаний руками, прив'язаний до SQLite: `sqlite3.connect`, знаки `?`, `cursor.lastrowid`. А на сервері зазвичай PostgreSQL. У [розділі 9](09_engine.md) той самий SQL поїде через SQLAlchemy — адреса бази одним рядком, пул з'єднань і іменовані параметри.
 
 Документація: [`sqlite3` — туторіал](https://docs.python.org/3/library/sqlite3.html#sqlite3-tutorial), [транзакції в `sqlite3`](https://docs.python.org/3/library/sqlite3.html#sqlite3-controlling-transactions), [залежності з `yield`](https://fastapi.tiangolo.com/uk/tutorial/dependencies/dependencies-with-yield/), [lifespan-залежності](https://fastapi.tiangolo.com/uk/advanced/lifespan/). SQL для API — запити, індекси, обмеження — у [SQL, яке потрібне API](../05_databases/sql_for_api.md).

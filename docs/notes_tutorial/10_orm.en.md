@@ -966,6 +966,6 @@ git diff --no-index --stat examples/notes_api/db_02_engine_text/notes_app exampl
 
 ## What's next { #next }
 
-Taras is still waiting for a field with the note's text. In [chapter 11](11_migrations.md) Dmytro will add it — without deleting the database and without losing a single note — with the help of Alembic migrations.
+**Growth point.** Taras is still waiting for a field with the note's text. In [chapter 11](11_migrations.md) Dmytro will add it — without deleting the database and without losing a single note — with the help of Alembic migrations.
 
 Documentation: [SQLAlchemy ORM Quick Start](https://docs.sqlalchemy.org/en/20/orm/quickstart.html), [`select`, `where`, `order_by`](https://docs.sqlalchemy.org/en/20/tutorial/data_select.html), [updating and deleting with the ORM](https://docs.sqlalchemy.org/en/20/tutorial/orm_data_manipulation.html), [FastAPI: SQL (relational) databases](https://fastapi.tiangolo.com/tutorial/sql-databases/).

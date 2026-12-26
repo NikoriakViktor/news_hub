@@ -1166,6 +1166,6 @@ git diff --no-index --stat examples/notes_api/db_01_sqlite_raw/notes_app example
 
 ## Що далі { #next }
 
-SQL усе ще пише людина: кожен `SELECT`, кожен `INSERT`, і рядки результату ми руками перекладаємо в `Note`. Додай нове поле — переписуй усі команди. У [розділі 10](10_orm.md) таблиця стане класом Python, а SQL складатиме SQLAlchemy — як `models.py` і `Note.objects` у Django.
+**Точка росту.** SQL усе ще пише людина: кожен `SELECT`, кожен `INSERT`, і рядки результату ми руками перекладаємо в `Note`. Додай нове поле — переписуй усі команди. У [розділі 10](10_orm.md) таблиця стане класом Python, а SQL складатиме SQLAlchemy — як `models.py` і `Note.objects` у Django.
 
 Документація: [SQLAlchemy: створення engine](https://docs.sqlalchemy.org/en/20/tutorial/engine.html), [журнал `echo`](https://docs.sqlalchemy.org/en/20/core/engines.html#configuring-logging), [Asynchronous I/O](https://docs.sqlalchemy.org/en/20/orm/extensions/asyncio.html), [з'єднання, `text()`, `commit()`](https://docs.sqlalchemy.org/en/20/tutorial/dbapi_transactions.html), [lifespan-залежності FastAPI](https://fastapi.tiangolo.com/uk/advanced/lifespan/).

@@ -477,6 +477,6 @@ $ git diff --no-index --stat auth_01_users auth_02_token          (без README
 
 ## What's next { #next }
 
-The server knows who has come, but the notes are still shared. In [chapter 16](16_owner.md) every note gets an owner, someone else's note becomes `404`, the cache learns not to mix users up, and `/token` stops allowing password guessing.
+**Growth point.** The server knows who has come, but the notes are still shared. In [chapter 16](16_owner.md) every note gets an owner, someone else's note becomes `404`, the cache learns not to mix users up, and `/token` stops allowing password guessing.
 
 Documentation: [Security in FastAPI](https://fastapi.tiangolo.com/tutorial/security/), [first steps](https://fastapi.tiangolo.com/tutorial/security/first-steps/), [current user](https://fastapi.tiangolo.com/tutorial/security/get-current-user/), [OAuth2 with a password](https://fastapi.tiangolo.com/tutorial/security/simple-oauth2/), [hashing and JWT](https://fastapi.tiangolo.com/tutorial/security/oauth2-jwt/#password-hashing); [pwdlib](https://frankie567.github.io/pwdlib/), [PyJWT: `exp`](https://pyjwt.readthedocs.io/en/stable/usage.html#expiration-time-claim-exp), [JWT — RFC 7519](https://datatracker.ietf.org/doc/html/rfc7519), [OWASP: password storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html); Django: [authentication](https://docs.djangoproject.com/en/5.2/topics/auth/default/), [simplejwt](https://django-rest-framework-simplejwt.readthedocs.io/en/latest/).

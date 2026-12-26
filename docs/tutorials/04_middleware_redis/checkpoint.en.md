@@ -277,7 +277,7 @@ Everything you put together in the step, in one table. Each row is a concept and
 
 ## What next { #next }
 
-Now News Hub is fast and protected from too frequent collections. But with every step it gets more complex, and checking everything by hand is already slow. The next question is how to make sure that a new change has broken nothing, and to do it without the network and without the real rbc.ua.
+**Growth point.** Now News Hub is fast and protected from too frequent collections. But with every step it gets more complex, and checking everything by hand is already slow. The next question is how to make sure that a new change has broken nothing, and to do it without the network and without the real rbc.ua.
 
 [Step 5. Testing the API](../05_api_testing/index.md): the tests will be split into unit and integration tests, the network will be replaced by a mock and a fake HTTP server, the API will be checked asynchronously through `httpx`, and coverage will show what the tests did not touch.
 

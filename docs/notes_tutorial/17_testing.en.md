@@ -623,6 +623,6 @@ Over four steps, only the description in `main.py` changed in `notes_app/`. The 
 
 ## What's next { #next }
 
-The notes now not only can do everything but also **prove** it with tests on every push. And when every change can be checked with one command, part of the work can be handed to a helper you do not trust blindly: an AI agent, [chapter 18](18_ai_agent.md).
+**Growth point.** The notes now not only can do everything but also **prove** it with tests on every push. And when every change can be checked with one command, part of the work can be handed to a helper you do not trust blindly: an AI agent, [chapter 18](18_ai_agent.md).
 
 Documentation: [FastAPI: testing](https://fastapi.tiangolo.com/tutorial/testing/), [FastAPI: testing dependencies with overrides](https://fastapi.tiangolo.com/advanced/testing-dependencies/), [pytest](https://docs.pytest.org/en/stable/), [pytest: fixtures](https://docs.pytest.org/en/stable/how-to/fixtures.html), [pytest: parametrize](https://docs.pytest.org/en/stable/how-to/parametrize.html), [pytest-cov](https://pytest-cov.readthedocs.io/en/latest/), [coverage.py: branches](https://coverage.readthedocs.io/en/latest/branch.html), [coverage.py: excluding code](https://coverage.readthedocs.io/en/latest/excluding.html).

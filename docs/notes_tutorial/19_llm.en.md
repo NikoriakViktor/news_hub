@@ -426,6 +426,6 @@ The `anthropic` package does not depend on the framework: `llm.py`, `assistant.p
 
 ## What's next { #next }
 
-The notes now do not just keep tasks, they also help to write them down, and every model call is behind a login, a limit, a check and tests. One thing is left: you can see all of this only in Taras's app or in `/docs`. And Olena wants to open her notes on a laptop, in an ordinary browser: [chapter 20](20_frontend.md).
+**Growth point.** The notes now do not just keep tasks, they also help to write them down, and every model call is behind a login, a limit, a check and tests. One thing is left: you can see all of this only in Taras's app or in `/docs`. And Olena wants to open her notes on a laptop, in an ordinary browser: [chapter 20](20_frontend.md).
 
 Documentation: [prompt engineering](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview), [structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs), [effort](https://platform.claude.com/docs/en/build-with-claude/effort), [how to build an eval](https://platform.claude.com/docs/en/test-and-evaluate/develop-tests), [API errors](https://platform.claude.com/docs/en/api/errors), [pricing](https://platform.claude.com/docs/en/about-claude/pricing), [Python SDK](https://github.com/anthropics/anthropic-sdk-python).

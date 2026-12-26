@@ -5,13 +5,13 @@ the step's page explains what changed compared with the previous one, and why.
 
 ## The story of the route { #story }
 
-In the [notes route](../notes_tutorial/index.md) Dmytro learned FastAPI on the simplest thing there is: a notes API for his friend Taras's app. Along the way he got an idea for a Telegram bot that would collect news from several sites in one place, and in [chapter 21](../notes_tutorial/next.md) he thought through an architecture for it.
+In the [notes route](../notes_tutorial/index.md) Dmytro learned FastAPI on the simplest thing there is: a notes API for his friend Taras's app. Along the way he got an idea for a Telegram bot that would collect news from several sites in one place, and in [chapter 24](../notes_tutorial/next.md) he thought through an architecture for it.
 
 Then came 24 February 2022. The news became endless: dozens of channels, the same alarming headline going round and round, a feed you refresh again and again at night. Doomscrolling was tearing him apart, and he knew no more for it. So the bot turned from a "handy aggregator" into a **filter**: less news, no duplicates, from known sources, and only when he decides to read it himself.
 
 In this route Dmytro builds that filter, News Hub. Every step covers one human need; it is in the "What hurts" column of the table below. The bot does not replace the official air raid alert apps: they take care of safety, and the filter only reduces information noise.
 
-> **Seeing FastAPI for the first time?** Start with the simpler route [Zero to Hero: Notes](../notes_tutorial/index.md): the same structure (endpoints, models, dependencies, storage, database, migrations) on notes, one new idea per step. How what you know from the notes maps to a news step is shown in [chapter 21](../notes_tutorial/next.md).
+> **Seeing FastAPI for the first time?** Start with the simpler route [Zero to Hero: Notes](../notes_tutorial/index.md): the same structure (endpoints, models, dependencies, storage, database, migrations) on notes, one new idea per step. How what you know from the notes maps to a news step is shown in [chapter 24](../notes_tutorial/next.md).
 
 ```mermaid
 flowchart TD

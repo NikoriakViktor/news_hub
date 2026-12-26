@@ -514,6 +514,6 @@ git diff --no-index --stat examples/notes_api/api_12_project/notes_app examples/
 
 ## What's next { #next }
 
-SQL written by hand is tied to SQLite: `sqlite3.connect`, the `?` signs, `cursor.lastrowid`. But on a server it is usually PostgreSQL. In [chapter 9](09_engine.md) the same SQL will travel through SQLAlchemy: the database address in one string, a connection pool and named parameters.
+**Growth point.** SQL written by hand is tied to SQLite: `sqlite3.connect`, the `?` signs, `cursor.lastrowid`. But on a server it is usually PostgreSQL. In [chapter 9](09_engine.md) the same SQL will travel through SQLAlchemy: the database address in one string, a connection pool and named parameters.
 
 Documentation: [the `sqlite3` tutorial](https://docs.python.org/3/library/sqlite3.html#sqlite3-tutorial), [transactions in `sqlite3`](https://docs.python.org/3/library/sqlite3.html#sqlite3-controlling-transactions), [dependencies with `yield`](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-with-yield/), [lifespan dependencies](https://fastapi.tiangolo.com/advanced/lifespan/). SQL for an API (queries, indexes, constraints) is in [The SQL an API Needs](../05_databases/sql_for_api.md).

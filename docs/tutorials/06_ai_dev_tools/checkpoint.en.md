@@ -235,6 +235,8 @@ What can the agent now do without a single question? Find three problems.
 
 ## What Next { #next }
 
+**Growth point.** There are two sources now, but Dmytro still has to read everything: 168 news items, and every one is in the category `Новини` ("News"). A rule based on the page address does not help, because the topic is written only in the text of the headline. Who will read it?
+
 [Step 7. Analyzing News through an LLM API](../07_llm_api/index.md): an LLM inside the aggregator: every news item gets a summary, a topic and a sentiment through a common `LLMClient` interface. The model's answer is also "data from AI": Pydantic checks it, and in tests the provider call is replaced so that tests do not go to the network.
 
 **Official documentation:** [Claude Code: Best practices](https://code.claude.com/docs/en/best-practices): how to set a task.

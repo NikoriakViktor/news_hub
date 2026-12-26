@@ -457,6 +457,6 @@ git diff --no-index examples/notes_api/api_06_create/main.py examples/notes_api/
 
 ## What's next { #next }
 
-Taras creates notes. But the user has ticked "done", and there is no way to change a note. And a wrong note cannot be deleted. [Chapter 4. Changing and Deleting: `PATCH` and `DELETE`](04_crud.md).
+**Growth point.** Taras creates notes. But the user has ticked "done", and there is no way to change a note. And a wrong note cannot be deleted. [Chapter 4. Changing and Deleting: `PATCH` and `DELETE`](04_crud.md).
 
 Official FastAPI documentation: [Request Body](https://fastapi.tiangolo.com/tutorial/body/) — [the data model](https://fastapi.tiangolo.com/tutorial/body/#create-your-data-model), [the result](https://fastapi.tiangolo.com/tutorial/body/#results); [Response Model](https://fastapi.tiangolo.com/tutorial/response-model/) — [the `response_model` parameter](https://fastapi.tiangolo.com/tutorial/response-model/#response-model-parameter); [Response Status Code](https://fastapi.tiangolo.com/tutorial/response-status-code/). The `requests` library: [Quickstart](https://requests.readthedocs.io/en/latest/user/quickstart/) — [parameters in the address](https://requests.readthedocs.io/en/latest/user/quickstart/#passing-parameters-in-urls), [more complicated `POST` requests](https://requests.readthedocs.io/en/latest/user/quickstart/#more-complicated-post-requests).

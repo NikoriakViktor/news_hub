@@ -462,7 +462,7 @@ git diff --no-index examples/notes_api/api_10_depends/main.py examples/notes_api
 
 ## What's next { #next }
 
-The dependency chain is ready, but `main.py` is already about a hundred and fifty lines long: models, storage, dependencies, endpoints, the log, all together. And `get_storage` is opened for **every** request, although there is one dictionary for the whole server. In [chapter 7](07_project.md) Dmytro will split the code into files, as in a real project, and make one storage for the whole time the server runs.
+**Growth point.** The dependency chain is ready, but `main.py` is already about a hundred and fifty lines long: models, storage, dependencies, endpoints, the log, all together. And `get_storage` is opened for **every** request, although there is one dictionary for the whole server. In [chapter 7](07_project.md) Dmytro will split the code into files, as in a real project, and make one storage for the whole time the server runs.
 
 **Official FastAPI documentation:**
 

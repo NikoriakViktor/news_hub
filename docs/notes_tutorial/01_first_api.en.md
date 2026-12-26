@@ -327,6 +327,6 @@ git diff --no-index examples/notes_api/api_01_hello/main.py examples/notes_api/a
 
 ## What's next { #next }
 
-Taras got the whole list. But on the screen of a single note he needs **one** note, by its number. And a search. [Chapter 2. Reading: the path and the query string](02_reading.md).
+**Growth point.** Taras got the whole list. But on the screen of a single note he needs **one** note, by its number. And a search. [Chapter 2. Reading: the path and the query string](02_reading.md).
 
 Official FastAPI documentation: [First Steps](https://fastapi.tiangolo.com/tutorial/first-steps/) — [path operation and decorator](https://fastapi.tiangolo.com/tutorial/first-steps/#step-3-create-a-path-operation), [interactive documentation `/docs`](https://fastapi.tiangolo.com/tutorial/first-steps/#interactive-api-docs).

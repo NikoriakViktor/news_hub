@@ -194,6 +194,8 @@ The last line says "gemini rejected the request (400)". What is wrong, and why d
 
 ## What comes next { #next }
 
+**Growth point.** The analysis works, and every call costs money. Start the server and send `DELETE /api/news` without any password: the news is gone. In the same way anyone can order an analysis of two hundred items at your expense.
+
 [Step 8. Security: JWT, SSRF, Webhooks](../08_security/index.md): analysis and writes only for an admin with a JWT, RSS sources by URL without SSRF, scraping through a signed webhook.
 
 **Official documentation:** [Claude: Messages API](https://platform.claude.com/docs/en/build-with-claude/working-with-messages), request and response; [Gemini API](https://aistudio.google.com/docs/text-generation), text generation.

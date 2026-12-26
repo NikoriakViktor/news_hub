@@ -350,6 +350,6 @@ git diff --no-index --stat examples/notes_api/mw_03_redis_cache/notes_app exampl
 
 ## What's next { #next }
 
-The notes now have everything a small real API needs: a database with migrations, a log and request numbers, a cache, and protection from clients that try too hard. One big hole is left: the API does not know **who** is making the request. Anyone can read, change and delete any note. Taras wants only himself to see his notes: that is [chapter 15](15_auth.md), with passwords, login and tokens.
+**Growth point.** The notes now have everything a small real API needs: a database with migrations, a log and request numbers, a cache, and protection from clients that try too hard. One big hole is left: the API does not know **who** is making the request. Anyone can read, change and delete any note. Taras wants only himself to see his notes: that is [chapter 15](15_auth.md), with passwords, login and tokens.
 
 Documentation: [`INCR`](https://redis.io/docs/latest/commands/incr/) (the rate limiter pattern is there too), [`EXPIRE`](https://redis.io/docs/latest/commands/expire/), [Redis transactions](https://redis.io/docs/latest/develop/interact/transactions/), [`429` on MDN](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/429), [router dependencies](https://fastapi.tiangolo.com/tutorial/bigger-applications/#include-an-apirouter-with-a-custom-prefix-tags-responses-and-dependencies).
