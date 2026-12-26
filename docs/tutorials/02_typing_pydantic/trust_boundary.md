@@ -334,13 +334,13 @@ NewsItem.model_validate({"title": "Заголовок для перевірки"
 
 ```text
 $ pytest -q -p no:cacheprovider
-............                                                             [100%]
-12 passed in 0.13s
+.........................                                                [100%]
+25 passed in 1.03s
 $ mypy --strict news_hub
-Success: no issues found in 4 source files
+Success: no issues found in 7 source files
 ```
 
-Час виконання залежить від машини.
+Дванадцять із 25 тестів — про модель і парсер, решта перевіряє API. Час виконання залежить від машини.
 
 ## Підсумок і правило { #rule }
 

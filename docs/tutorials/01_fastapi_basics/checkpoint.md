@@ -142,7 +142,7 @@ with TestClient(app) as client:
 
 ### Знайди помилку { #find-bug }
 
-Студент додав ендпоінт «зібрати одну сторінку» через `requests`:
+Новачок додав ендпоінт «зібрати одну сторінку» через `requests`:
 
 ```python title="news_hub/api.py"
 import requests
