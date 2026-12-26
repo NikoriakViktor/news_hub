@@ -34,4 +34,6 @@ python token_plain_demo.py      # почни звідси: токен входу
 - [Крок 8. Безпека: JWT, SSRF, webhook](../tutorials/08_security/index.md) — `steps/08_security`: усе з цієї частини на справжньому застосунку News Hub, з тестами атак.
 - Маршрут нотаток — [розділи 15–16](../notes_tutorial/15_auth.md): паролі, JWT, власник нотатки і ліміт спроб входу.
 
+Окреме коротке питання: [JWT чи REST API: у чому різниця](jwt_vs_rest_api.md).
+
 Далі: [Паролі: хеш, сіль, вартість](passwords.md) — перші двері на шляху запиту.
