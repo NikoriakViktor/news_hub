@@ -3,8 +3,8 @@
 ```text
 news_hub/
 ├── steps/                    ← 15 кроків; кожен — повний робочий проєкт
-│   ├── 02_typing_pydantic/
 │   ├── 01_fastapi_basics/
+│   ├── 02_typing_pydantic/
 │   ├── …
 │   ├── 12_ci_cd/             ← версія, яку збирає CI
 │   ├── 13_streams/           ← + потоки
@@ -39,7 +39,7 @@ steps/NN_*/
 
 | З кроку | З'являється |
 |---|---|
-| 2 | `postman/` — колекція запитів з перевірками |
+| 1 | `postman/` — колекція запитів з перевірками |
 | 3 | `migrations/`, `alembic.ini`, `docker-compose.yml` |
 | 5 | `.coveragerc`, поділ `tests/unit` і `tests/integration` |
 | 6 | `CLAUDE.md`, `.claude/` — правила й hook для Claude Code |
