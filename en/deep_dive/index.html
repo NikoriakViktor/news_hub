@@ -8,13 +8,13 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Ти побачиш News Hub не як дванадцять окремих кроків, а як одну систему: які процеси працюють, що відбувається з одним запитом від nginx до бази, що…">
+        <meta name="description" content="The version taken apart here is steps/12_ci_cd. Step 13 only adds streams to it. How we got there: Zero to Hero, steps 0–12. Theory: parts I–X of the…">
       
       
         <meta name="author" content="Viktor Nikoriak">
       
       
-        <link rel="canonical" href="https://nikoriak.dev/news_hub/deep_dive/">
+        <link rel="canonical" href="https://nikoriak.dev/news_hub/en/deep_dive/">
       
       
       
@@ -1203,7 +1203,7 @@
   <span class="md-ellipsis">
     
   
-  Архітектура
+  Architecture
 
     
   </span>
@@ -1230,7 +1230,7 @@
   <span class="md-ellipsis">
     
   
-  Життєвий цикл запиту
+  Request lifecycle
 
     
   </span>
@@ -1257,7 +1257,7 @@
   <span class="md-ellipsis">
     
   
-  Модель даних і Redis
+  Data model and Redis
 
     
   </span>
@@ -1284,7 +1284,7 @@
   <span class="md-ellipsis">
     
   
-  Каталог патернів
+  Pattern catalog
 
     
   </span>
@@ -1311,7 +1311,7 @@
   <span class="md-ellipsis">
     
   
-  Карта тестів
+  Test map
 
     
   </span>
@@ -1338,7 +1338,7 @@
   <span class="md-ellipsis">
     
   
-  Як розширювати
+  How to extend
 
     
   </span>
@@ -1589,7 +1589,7 @@
   <a href="#why" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Навіщо цей розділ
+        Why this section exists
       </span>
     </span>
   </a>
@@ -1600,7 +1600,7 @@
   <a href="#inventory" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Що в News Hub зараз
+        What is in News Hub now
       </span>
     </span>
   </a>
@@ -1611,7 +1611,7 @@
   <a href="#map" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Карта системи
+        The system map
       </span>
     </span>
   </a>
@@ -1622,7 +1622,7 @@
   <a href="#pages" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Сторінки розділу
+        Pages of this section
       </span>
     </span>
   </a>
@@ -1633,7 +1633,7 @@
   <a href="#run" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Запустити фінальну версію локально
+        Run the final version locally
       </span>
     </span>
   </a>
@@ -1644,7 +1644,7 @@
   <a href="#reference" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Довідка
+        Reference
       </span>
     </span>
   </a>
@@ -1746,115 +1746,119 @@
 <div class="nk-author">Author: <a rel="author" href="https://nikoriak.dev/en/about/">Viktor Nikoriak</a></div>
 
 <blockquote>
-<p>Розібрано версію <a href="https://github.com/NikoriakViktor/news_hub/tree/main/steps/12_ci_cd"><code>steps/12_ci_cd</code></a>. <a href="../tutorials/13_streams/">Крок 13</a> додає до неї лише потоки.
-Як ми до неї дійшли — <a href="../tutorials/">Zero to Hero</a>, кроки 0–12. Теорія — частини I–X книги.</p>
-<p><strong>Що ти винесеш з цього розділу.</strong> Ти побачиш News Hub не як дванадцять окремих кроків, а як одну систему:
-які процеси працюють, що відбувається з одним запитом від nginx до бази, що лежить у таблицях і в Redis, як
-називаються рішення, які ми приймали по дорозі, і що перевіряє кожен з 617 тестів. А головне — ти знатимеш,
-куди дописати новий код, щоб нічого не зламати.</p>
+<p>The version taken apart here is <a href="https://github.com/NikoriakViktor/news_hub/tree/main/steps/12_ci_cd"><code>steps/12_ci_cd</code></a>. <a href="../tutorials/13_streams/">Step 13</a> only adds streams to it.
+How we got there: <a href="../tutorials/">Zero to Hero</a>, steps 0–12. Theory: parts I–X of the book.</p>
+<p><strong>What you will take away from this section.</strong> You will see News Hub not as twelve separate steps but as one system:
+which processes are running, what happens to one request on its way from nginx to the database, what sits in the tables
+and in Redis, what the decisions we made along the way are called, and what each of the 617 tests checks. And most
+important, you will know where to add new code so that you break nothing.</p>
 </blockquote>
-<h2 id="why">Навіщо цей розділ<a class="headerlink" href="#why" title="Permanent link">&para;</a></h2>
-<p>Уяви, що ти пройшов усі дванадцять кроків. Ти пам'ятаєш, <strong>як</strong> з'являлося кожне рішення: у кроці 4 додали кеш,
-бо стрічку читали частіше, ніж писали; у кроці 8 закрили запис токеном, бо будь-хто міг стерти базу; у кроці 9
-бот став клієнтом API. Це історія — і вона добре пояснює, <strong>чому</strong> код такий.</p>
-<p>Тепер приходить задача: «Підписники скаржаться, що сповіщення приходять із запізненням. Розберись». Історія
-тут допомагає мало. Потрібно інше: де саме живе розсилка, хто її запускає, у якому процесі, після якої транзакції,
-через який Redis-ключ проходить. Тобто потрібна <strong>карта</strong>.</p>
+<h2 id="why">Why this section exists<a class="headerlink" href="#why" title="Permanent link">&para;</a></h2>
+<p>Imagine you have gone through all twelve steps. You remember <strong>how</strong> each decision appeared: in step 4 we added a cache,
+because the feed was read more often than it was written; in step 8 we locked writing behind a token, because anyone could
+wipe the database; in step 9 the bot became a client of the API. This is history, and it explains well <strong>why</strong> the code is
+the way it is.</p>
+<p>Now a task arrives: "Subscribers complain that notifications come late. Look into it." History does not help much here.
+You need something else: where exactly the mailing lives, who starts it, in which process, after which transaction,
+through which Redis key it goes. In other words, you need a <strong>map</strong>.</p>
 <details class="question">
-<summary>Подумай: ти щойно переїхав у нове місто і знаєш дорогу від дому до роботи. Чи досить цього, щоб знайти аптеку, коли вона потрібна терміново?</summary>
-<p>Ні. Ти знаєш <strong>один маршрут</strong> — послідовність поворотів, яку пройшов багато разів. Але аптека може бути за два
-квартали вбік, і маршрут про неї нічого не каже. Щоб знайти її, потрібна <strong>мапа</strong>: усі вулиці одразу, без
-порядку, у якому ти їх відкривав.</p>
-<p>З кодом те саме. Кроки книги — маршрут: зміна за зміною, у тому порядку, у якому вони з'являлися. Deep Dive —
-мапа: та сама фінальна версія, але розкладена так, щоб знайти будь-яке місце, не проходячи всю дорогу знову.</p>
+<summary>Think: you have just moved to a new city and you know the way from home to work. Is that enough to find a pharmacy when you need one urgently?</summary>
+<p>No. You know <strong>one route</strong>, a sequence of turns that you have walked many times. But the pharmacy may be two blocks
+to the side, and the route says nothing about it. To find it you need a <strong>map</strong>: all the streets at once, without the
+order in which you discovered them.</p>
+<p>It is the same with code. The steps of the book are a route: change after change, in the order they appeared. The Deep
+Dive is a map: the same final version, but laid out so that you can find any place without walking the whole road again.</p>
 </details>
-<p>Deep Dive — та сама фінальна версія, але розібрана <strong>як ціле</strong>:</p>
+<p>The Deep Dive is the same final version, but taken apart <strong>as a whole</strong>:</p>
 <table>
 <thead>
 <tr>
-<th>Zero to Hero (маршрут)</th>
-<th>Deep Dive (мапа)</th>
+<th>Zero to Hero (route)</th>
+<th>Deep Dive (map)</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>«що змінилось у кроці N»</td>
-<td>«як воно влаштоване зараз»</td>
+<td>"what changed in step N"</td>
+<td>"how it works now"</td>
 </tr>
 <tr>
-<td>порядок — за часом появи</td>
-<td>порядок — від процесів до рядка коду</td>
+<td>ordered by when things appeared</td>
+<td>ordered from processes down to a line of code</td>
 </tr>
 <tr>
-<td>один модуль за раз</td>
-<td>усі модулі разом: хто кого викликає</td>
+<td>one module at a time</td>
+<td>all modules together: who calls whom</td>
 </tr>
 <tr>
-<td><code>git diff</code> між кроками</td>
-<td><code>файл:рядок</code> у фінальному коді</td>
+<td><code>git diff</code> between steps</td>
+<td><code>file:line</code> in the final code</td>
 </tr>
 </tbody>
 </table>
-<p>Для кого: ти пройшов кроки й хочеш побачити систему цілком — або прийшов одразу до готового застосунку і хочеш
-його розширити. Теорію тут не повторюємо, а посилаємось на кроки й частини книги, де вона пояснена повністю.</p>
-<h2 id="inventory">Що в News Hub зараз<a class="headerlink" href="#inventory" title="Permanent link">&para;</a></h2>
-<p>Перш ніж читати карту, корисно знати її масштаб. Перше правило Deep Dive: <strong>числа беруться з коду, а не з
-пам'яті</strong>. Кожне число нижче отримане командою, яку можна повторити.</p>
+<p>Who it is for: you have gone through the steps and want to see the whole system, or you came straight to the finished app
+and want to extend it. We do not repeat the theory here. Instead we link to the steps and parts of the book where it is
+explained in full.</p>
+<h2 id="inventory">What is in News Hub now<a class="headerlink" href="#inventory" title="Permanent link">&para;</a></h2>
+<p>Before reading the map, it helps to know its scale. The first rule of the Deep Dive: <strong>numbers come from the code, not from
+memory</strong>. Every number below was produced by a command that you can repeat.</p>
 <details class="question">
-<summary>Подумай: навіщо так вимагливо? Хіба не можна написати «близько 40 модулів» і «кілька сотень тестів»?</summary>
-<p>Бо застосунок росте, а текст — ні. Попередня версія цього розділу рахувала 26 модулів і 372 тести. Відтоді крок 9
-виріс (бот став клієнтом API, з'явилися події, Mini App, аналітика, збирач за розкладом) — і модулів стало 43, а
-тестів — 617. Число «з пам'яті» застаріває мовчки, і читач починає сумніватися в усьому тексті.</p>
-<p>Число з командою поруч перевіряється за секунду. Якщо команда дала інше — текст застарів, і це видно одразу.</p>
+<summary>Think: why be so strict? Why not just write "about 40 modules" and "a few hundred tests"?</summary>
+<p>Because the app grows and the text does not. The previous version of this section counted 26 modules and 372 tests.
+Since then step 9 has grown (the bot became a client of the API; events, a Mini App, analytics and a scheduled
+collector appeared), and there are now 43 modules and 617 tests. A number "from memory" goes out of date silently, and
+the reader starts to doubt the whole text.</p>
+<p>A number with its command next to it can be checked in a second. If the command gives something else, the text is out
+of date, and you see it at once.</p>
 </details>
 <table>
 <thead>
 <tr>
-<th>Що</th>
-<th>Скільки</th>
-<th>Звідки число</th>
+<th>What</th>
+<th>How many</th>
+<th>Where the number comes from</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>модулів Python у <code>news_hub/</code></td>
-<td>43: 32 у корені пакета й 11 у <code>bot/</code></td>
+<td>Python modules in <code>news_hub/</code></td>
+<td>43: 32 in the package root and 11 in <code>bot/</code></td>
 <td><code>mypy --strict news_hub</code> → <code>Success: no issues found in 43 source files</code></td>
 </tr>
 <tr>
-<td>HTTP-ендпоінтів</td>
-<td>48 + WebSocket <code>/ws/news</code>; в OpenAPI — 47 (<code>GET /</code> лише перенаправляє на <code>/app</code>)</td>
+<td>HTTP endpoints</td>
+<td>48 + the WebSocket <code>/ws/news</code>; 47 in OpenAPI (<code>GET /</code> only redirects to <code>/app</code>)</td>
 <td><code>app.routes</code></td>
 </tr>
 <tr>
-<td>хто має доступ</td>
-<td>21 без токена, 13 лише адміну, 8 лише боту, 6 «читачеві» (адмін, бот від імені людини чи людина з Mini App)</td>
-<td>залежності <code>require_admin</code>, <code>require_bot</code>, <code>require_reader</code>; список <code>PUBLIC</code> у <code>tests/integration/test_admin_api.py</code></td>
+<td>who has access</td>
+<td>21 without a token, 13 admin only, 8 bot only, 6 for a "reader" (the admin, the bot on behalf of a person, or a person from the Mini App)</td>
+<td>the dependencies <code>require_admin</code>, <code>require_bot</code>, <code>require_reader</code>; the <code>PUBLIC</code> list in <code>tests/integration/test_admin_api.py</code></td>
 </tr>
 <tr>
-<td>таблиць / міграцій</td>
+<td>tables / migrations</td>
 <td>6 (<code>news</code>, <code>sources</code>, <code>subscriptions</code>, <code>chat_settings</code>, <code>topics</code>, <code>analytics_days</code>) / 10 (<code>0001</code>…<code>0010</code>)</td>
 <td><code>alembic history</code></td>
 </tr>
 <tr>
-<td>сервісів Compose</td>
-<td>5 + 2 у профілях (<code>bot</code> — профіль <code>polling</code>, <code>twin</code>)</td>
+<td>Compose services</td>
+<td>5 + 2 in profiles (<code>bot</code> is in the <code>polling</code> profile, <code>twin</code>)</td>
 <td><code>docker-compose.yml</code></td>
 </tr>
 <tr>
-<td>тестів</td>
-<td>617: 609 за замовчуванням (321 unit + 288 integration) + 6 <code>docker</code> + 2 <code>llm</code></td>
+<td>tests</td>
+<td>617: 609 by default (321 unit + 288 integration) + 6 <code>docker</code> + 2 <code>llm</code></td>
 <td><code>pytest --collect-only -m ""</code>; <code>pytest -q</code> → <code>609 passed, 8 deselected</code></td>
 </tr>
 <tr>
-<td>jobs CI</td>
-<td>7 (<code>tests</code> — матриця з двох версій Python)</td>
+<td>CI jobs</td>
+<td>7 (<code>tests</code> is a matrix of two Python versions)</td>
 <td><code>.github/workflows/news_hub.yml</code></td>
 </tr>
 </tbody>
 </table>
-<h2 id="map">Карта системи<a class="headerlink" href="#map" title="Permanent link">&para;</a></h2>
-<p>Почнімо з найвищої точки: хто з ким розмовляє. Без коду, лише ролі.</p>
+<h2 id="map">The system map<a class="headerlink" href="#map" title="Permanent link">&para;</a></h2>
+<p>Let's start from the highest point: who talks to whom. No code, only roles.</p>
 <pre class="mermaid"><code>flowchart LR
     classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px,color:#1a1a1a;
     classDef decision fill:#e3f2fd,stroke:#1565c0,stroke-width:2px,color:#1a1a1a;
@@ -1862,92 +1866,93 @@
     classDef error    fill:#ffebee,stroke:#c62828,stroke-width:3px,color:#1a1a1a;
     classDef warning  fill:#fff8e1,stroke:#e65100,stroke-width:2px,color:#1a1a1a;
 
-    U["клієнт&lt;br&gt;curl · Swagger · Mini App"] --&gt; NG["nginx&lt;br&gt;:80"]
+    U["client&lt;br&gt;curl · Swagger · Mini App"] --&gt; NG["nginx&lt;br&gt;:80"]
     TG["Telegram&lt;br&gt;webhook"] --&gt; NG
     NG --&gt; API["api&lt;br&gt;FastAPI · uvicorn"]
-    API --&gt; PG[("PostgreSQL&lt;br&gt;6 таблиць")]
-    API --&gt; RD[("Redis&lt;br&gt;кеш · ліміти · задачі · FSM")]
-    API --&gt; SRC["сайти новин&lt;br&gt;rbc.ua · RSS"]
+    API --&gt; PG[("PostgreSQL&lt;br&gt;6 tables")]
+    API --&gt; RD[("Redis&lt;br&gt;cache · limits · jobs · FSM")]
+    API --&gt; SRC["news sites&lt;br&gt;rbc.ua · RSS"]
     API --&gt; LLM["LLM&lt;br&gt;Gemini · Claude"]
-    API --&gt; TG2["Telegram Bot API&lt;br&gt;відповіді й розсилка"]
+    API --&gt; TG2["Telegram Bot API&lt;br&gt;replies and mailing"]
     MIG["migrate&lt;br&gt;alembic upgrade head"] --&gt; PG
 
     class U,TG,TG2,SRC step
     class NG,API decision
     class PG,RD success
     class LLM,MIG warning</code></pre>
-<p>Прочитай стрілки як речення: «клієнт іде до nginx», «nginx передає запит API», «API пише в PostgreSQL». Помітно,
-що майже всі стрілки виходять з одного прямокутника — <code>api</code>. Це не випадковість, а головне архітектурне
-рішення фінальної версії.</p>
+<p>Read the arrows as sentences: "the client goes to nginx", "nginx passes the request to the API", "the API writes to
+PostgreSQL". Notice that almost all arrows start from one box, <code>api</code>. This is no accident: it is the main architectural
+decision of the final version.</p>
 <details class="question">
-<summary>Подумай: де на цій карті Telegram-бот? Окремого прямокутника для нього немає.</summary>
-<p>Бот живе <strong>всередині</strong> <code>api</code> (у режимі webhook) або окремим процесом без бази (у режимі polling). В обох
-випадках він — <strong>клієнт HTTP API</strong>: кожна його кнопка — запит до тих самих ендпоінтів, якими користуються
-Swagger і Mini App. Своєї бази, свого SQL і своїх правил у бота немає.</p>
-<p>Тому на карті його немає окремо: з погляду даних бот — ще один «клієнт», як <code>curl</code>. Як саме бот ходить в API,
-не виходячи з процесу, — на сторінці <a href="architecture/#bot-client">Архітектура</a>.</p>
+<summary>Think: where is the Telegram bot on this map? It has no box of its own.</summary>
+<p>The bot lives <strong>inside</strong> <code>api</code> (in webhook mode) or as a separate process without a database (in polling mode). In
+both cases it is a <strong>client of the HTTP API</strong>: each of its buttons is a request to the same endpoints that Swagger and
+the Mini App use. The bot has no database, no SQL and no rules of its own.</p>
+<p>That is why it is not shown separately on the map: from the point of view of data, the bot is one more "client", like
+<code>curl</code>. How exactly the bot calls the API without leaving the process is shown on the page
+<a href="architecture/#bot-client">Architecture</a>.</p>
 </details>
-<p>Звідки береться кожна стрілка і які це процеси насправді — сторінка <a href="architecture/">Архітектура</a>.</p>
-<h2 id="pages">Сторінки розділу<a class="headerlink" href="#pages" title="Permanent link">&para;</a></h2>
+<p>Where each arrow comes from, and which processes these really are, is on the page <a href="architecture/">Architecture</a>.</p>
+<h2 id="pages">Pages of this section<a class="headerlink" href="#pages" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
-<th>Сторінка</th>
-<th>На яке питання відповідає</th>
+<th>Page</th>
+<th>What question it answers</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><a href="architecture/">Архітектура</a></td>
-<td>які процеси працюють, що живе всередині <code>api</code> (фонові задачі, бот, розклад, WebSocket), які шари в коді й хто кого імпортує (граф, отриманий з коду), <strong>карта модулів</strong> і змінні середовища</td>
+<td><a href="architecture/">Architecture</a></td>
+<td>which processes are running, what lives inside <code>api</code> (background tasks, the bot, the schedule, the WebSocket), which layers the code has and who imports whom (a graph taken from the code), the <strong>module map</strong> and environment variables</td>
 </tr>
 <tr>
-<td><a href="request_lifecycle/">Життєвий цикл запиту</a></td>
-<td>що відбувається з одним запитом від nginx до відповіді: middleware, rate limit, <code>Depends</code>, сесія, кеш, SQL, фонові задачі, коди помилок — з журналом запуску</td>
+<td><a href="request_lifecycle/">The Request Lifecycle</a></td>
+<td>what happens to one request from nginx to the response: middleware, rate limit, <code>Depends</code>, session, cache, SQL, background tasks, error codes, with a log of a run</td>
 </tr>
 <tr>
-<td><a href="data_model/">Модель даних і Redis</a></td>
-<td>таблиці й стовпці, міграції <code>0001</code>–<code>0010</code>, індекси, SQLite проти PostgreSQL, усі ключі Redis з TTL, що буде, коли Redis упав</td>
+<td><a href="data_model/">The Data Model and Redis</a></td>
+<td>tables and columns, migrations <code>0001</code>–<code>0010</code>, indexes, SQLite versus PostgreSQL, all Redis keys with their TTL, what happens when Redis goes down</td>
 </tr>
 <tr>
-<td><a href="patterns/">Каталог патернів</a></td>
-<td>Repository, Unit of Work, DI, Strategy, Adapter, Decorator, Circuit breaker, Cache-aside, Fail-fast, Pub/Sub… — де кожен у коді, навіщо і з якого кроку</td>
+<td><a href="patterns/">Pattern Catalog</a></td>
+<td>Repository, Unit of Work, DI, Strategy, Adapter, Decorator, Circuit breaker, Cache-aside, Fail-fast, Pub/Sub…: where each one is in the code, why, and since which step</td>
 </tr>
 <tr>
-<td><a href="test_map/">Карта тестів</a></td>
-<td>які тести є, що в них справжнє, а що підмінене, що ловить кожен файл, <strong>CI</strong> — які jobs що запускають</td>
+<td><a href="test_map/">Test Map</a></td>
+<td>which tests exist, what is real in them and what is replaced, what each file catches, <strong>CI</strong>: which jobs run what</td>
 </tr>
 <tr>
-<td><a href="extending/">Як розширювати</a></td>
-<td>нове джерело новин, ендпоінт, дія бота, міграція, змінна середовища — які файли й тести зачепити</td>
+<td><a href="extending/">How to Extend</a></td>
+<td>a new news source, an endpoint, a bot action, a migration, an environment variable: which files and tests to touch</td>
 </tr>
 </tbody>
 </table>
-<p>Порядок читання — згори донизу: кожна сторінка спирається на попередню. Якщо прийшов з конкретною задачею
-(«додати ендпоінт»), іди одразу на <a href="extending/">Як розширювати</a>: звідти посилання ведуть назад на потрібні місця.</p>
-<h2 id="run">Запустити фінальну версію локально<a class="headerlink" href="#run" title="Permanent link">&para;</a></h2>
-<p>Карту найкраще читати, коли застосунок працює поруч і кожне твердження можна перевірити. Без Docker,
-PostgreSQL, Redis і ключа LLM:</p>
+<p>Read from top to bottom: each page builds on the previous one. If you came with a specific task ("add an endpoint"), go
+straight to <a href="extending/">How to Extend</a>: its links lead back to the places you need.</p>
+<h2 id="run">Run the final version locally<a class="headerlink" href="#run" title="Permanent link">&para;</a></h2>
+<p>It is best to read the map while the app is running next to you and you can check every statement. Without Docker,
+PostgreSQL, Redis or an LLM key:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">cd</span><span class="w"> </span>steps/12_ci_cd
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements-dev.txt
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>python<span class="w"> </span>-m<span class="w"> </span>news_hub.security<span class="w">                </span><span class="c1"># пароль → рядки ADMIN_PASSWORD_HASH='…' і JWT_SECRET='…'</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>python<span class="w"> </span>-m<span class="w"> </span>news_hub.security<span class="w">                </span><span class="c1"># password → the lines ADMIN_PASSWORD_HASH='…' and JWT_SECRET='…'</span>
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="nb">export</span><span class="w"> </span><span class="nv">ADMIN_PASSWORD_HASH</span><span class="o">=</span><span class="s1">'$2b$12$…'</span><span class="w"> </span><span class="nv">JWT_SECRET</span><span class="o">=</span><span class="s1">'…'</span>
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="nb">export</span><span class="w"> </span><span class="nv">REDIS_URL</span><span class="o">=</span>fakeredis://<span class="w"> </span><span class="nv">LLM_PROVIDER</span><span class="o">=</span>fake
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>alembic<span class="w"> </span>upgrade<span class="w"> </span>head<span class="w">                       </span><span class="c1"># файл news_hub.db, міграції 0001 → 0010</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>alembic<span class="w"> </span>upgrade<span class="w"> </span>head<span class="w">                       </span><span class="c1"># the file news_hub.db, migrations 0001 → 0010</span>
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>fastapi<span class="w"> </span>dev<span class="w">                                </span><span class="c1"># http://127.0.0.1:8000/docs</span>
 </code></pre></div>
-<p><code>fastapi dev</code> бере застосунок з <code>pyproject.toml</code> (<code>[tool.fastapi] entrypoint = "news_hub.api:app"</code>). <code>/docs</code>
-локально є, бо <code>DOCS_ENABLED</code> за замовчуванням <code>true</code>; у Compose — <code>false</code>, і <code>/docs</code>, <code>/redoc</code>, <code>/openapi.json</code>
-відповідають <code>404</code>. Запуск з <code>DOCS_ENABLED=false</code>:</p>
+<p><code>fastapi dev</code> takes the app from <code>pyproject.toml</code> (<code>[tool.fastapi] entrypoint = "news_hub.api:app"</code>). Locally <code>/docs</code>
+exists, because <code>DOCS_ENABLED</code> is <code>true</code> by default; in Compose it is <code>false</code>, and <code>/docs</code>, <code>/redoc</code>, <code>/openapi.json</code>
+answer <code>404</code>. A run with <code>DOCS_ENABLED=false</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>12:40:26 INFO news_hub: 8a9e317a GET /docs → 404 0.6 ms
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>12:40:26 INFO news_hub: c79a6e81 GET /redoc → 404 0.4 ms
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>12:40:26 INFO news_hub: 53b7c44e GET /openapi.json → 404 0.4 ms
 </code></pre></div>
-<p>Чому саме так — <a href="architecture/#config">Архітектура → конфігурація</a>.</p>
+<p>Why it is this way: <a href="architecture/#config">Architecture → configuration</a>.</p>
 <details class="question">
-<summary>Подумай: а що буде, якщо пропустити рядок з <code>ADMIN_PASSWORD_HASH</code> і <code>JWT_SECRET</code>? Застосунок не стартує?</summary>
-<p>Стартує — і читання працює. Але все, що потребує токена (запис, бот, дії з моделлю), чесно відповідає <code>503</code>.
-Запуск без цих двох змінних:</p>
+<summary>Think: what happens if you skip the line with <code>ADMIN_PASSWORD_HASH</code> and <code>JWT_SECRET</code>? Will the app fail to start?</summary>
+<p>It starts, and reading works. But everything that needs a token (writing, the bot, actions with the model) honestly
+answers <code>503</code>. A run without these two variables:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>12:40:22 INFO news_hub: eccb3e8e GET /health/ready → 200 18.5 ms
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>12:40:22 INFO news_hub: 3a3c49f3 POST /api/scrape → 503 4.3 ms
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>12:40:22 INFO news_hub: 06969e70 GET /api/subscriptions/1 → 503 3.0 ms
@@ -1955,51 +1960,52 @@ PostgreSQL, Redis і ключа LLM:</p>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">{</span><span class="nt">"detail"</span><span class="p">:</span><span class="s2">"адмін-доступ не налаштовано: задай JWT_SECRET і ADMIN_PASSWORD_HASH"</span><span class="p">}</span>
 </code></pre></div>
-<p>Це навмисно: «не налаштовано» — нормальний стан (частина вимкнена), а «налаштовано погано» — помилка при
-старті. Обидві стратегії розібрано в <a href="patterns/#fail-fast">Каталог патернів → Fail-fast</a>.</p>
+<p>The message says: admin access is not configured, set <code>JWT_SECRET</code> and <code>ADMIN_PASSWORD_HASH</code>. This is on purpose:
+"not configured" is a normal state (a part is switched off), while "configured badly" is an error at startup. Both
+strategies are explained in <a href="patterns/#fail-fast">Pattern Catalog → Fail-fast</a>.</p>
 </details>
-<p>Журнали на сторінках цього розділу зняті скриптом
+<p>The logs on the pages of this section were recorded by the script
 <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/deep_dive/trace_run.py"><code>examples/deep_dive/trace_run.py</code></a>:
-SQLite-файл, <code>LLM_PROVIDER=fake</code>, <code>WEB_SEARCH=off</code>, але Redis — справжній (<code>redis:7-alpine</code> у контейнері), щоб
-показати ключі й TTL. З <code>fakeredis://</code> застосунок відповідає так само, лише ключі живуть у пам'яті процесу.</p>
-<p>Уся система в Compose — <a href="../tutorials/11_compose_deploy/">крок 11</a>, той самий шлях у CI —
-<a href="../tutorials/12_ci_cd/">крок 12</a>.</p>
-<h2 id="reference">Довідка<a class="headerlink" href="#reference" title="Permanent link">&para;</a></h2>
+an SQLite file, <code>LLM_PROVIDER=fake</code>, <code>WEB_SEARCH=off</code>, but a real Redis (<code>redis:7-alpine</code> in a container), to show keys
+and TTLs. With <code>fakeredis://</code> the app answers in the same way, only the keys live in the memory of the process.</p>
+<p>The whole system in Compose is <a href="../tutorials/11_compose_deploy/">step 11</a>, and the same path in CI is
+<a href="../tutorials/12_ci_cd/">step 12</a>.</p>
+<h2 id="reference">Reference<a class="headerlink" href="#reference" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
-<th>Що</th>
-<th>Де</th>
+<th>What</th>
+<th>Where</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>фінальний код</td>
+<td>final code</td>
 <td><code>steps/12_ci_cd</code></td>
 </tr>
 <tr>
-<td>усе одним запуском</td>
-<td><code>python ../../examples/deep_dive/trace_run.py</code> з <code>steps/12_ci_cd</code> (потрібен Redis на <code>127.0.0.1:6391</code>)</td>
+<td>everything in one run</td>
+<td><code>python ../../examples/deep_dive/trace_run.py</code> from <code>steps/12_ci_cd</code> (needs Redis on <code>127.0.0.1:6391</code>)</td>
 </tr>
 <tr>
-<td>граф імпортів</td>
+<td>import graph</td>
 <td><code>python examples/deep_dive/imports.py steps/12_ci_cd</code></td>
 </tr>
 <tr>
-<td>які тести імпортують модуль</td>
+<td>which tests import a module</td>
 <td><code>python examples/deep_dive/test_imports.py steps/12_ci_cd</code></td>
 </tr>
 <tr>
-<td>Redis недоступний</td>
-<td><code>python ../../examples/deep_dive/redis_down.py</code> з <code>steps/12_ci_cd</code></td>
+<td>Redis is unavailable</td>
+<td><code>python ../../examples/deep_dive/redis_down.py</code> from <code>steps/12_ci_cd</code></td>
 </tr>
 <tr>
-<td>перевірки перед комітом</td>
-<td><code>pytest -m unit</code>, <code>pytest</code>, <code>mypy --strict news_hub</code>; Compose — <code>scripts/smoke.sh</code></td>
+<td>checks before a commit</td>
+<td><code>pytest -m unit</code>, <code>pytest</code>, <code>mypy --strict news_hub</code>; Compose: <code>scripts/smoke.sh</code></td>
 </tr>
 </tbody>
 </table>
-<p><strong>Офіційна документація:</strong> <a href="https://fastapi.tiangolo.com/uk/tutorial/bigger-applications/">Bigger Applications</a> — <code>APIRouter</code> і кілька файлів.</p>
+<p><strong>Official documentation:</strong> <a href="https://fastapi.tiangolo.com/tutorial/bigger-applications/">Bigger Applications</a> — <code>APIRouter</code> and several files.</p>
 
 
 
@@ -2046,7 +2052,7 @@ SQLite-файл, <code>LLM_PROVIDER=fake</code>, <code>WEB_SEARCH=off</code>, а
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="../10_docker_and_ci/microservices/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Мікросервіси: коли варто">
+          <a href="../10_docker_and_ci/microservices/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Microservices: when they are worth it">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
@@ -2056,20 +2062,20 @@ SQLite-файл, <code>LLM_PROVIDER=fake</code>, <code>WEB_SEARCH=off</code>, а
                 Previous
               </span>
               <div class="md-ellipsis">
-                Мікросервіси: коли варто
+                Microservices: when they are worth it
               </div>
             </div>
           </a>
         
         
           
-          <a href="./architecture/" class="md-footer__link md-footer__link--next" aria-label="Next: Архітектура">
+          <a href="./architecture/" class="md-footer__link md-footer__link--next" aria-label="Next: Architecture">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Архітектура
+                Architecture
               </div>
             </div>
             <div class="md-footer__button md-icon">
