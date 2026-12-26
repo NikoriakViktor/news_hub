@@ -8,6 +8,7 @@ python passwords_demo.py     # sha256 проти bcrypt і Argon2, сіль, в�
 python pwdlib_demo.py        # pwdlib (радить документація FastAPI): recommended() = Argon2id, verify_and_update
 python token_plain_demo.py   # токен входу на простому Python (base64 + json + hmac) — і що це і є JWT
 python auth_steps_demo.py    # кроки підручника FastAPI: OAuth2PasswordBearer → поточний користувач → вхід формою → JWT
+python jwt_vs_rest_demo.py # один REST API, три посвідчення: cookie, JWT, API-ключ; що діє після виходу
 python auth_demo.py          # OAuth2PasswordBearer, access + refresh, ротація, відкликання, сесія в cookie, CSRF
 python authz_plain.py        # авторизація на чистому Python: правило власника і де його забувають
 python authz_demo.py         # scopes, BOLA, масове присвоєння, BFLA, надмірні дані, два входи (API і бот)
