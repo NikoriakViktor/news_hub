@@ -49,7 +49,6 @@ Late 2021. Dmytro knows Django and is learning FastAPI on the simplest thing at 
 | You know Django | [Zero to Hero: Notes](notes_tutorial/index.md) — the same notes as in Django, compared at every step; or [Part II. The FastAPI core](03_fastapi_core/README.md) → [Zero to Hero](tutorials/README.md) from step 2 |
 | You are looking for a specific topic | [The FastAPI book](01_http_and_rest/README.md) — Parts I–X |
 | You need a reference | [Reference](reference/README.md) |
-| You teach | [For teachers](TEACHING_GUIDE.md) |
 
 ## Structure
 
@@ -57,7 +56,7 @@ Late 2021. Dmytro knows Django and is learning FastAPI on the simplest thing at 
 |---|---|
 | [Getting Started](00_getting_started/README.md) | prerequisites, setup, repository structure |
 | [Zero to Hero: Notes](notes_tutorial/index.md) | **a simple start**: 34 steps of a notes API — 12 in memory, 4 with a database (raw SQL → SQLAlchemy → Alembic), 4 around the request (middleware, Redis cache, rate limit), 4 about logging in (passwords, JWT, your own notes), 4 about tests (layers, dependency overrides, coverage, CI), 2 about an AI agent (`CLAUDE.md`, permissions, hook; a spec and a review of the agent's code), 2 about an LLM in the app (Claude behind an interface; seven prompt variants and an eval), 2 about a page for the browser (`app.frontend()`; a generated client); code in `examples/notes_api` |
-| [Zero to Hero](tutorials/README.md) | **the main route**: a step-by-step tutorial, 12 steps, one per `steps/NN` folder |
+| [Zero to Hero](tutorials/README.md) | **the main route**: a step-by-step tutorial, 15 steps, one per `steps/NN` folder |
 | The FastAPI book | theory for the steps: HTTP and REST → types → FastAPI → async → databases → middleware and cache → tests → security → integrations → Docker and CI. Read the part your step points to |
 | [News Hub Deep Dive](deep_dive/README.md) | the final version: architecture, modules, a request from start to finish |
 | [Practice](labs/README.md) | labs for the steps and a final lab |

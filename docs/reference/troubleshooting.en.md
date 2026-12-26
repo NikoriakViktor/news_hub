@@ -185,4 +185,21 @@ Search by the error text (`Ctrl+F`) or by the response code. What each code mean
 | the same job: gitleaks found a secret | some commit in the history has something like a key or token | a real secret: **replace** it (deleting it from history does not undo the leak); a training value: put the exact string into the `.gitleaks.toml` allowlist | [Secrets in git](../08_security/secrets_and_headers.md#debugging) |
 | the step 12 image: `ModuleNotFoundError` for a just added package | the Dockerfile installs `requirements.lock` (`--require-hashes`), not `requirements.txt` | regenerate the lock (the row above) | [Supply chain in News Hub](../08_security/owasp_api_top10.md#owasp-top10-2025) |
 
+## Frequently asked questions { #faq }
+
+| Question | Short answer | Where in the book |
+|---|---|---|
+| Why two models for one news item (`NewsItem` and `NewsRow`)? | one checks the data on the way in, the other is a table row; they change for different reasons | [step 3](../tutorials/03_sqlalchemy_alembic/index.md) |
+| Why does `/api/news/search` return `422` and not a result? | the route with the `/{news_id}` parameter is declared earlier; specific paths go first | [step 1](../tutorials/01_fastapi_basics/checkpoint.md), [step 3](../tutorials/03_sqlalchemy_alembic/checkpoint.md) |
+| `async def` or `def`? | `async def` only with `await` on non-blocking calls; blocking code goes into `def` | [Part IV](../04_async/README.md) |
+| Why can't you pass a database session to a background task? | the task lives longer than the request: the session is already closed, and nobody will COMMIT | [step 4](../tutorials/04_middleware_redis/index.md) |
+| Why is the cache invalidated in middleware and not in the endpoint? | `get_db` does the COMMIT after the endpoint; invalidation before COMMIT gives old data under a new version | [step 4](../tutorials/04_middleware_redis/index.md) |
+| The tests are green on fakeredis and SQLite: is that enough? | for logic, yes; for races, `ON CONFLICT` and query plans, run them on real servers | [step 5](../tutorials/05_api_testing/index.md), [step 12](../tutorials/12_ci_cd/what_to_check.md) |
+| Why `FakeLLM` if there is a key? | tests without the network, without spending money and with a predictable answer | [step 7](../tutorials/07_llm_api/index.md) |
+| A JWT can be "decoded": is that a hole? | a JWT is signed, not encrypted: anyone can read it, only the owner of the secret can forge it | [Part VIII](../08_security/README.md) |
+| Why doesn't the bot call the API over HTTP? | the bot and the API are two interfaces over the same repositories; an extra network call is one more point of failure | [step 9](../tutorials/09_telegram_bot/index.md) |
+| Why is there no `pytest` in the image? | a production container needs only the runtime dependencies (`requirements.txt`) | [step 10](../tutorials/10_docker/index.md) |
+| Why `alembic check` in CI if the migrations already exist? | it catches a model changed without a migration (and the other way round) | [step 12](../tutorials/12_ci_cd/what_to_check.md#alembic-check) |
+| I created an index, but the query did not get faster | the index must match the expression that the code really sends; look at `EXPLAIN` | [the final lab](../labs/final_search_index.md#measure) |
+
 **Official documentation:** [Handling Errors](https://fastapi.tiangolo.com/tutorial/handling-errors/): `HTTPException` and your own handlers; [FastAPI CLI](https://fastapi.tiangolo.com/fastapi-cli/): `fastapi dev` and `fastapi run`.

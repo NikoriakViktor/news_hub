@@ -44,7 +44,6 @@ flowchart LR
 | Знаєш Django | [Zero to Hero: нотатки](notes_tutorial/index.md) — ті самі нотатки, що в Django, з порівнянням на кожному кроці; або [Частина II. Ядро FastAPI](03_fastapi_core/README.md) → [Zero to Hero](tutorials/README.md) з кроку 2 |
 | Шукаєш конкретну тему | [Книга FastAPI](01_http_and_rest/README.md) — частини I–X |
 | Потрібна довідка | [Довідник](reference/README.md) |
-| Викладаєш | [Викладачу](TEACHING_GUIDE.md) |
 
 ## Структура
 
