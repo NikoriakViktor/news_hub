@@ -17,7 +17,7 @@ cd news_hub
     ```bash
     python3 -m venv .venv
     source .venv/bin/activate
-    cd steps/02_typing_pydantic
+    cd steps/01_fastapi_basics
     pip install -r requirements.txt
     ```
 
@@ -49,8 +49,7 @@ fastapi dev                             # → http://127.0.0.1:8000/docs
 
 | Кроки | Що потрібно для запуску |
 |---|---|
-| 1 | лише Python: крок без API |
-| 2 | нічого: новини — у пам'яті процесу |
+| 1–2 | нічого: новини — у пам'яті процесу |
 | 3 | нічого: без `DATABASE_URL` — файл SQLite `news_hub.db`; спершу `alembic upgrade head` |
 | 4–9 | + Redis; без нього — `REDIS_URL=fakeredis://` |
 | 10–12 | Docker; з кроку 11 — увесь стек через `docker compose up` (README кроку) |
