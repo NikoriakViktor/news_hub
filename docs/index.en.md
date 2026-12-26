@@ -1,3 +1,8 @@
+---
+title: "Free FastAPI Book: from the First Request to Production"
+description: "A free FastAPI book: types and Pydantic, async, SQLAlchemy, Redis, JWT, tests, Docker and CI/CD, built around one news aggregator."
+---
+
 # News Hub — a FastAPI book
 
 ![The Python and FastAPI logos with the line Modern APIs, built fast](assets/img/fastapi-modern-apis.webp){ width="1536" height="1024" style="height:auto;border-radius:12px" }
@@ -8,8 +13,8 @@ A news aggregator on FastAPI, built in 12 steps: from a parser with type annotat
 nginx → API → PostgreSQL + Redis stack in Docker Compose with CI/CD on GitHub Actions.
 
 <!-- en-only -->
-!!! note "The English edition is in progress"
-    The book is being translated from Ukrainian page by page. A page that is not translated yet opens in Ukrainian. Program output is always shown exactly as the examples print it, so some of it is in Ukrainian.
+!!! note "Output in Ukrainian"
+    Program output is shown exactly as the examples print it, so some of it is in Ukrainian.
 <!-- /en-only -->
 
 ```mermaid

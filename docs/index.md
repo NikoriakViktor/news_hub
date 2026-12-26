@@ -1,3 +1,7 @@
+---
+description: "Безкоштовна книга FastAPI українською: типи й Pydantic, async, SQLAlchemy, Redis, JWT, тести, Docker і CI/CD на прикладі агрегатора новин."
+---
+
 # News Hub — книга про FastAPI
 
 ![Логотипи Python і FastAPI, підпис Modern APIs, built fast](assets/img/fastapi-modern-apis.webp){ width="1536" height="1024" style="height:auto;border-radius:12px" }
