@@ -750,7 +750,7 @@ Different forms of time are no longer a problem of the parser but of the model: 
 
 ## Step 9. Parsing is processor work: `SoupStrainer` and the event loop { #cpu }
 
-Downloading a page is **waiting** for the network: `await` hands the event loop to other tasks. Parsing HTML is **computation**: BeautifulSoup in pure Python goes through every character and creates an object for every node. While it computes, the event loop stands still ([Blocking code](../04_async/blocking_code.md)).
+Downloading a page is **waiting** for the network: `await` hands the event loop to other tasks. Parsing HTML is **computation**: BeautifulSoup in pure Python goes through every character and creates an object for every node. While it computes, the event loop stands still ([Why the Server Freezes](../04_async/blocking_code.md)).
 
 How much does it cost? The real feed page (125 KB) was parsed in 10 ms: most of it is scripts, and there are not many tags. To see where the limit is, let's take a **synthetic** page: the real `div.item` fragment repeated 200 times (with different addresses) among 3000 ad blocks, 365 KB and 9602 tags.
 
@@ -806,7 +806,7 @@ async def in_thread():
 
     In the loop the heartbeat stood still for the whole parsing time: 173 ms during which the server answered **nobody**. In a thread the loop stays alive: a delay of 15 ms. Not zero, because BeautifulSoup is pure Python and holds the GIL, and the event loop has to take it back ([GIL](../04_async/concurrency_basics.md#gil)). The parsing itself is even a bit longer in a thread.
 
-In News Hub `fetch_one` calls `parse_rbc_news(html)` right in the coroutine. For seven real pages at about 10 ms each this is acceptable. If there are hundreds of pages or they are heavy, parsing is moved to `asyncio.to_thread` (FastAPI has `run_in_threadpool` for the same thing), and under a large load to a process pool ([Blocking code → processor](../04_async/blocking_code.md#cpu)). How to measure whether it is already needed: [loop lag](../04_async/blocking_code.md#lag).
+In News Hub `fetch_one` calls `parse_rbc_news(html)` right in the coroutine. For seven real pages at about 10 ms each this is acceptable. If there are hundreds of pages or they are heavy, parsing is moved to `asyncio.to_thread` (FastAPI has `run_in_threadpool` for the same thing), and under a large load to a process pool ([Why the Server Freezes → processor](../04_async/blocking_code.md#cpu)). How to measure whether it is already needed: [loop lag](../04_async/blocking_code.md#lag).
 
 ## Step 10. Parsed is not yet checked: the trust boundary { #trust-boundary }
 

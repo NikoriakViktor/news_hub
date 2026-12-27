@@ -1,4 +1,11 @@
-# Blocking Code: the Cascade Effect and How to Find It
+---
+title: "FastAPI Blocking Code: Why One Call Freezes the Server"
+description: "Why one endpoint can freeze a whole FastAPI server: requests, time.sleep and bcrypt inside async def, what to replace them with and how to find the call."
+---
+
+# FastAPI Blocking Code: Why One Call Freezes the Server
+
+**In short.** FastAPI freezes when `async def` contains a call without `await` that waits or computes for a long time: `requests.get`, `time.sleep`, a synchronous database driver. It holds the event loop, and every request stands still. Replace it with an async one, move it to a thread with `run_in_threadpool`, or declare the endpoint as `def`.
 
 > **What you will take away from this chapter.** You will see how one call without `await` in an `async def` stops the **whole** server, not only its own endpoint, and why under load this snowballs into a crash. First in pure `asyncio`, without FastAPI: three "requests" and a "pulse" that shows whether the event loop is free. Then on a real uvicorn: a network call through `requests`, computation on the processor and a `bcrypt` password check, each with the right replacement. Finally, how to find the blocking that is left: asyncio debug mode, an event loop lag monitor and load with a `/health` probe. Code: [`blocking_plain_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/blocking_plain_demo.py) (pure asyncio), [`blocking_app.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/blocking_app.py) and [`blocking_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/blocking_demo.py) (FastAPI under uvicorn). Versions: Python 3.12, FastAPI 0.168.1, uvicorn 0.58, httpx 0.29, bcrypt 5.1; run on 2026-12-16.
 
@@ -16,14 +23,14 @@ One request in Swagger takes half a second, all is well. But in the evening Tara
 
 Dmytro is surprised: "The feed and `/health` are other endpoints. They don't go to the network at all."
 
-??? question "Think: from the chapter [Three Kinds of Endpoints](endpoint_types.md#where) you know where FastAPI runs `async def`. What happens to all the other requests while `requests.get` is waiting for the source to answer?"
+??? question "Think: from the chapter [async def or def](endpoint_types.md#where) you know where FastAPI runs `async def`. What happens to all the other requests while `requests.get` is waiting for the source to answer?"
     FastAPI runs `async def` right in the **event loop**, in the one and only thread of the process. `requests.get` is an ordinary function: it does not give up control through `await`, it just sits and waits for the network. While it waits, the loop's thread is busy, and the loop cannot switch to `/health` or to the feed. So **the whole process** is waiting.
 
     The difference with `await` is **who** waits. With `await`, the coroutine waits, and meanwhile the loop serves others. Without `await`, the loop itself waits.
 
 ## Idea: the waiter who went off to fry a cutlet { #idea }
 
-In the chapter [Three Kinds of Endpoints](endpoint_types.md#problem) the restaurant had one waiter, the **event loop**, and a kitchen with 40 cooks, the **thread pool**. The waiter is fast because they never stand still: they take an order, pass it to the kitchen, go to the next table, and come back when the dish is ready. That "I will come back when it is ready" is `await`.
+In the chapter [async def or def](endpoint_types.md#problem) the restaurant had one waiter, the **event loop**, and a kitchen with 40 cooks, the **thread pool**. The waiter is fast because they never stand still: they take an order, pass it to the kitchen, go to the next table, and come back when the dish is ready. That "I will come back when it is ready" is `await`.
 
 Now the waiter has gone to the kitchen to fry a cutlet themselves. For five minutes nobody in the dining room takes orders, brings bills or pours water. The cutlet will be just as tasty, but the whole room will stand still. A blocking call in an `async def` is the waiter at the stove.
 
@@ -151,7 +158,7 @@ async def with_httpx(request: Request, delay: float = 0.5) -> dict:
 ```
 
 - `/requests`: as in the story, `async def` + blocking `requests`.
-- `/requests-def`: **the same** code, only `def` instead of `async def`. FastAPI will run it in the thread pool ([Three Kinds of Endpoints](endpoint_types.md#where)).
+- `/requests-def`: **the same** code, only `def` instead of `async def`. FastAPI will run it in the thread pool ([async def or def](endpoint_types.md#where)).
 - `/httpx`: the asynchronous client `httpx.AsyncClient` with `await`.
 
 The `httpx` client is created **once** at startup in `lifespan` and closed at shutdown, just like the process pool and the lag monitor below:
@@ -292,7 +299,7 @@ async def login_in_thread() -> dict:
     return {"ok": await run_in_threadpool(bcrypt.checkpw, b"wrong", PASSWORD_HASH)}     # bcrypt releases the GIL
 ```
 
-`run_in_threadpool` (from `fastapi.concurrency`) uses the same thread pool as `def` endpoints do ([Three Kinds of Endpoints](endpoint_types.md#where)).
+`run_in_threadpool` (from `fastapi.concurrency`) uses the same thread pool as `def` endpoints do ([async def or def](endpoint_types.md#where)).
 
 ??? question "Think: `bcrypt` is computation too. Will a thread help here, if it did not help with `crunch`?"
     ```text
@@ -324,7 +331,7 @@ The three experiments add up to one rule: **inside `async def`, only `await` of 
 | reading a large file, `open(...).read()` | `await run_in_threadpool(...)` (the `aiofiles` library does the same, with threads) | — |
 | `socket.gethostbyname` | `await loop.getaddrinfo(...)` (asyncio runs it in a thread itself) | — |
 
-`run_in_threadpool` or `asyncio.to_thread`? In [plain Python](#plain-python) we had `asyncio.to_thread`, which is from the standard library. In a FastAPI application `run_in_threadpool` is better: it goes to the same pool with the limit of 40 as `def` endpoints, and all the synchronous work stays under one limiter ([Three Kinds of Endpoints: pool size](endpoint_types.md#thread-limit)).
+`run_in_threadpool` or `asyncio.to_thread`? In [plain Python](#plain-python) we had `asyncio.to_thread`, which is from the standard library. In a FastAPI application `run_in_threadpool` is better: it goes to the same pool with the limit of 40 as `def` endpoints, and all the synchronous work stays under one limiter ([async def or def: pool size](endpoint_types.md#thread-limit)).
 
 ## How to find blocking { #find }
 

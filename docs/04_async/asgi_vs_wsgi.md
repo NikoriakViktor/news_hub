@@ -1,4 +1,11 @@
-# ASGI і WSGI: цикл подій і процеси uvicorn
+---
+title: "ASGI і WSGI: у чому різниця і навіщо uvicorn"
+description: "Різниця між WSGI і ASGI на найпростіших застосунках Python: один запит на потік чи цикл подій, що робить uvicorn, workers і чому FastAPI працює на ASGI."
+---
+
+# ASGI і WSGI: у чому різниця і навіщо uvicorn
+
+**Коротко.** WSGI і ASGI – це правила, за якими вебсервер викликає код Python. У WSGI запит займає потік до кінця, так за замовчуванням працює Flask. В ASGI застосунок є корутиною: поки запит чекає, потік обслуговує інші. FastAPI працює на ASGI, а запускає його сервер, наприклад uvicorn.
 
 > **Що ти винесеш з цього розділу.** Ти дізнаєшся, хто стоїть між мережею і твоїм кодом, коли приходить HTTP-запит, і як цей «хтось» викликає застосунок. Спершу — найпростіший вебзастосунок на чистому Python (WSGI, сервер зі стандартної бібліотеки), і ти побачиш, чому він обслуговує запити по одному. Потім — те саме в стилі ASGI, на якому побудований FastAPI: застосунок-корутина, що обмінюється з сервером повідомленнями. Наостанок — що робить uvicorn, звідки береться цикл подій і що насправді дає `--workers`. Код: [`examples/async_concurrency/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/async_concurrency) — `wsgi_app.py`, `asgi_app.py`, `asgi_wsgi_demo.py`.
 
@@ -125,7 +132,7 @@ FastAPI — це така сама корутина `app(scope, receive, send)`,
 
 - WSGI-сервер з одним потоком обробляє запити **по одному**: 5 × 0.5 с.
 - ASGI з `await` — 0.5 с на всі п'ять у **одному** потоці одного процесу. Без жодного додаткового потоку.
-- ASGI з `time.sleep` — знову 2.5 с: ASGI дає можливість не блокувати, але не забороняє блокувати. Один блокуючий виклик повертає сервер до моделі «по одному» ([Блокуючий код](blocking_code.md)).
+- ASGI з `time.sleep` — знову 2.5 с: ASGI дає можливість не блокувати, але не забороняє блокувати. Один блокуючий виклик повертає сервер до моделі «по одному» ([Чому сервер зависає](blocking_code.md)).
 
 ## Ментальна модель { #mental-model }
 
@@ -192,7 +199,7 @@ sequenceDiagram
     U->>App: при зупинці: lifespan.shutdown — код після yield
 ```
 
-- **Цикл подій створює uvicorn**, а не застосунок. `--loop auto` (за замовчуванням) бере `uvloop` — швидшу заміну стандартного циклу, — якщо він встановлений (`uvicorn[standard]`, як у News Hub), інакше — стандартний `asyncio`. Тому в демо [Три типи ендпоінтів](endpoint_types.md#where) потік пулу `asyncio.to_thread` зветься `uvloop_0`, а задача запиту в [debug-режимі](blocking_code.md#debug-mode) — `RequestResponseCycle.run_asgi` з `httptools_impl.py`.
+- **Цикл подій створює uvicorn**, а не застосунок. `--loop auto` (за замовчуванням) бере `uvloop` — швидшу заміну стандартного циклу, — якщо він встановлений (`uvicorn[standard]`, як у News Hub), інакше — стандартний `asyncio`. Тому в демо [async def чи def](endpoint_types.md#where) потік пулу `asyncio.to_thread` зветься `uvloop_0`, а задача запиту в [debug-режимі](blocking_code.md#debug-mode) — `RequestResponseCycle.run_asgi` з `httptools_impl.py`.
 - **`lifespan`** FastAPI — це обробка повідомлень `lifespan.startup` / `lifespan.shutdown` ([`lifespan`](../03_fastapi_core/dependencies_lifecycle.md#lifespan)). Він виконується **один раз на процес**.
 - **Кожен запит — окрема задача** в тому самому циклі. Задачі не мають власних потоків, тож усе, що не `await`, виконується в єдиному потоці процесу.
 
@@ -237,7 +244,7 @@ CMD ["uvicorn", "news_hub.api:app", "--host", "0.0.0.0", "--port", "8000"]
 
 | Помилка | Наслідок | Як правильно |
 |---|---|---|
-| «ASGI — значить, усе асинхронне саме» | `time.sleep`, `requests` у `async def` — сервер знову «по одному» | `await` асинхронних бібліотек ([Блокуючий код](blocking_code.md)) |
+| «ASGI — значить, усе асинхронне саме» | `time.sleep`, `requests` у `async def` — сервер знову «по одному» | `await` асинхронних бібліотек ([Чому сервер зависає](blocking_code.md)) |
 | `--workers` проти блокуючого коду | кілька серверів «по одному»; розподіл з'єднань нерівний | прибрати блокування |
 | стан у пам'яті з `--workers N` | у кожного процесу свій | Redis або база |
 | `--workers` і `--reload` разом | `WARNING: "workers" flag is ignored when reloading is enabled.` — працює один процес | `--reload` (його вмикає `fastapi dev`) локально, `--workers`/контейнери — на сервері |
@@ -283,6 +290,6 @@ CMD ["uvicorn", "news_hub.api:app", "--host", "0.0.0.0", "--port", "8000"]
 
 ## Що далі { #next }
 
-[Три типи ендпоінтів](endpoint_types.md). У FastAPI ендпоінт можна написати і як `async def`, і як звичайний `def`. Ми щойно побачили, що ASGI-застосунок — корутина. Тоді де FastAPI виконує звичайну функцію і скільки таких запитів він витримає одночасно?
+[async def чи def](endpoint_types.md). У FastAPI ендпоінт можна написати і як `async def`, і як звичайний `def`. Ми щойно побачили, що ASGI-застосунок — корутина. Тоді де FastAPI виконує звичайну функцію і скільки таких запитів він витримає одночасно?
 
 **Джерела:** [ASGI Specification](https://asgi.readthedocs.io/en/latest/specs/main.html) і [Lifespan Protocol](https://asgi.readthedocs.io/en/latest/specs/lifespan.html); [PEP 3333 — Python Web Server Gateway Interface](https://peps.python.org/pep-3333/); uvicorn — [Settings](https://uvicorn.dev/settings/) (`--workers`, `--loop`, `--limit-concurrency`, `--timeout-keep-alive`), [Deployment](https://uvicorn.dev/deployment/); Gunicorn — [Design: How Many Workers?](https://gunicorn.org/design/#how-many-workers); FastAPI — [Server Workers](https://fastapi.tiangolo.com/deployment/server-workers/).

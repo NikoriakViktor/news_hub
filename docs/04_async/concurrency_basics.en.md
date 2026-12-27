@@ -1,4 +1,11 @@
-# Waiting or Computing: Threads, the GIL, Processes, asyncio
+---
+title: "Python async vs Threading vs Multiprocessing: GIL Explained"
+description: "Python async vs threading vs multiprocessing with measurements: IO-bound and CPU-bound work, the GIL, race conditions, and which one to choose for an API."
+---
+
+# Python async vs Threading vs Multiprocessing: GIL Explained
+
+**In short.** If the program waits for the network or a database, take `asyncio` or threads. If it computes, take processes: because of the GIL threads do not speed up pure Python computation. `asyncio` handles thousands of waits in one thread, but it needs async libraries and `await` in the code.
 
 > **What you will take away from this chapter.** You will learn to tell apart the two kinds of work that every server is made of: when the program **waits** (for the database, the network, someone else's site) and when it **computes** (parses HTML, checks a password). Then you will see three Python tools that do several things at once (threads, processes and `asyncio`), and real measurements will show which of them speeds up what, and which only makes the code more complex. Finally, two traps that show up in every API: race conditions and variables that another process "cannot see". Everything is plain Python, without FastAPI. Code: [`examples/async_concurrency/basics_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/basics_demo.py) and [`coroutine_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/coroutine_demo.py).
 
@@ -315,7 +322,7 @@ Three rules that you will need in every following chapter:
     (The header says "`asyncio.run()` inside a running loop".)
 
 - You can write `await` only inside `async def`.
-- Coroutines switch **only at `await`**. The code between two `await`s occupies the whole event loop. That is why `asyncio.gather` for `count_primes` gave nothing in the experiment: a coroutine without `await` has no place to switch. Hence the main trap of a web server: a blocking call inside `async def` ([Blocking Code](blocking_code.md)).
+- Coroutines switch **only at `await`**. The code between two `await`s occupies the whole event loop. That is why `asyncio.gather` for `count_primes` gave nothing in the experiment: a coroutine without `await` has no place to switch. Hence the main trap of a web server: a blocking call inside `async def` ([Why the Server Freezes](blocking_code.md)).
 
 ## Race condition { #race }
 
@@ -449,7 +456,7 @@ flowchart TD
     class AS,TH,PR,Q2 success
 ```
 
-The `def` endpoint, `run_in_threadpool` and loop lag are the subjects of the next chapters: [Three Kinds of Endpoints](endpoint_types.md) and [Blocking Code](blocking_code.md#lag).
+The `def` endpoint, `run_in_threadpool` and loop lag are the subjects of the next chapters: [async def or def](endpoint_types.md) and [Why the Server Freezes](blocking_code.md#lag).
 
 The three tools compared in one table:
 
@@ -472,7 +479,7 @@ The three tools compared in one table:
 | threads | `def` dependencies (`get_repo`, `get_cache`…): FastAPI runs them in the thread pool; `bcrypt` in the admin login uses `run_in_threadpool` ([step 8](../tutorials/08_security/admin_jwt.md#threadpool)); DNS in `aiohttp` (`ThreadedResolver`, `safe_fetch.py`) | short synchronous calls that have no `await` |
 | processes | one uvicorn process per container; you scale by the number of containers (`Dockerfile`, the `WEB_CONCURRENCY` variable) | shared state lives in PostgreSQL and Redis, not in memory |
 
-The "async versus blocking" measurements on a separate demo application are in [step 1: async or blocking](../tutorials/01_fastapi_basics/async_measurements.md). What FastAPI does with each kind of endpoint is in [Three Kinds of Endpoints](endpoint_types.md).
+The "async versus blocking" measurements on a separate demo application are in [step 1: async or blocking](../tutorials/01_fastapi_basics/async_measurements.md). What FastAPI does with each kind of endpoint is in [async def or def](endpoint_types.md).
 
 ## Common mistakes { #mistakes }
 
@@ -513,6 +520,6 @@ The "async versus blocking" measurements on a separate demo application are in [
 
 ## What's next { #next }
 
-[ASGI and WSGI: the Event Loop and uvicorn Processes](asgi_vs_wsgi.md). In a script, `asyncio.run` creates the event loop. So who creates it in a web application, and why can FastAPI wait for hundreds of requests at once, while a classic WSGI application cannot?
+[ASGI vs WSGI in Python: the Difference and uvicorn](asgi_vs_wsgi.md). In a script, `asyncio.run` creates the event loop. So who creates it in a web application, and why can FastAPI wait for hundreds of requests at once, while a classic WSGI application cannot?
 
 **Sources:** Python — [`concurrent.futures`](https://docs.python.org/3/library/concurrent.futures.html), [`threading`](https://docs.python.org/3/library/threading.html), [`multiprocessing`](https://docs.python.org/3/library/multiprocessing.html) (the "Programming guidelines" section), [Coroutines and Tasks](https://docs.python.org/3/library/asyncio-task.html), [Glossary: global interpreter lock](https://docs.python.org/3/glossary.html#term-global-interpreter-lock); [PEP 703 — Making the Global Interpreter Lock Optional](https://peps.python.org/pep-0703/); [PEP 492 — Coroutines with async and await syntax](https://peps.python.org/pep-0492/); FastAPI — [Concurrency and async / await](https://fastapi.tiangolo.com/async/).

@@ -1,4 +1,11 @@
-# Concurrent Requests: `gather`, `TaskGroup`, `Semaphore`, Timeouts
+---
+title: "asyncio gather vs TaskGroup, Semaphore and Timeouts"
+description: "Run many requests at once in Python: asyncio gather vs TaskGroup, limiting concurrency with a Semaphore, timeouts, one failed request and cancellation."
+---
+
+# asyncio gather vs TaskGroup, Semaphore and Timeouts
+
+**In short.** `asyncio.gather` starts several coroutines together and returns the results in order. `TaskGroup` does the same, but on the first error it cancels the rest. `Semaphore(10)` does not let more than ten requests run at once, and `asyncio.timeout(5)` limits the waiting time.
 
 > **What you will take away from this chapter.** You will learn to make many requests **at the same time** and still answer four awkward questions: what to do when one source fails; how not to open a thousand connections at once; how long to wait for a source that hangs; what happens to tasks that nobody needs anymore. First, in pure `asyncio` without any network: we will build concurrency "by hand" and see where it breaks. Then the standard library tools for each question (`gather`, `TaskGroup`, `Semaphore`, `asyncio.timeout`, cancellation, `as_completed`), measured on real HTTP requests to a local server, and how the News Hub scraper uses them. Code: [`patterns_plain_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/patterns_plain_demo.py) (pure asyncio), [`patterns_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/patterns_demo.py) (httpx and a local "source"). Versions: Python 3.12, httpx 0.29, uvicorn 0.58; run on 2026-12-16.
 

@@ -1,4 +1,11 @@
-# Three Kinds of Endpoints: `async def`, `def` and the Blocking Call
+---
+title: "FastAPI async def vs def: When to Use Which"
+description: "FastAPI async def vs def: where each endpoint runs, the pool of 40 threads, run_in_threadpool, and measurements that show which one to choose."
+---
+
+# FastAPI async def vs def: When to Use Which
+
+**In short.** Write `async def` if there are only async libraries with `await` inside. Write a plain `def` if the library is synchronous, such as `requests` or `sqlite3`: FastAPI runs that function in a separate thread by itself. If you are not sure, take `def`: it will not stop the whole server.
 
 > **What you will take away from this chapter.** In FastAPI you can declare an endpoint both as `async def` and as an ordinary `def`, and both "work". You will see **where** exactly FastAPI runs each function: in the event loop or in the thread pool. Then you will measure how many simultaneous requests each variant can take, why an instant endpoint sometimes waits for seconds, and how to move a blocking call out of the event loop in two different ways. Code: [`examples/async_concurrency/endpoint_types_app.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/endpoint_types_app.py) and [`endpoint_types_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/endpoint_types_demo.py); versions: FastAPI 0.168.1, Starlette 1.10, AnyIO 4.16, uvicorn 0.57; run on 2026-12-16.
 
@@ -241,7 +248,7 @@ The demo restarts the application with `THREAD_LIMIT=100` and repeats the 60 req
 | only async libraries (`httpx.AsyncClient`, `asyncpg`, `redis.asyncio`, `aiohttp`) | `async def` |
 | only synchronous libraries (`requests`, `psycopg2`, `sqlite3`, an SDK without async) | `def`: FastAPI moves it to a thread itself |
 | mostly async, but with one blocking call | `async def` + `await run_in_threadpool(f, ...)` |
-| computation of hundreds of milliseconds and more | `ProcessPoolExecutor` through `loop.run_in_executor` ([Blocking Code](blocking_code.md#cpu)) |
+| computation of hundreds of milliseconds and more | `ProcessPoolExecutor` through `loop.run_in_executor` ([Why the Server Freezes](blocking_code.md#cpu)) |
 | waits for nothing and computes nothing (return a value from `app.state`) | `async def`: no hop to a thread |
 | you are in doubt | `def`: at worst you limit yourself to 40 threads, but you do not stop the server |
 
@@ -252,7 +259,7 @@ The demo restarts the application with `THREAD_LIMIT=100` and repeats the 60 req
 - **All endpoints are `async def`**, and inside them there is `await` of asynchronous libraries: SQLAlchemy with `asyncpg`/`aiosqlite`, `redis.asyncio`, `aiohttp`, async LLM clients.
 - **The "factory" dependencies are `def`**: `get_repo`, `get_cache`, `get_llm`, `get_sources` in [`api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/news_hub/api.py). They are instant and block nothing, but by the rule above each of them runs in a pool thread, like `sync_dependency` in the demo. Under normal load you do not notice it; if slow `def` functions took up the pool, they would wait too.
 - **`asyncio.to_thread` was there and is gone.** The starting LLM code called the synchronous Gemini SDK through `asyncio.to_thread`, with a new client for every call; in step 7 this is replaced with the asynchronous `client.aio` ([step 7: before, a synchronous SDK in a thread](../tutorials/07_llm_api/gemini_pool.md#aio)). An async library is better than a thread: no pool and no pool limit.
-- **`run_in_threadpool` is for `bcrypt`.** The admin login `POST /api/admin/token` is `async def`, and the password check `bcrypt.checkpw` is synchronous and slow. From [step 8](../tutorials/08_security/admin_jwt.md#threadpool) on it goes to the pool: `await run_in_threadpool(authenticate, ...)`, the row "mostly async, but with one blocking call" from the table above. The "before and after" measurement is in [Blocking Code: in News Hub](blocking_code.md#news-hub).
+- **`run_in_threadpool` is for `bcrypt`.** The admin login `POST /api/admin/token` is `async def`, and the password check `bcrypt.checkpw` is synchronous and slow. From [step 8](../tutorials/08_security/admin_jwt.md#threadpool) on it goes to the pool: `await run_in_threadpool(authenticate, ...)`, the row "mostly async, but with one blocking call" from the table above. The "before and after" measurement is in [Why the Server Freezes: in News Hub](blocking_code.md#news-hub).
 
 ## Common mistakes { #mistakes }
 
@@ -292,6 +299,6 @@ The demo restarts the application with `THREAD_LIMIT=100` and repeats the 60 req
 
 ## What's next { #next }
 
-[Blocking Code: the Cascade Effect](blocking_code.md): the row "`async def` + blocking call" from the table above, up close. How one such call slows everyone down, what to replace it with and how to find the one that is left.
+[Why the Server Freezes: the Cascade Effect](blocking_code.md): the row "`async def` + blocking call" from the table above, up close. How one such call slows everyone down, what to replace it with and how to find the one that is left.
 
 **Sources:** FastAPI — [Concurrency and async / await](https://fastapi.tiangolo.com/async/) (the "Path operation functions", "Dependencies" and "Very Technical Details" sections); Starlette — [Thread Pool](https://starlette.dev/threadpool/); AnyIO — [Working with threads](https://anyio.readthedocs.io/en/stable/threads.html) (the "Adjusting the default maximum worker thread count" section); Python — [`asyncio.to_thread`](https://docs.python.org/3/library/asyncio-task.html#asyncio.to_thread), [`ThreadPoolExecutor`](https://docs.python.org/3/library/concurrent.futures.html#threadpoolexecutor) (the default size).

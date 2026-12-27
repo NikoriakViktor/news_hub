@@ -1,4 +1,11 @@
-# ASGI and WSGI: the Event Loop and uvicorn Processes
+---
+title: "ASGI vs WSGI in Python: the Difference and uvicorn"
+description: "ASGI vs WSGI shown on the simplest Python apps: a thread per request or an event loop, what uvicorn does, workers, and why FastAPI is built on ASGI."
+---
+
+# ASGI vs WSGI in Python: the Difference and uvicorn
+
+**In short.** WSGI and ASGI are the rules by which a web server calls Python code. In WSGI a request holds a thread until the end; Flask works this way by default. In ASGI the application is a coroutine: while a request waits, the thread serves others. FastAPI is built on ASGI and is run by a server such as uvicorn.
 
 > **What you will take away from this chapter.** You will find out who stands between the network and your code when an HTTP request arrives, and how this "someone" calls the application. First, the simplest web application in pure Python (WSGI, the server from the standard library), and you will see why it serves requests one at a time. Then the same in the ASGI style that FastAPI is built on: an application that is a coroutine and exchanges messages with the server. Finally, what uvicorn does, where the event loop comes from and what `--workers` really gives you. Code: [`examples/async_concurrency/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/async_concurrency): `wsgi_app.py`, `asgi_app.py`, `asgi_wsgi_demo.py`.
 
@@ -131,7 +138,7 @@ Now the ASGI application under a real server: uvicorn, one process. Five concurr
 
 - A WSGI server with one thread handles requests **one at a time**: 5 × 0.5 s.
 - ASGI with `await` takes 0.5 s for all five in **one** thread of one process. Without a single extra thread.
-- ASGI with `time.sleep` is 2.5 s again: ASGI gives you the chance not to block, but it does not forbid blocking. One blocking call returns the server to the "one at a time" model ([Blocking Code](blocking_code.md)).
+- ASGI with `time.sleep` is 2.5 s again: ASGI gives you the chance not to block, but it does not forbid blocking. One blocking call returns the server to the "one at a time" model ([Why the Server Freezes](blocking_code.md)).
 
 ## Mental model { #mental-model }
 
@@ -198,7 +205,7 @@ sequenceDiagram
     U->>App: on shutdown: lifespan.shutdown — the code after yield
 ```
 
-- **uvicorn creates the event loop**, not the application. `--loop auto` (the default) takes `uvloop`, a faster replacement for the standard loop, if it is installed (`uvicorn[standard]`, as in News Hub), otherwise the standard `asyncio`. That is why in the [Three Kinds of Endpoints](endpoint_types.md#where) demo the `asyncio.to_thread` pool thread is called `uvloop_0`, and the request task in [debug mode](blocking_code.md#debug-mode) is `RequestResponseCycle.run_asgi` from `httptools_impl.py`.
+- **uvicorn creates the event loop**, not the application. `--loop auto` (the default) takes `uvloop`, a faster replacement for the standard loop, if it is installed (`uvicorn[standard]`, as in News Hub), otherwise the standard `asyncio`. That is why in the [async def or def](endpoint_types.md#where) demo the `asyncio.to_thread` pool thread is called `uvloop_0`, and the request task in [debug mode](blocking_code.md#debug-mode) is `RequestResponseCycle.run_asgi` from `httptools_impl.py`.
 - **FastAPI's `lifespan`** is the handling of the `lifespan.startup` / `lifespan.shutdown` messages ([`lifespan`](../03_fastapi_core/dependencies_lifecycle.md#lifespan)). It runs **once per process**.
 - **Each request is a separate task** in the same loop. Tasks do not have threads of their own, so everything that is not `await` runs in the single thread of the process.
 
@@ -245,7 +252,7 @@ CMD ["uvicorn", "news_hub.api:app", "--host", "0.0.0.0", "--port", "8000"]
 
 | Mistake | Consequence | The right way |
 |---|---|---|
-| "ASGI means everything is asynchronous by itself" | `time.sleep`, `requests` in `async def`: the server is "one at a time" again | `await` of asynchronous libraries ([Blocking Code](blocking_code.md)) |
+| "ASGI means everything is asynchronous by itself" | `time.sleep`, `requests` in `async def`: the server is "one at a time" again | `await` of asynchronous libraries ([Why the Server Freezes](blocking_code.md)) |
 | `--workers` against blocking code | several "one at a time" servers; the split of connections is uneven | remove the blocking |
 | state in memory with `--workers N` | each process has its own | Redis or a database |
 | `--workers` and `--reload` together | `WARNING: "workers" flag is ignored when reloading is enabled.` and one process runs | `--reload` (turned on by `fastapi dev`) locally, `--workers`/containers on the server |
@@ -293,6 +300,6 @@ CMD ["uvicorn", "news_hub.api:app", "--host", "0.0.0.0", "--port", "8000"]
 
 ## What's next { #next }
 
-[Three Kinds of Endpoints](endpoint_types.md). In FastAPI you can write an endpoint both as `async def` and as an ordinary `def`. We have just seen that an ASGI application is a coroutine. So where does FastAPI run an ordinary function, and how many such requests can it handle at once?
+[async def or def](endpoint_types.md). In FastAPI you can write an endpoint both as `async def` and as an ordinary `def`. We have just seen that an ASGI application is a coroutine. So where does FastAPI run an ordinary function, and how many such requests can it handle at once?
 
 **Sources:** [ASGI Specification](https://asgi.readthedocs.io/en/latest/specs/main.html) and [Lifespan Protocol](https://asgi.readthedocs.io/en/latest/specs/lifespan.html); [PEP 3333 — Python Web Server Gateway Interface](https://peps.python.org/pep-3333/); uvicorn: [Settings](https://uvicorn.dev/settings/) (`--workers`, `--loop`, `--limit-concurrency`, `--timeout-keep-alive`), [Deployment](https://uvicorn.dev/deployment/); Gunicorn: [Design: How Many Workers?](https://gunicorn.org/design/#how-many-workers); FastAPI: [Server Workers](https://fastapi.tiangolo.com/deployment/server-workers/).

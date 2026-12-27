@@ -199,7 +199,7 @@ How News Hub recognizes these cases by Gemini's `APIError.code` and by the `aioh
 
 ## Timeout { #timeout }
 
-A timeout is a decision "how long this call is worth waiting for", not an SDK setting. A user's request gets seconds; a background task gets longer. The general version is the ordinary `asyncio.wait_for` from the chapter [Concurrent Requests](../04_async/concurrency_patterns.md#timeouts):
+A timeout is a decision "how long this call is worth waiting for", not an SDK setting. A user's request gets seconds; a background task gets longer. The general version is the ordinary `asyncio.wait_for` from the chapter [gather, TaskGroup, Semaphore](../04_async/concurrency_patterns.md#timeouts):
 
 ```python title="llm_kit.py (fragment)"
 async def with_timeout(call: Awaitable[T], seconds: float) -> T:
@@ -498,7 +498,7 @@ How the News Hub breaker differs from this one: "open" there is a Redis key with
 
 A provider's quota is often also the number of **simultaneous** requests. An admin starts the analysis of twenty news items, and the code does it with `asyncio.gather`: twenty requests together.
 
-??? question "Think: the provider's quota is 4 simultaneous requests. What will most of the twenty get? And which tool from the chapter [Concurrent Requests](../04_async/concurrency_patterns.md#semaphore) will fix it?"
+??? question "Think: the provider's quota is 4 simultaneous requests. What will most of the twenty get? And which tool from the chapter [gather, TaskGroup, Semaphore](../04_async/concurrency_patterns.md#semaphore) will fix it?"
     Most will get `429`, and if retries are configured, they will retry, loading the quota even more. The fix is `asyncio.Semaphore(4)`: a "turnstile" that lets through no more than four calls at once and keeps the rest in a queue.
 
 ```python title="llm_reliability_demo.py (fragment)"

@@ -1,4 +1,11 @@
-# SQLAlchemy 2 async: Core, ORM, the session and loading relationships
+---
+title: "FastAPI SQLAlchemy Async: AsyncSession and selectinload"
+description: "FastAPI with async SQLAlchemy: create_async_engine, AsyncSession, select, why lazy loading fails, N+1, selectinload vs joinedload and bulk inserts."
+---
+
+# FastAPI SQLAlchemy Async: AsyncSession and selectinload
+
+**In short.** For async work create `create_async_engine` with the `asyncpg` or `aiosqlite` driver and an `async_sessionmaker`, and run queries with `await session.execute(select(...))`. Load relationships in advance with `selectinload`: touching a relationship that is not loaded raises an error in async code.
 
 In the [lab](session_lab.md) you saw two SELECT statements for a newsroom and its news items. What happens to the number of queries when there are a hundred newsrooms?
 
@@ -104,10 +111,10 @@ flowchart LR
 
 | Object | What it is | How many |
 |---|---|---|
-| `AsyncEngine` (`create_async_engine`) | dialect + driver + **connection pool** | one per process ([The connection pool](connection_pool.md)) |
+| `AsyncEngine` (`create_async_engine`) | dialect + driver + **connection pool** | one per process ([SQLAlchemy Connection Pool: pool_size and max_overflow](connection_pool.md)) |
 | `AsyncConnection` (`engine.connect()`, `engine.begin()`) | one connection from the pool; runs Core queries, returns `Row` | for the time of the operation |
 | `async_sessionmaker` | a session factory with settings (`expire_on_commit`, `autoflush`) | one |
-| `AsyncSession` | the **workplace**: holds the transaction, the identity map and the list of changes | one per HTTP request ([Transactions and Unit of Work](transactions_and_uow.md)) |
+| `AsyncSession` | the **workplace**: holds the transaction, the identity map and the list of changes | one per HTTP request ([SQLAlchemy Transactions: Rollback and Unit of Work](transactions_and_uow.md)) |
 
 A session does not hold a connection all the time: it takes one from the pool at the first query and gives it back after `commit()`/`rollback()`/`close()`.
 
@@ -219,11 +226,11 @@ row.views = News.views + 1                          # UPDATE … SET views = vie
    після refresh: 541
 ```
 
-You can assign a SQL expression to an attribute, and `flush` will send an atomic `UPDATE … SET views = views + 1`. But until `flush` the attribute holds not a number but an expression (`int(row.views)` or `row.views or 0` give `TypeError`), and after `flush` the attribute is **expired**: SQLAlchemy does not know which value the database computed and wants to read it again, which in async is `MissingGreenlet` again. If you need the value, use `await session.refresh(row, ["views"])`. It is simpler to write `update(News).where(...).values(views=News.views + 1)`: it is the same atomic `UPDATE`, and SQLAlchemy updates the object in the session itself ([Transactions and Unit of Work](transactions_and_uow.md#lost-update)).
+You can assign a SQL expression to an attribute, and `flush` will send an atomic `UPDATE … SET views = views + 1`. But until `flush` the attribute holds not a number but an expression (`int(row.views)` or `row.views or 0` give `TypeError`), and after `flush` the attribute is **expired**: SQLAlchemy does not know which value the database computed and wants to read it again, which in async is `MissingGreenlet` again. If you need the value, use `await session.refresh(row, ["views"])`. It is simpler to write `update(News).where(...).values(views=News.views + 1)`: it is the same atomic `UPDATE`, and SQLAlchemy updates the object in the session itself ([SQLAlchemy Transactions: Rollback and Unit of Work](transactions_and_uow.md#lost-update)).
 
 ## N+1 and loading strategies { #n-plus-one }
 
-What N+1 is and what it costs on 500 sources is in [The SQL an API needs](sql_for_api.md#n-plus-one). Here is which queries each strategy builds.
+What N+1 is and what it costs on 500 sources is in [SQL Queries for an API](sql_for_api.md#n-plus-one). Here is which queries each strategy builds.
 
 ```python title="sqlalchemy_demo.py (fragment)"
 sources = (await session.scalars(select(Source).order_by(Source.id))).all()
@@ -323,7 +330,7 @@ new_ids = (await session.scalars(insert(Source).returning(Source.id), [{"name": 
    insert().returning(id): [5, 6]
 ```
 
-`session.add()` for thousands of objects means thousands of objects in memory and in the identity map. `session.execute(insert(Model), [dict, dict, …])` (ORM bulk insert) sends one `INSERT` per batch and with `.returning()` returns the `id`s. For "insert if it does not exist" use `postgresql.insert(...).on_conflict_do_nothing()` ([Transactions and Unit of Work](transactions_and_uow.md#on-conflict)).
+`session.add()` for thousands of objects means thousands of objects in memory and in the identity map. `session.execute(insert(Model), [dict, dict, …])` (ORM bulk insert) sends one `INSERT` per batch and with `.returning()` returns the `id`s. For "insert if it does not exist" use `postgresql.insert(...).on_conflict_do_nothing()` ([SQLAlchemy Transactions: Rollback and Unit of Work](transactions_and_uow.md#on-conflict)).
 
 ## In News Hub { #news-hub }
 
@@ -370,7 +377,7 @@ If a relationship appears in News Hub (for example `news.source_id → sources.i
 
 ## Security { #security }
 
-- **`text()` only with parameters** (`:name` + a dictionary). `select().where(News.lang == value)` parametrizes by itself. A demonstration of injection through an f-string in `text()` is in [The SQL an API needs](sql_for_api.md#security).
+- **`text()` only with parameters** (`:name` + a dictionary). `select().where(News.lang == value)` parametrizes by itself. A demonstration of injection through an f-string in `text()` is in [SQL Queries for an API](sql_for_api.md#security).
 - **`literal_binds=True` only for debugging.** It inserts values into the SQL text; running such a string with user data is the same injection.
 - **Don't return an ORM object as it is.** A `response_model` with an explicit list of fields is a filter: `password_hash` is in the row but not in the response ([`from_attributes`](../02_typing_and_pydantic/config_dict.md#from-attributes)). An ORM object converted through `__dict__` or `jsonable_encoder` without a model returns everything that is loaded.
 - **Lazy loading is also a data leak.** A relationship that Pydantic "read in" through `from_attributes` (in synchronous code this does not fail) can return related objects that the endpoint did not intend to show. `lazy="raise"` makes every load explicit.
@@ -399,6 +406,6 @@ If a relationship appears in News Hub (for example `news.source_id → sources.i
 
 ## What's next { #next }
 
-[Transactions and Unit of Work](transactions_and_uow.md): when the session does a `COMMIT`, what breaks it until `rollback()`, `expire_on_commit` and what happens when two requests change the same row at the same time.
+[SQLAlchemy Transactions: Rollback and Unit of Work](transactions_and_uow.md): when the session does a `COMMIT`, what breaks it until `rollback()`, `expire_on_commit` and what happens when two requests change the same row at the same time.
 
 **Sources:** SQLAlchemy 2.0: [Asynchronous I/O (asyncio)](https://docs.sqlalchemy.org/en/20/orm/extensions/asyncio.html) (the sections "Preventing Implicit IO when Using AsyncSession" and "Using AsyncSession with Concurrent Tasks"), [ORM Querying Guide — Relationship Loading Techniques](https://docs.sqlalchemy.org/en/20/orm/queryguide/relationships.html), [Session Basics](https://docs.sqlalchemy.org/en/20/orm/session_basics.html), [ORM Bulk INSERT](https://docs.sqlalchemy.org/en/20/orm/queryguide/dml.html), [Error Messages — MissingGreenlet](https://docs.sqlalchemy.org/en/20/errors.html#error-xd2s); FastAPI: [SQL (Relational) Databases](https://fastapi.tiangolo.com/tutorial/sql-databases/).

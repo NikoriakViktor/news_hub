@@ -1,4 +1,11 @@
-# Django ORM і SQLAlchemy. Хто зберігає новину, а хто може її скасувати?
+---
+title: "Active Record чи Data Mapper: Django ORM і SQLAlchemy"
+description: "Чим Django ORM відрізняється від SQLAlchemy за будовою: Active Record і Data Mapper, хто зберігає об'єкт і чому відкат не скасував запис. З дослідом."
+---
+
+# Active Record чи Data Mapper: Django ORM і SQLAlchemy
+
+**Коротко.** У Django об'єкт зберігає себе сам: `story.save()`, це Active Record. У SQLAlchemy клас описує дані, а зберігає сесія, це Data Mapper. Без явної транзакції Django підтверджує кожен `save()` окремо, а сесія SQLAlchemy збирає зміни до `commit()`, тому їх можна скасувати разом.
 
 Дмитро переносить публікацію новин із Django у FastAPI. Тарас приносить звіт про помилку. Модерація відхилила матеріал, але читачі вже бачать його у стрічці. У журналі публікацій порожньо.
 

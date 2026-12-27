@@ -1,4 +1,11 @@
-# Три типи ендпоінтів: `async def`, `def` і блокуючий виклик
+---
+title: "FastAPI async def чи def: різниця і що обрати"
+description: "Коли писати async def, а коли def у FastAPI: де виконується кожен ендпоінт, пул на 40 потоків, run_in_threadpool і виміри під навантаженням."
+---
+
+# FastAPI async def чи def: різниця і що обрати
+
+**Коротко.** Пиши `async def`, якщо всередині лише асинхронні бібліотеки з `await`. Пиши звичайний `def`, якщо бібліотека синхронна, наприклад `requests` чи `sqlite3`: FastAPI сам виконає таку функцію в окремому потоці. Не впевнений – бери `def`, він не зупинить увесь сервер.
 
 > **Що ти винесеш з цього розділу.** У FastAPI ендпоінт можна оголосити і як `async def`, і як звичайний `def` — і обидва «працюють». Ти побачиш, **де** саме FastAPI виконує кожну функцію: у циклі подій чи в пулі потоків. Потім виміряєш, скільки одночасних запитів витримує кожен варіант, чому миттєвий ендпоінт іноді чекає секунди і як переносити блокуючий виклик з циклу подій двома різними способами. Код: [`examples/async_concurrency/endpoint_types_app.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/endpoint_types_app.py) і [`endpoint_types_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/endpoint_types_demo.py); версії: FastAPI 0.168.1, Starlette 1.10, AnyIO 4.16, uvicorn 0.57; запуск 2026-12-16.
 
@@ -233,7 +240,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 | лише async-бібліотеки (`httpx.AsyncClient`, `asyncpg`, `redis.asyncio`, `aiohttp`) | `async def` |
 | лише синхронні бібліотеки (`requests`, `psycopg2`, `sqlite3`, SDK без async) | `def` — FastAPI сам перенесе в потік |
 | переважно async, але є один блокуючий виклик | `async def` + `await run_in_threadpool(f, ...)` |
-| обчислення на сотні мілісекунд і більше | `ProcessPoolExecutor` через `loop.run_in_executor` ([Блокуючий код](blocking_code.md#cpu)) |
+| обчислення на сотні мілісекунд і більше | `ProcessPoolExecutor` через `loop.run_in_executor` ([Чому сервер зависає](blocking_code.md#cpu)) |
 | нічого не чекає і не рахує (віддати значення з `app.state`) | `async def`: без переходу в потік |
 | сумніваєшся | `def`: у гіршому разі обмежиш себе 40 потоками, а не зупиниш сервер |
 
@@ -244,7 +251,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 - **Усі ендпоінти — `async def`**, і всередині — `await` асинхронних бібліотек: SQLAlchemy з `asyncpg`/`aiosqlite`, `redis.asyncio`, `aiohttp`, async-клієнти LLM.
 - **Залежності-«фабрики» — `def`**: `get_repo`, `get_cache`, `get_llm`, `get_sources` у [`api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/news_hub/api.py). Вони миттєві й нічого не блокують, але за правилом вище кожна з них виконується в потоці пулу — як `sync_dependency` у демо. Під звичайним навантаженням це непомітно; якби пул зайняли повільні `def`, вони б теж чекали.
 - **`asyncio.to_thread` був і зник.** Стартовий код LLM викликав синхронний SDK Gemini через `asyncio.to_thread` і новий клієнт на кожен виклик; на кроці 7 це замінено на асинхронний `client.aio` ([крок 7: було — синхронний SDK у потоці](../tutorials/07_llm_api/gemini_pool.md#aio)). Async-бібліотека краща за потік: ні пулу, ні його ліміту.
-- **`run_in_threadpool` — для `bcrypt`.** Вхід адміна `POST /api/admin/token` — `async def`, а перевірка пароля `bcrypt.checkpw` — синхронна й повільна. З [кроку 8](../tutorials/08_security/admin_jwt.md#threadpool) вона йде в пул: `await run_in_threadpool(authenticate, ...)` — рядок «переважно async, але є один блокуючий виклик» з таблиці вище. Вимір «до і після» — [Блокуючий код: у News Hub](blocking_code.md#news-hub).
+- **`run_in_threadpool` — для `bcrypt`.** Вхід адміна `POST /api/admin/token` — `async def`, а перевірка пароля `bcrypt.checkpw` — синхронна й повільна. З [кроку 8](../tutorials/08_security/admin_jwt.md#threadpool) вона йде в пул: `await run_in_threadpool(authenticate, ...)` — рядок «переважно async, але є один блокуючий виклик» з таблиці вище. Вимір «до і після» — [Чому сервер зависає: у News Hub](blocking_code.md#news-hub).
 
 ## Типові помилки { #mistakes }
 
@@ -284,6 +291,6 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 ## Що далі { #next }
 
-[Блокуючий код: каскадний ефект](blocking_code.md) — рядок «`async def` + блокуючий виклик» з таблиці вище зблизька: як один такий виклик гальмує всіх, чим його замінити і як знайти той, що лишився.
+[Чому сервер зависає: каскадний ефект](blocking_code.md) — рядок «`async def` + блокуючий виклик» з таблиці вище зблизька: як один такий виклик гальмує всіх, чим його замінити і як знайти той, що лишився.
 
 **Джерела:** FastAPI — [Concurrency and async / await](https://fastapi.tiangolo.com/async/) (розділи «Path operation functions», «Dependencies», «Very Technical Details»); Starlette — [Thread Pool](https://starlette.dev/threadpool/); AnyIO — [Working with threads](https://anyio.readthedocs.io/en/stable/threads.html) (розділ «Adjusting the default maximum worker thread count»); Python — [`asyncio.to_thread`](https://docs.python.org/3/library/asyncio-task.html#asyncio.to_thread), [`ThreadPoolExecutor`](https://docs.python.org/3/library/concurrent.futures.html#threadpoolexecutor) (розмір за замовчуванням).

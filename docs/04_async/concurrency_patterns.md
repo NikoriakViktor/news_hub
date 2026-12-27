@@ -1,4 +1,11 @@
-# Паралельні запити: `gather`, `TaskGroup`, `Semaphore`, тайм-аути
+---
+title: "asyncio gather, TaskGroup і Semaphore: приклади"
+description: "Як зробити багато запитів одночасно в Python: asyncio.gather чи TaskGroup, обмеження через Semaphore, тайм-аути, помилка одного запиту і скасування."
+---
+
+# asyncio gather, TaskGroup і Semaphore: приклади
+
+**Коротко.** `asyncio.gather` запускає кілька корутин разом і повертає результати по порядку. `TaskGroup` робить те саме, але при першій помилці скасовує решту. `Semaphore(10)` не дає відкрити понад десять запитів водночас, а `asyncio.timeout(5)` обмежує час очікування.
 
 > **Що ти винесеш з цього розділу.** Ти навчишся робити багато запитів **одночасно** і при цьому відповідати на чотири незручні питання: що робити, коли одне джерело впало; як не відкрити тисячу з'єднань разом; скільки чекати джерело, що зависло; що стається з задачами, які вже нікому не потрібні. Спершу — на чистому `asyncio` без мережі: зробимо одночасність «руками» і побачимо, де вона ламається. Потім — інструменти стандартної бібліотеки для кожного питання (`gather`, `TaskGroup`, `Semaphore`, `asyncio.timeout`, скасування, `as_completed`), виміряні на справжніх HTTP-запитах до локального сервера, і як ними користується збирач News Hub. Код: [`patterns_plain_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/patterns_plain_demo.py) (чистий asyncio), [`patterns_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/patterns_demo.py) (httpx і локальне «джерело»). Версії: Python 3.12, httpx 0.29, uvicorn 0.58; запуск 2026-12-16.
 

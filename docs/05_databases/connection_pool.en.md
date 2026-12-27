@@ -1,8 +1,15 @@
-# The connection pool
+---
+title: "SQLAlchemy Connection Pool: pool_size and max_overflow"
+description: "A SQLAlchemy connection pool with PostgreSQL: pool_size, max_overflow, pool_pre_ping, TimeoutError, too many connections, and the math for many workers."
+---
+
+# SQLAlchemy Connection Pool: pool_size and max_overflow
+
+**In short.** A pool keeps database connections open so that a new one is not created for every request. By default there are 5 permanent ones (`pool_size`) and 10 more at peak (`max_overflow`). Every process has its own pool, so multiply their sum by the number of processes: the total must be below `max_connections` in PostgreSQL.
 
 ## The problem { #problem }
 
-Opening a connection to PostgreSQL means a TCP handshake, authentication and a new server process. Doing that for every request is expensive, so the `engine` keeps a **pool** of already open connections. But the pool has limits, and they show up only under load: the twenty-first request waits for a free connection and fails after 30 seconds with `TimeoutError`; after PostgreSQL restarts, the first request gets `connection is closed`; four uvicorn workers with default settings together open more connections than the server allows; an endpoint that holds a session while it waits for an LLM answer uses up the pool for everyone. This page explains how the pool works, what each parameter is responsible for and how to calculate how many connections you need.
+Opening a connection to PostgreSQL means a TCP handshake, authentication and a new server process. Doing that for every request is expensive, so the `engine` keeps a **pool** of already open connections. But the pool has limits, and they show up only under load: with the default settings the sixteenth simultaneous request waits for a free connection and fails after 30 seconds with `TimeoutError`; after PostgreSQL restarts, the first request gets `connection is closed`; four uvicorn workers with default settings together open more connections than the server allows; an endpoint that holds a session while it waits for an LLM answer uses up the pool for everyone. This page explains how the pool works, what each parameter is responsible for and how to calculate how many connections you need.
 
 The examples are [`examples/databases/pool_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/databases/pool_demo.py) and [`asyncpg_app.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/databases/asyncpg_app.py), PostgreSQL 16 only (SQLite has a different connection model: it is a file, not a server), SQLAlchemy 2.1.8 and asyncpg 0.32.
 

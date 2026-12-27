@@ -1,4 +1,11 @@
-# The Repository pattern
+---
+title: "Repository Pattern in Python: SQLAlchemy Example"
+description: "The Repository pattern in Python with SQLAlchemy and FastAPI: all SQL in one class, a fake for tests, contract tests, and when you do not need it."
+---
+
+# Repository Pattern in Python: SQLAlchemy Example
+
+**In short.** A repository is a class that hides work with the database behind clear methods, for example `repo.latest(10)`. The endpoint knows nothing about SQL, and tests can use a fake instead of a database. For a simple `GET` by id without rules a repository is unnecessary: `session.get(Item, id)` is enough.
 
 ## Plain Python first { #plain-python }
 
@@ -141,7 +148,7 @@ class SqlNewsRepository:
 - **`Protocol`, not `abc.ABC`.** The implementations don't have to inherit from a base class: mypy checks that `SqlNewsRepository` and `InMemoryNewsRepository` have the same methods with the same signatures (structural typing). `ABC` works too; the difference is that `Protocol` does not force a fake in the tests to import a base class from production code.
 - **Errors of the subject area, not of the database.** `SqlNewsRepository` translates `IntegrityError` into `DuplicateUrl`; the fake raises the same `DuplicateUrl`. The service and the endpoint import nothing from `sqlalchemy`. The `SAVEPOINT` is needed so that the session does not break after a duplicate ([`PendingRollbackError`](transactions_and_uow.md#broken-session)).
 - **Returns `News`, not `NewsRow`.** An ORM object is tied to the session: after the session is closed or after `commit()`, reading attributes can raise `DetachedInstanceError` or `MissingGreenlet`. A frozen `dataclass` can be passed to `response_model`, to a background task, to a cache. The price is the `_to_news` conversion function. For simple CRUD, returning ORM rows is fine too (News Hub does that).
-- **No `commit()`.** The repository does not decide when the transaction ends: the Unit of Work or the request dependency does ([Transactions and Unit of Work](transactions_and_uow.md#uow)).
+- **No `commit()`.** The repository does not decide when the transaction ends: the Unit of Work or the request dependency does ([SQLAlchemy Transactions: Rollback and Unit of Work](transactions_and_uow.md#uow)).
 
 The endpoint works only with the service, and the service with the contract:
 
@@ -320,7 +327,7 @@ This is a deliberate choice for a project of this size: the application rules ar
 
 ## Security { #security }
 
-- **SQL only in the repository means fewer places for injection.** You check query parametrization and allow lists for sorting (`?sort=`) in one file, not in every endpoint ([SQL for an API: Security](sql_for_api.md#security)).
+- **SQL only in the repository means fewer places for injection.** You check query parametrization and allow lists for sorting (`?sort=`) in one file, not in every endpoint ([SQL Queries for an API: Security](sql_for_api.md#security)).
 - **Methods with explicit parameters, not `**kwargs`.** `repo.update(news_id, **body)` passes any field from the request into the table. `repo.set_category(news_id, category)` passes only what is allowed.
 - **A DTO as a filter.** A `News` without `password_hash` or internal fields cannot get into a response by accident.
 - **The owner filter belongs in the repository.** A method `get_for_user(news_id, user_id)` with `WHERE owner_id = :user_id` is more reliable than a check `item.owner_id == user.id` in every endpoint (OWASP API1:2023, "Broken Object Level Authorization").
@@ -347,7 +354,7 @@ This is a deliberate choice for a project of this size: the application rules ar
 
 ## What's next { #next }
 
-[The connection pool](connection_pool.md): where the session gets a connection from, what happens when there are not enough of them, and how many connections N workers open.
+[SQLAlchemy Connection Pool: pool_size and max_overflow](connection_pool.md): where the session gets a connection from, what happens when there are not enough of them, and how many connections N workers open.
 
 **Deeper.** In the book "Architecture and Patterns in Python": [Repository](https://nikoriak.dev/python-architecture-patterns/en/architecture/repository/), [Unit of Work](https://nikoriak.dev/python-architecture-patterns/en/architecture/unit_of_work/) and [the service layer](https://nikoriak.dev/python-architecture-patterns/en/architecture/service_layer/), without ties to FastAPI.
 

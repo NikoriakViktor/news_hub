@@ -1,4 +1,11 @@
-# Транзакції й Unit of Work
+---
+title: "Транзакції SQLAlchemy: commit, rollback і Unit of Work"
+description: "Транзакції в SQLAlchemy і FastAPI: одна транзакція на запит, rollback після помилки, PendingRollbackError, SAVEPOINT, блокування рядків і Unit of Work."
+---
+
+# Транзакції SQLAlchemy: commit, rollback і Unit of Work
+
+**Коротко.** Транзакція об'єднує кілька змін: або всі збережуться після `commit()`, або жодна після `rollback()`. У FastAPI зручно відкривати одну сесію на запит через залежність з `yield`. Unit of Work – це той самий принцип для цілого сценарію: межу збереження задає сервіс, а не кожна функція.
 
 ## Спершу — простий Python { #plain-python }
 
@@ -78,7 +85,7 @@ news: 0 | log: 0
 
 Ендпоінт додає новину й запис у журнал, а між ними перевірка відхиляє новину. Що лишилося в базі — нічого, новина без запису в журналі чи обидва? Після `IntegrityError` наступний запит у тій самій сесії падає з незрозумілою `PendingRollbackError`. Десять одночасних «+1 перегляд» дають +1, і жодної помилки. `SELECT … FOR UPDATE`, який мав це виправити, на SQLite мовчки не працює. Межі транзакції треба задавати свідомо: де вона починається, що в неї входить, хто робить `COMMIT` і що буде, коли той самий рядок змінюють два запити одночасно.
 
-Приклади — [`examples/databases/transactions_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/databases/transactions_demo.py) і [`uow_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/databases/uow_demo.py), SQLAlchemy 2.1.8, SQLite (aiosqlite) і PostgreSQL 16 (asyncpg). SQL-основи транзакцій (`BEGIN`/`COMMIT`/`ROLLBACK`, ACID) — у [SQL для API](sql_for_api.md#transactions).
+Приклади — [`examples/databases/transactions_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/databases/transactions_demo.py) і [`uow_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/databases/uow_demo.py), SQLAlchemy 2.1.8, SQLite (aiosqlite) і PostgreSQL 16 (asyncpg). SQL-основи транзакцій (`BEGIN`/`COMMIT`/`ROLLBACK`, ACID) — у [SQL запити для API](sql_for_api.md#transactions).
 
 ## Ментальна модель { #mental-model }
 
@@ -412,7 +419,7 @@ async with AsyncSession(reader_engine) as reader, reader.begin():
 - **`echo=True`** показує `BEGIN (implicit)`, `SAVEPOINT`, `COMMIT`, `ROLLBACK` — де SQLAlchemy вважає межі транзакції. Це її погляд, а не драйвера: у сценарії з `SAVEPOINT` на SQLite журнал показав `BEGIN (implicit)` → `SAVEPOINT sa_savepoint_1` → `INSERT` → `RELEASE SAVEPOINT` → `ROLLBACK`, хоча рядок уже збережено. Що насправді в базі, перевіряй окремою сесією після операції.
 - **Хто тримає транзакцію відкритою**: у PostgreSQL `SELECT pid, state, xact_start, query FROM pg_stat_activity WHERE state LIKE 'idle in transaction%'`. Сесія, що зробила `SELECT` і чекає зовнішній API, — `idle in transaction`: тримає з'єднання з пулу і, з `FOR UPDATE`, блокування.
 - **Хто кого блокує**: `SELECT pid, pg_blocking_pids(pid), query FROM pg_stat_activity WHERE cardinality(pg_blocking_pids(pid)) > 0`.
-- **Захист від завислих транзакцій** — `idle_in_transaction_session_timeout` і `lock_timeout` у налаштуваннях PostgreSQL або в `connect_args={"server_settings": {...}}` ([Пул з'єднань](connection_pool.md#timeouts)).
+- **Захист від завислих транзакцій** — `idle_in_transaction_session_timeout` і `lock_timeout` у налаштуваннях PostgreSQL або в `connect_args={"server_settings": {...}}` ([Пул з'єднань SQLAlchemy: pool_size, max_overflow, помилки](connection_pool.md#timeouts)).
 - **Гонки** відтворюй `asyncio.gather` з кількох окремих сесій і `asyncio.sleep` між читанням і записом, як у `transactions_demo.py`. Один користувач у тестах їх не покаже.
 
 ## Безпека { #security }

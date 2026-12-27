@@ -214,7 +214,7 @@ In this output, `запитів` means requests, `с` seconds, `коди` status
 
 - **Waiting needs no processes.** One process handled 200 requests of 0.5 s in 0.77 s: while a request waits, the event loop serves the others. Four and eight workers added nothing, only memory: 36 → 165 → 304 MiB.
 - **Computing needs cores, not workers.** 4 workers on 4 CPUs would ideally give 3.6 s, but the result was 7.5–11.5 s. The OS kernel spreads connections between processes, and unevenly: in the first run only **two** of the four workers answered, the rest got not a single request. 8 workers on 4 CPUs took 7–8 s. More processes than cores only adds memory and context switching. Why the spread is uneven is shown in [ASGI and WSGI: `--workers`](../04_async/asgi_vs_wsgi.md#workers).
-- **Heavy computing inside a request is an architecture problem.** It is moved out of the event loop into a process pool ([blocking code](../04_async/blocking_code.md#cpu)) or into a task queue with separate workers ([background tasks](../06_middleware_cache_jobs/background_jobs.md#queue)).
+- **Heavy computing inside a request is an architecture problem.** It is moved out of the event loop into a process pool ([Why the Server Freezes](../04_async/blocking_code.md#cpu)) or into a task queue with separate workers ([background tasks](../06_middleware_cache_jobs/background_jobs.md#queue)).
 
 The "2 × cores + 1" formula is gunicorn's recommendation for **synchronous** workers, which stand idle while waiting: while one waits for the database, another computes. An async worker is not idle while waiting anyway, so the formula does not fit it.
 

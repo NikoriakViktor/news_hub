@@ -1,4 +1,11 @@
-# Transactions and Unit of Work
+---
+title: "SQLAlchemy Transactions: Rollback and Unit of Work"
+description: "SQLAlchemy transactions in FastAPI: one transaction per request, rollback after an error, PendingRollbackError, SAVEPOINT, row locks and Unit of Work."
+---
+
+# SQLAlchemy Transactions: Rollback and Unit of Work
+
+**In short.** A transaction joins several changes: either all of them are saved after `commit()`, or none after `rollback()`. In FastAPI it is convenient to open one session per request with a `yield` dependency. Unit of Work is the same principle for a whole scenario: the service sets the save boundary, not every function.
 
 ## Plain Python first { #plain-python }
 
@@ -80,7 +87,7 @@ And in FastAPI you write this wrapper once, in the `get_db` dependency, and ever
 
 An endpoint adds a news item and a log entry, and between them a check rejects the item. What is left in the database: nothing, a news item without a log entry, or both? After an `IntegrityError` the next query in the same session fails with a puzzling `PendingRollbackError`. Ten "+1 view" requests at the same time give +1, and not a single error. `SELECT … FOR UPDATE`, which was supposed to fix that, silently does not work on SQLite. You have to set transaction boundaries on purpose: where it starts, what goes into it, who does the `COMMIT` and what happens when two requests change the same row at the same time.
 
-The examples are [`examples/databases/transactions_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/databases/transactions_demo.py) and [`uow_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/databases/uow_demo.py), SQLAlchemy 2.1.8, SQLite (aiosqlite) and PostgreSQL 16 (asyncpg). The SQL basics of transactions (`BEGIN`/`COMMIT`/`ROLLBACK`, ACID) are in [The SQL an API needs](sql_for_api.md#transactions).
+The examples are [`examples/databases/transactions_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/databases/transactions_demo.py) and [`uow_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/databases/uow_demo.py), SQLAlchemy 2.1.8, SQLite (aiosqlite) and PostgreSQL 16 (asyncpg). The SQL basics of transactions (`BEGIN`/`COMMIT`/`ROLLBACK`, ACID) are in [SQL Queries for an API](sql_for_api.md#transactions).
 
 ## Mental model { #mental-model }
 
@@ -428,7 +435,7 @@ The code is in [`steps/12_ci_cd/news_hub/jobs.py`](https://github.com/NikoriakVi
 - **`echo=True`** shows `BEGIN (implicit)`, `SAVEPOINT`, `COMMIT`, `ROLLBACK`: where SQLAlchemy thinks the transaction boundaries are. That is its view, not the driver's: in the `SAVEPOINT` scenario on SQLite the log showed `BEGIN (implicit)` → `SAVEPOINT sa_savepoint_1` → `INSERT` → `RELEASE SAVEPOINT` → `ROLLBACK`, although the row was already saved. Check what is really in the database with a separate session after the operation.
 - **Who is holding a transaction open**: in PostgreSQL `SELECT pid, state, xact_start, query FROM pg_stat_activity WHERE state LIKE 'idle in transaction%'`. A session that did a `SELECT` and is waiting for an external API is `idle in transaction`: it holds a connection from the pool and, with `FOR UPDATE`, a lock.
 - **Who is blocking whom**: `SELECT pid, pg_blocking_pids(pid), query FROM pg_stat_activity WHERE cardinality(pg_blocking_pids(pid)) > 0`.
-- **Protection from stuck transactions** is `idle_in_transaction_session_timeout` and `lock_timeout` in the PostgreSQL settings or in `connect_args={"server_settings": {...}}` ([The connection pool](connection_pool.md#timeouts)).
+- **Protection from stuck transactions** is `idle_in_transaction_session_timeout` and `lock_timeout` in the PostgreSQL settings or in `connect_args={"server_settings": {...}}` ([SQLAlchemy Connection Pool: pool_size and max_overflow](connection_pool.md#timeouts)).
 - **Reproduce races** with `asyncio.gather` over several separate sessions and `asyncio.sleep` between the read and the write, as in `transactions_demo.py`. A single user in tests will not show them.
 
 ## Security { #security }

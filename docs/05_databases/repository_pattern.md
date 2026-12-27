@@ -1,4 +1,11 @@
-# Патерн Repository
+---
+title: "Патерн Repository на Python: приклад із SQLAlchemy"
+description: "Патерн Repository у Python і FastAPI з прикладом: увесь SQL в одному класі, фейкова реалізація для тестів, контрактні тести і коли репозиторій зайвий."
+---
+
+# Патерн Repository на Python: приклад із SQLAlchemy
+
+**Коротко.** Репозиторій – це клас, який ховає роботу з базою за зрозумілими методами, наприклад `repo.latest(10)`. Ендпоінт не знає про SQL, а в тестах замість бази можна дати фейк. Для простого `GET` за номером без правил репозиторій зайвий: вистачить `session.get(Item, id)`.
 
 ## Спершу — простий Python { #plain-python }
 
@@ -139,7 +146,7 @@ class SqlNewsRepository:
 - **`Protocol`, а не `abc.ABC`.** Реалізаціям не треба успадковувати базовий клас: mypy перевіряє, що в `SqlNewsRepository` і `InMemoryNewsRepository` є ті самі методи з тими самими сигнатурами (структурна типізація). `ABC` теж працює; різниця в тому, що `Protocol` не змушує фейк з тестів імпортувати базовий клас продакшн-коду.
 - **Помилки предметної області, а не бази.** `SqlNewsRepository` перекладає `IntegrityError` у `DuplicateUrl`; фейк кидає той самий `DuplicateUrl`. Сервіс і ендпоінт не імпортують нічого з `sqlalchemy`. `SAVEPOINT` потрібен, щоб після дубля сесія не зламалась ([`PendingRollbackError`](transactions_and_uow.md#broken-session)).
 - **Повертає `News`, а не `NewsRow`.** Об'єкт ORM прив'язаний до сесії: після її закриття чи `commit()` читання атрибутів може дати `DetachedInstanceError` або `MissingGreenlet`. Незмінний `dataclass` можна віддати в `response_model`, у фонову задачу, у кеш. Ціна — функція перетворення `_to_news`. Для простого CRUD повертати рядки ORM теж нормально (так робить News Hub).
-- **Без `commit()`.** Репозиторій не вирішує, коли транзакція закінчується: це робить Unit of Work або залежність запиту ([Транзакції й Unit of Work](transactions_and_uow.md#uow)).
+- **Без `commit()`.** Репозиторій не вирішує, коли транзакція закінчується: це робить Unit of Work або залежність запиту ([Транзакції SQLAlchemy: commit, rollback і Unit of Work](transactions_and_uow.md#uow)).
 
 Ендпоінт працює лише з сервісом, а той — з контрактом:
 
@@ -316,7 +323,7 @@ def test_duplicate_is_409(client: TestClient) -> None:
 
 ## Безпека { #security }
 
-- **SQL лише в репозиторії — менше місць для ін'єкції.** Перевірити параметризацію запитів і білі списки сортування (`?sort=`) треба в одному файлі, а не в кожному ендпоінті ([SQL для API: Безпека](sql_for_api.md#security)).
+- **SQL лише в репозиторії — менше місць для ін'єкції.** Перевірити параметризацію запитів і білі списки сортування (`?sort=`) треба в одному файлі, а не в кожному ендпоінті ([SQL запити для API: Безпека](sql_for_api.md#security)).
 - **Методи з явними параметрами, а не `**kwargs`.** `repo.update(news_id, **body)` передає в таблицю будь-яке поле з запиту. `repo.set_category(news_id, category)` — лише те, що дозволено.
 - **DTO як фільтр.** `News` без `password_hash` чи службових полів не може випадково потрапити у відповідь.
 - **Фільтр власника — у репозиторії.** Метод `get_for_user(news_id, user_id)` з `WHERE owner_id = :user_id` надійніший за перевірку `item.owner_id == user.id` в кожному ендпоінті (OWASP API1:2023, «Broken Object Level Authorization»).
@@ -343,7 +350,7 @@ def test_duplicate_is_409(client: TestClient) -> None:
 
 ## Що далі { #next }
 
-[Пул з'єднань](connection_pool.md) — звідки сесія бере з'єднання, що буде, коли їх не вистачає, і скільки з'єднань відкриють N воркерів.
+[Пул з'єднань SQLAlchemy: pool_size, max_overflow, помилки](connection_pool.md) — звідки сесія бере з'єднання, що буде, коли їх не вистачає, і скільки з'єднань відкриють N воркерів.
 
 **Глибше.** У книзі «Архітектура і патерни на Python»: [Repository](https://nikoriak.dev/python-architecture-patterns/architecture/repository/), [Unit of Work](https://nikoriak.dev/python-architecture-patterns/architecture/unit_of_work/) і [сервісний шар](https://nikoriak.dev/python-architecture-patterns/architecture/service_layer/) без прив'язки до FastAPI.
 
