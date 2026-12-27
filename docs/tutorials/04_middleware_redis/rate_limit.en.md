@@ -1,4 +1,11 @@
-# Rate Limit: `429` and `Retry-After`
+---
+title: "FastAPI Rate Limiting Middleware with Redis INCR, EXPIRE"
+description: "Rate limiting in a FastAPI middleware: a counter in Redis, INCR and EXPIRE in one transaction, 429 with Retry-After, X-RateLimit and Redis failures."
+---
+
+# FastAPI Rate Limiting Middleware with Redis INCR, EXPIRE
+
+**In short.** For a limit of 5 requests a minute from one address a counter in Redis is enough: `INCR` and `EXPIRE … NX` in one transaction, so that the key never stays without a lifetime. Past the limit the middleware itself answers `429` with a `Retry-After` header, and the request does not reach the endpoint or the database.
 
 > Step 4 · section 3 of 4. Code: [`news_hub/middleware.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/04_middleware_redis/news_hub/middleware.py).
 > Theory: [Part VI. Middleware, Cache and Background Tasks](../../06_middleware_cache_jobs/README.md).
@@ -583,7 +590,7 @@ Somebody moved the limit check into the `scrape` endpoint itself, as its first l
 
 Now the collection cannot be called without limits. But every allowed collection still keeps the client waiting while seven pages are downloaded one after another. The next section is about how to answer at once and collect after the response.
 
-**Next:** [Background Collection: `202` and Task Status](background_jobs.md).
+**Next:** [FastAPI Long Running Task: Background Status with 202](background_jobs.md).
 
 Four rate limit algorithms on the same traffic, and where to put the limit, in nginx or in the application, are in [Part VI: rate limiting](../../06_middleware_cache_jobs/rate_limiting.md).
 

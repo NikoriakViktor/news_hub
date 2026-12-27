@@ -95,7 +95,7 @@ The markers are declared in `pytest.ini`: `unit`, `integration`, `llm`, `docker`
 | `alembic check` | are there model changes without a migration (CI, the `postgres` job) | 12 |
 
 `migrations/env.py` takes the database address from `news_hub.db.DATABASE_URL`, not from `alembic.ini`.
-In detail: [Alembic migrations](../tutorials/03_sqlalchemy_alembic/alembic.md).
+In detail: [Alembic Migration Tutorial: upgrade, downgrade, PostgreSQL](../tutorials/03_sqlalchemy_alembic/alembic.md).
 
 ## Docker { #docker }
 

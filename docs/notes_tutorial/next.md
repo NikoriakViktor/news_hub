@@ -33,7 +33,7 @@ description: "Що будувати на FastAPI після простого CRU
 | `NoteStorage` над сесією ORM (`db_03_orm`) | `NewsRepository` ([крок 3](../tutorials/03_sqlalchemy_alembic/repository.md)) | загальний `BaseRepository` для CRUD |
 | `NoteRow` (`tables.py`) | `NewsRow` ([крок 3](../tutorials/03_sqlalchemy_alembic/engine_and_table.md)) | `url` з `unique=True`, індекси |
 | `get_engine` + `get_session` (`db.py`) | `make_engine` + `get_db` ([сесія на запит](../tutorials/03_sqlalchemy_alembic/session_per_request.md)) | **async**: `AsyncSession`, `await`; `COMMIT` у залежності з `scope="function"` |
-| `INSERT` по одній | `INSERT ... ON CONFLICT DO NOTHING` ([повний CRUD](../tutorials/03_sqlalchemy_alembic/crud.md)) | дублікати відсікає база; повтор — `409 Conflict` |
+| `INSERT` по одній | `INSERT ... ON CONFLICT DO NOTHING` ([CRUD у FastAPI і SQLAlchemy: коди 201, 404 і 409](../tutorials/03_sqlalchemy_alembic/crud.md)) | дублікати відсікає база; повтор — `409 Conflict` |
 | `0001`, `0002` (Alembic) | `0001_news_table.py` ([міграції](../tutorials/03_sqlalchemy_alembic/alembic.md)) | async-підключення в `env.py` |
 | SQLite у файлі | SQLite або PostgreSQL з Docker Compose | справжній сервер бази |
 | пошук `Мол` не знаходить «молоко» ([розділ 8](08_raw_sql.md)) | `_unicode_lower` у `db.py` | SQLite отримує Python-функцію `lower`, яка знає кирилицю |
@@ -139,7 +139,7 @@ flowchart TD
 ??? question "Подумай: у нотатках `COMMIT` робив кожен метод сховища (`session.commit()`), а в новинах — залежність `get_db`. Що це змінює?"
     Коли `COMMIT` у залежності, **увесь запит** — одна транзакція: якщо ендпоінт викликав два методи репозиторію і другий упав, не збережеться нічого. У нотатках кожен метод зберігав сам, і цього не було видно, бо кожен ендпоінт робив лише одну зміну.
 
-    У новинах це важливо, а `scope="function"` гарантує, що `COMMIT` відбудеться **до** відповіді: клієнт не отримає `201` за запис, який потім не зберігся. Докладно — [Сесія на запит і COMMIT](../tutorials/03_sqlalchemy_alembic/session_per_request.md).
+    У новинах це важливо, а `scope="function"` гарантує, що `COMMIT` відбудеться **до** відповіді: клієнт не отримає `201` за запис, який потім не зберігся. Докладно — [get_db: сесія на запит](../tutorials/03_sqlalchemy_alembic/session_per_request.md).
 
 ## Перевір себе { #check }
 

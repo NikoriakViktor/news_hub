@@ -93,7 +93,7 @@ erDiagram
 | who creates it | the session, when it reads a row from the database | the storage, from a `NoteRow` |
 | Django counterpart | a `models.Model` model | a DRF serializer |
 
-The news aggregator does the same with `NewsRow` and `NewsItem` — see the chapter [Engine, sessions and the table](../tutorials/03_sqlalchemy_alembic/engine_and_table.md).
+The news aggregator does the same with `NewsRow` and `NewsItem` — see the chapter [SQLAlchemy Create Table Example with an Async Engine](../tutorials/03_sqlalchemy_alembic/engine_and_table.md).
 
 ## Theory: a table from a class — `create_all` { #theory-create-all }
 

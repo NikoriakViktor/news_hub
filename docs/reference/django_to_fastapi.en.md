@@ -77,7 +77,7 @@ Django book: [serializers](https://nikoriak.dev/notes_chat_app/en/06_application
 | `transaction.atomic()`, `ATOMIC_REQUESTS` | a session per request `get_db`: `COMMIT` or `ROLLBACK` | [A session per request](../tutorials/03_sqlalchemy_alembic/session_per_request.md) |
 | `save()` | `session.add(obj)`, `await session.flush()` (SQL now), `COMMIT` in `get_db` | [`flush`](../tutorials/03_sqlalchemy_alembic/session_per_request.md#flush) |
 | `DATABASES` in `settings.py` | `DATABASE_URL` → `create_async_engine(...)` | [Environment Variables](env_vars.md) |
-| `makemigrations` | `alembic revision --autogenerate -m "…"` (and **read** the migration) | [Alembic migrations](../tutorials/03_sqlalchemy_alembic/alembic.md) |
+| `makemigrations` | `alembic revision --autogenerate -m "…"` (and **read** the migration) | [Alembic Migration Tutorial: upgrade, downgrade, PostgreSQL](../tutorials/03_sqlalchemy_alembic/alembic.md) |
 | `migrate` | `alembic upgrade head` | [Commands](commands.md#alembic) |
 | `makemigrations --check` | `alembic check` (in CI) | [step 12](../tutorials/12_ci_cd/what_to_check.md) |
 
@@ -131,7 +131,7 @@ Django book: [the admin](https://nikoriak.dev/notes_chat_app/en/05_frontend_and_
 
 | Django | FastAPI / News Hub | In detail |
 |---|---|---|
-| `MIDDLEWARE = [...]` (top is outermost) | `app.middleware("http")(fn)`: the **last** one registered is outermost | [Middleware](../tutorials/04_middleware_redis/middleware.md) |
+| `MIDDLEWARE = [...]` (top is outermost) | `app.middleware("http")(fn)`: the **last** one registered is outermost | [Request Log and Request ID](../tutorials/04_middleware_redis/middleware.md) |
 | cache framework, `cache_page` | `NewsCache` on Redis: cache-aside, a version for invalidation | [Cache](../tutorials/04_middleware_redis/cache.md) |
 | Celery, `django-tasks` | `BackgroundTasks` + the job status in Redis (`JobStore`) | [Background scraping](../tutorials/04_middleware_redis/background_jobs.md) |
 | signals (`post_save`) | an explicit call after the action: `background.add_task(notifier, new)` | [Subscriptions and notifications](../tutorials/09_telegram_bot/subscriptions_notify.md) |

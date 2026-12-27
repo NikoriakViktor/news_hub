@@ -1,4 +1,11 @@
-# Міграції Alembic
+---
+title: "Alembic міграції: upgrade, downgrade і PostgreSQL"
+description: "Міграції бази даних з Alembic: чому не create_all, як прочитати файл міграції, запустити upgrade і downgrade, побачити SQL і перевірити autogenerate."
+---
+
+# Alembic міграції: upgrade, downgrade і PostgreSQL
+
+**Коротко.** `create_all()` створює лише таблиці, яких немає, а змінити наявну без втрати даних може тільки міграція. Alembic зберігає кожну зміну у файлі з функціями `upgrade` і `downgrade`. Команда `alembic upgrade head` застосовує всі нові. Файл після `--autogenerate` завжди читай: він може помилитися.
 
 > Крок 3 · розділ 6 з 6. Код: [`migrations/versions/0001_news_table.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/migrations/versions/0001_news_table.py), [`migrations/env.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/migrations/env.py), [`alembic.ini`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/alembic.ini), [`docker-compose.yml`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/docker-compose.yml).
 > Теорія: [Частина V. Бази даних → міграції Alembic](../../05_databases/README.md).

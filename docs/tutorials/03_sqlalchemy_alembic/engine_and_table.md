@@ -1,4 +1,11 @@
-# Engine, сесії й таблиця
+---
+title: "SQLAlchemy: створити таблицю й підключити PostgreSQL"
+description: "Як підключити PostgreSQL чи SQLite через create_async_engine і описати таблицю класом з Mapped і mapped_column: який SQL виходить і навіщо друга модель."
+---
+
+# SQLAlchemy: створити таблицю й підключити PostgreSQL
+
+**Коротко.** Адресу бази візьми зі змінної середовища й передай у `create_async_engine`. Таблицю опиши класом з `Mapped[...]`: тип без `None` стане `NOT NULL`, а `unique=True` стане `UNIQUE`. Дані ззовні перевіряє окрема модель Pydantic: таблиця зберігає, модель перевіряє.
 
 Якщо вперше бачиш `Mapped`, [порівняй SQL і дві пов’язані моделі](../../05_databases/session_lab.md). Потім знайди у `NewsRow` правило, яке не дасть зберегти ту саму URL-адресу двічі.
 
@@ -330,6 +337,6 @@ class NewsOut(NewsItem):
 | `server_default=func.now()` | `DEFAULT now()` | `DEFAULT CURRENT_TIMESTAMP` |
 | `unique=True` / `index=True` | `UNIQUE (url)` / `CREATE INDEX ix_news_<стовпець>` | те саме |
 
-**Далі:** [Репозиторій замість `NewsStore`](repository.md). Підключення є, таблиця є. Наступне питання — хто писатиме SQL, щоб ендпоінти про нього не знали.
+**Далі:** [FastAPI repository: SQL в одному класі та upsert](repository.md). Підключення є, таблиця є. Наступне питання — хто писатиме SQL, щоб ендпоінти про нього не знали.
 
 **Офіційна документація:** [SQLAlchemy: Engine Configuration](https://docs.sqlalchemy.org/en/21/core/engines.html) — адреса бази й `echo`; [SQLAlchemy: Declarative Tables](https://docs.sqlalchemy.org/en/21/orm/declarative_tables.html) — `Mapped` і `mapped_column`.

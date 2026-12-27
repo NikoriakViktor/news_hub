@@ -1,4 +1,11 @@
-# A Repository Instead of `NewsStore`
+---
+title: "FastAPI Repository Pattern Example with SQLAlchemy Upsert"
+description: "The repository pattern in a FastAPI project: all SQL in one class, endpoints almost unchanged, SQL injection safety and ON CONFLICT DO NOTHING."
+---
+
+# FastAPI Repository Pattern Example with SQLAlchemy Upsert
+
+**In short.** A repository is a class that holds all the SQL, while endpoints only call its methods. That is why in-memory storage can be replaced by a database with almost no change to the API. Let the database itself drop duplicates: `INSERT … ON CONFLICT DO NOTHING` skips a record that already exists.
 
 > Step 3 · chapter 2 of 6. Code: [`news_hub/repository.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/news_hub/repository.py), [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/news_hub/api.py).
 > Theory: [Part V. Databases → the Repository pattern](../../05_databases/README.md).
@@ -356,6 +363,6 @@ A colleague builds a "news in total" counter on the frontend from the `id` of th
 | `id` after skipped `ON CONFLICT` rows | the counter is already spent (`nextval` before the `UNIQUE` check) → gaps | largest `id` + 1 → no gaps |
 | a new news item after two snapshot collections | `id = 337` | `id = 169` |
 
-**Next:** [A session per request and COMMIT before the response](session_per_request.md). The repository gets a session from outside. The next question is where it comes from and when the changes become final.
+**Next:** [FastAPI get_db Dependency: SQLAlchemy Session per Request](session_per_request.md). The repository gets a session from outside. The next question is where it comes from and when the changes become final.
 
 **Official documentation:** [SQLAlchemy: SELECT Statements](https://docs.sqlalchemy.org/en/21/orm/queryguide/select.html): filtering, sorting, limits; [Dependencies](https://fastapi.tiangolo.com/tutorial/dependencies/): `Depends` and `Annotated` aliases.

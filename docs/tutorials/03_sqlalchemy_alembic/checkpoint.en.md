@@ -1,4 +1,11 @@
-# Checkpoint: Step 3
+---
+title: "SQLAlchemy Practice Exercises: a Search and a Migration"
+description: "FastAPI, SQLAlchemy and Alembic practice: checking the project on two databases, common errors, a search example, your own migration and two bug hunts."
+---
+
+# SQLAlchemy Practice Exercises: a Search and a Migration
+
+**In short.** To practise working with a database, run the project on SQLite and PostgreSQL, study the ready search, and then write your own migration. In two exercises you need to find a bug in the code. At the end there is a table of all the ideas: engine, session, repository, migration.
 
 > **What you will take away from this chapter.** You will check that the step works on both databases, go through a checklist and a table of typical errors, take the search apart as a worked example and write migration `0002` yourself. And in two "Find the bug" exercises you first explain on your own what went wrong, and only then read the analysis.
 

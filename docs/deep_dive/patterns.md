@@ -448,7 +448,7 @@ flowchart TD
     тому outer. А готувати клієнт API, `is_admin` і `webapp_url` є сенс лише для повідомлення, яке справді хтось
     обробить, — тому inner. Та сама логіка, що й у FastAPI: ліміт стоїть раніше за все, що коштує роботи.
 
-**Крок:** 4, [Middleware](../tutorials/04_middleware_redis/middleware.md); бот — 9,
+**Крок:** 4, [Журнал запитів і request ID](../tutorials/04_middleware_redis/middleware.md); бот — 9,
 [Структура бота](../tutorials/09_telegram_bot/bot_structure.md).
 
 ## Ліміт на ціль, а не лише на джерело { #login-guard }

@@ -1,4 +1,11 @@
-# Engine, Sessions and the Table
+---
+title: "SQLAlchemy Create Table Example with an Async Engine"
+description: "How to connect PostgreSQL or SQLite with create_async_engine and describe a table with Mapped and mapped_column: the resulting SQL and why two models."
+---
+
+# SQLAlchemy Create Table Example with an Async Engine
+
+**In short.** Take the database address from an environment variable and pass it to `create_async_engine`. Describe the table with a class using `Mapped[...]`: a type without `None` becomes `NOT NULL`, and `unique=True` becomes `UNIQUE`. A separate Pydantic model checks outside data: the table stores, the model checks.
 
 If `Mapped` is new to you, [compare SQL with two related models](../../05_databases/session_lab.md). Then find in `NewsRow` the rule that will not let you save the same URL twice.
 
@@ -330,6 +337,6 @@ You write your own script and create an engine directly: `create_async_engine("s
 | `server_default=func.now()` | `DEFAULT now()` | `DEFAULT CURRENT_TIMESTAMP` |
 | `unique=True` / `index=True` | `UNIQUE (url)` / `CREATE INDEX ix_news_<column>` | the same |
 
-**Next:** [A repository instead of `NewsStore`](repository.md). We have a connection, we have a table. The next question is who will write the SQL so that the endpoints do not know about it.
+**Next:** [FastAPI Repository Pattern Example with SQLAlchemy Upsert](repository.md). We have a connection, we have a table. The next question is who will write the SQL so that the endpoints do not know about it.
 
 **Official documentation:** [SQLAlchemy: Engine Configuration](https://docs.sqlalchemy.org/en/21/core/engines.html): the database address and `echo`; [SQLAlchemy: Declarative Tables](https://docs.sqlalchemy.org/en/21/orm/declarative_tables.html): `Mapped` and `mapped_column`.

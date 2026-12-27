@@ -1,4 +1,11 @@
-# A Session per Request and COMMIT before the Response
+---
+title: "FastAPI get_db Dependency: SQLAlchemy Session per Request"
+description: "How to write the get_db dependency in FastAPI: a session with yield, commit before the response, rollback on errors, flush vs commit, function scope."
+---
+
+# FastAPI get_db Dependency: SQLAlchemy Session per Request
+
+**In short.** `get_db` is a dependency with `yield`: before it opens a session, after it does a `commit`, or a `rollback` if there was an error. One session and one transaction per request. Since FastAPI 0.118 add `scope="function"`, otherwise the `commit` happens after the response, and the client gets success for data that was not saved.
 
 > Step 3 · chapter 3 of 6. Code: [`news_hub/db.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/news_hub/db.py), [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/news_hub/api.py), [`tests/test_crud.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/tests/test_crud.py).
 > Theory: [Dependencies: when the code after `yield` runs](../../03_fastapi_core/dependencies_lifecycle.md#yield-timing).
@@ -358,6 +365,6 @@ You updated FastAPI to a recent version. All tests but one are green. A colleagu
 | `Depends(get_db, scope="function")` | `SessionDep` | the code after `yield` (COMMIT) runs before the response; available since FastAPI 0.121 |
 | `StaticPool` | `tests/conftest.py`, SQLite only | one connection per test, the in-memory database does not disappear |
 
-**Next:** [What an endpoint receives](endpoint_inputs.md). The session and the transaction are in place. Before writing CRUD, let's look at how FastAPI prepares the arguments of an endpoint: the path, `Query`, the body and the chain of dependencies down to the database.
+**Next:** [Annotated and Depends](endpoint_inputs.md). The session and the transaction are in place. Before writing CRUD, let's look at how FastAPI prepares the arguments of an endpoint: the path, `Query`, the body and the chain of dependencies down to the database.
 
 **Official documentation:** [Dependencies with yield](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-with-yield/): open and close a resource, `scope`; [SQLAlchemy: Asynchronous I/O](https://docs.sqlalchemy.org/en/21/orm/extensions/asyncio.html): `AsyncSession`; [SQLAlchemy: Session Basics](https://docs.sqlalchemy.org/en/21/orm/session_basics.html): `commit`, `rollback`, `flush`.

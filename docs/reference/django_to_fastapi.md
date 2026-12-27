@@ -77,7 +77,7 @@ Django-книга: [серіалізатори](https://nikoriak.dev/notes_chat_
 | `transaction.atomic()`, `ATOMIC_REQUESTS` | сесія на запит `get_db`: `COMMIT` або `ROLLBACK` | [Сесія на запит](../tutorials/03_sqlalchemy_alembic/session_per_request.md) |
 | `save()` | `session.add(obj)`, `await session.flush()` (SQL зараз), `COMMIT` — у `get_db` | [`flush`](../tutorials/03_sqlalchemy_alembic/session_per_request.md#flush) |
 | `DATABASES` у `settings.py` | `DATABASE_URL` → `create_async_engine(...)` | [Змінні середовища](env_vars.md) |
-| `makemigrations` | `alembic revision --autogenerate -m "…"` (і **прочитати** міграцію) | [Міграції Alembic](../tutorials/03_sqlalchemy_alembic/alembic.md) |
+| `makemigrations` | `alembic revision --autogenerate -m "…"` (і **прочитати** міграцію) | [Alembic міграції: upgrade, downgrade і PostgreSQL](../tutorials/03_sqlalchemy_alembic/alembic.md) |
 | `migrate` | `alembic upgrade head` | [Команди](commands.md#alembic) |
 | `makemigrations --check` | `alembic check` (у CI) | [крок 12](../tutorials/12_ci_cd/what_to_check.md) |
 
@@ -131,7 +131,7 @@ Django-книга: [адмінка](https://nikoriak.dev/notes_chat_app/05_front
 
 | Django | FastAPI / News Hub | Докладно |
 |---|---|---|
-| `MIDDLEWARE = [...]` (зверху — зовнішній) | `app.middleware("http")(fn)`: **останній** зареєстрований — зовнішній | [Middleware](../tutorials/04_middleware_redis/middleware.md) |
+| `MIDDLEWARE = [...]` (зверху — зовнішній) | `app.middleware("http")(fn)`: **останній** зареєстрований — зовнішній | [Журнал запитів і request ID](../tutorials/04_middleware_redis/middleware.md) |
 | cache framework, `cache_page` | `NewsCache` на Redis: cache-aside, версія для інвалідації | [Кеш](../tutorials/04_middleware_redis/cache.md) |
 | Celery, `django-tasks` | `BackgroundTasks` + статус задачі в Redis (`JobStore`) | [Фоновий збір](../tutorials/04_middleware_redis/background_jobs.md) |
 | сигнали (`post_save`) | явний виклик після дії: `background.add_task(notifier, new)` | [Підписки й сповіщення](../tutorials/09_telegram_bot/subscriptions_notify.md) |

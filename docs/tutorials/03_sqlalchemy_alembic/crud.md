@@ -1,4 +1,11 @@
-# Повний CRUD
+---
+title: "CRUD у FastAPI і SQLAlchemy: коди 201, 404 і 409"
+description: "CRUD операції у FastAPI із SQLAlchemy: створити, прочитати, змінити, видалити, коди 201, 204, 404, 409 і 422, PATCH з exclude_unset, IntegrityError."
+---
+
+# CRUD у FastAPI і SQLAlchemy: коди 201, 404 і 409
+
+**Коротко.** CRUD – це чотири дії із записом: створити, прочитати, змінити, видалити. Для API важливі точні коди: `201` після створення, `204` після видалення, `404`, якщо запису немає, `409`, якщо такий уже є. У `PATCH` бери `exclude_unset=True`, щоб змінити лише надіслані поля.
 
 > Крок 3 · розділ 5 з 6. Код: [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/news_hub/api.py), [`tests/test_crud.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/tests/test_crud.py), [`postman/news_hub.postman_collection.json`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/postman/news_hub.postman_collection.json).
 > Теорія: [Коди статусу](../../01_http_and_rest/status_codes.md), [HTTP-методи](../../01_http_and_rest/http_methods.md).
@@ -421,6 +428,6 @@ DELETE /api/news/{news_id}    ['204', '404', '422']
 | `{"title": null}` | — | `422` від `not_null` |
 | `{"title": "Коротко"}` | — | `422`, `string_too_short`, `loc: ['body', 'title']` |
 
-**Далі:** [Міграції Alembic](alembic.md). CRUD працює, але таблиця `news` у базі взялася не сама. Наступне питання — хто її створює і як змінювати її потім, не втрачаючи новин.
+**Далі:** [Alembic міграції: upgrade, downgrade і PostgreSQL](alembic.md). CRUD працює, але таблиця `news` у базі взялася не сама. Наступне питання — хто її створює і як змінювати її потім, не втрачаючи новин.
 
 **Офіційна документація:** [Body — Updates](https://fastapi.tiangolo.com/uk/tutorial/body-updates/) — `PATCH` і `exclude_unset`; [Response Status Code](https://fastapi.tiangolo.com/uk/tutorial/response-status-code/) — який код повернути; [Handling Errors](https://fastapi.tiangolo.com/uk/tutorial/handling-errors/) — `HTTPException` і власні обробники.

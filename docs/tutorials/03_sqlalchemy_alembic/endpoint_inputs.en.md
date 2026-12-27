@@ -1,4 +1,11 @@
-# What an Endpoint Receives: Path, `Query`, Body and `Depends`
+---
+title: "FastAPI Annotated and Depends: Where Parameters Come From"
+description: "How FastAPI fills endpoint parameters: path, Query, request body and Depends, followed through one PATCH request from the address to a session and JSON."
+---
+
+# FastAPI Annotated and Depends: Where Parameters Come From
+
+**In short.** FastAPI reads the function signature and decides where to take each parameter from. A name that is in `{…}` comes from the path, a simple type from the query string, a Pydantic model from the body, and `Depends` from another function. `Annotated[NewsRow, Depends(...)]` means: the type of the value and who provides it.
 
 > Step 3 · chapter 4 of 6. Code: [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/news_hub/api.py), [`news_hub/db.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/news_hub/db.py), [`tests/conftest.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/tests/conftest.py).
 > Theory: [FastAPI Path vs Query Parameters, with Examples](../../03_fastapi_core/path_and_query.md), [Request body](../../03_fastapi_core/request_body.md), [Dependencies and `lifespan`](../../03_fastapi_core/dependencies.md).
@@ -551,6 +558,6 @@ async def handler(http_request: Request, body: ScrapeRequest): ...
 | `get_news_or_404` (`RowDep`) | `news_id` from the path, `RepoDep` | `NewsRow` or `404` |
 | `get_scrapers` | — | `{"async": …, "sequential": …}` |
 
-**Next:** [Full CRUD](crud.md). Now that it is clear what an endpoint receives, we can add the remaining actions on a single news item and answer with the right codes.
+**Next:** [FastAPI CRUD with SQLAlchemy: PATCH, 201, 404 and 409](crud.md). Now that it is clear what an endpoint receives, we can add the remaining actions on a single news item and answer with the right codes.
 
 **Official documentation:** [Path Parameters](https://fastapi.tiangolo.com/tutorial/path-params/): parts of the address and their types; [Query Parameters](https://fastapi.tiangolo.com/tutorial/query-params/): parameters after `?`; [Request Body](https://fastapi.tiangolo.com/tutorial/body/): the request body as a Pydantic model.

@@ -276,7 +276,7 @@ A fake for endpoint tests will work only if it has passed the same contract test
 !!! tip "Interactive diagram"
     [A database session per request: SELECT, INSERT, COMMIT / ROLLBACK, migration](../interactive/db_session_flow.html){ target=_blank }
 
-`BaseRepository[ModelT]` gives the common `get`, `add`, `delete`, `count`; `NewsRepository`, `SourceRepository`, `SubscriptionRepository` add methods of the subject area ([`steps/12_ci_cd/news_hub/repository.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/news_hub/repository.py)). How it appeared in place of the `NewsStore` from step 2 and changed the endpoints by three words is in [A repository instead of `NewsStore`](../tutorials/03_sqlalchemy_alembic/repository.md).
+`BaseRepository[ModelT]` gives the common `get`, `add`, `delete`, `count`; `NewsRepository`, `SourceRepository`, `SubscriptionRepository` add methods of the subject area ([`steps/12_ci_cd/news_hub/repository.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/news_hub/repository.py)). How it appeared in place of the `NewsStore` from step 2 and changed the endpoints by three words is in [FastAPI Repository Pattern Example with SQLAlchemy Upsert](../tutorials/03_sqlalchemy_alembic/repository.md).
 
 | From this page | In News Hub |
 |---|---|

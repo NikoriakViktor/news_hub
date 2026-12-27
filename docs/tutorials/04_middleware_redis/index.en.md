@@ -1,4 +1,11 @@
-# Step 4. Middleware, Cache and Redis
+---
+title: "FastAPI Redis Example: Cache, Rate Limit and Job Status"
+description: "How to add Redis to a FastAPI project: response cache, rate limiting, background job status and logging middleware. Step 4 of the news aggregator."
+---
+
+# FastAPI Redis Example: Cache, Rate Limit and Job Status
+
+**In short.** In a FastAPI project Redis takes what you can afford to lose: the response cache, request counters and job statuses. The data itself stays in the database. Reset the cache after `COMMIT`, stop too frequent requests with code `429`, and do long work in the background after answering `202`.
 
 > **Code of this step:** [`steps/04_middleware_redis`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/04_middleware_redis).
 >
@@ -56,7 +63,7 @@ with TestClient(app) as client:
 
     A hundred. Every time the server goes to the database for an answer it already knew a second ago. With hundreds of clients these are hundreds of identical queries every minute, and the database is busy repeating the same thing.
 
-At the end of the step the same script will show a completely different number. How we get there is told in the section [Caching the Feed in Redis](cache.md), and the repeated experiment itself is in the [checkpoint](checkpoint.md#solution).
+At the end of the step the same script will show a completely different number. How we get there is told in the section [FastAPI Cache Invalidation in Redis: Version Keys and INCR](cache.md), and the repeated experiment itself is in the [checkpoint](checkpoint.md#solution).
 
 This is not the only problem of a live service. Here are all four that this step solves:
 
@@ -85,10 +92,10 @@ This gives us the plan of the step. Put a guard at the door. Hang up a board wit
 
 | What | Where | Section |
 |---|---|---|
-| code around every request: `X-Request-ID`, `X-Process-Time`, a log line; the order of layers | `news_hub/middleware.py`, `api.py` | [Middleware](middleware.md) |
-| a cache of `GET /api/news` and `/api/news/stats` in Redis (cache-aside), `X-Cache: HIT/MISS`, a cache version | `news_hub/cache.py`, `api.py`, `middleware.py` | [Caching the Feed in Redis](cache.md) |
-| no more than 5 `POST /api/scrape*` per 60 s from one address: `429`, `Retry-After`, `X-RateLimit-*` | `news_hub/middleware.py` | [Rate Limit: `429` and `Retry-After`](rate_limit.md) |
-| `POST /api/scrape/jobs` → `202` + `job_id`, the status is at `GET /api/scrape/jobs/{job_id}` | `news_hub/jobs.py`, `api.py` | [Background Collection: `202` and Task Status](background_jobs.md) |
+| code around every request: `X-Request-ID`, `X-Process-Time`, a log line; the order of layers | `news_hub/middleware.py`, `api.py` | [Request Log and Request ID](middleware.md) |
+| a cache of `GET /api/news` and `/api/news/stats` in Redis (cache-aside), `X-Cache: HIT/MISS`, a cache version | `news_hub/cache.py`, `api.py`, `middleware.py` | [FastAPI Cache Invalidation in Redis: Version Keys and INCR](cache.md) |
+| no more than 5 `POST /api/scrape*` per 60 s from one address: `429`, `Retry-After`, `X-RateLimit-*` | `news_hub/middleware.py` | [FastAPI Rate Limiting Middleware with Redis INCR, EXPIRE](rate_limit.md) |
+| `POST /api/scrape/jobs` → `202` + `job_id`, the status is at `GET /api/scrape/jobs/{job_id}` | `news_hub/jobs.py`, `api.py` | [FastAPI Long Running Task: Background Status with 202](background_jobs.md) |
 
 Redis is a new service next to the database: a server that keeps keys with values in memory and deletes a key itself when its time to live (TTL) runs out. For development use `docker compose up -d redis`, for tests use `fakeredis` in the memory of the process.
 
@@ -162,10 +169,10 @@ Now the same thing file by file: what appears, what changes, what stays as it wa
 
 ## Reading order { #reading-order }
 
-1. [Middleware: Code around Every Request](middleware.md) — `call_next`, the order of layers, `X-Request-ID`.
-2. [Caching the Feed in Redis](cache.md) — cache-aside, a key built from the parameters, the cache version and why it is increased after COMMIT.
-3. [Rate Limit: `429` and `Retry-After`](rate_limit.md) — `INCR` + `EXPIRE … NX` in one transaction, the edge of a fixed window.
-4. [Background Collection: `202` and Task Status](background_jobs.md) — `BackgroundTasks`, the status in Redis, its own database session.
+1. [FastAPI Logging Middleware: Request ID and Process Time](middleware.md) — `call_next`, the order of layers, `X-Request-ID`.
+2. [FastAPI Cache Invalidation in Redis: Version Keys and INCR](cache.md) — cache-aside, a key built from the parameters, the cache version and why it is increased after COMMIT.
+3. [FastAPI Rate Limiting Middleware with Redis INCR, EXPIRE](rate_limit.md) — `INCR` + `EXPIRE … NX` in one transaction, the edge of a fixed window.
+4. [FastAPI Long Running Task: Background Status with 202](background_jobs.md) — `BackgroundTasks`, the status in Redis, its own database session.
 5. [Checkpoint](checkpoint.md) — tests, practice, self-check.
 
 The theory for this step is [Part VI. Middleware, Cache and Background Tasks](../../06_middleware_cache_jobs/README.md); one more standard middleware is [FastAPI CORS Error: What It Means and How to Fix It](../../06_middleware_cache_jobs/cors.md).
@@ -227,7 +234,7 @@ The experiment from the story was run like this: `count_sql.py` from the step fo
 
 ## What next { #next }
 
-Start with the [Middleware](middleware.md) section and follow the [reading order](#reading-order); the step ends with the [checkpoint](checkpoint.md). And after the step, here is what comes next.
+Start with the [Request Log and Request ID](middleware.md) section and follow the [reading order](#reading-order); the step ends with the [checkpoint](checkpoint.md). And after the step, here is what comes next.
 
 [Step 5. Testing the API](../05_api_testing/index.md): the tests will be split into unit and integration tests, the network will be replaced by a mock and a fake server, and the API will be checked asynchronously through `httpx`, including 10 concurrent `POST /api/scrape` requests that must run into the limit exactly.
 

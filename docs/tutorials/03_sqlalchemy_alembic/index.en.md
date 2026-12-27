@@ -1,4 +1,11 @@
-# Step 3. The Database: SQLAlchemy and Alembic
+---
+title: "FastAPI PostgreSQL Tutorial: Add a Database to a Project"
+description: "How to connect PostgreSQL to FastAPI with SQLAlchemy: the engine, a session, a repository, CRUD and Alembic migrations. Step 3 of the news aggregator."
+---
+
+# FastAPI PostgreSQL Tutorial: Add a Database to a Project
+
+**In short.** Data in memory disappears together with the process, so it is moved to a database. In FastAPI use SQLAlchemy with the `asyncpg` driver for PostgreSQL: one `engine` per application and one session per request. Keep the SQL in a separate repository class, and change tables with Alembic migrations.
 
 > **Code for this step:** [`steps/03_sqlalchemy_alembic`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/03_sqlalchemy_alembic).
 >
@@ -70,12 +77,12 @@ This gives the plan of the step. Connect to the archive. Teach the code to talk 
 
 | What | Where | Chapter |
 |---|---|---|
-| engine, session factory, the `news` table as the `NewsRow` class | `news_hub/db.py`, `tables.py` | [Engine, sessions and the table](engine_and_table.md) |
-| `NewsRepository`: the same contract as `NewsStore`, but SQL | `news_hub/repository.py` | [A repository instead of `NewsStore`](repository.md) |
-| `get_db`: one session and transaction per request, COMMIT before the response | `news_hub/db.py`, `api.py` | [A session per request and COMMIT before the response](session_per_request.md) |
-| dependencies `SessionDep` → `RepoDep` → `RowDep`, `Query`, the body: what an endpoint receives | `news_hub/api.py` | [What an endpoint receives](endpoint_inputs.md) |
-| `POST /api/news`, `GET/PATCH/DELETE /api/news/{news_id}`, search; `201/404/409/204` | `news_hub/api.py` | [Full CRUD](crud.md) |
-| schema migrations, PostgreSQL in Docker | `migrations/`, `alembic.ini`, `docker-compose.yml` | [Alembic migrations](alembic.md) |
+| engine, session factory, the `news` table as the `NewsRow` class | `news_hub/db.py`, `tables.py` | [SQLAlchemy Create Table Example with an Async Engine](engine_and_table.md) |
+| `NewsRepository`: the same contract as `NewsStore`, but SQL | `news_hub/repository.py` | [FastAPI Repository Pattern Example with SQLAlchemy Upsert](repository.md) |
+| `get_db`: one session and transaction per request, COMMIT before the response | `news_hub/db.py`, `api.py` | [FastAPI get_db Dependency: SQLAlchemy Session per Request](session_per_request.md) |
+| dependencies `SessionDep` → `RepoDep` → `RowDep`, `Query`, the body: what an endpoint receives | `news_hub/api.py` | [Annotated and Depends](endpoint_inputs.md) |
+| `POST /api/news`, `GET/PATCH/DELETE /api/news/{news_id}`, search; `201/404/409/204` | `news_hub/api.py` | [FastAPI CRUD with SQLAlchemy: PATCH, 201, 404 and 409](crud.md) |
+| schema migrations, PostgreSQL in Docker | `migrations/`, `alembic.ini`, `docker-compose.yml` | [Alembic Migration Tutorial: upgrade, downgrade, PostgreSQL](alembic.md) |
 
 ## Architecture: before → after { #architecture }
 
@@ -130,12 +137,12 @@ Four ideas that hold the step together:
 
 ## Reading order { #reading-order }
 
-1. [Engine, sessions and the table](engine_and_table.md): connecting to the database and a table as a class.
-2. [A repository instead of `NewsStore`](repository.md): the same methods, but SQL; `ON CONFLICT` and gaps in `id`.
-3. [A session per request and COMMIT before the response](session_per_request.md): `get_db`, `flush`, `scope="function"`.
-4. [What an endpoint receives](endpoint_inputs.md): path, `Query`, body, `Depends` and `Annotated`; the path of one request from text to JSON.
-5. [Full CRUD](crud.md): `201`, `404`, `409`, `204`, `PATCH` of only the fields that were sent.
-6. [Alembic migrations](alembic.md): the database schema as code.
+1. [SQLAlchemy Create Table Example with an Async Engine](engine_and_table.md): connecting to the database and a table as a class.
+2. [FastAPI Repository Pattern Example with SQLAlchemy Upsert](repository.md): the same methods, but SQL; `ON CONFLICT` and gaps in `id`.
+3. [FastAPI get_db Dependency: SQLAlchemy Session per Request](session_per_request.md): `get_db`, `flush`, `scope="function"`.
+4. [Annotated and Depends](endpoint_inputs.md): path, `Query`, body, `Depends` and `Annotated`; the path of one request from text to JSON.
+5. [FastAPI CRUD with SQLAlchemy: PATCH, 201, 404 and 409](crud.md): `201`, `404`, `409`, `204`, `PATCH` of only the fields that were sent.
+6. [Alembic Migration Tutorial: upgrade, downgrade, PostgreSQL](alembic.md): the database schema as code.
 7. [Checkpoint](checkpoint.md): tests, practice, self-check.
 
 The theory for this step: [Part V. Databases: async SQLAlchemy and Alembic](../../05_databases/README.md) and [Dependencies: when the code after `yield` runs](../../03_fastapi_core/dependencies_lifecycle.md#yield-timing).
@@ -234,7 +241,7 @@ The experiments from the story were run on the code of step 2: two processes `uv
 
 ## What comes next { #next }
 
-Start with the chapter [Engine, sessions and the table](engine_and_table.md) and follow the [reading order](#reading-order); the [checkpoint](checkpoint.md) closes the step. And after the step, here is what comes next.
+Start with the chapter [SQLAlchemy Create Table Example with an Async Engine](engine_and_table.md) and follow the [reading order](#reading-order); the [checkpoint](checkpoint.md) closes the step. And after the step, here is what comes next.
 
 [Step 4. Middleware, Cache and Redis](../04_middleware_redis/index.md): now every `GET /api/news` is an SQL query to the database. The natural next question is how not to go to the database for the same thing every time. Step 4 puts a Redis cache in front of the repository, limits how often requests can come and moves the collection into the background.
 

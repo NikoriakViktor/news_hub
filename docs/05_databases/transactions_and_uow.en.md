@@ -136,7 +136,7 @@ The main rule is **safe by default**: leaving without an explicit `commit()` can
 !!! tip "Interactive diagram"
     [A database session per request: SELECT, INSERT, COMMIT / ROLLBACK, migration](../interactive/db_session_flow.html){ target=_blank }
 
-In FastAPI the simplest thing is to tie the boundary to the HTTP request: a dependency with `yield` opens a session, the endpoint works, then `commit()` or `rollback()`. How this is done in News Hub, why the `COMMIT` must happen **before** the response (`Depends(get_db, scope="function")`) and why there is `flush()` in the endpoint is explained in step 3: [A session per request and COMMIT before the response](../tutorials/03_sqlalchemy_alembic/session_per_request.md). When exactly the code after `yield` runs is in [Dependencies](../03_fastapi_core/dependencies_lifecycle.md#yield-timing).
+In FastAPI the simplest thing is to tie the boundary to the HTTP request: a dependency with `yield` opens a session, the endpoint works, then `commit()` or `rollback()`. How this is done in News Hub, why the `COMMIT` must happen **before** the response (`Depends(get_db, scope="function")`) and why there is `flush()` in the endpoint is explained in step 3: [FastAPI get_db Dependency: SQLAlchemy Session per Request](../tutorials/03_sqlalchemy_alembic/session_per_request.md). When exactly the code after `yield` runs is in [Dependencies](../03_fastapi_core/dependencies_lifecycle.md#yield-timing).
 
 The same "all or nothing" without FastAPI is `session.begin()`:
 

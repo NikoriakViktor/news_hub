@@ -139,7 +139,7 @@ The last row is for Olena: she will subscribe to what is hers and read a short d
 ??? question "Think: in the notes every storage method did the `COMMIT` (`session.commit()`), and in the news the `get_db` dependency does. What does that change?"
     When the `COMMIT` is in the dependency, **the whole request** is one transaction: if the endpoint called two repository methods and the second one failed, nothing is saved. In the notes each method saved by itself, and this did not show, because each endpoint made only one change.
 
-    In the news this matters, and `scope="function"` guarantees that the `COMMIT` happens **before** the response: the client will not get `201` for a record that was not saved afterwards. For the details see [A session per request and COMMIT](../tutorials/03_sqlalchemy_alembic/session_per_request.md).
+    In the news this matters, and `scope="function"` guarantees that the `COMMIT` happens **before** the response: the client will not get `201` for a record that was not saved afterwards. For the details see [get_db: Session per Request](../tutorials/03_sqlalchemy_alembic/session_per_request.md).
 
 ## Check yourself { #check }
 

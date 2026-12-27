@@ -1,4 +1,11 @@
-# Репозиторій замість `NewsStore`
+---
+title: "FastAPI repository: SQL в одному класі та upsert"
+description: "Репозиторій у проєкті FastAPI: увесь SQL в одному класі, ендпоінти майже без змін, захист від SQL-ін'єкції та INSERT ON CONFLICT DO NOTHING проти дублів."
+---
+
+# FastAPI repository: SQL в одному класі та upsert
+
+**Коротко.** Репозиторій – це клас, у якому лежить увесь SQL, а ендпоінти лише викликають його методи. Тому сховище у пам'яті можна замінити базою, майже не чіпаючи API. Дублікати нехай відсіває сама база: `INSERT … ON CONFLICT DO NOTHING` пропускає запис, який уже є.
 
 > Крок 3 · розділ 2 з 6. Код: [`news_hub/repository.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/news_hub/repository.py), [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/news_hub/api.py).
 > Теорія: [Частина V. Бази даних → патерн Repository](../../05_databases/README.md).
@@ -354,6 +361,6 @@ print("нова новина: id =", created["id"])
 | `id` після пропущених `ON CONFLICT` | лічильник уже витрачено (`nextval` до перевірки `UNIQUE`) → дірки | найбільший `id` + 1 → без дірок |
 | нова новина після двох зборів знімка | `id = 337` | `id = 169` |
 
-**Далі:** [Сесія на запит і COMMIT до відповіді](session_per_request.md). Репозиторій отримує сесію ззовні. Наступне питання — звідки вона береться і коли зміни стають остаточними.
+**Далі:** [FastAPI get_db: сесія SQLAlchemy на кожен запит](session_per_request.md). Репозиторій отримує сесію ззовні. Наступне питання — звідки вона береться і коли зміни стають остаточними.
 
 **Офіційна документація:** [SQLAlchemy: SELECT Statements](https://docs.sqlalchemy.org/en/21/orm/queryguide/select.html) — фільтри, сортування, межі; [Dependencies](https://fastapi.tiangolo.com/uk/tutorial/dependencies/) — `Depends` і псевдоніми `Annotated`.

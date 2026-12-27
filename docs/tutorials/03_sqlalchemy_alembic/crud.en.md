@@ -1,4 +1,11 @@
-# Full CRUD
+---
+title: "FastAPI CRUD with SQLAlchemy: PATCH, 201, 404 and 409"
+description: "A FastAPI SQLAlchemy CRUD example: create, read, update and delete, codes 201, 204, 404, 409 and 422, PATCH with exclude_unset and IntegrityError."
+---
+
+# FastAPI CRUD with SQLAlchemy: PATCH, 201, 404 and 409
+
+**In short.** CRUD is four actions on a record: create, read, update, delete. An API needs precise codes: `201` after creation, `204` after deletion, `404` if there is no record, `409` if it already exists. In `PATCH` use `exclude_unset=True` to change only the fields that were sent.
 
 > Step 3 · chapter 5 of 6. Code: [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/news_hub/api.py), [`tests/test_crud.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/tests/test_crud.py), [`postman/news_hub.postman_collection.json`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/postman/news_hub.postman_collection.json).
 > Theory: [HTTP Status Codes for REST APIs: List and When to Use](../../01_http_and_rest/status_codes.md), [HTTP methods](../../01_http_and_rest/http_methods.md).
@@ -425,6 +432,6 @@ Someone "simplified" `update_news` and removed `exclude_unset=True`: `for field,
 | `{"title": null}` | — | `422` from `not_null` |
 | `{"title": "Коротко"}` | — | `422`, `string_too_short`, `loc: ['body', 'title']` |
 
-**Next:** [Alembic migrations](alembic.md). CRUD works, but the `news` table did not appear in the database by itself. The next question is who creates it and how to change it later without losing the news.
+**Next:** [Alembic Migration Tutorial: upgrade, downgrade, PostgreSQL](alembic.md). CRUD works, but the `news` table did not appear in the database by itself. The next question is who creates it and how to change it later without losing the news.
 
 **Official documentation:** [Body — Updates](https://fastapi.tiangolo.com/tutorial/body-updates/): `PATCH` and `exclude_unset`; [Response Status Code](https://fastapi.tiangolo.com/tutorial/response-status-code/): which code to return; [Handling Errors](https://fastapi.tiangolo.com/tutorial/handling-errors/): `HTTPException` and custom handlers.
