@@ -1,4 +1,11 @@
-# WebSocket у FastAPI: з'єднання, яке не закривається
+---
+title: "FastAPI WebSocket: приклад чату, вхід і кілька воркерів"
+description: "Що таке WebSocket і як зробити чат на FastAPI: найпростіший приклад, автентифікація, перевірка Origin, розсилка всім, Redis Pub/Sub і тести."
+---
+
+# FastAPI WebSocket: приклад чату, вхід і кілька воркерів
+
+**Коротко.** WebSocket – це з'єднання, яке лишається відкритим, тож сервер може писати клієнту сам, без нового запиту. У FastAPI його оголошує `@app.websocket("/ws")`: спершу `await websocket.accept()`, далі `receive_text()` і `send_text()` у циклі. Для кількох воркерів потрібен Redis Pub/Sub.
 
 > **Що ти винесеш з цього розділу.** Ти побачиш, чому чат на звичайному HTTP змушує клієнта питати сервер знову й знову, і як WebSocket замінює ці питання одним довгим з'єднанням, у яке сервер пише сам. Почнемо з опитування на простому Python, потім — найпростіший WebSocket у FastAPI на десять рядків. Далі — те, що ламається, коли чат іде в продакшн: чужий сайт у браузері користувача, токен у журналах, права, які змінюються посеред розмови, повільний клієнт і два воркери, що не чують одне одного. Код: [`ws_basics_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/integrations/ws_basics_demo.py) (основи), [`ws_app.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/integrations/ws_app.py) (чат кімнат), [`ws_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/integrations/ws_demo.py) (два справжні сервери uvicorn), [`test_ws.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/integrations/test_ws.py). Версії: FastAPI 0.168.1, websockets 17.4, uvicorn 0.57.
 
@@ -311,7 +318,7 @@ if not is_member(room, user):
 | `1006` та інші | перепідключитися з backoff і jitter, обмежити кількість спроб |
 
 ??? question "Подумай: мобільний клієнт Тараса при будь-якому закритті перепідключається через секунду. Що станеться з користувачем, якого не пускають у кімнату (`4403`)?"
-    Без розрізнення кодів клієнт, якому відмовили, перепідключається безкінечно — і кожна спроба проходить рукостискання, автентифікацію й відмову. Тому `4000`–`4999` — «не повторюй», а `1006` (обрив мережі) — «повтори з паузою». **Backoff** — пауза, що росте з кожною спробою; **jitter** — випадкова частина паузи, щоб тисяча клієнтів не повернулися в ту саму мить. Ті самі механізми — для повторів LLM ([Надійність LLM](llm_reliability.md#retry)).
+    Без розрізнення кодів клієнт, якому відмовили, перепідключається безкінечно — і кожна спроба проходить рукостискання, автентифікацію й відмову. Тому `4000`–`4999` — «не повторюй», а `1006` (обрив мережі) — «повтори з паузою». **Backoff** — пауза, що росте з кожною спробою; **jitter** — випадкова частина паузи, щоб тисяча клієнтів не повернулися в ту саму мить. Ті самі механізми — для повторів LLM ([Помилки LLM: тайм-аут і повтори](llm_reliability.md#retry)).
 
 ## Права — на кожне повідомлення { #per-message }
 
@@ -621,6 +628,6 @@ WebSocket у News Hub немає, і це свідоме рішення: нов�
 
 ## Що далі { #next }
 
-[LLM API: повідомлення, системна інструкція, схема відповіді](llm_api.md) — наступна зовнішня система: твій застосунок сам викликає мовну модель і перевіряє, що вона відповіла. Як запустити кілька воркерів і Redis поруч — [Частина X. Docker, Compose і CI/CD](../10_docker_and_ci/README.md).
+[LLM API на Python: запит, промпт і відповідь у JSON](llm_api.md) — наступна зовнішня система: твій застосунок сам викликає мовну модель і перевіряє, що вона відповіла. Як запустити кілька воркерів і Redis поруч — [Частина X. Docker, Compose і CI/CD](../10_docker_and_ci/README.md).
 
 **Джерела:** FastAPI — [WebSockets](https://fastapi.tiangolo.com/advanced/websockets/), [Testing WebSockets](https://fastapi.tiangolo.com/advanced/testing-websockets/); [Starlette — WebSockets](https://starlette.dev/websockets/); [uvicorn — Settings](https://uvicorn.dev/settings/); [websockets — asyncio client](https://websockets.readthedocs.io/en/stable/reference/asyncio/client.html); [RFC 6455 — The WebSocket Protocol](https://www.rfc-editor.org/rfc/rfc6455) (§10.2 Origin, §7.4 коди закриття); [OWASP WebSocket Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html); Redis — [Pub/Sub](https://redis.io/docs/latest/develop/interact/pubsub/), [Streams](https://redis.io/docs/latest/develop/data-types/streams/).

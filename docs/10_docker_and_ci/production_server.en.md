@@ -1,10 +1,17 @@
-# A Server in Production: Workers, Proxy, TLS
+---
+title: "FastAPI in Production: uvicorn Workers, nginx and HTTPS"
+description: "How to run FastAPI in production: uvicorn or gunicorn, how many workers, graceful shutdown, the real client IP behind nginx, HTTPS, logs and updates."
+---
+
+# FastAPI in Production: uvicorn Workers, nginx and HTTPS
+
+**In short.** On a server run `fastapi run` or `uvicorn` without `--reload` and put nginx in front of it to accept HTTPS. Workers help when the code computes a lot, but do not set more of them than the cores the container is allowed. If requests only wait for the database or the network, one async worker is often enough.
 
 > **What you will take away from this chapter.** You will understand what happens to a FastAPI application that works on a server for months rather than five minutes on a laptop. First you will write your own "process manager" in plain Python: a main process starts workers and brings back the one that crashed. Then you will see how uvicorn and gunicorn do the same, and measure how many workers a container with a CPU limit really needs. After that come three things that break unnoticed: stopping in the middle of a request, the client address behind nginx, and a log that eats the disk. Code: [`examples/docker_ci/server/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/docker_ci/server), [`examples/docker_ci/app/main.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/docker_ci/app/main.py), [`scripts/load.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/docker_ci/scripts/load.py), the [`compose/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/docker_ci/compose) stack; versions: Docker 29.1, Docker Desktop in WSL2, 16 cores; uvicorn 0.57, gunicorn 27.0, uvicorn-worker 0.4.
 
 ## Story: the first week on the server { #story }
 
-Dmytro has finally brought News Hub up on a server: the image ([The Docker image](docker_image.md)), Compose with nginx, Redis and a database ([Docker Compose](compose.md)). Taras has switched the mobile client to the real address. The first week brings four strange messages:
+Dmytro has finally brought News Hub up on a server: the image ([FastAPI Dockerfile](docker_image.md)), Compose with nginx, Redis and a database ([Docker Compose](compose.md)). Taras has switched the mobile client to the real address. The first week brings four strange messages:
 
 1. "The log says `Worker was sent SIGKILL! Perhaps out of memory?`, and everything keeps working. Who restarted it?"
 2. Taras advises: "The server has 16 cores, set 33 workers, the formula is 2 × cores + 1." The memory runs out, and nothing got faster.
@@ -597,7 +604,7 @@ Note: `proxy_read_timeout` in nginx is 65 s, while `stop_grace_period` is not se
 
 ## What's next { #next }
 
-[CI/CD on GitHub Actions](ci_cd.md): the server is ready to take an image; now, how to check every change automatically and publish an image that can be deployed.
+[GitHub Actions for Python: CI/CD Pipeline Explained](ci_cd.md): the server is ready to take an image; now, how to check every change automatically and publish an image that can be deployed.
 
 ## Reference { #reference }
 

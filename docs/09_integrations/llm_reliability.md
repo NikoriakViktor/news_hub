@@ -1,4 +1,11 @@
-# Надійність LLM: тайм-аути, повтори, breaker, кеш, ін'єкції, тести
+---
+title: "Помилки LLM API: тайм-аут, повтори, prompt injection"
+description: "Як зробити виклик мовної моделі надійним: тайм-аут, повтори з паузою, circuit breaker, кеш, запасна модель, захист від prompt injection і тести без мережі."
+---
+
+# Помилки LLM API: тайм-аут, повтори, prompt injection
+
+**Коротко.** Мовна модель може відповідати довго, повернути помилку або виконати чужу інструкцію з тексту. Тому став тайм-аут, повторюй лише тимчасові помилки з паузою, що зростає, кешуй однакові запити й перевіряй відповідь за схемою. Чужий текст передавай як дані, окремо від інструкцій.
 
 > **Що ти винесеш з цього розділу.** У [попередньому розділі](llm_api.md) модель відповідала завжди і швидко. У житті вона буває повільною, перевантаженою, з вичерпаною квотою, а іноді слухається інструкцій, які в заголовок новини дописав хтось чужий. Спершу ти побачиш, що буває, коли викликати модель «в лоб» на простому Python: користувач чекає хвилинами, повтори множать помилки, клієнти добивають провайдера хором. Потім — шари захисту навколо одного виклику, від найдешевшого: кеш, circuit breaker, обмеження одночасності, тайм-аут, повтори з паузою, пул моделей, перевірка відповіді. Наостанок — як захиститись від промпт-ін'єкції і як усе це тестувати без мережі й без рахунку. Код: [`llm_reliability_plain_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/integrations/llm_reliability_plain_demo.py) (простий Python), [`llm_kit.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/integrations/llm_kit.py) (загальні версії механізмів), [`llm_reliability_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/integrations/llm_reliability_demo.py) (демо), тести — [`test_llm_kit.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/integrations/test_llm_kit.py). Модель скрізь — `FakeLLM` або SDK `anthropic` з `MockTransport`; мережі й ключів не треба. Версії: SDK `anthropic` 2.21, pytest 9; запуск 2026-12-16.
 
@@ -770,6 +777,6 @@ LLMDep = Annotated[LLMClient, Depends(get_llm)]
 
 ## Що далі { #next }
 
-[Telegram-бот: Bot API і aiogram](telegram_bots.md) — ще одна зовнішня система, але з іншим напрямком: тепер Telegram сам приносить події твоєму застосунку, а ти викликаєш його API. На практиці надійність LLM — [крок 7](../tutorials/07_llm_api/index.md).
+[Як створити телеграм бота на Python: aiogram 3](telegram_bots.md) — ще одна зовнішня система, але з іншим напрямком: тепер Telegram сам приносить події твоєму застосунку, а ти викликаєш його API. На практиці надійність LLM — [крок 7](../tutorials/07_llm_api/index.md).
 
 **Джерела:** [Martin Fowler — CircuitBreaker](https://martinfowler.com/bliki/CircuitBreaker.html); [AWS Architecture Blog — Exponential Backoff And Jitter](https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/); [RFC 9110 — Retry-After](https://www.rfc-editor.org/rfc/rfc9110#name-retry-after); Anthropic — [Errors](https://platform.claude.com/docs/en/api/errors), [Rate limits](https://platform.claude.com/docs/en/api/rate-limits), [anthropic-sdk-python](https://github.com/anthropics/anthropic-sdk-python); Gemini API — [Troubleshooting](https://ai.google.dev/gemini-api/docs/troubleshooting), [Rate limits](https://ai.google.dev/gemini-api/docs/rate-limits); [OWASP LLM01 Prompt Injection](https://genai.owasp.org/llmrisk/llm01-prompt-injection/), [OWASP Top 10 for LLM Applications](https://genai.owasp.org/llm-top-10/); Python — [`asyncio.wait_for`](https://docs.python.org/3/library/asyncio-task.html#asyncio.wait_for), [`asyncio.Semaphore`](https://docs.python.org/3/library/asyncio-sync.html#asyncio.Semaphore).

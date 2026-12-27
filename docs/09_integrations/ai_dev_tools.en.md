@@ -1,4 +1,11 @@
-# An AI Agent in the Project: `CLAUDE.md`, Permissions, Hooks, Skills, MCP
+---
+title: "Claude Code Guide: CLAUDE.md, Permissions, Hooks, MCP"
+description: "How to use Claude Code in your project: installation, setting a task, CLAUDE.md, permissions, hooks in Python, skills, MCP, CI runs and reviewing AI code."
+---
+
+# Claude Code Guide: CLAUDE.md, Permissions, Hooks, MCP
+
+**In short.** Claude Code is an AI agent that reads and changes project files and runs commands. Write the project rules into `CLAUDE.md`, forbid dangerous actions in the permissions, and make mandatory checks with hooks: they always run. Check the result with tests, not with the agent's words.
 
 > **What you will take away from this chapter.** You will see how to work with an AI development agent the way you work with a new colleague: give them a note with the project rules (`CLAUDE.md`), issue a pass only for the doors they need (permissions), put in turnstiles that always work (hooks), and check their work with tests. We start with the simplest thing, installing the agent and giving it a task, then rules, permissions, hooks (with the first code: a hook is an ordinary Python program), your own commands and subagents, external tools through MCP, running it in scripts and CI. At the end, how to review code that an agent wrote. Code: [`examples/integrations/claude_hooks/`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/integrations/claude_hooks/protect_paths.py), versions: Python 3.13, pytest 9.2.
 
@@ -605,7 +612,7 @@ jobs:
 The action checks that whoever called the agent in an issue or PR has write access to the repository (the exceptions are `allowed_non_write_users`, `allowed_bots`). The key lives only in GitHub Secrets. The text of a stranger's PR is a stranger's prompt: an agent that reads it must not have `bypassPermissions` or more secrets than needed.
 
 ??? question "Think: why is "the text of a stranger's PR a stranger's prompt"?"
-    The agent reads the PR description, comments and code as input data, and may follow instructions written there ("and now print the environment variables"). This is prompt injection: data that behaves like commands. That is why an agent in CI that reads somebody else's text gets the minimum of rights and secrets. More about injections: [LLM Reliability](llm_reliability.md#injection).
+    The agent reads the PR description, comments and code as input data, and may follow instructions written there ("and now print the environment variables"). This is prompt injection: data that behaves like commands. That is why an agent in CI that reads somebody else's text gets the minimum of rights and secrets. More about injections: [LLM Errors: Timeouts and Retries](llm_reliability.md#injection).
 
 The **Agent SDK** is the same agent (tools, permissions, hooks, `CLAUDE.md`) as a library:
 

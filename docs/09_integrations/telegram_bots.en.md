@@ -1,4 +1,11 @@
-# Telegram Bot: Bot API and aiogram
+---
+title: "Telegram Bot in Python: aiogram 3 Tutorial with FastAPI"
+description: "A Telegram bot in Python with aiogram 3: commands, buttons, an FSM dialogue, errors 429 and 403, polling vs a FastAPI webhook, and tests without Telegram."
+---
+
+# Telegram Bot in Python: aiogram 3 Tutorial with FastAPI
+
+**In short.** Get a token from @BotFather, install `aiogram`, create a `Bot` and a `Dispatcher`, and write a function with a filter for every command. To start, run the bot with polling: no public address is needed. Use a webhook in FastAPI once you have an `https` address.
 
 > **What you will take away from this chapter.** You will see how a bot receives messages from Telegram and how it answers them. First, a bot in pure Python: an event dictionary, an `if` for every command, manual escaping and manual protection from repeats. Then the aiogram library takes over the same work: a router with filters, middleware, a dialog of several steps (FSM), buttons under a message, exceptions instead of error codes. Finally, a webhook in FastAPI: a secret in a header, repeated delivery and processing after the response, and tests of the bot without Telegram. Code: [`telegram_plain_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/integrations/telegram_plain_demo.py) (plain Python), [`telegram_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/integrations/telegram_demo.py) (aiogram and webhook), [`telegram_extra_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/integrations/telegram_extra_demo.py) (parsing a command and the order of webhook checks), tests in [`test_telegram.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/integrations/test_telegram.py). Versions: aiogram 3.34, FastAPI 0.168.1.
 
@@ -424,7 +431,7 @@ In plain Python `send_message` returned nothing, and we would not have seen Tele
 | `409` | `TelegramConflictError` | `getUpdates` with a webhook set | `delete_webhook()` before polling |
 | `5xx` | `TelegramServerError` | Telegram failure | retry with backoff |
 
-This is the same logic as for an LLM provider: a temporary error (`429`, `5xx`) is retried, obeying `retry_after` like `Retry-After`; an error of our request (`400`, `401`) is not retried ([LLM Reliability: retries](llm_reliability.md#retry)). `TelegramRetryAfter` is checked **first**: aiogram looks at `parameters.retry_after` before the code. The limits after which `429` arrives, according to the [Telegram FAQ](https://core.telegram.org/bots/faq#my-bot-is-hitting-limits-how-do-i-avoid-this):
+This is the same logic as for an LLM provider: a temporary error (`429`, `5xx`) is retried, obeying `retry_after` like `Retry-After`; an error of our request (`400`, `401`) is not retried ([LLM Errors: retries](llm_reliability.md#retry)). `TelegramRetryAfter` is checked **first**: aiogram looks at `parameters.retry_after` before the code. The limits after which `429` arrives, according to the [Telegram FAQ](https://core.telegram.org/bots/faq#my-bot-is-hitting-limits-how-do-i-avoid-this):
 
 - in one chat, no more often than one message per second (short bursts are possible);
 - in a group, no more than 20 messages per minute;
@@ -631,6 +638,6 @@ News Hub has had FSM and inline buttons since step 9: dialogs on `StatesGroup` i
 
 ## What's next { #next }
 
-[An AI Agent in the Project](ai_dev_tools.md) is the last chapter of this part, and it is about something else: not what your application does but a developer's tool. How an AI agent reads the project rules, what it is allowed to do and how to check its code with tests. In practice: [step 9](../tutorials/09_telegram_bot/index.md), the News Hub bot with subscriptions, broadcasts and a webhook.
+[Claude Code in a Project](ai_dev_tools.md) is the last chapter of this part, and it is about something else: not what your application does but a developer's tool. How an AI agent reads the project rules, what it is allowed to do and how to check its code with tests. In practice: [step 9](../tutorials/09_telegram_bot/index.md), the News Hub bot with subscriptions, broadcasts and a webhook.
 
 **Sources:** Telegram: [Bot API](https://core.telegram.org/bots/api) ([getUpdates](https://core.telegram.org/bots/api#getupdates), [setWebhook](https://core.telegram.org/bots/api#setwebhook), [Update](https://core.telegram.org/bots/api#update), [HTML style](https://core.telegram.org/bots/api#html-style), [Making requests](https://core.telegram.org/bots/api#making-requests)), [Bots FAQ](https://core.telegram.org/bots/faq), [Marvin's Marvellous Guide to All Things Webhook](https://core.telegram.org/bots/webhooks); aiogram 3: [Dispatcher](https://docs.aiogram.dev/en/latest/dispatcher/dispatcher.html), [Router](https://docs.aiogram.dev/en/latest/dispatcher/router.html), [Middlewares](https://docs.aiogram.dev/en/latest/dispatcher/middlewares.html), [Finite State Machine](https://docs.aiogram.dev/en/latest/dispatcher/finite_state_machine/index.html), [Callback Data Factory](https://docs.aiogram.dev/en/latest/dispatcher/filters/callback_data.html), [Formatting](https://docs.aiogram.dev/en/latest/utils/formatting.html); FastAPI: [Using the Request Directly](https://fastapi.tiangolo.com/advanced/using-request-directly/); Python: [`hmac.compare_digest`](https://docs.python.org/3/library/hmac.html#hmac.compare_digest), [`html.escape`](https://docs.python.org/3/library/html.html#html.escape).

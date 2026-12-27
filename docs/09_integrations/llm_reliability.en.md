@@ -1,4 +1,11 @@
-# LLM Reliability: Timeouts, Retries, Breaker, Cache, Injections, Tests
+---
+title: "LLM API Errors: Timeouts, Retries and Prompt Injection"
+description: "How to make LLM calls reliable in Python: timeouts, retries with backoff, a circuit breaker, a cache, a fallback model, prompt injection and offline tests."
+---
+
+# LLM API Errors: Timeouts, Retries and Prompt Injection
+
+**In short.** A language model can answer slowly, return an error or follow someone else's instruction hidden in the text. So set a timeout, retry only temporary errors with a growing pause, cache identical requests and check the answer against a schema. Pass other people's text as data, separate from the instructions.
 
 > **What you will take away from this chapter.** In the [previous chapter](llm_api.md) the model always answered, and quickly. In real life it can be slow, overloaded, out of quota, and sometimes it obeys instructions that a stranger added to a news headline. First you will see what happens when you call the model "head on" in plain Python: the user waits for minutes, retries multiply the errors, clients finish off the provider all together. Then come the layers of protection around one call, from the cheapest: cache, circuit breaker, a limit on concurrency, timeout, retries with a pause, a pool of models, a check of the answer. Finally, how to protect yourself from prompt injection and how to test all this without a network and without a bill. Code: [`llm_reliability_plain_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/integrations/llm_reliability_plain_demo.py) (plain Python), [`llm_kit.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/integrations/llm_kit.py) (general versions of the mechanisms), [`llm_reliability_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/integrations/llm_reliability_demo.py) (demo), tests in [`test_llm_kit.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/integrations/test_llm_kit.py). The model everywhere is `FakeLLM` or the `anthropic` SDK with `MockTransport`; no network and no keys needed. Versions: `anthropic` SDK 2.21, pytest 9; run on 2026-12-16.
 
@@ -774,6 +781,6 @@ LLMDep = Annotated[LLMClient, Depends(get_llm)]
 
 ## What's next { #next }
 
-[Telegram Bot: Bot API and aiogram](telegram_bots.md): another external system, but with a different direction: now Telegram itself brings events to your application, and you call its API. LLM reliability in practice: [step 7](../tutorials/07_llm_api/index.md).
+[Telegram Bot in Python: aiogram 3 Tutorial with FastAPI](telegram_bots.md): another external system, but with a different direction: now Telegram itself brings events to your application, and you call its API. LLM reliability in practice: [step 7](../tutorials/07_llm_api/index.md).
 
 **Sources:** [Martin Fowler: CircuitBreaker](https://martinfowler.com/bliki/CircuitBreaker.html); [AWS Architecture Blog: Exponential Backoff And Jitter](https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/); [RFC 9110: Retry-After](https://www.rfc-editor.org/rfc/rfc9110#name-retry-after); Anthropic: [Errors](https://platform.claude.com/docs/en/api/errors), [Rate limits](https://platform.claude.com/docs/en/api/rate-limits), [anthropic-sdk-python](https://github.com/anthropics/anthropic-sdk-python); Gemini API: [Troubleshooting](https://ai.google.dev/gemini-api/docs/troubleshooting), [Rate limits](https://ai.google.dev/gemini-api/docs/rate-limits); [OWASP LLM01 Prompt Injection](https://genai.owasp.org/llmrisk/llm01-prompt-injection/), [OWASP Top 10 for LLM Applications](https://genai.owasp.org/llm-top-10/); Python: [`asyncio.wait_for`](https://docs.python.org/3/library/asyncio-task.html#asyncio.wait_for), [`asyncio.Semaphore`](https://docs.python.org/3/library/asyncio-sync.html#asyncio.Semaphore).

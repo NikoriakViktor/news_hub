@@ -1,4 +1,11 @@
-# Docker-образ: база, етапи, процес
+---
+title: "Dockerfile для FastAPI: приклад, slim і multi-stage"
+description: "Як написати Dockerfile для FastAPI: команда запуску, шари й розмір образу, slim чи Alpine, багатоетапна збірка, CMD і ENTRYPOINT, HEALTHCHECK, зупинка."
+---
+
+# Dockerfile для FastAPI: приклад, slim і multi-stage
+
+**Коротко.** Візьми базовий образ `python:3.12-slim`, спершу скопіюй файл залежностей і встанови їх, потім код, а запуск опиши списком: `CMD ["fastapi", "run", "main.py"]`. Такий порядок прискорює збірку, а запис списком дає серверу отримати сигнал зупинки й завершити запити.
 
 > **Що ти винесеш з цього розділу.** Спершу ти запустиш FastAPI-застосунок на сервері вручну, без Docker: `fastapi run` і `uvicorn`, адреса `0.0.0.0`, кілька воркерів. Ти побачиш, чому «у мене працює» нічого не гарантує на іншій машині. Потім спакуєш застосунок разом з Python і залежностями в **образ** і дізнаєшся, від чого залежить його розмір: базовий образ, шари, багатоетапна збірка. Наостанок — найхитріша частина: який процес стає головним у контейнері і чому `docker stop` іноді чекає 10 секунд і вбиває застосунок посеред запиту. Код: [`examples/docker_ci/app/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/docker_ci/app), версії: Docker 29.1, Docker Desktop у WSL2; FastAPI 0.168.1, uvicorn 0.57.
 
@@ -106,7 +113,7 @@ INFO:     Finished server process [1220228]
 | `--proxy-headers` / `--no-proxy-headers` | `proxy-headers` | брати адресу клієнта й схему із заголовків `X-Forwarded-*` |
 | `--forwarded-allow-ips` | — | яким адресам вірити в цих заголовках |
 
-Про воркери, проксі й префікс — окремий розділ [Сервер у production](production_server.md). Тут достатньо знати, що вони є.
+Про воркери, проксі й префікс — окремий розділ [uvicorn, nginx і HTTPS](production_server.md). Тут достатньо знати, що вони є.
 
 ### `uvicorn` напряму { #uvicorn-manual }
 
@@ -643,7 +650,7 @@ flowchart TD
 
 - **`docker run --init`** (у Compose — `init: true`) робить PID 1 маленьку програму `docker-init` (tini). Вона пересилає сигнали дочірньому процесу і прибирає процеси-зомбі (завершені процеси, про яких ніхто не «забрав» звістку). Дочірній Python отримує `SIGTERM` як звичайний процес і завершується (143 = 128 + 15).
 - **Для власних воркерів** (черга, планувальник, бот) потрібен обробник: `signal.signal(signal.SIGTERM, …)` або `loop.add_signal_handler(...)`. aiogram, arq, Celery, uvicorn ставлять його самі.
-- Скільки часу між `SIGTERM` і `SIGKILL`, задає `docker stop -t`, `--stop-timeout` або `stop_grace_period` у Compose. За замовчуванням 10 с, але налаштування Docker на машині можуть це змінити. Перевір: `docker inspect -f '{{.Config.StopTimeout}}' контейнер`. Що буде із запитом, який триває довше, — у розділі [сервер у production](production_server.md#graceful).
+- Скільки часу між `SIGTERM` і `SIGKILL`, задає `docker stop -t`, `--stop-timeout` або `stop_grace_period` у Compose. За замовчуванням 10 с, але налаштування Docker на машині можуть це змінити. Перевір: `docker inspect -f '{{.Config.StopTimeout}}' контейнер`. Що буде із запитом, який триває довше, — у розділі [uvicorn, nginx і HTTPS](production_server.md#graceful).
 
 ??? question "Подумай: `--init` пересилає сигнали. Чи врятує він entrypoint-скрипт без `exec`?"
     **`--init` не лікує відсутній `exec`.** З `entrypoint-noexec.sh` і `--init` сигнал отримує shell. Shell завершується, контейнер зупиняється, а uvicorn гине разом з ним, так і не виконавши `lifespan`:
@@ -779,6 +786,6 @@ trivy image --severity HIGH,CRITICAL part10-slim
 
 ## Що далі { #next }
 
-[Docker Compose: сервіси, мережі, томи](compose.md) — образ готовий; тепер кілька контейнерів, які мають знайти одне одного, стартувати в правильному порядку і не загубити дані.
+[Docker Compose для FastAPI: PostgreSQL, Redis і nginx](compose.md) — образ готовий; тепер кілька контейнерів, які мають знайти одне одного, стартувати в правильному порядку і не загубити дані.
 
 **Джерела:** FastAPI — [FastAPI in Containers — Docker](https://fastapi.tiangolo.com/deployment/docker/), [Run a Server Manually](https://fastapi.tiangolo.com/deployment/manually/), [Deployments Concepts](https://fastapi.tiangolo.com/deployment/concepts/), [FastAPI CLI](https://fastapi.tiangolo.com/fastapi-cli/); Docker — [Dockerfile reference](https://docs.docker.com/reference/dockerfile/) (розділи «ENTRYPOINT», «Understand how CMD and ENTRYPOINT interact», «HEALTHCHECK»), [Multi-stage builds](https://docs.docker.com/build/building/multi-stage/), [Building best practices](https://docs.docker.com/build/building/best-practices/), [docker container run — `--init`](https://docs.docker.com/reference/cli/docker/container/run/#init), [Build secrets](https://docs.docker.com/build/building/secrets/); [Docker Official Images — python](https://hub.docker.com/_/python) (варіанти `slim`, `alpine`); Python Packaging — [Platform compatibility tags](https://packaging.python.org/en/latest/specifications/platform-compatibility-tags/) (manylinux, musllinux); [tini](https://github.com/krallin/tini).

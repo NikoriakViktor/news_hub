@@ -1,4 +1,11 @@
-# WebSocket in FastAPI: a Connection That Does Not Close
+---
+title: "FastAPI WebSocket Example: Chat, Authentication, Redis"
+description: "A FastAPI WebSocket example: a simple echo and a chat, authentication, the Origin check, broadcasting, several workers with Redis Pub/Sub, and tests."
+---
+
+# FastAPI WebSocket Example: Chat, Authentication, Redis
+
+**In short.** A WebSocket is a connection that stays open, so the server can write to the client by itself, without a new request. In FastAPI it is declared with `@app.websocket("/ws")`: first `await websocket.accept()`, then `receive_text()` and `send_text()` in a loop. Several workers need Redis Pub/Sub.
 
 > **What you will take away from this chapter.** You will see why a chat over ordinary HTTP makes the client ask the server again and again, and how WebSocket replaces those questions with one long connection into which the server writes on its own. We start with polling in plain Python, then the simplest WebSocket in FastAPI in ten lines. Then comes what breaks when the chat goes to production: a foreign site in the user's browser, a token in logs, permissions that change mid-conversation, a slow client and two workers that do not hear each other. Code: [`ws_basics_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/integrations/ws_basics_demo.py) (basics), [`ws_app.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/integrations/ws_app.py) (a chat of rooms), [`ws_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/integrations/ws_demo.py) (two real uvicorn servers), [`test_ws.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/integrations/test_ws.py). Versions: FastAPI 0.168.1, websockets 17.4, uvicorn 0.57. The program output is in Ukrainian, so the text around it explains what you see.
 
@@ -317,7 +324,7 @@ The output shows a wrong token closed with `4401 unauthorized`, and `bob`, who i
 | `1006` and others | reconnect with backoff and jitter, limit the number of attempts |
 
 ??? question "Think: Taras's mobile client reconnects a second after any closure. What will happen to a user who is not let into a room (`4403`)?"
-    Without telling the codes apart, a refused client reconnects forever, and every attempt goes through the handshake, authentication and a refusal. So `4000`–`4999` means "do not retry", and `1006` (a network drop) means "retry with a pause". **Backoff** is a pause that grows with every attempt; **jitter** is a random part of the pause, so that a thousand clients do not come back at the same instant. The same mechanisms are used for LLM retries ([LLM Reliability](llm_reliability.md#retry)).
+    Without telling the codes apart, a refused client reconnects forever, and every attempt goes through the handshake, authentication and a refusal. So `4000`–`4999` means "do not retry", and `1006` (a network drop) means "retry with a pause". **Backoff** is a pause that grows with every attempt; **jitter** is a random part of the pause, so that a thousand clients do not come back at the same instant. The same mechanisms are used for LLM retries ([LLM Errors: Timeouts and Retries](llm_reliability.md#retry)).
 
 ## Permissions on every message { #per-message }
 
@@ -627,6 +634,6 @@ News Hub has no WebSocket, and this is a deliberate decision: news appears once 
 
 ## What's next { #next }
 
-[LLM API: Messages, System Prompt, Response Schema](llm_api.md) is the next external system: your application calls a language model itself and checks what it answered. How to run several workers and Redis side by side is in [Part X. Docker and CI/CD](../10_docker_and_ci/README.md).
+[LLM API in Python: Messages and Structured JSON Output](llm_api.md) is the next external system: your application calls a language model itself and checks what it answered. How to run several workers and Redis side by side is in [Part X. Docker and CI/CD](../10_docker_and_ci/README.md).
 
 **Sources:** FastAPI: [WebSockets](https://fastapi.tiangolo.com/advanced/websockets/), [Testing WebSockets](https://fastapi.tiangolo.com/advanced/testing-websockets/); [Starlette: WebSockets](https://starlette.dev/websockets/); [uvicorn: Settings](https://uvicorn.dev/settings/); [websockets: asyncio client](https://websockets.readthedocs.io/en/stable/reference/asyncio/client.html); [RFC 6455: The WebSocket Protocol](https://www.rfc-editor.org/rfc/rfc6455) (§10.2 Origin, §7.4 close codes); [OWASP WebSocket Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html); Redis: [Pub/Sub](https://redis.io/docs/latest/develop/interact/pubsub/), [Streams](https://redis.io/docs/latest/develop/data-types/streams/).

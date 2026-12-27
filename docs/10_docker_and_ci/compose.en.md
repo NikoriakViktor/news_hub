@@ -1,4 +1,11 @@
-# Docker Compose: Services, Networks, Volumes
+---
+title: "FastAPI Docker Compose: PostgreSQL, Redis, healthcheck"
+description: "What Docker Compose is and how to run FastAPI with a database and Redis: networks, .env variables, depends_on with healthcheck, volumes, profiles."
+---
+
+# FastAPI Docker Compose: PostgreSQL, Redis, healthcheck
+
+**In short.** Docker Compose starts several containers from one `compose.yaml` file. Services reach each other by name, for example `redis:6379`. To make the API wait for the database, give the database a `healthcheck` and set `condition: service_healthy` in `depends_on`. A volume keeps the database data.
 
 > **What you will take away from this chapter.** One container is not a system yet. News Hub needs Redis, a database and nginx next to the API. First you will assemble such a system by hand with `docker run` commands and see how many traps there are. Then you will describe it in one `compose.yaml` file and work out how Compose is built: names and networks (why a service name is an address), three different ways to pass variables, the startup order, volumes that survive `down`, profiles and the merging of several files. Code: [`examples/docker_ci/compose/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/docker_ci/compose), versions: Docker 29.1, Docker Compose 2.40.
 
@@ -215,7 +222,7 @@ flowchart LR
 
 - **`localhost` in a container is the container itself.** You reach Redis as `redis://redis:6379`, not `localhost` ([step 10](../tutorials/10_docker/user_data_env.md#localhost)).
 - **Two networks make an access boundary.** nginx, which faces the internet, has no route to Redis and the database. If it is broken into, the data cannot be reached from there.
-- **A fixed address (`ipv4_address`) is rarely needed.** Here it is needed so that uvicorn knows whom to trust in `X-Forwarded-For` ([a server in production](production_server.md#proxy-headers)). For it the network needs its own `subnet`, and it must not overlap with other networks of the machine.
+- **A fixed address (`ipv4_address`) is rarely needed.** Here it is needed so that uvicorn knows whom to trust in `X-Forwarded-For` ([uvicorn, nginx and HTTPS](production_server.md#proxy-headers)). For it the network needs its own `subnet`, and it must not overlap with other networks of the machine.
 
 ### `ports` and access from outside { #ports }
 
@@ -428,13 +435,13 @@ log=json-file map[max-file:3 max-size:10m] restart=unless-stopped stop_timeout=3
 | networks | `backend` (api, database, Redis, migrations, bot), `edge` (nginx ↔ api) with `subnet: ${EDGE_SUBNET:-172.28.0.0/24}` and a fixed nginx address `${NGINX_IP:-172.28.0.10}` | [step 11: nginx](../tutorials/11_compose_deploy/nginx_real_ip.md#change) |
 | ports | only nginx (`${HTTP_PORT:-80}:80`); the database and Redis have no `ports` | [step 11: deployment](../tutorials/11_compose_deploy/deploy.md#server) |
 | variables | `env_file: .env` for api/bot/migrate + `environment` with `DATABASE_URL` assembled from `${POSTGRES_*}`; `${POSTGRES_PASSWORD:?…}` | [step 11: secrets](../tutorials/11_compose_deploy/env_secrets.md) |
-| a safe default | `DOCS_ENABLED: ${DOCS_ENABLED:-false}` in `api`: on the server `/docs`, `/redoc` and `/openapi.json` are off unless `.env` explicitly says `true` (without the variable the application itself turns them on) | [a server in production](production_server.md#news-hub) |
+| a safe default | `DOCS_ENABLED: ${DOCS_ENABLED:-false}` in `api`: on the server `/docs`, `/redoc` and `/openapi.json` are off unless `.env` explicitly says `true` (without the variable the application itself turns them on) | [uvicorn, nginx and HTTPS](production_server.md#news-hub) |
 | `depends_on` | `postgres` healthy → `migrate` completed → `api` healthy → `nginx` | [step 11: startup order](../tutorials/11_compose_deploy/startup_order.md#change) |
 | volumes | `pgdata` for PostgreSQL; `nginx.conf` is a `:ro` bind mount | [step 11: backup](../tutorials/11_compose_deploy/backup_restore.md) |
 | profiles | `polling` (the bot as a separate process), `twin` (a Telegram twin) | [step 11: external services](../tutorials/11_compose_deploy/external_services.md#twin) |
 | several files | `docker-compose.dev.yml` only with `-f`: the database and Redis ports on `127.0.0.1` | [step 11: deployment](../tutorials/11_compose_deploy/deploy.md#server) |
 
-What News Hub does not have: `logging:` with `max-size`, and `stop_grace_period`. Both matter on a server ([a server in production](production_server.md#logs)).
+What News Hub does not have: `logging:` with `max-size`, and `stop_grace_period`. Both matter on a server ([uvicorn, nginx and HTTPS](production_server.md#logs)).
 
 ## Common mistakes { #mistakes }
 
@@ -503,6 +510,6 @@ In the commands below, `сервіс` / `інший` stand for service names (th
 
 ## What's next { #next }
 
-[A server in production: workers, proxy, TLS](production_server.md): the stack comes up; now, how many processes to run, what changes behind nginx and TLS, and how to stop the server without cutting off requests.
+[FastAPI in Production: uvicorn Workers, nginx and HTTPS](production_server.md): the stack comes up; now, how many processes to run, what changes behind nginx and TLS, and how to stop the server without cutting off requests.
 
 **Sources:** Docker Docs — [Compose file reference](https://docs.docker.com/reference/compose-file/) (sections "services: depends_on", "networks", "volumes", "profiles"), [Merge Compose files](https://docs.docker.com/compose/how-tos/multiple-compose-files/merge/), [Interpolation](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/), [Environment variables precedence](https://docs.docker.com/compose/how-tos/environment-variables/envvars-precedence/), [Networking in Compose](https://docs.docker.com/compose/how-tos/networking/), [Specify a project name](https://docs.docker.com/compose/how-tos/project-name/), [Secrets in Compose](https://docs.docker.com/compose/how-tos/use-secrets/); [Networking overview — bridge network driver](https://docs.docker.com/engine/network/drivers/bridge/) (the difference between the default and a user-defined network).

@@ -1,4 +1,11 @@
-# Part X. Docker and CI/CD
+---
+title: "FastAPI Deployment: Docker, nginx and CI/CD Step by Step"
+description: "FastAPI deployment step by step: a Docker image, Docker Compose with a database and Redis, nginx and HTTPS, workers, GitHub Actions and microservices."
+---
+
+# FastAPI Deployment: Docker, nginx and CI/CD Step by Step
+
+**In short.** To deploy FastAPI, pack the application into a Docker image, describe it together with the database, Redis and nginx in `compose.yaml`, and start it on a server with `docker compose up -d`. nginx takes care of HTTPS, and GitHub Actions checks every change and builds a new image.
 
 > **What you will take away from this part.** Until now News Hub lived on a laptop: `fastapi dev`, SQLite, Redis started "somehow". Here the application moves to a server and lives there for months. You will pack it into an image that runs the same way everywhere; describe a system of several containers in one file; set up processes, a proxy and TLS on the server; make every change pass checks on a clean machine before it is merged; and work out when an application is worth splitting into services and when it is not. Each chapter starts with the manual way (commands by hand or plain Python), shows what hurts, and only then brings in the tool. The examples are in [`examples/docker_ci/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/docker_ci).
 
@@ -26,14 +33,14 @@ No single tool covers all the items by itself. Docker packages the environment a
 
 | Concept | What covers it | Where it is explained |
 |---|---|---|
-| the same environment | the image: Python, packages and code together | [The Docker Image](docker_image.md) |
-| running on startup, restarts after a crash | `restart: unless-stopped` in Compose; the main uvicorn process restarts workers | [Docker Compose](compose.md), [A Server in Production](production_server.md#process-manager) |
+| the same environment | the image: Python, packages and code together | [FastAPI Dockerfile](docker_image.md) |
+| running on startup, restarts after a crash | `restart: unless-stopped` in Compose; the main uvicorn process restarts workers | [Docker Compose](compose.md), [uvicorn, nginx and HTTPS](production_server.md#process-manager) |
 | steps before starting | a separate `migrate` service and `depends_on` with a condition | [Docker Compose](compose.md#depends-on), [step 11](../tutorials/11_compose_deploy/index.md) |
-| copies | one worker per container, scaling by the number of containers | [A Server in Production](production_server.md#workers) |
-| memory | container limits; every worker is a separate copy of the application in memory | [A Server in Production](production_server.md#workers) |
-| HTTPS | nginx terminates TLS, uvicorn trusts only nginx | [A Server in Production](production_server.md#tls) |
-| clean shutdown | the exec form of `CMD`, `SIGTERM`, `lifespan shutdown` | [The Docker Image](docker_image.md#signals), [A Server in Production](production_server.md#graceful) |
-| checking every change, delivery | GitHub Actions: tests, image, digest | [CI/CD on GitHub Actions](ci_cd.md) |
+| copies | one worker per container, scaling by the number of containers | [uvicorn, nginx and HTTPS](production_server.md#workers) |
+| memory | container limits; every worker is a separate copy of the application in memory | [uvicorn, nginx and HTTPS](production_server.md#workers) |
+| HTTPS | nginx terminates TLS, uvicorn trusts only nginx | [uvicorn, nginx and HTTPS](production_server.md#tls) |
+| clean shutdown | the exec form of `CMD`, `SIGTERM`, `lifespan shutdown` | [FastAPI Dockerfile](docker_image.md#signals), [uvicorn, nginx and HTTPS](production_server.md#graceful) |
+| checking every change, delivery | GitHub Actions: tests, image, digest | [GitHub Actions for Python: CI/CD Pipeline Explained](ci_cd.md) |
 
 ??? question "Think: why do two things, Compose and uvicorn, cover "restarts after a crash" in the table?"
     Because different things crash. If the **whole container** has died (the main process has exited), Docker brings it up according to the `restart:` rule. If **one worker** of several has died inside the container, the container is still alive, and the main uvicorn or gunicorn process restarts the worker. In a container with one worker (as in News Hub) only the first case remains.
@@ -44,11 +51,11 @@ The chapters follow the order in which Dmytro solves the problems: first the sam
 
 | # | Chapter | What's inside | Code |
 |---|---|---|---|
-| 1 | [The Docker image: base, stages, process](docker_image.md) | a server by hand (`fastapi run`, `uvicorn`, `--workers`), the image and layers, the base image, multi-stage builds, `ENTRYPOINT` and `CMD`, PID 1 and signals, `HEALTHCHECK`, scanning | `examples/docker_ci/app/`; `steps/10_docker/Dockerfile` |
-| 2 | [Docker Compose: services, networks, volumes](compose.md) | the system by hand with `docker run`, names and networks, three ways to pass variables, startup order, volumes, profiles, several files | `examples/docker_ci/compose/`; `steps/11_compose_deploy/docker-compose.yml` |
-| 3 | [A server in production: workers, proxy, TLS](production_server.md) | a process manager in plain Python, uvicorn and gunicorn, how many workers under `--cpus`, stopping in the middle of a request, whom to trust in `X-Forwarded-For`, `root_path`, TLS, logs, updates without downtime | `examples/docker_ci/server/`, `scripts/load.py` |
-| 4 | [CI/CD on GitHub Actions](ci_cd.md) | CI by hand in clean containers, events, the job graph, matrix, `services`, cache and artifacts, secrets and permissions, publishing the image, environments, the supply chain, `actionlint` | `examples/docker_ci/ci/`, `workflows/`; `.github/workflows/news_hub.yml` |
-| 5 | [Microservices: when they are worth it](microservices.md) | a function call versus a network call in plain Python, the price of microservices, the distributed monolith, BFF, events and outbox, why News Hub is a modular monolith | `examples/docker_ci/microservices/`, `bff/` |
+| 1 | [FastAPI Dockerfile: slim Image, Multi-Stage Build, CMD](docker_image.md) | a server by hand (`fastapi run`, `uvicorn`, `--workers`), the image and layers, the base image, multi-stage builds, `ENTRYPOINT` and `CMD`, PID 1 and signals, `HEALTHCHECK`, scanning | `examples/docker_ci/app/`; `steps/10_docker/Dockerfile` |
+| 2 | [FastAPI Docker Compose: PostgreSQL, Redis, healthcheck](compose.md) | the system by hand with `docker run`, names and networks, three ways to pass variables, startup order, volumes, profiles, several files | `examples/docker_ci/compose/`; `steps/11_compose_deploy/docker-compose.yml` |
+| 3 | [FastAPI in Production: uvicorn Workers, nginx and HTTPS](production_server.md) | a process manager in plain Python, uvicorn and gunicorn, how many workers under `--cpus`, stopping in the middle of a request, whom to trust in `X-Forwarded-For`, `root_path`, TLS, logs, updates without downtime | `examples/docker_ci/server/`, `scripts/load.py` |
+| 4 | [GitHub Actions for Python: CI/CD Pipeline Explained](ci_cd.md) | CI by hand in clean containers, events, the job graph, matrix, `services`, cache and artifacts, secrets and permissions, publishing the image, environments, the supply chain, `actionlint` | `examples/docker_ci/ci/`, `workflows/`; `.github/workflows/news_hub.yml` |
+| 5 | [Microservices vs Monolith: When to Split a Python App](microservices.md) | a function call versus a network call in plain Python, the price of microservices, the distributed monolith, BFF, events and outbox, why News Hub is a modular monolith | `examples/docker_ci/microservices/`, `bff/` |
 
 Chapters 1 and 2 are the base for the rest: without an image and Compose there is nothing to run on the server or check in CI. Chapter 5 builds on the previous ones, but you can also read it on its own.
 
@@ -68,4 +75,4 @@ python ci/ci_by_hand.py                     # CI by hand: Docker is required
 
 **Sources:** FastAPI — [Deployment Concepts](https://fastapi.tiangolo.com/deployment/concepts/), [FastAPI in Containers — Docker](https://fastapi.tiangolo.com/deployment/docker/), [Server Workers](https://fastapi.tiangolo.com/deployment/server-workers/).
 
-Next: [The Docker image](docker_image.md). The move from the laptop to the server begins with the image.
+Next: [FastAPI Dockerfile](docker_image.md). The move from the laptop to the server begins with the image.

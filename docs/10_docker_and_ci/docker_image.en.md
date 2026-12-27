@@ -1,4 +1,11 @@
-# The Docker Image: Base, Stages, Process
+---
+title: "FastAPI Dockerfile: slim Image, Multi-Stage Build, CMD"
+description: "How to write a Dockerfile for FastAPI: the start command, layers and image size, slim vs Alpine, a multi-stage build, CMD, HEALTHCHECK and clean shutdown."
+---
+
+# FastAPI Dockerfile: slim Image, Multi-Stage Build, CMD
+
+**In short.** Take the `python:3.12-slim` base image, first copy the dependency file and install it, then the code, and describe the start as a list: `CMD ["fastapi", "run", "main.py"]`. This order speeds up the build, and the list form lets the server receive the stop signal and finish its requests.
 
 > **What you will take away from this chapter.** First you will run a FastAPI application on a server by hand, without Docker: `fastapi run` and `uvicorn`, the `0.0.0.0` address, several workers. You will see why "it works on my machine" guarantees nothing on another machine. Then you will pack the application together with Python and its dependencies into an **image** and learn what its size depends on: the base image, the layers, the multi-stage build. The trickiest part comes last: which process becomes the main one in a container, and why `docker stop` sometimes waits 10 seconds and kills the application in the middle of a request. Code: [`examples/docker_ci/app/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/docker_ci/app), versions: Docker 29.1, Docker Desktop in WSL2; FastAPI 0.168.1, uvicorn 0.57.
 
@@ -106,7 +113,7 @@ A short cheat sheet from `fastapi run --help`:
 | `--proxy-headers` / `--no-proxy-headers` | `proxy-headers` | take the client address and the scheme from the `X-Forwarded-*` headers |
 | `--forwarded-allow-ips` | — | which addresses to trust in these headers |
 
-Workers, the proxy and the prefix have their own chapter, [A Server in Production](production_server.md). Here it is enough to know that they exist.
+Workers, the proxy and the prefix have their own chapter, [uvicorn, nginx and HTTPS](production_server.md). Here it is enough to know that they exist.
 
 ### `uvicorn` directly { #uvicorn-manual }
 
@@ -649,7 +656,7 @@ The two lines compare "no SIGTERM handler" without `--init` and with `--init`.
 
 - **`docker run --init`** (in Compose, `init: true`) makes a small program, `docker-init` (tini), PID 1. It forwards signals to the child process and cleans up zombie processes (finished processes whose exit status nobody has "collected"). The child Python receives `SIGTERM` like an ordinary process and exits (143 = 128 + 15).
 - **Your own workers** (a queue, a scheduler, a bot) need a handler: `signal.signal(signal.SIGTERM, …)` or `loop.add_signal_handler(...)`. aiogram, arq, Celery and uvicorn set it up themselves.
-- The time between `SIGTERM` and `SIGKILL` is set by `docker stop -t`, `--stop-timeout` or `stop_grace_period` in Compose. The default is 10 s, but the Docker settings on a machine can change it. Check: `docker inspect -f '{{.Config.StopTimeout}}' контейнер` (`контейнер` is the container name). What happens to a request that takes longer is in the chapter [A Server in Production](production_server.md#graceful).
+- The time between `SIGTERM` and `SIGKILL` is set by `docker stop -t`, `--stop-timeout` or `stop_grace_period` in Compose. The default is 10 s, but the Docker settings on a machine can change it. Check: `docker inspect -f '{{.Config.StopTimeout}}' контейнер` (`контейнер` is the container name). What happens to a request that takes longer is in the chapter [uvicorn, nginx and HTTPS](production_server.md#graceful).
 
 ??? question "Think: `--init` forwards signals. Will it save an entrypoint script without `exec`?"
     **`--init` does not cure a missing `exec`.** With `entrypoint-noexec.sh` and `--init`, the shell receives the signal. The shell exits, the container stops, and uvicorn dies with it without ever running `lifespan`:
@@ -785,6 +792,6 @@ A smaller base, updating the base (`docker build --pull`) and rebuilding the ima
 
 ## What's next { #next }
 
-[Docker Compose: services, networks, volumes](compose.md): the image is ready; now come several containers that have to find each other, start in the right order and not lose data.
+[FastAPI Docker Compose: PostgreSQL, Redis, healthcheck](compose.md): the image is ready; now come several containers that have to find each other, start in the right order and not lose data.
 
 **Sources:** FastAPI — [FastAPI in Containers — Docker](https://fastapi.tiangolo.com/deployment/docker/), [Run a Server Manually](https://fastapi.tiangolo.com/deployment/manually/), [Deployments Concepts](https://fastapi.tiangolo.com/deployment/concepts/), [FastAPI CLI](https://fastapi.tiangolo.com/fastapi-cli/); Docker — [Dockerfile reference](https://docs.docker.com/reference/dockerfile/) (sections "ENTRYPOINT", "Understand how CMD and ENTRYPOINT interact", "HEALTHCHECK"), [Multi-stage builds](https://docs.docker.com/build/building/multi-stage/), [Building best practices](https://docs.docker.com/build/building/best-practices/), [docker container run — `--init`](https://docs.docker.com/reference/cli/docker/container/run/#init), [Build secrets](https://docs.docker.com/build/building/secrets/); [Docker Official Images — python](https://hub.docker.com/_/python) (the `slim` and `alpine` variants); Python Packaging — [Platform compatibility tags](https://packaging.python.org/en/latest/specifications/platform-compatibility-tags/) (manylinux, musllinux); [tini](https://github.com/krallin/tini).

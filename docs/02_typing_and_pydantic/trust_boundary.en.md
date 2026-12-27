@@ -326,7 +326,7 @@ The number at the end is the number of errors in the **second** answer: its chec
 
 A **token** here is a unit of text that you pay the LLM provider for. More attempts mean a bigger bill.
 
-LLM reliability in a wider sense (timeouts, a breaker, prompt injection) is on the page [LLM reliability](../09_integrations/llm_reliability.md#contract).
+LLM reliability in a wider sense (timeouts, a breaker, prompt injection) is on the page [LLM Errors: Timeouts and Retries](../09_integrations/llm_reliability.md#contract).
 
 ## Your own Redis is also "outside" { #own-storage }
 
