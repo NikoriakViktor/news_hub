@@ -1,4 +1,11 @@
-# Circuit Breaker: Atomic and Separate from the Provider
+---
+title: "Circuit Breaker in Python: Example with Redis and FastAPI"
+description: "What a circuit breaker is and how to build one in Python: a failure counter in Redis with INCR, a pause, 503 with Retry-After and a wrapper for a client."
+---
+
+# Circuit Breaker in Python: Example with Redis and FastAPI
+
+**In short.** A circuit breaker is a fuse: after several failures in a row the application stops calling the service for a while and answers `503` with `Retry-After` at once. Keep the counter in Redis and increase it with `INCR`: other workers cannot see process memory, and a `GET` plus `SET` pair loses failures.
 
 > Step 7 · chapter 5 of 7. Code: [`news_hub/llm.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/07_llm_api/news_hub/llm.py) (`CircuitBreaker`, `GuardedLLM`), [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/07_llm_api/news_hub/api.py) (`get_llm`, the `LLMError` handler).
 > Examples: [`examples/llm_api/breaker_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/llm_api/breaker_demo.py), [`examples/llm_api/api_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/llm_api/api_demo.py).
@@ -340,6 +347,6 @@ Further reading: [Martin Fowler, CircuitBreaker](https://martinfowler.com/bliki/
     3. It is the `TTL` of the key `cb:llm:open`: how many seconds are left until it "closes" automatically.
     4. fakeredis executes commands in the same process and does not give up control between them, so coroutines do not interleave between `GET` and `SET`.
 
-**Next:** [Database, cache and cost](db_cache_cost.md): how to make the model see every text only once.
+**Next:** [LLM Cache with Redis: How to Reduce LLM API Costs](db_cache_cost.md): how to make the model see every text only once.
 
 **Official documentation:** [Claude: Errors](https://platform.claude.com/docs/en/api/errors), error codes and retries.

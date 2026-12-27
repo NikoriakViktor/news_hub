@@ -1,4 +1,11 @@
-# Підписані webhook
+---
+title: "Webhook у FastAPI: підпис HMAC і захист від повтору"
+description: "Приклад webhook у FastAPI: підпис HMAC-SHA256 від часу, id доставки й тіла, вікно часу, SET NX проти повтору і секретний заголовок Telegram."
+---
+
+# Webhook у FastAPI: підпис HMAC і захист від повтору
+
+**Коротко.** Прийми сирі байти запиту, перевір підпис HMAC-SHA256 і лише потім розбирай JSON. Щоб перехоплений запит не надіслали ще раз, підписуй разом із тілом час та id доставки, а сам id запам'ятай у Redis через `SET NX`. На повторну доставку відповідай `200`, але роботу вдруге не запускай.
 
 > Крок 8 · розділ 3 з 4. Код: [`news_hub/webhooks.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/news_hub/webhooks.py), [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/news_hub/api.py).
 > Приклад: [`examples/security_step/webhook_step_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security_step/webhook_step_demo.py).
@@ -332,6 +339,6 @@ def verify_secret_token(expected: bytes, received: str | None) -> bool:
 !!! tip "Правило"
     Вхідний webhook перевіряється **до** розбору тіла: HMAC-SHA256 від часу, id доставки й сирих байтів, вікно часу, `SET NX` на id доставки. Повтор тієї самої доставки — `200` з тим самим завданням, а не друга робота і не помилка. Секрети порівнюються `hmac.compare_digest`, а не `==`. Секрет не кладемо в URL і, де можна, не передаємо зовсім — лише підпис.
 
-**Далі:** [Тести безпеки](security_tests.md).
+**Далі:** [Тести безпеки API на Python: атаки як тести pytest](security_tests.md).
 
 **Офіційна документація:** [Using the Request Directly](https://fastapi.tiangolo.com/uk/advanced/using-request-directly/) — сирі байти тіла; [hmac](https://docs.python.org/3/library/hmac.html) — підпис і `compare_digest`.

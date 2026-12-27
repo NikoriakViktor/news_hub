@@ -1,4 +1,11 @@
-# Step 9. Telegram Bot
+---
+title: "Telegram News Bot in Python: Subscriptions and a Digest"
+description: "A Telegram bot project in Python: news, a keyword subscription, notifications, scheduled collection, polling and a webhook in FastAPI. Step 9."
+---
+
+# Telegram News Bot in Python: Subscriptions and a Digest
+
+**In short.** A news bot writes to a person by itself when news on their topic appears. It has no database of its own: it takes all data from the FastAPI API, like an ordinary client. So the checks, limits and cache stay in one place. The bot can be tested without a token, on a local replacement for Telegram.
 
 > **Code of the step:** [`steps/09_telegram_bot`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/09_telegram_bot).
 >
@@ -62,10 +69,10 @@ This step is big: the bot has become a full frontend of News Hub. Here is what i
 
 1. [The bot on top of `news_hub`](bot_structure.md): `Bot`, `Dispatcher`, the router, middleware, the API client (`bot/client.py`), buttons and dialogues of several steps. A Telegram double for the tests.
 2. [A response in HTML](html_replies.md): `esc`, `link`, `split_message` — why the bot goes silent on `<Олена>` and how to prevent that.
-3. [Subscriptions and notifications](subscriptions_notify.md): the `subscriptions` table, endpoints with the `bot` role, sending after a collection; 403 and 429.
+3. [Telegram Bot Broadcast Message: Handle 429 and 403](subscriptions_notify.md): the `subscriptions` table, endpoints with the `bot` role, sending after a collection; 403 and 429.
 4. [Polling and webhook](polling_webhook.md): how an update gets to the bot in development and on a server.
 
-**News by itself:** [The scheduled collector](scheduled_collector.md) — a schedule loop in `lifespan` and a slot in Redis, so that the collection runs once per interval, however many API processes there are.
+**News by itself:** [FastAPI Scheduled Tasks without Celery or APScheduler](scheduled_collector.md) — a schedule loop in `lifespan` and a slot in Redis, so that the collection runs once per interval, however many API processes there are.
 
 **What else appeared in the code of the step** but is only mentioned in these chapters: the morning digest (`MorningDigest`), subscriptions to topics in your own words (`topics.py`), "one event, one card" (`events.py`, `GET /api/events`), search that ignores the case of Cyrillic letters, also on the web (`search.py`, `websearch.py`), world feeds (`sites.py`), answers to questions and explanations from the model (`assist.py`, `POST /api/ask`, `POST /api/news/{id}/explain`), analytics (`analytics.py`) and a Mini App with updates over WebSocket (`webapp/index.html`, `webapp_auth.py`, `live.py`). Their code is in the same folder of the step, the tests are in `tests/integration/test_search_world.py`, `test_events_top.py`, `test_topics_events.py`, `test_analytics.py`, `test_bot_api.py`.
 
@@ -140,11 +147,11 @@ The main files of the bot, the sending and the collector:
 
 ## Reading Order { #reading-order }
 
-1. [The bot on top of `news_hub`: API client, router, dependencies](bot_structure.md) — what the bot consists of and how it gets data.
-2. [A response in HTML: escaping and 4096](html_replies.md) — why the bot goes silent on `<Олена>` and how to prevent that.
-3. [Subscriptions and notifications](subscriptions_notify.md) — who gets what after a collection; 403 and 429.
-4. [The scheduled collector](scheduled_collector.md) — news appears by itself, one collection per interval.
-5. [Polling and webhook in FastAPI](polling_webhook.md) — how an update gets to the bot in development and on a server.
+1. [aiogram 3 Project Structure: Router and Middleware](bot_structure.md) — what the bot consists of and how it gets data.
+2. [Telegram Bot HTML: Escaping Text and the 4096 Limit](html_replies.md) — why the bot goes silent on `<Олена>` and how to prevent that.
+3. [Telegram Bot Broadcast Message: Handle 429 and 403](subscriptions_notify.md) — who gets what after a collection; 403 and 429.
+4. [FastAPI Scheduled Tasks without Celery or APScheduler](scheduled_collector.md) — news appears by itself, one collection per interval.
+5. [Telegram Webhook vs Polling: aiogram with FastAPI](polling_webhook.md) — how an update gets to the bot in development and on a server.
 6. [Checkpoint](checkpoint.md) — tests, practice, self-check.
 
 The theory for the step is [Part IX. Integrations](../../09_integrations/README.md) and [FastAPI Depends: Dependency Injection with Examples](../../03_fastapi_core/dependencies.md).
@@ -187,7 +194,7 @@ git diff --no-index steps/08_security/news_hub steps/09_telegram_bot/news_hub
 
 ## What Is Next { #next }
 
-Start with the chapter [Factories, router, dependencies](bot_structure.md) and follow the [reading order](#reading-order); the [checkpoint](checkpoint.md) closes the step. And after the step, here is what comes next.
+Start with the chapter [aiogram 3 Bot Structure](bot_structure.md) and follow the [reading order](#reading-order); the [checkpoint](checkpoint.md) closes the step. And after the step, here is what comes next.
 
 [Step 10. The Docker Image](../10_docker/index.md): the application now has an API, a database, Redis, a bot and a collector, and all of it starts with a few commands and a dozen environment variables. Step 10 packs `news_hub` into an image, while `BOT_TOKEN` and the secrets stay environment variables, not part of the image.
 

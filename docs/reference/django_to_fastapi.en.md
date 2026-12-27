@@ -90,8 +90,8 @@ The full story: [Part V](../05_databases/README.md).
 
 | Django / DRF | FastAPI / News Hub | In detail |
 |---|---|---|
-| `django.contrib.auth`, `User` | none; one admin with `ADMIN_USERNAME` and the bcrypt hash `ADMIN_PASSWORD_HASH` | [Admin and JWT](../tutorials/08_security/admin_jwt.md) |
-| a session in a cookie, `login()` | `POST /api/admin/token` → JWT, then `Authorization: Bearer …` | [Admin and JWT](../tutorials/08_security/admin_jwt.md) |
+| `django.contrib.auth`, `User` | none; one admin with `ADMIN_USERNAME` and the bcrypt hash `ADMIN_PASSWORD_HASH` | [FastAPI Admin Login: JWT, bcrypt and Attempt Limits](../tutorials/08_security/admin_jwt.md) |
+| a session in a cookie, `login()` | `POST /api/admin/token` → JWT, then `Authorization: Bearer …` | [FastAPI Admin Login: JWT, bcrypt and Attempt Limits](../tutorials/08_security/admin_jwt.md) |
 | `request.user` | the value of a dependency: `require_admin` returns `sub` from the token | [Dependencies](../03_fastapi_core/dependencies.md) |
 | `permission_classes = [IsAuthenticated]` | `dependencies=[AdminDep]` on an endpoint | `news_hub/security.py` |
 | `@login_required`, `IsAdminUser` | the same dependency: `401` without a token, `403` without the `admin` role | [News Hub codes](http_status_codes.md) |
@@ -134,7 +134,7 @@ Django book: [the admin](https://nikoriak.dev/notes_chat_app/en/05_frontend_and_
 | `MIDDLEWARE = [...]` (top is outermost) | `app.middleware("http")(fn)`: the **last** one registered is outermost | [Request Log and Request ID](../tutorials/04_middleware_redis/middleware.md) |
 | cache framework, `cache_page` | `NewsCache` on Redis: cache-aside, a version for invalidation | [Cache](../tutorials/04_middleware_redis/cache.md) |
 | Celery, `django-tasks` | `BackgroundTasks` + the job status in Redis (`JobStore`) | [Background scraping](../tutorials/04_middleware_redis/background_jobs.md) |
-| signals (`post_save`) | an explicit call after the action: `background.add_task(notifier, new)` | [Subscriptions and notifications](../tutorials/09_telegram_bot/subscriptions_notify.md) |
+| signals (`post_save`) | an explicit call after the action: `background.add_task(notifier, new)` | [Telegram Bot Broadcast Message: Handle 429 and 403](../tutorials/09_telegram_bot/subscriptions_notify.md) |
 
 Django book: [background tasks](https://nikoriak.dev/notes_chat_app/en/06_application_architecture/django_tasks_full/).
 The full story: [Part VI](../06_middleware_cache_jobs/README.md).
@@ -156,7 +156,7 @@ Django book: [Channels and WebSocket](https://nikoriak.dev/notes_chat_app/en/09_
 |---|---|---|
 | `manage.py test`, `TestCase` | `pytest`, fixtures in `conftest.py` | [Unit and Integration Tests](../tutorials/05_api_testing/test_layers.md) |
 | the test database is created by itself | `TEST_DATABASE_URL` (in-memory SQLite by default) + `dependency_overrides[get_db]` | [the test database](../tutorials/03_sqlalchemy_alembic/session_per_request.md#test-db) |
-| `APIClient`, `force_authenticate` | `TestClient(app)` + a real token from `/api/admin/token` or a replaced dependency | [Security tests](../tutorials/08_security/security_tests.md) |
+| `APIClient`, `force_authenticate` | `TestClient(app)` + a real token from `/api/admin/token` or a replaced dependency | [API Security Testing in Python: Attacks as pytest Tests](../tutorials/08_security/security_tests.md) |
 | `mock.patch` of external APIs | fakes: `FakeLLM`, fakeredis, a local HTTP server, the Telegram stand-in | [Local HTTP Server](../tutorials/05_api_testing/fake_server.md) |
 
 Django book: [testing Django](https://nikoriak.dev/notes_chat_app/en/08_testing_and_quality/django_testing_full/),

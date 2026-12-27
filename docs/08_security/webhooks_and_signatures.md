@@ -381,7 +381,7 @@ if received is None or not hmac.compare_digest(received.encode(), TELEGRAM_SECRE
 
 ## У News Hub { #news-hub }
 
-`POST /api/webhooks/scrape` — зовнішній планувальник запускає збір. Схема — як у Stripe, з власними заголовками й id доставки, як `X-GitHub-Delivery`. Розбір коду й результати — [Крок 8. Підписані webhook](../tutorials/08_security/webhooks.md).
+`POST /api/webhooks/scrape` — зовнішній планувальник запускає збір. Схема — як у Stripe, з власними заголовками й id доставки, як `X-GitHub-Delivery`. Розбір коду й результати — [Крок 8. Webhook з підписом HMAC](../tutorials/08_security/webhooks.md).
 
 | Ідея з цієї сторінки | `news_hub/webhooks.py`, `api.py` |
 |---|---|

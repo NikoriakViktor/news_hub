@@ -1,4 +1,11 @@
-# A Response in HTML: Escaping and 4096
+---
+title: "Telegram Bot HTML: Escaping Text and the 4096 Limit"
+description: "Why Telegram rejects a bot message with HTML: less-than, greater-than and ampersand signs, escaping text and links, and splitting messages over 4096."
+---
+
+# Telegram Bot HTML: Escaping Text and the 4096 Limit
+
+**In short.** If the text contains `<`, `>` or `&` outside a tag, Telegram rejects the whole message and the person sees nothing. Escape every foreign text with `html.escape` before putting it into HTML. Split a message longer than 4096 characters between lines so that a tag is not torn.
 
 > Step 9 · chapter 2 of 5. Code: [`news_hub/bot/formatting.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/formatting.py), [`news_hub/bot/views.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/views.py), [`tests/unit/test_bot_formatting.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/tests/unit/test_bot_formatting.py).
 > Example: [`examples/telegram_bot/html_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/telegram_bot/html_demo.py).
@@ -337,6 +344,6 @@ $ pytest -q tests/unit/test_bot_formatting.py tests/unit/test_bot_input.py
     2. Once, where the headline becomes part of HTML: `link(url, title)` in `views.py` or `notify.py`. In the API and the database it lies raw.
     3. Because line boundaries are safe places to cut: every line is whole HTML. In one long string the function would not know where a tag ends.
 
-**Next:** [Subscriptions and notifications](subscriptions_notify.md) — messages the bot sends on its own, without a command.
+**Next:** [Telegram Bot Broadcast Message: Handle 429 and 403](subscriptions_notify.md) — messages the bot sends on its own, without a command.
 
 **Official documentation:** [Telegram: Formatting options](https://core.telegram.org/bots/api#formatting-options) — the allowed HTML tags.

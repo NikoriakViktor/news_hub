@@ -1,4 +1,11 @@
-# Відповідь у HTML: екранування і 4096
+---
+title: "Telegram бот HTML: екранування тексту і межа 4096"
+description: "Чому Telegram не показує повідомлення бота з HTML: символи менше, більше й амперсанд, екранування тексту й посилань, поділ повідомлення до 4096 знаків."
+---
+
+# Telegram бот HTML: екранування тексту і межа 4096
+
+**Коротко.** Якщо в тексті є `<`, `>` або `&` поза тегом, Telegram відхиляє все повідомлення, і людина не бачить нічого. Екрануй кожен чужий текст через `html.escape` перед тим, як вставити його в HTML. Повідомлення, довше за 4096 символів, діли між рядками, щоб не розірвати тег.
 
 > Крок 9 · розділ 2 з 5. Код: [`news_hub/bot/formatting.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/formatting.py), [`news_hub/bot/views.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/views.py), [`tests/unit/test_bot_formatting.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/tests/unit/test_bot_formatting.py).
 > Приклад: [`examples/telegram_bot/html_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/telegram_bot/html_demo.py).
@@ -335,6 +342,6 @@ $ pytest -q tests/unit/test_bot_formatting.py tests/unit/test_bot_input.py
     2. Один раз — там, де заголовок стає частиною HTML: `link(url, title)` у `views.py` або `notify.py`. В API й базі він лежить сирим.
     3. Бо межі рядків — безпечні місця для розрізу: кожен рядок — цілий HTML. В одному довгому рядку функція не знала б, де закінчується тег.
 
-**Далі:** [Підписки і сповіщення](subscriptions_notify.md) — повідомлення, які бот надсилає сам, без команди.
+**Далі:** [Телеграм бот розсилка: підписки, помилки 429 і 403](subscriptions_notify.md) — повідомлення, які бот надсилає сам, без команди.
 
 **Офіційна документація:** [Telegram: Formatting options](https://core.telegram.org/bots/api#formatting-options) — дозволені HTML-теги.

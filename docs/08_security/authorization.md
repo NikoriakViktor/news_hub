@@ -185,7 +185,7 @@ def delete_user_v2(user_id: int, user: Annotated[User, Security(current_user, sc
 
 - **Прихований маршрут — не захищений.** `include_in_schema=False` ховає його з `/docs`, але не з мережі. Адмінські шляхи вгадують за шаблоном (`/admin/...`, `DELETE` замість `GET`, `/v1/` поруч з `/v2/`).
 - **Права на рівні роутера**, а не кожного маршруту: `APIRouter(prefix="/admin", dependencies=[Security(current_user, scopes=["admin"])])` — новий маршрут у роутері захищений сам. Залежності в `dependencies=[...]` виконуються для кожного маршруту, але нічого не передають у функцію: їм досить кинути `401` чи `403`. Про цей прийом — [Залежності](../03_fastapi_core/dependencies.md).
-- **Тест, що нічого не забуто**: обійти всі маршрути застосунку і порівняти з явним списком публічних — так зроблено в News Hub ([Тести безпеки](../tutorials/08_security/security_tests.md#public)) і в [інвентарі OWASP API9](owasp_api_top10.md#api9).
+- **Тест, що нічого не забуто**: обійти всі маршрути застосунку і порівняти з явним списком публічних — так зроблено в News Hub ([Тести безпеки API на Python: атаки як тести pytest](../tutorials/08_security/security_tests.md#public)) і в [інвентарі OWASP API9](owasp_api_top10.md#api9).
 
 Найпростіша форма перевірки функції — роль: «адмін чи ні». Так зроблено в News Hub: одна залежність `require_admin` і `dependencies=[AdminDep]` на адмінських операціях ([нижче](#news-hub)).
 
@@ -505,7 +505,7 @@ News Hub має одну роль — адмін — і жодних об'єкт
 | Рівень | News Hub |
 |---|---|
 | функція | `dependencies=[AdminDep]` на 14 операціях; `require_admin`: `401` — немає/підроблений токен, `403` — `role` не `admin` ([Крок 8](../tutorials/08_security/admin_jwt.md#admin-dep)) |
-| «нічого не забули» | тест обходить усі маршрути й порівнює з `PUBLIC` ([Тести безпеки](../tutorials/08_security/security_tests.md#public)) |
+| «нічого не забули» | тест обходить усі маршрути й порівнює з `PUBLIC` ([Тести безпеки API на Python: атаки як тести pytest](../tutorials/08_security/security_tests.md#public)) |
 | властивості, запис | `NewsPatch` з двома полями, `extra` за замовчуванням: `{"id": 5}` у `PATCH` ігнорується ([ConfigDict у News Hub](../02_typing_and_pydantic/config_dict.md#news-hub)) |
 | властивості, відповідь | `NewsOut`, `SourceOut`, `SourceFetchReport` — відповідь `fetch` містить підсумок, а не тіло чужого сервера |
 | об'єкти користувачів | підписки бота: `SubscriptionRepository` бере `message.chat.id` з update від Telegram (у режимі webhook — після перевірки секретного заголовка), а не з тексту команди — чужий чат не задати |

@@ -191,7 +191,7 @@ def delete_user_v2(user_id: int, user: Annotated[User, Security(current_user, sc
 
 - **A hidden route is not a protected one.** `include_in_schema=False` hides it from `/docs` but not from the network. Admin paths get guessed by pattern (`/admin/...`, `DELETE` instead of `GET`, `/v1/` next to `/v2/`).
 - **Put rights on the router level**, not on each route: `APIRouter(prefix="/admin", dependencies=[Security(current_user, scopes=["admin"])])`, and a new route in the router is protected automatically. Dependencies in `dependencies=[...]` run for every route but pass nothing into the function: it is enough for them to raise `401` or `403`. About this technique: [Dependencies](../03_fastapi_core/dependencies.md).
-- **A test that nothing is forgotten**: walk through all routes of the application and compare them with an explicit list of public ones. News Hub does this ([Security Tests](../tutorials/08_security/security_tests.md#public)), and so does the [OWASP API9 inventory](owasp_api_top10.md#api9).
+- **A test that nothing is forgotten**: walk through all routes of the application and compare them with an explicit list of public ones. News Hub does this ([API Security Testing in Python: Attacks as pytest Tests](../tutorials/08_security/security_tests.md#public)), and so does the [OWASP API9 inventory](owasp_api_top10.md#api9).
 
 The simplest form of a function check is a role: "admin or not". News Hub does it this way: one dependency `require_admin` and `dependencies=[AdminDep]` on the admin operations ([below](#news-hub)).
 
@@ -525,7 +525,7 @@ News Hub has one role, admin, and no objects that belong to individual users. So
 | Level | News Hub |
 |---|---|
 | function | `dependencies=[AdminDep]` on 14 operations; `require_admin`: `401` for a missing/forged token, `403` when `role` is not `admin` ([Step 8](../tutorials/08_security/admin_jwt.md#admin-dep)) |
-| "nothing forgotten" | a test walks all routes and compares them with `PUBLIC` ([Security Tests](../tutorials/08_security/security_tests.md#public)) |
+| "nothing forgotten" | a test walks all routes and compares them with `PUBLIC` ([API Security Testing in Python: Attacks as pytest Tests](../tutorials/08_security/security_tests.md#public)) |
 | properties, writing | `NewsPatch` with two fields, default `extra`: `{"id": 5}` in `PATCH` is ignored ([ConfigDict in News Hub](../02_typing_and_pydantic/config_dict.md#news-hub)) |
 | properties, response | `NewsOut`, `SourceOut`, `SourceFetchReport`: the `fetch` response contains a summary, not the body of the other server |
 | user objects | bot subscriptions: `SubscriptionRepository` takes `message.chat.id` from the Telegram update (in webhook mode, after checking the secret header), not from the text of the command, so you cannot set someone else's chat |

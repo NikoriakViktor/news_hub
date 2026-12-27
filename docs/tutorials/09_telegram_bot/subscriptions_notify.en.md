@@ -1,4 +1,11 @@
-# Subscriptions and Notifications
+---
+title: "Telegram Bot Broadcast Message: Handle 429 and 403"
+description: "How to send a broadcast from a Telegram bot in Python: a subscriptions table, only new records, waiting retry_after on 429 and removing blocked chats."
+---
+
+# Telegram Bot Broadcast Message: Handle 429 and 403
+
+**In short.** For a broadcast keep the `chat_id` of everyone who subscribed in the database and send them only new records. After a `429` answer wait as many seconds as `retry_after` says and repeat. A `403` answer means the person blocked the bot: delete the subscription and do not write again.
 
 > Step 9 · chapter 3 of 5. Code: [`news_hub/notify.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/notify.py), [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/api.py) (`NewsFanout`, the `/api/subscriptions` endpoints), [`repository.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/repository.py), [`tables.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/tables.py), [`migrations/versions/0004_subscriptions_table.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/migrations/versions/0004_subscriptions_table.py), [`tests/integration/test_notify.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/tests/integration/test_notify.py).
 > Examples: [`examples/telegram_bot/notify_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/telegram_bot/notify_demo.py), [`settings_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/telegram_bot/settings_demo.py).
@@ -308,7 +315,7 @@ async def scrape(request: ScrapeRequest, repo: RepoDep, scrapers: ScrapersDep, b
 | `POST /api/scrape`, `POST /api/sources/{id}/fetch` | `background.add_task(notifier, new)`: after the response, that is, after the COMMIT of the request's session |
 | `POST /api/scrape/jobs`, `POST /api/webhooks/scrape` (step 8) | `run_scrape_job(..., notifier)`: after the COMMIT and cache invalidation |
 | `/scrape` in the bot (admin) | it is `POST /api/scrape`, the same as the first row |
-| the scheduled collector | `Collector` calls the same `NewsFanout` ([The scheduled collector](scheduled_collector.md)) |
+| the scheduled collector | `Collector` calls the same `NewsFanout` ([FastAPI Scheduled Tasks without Celery or APScheduler](scheduled_collector.md)) |
 
 Note the third row: the bot has **no** sending code of its own. `/scrape` is an ordinary API client, and the API sends the notifications.
 
@@ -562,4 +569,4 @@ In depth: Telegram — [sending limits](https://core.telegram.org/bots/faq#my-bo
     2. No. The sending is a background task **after** the response and the COMMIT: the news is already in the database. Telegram errors go into `report.failed` and the log.
     3. Because a background task runs after the response, when the request's session is already closed. Your own session also has to be committed: the removed subscriptions of blocked chats.
 
-**Next:** [The scheduled collector](scheduled_collector.md) — news, and with it notifications, appear on their own, without an admin.
+**Next:** [FastAPI Scheduled Tasks without Celery or APScheduler](scheduled_collector.md) — news, and with it notifications, appear on their own, without an admin.

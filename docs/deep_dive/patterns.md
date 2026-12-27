@@ -695,7 +695,7 @@ transport=httpx.ASGITransport(app=app))` (`api.py:174`), polling — справ�
     `lifespan`, перевірка контейнера в CI — не повинен встигнути торкнутися бази з фонової задачі. Інакше тест,
     що просто піднімає застосунок і перевіряє `/health`, раптом почав би збирати новини з мережі.
 
-**Крок:** 9, [Збирач за розкладом](../tutorials/09_telegram_bot/scheduled_collector.md).
+**Крок:** 9, [FastAPI: запуск задачі за розкладом без Celery](../tutorials/09_telegram_bot/scheduled_collector.md).
 
 ## Коли патерн — зайвий { #when-not }
 

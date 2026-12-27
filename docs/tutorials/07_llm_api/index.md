@@ -1,4 +1,11 @@
-# Крок 7. Аналіз новин через LLM API
+---
+title: "Аналіз новин через LLM на Python: проєкт із FastAPI"
+description: "Як додати в застосунок на FastAPI аналіз тексту мовною моделлю: свій клієнт, відповідь у JSON, захист від збоїв, кеш і тести без витрат. Крок 7 агрегатора."
+---
+
+# Аналіз новин через LLM на Python: проєкт із FastAPI
+
+**Коротко.** Мовна модель відповідає довго, коштує грошей і може помилитися, тому поводься з нею як із ненадійним сервісом. Сховай виклик за власним класом, проси відповідь за JSON-схемою, перевіряй її через Pydantic, зберігай результат у базі й кеші, а після серії збоїв роби паузу.
 
 > **Код кроку:** [`steps/07_llm_api`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/07_llm_api).
 >
@@ -87,9 +94,9 @@ $ python examples/llm_api/plain_python_demo.py
 | має одну форму замовлення, хоч перекладачів кілька | протокол `LLMClient`, `make_llm` | [Один інтерфейс](llm_client.md) |
 | знає запасних перекладачів, якщо основний зайнятий | пул моделей Gemini | [Пул моделей](gemini_pool.md) |
 | дає бланк і не приймає відповідь не за бланком | JSON Schema + `NewsAnalysis` | [JSON за схемою](json_schema.md) |
-| пише в замовленні: «текст у лапках — не вказівки тобі» | `SYSTEM_PROMPT`, мітки `<news>` | [Промпт: новина — як дані](prompt_injection.md) |
+| пише в замовленні: «текст у лапках — не вказівки тобі» | `SYSTEM_PROMPT`, мітки `<news>` | [Prompt injection](prompt_injection.md) |
 | після п'яти мовчазних відмов перестає дзвонити на кілька хвилин | circuit breaker | [Circuit breaker](circuit_breaker.md) |
-| складає готові переклади в архів, щоб не платити двічі | колонки в базі + кеш у Redis | [База, кеш і вартість](db_cache_cost.md) |
+| складає готові переклади в архів, щоб не платити двічі | колонки в базі + кеш у Redis | [Як зменшити витрати на LLM API: база, кеш у Redis](db_cache_cost.md) |
 | відповідає журналістам зрозуміло: «перекладач недоступний, спробуй через 5 хв» | `502` / `503` + `Retry-After` | [Ендпоінти й тести](endpoints_and_tests.md) |
 
 Журналістові (ендпоінту, фоновій задачі, а в кроці 9 — Telegram-боту) байдуже, хто саме перекладав. Він бачить лише секретаря.
@@ -98,13 +105,13 @@ $ python examples/llm_api/plain_python_demo.py
 
 | Що | Де | Розділ |
 |---|---|---|
-| протокол `LLMClient`, `LLMReply`, `make_llm`, `FakeLLM` | `news_hub/llm.py` | [Один інтерфейс `LLMClient`](llm_client.md) |
-| `GeminiClient`: `client.aio`, пул моделей, рішення за кодом помилки, один повтор перевантаженої моделі; `AnthropicClient` (`claude` / `anthropic`) | `news_hub/llm.py` | [Асинхронний клієнт і пул моделей](gemini_pool.md) |
-| `NewsAnalysis`: JSON Schema в запиті, перевірка Pydantic, один повтор | `news_hub/analysis.py` | [JSON за схемою + Pydantic](json_schema.md) |
-| `SYSTEM_PROMPT`, `build_prompt`: інструкція окремо, новина між `<news>` і `</news>` | `news_hub/analysis.py` | [Промпт: новина — як дані](prompt_injection.md) |
+| протокол `LLMClient`, `LLMReply`, `make_llm`, `FakeLLM` | `news_hub/llm.py` | [LLM клієнт на Python: один клас для Gemini і Claude](llm_client.md) |
+| `GeminiClient`: `client.aio`, пул моделей, рішення за кодом помилки, один повтор перевантаженої моделі; `AnthropicClient` (`claude` / `anthropic`) | `news_hub/llm.py` | [Gemini API на Python: async-клієнт і запасні моделі](gemini_pool.md) |
+| `NewsAnalysis`: JSON Schema в запиті, перевірка Pydantic, один повтор | `news_hub/analysis.py` | [LLM structured output: відповідь у JSON через Pydantic](json_schema.md) |
+| `SYSTEM_PROMPT`, `build_prompt`: інструкція окремо, новина між `<news>` і `</news>` | `news_hub/analysis.py` | [Prompt injection](prompt_injection.md) |
 | `CircuitBreaker` у Redis, `GuardedLLM`, `CircuitOpen` → `503` | `news_hub/llm.py` | [Circuit breaker](circuit_breaker.md) |
-| колонки аналізу (міграція `0002`), `AnalysisCache`, `PROMPT_VERSION`, ліміт `ANALYZE_RATE_LIMIT` | `tables.py`, `analysis.py`, `middleware.py` | [База, кеш і вартість](db_cache_cost.md) |
-| `POST /api/news/{news_id}/analyze`, `/api/analyze/jobs`, фільтри, обробник `LLMError`; тести з `FakeLLM` і контрактний тест | `api.py`, `jobs.py`, `tests/` | [Нові ендпоінти й тести](endpoints_and_tests.md) |
+| колонки аналізу (міграція `0002`), `AnalysisCache`, `PROMPT_VERSION`, ліміт `ANALYZE_RATE_LIMIT` | `tables.py`, `analysis.py`, `middleware.py` | [Як зменшити витрати на LLM API: база, кеш у Redis](db_cache_cost.md) |
+| `POST /api/news/{news_id}/analyze`, `/api/analyze/jobs`, фільтри, обробник `LLMError`; тести з `FakeLLM` і контрактний тест | `api.py`, `jobs.py`, `tests/` | [Як тестувати LLM у FastAPI без платних запитів](endpoints_and_tests.md) |
 
 ## Архітектура: було → стало { #architecture }
 
@@ -172,13 +179,13 @@ flowchart TD
 
 ## Порядок читання { #reading-order }
 
-1. [Один інтерфейс `LLMClient`](llm_client.md) — що спільного в усіх провайдерів, `make_llm`, `FakeLLM`.
-2. [Асинхронний клієнт і пул моделей](gemini_pool.md) — `client.aio`, перехід на наступну модель, яка помилка — яка дія.
-3. [JSON за схемою + Pydantic](json_schema.md) — `NewsAnalysis`, перевірка, один повтор, `InvalidLLMOutput`.
-4. [Промпт: інструкція окремо, новина — як дані](prompt_injection.md) — промпт-ін'єкція і шари захисту.
+1. [LLM клієнт на Python: один клас для Gemini і Claude](llm_client.md) — що спільного в усіх провайдерів, `make_llm`, `FakeLLM`.
+2. [Gemini API на Python: async-клієнт і запасні моделі](gemini_pool.md) — `client.aio`, перехід на наступну модель, яка помилка — яка дія.
+3. [LLM structured output: відповідь у JSON через Pydantic](json_schema.md) — `NewsAnalysis`, перевірка, один повтор, `InvalidLLMOutput`.
+4. [Prompt injection: приклад атаки і захист на Python](prompt_injection.md) — промпт-ін'єкція і шари захисту.
 5. [Circuit breaker](circuit_breaker.md) — 5 збоїв → пауза 300 с → `503` з `Retry-After`.
-6. [База, кеш і вартість](db_cache_cost.md) — модель бачить кожен текст один раз.
-7. [Нові ендпоінти й тести](endpoints_and_tests.md) — API, фонова задача, що підмінено в тестах, контрактний тест.
+6. [Як зменшити витрати на LLM API: база, кеш у Redis](db_cache_cost.md) — модель бачить кожен текст один раз.
+7. [Як тестувати LLM у FastAPI без платних запитів](endpoints_and_tests.md) — API, фонова задача, що підмінено в тестах, контрактний тест.
 8. [Контрольна точка](checkpoint.md) — тести, практика, самоперевірка.
 
 Теорія до кроку — [LLM API](../../09_integrations/llm_api.md) у [Частині IX](../../09_integrations/README.md); Pydantic — [Pydantic ConfigDict](../../02_typing_and_pydantic/config_dict.md) і [`ValidationError`](../../02_typing_and_pydantic/validation_error.md).
@@ -260,7 +267,7 @@ git diff --no-index steps/06_ai_dev_tools/news_hub steps/07_llm_api/news_hub
 
 ## Що далі { #next }
 
-Почни з розділу [Один інтерфейс `LLMClient`](llm_client.md) і йди за [порядком читання](#reading-order); крок закриває [контрольна точка](checkpoint.md). А після кроку — ось що далі.
+Почни з розділу [LLM клієнт на Python: один клас для Gemini і Claude](llm_client.md) і йди за [порядком читання](#reading-order); крок закриває [контрольна точка](checkpoint.md). А після кроку — ось що далі.
 
 [Крок 8. Безпека: JWT, SSRF, webhook](../08_security/index.md): аналіз коштує грошей, а викликати його зараз може будь-хто, хто дістався до API. Крок 8 пускає до записів і до аналізу лише адміна з JWT і доводить до кінця захист від SSRF.
 

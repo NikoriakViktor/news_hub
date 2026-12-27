@@ -1,4 +1,11 @@
-# Step 8. Security: JWT, SSRF, Webhooks
+---
+title: "Secure a FastAPI App: Admin Login, SSRF and Webhooks"
+description: "How to secure an existing FastAPI API: admin-only writes with JWT, address checks against SSRF, signed webhooks and attack tests. Step 8 of the project."
+---
+
+# Secure a FastAPI App: Admin Login, SSRF and Webhooks
+
+**In short.** To protect an existing API do three things: allow changing data only after login, check the addresses the server goes to, and accept requests from other systems only with a signature. Then write a test that walks through all the routes and fails if a new one has no protection.
 
 > **Code of this step:** [`steps/08_security`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/08_security).
 >
@@ -51,10 +58,10 @@ In `news_hub` these are three separate mechanisms:
 
 | In the story | In the code | Chapter |
 |---|---|---|
-| reception: passport → pass | `POST /api/admin/token`: password → JWT | [Admin and JWT](admin_jwt.md) |
-| the doorman at the layout room door | `require_admin` on every writing endpoint | [Admin and JWT](admin_jwt.md#admin-dep) |
+| reception: passport → pass | `POST /api/admin/token`: password → JWT | [FastAPI Admin Login: JWT, bcrypt and Attempt Limits](admin_jwt.md) |
+| the doorman at the layout room door | `require_admin` on every writing endpoint | [Admin Login](admin_jwt.md#admin-dep) |
 | the courier who checks the address at every turn | `safe_fetch`: the IP after DNS, every redirect | [SSRF](ssrf.md) |
-| the letter with a seal, a date and a number | a webhook with an HMAC signature, a time and a delivery id | [Signed Webhooks](webhooks.md) |
+| the letter with a seal, a date and a number | a webhook with an HMAC signature, a time and a delivery id | [FastAPI Webhook Example: HMAC Signature, Replay Protection](webhooks.md) |
 
 ## The problem { #problem }
 
@@ -104,17 +111,17 @@ The output reads: 1. no check, anyone wipes everything, 3 deleted; 2. the passwo
 - **Attempt 3** adds a **signature**: the token data + an HMAC with a secret that only the server knows. You cannot change the data without the secret, because the signature will not match. But anyone can **read** the data: a signature protects against changes, not against reading.
 - A **password** must not be stored as `sha256`: brute force runs at millions of attempts per second. bcrypt is slow on purpose, thousands of times slower for every attempt.
 
-Attempt 3 is essentially what a JWT is. In [Admin and JWT](admin_jwt.md) we will take the ready PyJWT library and bcrypt, because in a home-made token it is easy to forget the expiry time, the algorithm and a dozen other details.
+Attempt 3 is essentially what a JWT is. In [FastAPI Admin Login: JWT, bcrypt and Attempt Limits](admin_jwt.md) we will take the ready PyJWT library and bcrypt, because in a home-made token it is easy to forget the expiry time, the algorithm and a dozen other details.
 
 ## What we add { #what }
 
 | What | Where | Chapter |
 |---|---|---|
-| the admin password (bcrypt in a thread pool), `POST /api/admin/token` → JWT (`no-store`), `require_admin` (401 / 403 / 503); a limit of attempts per address and a counter of failures per name; a 10 s tolerance for clock skew; security headers, `DOCS_ENABLED` | `news_hub/security.py`, `middleware.py`, `api.py` | [Admin and JWT](admin_jwt.md) |
-| the admin's RSS sources `/api/sources`; downloading without SSRF: scheme, port, the IP after DNS, every redirect, size, type | `news_hub/safe_fetch.py`, `tables.py`, `repository.py`, migration `0003` | [SSRF: Where the Server Goes](ssrf.md) |
-| `POST /api/webhooks/scrape`: an HMAC-SHA256 signature of the time, delivery id and body, a 5 min window; a repeated delivery → `200` with the same job | `news_hub/webhooks.py`, `jobs.py`, `api.py` | [Signed Webhooks](webhooks.md) |
+| the admin password (bcrypt in a thread pool), `POST /api/admin/token` → JWT (`no-store`), `require_admin` (401 / 403 / 503); a limit of attempts per address and a counter of failures per name; a 10 s tolerance for clock skew; security headers, `DOCS_ENABLED` | `news_hub/security.py`, `middleware.py`, `api.py` | [FastAPI Admin Login: JWT, bcrypt and Attempt Limits](admin_jwt.md) |
+| the admin's RSS sources `/api/sources`; downloading without SSRF: scheme, port, the IP after DNS, every redirect, size, type | `news_hub/safe_fetch.py`, `tables.py`, `repository.py`, migration `0003` | [SSRF Prevention in Python: Check the IP and Redirects](ssrf.md) |
+| `POST /api/webhooks/scrape`: an HMAC-SHA256 signature of the time, delivery id and body, a 5 min window; a repeated delivery → `200` with the same job | `news_hub/webhooks.py`, `jobs.py`, `api.py` | [FastAPI Webhook Example: HMAC Signature, Replay Protection](webhooks.md) |
 | a request body limit `max_body_size` (1 MiB, FastAPI 0.164+): `413` even before JSON and the login check | `api.py` | [Security Tests: a body that is too large](security_tests.md#body-limit) |
-| a test that walks all the routes; attacks as tests; what the tests do not catch | 6 new files in `tests/`, a test in `test_api.py` | [Security Tests](security_tests.md) |
+| a test that walks all the routes; attacks as tests; what the tests do not catch | 6 new files in `tests/`, a test in `test_api.py` | [API Security Testing in Python: Attacks as pytest Tests](security_tests.md) |
 
 ## Architecture: before → after { #architecture }
 
@@ -175,7 +182,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 ```
 
 ??? question "Think: who else, besides the endpoints, uses Redis and these settings?"
-    Middleware and background tasks. The limit of login attempts (`rate_limit`) counts in Redis **before** FastAPI even chooses an endpoint and starts resolving dependencies. The background scrape task after a webhook runs **after** the response. Neither middleware nor a background task gets `Depends`: they only see `request.app.state` (or what was passed to them). So the resources shared with middleware and background tasks deliberately stay in `app.state`, and the endpoints get them through thin dependencies (`get_admin_settings`, `get_webhook_secret`, `RedisDep`). There is only one `lifespan`, and a mistake in the settings stops the startup right away. We will use this in [Admin and JWT](admin_jwt.md#settings).
+    Middleware and background tasks. The limit of login attempts (`rate_limit`) counts in Redis **before** FastAPI even chooses an endpoint and starts resolving dependencies. The background scrape task after a webhook runs **after** the response. Neither middleware nor a background task gets `Depends`: they only see `request.app.state` (or what was passed to them). So the resources shared with middleware and background tasks deliberately stay in `app.state`, and the endpoints get them through thin dependencies (`get_admin_settings`, `get_webhook_secret`, `RedisDep`). There is only one `lifespan`, and a mistake in the settings stops the startup right away. We will use this in [Admin Login](admin_jwt.md#settings).
 
 ## Files of the step { #files }
 
@@ -197,10 +204,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 ## Reading order { #reading-order }
 
-1. [Admin and JWT](admin_jwt.md): password → token → `require_admin`; three states of the settings; two login limits; security headers and `/docs`.
-2. [SSRF: Where the Server Goes](ssrf.md): why checking the URL string does not work and what `safe_fetch` checks.
-3. [Signed Webhooks](webhooks.md): an HMAC of the time, delivery id and body, the window, a repeat.
-4. [Security Tests](security_tests.md): attacks as tests, the "nothing was forgotten" test, the request body limit, what the tests do not catch.
+1. [FastAPI Admin Login: JWT, bcrypt and Attempt Limits](admin_jwt.md): password → token → `require_admin`; three states of the settings; two login limits; security headers and `/docs`.
+2. [SSRF Prevention in Python: Check the IP and Redirects](ssrf.md): why checking the URL string does not work and what `safe_fetch` checks.
+3. [FastAPI Webhook Example: HMAC Signature, Replay Protection](webhooks.md): an HMAC of the time, delivery id and body, the window, a repeat.
+4. [API Security Testing in Python: Attacks as pytest Tests](security_tests.md): attacks as tests, the "nothing was forgotten" test, the request body limit, what the tests do not catch.
 5. [Checkpoint](checkpoint.md): checklist, practice, self-check.
 
 Theory for this step: [Part VIII. API Security](../../08_security/README.md): [passwords](../../08_security/passwords.md), [authentication](../../08_security/authentication.md), [SSRF](../../08_security/ssrf_and_outbound.md), [webhook signatures](../../08_security/webhooks_and_signatures.md), [secrets and headers](../../08_security/secrets_and_headers.md). Secrets in the environment and `.env`: [Settings from the environment](../../02_typing_and_pydantic/settings.md).
@@ -258,7 +265,7 @@ Without `__pycache__` files there are 22 changed files: three new modules (`secu
 
 ## What next { #next }
 
-Start with the chapter [Admin and JWT](admin_jwt.md) and follow the [reading order](#reading-order); the [checkpoint](checkpoint.md) closes the step. And after the step, here is what comes next.
+Start with the chapter [FastAPI Admin Login: JWT, bcrypt and Attempt Limits](admin_jwt.md) and follow the [reading order](#reading-order); the [checkpoint](checkpoint.md) closes the step. And after the step, here is what comes next.
 
 [Step 9. Telegram Bot](../09_telegram_bot/index.md): a bot on the same API. Telegram does not sign the webhook body, it sends a secret header instead. For that this step already has `verify_secret_token`.
 

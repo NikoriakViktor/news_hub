@@ -1,4 +1,11 @@
-# Збирач за розкладом
+---
+title: "FastAPI: запуск задачі за розкладом без Celery"
+description: "Як запускати функцію кожні кілька хвилин у FastAPI: цикл asyncio в lifespan, помилка не зупиняє розклад, SET NX EX у Redis, щоб працював один воркер."
+---
+
+# FastAPI: запуск задачі за розкладом без Celery
+
+**Коротко.** Для простого розкладу досить циклу `asyncio` у `lifespan`: почекати, виконати, повторити. Кожен запуск постав у `try`, інакше перша помилка зупинить розклад назавжди. Якщо воркерів кілька, перед запуском займи місце в Redis командою `SET … NX EX`: тоді задачу виконає лише один.
 
 > Крок 9 · розділ 4 з 5. Код: [`news_hub/collector.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/collector.py), [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/api.py) (`lifespan`, `scheduled_tasks`), [`tests/integration/test_bot_api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/tests/integration/test_bot_api.py).
 > Приклад: [`examples/telegram_bot/collector_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/telegram_bot/collector_demo.py).
@@ -357,6 +364,6 @@ $ pytest -q tests/integration/test_bot_api.py -k "collector or schedule"
     3. `asyncio.CancelledError` — нащадок `BaseException`, а не `Exception`. Якби цикл ловив і його, `task.cancel()` при зупинці API не зміг би зупинити цикл.
     4. API не стартує: `RuntimeError: SCRAPE_INTERVAL_MINUTES: не частіше, ніж раз на 5 хв` і `Application startup failed`.
 
-**Далі:** [Polling і webhook у FastAPI](polling_webhook.md) — як update від користувача потрапляє в диспетчер.
+**Далі:** [Telegram webhook чи polling: aiogram у FastAPI](polling_webhook.md) — як update від користувача потрапляє в диспетчер.
 
 **Офіційна документація:** [Lifespan Events](https://fastapi.tiangolo.com/advanced/events/) — старт і зупинка застосунку; [asyncio](https://docs.python.org/3/library/asyncio-task.html) — корутини й задачі.

@@ -1,4 +1,11 @@
-# Database, Cache and Cost
+---
+title: "LLM Cache with Redis: How to Reduce LLM API Costs"
+description: "How not to pay a language model twice for the same text: the result in the database, a Redis cache by text hash and prompt version, a separate rate limit."
+---
+
+# LLM Cache with Redis: How to Reduce LLM API Costs
+
+**In short.** Do not ask the model twice about the same thing. First look for the result in the database, then in the Redis cache by the hash of the text, and only then make a paid request. Add the prompt version to the cache key so that you do not get old answers after changing it. Give the expensive endpoint its own limit.
 
 > Step 7 · chapter 6 of 7. Code: [`news_hub/tables.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/07_llm_api/news_hub/tables.py), [`migrations/versions/0002_llm_analysis.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/07_llm_api/migrations/versions/0002_llm_analysis.py), [`news_hub/analysis.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/07_llm_api/news_hub/analysis.py) (`AnalysisCache`), [`news_hub/middleware.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/07_llm_api/news_hub/middleware.py).
 > Example: [`examples/llm_api/cache_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/llm_api/cache_demo.py).
@@ -375,4 +382,4 @@ The limit also counts requests that ended in `503` `LLM не налаштова�
     3. `source: "db"`, `model: null`, `0` tokens: the data comes from the row and the model is not called.
     4. The cache is switched off silently (`RedisError` → a miss), and the breaker lets calls through; analysis works, but without savings or protection.
 
-**Next:** [New endpoints and tests](endpoints_and_tests.md): how all this comes out in the API and how it is tested without a single paid call.
+**Next:** [Testing an LLM App in Python: FakeLLM, No Paid Calls](endpoints_and_tests.md): how all this comes out in the API and how it is tested without a single paid call.

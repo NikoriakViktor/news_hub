@@ -1,4 +1,11 @@
-# One `LLMClient` Interface
+---
+title: "Python LLM Wrapper: One Client for Gemini and Claude"
+description: "How to write one interface for several language models in Python: Protocol, choosing the provider by an environment variable, exceptions and a FakeLLM."
+---
+
+# Python LLM Wrapper: One Client for Gemini and Claude
+
+**In short.** Describe a shared interface with `Protocol` and one method `generate`, and make separate classes with this method for Gemini, Claude and tests. Choose the provider by an environment variable in one place. Return a failure as an exception, not as a string, otherwise the error text gets into the database as an answer.
 
 > Step 7 · chapter 1 of 7. Code: [`news_hub/llm.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/07_llm_api/news_hub/llm.py).
 > Examples: [`examples/llm_api/plain_python_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/llm_api/plain_python_demo.py), [`examples/llm_api/client_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/llm_api/client_demo.py).
@@ -395,6 +402,6 @@ flowchart TD
     3. `None`. The application starts, and `POST /api/news/{news_id}/analyze` answers `503` `LLM не налаштовано` ("LLM is not configured").
     4. The client is needed by the background task of batch analysis, which runs outside `Depends` and after the response. So it lives for the whole run of the application, in `lifespan` + `app.state`; the endpoints get it through the `get_llm_client` dependency.
 
-**Next:** [The asynchronous client and the model pool](gemini_pool.md): how `GeminiClient` talks to Google without blocking the server, and what to do when a model is busy.
+**Next:** [Gemini API in Python: Async Client and Fallback Models](gemini_pool.md): how `GeminiClient` talks to Google without blocking the server, and what to do when a model is busy.
 
 **Official documentation:** [Claude: Messages API](https://platform.claude.com/docs/en/build-with-claude/working-with-messages), request and response; [Gemini API](https://aistudio.google.com/docs/text-generation), text generation.

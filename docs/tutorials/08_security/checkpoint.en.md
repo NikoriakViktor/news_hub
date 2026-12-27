@@ -1,4 +1,11 @@
-# Checkpoint: Step 8
+---
+title: "API Security Exercises: Break the Protection, Find SSRF"
+description: "FastAPI security practice: checking the project, a checklist, common errors, your own protected endpoint, protection broken on purpose and an SSRF bug hunt."
+---
+
+# API Security Exercises: Break the Protection, Find SSRF
+
+**In short.** To practise API protection, add your own admin-only endpoint, then remove one check on purpose and see which test fails. If none does, tests are missing. At the end find a classic SSRF bug in ready code.
 
 > **What you will take away from this page.** You will check that the step works, go through the checklist, analyze typical mistakes, and in the practice you will add a closed endpoint yourself, break the protection on purpose and find a classic SSRF mistake.
 
@@ -15,7 +22,7 @@ $ mypy --strict news_hub
 Success: no issues found in 18 source files
 ```
 
-Compared with step 7 (193 tests), 129 security tests were added: 68 unit (password, tokens and clock tolerance, the login counter, addresses, signatures and delivery ids) and 61 integration (who can write, the login lockout, security headers and `/docs`, SSRF on local servers, the webhook through the API, the request body limit, login without Redis → `503`). The list is in [Security Tests](security_tests.md#files).
+Compared with step 7 (193 tests), 129 security tests were added: 68 unit (password, tokens and clock tolerance, the login counter, addresses, signatures and delivery ids) and 61 integration (who can write, the login lockout, security headers and `/docs`, SSRF on local servers, the webhook through the API, the request body limit, login without Redis → `503`). The list is in [API Security Testing in Python: Attacks as pytest Tests](security_tests.md#files).
 
 The examples of the step (from the repository folder, without the network and without real secrets):
 

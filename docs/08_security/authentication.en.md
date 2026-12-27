@@ -639,7 +639,7 @@ sequenceDiagram
 
 ## In News Hub { #news-hub }
 
-News Hub has one administrator and authenticates only them. The code and all the checks are in [Step 8. Admin and JWT](../tutorials/08_security/admin_jwt.md); what from this page is there and what is not:
+News Hub has one administrator and authenticates only them. The code and all the checks are in [Step 8. Admin Login](../tutorials/08_security/admin_jwt.md); what from this page is there and what is not:
 
 | Idea | News Hub |
 |---|---|

@@ -1,4 +1,11 @@
-# Admin and JWT
+---
+title: "FastAPI Admin Login: JWT, bcrypt and Attempt Limits"
+description: "How to build an admin login in FastAPI: a bcrypt password hash, a secret with no default, JWT checks, brute-force limits and /docs turned off."
+---
+
+# FastAPI Admin Login: JWT, bcrypt and Attempt Limits
+
+**In short.** For a single admin a bcrypt password hash and a JWT secret in environment variables are enough. Do not give the secret a default value: without it login must be off. A wrong name and a wrong password must give the same answer, and the number of attempts should be limited both by address and by name.
 
 > Step 8 · chapter 1 of 4. Code: [`news_hub/security.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/news_hub/security.py), [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/news_hub/api.py), [`news_hub/middleware.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/news_hub/middleware.py).
 > Examples: [`examples/security_step/plain_auth_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security_step/plain_auth_demo.py), [`examples/security_step/admin_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security_step/admin_demo.py).
@@ -809,6 +816,6 @@ DOCS_ENABLED=false:
 !!! tip "Rule"
     The password is only a bcrypt hash in the environment; the JWT secret is long, random, with no default value; bad settings stop the startup. The algorithm is in the code, `decode` requires `exp` and forgives only a few seconds of clock skew. The check is a dependency `dependencies=[AdminDep]`: `401` means we do not know who this is, `403` means we know, but they may not. One answer for a foreign name and a foreign password; two limits, per address and per name; bcrypt in a thread pool, a response with a token is `no-store`. Security headers are set by a pure ASGI middleware on every response, and `/docs` is switched off on the server.
 
-**Next:** [SSRF: Where the Server Goes](ssrf.md).
+**Next:** [SSRF Prevention in Python: Check the IP and Redirects](ssrf.md).
 
 **Official documentation:** [Security](https://fastapi.tiangolo.com/tutorial/security/): OAuth2, Bearer, `/docs`; [OAuth2 with Password, Bearer with JWT](https://fastapi.tiangolo.com/tutorial/security/oauth2-jwt/): the password hash and the token.

@@ -1,4 +1,11 @@
-# Крок 9. Telegram-бот
+---
+title: "Телеграм бот для новин на Python: підписки і дайджест"
+description: "Проєкт телеграм бота на Python: новини, підписка на слово, сповіщення, збір за розкладом, polling і webhook у FastAPI. Крок 9 агрегатора новин."
+---
+
+# Телеграм бот для новин на Python: підписки і дайджест
+
+**Коротко.** Бот для новин сам пише людині, коли з'являється новина на її тему. Він не має власної бази: усі дані бере з API на FastAPI, як звичайний клієнт. Тому перевірки, ліміти й кеш лишаються в одному місці. Перевірити бота можна без токена, на локальній заміні Telegram.
 
 > **Код кроку:** [`steps/09_telegram_bot`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/09_telegram_bot).
 >
@@ -62,10 +69,10 @@
 
 1. [Бот над `news_hub`](bot_structure.md): `Bot`, `Dispatcher`, роутер, middleware, клієнт API (`bot/client.py`), кнопки й діалоги в кілька кроків. Двійник Telegram для тестів.
 2. [Відповідь у HTML](html_replies.md): `esc`, `link`, `split_message` — чому бот мовчить на `<Олена>` і як цього не допустити.
-3. [Підписки і сповіщення](subscriptions_notify.md): таблиця `subscriptions`, ендпоінти з роллю `bot`, розсилка після збору; 403 і 429.
+3. [Телеграм бот розсилка: підписки, помилки 429 і 403](subscriptions_notify.md): таблиця `subscriptions`, ендпоінти з роллю `bot`, розсилка після збору; 403 і 429.
 4. [Polling і webhook](polling_webhook.md): як update потрапляє до бота в розробці й на сервері.
 
-**Новини самі:** [Збирач за розкладом](scheduled_collector.md) — цикл розкладу в `lifespan` і слот у Redis, щоб збір ішов раз на інтервал, скільки б процесів API не було.
+**Новини самі:** [FastAPI: запуск задачі за розкладом без Celery](scheduled_collector.md) — цикл розкладу в `lifespan` і слот у Redis, щоб збір ішов раз на інтервал, скільки б процесів API не було.
 
 **Що ще з'явилося в коді кроку**, але в цих розділах лише згадується: ранковий дайджест (`MorningDigest`), підписки на теми своїми словами (`topics.py`), «одна подія — одна картка» (`events.py`, `GET /api/events`), пошук без регістру кирилиці й у мережі (`search.py`, `websearch.py`), світові стрічки (`sites.py`), відповіді на питання й пояснення від моделі (`assist.py`, `POST /api/ask`, `POST /api/news/{id}/explain`), аналітика (`analytics.py`) і Mini App з WebSocket-оновленням (`webapp/index.html`, `webapp_auth.py`, `live.py`). Їхній код — у тій самій папці кроку, тести — у `tests/integration/test_search_world.py`, `test_events_top.py`, `test_topics_events.py`, `test_analytics.py`, `test_bot_api.py`.
 
@@ -140,11 +147,11 @@ flowchart TD
 
 ## Порядок читання { #reading-order }
 
-1. [Бот над `news_hub`: клієнт API, роутер, залежності](bot_structure.md) — з чого складається бот і як він дістає дані.
-2. [Відповідь у HTML: екранування і 4096](html_replies.md) — чому бот мовчить на `<Олена>` і як цього не допустити.
-3. [Підписки і сповіщення](subscriptions_notify.md) — хто що отримує після збору; 403 і 429.
-4. [Збирач за розкладом](scheduled_collector.md) — новини з'являються самі, один збір на інтервал.
-5. [Polling і webhook у FastAPI](polling_webhook.md) — як update потрапляє до бота в розробці й на сервері.
+1. [Структура бота на aiogram 3: router і middleware](bot_structure.md) — з чого складається бот і як він дістає дані.
+2. [Telegram бот HTML: екранування тексту і межа 4096](html_replies.md) — чому бот мовчить на `<Олена>` і як цього не допустити.
+3. [Телеграм бот розсилка: підписки, помилки 429 і 403](subscriptions_notify.md) — хто що отримує після збору; 403 і 429.
+4. [FastAPI: запуск задачі за розкладом без Celery](scheduled_collector.md) — новини з'являються самі, один збір на інтервал.
+5. [Telegram webhook чи polling: aiogram у FastAPI](polling_webhook.md) — як update потрапляє до бота в розробці й на сервері.
 6. [Контрольна точка](checkpoint.md) — тести, практика, самоперевірка.
 
 Теорія до кроку — [Частина IX. Інтеграції: AI, LLM, Telegram](../../09_integrations/README.md) і [Залежності: `Depends` і `lifespan`](../../03_fastapi_core/dependencies.md).
@@ -187,7 +194,7 @@ git diff --no-index steps/08_security/news_hub steps/09_telegram_bot/news_hub
 
 ## Що далі { #next }
 
-Почни з розділу [Фабрики, роутер, залежності](bot_structure.md) і йди за [порядком читання](#reading-order); крок закриває [контрольна точка](checkpoint.md). А після кроку — ось що далі.
+Почни з розділу [Структура бота на aiogram 3](bot_structure.md) і йди за [порядком читання](#reading-order); крок закриває [контрольна точка](checkpoint.md). А після кроку — ось що далі.
 
 [Крок 10. Docker-образ](../10_docker/index.md): тепер у застосунку є API, база, Redis, бот і збирач, і все це запускається кількома командами з десятком змінних середовища. Крок 10 пакує `news_hub` в образ, а `BOT_TOKEN` і секрети лишаються змінними середовища — не в образі.
 

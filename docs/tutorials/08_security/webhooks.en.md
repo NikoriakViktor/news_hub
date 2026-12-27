@@ -1,4 +1,11 @@
-# Signed Webhooks
+---
+title: "FastAPI Webhook Example: HMAC Signature, Replay Protection"
+description: "A FastAPI webhook example: HMAC-SHA256 over the time, delivery id and body, a time window, SET NX against replays and the Telegram secret header."
+---
+
+# FastAPI Webhook Example: HMAC Signature, Replay Protection
+
+**In short.** Take the raw bytes of the request, check the HMAC-SHA256 signature and only then parse the JSON. So that an intercepted request is not sent again, sign the time and the delivery id together with the body, and remember the id in Redis with `SET NX`. Answer a repeated delivery with `200`, but do not run the work twice.
 
 > Step 8 · chapter 3 of 4. Code: [`news_hub/webhooks.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/news_hub/webhooks.py), [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/news_hub/api.py).
 > Example: [`examples/security_step/webhook_step_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security_step/webhook_step_demo.py).
@@ -334,6 +341,6 @@ A signature of the body is better than a secret header, but the sender chooses: 
 !!! tip "Rule"
     An incoming webhook is checked **before** the body is parsed: an HMAC-SHA256 of the time, the delivery id and the raw bytes, a time window, `SET NX` on the delivery id. A repeat of the same delivery is `200` with the same job, not a second piece of work and not an error. Secrets are compared with `hmac.compare_digest`, not `==`. Do not put a secret into a URL and, where you can, do not send it at all, only a signature.
 
-**Next:** [Security Tests](security_tests.md).
+**Next:** [API Security Testing in Python: Attacks as pytest Tests](security_tests.md).
 
 **Official documentation:** [Using the Request Directly](https://fastapi.tiangolo.com/advanced/using-request-directly/): the raw bytes of the body; [hmac](https://docs.python.org/3/library/hmac.html): the signature and `compare_digest`.

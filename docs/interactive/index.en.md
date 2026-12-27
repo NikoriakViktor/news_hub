@@ -21,9 +21,9 @@ In the SQLAlchemy lab, instead of blocks you choose an action and compare the st
 | Diagram | What it shows | Book section |
 |---|---|---|
 | [LLM analysis of a news item: provider, validation, circuit breaker](llm_analysis_flow.html){ target=_blank } | POST /api/news/{id}/analyze: make_llm, GuardedLLM, cache, prompt, the Gemini pool, NewsAnalysis with a retry, 502/503 | [Step 7 · Circuit breaker](../tutorials/07_llm_api/circuit_breaker.md) |
-| [Admin login: bcrypt → JWT → a protected endpoint](jwt_admin_flow.html){ target=_blank } | POST /api/admin/token, login limits, create_access_token, require_admin; 401/429/WWW-Authenticate | [Step 8 · Admin and JWT](../tutorials/08_security/admin_jwt.md) |
+| [Admin login: bcrypt → JWT → a protected endpoint](jwt_admin_flow.html){ target=_blank } | POST /api/admin/token, login limits, create_access_token, require_admin; 401/429/WWW-Authenticate | [Step 8 · Admin Login](../tutorials/08_security/admin_jwt.md) |
 | [SSRF and signed webhooks](ssrf_and_webhook_flow.html){ target=_blank } | check_url, PolicyResolver, redirects; verify_signature, claim_delivery; 400/401/202 | [Step 8 · SSRF](../tutorials/08_security/ssrf.md) |
-| [Telegram bot: subscription and notifications](telegram_bot_flow.html){ target=_blank } | /subscribe → webhook → aiogram → API → subscriptions; scraper → insert_new → sending; 401/403 | [Step 9 · Subscriptions and notifications](../tutorials/09_telegram_bot/subscriptions_notify.md) |
+| [Telegram bot: subscription and notifications](telegram_bot_flow.html){ target=_blank } | /subscribe → webhook → aiogram → API → subscriptions; scraper → insert_new → sending; 401/403 | [Step 9 · Subscriptions and Broadcast](../tutorials/09_telegram_bot/subscriptions_notify.md) |
 | [A request in production: nginx → api → PostgreSQL / Redis](compose_request_flow.html){ target=_blank } | Compose services, ports, X-Cache HIT/MISS, /health/ready, the depends_on order | [Step 11 · Docker Compose and deployment](../tutorials/11_compose_deploy/index.md) |
 | [CI/CD: from a PR to an image in ghcr.io](ci_cd_flow.html){ target=_blank } | events, parallel jobs, needs/if, publish to ghcr.io, a manual deployment | [Step 12 · CI/CD](../tutorials/12_ci_cd/index.md) |
 

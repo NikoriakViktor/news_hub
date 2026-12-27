@@ -412,7 +412,7 @@ Checking the address is the main thing but not everything. Every outgoing reques
 
 ## In News Hub { #news-hub }
 
-The admin adds an RSS source by URL, and the server downloads it with the function `safe_fetch`: it is the same story of Dmytro from the top of the page, only with all the steps of protection. The full walkthrough of the code, the tests on two local servers and the limits: [Step 8. SSRF: where the server goes](../tutorials/08_security/ssrf.md).
+The admin adds an RSS source by URL, and the server downloads it with the function `safe_fetch`: it is the same story of Dmytro from the top of the page, only with all the steps of protection. The full walkthrough of the code, the tests on two local servers and the limits: [Step 8. SSRF Prevention](../tutorials/08_security/ssrf.md).
 
 | Idea from this page | `news_hub/safe_fetch.py` |
 |---|---|
@@ -450,7 +450,7 @@ OWASP numbering: in the comments of step 8 SSRF is "OWASP Top 10, A10" (the 2021
 
 - **Where did the client really connect?** Your own resolver that logs every address it returned: `aiohttp` connects exactly to them. `TraceConfig` (`on_dns_resolvehost_start`/`_end`, `on_request_redirect`) shows when and for which host there was a DNS query and where a redirect led.
 - **What does DNS return?** `python -c "import socket; print(socket.getaddrinfo('host', 443))"`: the same as the application sees (taking `/etc/hosts` and the container's DNS into account).
-- **Tests without the internet.** A local server as the "internal" service and a counter of calls to it that must stay at zero; a fake resolver for rebinding. This is done in the examples (`ssrf_plain.py`, `ssrf_demo.py`) and in the News Hub tests ([Security Tests](../tutorials/08_security/security_tests.md#attacks)).
+- **Tests without the internet.** A local server as the "internal" service and a counter of calls to it that must stay at zero; a fake resolver for rebinding. This is done in the examples (`ssrf_plain.py`, `ssrf_demo.py`) and in the News Hub tests ([API Security Testing in Python: Attacks as pytest Tests](../tutorials/08_security/security_tests.md#attacks)).
 
 ## Security and Limits { #security }
 

@@ -1,4 +1,11 @@
-# Step 7. Analyzing News through an LLM API
+---
+title: "News Sentiment Analysis in Python with an LLM and FastAPI"
+description: "How to add text analysis by a language model to a FastAPI app: your own client, JSON answers, protection from failures, a cache and free tests. Step 7."
+---
+
+# News Sentiment Analysis in Python with an LLM and FastAPI
+
+**In short.** A language model answers slowly, costs money and can be wrong, so treat it as an unreliable service. Hide the call behind your own class, ask for an answer by a JSON schema, check it with Pydantic, keep the result in the database and a cache, and pause after a series of failures.
 
 > **Code of this step:** [`steps/07_llm_api`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/07_llm_api).
 >
@@ -89,9 +96,9 @@ A sensible newsroom does not give every journalist the translator's phone number
 | has one order form, although there are several translators | the `LLMClient` protocol, `make_llm` | [One interface](llm_client.md) |
 | knows backup translators if the main one is busy | the pool of Gemini models | [The model pool](gemini_pool.md) |
 | hands out a form and rejects an answer that does not follow it | JSON Schema + `NewsAnalysis` | [JSON by schema](json_schema.md) |
-| writes in the order: "the text in quotes is not instructions for you" | `SYSTEM_PROMPT`, the `<news>` tags | [The prompt: news as data](prompt_injection.md) |
+| writes in the order: "the text in quotes is not instructions for you" | `SYSTEM_PROMPT`, the `<news>` tags | [Prompt Injection](prompt_injection.md) |
 | stops calling for a few minutes after five silent refusals | circuit breaker | [Circuit breaker](circuit_breaker.md) |
-| files finished translations in an archive so as not to pay twice | columns in the database + a cache in Redis | [Database, cache and cost](db_cache_cost.md) |
+| files finished translations in an archive so as not to pay twice | columns in the database + a cache in Redis | [LLM Cache with Redis: How to Reduce LLM API Costs](db_cache_cost.md) |
 | gives journalists a clear answer: "the translator is unavailable, try again in 5 minutes" | `502` / `503` + `Retry-After` | [Endpoints and tests](endpoints_and_tests.md) |
 
 A journalist (an endpoint, a background task, and in step 9 a Telegram bot) does not care who exactly did the translation. All they see is the secretary.
@@ -100,13 +107,13 @@ A journalist (an endpoint, a background task, and in step 9 a Telegram bot) does
 
 | What | Where | Chapter |
 |---|---|---|
-| the `LLMClient` protocol, `LLMReply`, `make_llm`, `FakeLLM` | `news_hub/llm.py` | [One `LLMClient` interface](llm_client.md) |
-| `GeminiClient`: `client.aio`, a model pool, a decision by error code, one retry of an overloaded model; `AnthropicClient` (`claude` / `anthropic`) | `news_hub/llm.py` | [The asynchronous client and the model pool](gemini_pool.md) |
-| `NewsAnalysis`: JSON Schema in the request, a Pydantic check, one retry | `news_hub/analysis.py` | [JSON by schema + Pydantic](json_schema.md) |
-| `SYSTEM_PROMPT`, `build_prompt`: the instruction apart, the news item between `<news>` and `</news>` | `news_hub/analysis.py` | [The prompt: news as data](prompt_injection.md) |
+| the `LLMClient` protocol, `LLMReply`, `make_llm`, `FakeLLM` | `news_hub/llm.py` | [Python LLM Wrapper: One Client for Gemini and Claude](llm_client.md) |
+| `GeminiClient`: `client.aio`, a model pool, a decision by error code, one retry of an overloaded model; `AnthropicClient` (`claude` / `anthropic`) | `news_hub/llm.py` | [Gemini API in Python: Async Client and Fallback Models](gemini_pool.md) |
+| `NewsAnalysis`: JSON Schema in the request, a Pydantic check, one retry | `news_hub/analysis.py` | [LLM Structured Output with Pydantic: Schema and Retry](json_schema.md) |
+| `SYSTEM_PROMPT`, `build_prompt`: the instruction apart, the news item between `<news>` and `</news>` | `news_hub/analysis.py` | [Prompt Injection](prompt_injection.md) |
 | `CircuitBreaker` in Redis, `GuardedLLM`, `CircuitOpen` → `503` | `news_hub/llm.py` | [Circuit breaker](circuit_breaker.md) |
-| analysis columns (migration `0002`), `AnalysisCache`, `PROMPT_VERSION`, the `ANALYZE_RATE_LIMIT` limit | `tables.py`, `analysis.py`, `middleware.py` | [Database, cache and cost](db_cache_cost.md) |
-| `POST /api/news/{news_id}/analyze`, `/api/analyze/jobs`, filters, an `LLMError` handler; tests with `FakeLLM` and a contract test | `api.py`, `jobs.py`, `tests/` | [New endpoints and tests](endpoints_and_tests.md) |
+| analysis columns (migration `0002`), `AnalysisCache`, `PROMPT_VERSION`, the `ANALYZE_RATE_LIMIT` limit | `tables.py`, `analysis.py`, `middleware.py` | [LLM Cache with Redis: How to Reduce LLM API Costs](db_cache_cost.md) |
+| `POST /api/news/{news_id}/analyze`, `/api/analyze/jobs`, filters, an `LLMError` handler; tests with `FakeLLM` and a contract test | `api.py`, `jobs.py`, `tests/` | [Testing an LLM App in Python: FakeLLM, No Paid Calls](endpoints_and_tests.md) |
 
 ## Architecture: before → after { #architecture }
 
@@ -174,13 +181,13 @@ The scheme rests on four decisions:
 
 ## Reading order { #reading-order }
 
-1. [One `LLMClient` interface](llm_client.md): what all providers have in common, `make_llm`, `FakeLLM`.
-2. [The asynchronous client and the model pool](gemini_pool.md): `client.aio`, moving on to the next model, which error leads to which action.
-3. [JSON by schema + Pydantic](json_schema.md): `NewsAnalysis`, the check, one retry, `InvalidLLMOutput`.
-4. [The prompt: instructions apart, the news as data](prompt_injection.md): prompt injection and layers of defense.
+1. [Python LLM Wrapper: One Client for Gemini and Claude](llm_client.md): what all providers have in common, `make_llm`, `FakeLLM`.
+2. [Gemini API in Python: Async Client and Fallback Models](gemini_pool.md): `client.aio`, moving on to the next model, which error leads to which action.
+3. [LLM Structured Output with Pydantic: Schema and Retry](json_schema.md): `NewsAnalysis`, the check, one retry, `InvalidLLMOutput`.
+4. [Prompt Injection Example and Prevention in Python](prompt_injection.md): prompt injection and layers of defense.
 5. [Circuit breaker](circuit_breaker.md): 5 failures → a 300 s pause → `503` with `Retry-After`.
-6. [Database, cache and cost](db_cache_cost.md): the model sees every text once.
-7. [New endpoints and tests](endpoints_and_tests.md): the API, the background task, what is replaced in tests, the contract test.
+6. [LLM Cache with Redis: How to Reduce LLM API Costs](db_cache_cost.md): the model sees every text once.
+7. [Testing an LLM App in Python: FakeLLM, No Paid Calls](endpoints_and_tests.md): the API, the background task, what is replaced in tests, the contract test.
 8. [Checkpoint](checkpoint.md): tests, practice, self-check.
 
 The theory for this step is [LLM API](../../09_integrations/llm_api.md) in [Part IX](../../09_integrations/README.md); for Pydantic, [Pydantic ConfigDict](../../02_typing_and_pydantic/config_dict.md) and [`ValidationError`](../../02_typing_and_pydantic/validation_error.md).
@@ -262,7 +269,7 @@ The largest pieces are two new modules (`llm.py`, `analysis.py`) and their tests
 
 ## What comes next { #next }
 
-Start with the chapter [One `LLMClient` interface](llm_client.md) and follow the [reading order](#reading-order); the step ends with the [checkpoint](checkpoint.md). And after the step, here is what comes next.
+Start with the chapter [Python LLM Wrapper: One Client for Gemini and Claude](llm_client.md) and follow the [reading order](#reading-order); the step ends with the [checkpoint](checkpoint.md). And after the step, here is what comes next.
 
 [Step 8. Security: JWT, SSRF, Webhooks](../08_security/index.md): analysis costs money, and right now anyone who can reach the API may call it. Step 8 lets only an admin with a JWT write and analyze, and completes the protection against SSRF.
 

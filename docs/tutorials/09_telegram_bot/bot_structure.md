@@ -1,4 +1,11 @@
-# Бот над `news_hub`: клієнт API, роутер, залежності
+---
+title: "Структура бота на aiogram 3: router і middleware"
+description: "Як побудувати бота на aiogram 3: Bot, Dispatcher, Router, фільтри, middleware для ліміту, порядок обробників, FSM і чому бот ходить в API, а не в базу."
+---
+
+# Структура бота на aiogram 3: router і middleware
+
+**Коротко.** У aiogram 3 `Bot` надсилає повідомлення, `Dispatcher` приймає події, а `Router` зберігає функції-обробники з фільтрами. Спрацьовує перший обробник, чий фільтр підійшов, тому діалоги став вище за загальний текст. Спільні перевірки, як-от ліміт запитів, винеси в middleware.
 
 > Крок 9 · розділ 1 з 5. Код: [`news_hub/bot/factory.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/factory.py), [`client.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/client.py), [`handlers.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/handlers.py), [`parsing.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/parsing.py), [`middlewares.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/middlewares.py), [`tests/telegram_twin.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/tests/telegram_twin.py).
 > Приклади: [`examples/telegram_bot/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/telegram_bot) — `plain_bot.py`, `parsing_demo.py`, `bot_demo.py`.
@@ -703,4 +710,4 @@ async def cmd_scrape(message: Message, args: str, api: UserApi, is_admin: bool) 
     3. aiogram бере перший handler, чий фільтр підійшов. Відповідь на питання бота («бюджет») інакше перехопили б дії або `F.text`.
     4. Так update проходить увесь шлях, як у роботі: outer-middleware ліміту, роутер з фільтрами, inner-middleware, handler, обробку помилок. Виклик функції напряму пропустив би все, крім самого handler-а.
 
-**Далі:** [Відповідь у HTML: екранування і 4096](html_replies.md) — чому `esc(name)` і `link(url, title)`, а не просто f-рядок.
+**Далі:** [Telegram бот HTML: екранування тексту і межа 4096](html_replies.md) — чому `esc(name)` і `link(url, title)`, а не просто f-рядок.

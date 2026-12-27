@@ -1,4 +1,11 @@
-# База, кеш і вартість
+---
+title: "Як зменшити витрати на LLM API: база, кеш у Redis"
+description: "Як не платити мовній моделі двічі за той самий текст: результат у базі, кеш у Redis за хешем тексту й версією промпту, окремий ліміт запитів."
+---
+
+# Як зменшити витрати на LLM API: база, кеш у Redis
+
+**Коротко.** Не питай модель двічі про те саме. Спершу шукай результат у базі, потім у кеші Redis за хешем тексту, і лише тоді роби платний запит. У ключ кешу додай версію промпту, щоб після його зміни не отримувати старі відповіді. Дорогому ендпоінту постав власний ліміт.
 
 > Крок 7 · розділ 6 з 7. Код: [`news_hub/tables.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/07_llm_api/news_hub/tables.py), [`migrations/versions/0002_llm_analysis.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/07_llm_api/migrations/versions/0002_llm_analysis.py), [`news_hub/analysis.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/07_llm_api/news_hub/analysis.py) (`AnalysisCache`), [`news_hub/middleware.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/07_llm_api/news_hub/middleware.py).
 > Приклад: [`examples/llm_api/cache_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/llm_api/cache_demo.py).
@@ -371,4 +378,4 @@ def limited_action(request: Request) -> str | None:
     3. `source: "db"`, `model: null`, `0` токенів — дані з рядка, модель не викликається.
     4. Кеш мовчки вимикається (`RedisError` → промах), breaker пропускає виклики; аналіз працює, але без економії й захисту.
 
-**Далі:** [Нові ендпоінти й тести](endpoints_and_tests.md) — як усе це виходить в API і як тестується без жодного платного виклику.
+**Далі:** [Як тестувати LLM у FastAPI без платних запитів](endpoints_and_tests.md) — як усе це виходить в API і як тестується без жодного платного виклику.
