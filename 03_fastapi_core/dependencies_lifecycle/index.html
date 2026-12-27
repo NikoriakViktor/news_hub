@@ -8,7 +8,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="У попередньому розділі залежність жила один запит: відкрили з&#x27;єднання — віддали — закрили. Тут три складніші питання, які виникають, щойно застосунок іде…">
+        <meta name="description" content="Коли виконується код після yield у Depends, як тримати ресурси в lifespan на весь час роботи сервера і як обмежити одночасні запити через max_concurrency.">
       
       
         <meta name="author" content="Viktor Nikoriak">
@@ -37,7 +37,7 @@
     
     
       
-        <title>Залежності: час життя і ліміти — FastAPI</title>
+        <title>FastAPI lifespan і Depends з yield: коли що закривається</title>
       
     
     
@@ -81,8 +81,8 @@
     <meta property="og:type" content="article">
 <meta property="og:site_name" content="News Hub — книга FastAPI">
 <meta property="og:locale" content="uk_UA">
-<meta property="og:title" content="Залежності: час життя і ліміти — FastAPI">
-<meta property="og:description" content="FastAPI від типів і Pydantic до Docker, Compose і CI/CD — на прикладі новинного агрегатора">
+<meta property="og:title" content="FastAPI lifespan і Depends з yield: коли що закривається">
+<meta property="og:description" content="Коли виконується код після yield у Depends, як тримати ресурси в lifespan на весь час роботи сервера і як обмежити одночасні запити через max_concurrency.">
 <meta property="article:author" content="https://nikoriak.dev/about/">
 <meta property="og:url" content="https://nikoriak.dev/news_hub/03_fastapi_core/dependencies_lifecycle/">
 <meta property="og:image" content="https://nikoriak.dev/news_hub/assets/og-card.png">
@@ -90,11 +90,11 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="News Hub — книга FastAPI">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Залежності: час життя і ліміти — FastAPI">
-<meta name="twitter:description" content="FastAPI від типів і Pydantic до Docker, Compose і CI/CD — на прикладі новинного агрегатора">
+<meta name="twitter:title" content="FastAPI lifespan і Depends з yield: коли що закривається">
+<meta name="twitter:description" content="Коли виконується код після yield у Depends, як тримати ресурси в lifespan на весь час роботи сервера і як обмежити одночасні запити через max_concurrency.">
 <meta name="twitter:image" content="https://nikoriak.dev/news_hub/assets/og-card.png">
 
-  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": ["TechArticle", "Chapter"], "@id": "https://nikoriak.dev/news_hub/03_fastapi_core/dependencies_lifecycle/#chapter", "headline": "Залежності: час життя і ліміти", "name": "Залежності: час життя і ліміти", "description": "У попередньому розділі залежність жила один запит: відкрили з'єднання — віддали — закрили. Тут три складніші питання, які виникають, щойно застосунок іде…", "url": "https://nikoriak.dev/news_hub/03_fastapi_core/dependencies_lifecycle/", "mainEntityOfPage": "https://nikoriak.dev/news_hub/03_fastapi_core/dependencies_lifecycle/", "image": "https://nikoriak.dev/news_hub/assets/og-card.png", "inLanguage": "uk", "isAccessibleForFree": true, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@id": "https://nikoriak.dev/news_hub/#book"}, "author": {"@type": "Person", "@id": "https://nikoriak.dev/about/#person", "url": "https://nikoriak.dev/about/", "name": "Віктор Нікоряк"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "News Hub — книга про FastAPI", "item": "https://nikoriak.dev/news_hub/"}, {"@type": "ListItem", "position": 2, "name": "Частина II. Ядро FastAPI", "item": "https://nikoriak.dev/news_hub/03_fastapi_core/"}, {"@type": "ListItem", "position": 3, "name": "Залежності: час життя і ліміти", "item": "https://nikoriak.dev/news_hub/03_fastapi_core/dependencies_lifecycle/"}]}]}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": ["TechArticle", "Chapter"], "@id": "https://nikoriak.dev/news_hub/03_fastapi_core/dependencies_lifecycle/#chapter", "headline": "FastAPI lifespan і Depends з yield: коли що закривається", "name": "FastAPI lifespan і Depends з yield: коли що закривається", "description": "Коли виконується код після yield у Depends, як тримати ресурси в lifespan на весь час роботи сервера і як обмежити одночасні запити через max_concurrency.", "url": "https://nikoriak.dev/news_hub/03_fastapi_core/dependencies_lifecycle/", "mainEntityOfPage": "https://nikoriak.dev/news_hub/03_fastapi_core/dependencies_lifecycle/", "image": "https://nikoriak.dev/news_hub/assets/og-card.png", "inLanguage": "uk", "isAccessibleForFree": true, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@id": "https://nikoriak.dev/news_hub/#book"}, "author": {"@type": "Person", "@id": "https://nikoriak.dev/about/#person", "url": "https://nikoriak.dev/about/", "name": "Віктор Нікоряк"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "News Hub — книга про FastAPI", "item": "https://nikoriak.dev/news_hub/"}, {"@type": "ListItem", "position": 2, "name": "Основи FastAPI: ендпоінти, параметри, Pydantic і Depends", "item": "https://nikoriak.dev/news_hub/03_fastapi_core/"}, {"@type": "ListItem", "position": 3, "name": "FastAPI lifespan і Depends з yield: коли що закривається", "item": "https://nikoriak.dev/news_hub/03_fastapi_core/dependencies_lifecycle/"}]}]}</script>
 </head>
   
   
@@ -161,7 +161,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Залежності: час життя і ліміти
+              FastAPI lifespan і Depends з yield: коли що закривається
             
           </span>
         </div>
@@ -4794,9 +4794,10 @@
   
 
 
-<h1 id="залежності-час-життя-і-ліміти">Залежності: час життя і ліміти<a class="headerlink" href="#залежності-час-життя-і-ліміти" title="Permanent link">&para;</a></h1>
+<h1 id="fastapi-lifespan-і-depends-з-yield-коли-що-закривається">FastAPI lifespan і Depends з yield: коли що закривається<a class="headerlink" href="#fastapi-lifespan-і-depends-з-yield-коли-що-закривається" title="Permanent link">&para;</a></h1>
 <div class="nk-author">Автор: <a rel="author" href="https://nikoriak.dev/about/">Віктор Нікоряк</a></div>
 
+<p><strong>Коротко.</strong> Код після <code>yield</code> у залежності за замовчуванням виконується вже <strong>після</strong> відповіді клієнту, тож <code>commit()</code> там може не вдатися, коли клієнт уже побачив успіх. Ресурси на весь час роботи сервера створюй у <code>lifespan</code>, а кількість одночасних викликів залежності обмежуй через <code>max_concurrency</code>.</p>
 <blockquote>
 <p><strong>Що ти винесеш з цього розділу.</strong> У <a href="../dependencies/">попередньому розділі</a> залежність жила один запит: відкрили з'єднання — віддали — закрили. Тут три складніші питання, які виникають, щойно застосунок іде в роботу. <strong>Коли саме</strong> виконується прибирання після <code>yield</code> — до відповіді чи після? Як тримати ресурс <strong>на весь час роботи сервера</strong> (пул з'єднань, HTTP-клієнт)? І як не дати п'ятдесятьом запитам одночасно розібрати п'ять з'єднань з базою? Код: <a href="https://github.com/NikoriakViktor/news_hub/tree/main/examples/fastapi_limits"><code>examples/fastapi_limits/</code></a>.</p>
 </blockquote>
@@ -5132,7 +5133,7 @@
 </ol>
 </details>
 <h2 id="next">Що далі<a class="headerlink" href="#next" title="Permanent link">&para;</a></h2>
-<p><a href="../routers/">Більший застосунок: <code>APIRouter</code></a> — коли ендпоінтів стає забагато для одного файлу.</p>
+<p><a href="../routers/">Структура проєкту FastAPI: APIRouter, папки і модулі</a> — коли ендпоінтів стає забагато для одного файлу.</p>
 <p><strong>Джерела:</strong> FastAPI — <a href="https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-with-yield/">Dependencies with yield</a>, <a href="https://fastapi.tiangolo.com/advanced/events/">Lifespan Events</a>, <a href="https://fastapi.tiangolo.com/advanced/lifespan/">Lifespan Dependencies</a>, <a href="https://fastapi.tiangolo.com/advanced/testing-lifespan/">Testing Lifespan Dependencies</a>, <a href="https://fastapi.tiangolo.com/advanced/advanced-dependencies/#limit-dependency-concurrency">Advanced Dependencies: max_concurrency</a>.</p>
 
 
@@ -5142,6 +5143,9 @@
 
 
 
+
+  
+  
 
 
 

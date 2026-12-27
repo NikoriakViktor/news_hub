@@ -8,7 +8,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="In the previous chapter a dependency lived for one request: opened a connection, handed it over, closed it. Here are three harder questions that arise as…">
+        <meta name="description" content="When the code after yield in a FastAPI dependency runs, how to keep resources in lifespan while the server works, and how max_concurrency limits calls.">
       
       
         <meta name="author" content="Viktor Nikoriak">
@@ -37,7 +37,7 @@
     
     
       
-        <title>Dependencies: Lifetime and Limits — FastAPI</title>
+        <title>FastAPI Lifespan and Depends with yield: When Cleanup Runs</title>
       
     
     
@@ -81,8 +81,8 @@
     <meta property="og:type" content="article">
 <meta property="og:site_name" content="News Hub — FastAPI book">
 <meta property="og:locale" content="en_US">
-<meta property="og:title" content="Dependencies: Lifetime and Limits — FastAPI">
-<meta property="og:description" content="FastAPI from types and Pydantic to Docker, Compose and CI/CD, built around a news aggregator">
+<meta property="og:title" content="FastAPI Lifespan and Depends with yield: When Cleanup Runs">
+<meta property="og:description" content="When the code after yield in a FastAPI dependency runs, how to keep resources in lifespan while the server works, and how max_concurrency limits calls.">
 <meta property="article:author" content="https://nikoriak.dev/about/">
 <meta property="og:url" content="https://nikoriak.dev/news_hub/en/03_fastapi_core/dependencies_lifecycle/">
 <meta property="og:image" content="https://nikoriak.dev/news_hub/en/assets/og-card.png">
@@ -90,11 +90,11 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="News Hub — FastAPI book">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Dependencies: Lifetime and Limits — FastAPI">
-<meta name="twitter:description" content="FastAPI from types and Pydantic to Docker, Compose and CI/CD, built around a news aggregator">
+<meta name="twitter:title" content="FastAPI Lifespan and Depends with yield: When Cleanup Runs">
+<meta name="twitter:description" content="When the code after yield in a FastAPI dependency runs, how to keep resources in lifespan while the server works, and how max_concurrency limits calls.">
 <meta name="twitter:image" content="https://nikoriak.dev/news_hub/en/assets/og-card.png">
 
-  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": ["TechArticle", "Chapter"], "@id": "https://nikoriak.dev/news_hub/en/03_fastapi_core/dependencies_lifecycle/#chapter", "headline": "Dependencies: Lifetime and Limits", "name": "Dependencies: Lifetime and Limits", "description": "In the previous chapter a dependency lived for one request: opened a connection, handed it over, closed it. Here are three harder questions that arise as…", "url": "https://nikoriak.dev/news_hub/en/03_fastapi_core/dependencies_lifecycle/", "mainEntityOfPage": "https://nikoriak.dev/news_hub/en/03_fastapi_core/dependencies_lifecycle/", "image": "https://nikoriak.dev/news_hub/en/assets/og-card.png", "inLanguage": "en", "isAccessibleForFree": true, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@id": "https://nikoriak.dev/news_hub/en/#book"}, "author": {"@type": "Person", "@id": "https://nikoriak.dev/about/#person", "url": "https://nikoriak.dev/about/", "name": "Viktor Nikoriak"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "News Hub — a FastAPI book", "item": "https://nikoriak.dev/news_hub/en/"}, {"@type": "ListItem", "position": 2, "name": "Part II. The FastAPI Core", "item": "https://nikoriak.dev/news_hub/en/03_fastapi_core/"}, {"@type": "ListItem", "position": 3, "name": "Dependencies: Lifetime and Limits", "item": "https://nikoriak.dev/news_hub/en/03_fastapi_core/dependencies_lifecycle/"}]}]}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": ["TechArticle", "Chapter"], "@id": "https://nikoriak.dev/news_hub/en/03_fastapi_core/dependencies_lifecycle/#chapter", "headline": "FastAPI Lifespan and Depends with yield: When Cleanup Runs", "name": "FastAPI Lifespan and Depends with yield: When Cleanup Runs", "description": "When the code after yield in a FastAPI dependency runs, how to keep resources in lifespan while the server works, and how max_concurrency limits calls.", "url": "https://nikoriak.dev/news_hub/en/03_fastapi_core/dependencies_lifecycle/", "mainEntityOfPage": "https://nikoriak.dev/news_hub/en/03_fastapi_core/dependencies_lifecycle/", "image": "https://nikoriak.dev/news_hub/en/assets/og-card.png", "inLanguage": "en", "isAccessibleForFree": true, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@id": "https://nikoriak.dev/news_hub/en/#book"}, "author": {"@type": "Person", "@id": "https://nikoriak.dev/about/#person", "url": "https://nikoriak.dev/about/", "name": "Viktor Nikoriak"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "News Hub — a FastAPI book", "item": "https://nikoriak.dev/news_hub/en/"}, {"@type": "ListItem", "position": 2, "name": "FastAPI Basics: Endpoints, Parameters, Pydantic, Depends", "item": "https://nikoriak.dev/news_hub/en/03_fastapi_core/"}, {"@type": "ListItem", "position": 3, "name": "FastAPI Lifespan and Depends with yield: When Cleanup Runs", "item": "https://nikoriak.dev/news_hub/en/03_fastapi_core/dependencies_lifecycle/"}]}]}</script>
 </head>
   
   
@@ -161,7 +161,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Dependencies: Lifetime and Limits
+              FastAPI Lifespan and Depends with yield: When Cleanup Runs
             
           </span>
         </div>
@@ -4794,9 +4794,10 @@
   
 
 
-<h1 id="dependencies-lifetime-and-limits">Dependencies: Lifetime and Limits<a class="headerlink" href="#dependencies-lifetime-and-limits" title="Permanent link">&para;</a></h1>
+<h1 id="fastapi-lifespan-and-depends-with-yield-when-cleanup-runs">FastAPI Lifespan and Depends with yield: When Cleanup Runs<a class="headerlink" href="#fastapi-lifespan-and-depends-with-yield-when-cleanup-runs" title="Permanent link">&para;</a></h1>
 <div class="nk-author">Author: <a rel="author" href="https://nikoriak.dev/en/about/">Viktor Nikoriak</a></div>
 
+<p><strong>In short.</strong> By default the code after <code>yield</code> in a dependency runs <strong>after</strong> the response has gone to the client, so a <code>commit()</code> there can fail when the client has already seen success. Create resources for the whole life of the server in <code>lifespan</code>, and limit simultaneous calls of a dependency with <code>max_concurrency</code>.</p>
 <blockquote>
 <p><strong>What you will take away from this chapter.</strong> In the <a href="../dependencies/">previous chapter</a> a dependency lived for one request: opened a connection, handed it over, closed it. Here are three harder questions that arise as soon as the application goes into use. <strong>When exactly</strong> does the cleanup after <code>yield</code> run: before the response or after? How do you keep a resource <strong>for the whole time the server runs</strong> (a connection pool, an HTTP client)? And how do you stop fifty requests from grabbing five database connections at the same time? Code: <a href="https://github.com/NikoriakViktor/news_hub/tree/main/examples/fastapi_limits"><code>examples/fastapi_limits/</code></a>.</p>
 </blockquote>
@@ -5136,7 +5137,7 @@
 </ol>
 </details>
 <h2 id="next">What's next<a class="headerlink" href="#next" title="Permanent link">&para;</a></h2>
-<p><a href="../routers/">A Bigger Application: <code>APIRouter</code></a>: when there are too many endpoints for one file.</p>
+<p><a href="../routers/">FastAPI Project Structure: APIRouter in a Bigger App</a>: when there are too many endpoints for one file.</p>
 <p><strong>Sources:</strong> FastAPI — <a href="https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-with-yield/">Dependencies with yield</a>, <a href="https://fastapi.tiangolo.com/advanced/events/">Lifespan Events</a>, <a href="https://fastapi.tiangolo.com/advanced/lifespan/">Lifespan Dependencies</a>, <a href="https://fastapi.tiangolo.com/advanced/testing-lifespan/">Testing Lifespan Dependencies</a>, <a href="https://fastapi.tiangolo.com/advanced/advanced-dependencies/#limit-dependency-concurrency">Advanced Dependencies: max_concurrency</a>.</p>
 
 
@@ -5146,6 +5147,9 @@
 
 
 
+
+  
+  
 
 
 
