@@ -1,4 +1,11 @@
-# nginx і справжній IP клієнта
+---
+title: "nginx X-Forwarded-For: справжній IP клієнта у FastAPI"
+description: "Чому за nginx застосунок бачить одну адресу для всіх і як отримати справжній IP: X-Forwarded-For з remote_addr, FORWARDED_ALLOW_IPS в uvicorn, підробка."
+---
+
+# nginx X-Forwarded-For: справжній IP клієнта у FastAPI
+
+**Коротко.** За nginx застосунок бачить адресу nginx, а не клієнта. Запиши в nginx `proxy_set_header X-Forwarded-For $remote_addr;` і дозволь uvicorn вірити лише адресі nginx через `FORWARDED_ALLOW_IPS`. Значення `*` не став: тоді будь-хто підробить свою адресу й обійде ліміт входу.
 
 > Крок 11 · розділ 2 з 6. Код: [`nginx/nginx.conf`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/11_compose_deploy/nginx/nginx.conf), [`docker-compose.yml`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/11_compose_deploy/docker-compose.yml) (сервіси `api`, `nginx`, мережі).
 > Попередні кроки: rate limit — [крок 4](../04_middleware_redis/index.md), вхід адміна — [крок 8](../08_security/index.md). Приклад для запуску: [`examples/compose_deploy/forwarded_for.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/compose_deploy/forwarded_for.py).

@@ -1,4 +1,11 @@
-# Backup and Restore
+---
+title: "Postgres Backup in Docker: pg_dump, Restore and a Check"
+description: "How to back up PostgreSQL in Docker Compose: a script with pg_dump and gzip, why an archive is empty without pipefail, restore with psql and a check."
+---
+
+# Postgres Backup in Docker: pg_dump, Restore and a Check
+
+**In short.** For a backup run `pg_dump` inside the database container with `docker compose exec` and compress the result. Be sure to write `set -euo pipefail` in the script, otherwise a failure leaves an empty archive that looks real. Consider a backup ready only after a trial restore.
 
 > Step 11 · section 6 of 6. Code: [`scripts/backup.sh`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/11_compose_deploy/scripts/backup.sh), [`scripts/restore.sh`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/11_compose_deploy/scripts/restore.sh). An example to run: [`examples/compose_deploy/pipefail.sh`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/compose_deploy/pipefail.sh).
 

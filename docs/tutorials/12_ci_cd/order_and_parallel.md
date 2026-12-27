@@ -1,4 +1,11 @@
-# Порядок і паралельність
+---
+title: "GitHub Actions needs: порядок і паралельні jobs"
+description: "Як керувати порядком jobs у GitHub Actions: needs, паралельний запуск, що буде після помилки, fail-fast у matrix і timeout-minutes проти зависання."
+---
+
+# GitHub Actions needs: порядок і паралельні jobs
+
+**Коротко.** Jobs у GitHub Actions за замовчуванням ідуть паралельно, а порядок задає `needs`. Якщо job упав, залежні від нього пропускаються, решта працює далі. Для `matrix` постав `fail-fast: false`, щоб побачити результат усіх версій, і додай `timeout-minutes`, бо без нього завислий job чекає шість годин.
 
 > Крок 12 · розділ 3 з 4. Код: [`.github/workflows/news_hub.yml`](https://github.com/NikoriakViktor/news_hub/blob/main/.github/workflows/news_hub.yml) — `needs`, `strategy`, `timeout-minutes`.
 > Теорія: [Частина X. Docker, Compose і CI/CD](../../10_docker_and_ci/README.md). Приклади для запуску: [`examples/ci_cd/parallel_jobs.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/ci_cd/parallel_jobs.py), [`examples/ci_cd/waves.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/ci_cd/waves.py).
@@ -295,6 +302,6 @@ flowchart TD
     3. Окрема причина — окремий рядок у PR; і паралельно з тестами, а не після них (інакше подовжився б ланцюжок до `docker`).
     4. Він займатиме раннер до шести годин (межа GitHub), і PR увесь цей час чекатиме результату.
 
-**Далі:** [Права, секрети, публікація](permissions_and_publish.md).
+**Далі:** [GitHub Actions secrets і публікація образу в ghcr.io](permissions_and_publish.md).
 
 **Офіційна документація:** [GitHub Actions: Workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) — `on`, `jobs`, `needs`, `permissions`.

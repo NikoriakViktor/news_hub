@@ -1,4 +1,11 @@
-# Permissions, Secrets, Publishing
+---
+title: "GitHub Actions: Push a Docker Image to ghcr, Secrets"
+description: "How to pass secrets safely in GitHub Actions and push a Docker image to ghcr.io: GITHUB_TOKEN permissions, add-mask, sha and latest tags."
+---
+
+# GitHub Actions: Push a Docker Image to ghcr, Secrets
+
+**In short.** Keep passwords in Settings → Secrets, not in the workflow file. Publishing to `ghcr.io` needs no separate key: `GITHUB_TOKEN` with the `packages: write` permission is enough, and only in one job. Tag the image with the commit, and it is easy to go back to the previous version.
 
 > Step 12 · chapter 4 of 4. Code: [`.github/workflows/news_hub.yml`](https://github.com/NikoriakViktor/news_hub/blob/main/.github/workflows/news_hub.yml): `permissions`, the `docker` job (the step whose name starts with `.env для smoke`, "`.env` for smoke"), the `publish` job; [`scripts/make_env.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/scripts/make_env.py).
 > Theory: [Part X. Docker and CI/CD](../../10_docker_and_ci/README.md), [Part VIII. Security](../../08_security/README.md). Example to run: [`examples/ci_cd/github_env.sh`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/ci_cd/github_env.sh).

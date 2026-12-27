@@ -378,7 +378,7 @@ flowchart LR
 `.gitleaks.toml` — правила gitleaks за замовчуванням плюс винятки для навчальних значень. Кожен виняток —
 конкретне значення, а не ціла папка: справжній секрет у `tests/` чи `docs/` gitleaks знайде. Чому jobs саме такі
 й у такому порядку — [крок 12](../tutorials/12_ci_cd/what_to_check.md),
-[порядок і паралельність](../tutorials/12_ci_cd/order_and_parallel.md).
+[GitHub Actions needs: порядок і паралельні jobs](../tutorials/12_ci_cd/order_and_parallel.md).
 
 ## Довідка { #reference }
 

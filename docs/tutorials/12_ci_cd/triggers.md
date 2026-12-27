@@ -1,4 +1,11 @@
-# Коли CI запускається
+---
+title: "GitHub Actions не запускається: on, branches і paths"
+description: "Коли запускається workflow у GitHub Actions: pull_request і push, що означає branches, фільтр paths, concurrency для старих запусків і перевірка скриптом."
+---
+
+# GitHub Actions не запускається: on, branches і paths
+
+**Коротко.** Коли запускати workflow, каже розділ `on`. Якщо він не стартує на PR, перевір фільтри: `branches` означає гілку, **у яку** зливають, а `paths` пропускає запуск, коли змінені файли не підходять. Щоб новий push скасовував попередній запуск, додай `concurrency`.
 
 > Крок 12 · розділ 1 з 4. Код: [`.github/workflows/news_hub.yml`](https://github.com/NikoriakViktor/news_hub/blob/main/.github/workflows/news_hub.yml) — блоки `on`, `concurrency`, `env`, `defaults`.
 > Теорія: [Частина X. Docker, Compose і CI/CD](../../10_docker_and_ci/README.md). Приклади для запуску: [`examples/ci_cd/ci_by_hand.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/ci_cd/ci_by_hand.py), [`examples/ci_cd/triggers.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/ci_cd/triggers.py).
@@ -380,6 +387,6 @@ defaults:
     3. Лише `news_hub.yml` (рядок 5): сам workflow є в його `paths`. `steps.yml` і `docs.yml` — ні.
     4. Новий прогін у тій самій групі (workflow + ref) скасовує попередній, ще не завершений.
 
-**Далі:** [Що саме перевіряти](what_to_check.md).
+**Далі:** [GitHub Actions pytest: версії Python, PostgreSQL, аудит](what_to_check.md).
 
 **Офіційна документація:** [GitHub Actions: Events](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows) — коли запускається.

@@ -1,4 +1,11 @@
-# Права, секрети, публікація
+---
+title: "GitHub Actions secrets і публікація образу в ghcr.io"
+description: "Як безпечно передати секрети в GitHub Actions і опублікувати Docker-образ у ghcr.io: permissions для GITHUB_TOKEN, add-mask, теги sha і latest."
+---
+
+# GitHub Actions secrets і публікація образу в ghcr.io
+
+**Коротко.** Паролі зберігай у Settings → Secrets, а не у файлі workflow. Для публікації в `ghcr.io` окремий ключ не потрібен: досить `GITHUB_TOKEN` з правом `packages: write`, і лише в одному job. Образ позначай тегом коміту, тоді легко повернутися до попередньої версії.
 
 > Крок 12 · розділ 4 з 4. Код: [`.github/workflows/news_hub.yml`](https://github.com/NikoriakViktor/news_hub/blob/main/.github/workflows/news_hub.yml) — `permissions`, job `docker` (крок «.env для smoke»), job `publish`; [`scripts/make_env.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/scripts/make_env.py).
 > Теорія: [Частина X. Docker, Compose і CI/CD](../../10_docker_and_ci/README.md), [Частина VIII. Безпека](../../08_security/README.md). Приклад для запуску: [`examples/ci_cd/github_env.sh`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/ci_cd/github_env.sh).

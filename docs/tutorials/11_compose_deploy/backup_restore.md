@@ -1,4 +1,11 @@
-# Бекап і відновлення
+---
+title: "Бекап PostgreSQL у Docker: pg_dump і відновлення"
+description: "Як зробити бекап PostgreSQL у Docker Compose: скрипт з pg_dump і gzip, чому без pipefail архів порожній, відновлення через psql і перевірка бекапу."
+---
+
+# Бекап PostgreSQL у Docker: pg_dump і відновлення
+
+**Коротко.** Для бекапу запусти `pg_dump` усередині контейнера бази через `docker compose exec` і стисни результат. У скрипті обов'язково напиши `set -euo pipefail`, інакше після збою лишиться порожній архів, схожий на справжній. Бекап вважай готовим лише після пробного відновлення.
 
 > Крок 11 · розділ 6 з 6. Код: [`scripts/backup.sh`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/11_compose_deploy/scripts/backup.sh), [`scripts/restore.sh`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/11_compose_deploy/scripts/restore.sh). Приклад для запуску: [`examples/compose_deploy/pipefail.sh`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/compose_deploy/pipefail.sh).
 

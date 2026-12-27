@@ -1,4 +1,11 @@
-# Deploying to a Server
+---
+title: "Deploy Docker Compose to a VPS: Firewall, HTTPS, Updates"
+description: "How to deploy a Docker Compose project to a VPS: a user and SSH key, the firewall, why Docker bypasses ufw, HTTPS, updates, downtime and two API copies."
+---
+
+# Deploy Docker Compose to a VPS: Firewall, HTTPS, Updates
+
+**In short.** On the server create a separate user, log in with an SSH key, open ports 22, 80 and 443, get the project with git and run `docker compose up -d --build --wait`. Do not publish database ports: Docker opens them around `ufw`. For HTTPS use certbot or Caddy.
 
 > Step 11 · section 5 of 6. Code: [`docker-compose.yml`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/11_compose_deploy/docker-compose.yml), [`docker-compose.dev.yml`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/11_compose_deploy/docker-compose.dev.yml), [`nginx/nginx.conf`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/11_compose_deploy/nginx/nginx.conf).
 
@@ -265,4 +272,4 @@ The same image suits all three: PaaS and Kubernetes run a container with the sam
     3. nginx resolved the address of the name `api` at startup, when there was one copy. `docker compose exec nginx nginx -s reload`, and it asks the Compose DNS again.
     4. The counter is in Redis (`rate:login:10.28.0.1`), shared by both copies. In the check 12 attempts split 6 / 6, and `429` came from the sixth.
 
-**Next:** [Backup and Restore](backup_restore.md): what to do when the data is gone.
+**Next:** [Postgres Backup in Docker: pg_dump, Restore and a Check](backup_restore.md): what to do when the data is gone.

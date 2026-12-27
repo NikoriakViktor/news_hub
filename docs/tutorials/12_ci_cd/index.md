@@ -1,4 +1,11 @@
-# Крок 12. CI/CD на GitHub Actions
+---
+title: "GitHub Actions для FastAPI: тести, Docker і публікація"
+description: "Як налаштувати CI/CD для проєкту на FastAPI у GitHub Actions: тести на кожен PR, PostgreSQL і Redis, збірка образу й публікація. Крок 12 агрегатора новин."
+---
+
+# GitHub Actions для FastAPI: тести, Docker і публікація
+
+**Коротко.** GitHub Actions сам запускає перевірки на кожну зміну: тести на двох версіях Python, PostgreSQL і Redis, збірку Docker-образу й пошук вразливостей. Результат видно в pull request. Коли код злито в `main`, той самий файл публікує готовий образ у реєстрі.
 
 > **Код кроку:** [`steps/12_ci_cd`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/12_ci_cd), workflow — [`.github/workflows/news_hub.yml`](https://github.com/NikoriakViktor/news_hub/blob/main/.github/workflows/news_hub.yml) у корені репозиторію.
 >
@@ -46,10 +53,10 @@
 
 | Що | Де | Розділ |
 |---|---|---|
-| тригери: PR у будь-яку гілку, push лише в `main`, `paths`, `workflow_dispatch`, `concurrency` | `.github/workflows/news_hub.yml` | [Коли CI запускається](triggers.md) |
-| сім jobs: matrix Python 3.11 / 3.13, мінімальні версії через `uv`, PostgreSQL + Redis і `alembic check`, `mypy --strict`, залежності й секрети (lock, `pip-audit`, gitleaks), образ + smoke | `news_hub.yml`, `requirements.lock`, `.gitleaks.toml`, `Dockerfile`, `scripts/smoke.sh`, `scripts/make_env.py` | [Що саме перевіряти](what_to_check.md) |
-| граф `needs`: що йде паралельно, що чекає; `fail-fast`, `timeout-minutes` | `news_hub.yml` | [Порядок і паралельність](order_and_parallel.md) |
-| `permissions`, згенеровані секрети з `::add-mask::`, публікація образу в `ghcr.io` | `news_hub.yml` (`docker`, `publish`) | [Права, секрети, публікація](permissions_and_publish.md) |
+| тригери: PR у будь-яку гілку, push лише в `main`, `paths`, `workflow_dispatch`, `concurrency` | `.github/workflows/news_hub.yml` | [GitHub Actions не запускається: on, branches і paths](triggers.md) |
+| сім jobs: matrix Python 3.11 / 3.13, мінімальні версії через `uv`, PostgreSQL + Redis і `alembic check`, `mypy --strict`, залежності й секрети (lock, `pip-audit`, gitleaks), образ + smoke | `news_hub.yml`, `requirements.lock`, `.gitleaks.toml`, `Dockerfile`, `scripts/smoke.sh`, `scripts/make_env.py` | [GitHub Actions pytest: версії Python, PostgreSQL, аудит](what_to_check.md) |
+| граф `needs`: що йде паралельно, що чекає; `fail-fast`, `timeout-minutes` | `news_hub.yml` | [GitHub Actions needs: порядок і паралельні jobs](order_and_parallel.md) |
+| `permissions`, згенеровані секрети з `::add-mask::`, публікація образу в `ghcr.io` | `news_hub.yml` (`docker`, `publish`) | [GitHub Actions secrets і публікація образу в ghcr.io](permissions_and_publish.md) |
 
 ## Архітектура: було → стало { #architecture }
 
@@ -111,10 +118,10 @@ flowchart TD
 
 ## Порядок читання { #reading-order }
 
-1. [Коли CI запускається](triggers.md) — анатомія workflow, тригери, `paths`, `concurrency`.
-2. [Що саме перевіряти](what_to_check.md) — сім jobs і що ловить кожен; мінімальні версії, `alembic check`, lock, `pip-audit`, gitleaks, smoke.
-3. [Порядок і паралельність](order_and_parallel.md) — граф `needs`, хвилі, `fail-fast`.
-4. [Права, секрети, публікація](permissions_and_publish.md) — `GITHUB_TOKEN`, `::add-mask::`, образ у `ghcr.io`, автоматичний деплой чи ні.
+1. [GitHub Actions не запускається: on, branches і paths](triggers.md) — анатомія workflow, тригери, `paths`, `concurrency`.
+2. [GitHub Actions pytest: версії Python, PostgreSQL, аудит](what_to_check.md) — сім jobs і що ловить кожен; мінімальні версії, `alembic check`, lock, `pip-audit`, gitleaks, smoke.
+3. [GitHub Actions needs: порядок і паралельні jobs](order_and_parallel.md) — граф `needs`, хвилі, `fail-fast`.
+4. [GitHub Actions secrets і публікація образу в ghcr.io](permissions_and_publish.md) — `GITHUB_TOKEN`, `::add-mask::`, образ у `ghcr.io`, автоматичний деплой чи ні.
 5. [Контрольна точка](checkpoint.md) — перевірки, практика, самоперевірка.
 
 Теорія до кроку — [Частина X. Docker, Compose і CI/CD](../../10_docker_and_ci/README.md) і [Частина VII. Тестування API](../../07_testing/README.md).
@@ -189,7 +196,7 @@ git diff --no-index steps/11_compose_deploy/scripts steps/12_ci_cd/scripts
 
 ## Що далі { #next }
 
-Почни з розділу [Коли CI запускається](triggers.md) і йди за [порядком читання](#reading-order); крок закриває [контрольна точка](checkpoint.md). А після кроку — ось що далі.
+Почни з розділу [GitHub Actions не запускається: on, branches і paths](triggers.md) і йди за [порядком читання](#reading-order); крок закриває [контрольна точка](checkpoint.md). А після кроку — ось що далі.
 
 Це останній крок Zero to Hero: `news_hub` пройшов шлях від парсера HTML до сервісу, який перевіряє кожну свою зміну. Далі:
 

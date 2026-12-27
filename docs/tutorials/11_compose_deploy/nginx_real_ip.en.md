@@ -1,4 +1,11 @@
-# nginx and the Real Client IP
+---
+title: "nginx X-Forwarded-For and uvicorn: Get the Real Client IP"
+description: "Why an app behind nginx sees one address for everyone and how to get the real IP: X-Forwarded-For with remote_addr, FORWARDED_ALLOW_IPS and spoofing."
+---
+
+# nginx X-Forwarded-For and uvicorn: Get the Real Client IP
+
+**In short.** Behind nginx the application sees the address of nginx, not of the client. Write `proxy_set_header X-Forwarded-For $remote_addr;` in nginx and let uvicorn trust only the nginx address with `FORWARDED_ALLOW_IPS`. Do not set it to `*`: then anyone can fake their address and get around the login limit.
 
 > Step 11 · section 2 of 6. Code: [`nginx/nginx.conf`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/11_compose_deploy/nginx/nginx.conf), [`docker-compose.yml`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/11_compose_deploy/docker-compose.yml) (the `api` and `nginx` services, the networks).
 > Earlier steps: rate limit in [step 4](../04_middleware_redis/index.md), admin login in [step 8](../08_security/index.md). An example to run: [`examples/compose_deploy/forwarded_for.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/compose_deploy/forwarded_for.py).

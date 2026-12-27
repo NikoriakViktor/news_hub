@@ -606,7 +606,7 @@ Webhook — найкращий приклад «було → стало». Ра�
 текст помилки — у журналі. Відповідь без Redis — `503 {"status":"unavailable","checks":{"database":"ok","redis":"ConnectionError"}}`
 ([Модель даних](data_model.md#redis-down)).
 
-**Крок:** 10, [Здоров'я і зупинка](../tutorials/10_docker/health_shutdown.md).
+**Крок:** 10, [Docker healthcheck без curl і коректна зупинка](../tutorials/10_docker/health_shutdown.md).
 
 ## Тестові двійники { #test-doubles }
 

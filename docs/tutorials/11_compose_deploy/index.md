@@ -1,4 +1,11 @@
-# Крок 11. Docker Compose і деплой
+---
+title: "Docker Compose у production: nginx, API, PostgreSQL"
+description: "Як запустити весь проєкт на сервері через Docker Compose: nginx, FastAPI, PostgreSQL, Redis і міграції однією командою. Крок 11 агрегатора новин."
+---
+
+# Docker Compose у production: nginx, API, PostgreSQL
+
+**Коротко.** У production Docker Compose запускає всю систему одним файлом: базу, Redis, міграції, API і nginx. Назовні відкритий лише nginx, база й Redis портів не мають. Команда `docker compose up -d --build --wait` збирає образ, дотримується порядку запуску й чекає, поки все буде готове.
 
 > **Код кроку:** [`steps/11_compose_deploy`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/11_compose_deploy).
 >
@@ -51,12 +58,12 @@ docker run -d --name api --network news -p 8000:8000 -v news_data:/data \
 
 | Що | Де | Розділ |
 |---|---|---|
-| уся система: `postgres`, `redis`, `migrate`, `api`, `nginx`; `depends_on` з умовами, healthchecks, профілі `polling` і `twin` | `docker-compose.yml` | [Порядок запуску: healthy, а не «запущено»](startup_order.md) |
-| nginx перед API, мережі `backend` і `edge`, `FORWARDED_ALLOW_IPS`, `server_tokens off` | `nginx/nginx.conf`, `docker-compose.yml` | [nginx і справжній IP клієнта](nginx_real_ip.md) |
+| уся система: `postgres`, `redis`, `migrate`, `api`, `nginx`; `depends_on` з умовами, healthchecks, профілі `polling` і `twin` | `docker-compose.yml` | [docker compose depends_on: чекати базу й міграції](startup_order.md) |
+| nginx перед API, мережі `backend` і `edge`, `FORWARDED_ALLOW_IPS`, `server_tokens off` | `nginx/nginx.conf`, `docker-compose.yml` | [nginx X-Forwarded-For: справжній IP клієнта у FastAPI](nginx_real_ip.md) |
 | `.env` поза git, значення з `$` в одинарних лапках, перевірка повного bcrypt-хешу; `DOCS_ENABLED=false` на сервері | `.env.example`, `.gitignore`, `news_hub/security.py` | [Секрети в `.env`](env_secrets.md) |
-| реєстрація бота в Telegram — у фоні з повторами | `news_hub/api.py` | [Зовнішній сервіс не зупиняє старт](external_services.md) |
-| сервер: firewall, `.env` з правами 600, HTTPS, оновлення, репліки; порти бази лише для розробки | `docker-compose.dev.yml` | [Деплой на сервер](deploy.md) |
-| бекап і відновлення бази | `scripts/backup.sh`, `scripts/restore.sh` | [Бекап і відновлення](backup_restore.md) |
+| реєстрація бота в Telegram — у фоні з повторами | `news_hub/api.py` | [FastAPI не стартує через зовнішній сервіс: як виправити](external_services.md) |
+| сервер: firewall, `.env` з правами 600, HTTPS, оновлення, репліки; порти бази лише для розробки | `docker-compose.dev.yml` | [Деплой Docker Compose на VPS: сервер, firewall, HTTPS](deploy.md) |
+| бекап і відновлення бази | `scripts/backup.sh`, `scripts/restore.sh` | [Бекап PostgreSQL у Docker: pg_dump і відновлення](backup_restore.md) |
 
 ## Архітектура: було → стало { #architecture }
 
@@ -126,12 +133,12 @@ flowchart TD
 
 ## Порядок читання { #reading-order }
 
-1. [Порядок запуску: healthy, а не «запущено»](startup_order.md) — `depends_on` з умовами, `migrate`, healthchecks, хронологія старту.
-2. [nginx і справжній IP клієнта](nginx_real_ip.md) — чому за проксі всі клієнти стають одним і як цього уникнути, не дозволивши підробити IP.
+1. [docker compose depends_on: чекати базу й міграції](startup_order.md) — `depends_on` з умовами, `migrate`, healthchecks, хронологія старту.
+2. [nginx X-Forwarded-For: справжній IP клієнта у FastAPI](nginx_real_ip.md) — чому за проксі всі клієнти стають одним і як цього уникнути, не дозволивши підробити IP.
 3. [Секрети в `.env`](env_secrets.md) — `${VAR:?…}`, `$` у хеші bcrypt, перевірка при старті.
-4. [Зовнішній сервіс не зупиняє старт](external_services.md) — Telegram недоступний, а API працює.
-5. [Деплой на сервер](deploy.md) — сервер, firewall, HTTPS, оновлення і простій, репліки, де запускати.
-6. [Бекап і відновлення](backup_restore.md) — `pg_dump`, `pipefail`, перевірка відновленням.
+4. [FastAPI не стартує через зовнішній сервіс: як виправити](external_services.md) — Telegram недоступний, а API працює.
+5. [Деплой Docker Compose на VPS: сервер, firewall, HTTPS](deploy.md) — сервер, firewall, HTTPS, оновлення і простій, репліки, де запускати.
+6. [Бекап PostgreSQL у Docker: pg_dump і відновлення](backup_restore.md) — `pg_dump`, `pipefail`, перевірка відновленням.
 7. [Контрольна точка](checkpoint.md) — тести, чекліст, практика, самоперевірка.
 
 Теорія до кроку — [Частина X. Docker, Compose і CI/CD](../../10_docker_and_ci/README.md). Чому `$` у `.env` поводиться по-різному в різних інструментах — [`$` у `.env`](../../02_typing_and_pydantic/settings.md#dollar).
@@ -162,7 +169,7 @@ export REDIS_URL=redis://localhost:6379/0
 alembic upgrade head && fastapi dev
 ```
 
-Бот у режимі polling — `docker compose --profile polling up -d`. З `TELEGRAM_WEBHOOK_URL` бот працює всередині `api`, окремий сервіс не потрібен. Двійник Telegram з кроку 9 — `docker compose --profile twin up -d` (налаштування — у розділі [Зовнішній сервіс не зупиняє старт](external_services.md#twin)).
+Бот у режимі polling — `docker compose --profile polling up -d`. З `TELEGRAM_WEBHOOK_URL` бот працює всередині `api`, окремий сервіс не потрібен. Двійник Telegram з кроку 9 — `docker compose --profile twin up -d` (налаштування — у розділі [Telegram недоступний на старті](external_services.md#twin)).
 
 !!! note "Як перевірялись виводи на сторінках кроку"
     Усі виводи — із запусків 2026-12-16: Docker Compose v2.40 (Docker 29.1), uvicorn 0.58 в образі, на машині,
@@ -197,7 +204,7 @@ $ git diff --no-index --stat steps/10_docker/news_hub steps/11_compose_deploy/ne
 
 ## Що далі { #next }
 
-Почни з розділу [Порядок запуску](startup_order.md) і йди за [порядком читання](#reading-order); крок закриває [контрольна точка](checkpoint.md). А після кроку — ось що далі.
+Почни з розділу [depends_on і міграції](startup_order.md) і йди за [порядком читання](#reading-order); крок закриває [контрольна точка](checkpoint.md). А після кроку — ось що далі.
 
 [Крок 12. CI/CD на GitHub Actions](../12_ci_cd/index.md): те, що тут перевіряли руками, — тести, типи, збірка образу, запуск і перевірка `/health/ready` — робитиме GitHub Actions на кожен pull request.
 

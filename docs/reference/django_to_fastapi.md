@@ -168,8 +168,8 @@ Django-книга: [тестування Django](https://nikoriak.dev/notes_chat
 |---|---|---|
 | Gunicorn + nginx | uvicorn + nginx | [Деплой](../tutorials/11_compose_deploy/deploy.md) |
 | `collectstatic` | немає статики | — |
-| `migrate` при деплої | окремий сервіс `migrate` у Compose до старту `api` | [Порядок запуску](../tutorials/11_compose_deploy/startup_order.md) |
-| `SECURE_PROXY_SSL_HEADER`, `USE_X_FORWARDED_HOST` | `FORWARDED_ALLOW_IPS` для uvicorn | [nginx і IP клієнта](../tutorials/11_compose_deploy/nginx_real_ip.md) |
+| `migrate` при деплої | окремий сервіс `migrate` у Compose до старту `api` | [depends_on і міграції](../tutorials/11_compose_deploy/startup_order.md) |
+| `SECURE_PROXY_SSL_HEADER`, `USE_X_FORWARDED_HOST` | `FORWARDED_ALLOW_IPS` для uvicorn | [nginx і справжній IP](../tutorials/11_compose_deploy/nginx_real_ip.md) |
 
 Django-книга: [nginx, Gunicorn, uvicorn](https://nikoriak.dev/notes_chat_app/11_deployment/deploy_12_nginx_gunicorn_uvicorn_full/).
 

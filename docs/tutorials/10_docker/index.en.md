@@ -1,4 +1,11 @@
-# Step 10. The Docker Image
+---
+title: "Dockerize a Python App: a FastAPI Project Step by Step"
+description: "How to dockerize a finished FastAPI application: what goes into the image, layer order, a non-root user, data and shutdown. Step 10 of the aggregator."
+---
+
+# Dockerize a Python App: a FastAPI Project Step by Step
+
+**In short.** A Docker image contains the application together with Python and its libraries, so it runs the same on any server. The API, the migrations and the Telegram bot all run from one image; only the command changes. Secrets and data are not put into the image: they are passed at start.
 
 > **Code of this step:** [`steps/10_docker`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/10_docker).
 >
@@ -50,10 +57,10 @@ The main point: what is inside is decided **once**, at build time. Where it goes
 
 | What | Where | Chapter |
 |---|---|---|
-| `.dockerignore`; runtime dependencies separate from development ones | `.dockerignore`, `requirements.txt`, `requirements-dev.txt` | [What Gets into the Image](image_contents.md) |
-| the order of instructions: dependencies in their own layer, code last | `Dockerfile` | [Layers and the Cache](layers_cache.md) |
-| the user `app` with UID 10001, SQLite on the `/data` volume, `ENV` for Python; `--env-file` without quotes | `Dockerfile`, `news_hub/security.py` | [The User, Data and Environment Variables](user_data_env.md) |
-| `/health` and `/health/ready`, `HEALTHCHECK`, `CMD` in exec form, one process | `news_hub/api.py`, `Dockerfile` | [Health and Shutdown](health_shutdown.md) |
+| `.dockerignore`; runtime dependencies separate from development ones | `.dockerignore`, `requirements.txt`, `requirements-dev.txt` | [.dockerignore for Python: Example and a Smaller Image](image_contents.md) |
+| the order of instructions: dependencies in their own layer, code last | `Dockerfile` | [Docker Layer Caching: Stop Reinstalling pip Packages](layers_cache.md) |
+| the user `app` with UID 10001, SQLite on the `/data` volume, `ENV` for Python; `--env-file` without quotes | `Dockerfile`, `news_hub/security.py` | [Docker Non-Root User for Python: Volumes and env-file](user_data_env.md) |
+| `/health` and `/health/ready`, `HEALTHCHECK`, `CMD` in exec form, one process | `news_hub/api.py`, `Dockerfile` | [Docker Healthcheck without curl and Graceful Shutdown](health_shutdown.md) |
 | image tests: contents, user, healthcheck, `docker stop`, migrations on the volume | `tests/docker/test_image.py`, `pytest.ini` | [Checkpoint](checkpoint.md#check) |
 
 ## Architecture: before → after { #architecture }
@@ -165,10 +172,10 @@ The application code hardly changed: we added `/health/ready`, the `--env-file` 
 
 ## Reading order { #reading-order }
 
-1. [What Gets into the Image](image_contents.md): the old Dockerfile over News Hub, `.dockerignore`, two dependency files.
-2. [Layers and the Cache](layers_cache.md): why a rebuild takes a second instead of half a minute.
-3. [The User, Data and Environment Variables](user_data_env.md): not root, a volume, `localhost` inside a container, `--env-file`.
-4. [Health and Shutdown](health_shutdown.md): liveness and readiness, `HEALTHCHECK`, `SIGTERM`, one process.
+1. [.dockerignore for Python: Example and a Smaller Image](image_contents.md): the old Dockerfile over News Hub, `.dockerignore`, two dependency files.
+2. [Docker Layer Caching: Stop Reinstalling pip Packages](layers_cache.md): why a rebuild takes a second instead of half a minute.
+3. [Docker Non-Root User for Python: Volumes and env-file](user_data_env.md): not root, a volume, `localhost` inside a container, `--env-file`.
+4. [Docker Healthcheck without curl and Graceful Shutdown](health_shutdown.md): liveness and readiness, `HEALTHCHECK`, `SIGTERM`, one process.
 5. [Checkpoint](checkpoint.md): image tests, the bot in a container, practice, self-check.
 
 The theory behind this step is in [Part X. Docker and CI/CD](../../10_docker_and_ci/README.md).
@@ -218,7 +225,7 @@ Without caches (`__pycache__`, `.mypy_cache`): 17 files, `+416 −37`. The new f
 
 ## What comes next { #next }
 
-Start with the chapter [What Gets into the Image](image_contents.md) and follow the [reading order](#reading-order); the [checkpoint](checkpoint.md) closes the step. And after the step, here is what comes next.
+Start with the chapter [.dockerignore for Python: Example and a Smaller Image](image_contents.md) and follow the [reading order](#reading-order); the [checkpoint](checkpoint.md) closes the step. And after the step, here is what comes next.
 
 [Step 11. Docker Compose and Deployment](../11_compose_deploy/index.md): four `docker run` commands in the right order, a network and a volume are already a system. Step 11 will describe it in one `docker-compose.yml`: PostgreSQL instead of SQLite, migrations before the API, nginx in front, the bot next to them, and will move it to a server.
 

@@ -1,4 +1,11 @@
-# Order and Parallelism
+---
+title: "GitHub Actions needs: Job Order and Parallel Jobs"
+description: "How to control the order of jobs in GitHub Actions: needs, parallel runs, what happens after a failure, fail-fast in a matrix and timeout-minutes."
+---
+
+# GitHub Actions needs: Job Order and Parallel Jobs
+
+**In short.** Jobs in GitHub Actions run in parallel by default, and `needs` sets the order. If a job fails, the jobs that depend on it are skipped and the rest go on. For a `matrix` set `fail-fast: false` to see the result of every version, and add `timeout-minutes`, because without it a hung job waits six hours.
 
 > Step 12 · chapter 3 of 4. Code: [`.github/workflows/news_hub.yml`](https://github.com/NikoriakViktor/news_hub/blob/main/.github/workflows/news_hub.yml): `needs`, `strategy`, `timeout-minutes`.
 > Theory: [Part X. Docker and CI/CD](../../10_docker_and_ci/README.md). Examples to run: [`examples/ci_cd/parallel_jobs.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/ci_cd/parallel_jobs.py), [`examples/ci_cd/waves.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/ci_cd/waves.py).
@@ -297,6 +304,6 @@ Without `timeout-minutes` a job can run up to six hours, which is as much as Git
     3. A separate cause is a separate line in the PR; and it runs in parallel with the tests, not after them (otherwise the chain to `docker` would get longer).
     4. It occupies a runner for up to six hours (the GitHub limit), and the PR waits for the result all that time.
 
-**Next:** [Permissions, Secrets, Publishing](permissions_and_publish.md).
+**Next:** [GitHub Actions: Push a Docker Image to ghcr, Secrets](permissions_and_publish.md).
 
 **Official documentation:** [GitHub Actions: Workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax): `on`, `jobs`, `needs`, `permissions`.

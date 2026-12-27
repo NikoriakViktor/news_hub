@@ -1,4 +1,11 @@
-# Контрольна точка: крок 10
+---
+title: "Завдання з Docker для Python: збери й полагодь образ"
+description: "Практика Docker на Python-проєкті: перевірка образу, чекліст, типові помилки, бот з того самого образу, перехід на Python 3.13 і пошук помилки."
+---
+
+# Завдання з Docker для Python: збери й полагодь образ
+
+**Коротко.** Щоб закріпити Docker, збери образ і перевір, що в ньому немає `.env` і тестів, а процес працює не від root. Потім запусти з того самого образу Telegram-бота, перейди на новішу версію Python і знайди помилку в чужому `Dockerfile`.
 
 ## Перевір, що крок робочий { #check }
 
@@ -206,7 +213,7 @@ $ docker inspect -f '{{.State.ExitCode}}' fb
 
 ??? success "Відповідь"
 
-    1. **`COPY . .` перед `pip install`.** Зміна будь-якого файлу інвалідує шар залежностей — 34 с на кожне перезбирання замість 1.3 с. Спершу `COPY requirements.txt .` і `pip install`, потім `COPY . .` ([Шари й кеш](layers_cache.md)).
+    1. **`COPY . .` перед `pip install`.** Зміна будь-якого файлу інвалідує шар залежностей — 34 с на кожне перезбирання замість 1.3 с. Спершу `COPY requirements.txt .` і `pip install`, потім `COPY . .` ([Docker кеш: чому pip install щоразу заново](layers_cache.md)).
     2. **Ключ в образі.** `ENV` у Dockerfile записується в метадані образу: `docker history` і `docker inspect` покажуть його кожному, хто має образ. Ключ — при запуску: `--env-file .env` чи `-e`, а в Compose — `env_file` / secrets.
     3. **Shell-форма `CMD`.** PID 1 — `/bin/sh`, він не передає `SIGTERM` uvicorn: `docker stop` чекає 10 с і вбиває (`137`), `lifespan` не виконується. Exec-форма: `CMD ["uvicorn", "news_hub.api:app", "--host", "0.0.0.0", "--port", "8000"]`.
 

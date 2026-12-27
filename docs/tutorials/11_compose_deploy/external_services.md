@@ -1,4 +1,11 @@
-# Зовнішній сервіс не зупиняє старт
+---
+title: "FastAPI не стартує через зовнішній сервіс: як виправити"
+description: "Чому виняток у lifespan зупиняє весь API, коли Telegram недоступний, і як винести підключення у фонову задачу asyncio з повторами й коректною зупинкою."
+---
+
+# FastAPI не стартує через зовнішній сервіс: як виправити
+
+**Коротко.** Виняток у `lifespan` зупиняє весь застосунок, тож недоступний Telegram може вимкнути сайт. Обов'язкові для старту лише база й Redis. Решту підключай у фоновій задачі `asyncio.create_task` з повторами й паузами, а помилку ключа `401` не повторюй, а запиши в журнал.
 
 > Крок 11 · розділ 4 з 6. Код: [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/11_compose_deploy/news_hub/api.py) (`start_bot`, `register_bot`), [`tests/integration/test_telegram_webhook.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/11_compose_deploy/tests/integration/test_telegram_webhook.py).
 > Бот і webhook — [крок 9](../09_telegram_bot/index.md). Приклади для запуску: [`examples/compose_deploy/background_retry.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/compose_deploy/background_retry.py), [`examples/compose_deploy/telegram_lifespan.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/compose_deploy/telegram_lifespan.py).
@@ -350,6 +357,6 @@ $ docker compose logs --no-log-prefix nginx | grep telegram
     3. Повторювати має сенс лише збої мережі й Telegram. Помилку в нашому коді повтор не виправить, а `except Exception` сховав би її в нескінченному циклі.
     4. Пауза рахується після невдалої спроби, а сама спроба теж триває: пошук імені `twin` у DNS Docker займає кілька секунд, перш ніж повернути «Name or service not known».
 
-**Далі:** [Деплой на сервер](deploy.md) — як цей стек переноситься на справжню машину.
+**Далі:** [Деплой Docker Compose на VPS: сервер, firewall, HTTPS](deploy.md) — як цей стек переноситься на справжню машину.
 
 **Офіційна документація:** [Compose file reference](https://docs.docker.com/reference/compose-file/services/) — `depends_on`, `healthcheck`; [Behind a Proxy](https://fastapi.tiangolo.com/uk/advanced/behind-a-proxy/) — `root_path` і заголовки проксі.

@@ -1,4 +1,11 @@
-# Порядок запуску: healthy, а не «запущено»
+---
+title: "docker compose depends_on: чекати базу й міграції"
+description: "Чому depends_on не чекає готовності бази: condition service_healthy, healthcheck, окремий сервіс міграцій Alembic і service_completed_successfully."
+---
+
+# docker compose depends_on: чекати базу й міграції
+
+**Коротко.** Звичайний `depends_on` чекає лише запуску контейнера, а не готовності бази. Додай базі `healthcheck`, а в `depends_on` напиши `condition: service_healthy`. Міграції винеси в окремий сервіс, який виконується один раз, і нехай API чекає на нього з `service_completed_successfully`.
 
 > Крок 11 · розділ 1 з 6. Код: [`docker-compose.yml`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/11_compose_deploy/docker-compose.yml).
 > Теорія: [Частина X. Docker, Compose і CI/CD](../../10_docker_and_ci/README.md). Приклад для запуску: [`examples/compose_deploy/startup_race.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/compose_deploy/startup_race.py).
@@ -463,4 +470,4 @@ FAILED: Can't locate revision identified by '9999'
 | `docker compose down` / `down -v` | зупинити й видалити контейнери / і томи (дані!) |
 | `docker compose config` | файл після підстановки змінних |
 
-**Далі:** [nginx і справжній IP клієнта](nginx_real_ip.md) — що змінюється для API, коли перед ним стоїть проксі.
+**Далі:** [nginx X-Forwarded-For: справжній IP клієнта у FastAPI](nginx_real_ip.md) — що змінюється для API, коли перед ним стоїть проксі.

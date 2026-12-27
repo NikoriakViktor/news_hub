@@ -378,7 +378,7 @@ flowchart LR
 `.gitleaks.toml` holds the default gitleaks rules plus exceptions for teaching values. Each exception is
 a specific value, not a whole folder: gitleaks will still find a real secret in `tests/` or `docs/`. Why the jobs are exactly these
 and in this order: [step 12](../tutorials/12_ci_cd/what_to_check.md),
-[order and parallelism](../tutorials/12_ci_cd/order_and_parallel.md).
+[GitHub Actions needs: Job Order and Parallel Jobs](../tutorials/12_ci_cd/order_and_parallel.md).
 
 ## Reference { #reference }
 

@@ -1,4 +1,11 @@
-# Шари й кеш
+---
+title: "Docker кеш: чому pip install щоразу заново"
+description: "Чому Docker щоразу перевстановлює залежності й як це виправити: шари, порядок COPY requirements.txt і COPY . ., час збірки до та після, коли треба no-cache."
+---
+
+# Docker кеш: чому pip install щоразу заново
+
+**Коротко.** Docker бере шар з кешу, лише якщо не змінився ні він, ні шари під ним. Тому спершу копіюй `requirements.txt` і виконуй `pip install`, а код копіюй після цього. Тоді після зміни коду бібліотеки не встановлюються заново: у цьому проєкті збірка триває 1,3 секунди замість 35.
 
 > Крок 10 · розділ 2 з 4. Код: [`Dockerfile`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/10_docker/Dockerfile).
 > Теорія: [Частина X. Docker, Compose і CI/CD](../../10_docker_and_ci/README.md).
@@ -254,6 +261,6 @@ flowchart TD
     2. Через `COPY . .`: без запису в `.dockerignore` він потрапив би в шар коду — і будь-яка його зміна інвалідувала б цей шар, а файл лежав би в образі без потреби.
     3. Шар `pip install` узято з кешу: кеш залежить від тексту команди, а не від PyPI. Перезбери з `docker build --no-cache` (або змінивши `requirements.txt`).
 
-**Далі:** [Користувач, дані й змінні середовища](user_data_env.md) — від чийого імені працює контейнер і де лежить база.
+**Далі:** [Docker non-root user: права на volume і змінні .env](user_data_env.md) — від чийого імені працює контейнер і де лежить база.
 
 **Офіційна документація:** [Docker: Build cache](https://docs.docker.com/build/cache/) — порядок інструкцій; [FastAPI in Containers](https://fastapi.tiangolo.com/uk/deployment/docker/) — образ і команда запуску.

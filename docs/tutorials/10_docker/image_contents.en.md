@@ -1,4 +1,11 @@
-# What Gets into the Image
+---
+title: ".dockerignore for Python: Example and a Smaller Image"
+description: "A .dockerignore example for a Python project: keeping .env, .venv and tests out of the image, why a secret stays in a layer, and the size before and after."
+---
+
+# .dockerignore for Python: Example and a Smaller Image
+
+**In short.** `COPY . .` copies the whole folder into the image, together with `.env`, `.venv` and tests, and Docker does not read `.gitignore`. Create a `.dockerignore` file with the lines `.env`, `.venv`, `**/__pycache__`, `tests`. A secret that is already in a layer cannot be removed with `rm`, so do not let it in.
 
 > Step 10 · chapter 1 of 4. Code: [`.dockerignore`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/10_docker/.dockerignore), [`requirements.txt`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/10_docker/requirements.txt), [`requirements-dev.txt`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/10_docker/requirements-dev.txt).
 > Theory: [Part X. Docker and CI/CD](../../10_docker_and_ci/README.md).
@@ -318,7 +325,7 @@ The sizes are as `docker images` shows them on the machine where the image was b
     `RUN rm .env` in the next line of the Dockerfile removes the file from the last layer, not from the previous one: an image is a stack of layers, and each of them can be extracted (`docker save`, `docker history`). A secret must not get into any layer. The same goes for `ENV API_KEY=…` in a Dockerfile: `docker history` and `docker inspect` will show it to anyone ([Find the bug](checkpoint.md#find-bug)).
 
 ??? question "Think: the code in `/app` takes less than a megabyte, the dependencies 231 MB, the base image 179 MB. Which of these changes most often, and what does that mean for the build?"
-    The code changes most often, and it is also the smallest. If the code sits in a **separate** layer at the end, then after a code change only this megabyte is rebuilt and sent to the registry, while the 400 MB of dependencies and Python come from the cache. This is the topic of the next chapter, [Layers and the Cache](layers_cache.md).
+    The code changes most often, and it is also the smallest. If the code sits in a **separate** layer at the end, then after a code change only this megabyte is rebuilt and sent to the registry, while the 400 MB of dependencies and Python come from the cache. This is the topic of the next chapter, [Docker Layer Caching: Stop Reinstalling pip Packages](layers_cache.md).
 
 ## The rule { #rule }
 
@@ -357,4 +364,4 @@ In these commands `<образ>` means `<image>`.
     2. A bigger image means a longer download and more code in which a vulnerability can be found. And the image stops being "just the application": its behavior depends on what else happens to be installed.
     3. Yes: `*.db` covers only the context root. For any folder write `**/*.db`, as in the `.dockerignore` of the step.
 
-**Next:** [Layers and the Cache](layers_cache.md): why the order of instructions decides how long a rebuild takes.
+**Next:** [Docker Layer Caching: Stop Reinstalling pip Packages](layers_cache.md): why the order of instructions decides how long a rebuild takes.

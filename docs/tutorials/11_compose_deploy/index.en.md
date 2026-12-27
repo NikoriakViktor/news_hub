@@ -1,4 +1,11 @@
-# Step 11. Docker Compose and Deployment
+---
+title: "Docker Compose Production Example: nginx, API, PostgreSQL"
+description: "How to run a whole project on a server with Docker Compose: nginx, FastAPI, PostgreSQL, Redis and migrations in one command. Step 11 of the aggregator."
+---
+
+# Docker Compose Production Example: nginx, API, PostgreSQL
+
+**In short.** In production Docker Compose starts the whole system from one file: the database, Redis, migrations, the API and nginx. Only nginx is open to the outside; the database and Redis have no ports. The command `docker compose up -d --build --wait` builds the image, keeps the start order and waits until everything is ready.
 
 > **Code of the step:** [`steps/11_compose_deploy`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/11_compose_deploy).
 >
@@ -51,12 +58,12 @@ We need **one description of the whole system**: which containers, from which im
 
 | What | Where | Section |
 |---|---|---|
-| the whole system: `postgres`, `redis`, `migrate`, `api`, `nginx`; `depends_on` with conditions, healthchecks, the `polling` and `twin` profiles | `docker-compose.yml` | [Startup Order: healthy, Not Just "Started"](startup_order.md) |
-| nginx in front of the API, the `backend` and `edge` networks, `FORWARDED_ALLOW_IPS`, `server_tokens off` | `nginx/nginx.conf`, `docker-compose.yml` | [nginx and the Real Client IP](nginx_real_ip.md) |
+| the whole system: `postgres`, `redis`, `migrate`, `api`, `nginx`; `depends_on` with conditions, healthchecks, the `polling` and `twin` profiles | `docker-compose.yml` | [docker compose depends_on: Wait for DB and Migrations](startup_order.md) |
+| nginx in front of the API, the `backend` and `edge` networks, `FORWARDED_ALLOW_IPS`, `server_tokens off` | `nginx/nginx.conf`, `docker-compose.yml` | [nginx X-Forwarded-For and uvicorn: Get the Real Client IP](nginx_real_ip.md) |
 | `.env` outside git, values with `$` in single quotes, a check of the full bcrypt hash; `DOCS_ENABLED=false` on the server | `.env.example`, `.gitignore`, `news_hub/security.py` | [Secrets in `.env`](env_secrets.md) |
-| registering the bot with Telegram in the background, with retries | `news_hub/api.py` | [An External Service Does Not Stop the Startup](external_services.md) |
-| the server: firewall, `.env` with permissions 600, HTTPS, updates, replicas; database ports for development only | `docker-compose.dev.yml` | [Deploying to a Server](deploy.md) |
-| database backup and restore | `scripts/backup.sh`, `scripts/restore.sh` | [Backup and Restore](backup_restore.md) |
+| registering the bot with Telegram in the background, with retries | `news_hub/api.py` | [FastAPI Startup Fails on an External Service: How to Fix](external_services.md) |
+| the server: firewall, `.env` with permissions 600, HTTPS, updates, replicas; database ports for development only | `docker-compose.dev.yml` | [Deploy Docker Compose to a VPS: Firewall, HTTPS, Updates](deploy.md) |
+| database backup and restore | `scripts/backup.sh`, `scripts/restore.sh` | [Postgres Backup in Docker: pg_dump, Restore and a Check](backup_restore.md) |
 
 ## Architecture: before → after { #architecture }
 
@@ -126,12 +133,12 @@ flowchart TD
 
 ## Reading order { #reading-order }
 
-1. [Startup Order: healthy, Not Just "Started"](startup_order.md): `depends_on` with conditions, `migrate`, healthchecks, the startup timeline.
-2. [nginx and the Real Client IP](nginx_real_ip.md): why behind a proxy all clients turn into one, and how to avoid it without letting anyone forge an IP.
+1. [docker compose depends_on: Wait for DB and Migrations](startup_order.md): `depends_on` with conditions, `migrate`, healthchecks, the startup timeline.
+2. [nginx X-Forwarded-For and uvicorn: Get the Real Client IP](nginx_real_ip.md): why behind a proxy all clients turn into one, and how to avoid it without letting anyone forge an IP.
 3. [Secrets in `.env`](env_secrets.md): `${VAR:?…}`, the `$` in a bcrypt hash, a check at startup.
-4. [An External Service Does Not Stop the Startup](external_services.md): Telegram is unavailable, and the API works.
-5. [Deploying to a Server](deploy.md): the server, firewall, HTTPS, updates and downtime, replicas, where to run it.
-6. [Backup and Restore](backup_restore.md): `pg_dump`, `pipefail`, a check by restoring.
+4. [FastAPI Startup Fails on an External Service: How to Fix](external_services.md): Telegram is unavailable, and the API works.
+5. [Deploy Docker Compose to a VPS: Firewall, HTTPS, Updates](deploy.md): the server, firewall, HTTPS, updates and downtime, replicas, where to run it.
+6. [Postgres Backup in Docker: pg_dump, Restore and a Check](backup_restore.md): `pg_dump`, `pipefail`, a check by restoring.
 7. [Checkpoint](checkpoint.md): tests, checklist, practice, self-check.
 
 The theory for this step is [Part X. Docker and CI/CD](../../10_docker_and_ci/README.md). Why `$` in `.env` behaves differently in different tools: [`$` in `.env`](../../02_typing_and_pydantic/settings.md#dollar).
@@ -162,7 +169,7 @@ export REDIS_URL=redis://localhost:6379/0
 alembic upgrade head && fastapi dev
 ```
 
-The bot in polling mode: `docker compose --profile polling up -d`. With `TELEGRAM_WEBHOOK_URL` the bot works inside `api`, and no separate service is needed. The Telegram twin from step 9: `docker compose --profile twin up -d` (the setup is in the section [An External Service Does Not Stop the Startup](external_services.md#twin)).
+The bot in polling mode: `docker compose --profile polling up -d`. With `TELEGRAM_WEBHOOK_URL` the bot works inside `api`, and no separate service is needed. The Telegram twin from step 9: `docker compose --profile twin up -d` (the setup is in the section [Telegram Is Down at Startup](external_services.md#twin)).
 
 !!! note "How the outputs on the pages of this step were checked"
     All outputs come from runs on 2026-12-16: Docker Compose v2.40 (Docker 29.1), uvicorn 0.58 in the image, on a machine
@@ -172,7 +179,7 @@ The bot in polling mode: `docker compose --profile polling up -d`. With `TELEGRA
     Docker network; you can see the real error in [section 2](nginx_real_ip.md#change). That is why the nginx address in the logs is
     `10.28.0.10`, not `172.28.0.10`. `docker-compose.yml` was not changed for this. Some experiments (a dependency without
     a condition, a broken migration, a different trust in headers) were run with small override files on top of it,
-    and the pages say which ones. The steps on a real server were not carried out: see [Deploying to a Server](deploy.md).
+    and the pages say which ones. The steps on a real server were not carried out: see [Deploy Docker Compose to a VPS: Firewall, HTTPS, Updates](deploy.md).
 
 ## Comparison with step 10 { #diff }
 
@@ -197,7 +204,7 @@ The rest of the step is configuration around the same image.
 
 ## What is next { #next }
 
-Start with the section [Startup Order](startup_order.md) and follow the [reading order](#reading-order); the step ends with the [checkpoint](checkpoint.md). And after the step, this is what comes next.
+Start with the section [depends_on and Migrations](startup_order.md) and follow the [reading order](#reading-order); the step ends with the [checkpoint](checkpoint.md). And after the step, this is what comes next.
 
 [Step 12. CI/CD on GitHub Actions](../12_ci_cd/index.md): what we checked here by hand (tests, types, building the image, starting it and checking `/health/ready`) will be done by GitHub Actions on every pull request.
 

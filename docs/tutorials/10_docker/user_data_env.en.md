@@ -1,4 +1,11 @@
-# The User, Data and Environment Variables
+---
+title: "Docker Non-Root User for Python: Volumes and env-file"
+description: "How to run a Python container as a non-root user: useradd with a UID, USER, volume permission denied, variables with env-file and why localhost fails."
+---
+
+# Docker Non-Root User for Python: Volumes and env-file
+
+**In short.** Create a user with a fixed number in the `Dockerfile`, for example `useradd --uid 10001 app`, and add `USER app`. Give the data folder to this user and mount it as a volume, otherwise you get `permission denied`. Pass secrets with `--env-file`. And `localhost` inside a container means the container itself.
 
 > Step 10 · chapter 3 of 4. Code: [`Dockerfile`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/10_docker/Dockerfile), [`news_hub/security.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/10_docker/news_hub/security.py).
 > Theory: [Part X. Docker and CI/CD](../../10_docker_and_ci/README.md).
@@ -386,6 +393,6 @@ In these commands `<образ>` means `<image>`.
     2. `sqlite+aiosqlite:////data/news_hub.db` is a path inside the container, the same for everyone and without a password. `JWT_SECRET` gives the right to sign admin tokens: whoever has seen it is an admin.
     3. Not `localhost` (that is the container itself) but `host.docker.internal`, the name of your computer from inside a container (on Linux, with `--add-host host.docker.internal:host-gateway`), as in the [worked example](checkpoint.md#worked-example).
 
-**Next:** [Health and Shutdown](health_shutdown.md): how Docker learns that the application is alive, and how to stop it without losses.
+**Next:** [Docker Healthcheck without curl and Graceful Shutdown](health_shutdown.md): how Docker learns that the application is alive, and how to stop it without losses.
 
 **Official documentation:** [Dockerfile reference](https://docs.docker.com/reference/dockerfile/): `USER`, `CMD`, `HEALTHCHECK`; [Settings and Environment Variables](https://fastapi.tiangolo.com/advanced/settings/): settings through Pydantic.
