@@ -1,4 +1,11 @@
-# News Hub Deep Dive
+---
+title: "FastAPI Example Project Explained: a Full Code Walkthrough"
+description: "A finished FastAPI application explained as a whole: processes, the request path, tables and Redis keys, patterns, 617 tests and where to add new code."
+---
+
+# FastAPI Example Project Explained: a Full Code Walkthrough
+
+**In short.** This section explains a finished application not step by step but as one system: 43 modules, 48 endpoints, 6 tables and 617 tests. Start with the system map, then follow the path of one request, and after that open what you need: data, patterns, tests or recipes for new code.
 
 > The version taken apart here is [`steps/12_ci_cd`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/12_ci_cd). [Step 13](../tutorials/13_streams/index.md) only adds streams to it.
 > How we got there: [Zero to Hero](../tutorials/README.md), steps 0–12. Theory: parts I–X of the book.
@@ -103,23 +110,23 @@ decision of the final version.
 
     That is why it is not shown separately on the map: from the point of view of data, the bot is one more "client", like
     `curl`. How exactly the bot calls the API without leaving the process is shown on the page
-    [Architecture](architecture.md#bot-client).
+    [Project Architecture](architecture.md#bot-client).
 
-Where each arrow comes from, and which processes these really are, is on the page [Architecture](architecture.md).
+Where each arrow comes from, and which processes these really are, is on the page [FastAPI Architecture Diagram: Processes, Layers, Modules](architecture.md).
 
 ## Pages of this section { #pages }
 
 | Page | What question it answers |
 |---|---|
-| [Architecture](architecture.md) | which processes are running, what lives inside `api` (background tasks, the bot, the schedule, the WebSocket), which layers the code has and who imports whom (a graph taken from the code), the **module map** and environment variables |
-| [The Request Lifecycle](request_lifecycle.md) | what happens to one request from nginx to the response: middleware, rate limit, `Depends`, session, cache, SQL, background tasks, error codes, with a log of a run |
-| [The Data Model and Redis](data_model.md) | tables and columns, migrations `0001`–`0010`, indexes, SQLite versus PostgreSQL, all Redis keys with their TTL, what happens when Redis goes down |
-| [Pattern Catalog](patterns.md) | Repository, Unit of Work, DI, Strategy, Adapter, Decorator, Circuit breaker, Cache-aside, Fail-fast, Pub/Sub…: where each one is in the code, why, and since which step |
-| [Test Map](test_map.md) | which tests exist, what is real in them and what is replaced, what each file catches, **CI**: which jobs run what |
-| [How to Extend](extending.md) | a new news source, an endpoint, a bot action, a migration, an environment variable: which files and tests to touch |
+| [FastAPI Architecture Diagram: Processes, Layers, Modules](architecture.md) | which processes are running, what lives inside `api` (background tasks, the bot, the schedule, the WebSocket), which layers the code has and who imports whom (a graph taken from the code), the **module map** and environment variables |
+| [FastAPI Request Lifecycle: from nginx to COMMIT and Back](request_lifecycle.md) | what happens to one request from nginx to the response: middleware, rate limit, `Depends`, session, cache, SQL, background tasks, error codes, with a log of a run |
+| [PostgreSQL and Redis Together: What to Store Where](data_model.md) | tables and columns, migrations `0001`–`0010`, indexes, SQLite versus PostgreSQL, all Redis keys with their TTL, what happens when Redis goes down |
+| [FastAPI Design Patterns: Examples from a Real Project](patterns.md) | Repository, Unit of Work, DI, Strategy, Adapter, Decorator, Circuit breaker, Cache-aside, Fail-fast, Pub/Sub…: where each one is in the code, why, and since which step |
+| [FastAPI Test Suite Example: What 617 Tests Really Check](test_map.md) | which tests exist, what is real in them and what is replaced, what each file catches, **CI**: which jobs run what |
+| [How to Add an Endpoint, Migration or Bot Button in FastAPI](extending.md) | a new news source, an endpoint, a bot action, a migration, an environment variable: which files and tests to touch |
 
 Read from top to bottom: each page builds on the previous one. If you came with a specific task ("add an endpoint"), go
-straight to [How to Extend](extending.md): its links lead back to the places you need.
+straight to [How to Add an Endpoint, Migration or Bot Button in FastAPI](extending.md): its links lead back to the places you need.
 
 ## Run the final version locally { #run }
 
@@ -146,7 +153,7 @@ answer `404`. A run with `DOCS_ENABLED=false`:
 12:40:26 INFO news_hub: 53b7c44e GET /openapi.json → 404 0.4 ms
 ```
 
-Why it is this way: [Architecture → configuration](architecture.md#config).
+Why it is this way: [Project Architecture → configuration](architecture.md#config).
 
 ??? question "Think: what happens if you skip the line with `ADMIN_PASSWORD_HASH` and `JWT_SECRET`? Will the app fail to start?"
     It starts, and reading works. But everything that needs a token (writing, the bot, actions with the model) honestly
@@ -165,7 +172,7 @@ Why it is this way: [Architecture → configuration](architecture.md#config).
 
     The message says: admin access is not configured, set `JWT_SECRET` and `ADMIN_PASSWORD_HASH`. This is on purpose:
     "not configured" is a normal state (a part is switched off), while "configured badly" is an error at startup. Both
-    strategies are explained in [Pattern Catalog → Fail-fast](patterns.md#fail-fast).
+    strategies are explained in [Patterns in the Code → Fail-fast](patterns.md#fail-fast).
 
 The logs on the pages of this section were recorded by the script
 [`examples/deep_dive/trace_run.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/deep_dive/trace_run.py):

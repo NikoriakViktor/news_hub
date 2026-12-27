@@ -1,4 +1,11 @@
-# Lab 3. A Search Cache and Invalidation Without Idle Resets { #lab-03 }
+---
+title: "Redis Search Cache: Invalidate Only When Data Changed"
+description: "How to cache search in FastAPI with Redis and not reset the cache for nothing: key normalisation, a flag in request.state, a background job and tests."
+---
+
+# Redis Search Cache: Invalidate Only When Data Changed { #lab-03 }
+
+**In short.** Reset the cache when the data really changed, not after every write request. An endpoint that changed nothing says so through `request.state`, and the middleware leaves the cache alone. Cache search by the text in lower case so that the same queries get into one key.
 
 | | |
 |---|---|

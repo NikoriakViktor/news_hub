@@ -1,4 +1,11 @@
-# Test Map
+---
+title: "FastAPI Test Suite Example: What 617 Tests Really Check"
+description: "A FastAPI application's 617 tests explained: unit, integration, docker and llm, what is real and what is replaced, what each file catches and where it runs."
+---
+
+# FastAPI Test Suite Example: What 617 Tests Really Check
+
+**In short.** Green tests guarantee only what they really check. So for every group ask what is replaced in it: with SQLite you know nothing about PostgreSQL, with a fake model nothing about the real API. Here there are 321 fast unit tests, 288 integration tests and 8 more that are run separately.
 
 > News Hub Deep Dive · page 5 of 6. Code: [`steps/12_ci_cd/tests/`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/12_ci_cd/tests),
 > [`pytest.ini`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/pytest.ini),
@@ -216,7 +223,7 @@ the `twin` service in Compose) and `tests/factories.py`.
 
 Which test files import each module **directly**: the output of
 [`examples/deep_dive/test_imports.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/deep_dive/test_imports.py)
-(the `ast` module, like the graph on the [Architecture](architecture.md#imports) page):
+(the `ast` module, like the graph on the [Project Architecture](architecture.md#imports) page):
 
 ```text
 $ python examples/deep_dive/test_imports.py steps/12_ci_cd
@@ -392,6 +399,6 @@ and in this order: [step 12](../tutorials/12_ci_cd/what_to_check.md),
 
 ## What Next { #next }
 
-[How to Extend](extending.md): which of these tests your change will touch and which ones you need to add.
+[How to Add an Endpoint, Migration or Bot Button in FastAPI](extending.md): which of these tests your change will touch and which ones you need to add.
 
 **Official documentation:** [Testing](https://fastapi.tiangolo.com/tutorial/testing/): `TestClient`; [Testing Dependencies with Overrides](https://fastapi.tiangolo.com/advanced/testing-dependencies/): `dependency_overrides`; [pytest: Fixtures](https://docs.pytest.org/en/stable/how-to/fixtures.html): preparing data.

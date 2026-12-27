@@ -1,4 +1,11 @@
-# Lab 7. A CI Job: Migrations There and Back { #lab-07 }
+---
+title: "alembic downgrade: Test a Migration Rollback in CI"
+description: "Why alembic downgrade fails at the worst moment and how to test it in GitHub Actions: a script with upgrade, downgrade base, upgrade, check on PostgreSQL."
+---
+
+# alembic downgrade: Test a Migration Rollback in CI { #lab-07 }
+
+**In short.** A migration rollback is tested in advance: `alembic upgrade head`, then `alembic downgrade base`, `upgrade head` again and `alembic check`. Put these four commands into a script and run it as a separate job on PostgreSQL. Then a forgotten `drop_table` stops a pull request, not the recovery of a server.
 
 | | |
 |---|---|

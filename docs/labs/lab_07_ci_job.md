@@ -1,4 +1,11 @@
-# Лаба 7. Job CI: міграції туди й назад { #lab-07 }
+---
+title: "alembic downgrade: як перевірити відкат міграцій у CI"
+description: "Чому alembic downgrade падає в найгірший момент і як перевіряти його в GitHub Actions: скрипт upgrade, downgrade base, upgrade, check на PostgreSQL."
+---
+
+# alembic downgrade: як перевірити відкат міграцій у CI { #lab-07 }
+
+**Коротко.** Відкат міграції перевіряють наперед: `alembic upgrade head`, потім `alembic downgrade base`, знову `upgrade head` і `alembic check`. Поклади ці чотири команди у скрипт і запускай його окремим job на PostgreSQL. Тоді забутий `drop_table` зупинить pull request, а не відновлення сервера.
 
 | | |
 |---|---|

@@ -1,4 +1,11 @@
-# Як розширювати
+---
+title: "Як додати ендпоінт, міграцію чи кнопку бота у FastAPI"
+description: "Рецепти змін у готовому проєкті FastAPI: нове джерело, ендпоінт, дія телеграм бота, міграція, змінна середовища і тест на шари, з файлами й тестами."
+---
+
+# Як додати ендпоінт, міграцію чи кнопку бота у FastAPI
+
+**Коротко.** Будь-яку зміну починай з тесту, потім пиши код і перевіряй результат. Для нового ендпоінта пройди список: метод репозиторію, модель, права доступу, порядок маршрутів, кеш і ліміт запитів. Кнопка бота теж потребує ендпоінта, бо бот бере дані лише з API.
 
 > News Hub Deep Dive · сторінка 6 з 6. Код: [`steps/12_ci_cd`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/12_ci_cd),
 > правила — [`CLAUDE.md`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/CLAUDE.md),
@@ -344,7 +351,7 @@ INFO  [alembic.runtime.migration] Running upgrade 0010 -> 0011, news image_url
 правильна. Доводять:
 
 - `alembic upgrade head` + `alembic check` на **PostgreSQL** — job `postgres` у CI або локально
-  ([Карта тестів](test_map.md#real-servers));
+  ([Що перевіряють тести](test_map.md#real-servers));
 - `pytest -m docker` — `test_migrations_run_on_a_volume`;
 - `scripts/smoke.sh` — сервіс `migrate` на чистій базі.
 
@@ -364,20 +371,20 @@ INFO  [alembic.runtime.migration] Running upgrade 0010 -> 0011, news image_url
 
 | # | Що | Де |
 |---|---|---|
-| 1 | рішення: необов'язкова (немає → частина вимкнена, `503` чи `analysis: false`) чи обов'язкова з перевіркою (погано → `RuntimeError` при старті) | [Каталог патернів → Fail-fast](patterns.md#fail-fast) |
+| 1 | рішення: необов'язкова (немає → частина вимкнена, `503` чи `analysis: false`) чи обов'язкова з перевіркою (погано → `RuntimeError` при старті) | [Патерни в коді → Fail-fast](patterns.md#fail-fast) |
 | 2 | читання — у функції `load_…(env: Mapping[str, str] = os.environ)`, як `load_admin_settings` (`security.py:79`), `load_collect_interval` (`collector.py:77`) | тест передає словник, а не змінює `os.environ` (`test_security.py::test_settings_from_env`) |
-| 3 | виклик — у `lifespan` (`api.py:131`), результат — у `app.state`, доступ — через залежність | так її підмінить тест; чому `app.state`, а не `Depends(..., scope="lifespan")`, коли значення потрібне й middleware чи фоновим задачам, — [Архітектура](architecture.md#inside-api) |
+| 3 | виклик — у `lifespan` (`api.py:131`), результат — у `app.state`, доступ — через залежність | так її підмінить тест; чому `app.state`, а не `Depends(..., scope="lifespan")`, коли значення потрібне й middleware чи фоновим задачам, — [Архітектура проєкту](architecture.md#inside-api) |
 | 4 | `.env.example` | обов'язково для Compose; значення з `$` — в одинарних лапках |
 | 5 | `docker-compose.yml` | нічого, якщо змінна в `.env`: `env_file: .env` (якір `x-app`) передає її сервісам, що беруть `<<: *app`; адреси сервісів — за іменами (`postgres`, `redis`, `api`), не `localhost`. Інше значення за замовчуванням на сервері — в `environment:` сервісу, як `DOCS_ENABLED: ${DOCS_ENABLED:-false}` у `api` |
 | 6 | `tests/integration/conftest.py` | явне тестове значення **до** імпорту `news_hub`, якщо змінна потрібна інтеграційним тестам |
-| 7 | таблиця змінних | README кроку і [Архітектура → конфігурація](architecture.md#config) |
+| 7 | таблиця змінних | README кроку і [Архітектура проєкту → конфігурація](architecture.md#config) |
 
 Константи, які читаються під час імпорту (`RATE_LIMIT_REQUESTS` у `middleware.py:51`, `LLM_TIMEOUT` у `llm.py:50`),
 простіші, але тест їх уже не змінить без перезапуску інтерпретатора — для нових налаштувань краще `load_…`.
 
 ## Тест на шари { #architecture-test }
 
-Шари в News Hub — домовленість ([Архітектура](architecture.md#layers)): тесту, який заборонив би, скажімо,
+Шари в News Hub — домовленість ([Архітектура проєкту](architecture.md#layers)): тесту, який заборонив би, скажімо,
 `import fastapi` у `repository.py` чи `import sqlalchemy` у боті, у проєкті немає. А домовленість «бот — лише
 клієнт API» — найлегша для порушення: один `from ..db import SessionFactory` у `bot/views.py`, і бот знову
 ходить у базу повз усі правила API.
@@ -488,7 +495,7 @@ FAILED tests/unit/test_architecture.py::test_bot_is_only_an_api_client[views.py]
 | нижню межу залежності | job `min-versions` у CI — або локально `uv pip install --resolution lowest-direct -r requirements-dev.txt` |
 | промпт чи модель відповіді LLM | `PROMPT_VERSION` + 1 у модулі промпту (`analysis.py:31`, `assist.py:28`, `describe.py:44`); `pytest -m llm` — лише якщо про це попросили (витрачає квоту) |
 
-Повний перелік jobs — [Карта тестів → CI](test_map.md#ci).
+Повний перелік jobs — [Що перевіряють тести → CI](test_map.md#ci).
 
 ## Довідка { #reference }
 

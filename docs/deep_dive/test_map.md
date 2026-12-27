@@ -1,4 +1,11 @@
-# Карта тестів
+---
+title: "Тести FastAPI проєкту: що перевіряють, а що пропускають"
+description: "Розбір 617 тестів застосунку на FastAPI: unit, integration, docker і llm, що в них справжнє, а що підмінене, який файл що ловить і де вони запускаються."
+---
+
+# Тести FastAPI проєкту: що перевіряють, а що пропускають
+
+**Коротко.** Зелені тести гарантують лише те, що вони справді перевіряють. Тому для кожного набору питай, що в ньому підмінене: з SQLite ти нічого не знаєш про PostgreSQL, з підробленою моделлю – про справжній API. Тут 321 швидкий unit-тест, 288 інтеграційних і ще 8, які запускають окремо.
 
 > News Hub Deep Dive · сторінка 5 з 6. Код: [`steps/12_ci_cd/tests/`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/12_ci_cd/tests),
 > [`pytest.ini`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/pytest.ini),
@@ -216,7 +223,7 @@ fakeredis теж пройде — ловить його лише справжн�
 
 Які тестові файли **прямо** імпортують кожен модуль — вивід
 [`examples/deep_dive/test_imports.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/deep_dive/test_imports.py)
-(модуль `ast`, як граф на сторінці [Архітектура](architecture.md#imports)):
+(модуль `ast`, як граф на сторінці [Архітектура проєкту](architecture.md#imports)):
 
 ```text
 $ python examples/deep_dive/test_imports.py steps/12_ci_cd
@@ -392,6 +399,6 @@ flowchart LR
 
 ## Що далі { #next }
 
-[Як розширювати](extending.md) — які з цих тестів зачепить твоя зміна і які треба дописати.
+[Як додати ендпоінт, міграцію чи кнопку бота у FastAPI](extending.md) — які з цих тестів зачепить твоя зміна і які треба дописати.
 
 **Офіційна документація:** [Testing](https://fastapi.tiangolo.com/uk/tutorial/testing/) — `TestClient`; [Testing Dependencies with Overrides](https://fastapi.tiangolo.com/uk/advanced/testing-dependencies/) — `dependency_overrides`; [pytest: Fixtures](https://docs.pytest.org/en/stable/how-to/fixtures.html) — підготовка даних.

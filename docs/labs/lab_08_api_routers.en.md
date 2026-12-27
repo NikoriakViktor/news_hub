@@ -1,4 +1,11 @@
-# Lab 8. `api.py` → `APIRouter` { #lab-08 }
+---
+title: "FastAPI Refactoring: Move to APIRouter with a Snapshot"
+description: "How to split a 2289-line api.py into routers and prove the API did not change: an OpenAPI snapshot, include_router, import cycles, dependency_overrides."
+---
+
+# FastAPI Refactoring: Move to APIRouter with a Snapshot { #lab-08 }
+
+**In short.** Before refactoring save an OpenAPI snapshot and write a test that compares the current schema with it. Then move the endpoints into separate modules with `APIRouter`, one tag at a time, and put shared dependencies into `deps.py`. Check the tests too: those that walk through the routes must see as many of them as before.
 
 | | |
 |---|---|

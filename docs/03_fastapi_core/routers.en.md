@@ -240,6 +240,6 @@ News Hub already uses a dependency at the level of a group of routes: `dependenc
 
 ## What's next { #next }
 
-[FastAPI vs Django vs Flask: Which Should You Use?](fastapi_flask_django.md): the same API on three frameworks: what of the things seen in this part exists only in FastAPI. Practice: [Lab 8. `api.py` → `APIRouter`](../labs/lab_08_api_routers.md).
+[FastAPI vs Django vs Flask: Which Should You Use?](fastapi_flask_django.md): the same API on three frameworks: what of the things seen in this part exists only in FastAPI. Practice: [Lab 8. Refactoring to APIRouter](../labs/lab_08_api_routers.md).
 
 **Sources:** FastAPI — [Bigger Applications — Multiple Files](https://fastapi.tiangolo.com/tutorial/bigger-applications/), [FastAPI CLI](https://fastapi.tiangolo.com/fastapi-cli/).

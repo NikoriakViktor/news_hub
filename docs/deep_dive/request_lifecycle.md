@@ -1,4 +1,11 @@
-# Життєвий цикл запиту
+---
+title: "FastAPI request lifecycle: шлях запиту до бази й назад"
+description: "Що відбувається з одним запитом у FastAPI: nginx, порядок middleware, залежності, ендпоінт, UPDATE і COMMIT, скидання кешу, заголовки й журнал."
+---
+
+# FastAPI request lifecycle: шлях запиту до бази й назад
+
+**Коротко.** Запит проходить nginx, middleware, залежності й лише потім ендпоінт, а відповідь іде тим самим шляхом назад. У цьому проєкті `UPDATE` і `COMMIT` виконуються після ендпоінта: він лише змінює об'єкт у пам'яті. Скидання кешу, заголовки безпеки й рядок журналу додаються вже по дорозі назад.
 
 > News Hub Deep Dive · сторінка 2 з 6. Код: [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/news_hub/api.py),
 > [`news_hub/middleware.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/news_hub/middleware.py),
@@ -296,7 +303,7 @@ flowchart TD
 Залежність, яка трапляється в дереві кілька разів (наприклад, `SessionDep` у `get_repo` і `get_sources`),
 виконується **один раз** на запит — тому в ендпоінті й у `get_news_or_404` той самий `AsyncSession`, і все
 йде в одній транзакції. Тестам цього досить, щоб підмінити весь ланцюжок одним рядком:
-`app.dependency_overrides[get_db] = …` ([Карта тестів](test_map.md#fixtures)).
+`app.dependency_overrides[get_db] = …` ([Що перевіряють тести](test_map.md#fixtures)).
 
 ## Інші запити того самого запуску { #run }
 
@@ -331,7 +338,7 @@ flowchart TD
 | `t23` | `GET /api/features` | 200 | — | `"analysis":false` — `FakeLLM` не модель, людям чесно кажуть, що аналізу немає |
 | `t24` | `GET /api/events/top?limit=2` | 200 | `SELECT coalesce(news.event_id, news.id) …`, `SELECT … WHERE coalesce(…) IN (…)` | подій з 2+ джерел немає (усі 168 новин — з одного сайту), тож `"events":[]`, а поодинокі — у `"more"` |
 | `t25` | `GET /api/subscriptions/1001` з токеном **адміна** | 403 | — | `"лише для Telegram-бота"` — службовий ендпоінт бота |
-| `t26`–`t27` | `POST`, `GET /api/subscriptions/1001` через `NewsHubClient` | 201, 200 | `INSERT … ON CONFLICT (chat_id, keyword) DO NOTHING RETURNING id` | бот — клієнт API ([Архітектура](architecture.md#bot-client)) |
+| `t26`–`t27` | `POST`, `GET /api/subscriptions/1001` через `NewsHubClient` | 201, 200 | `INSERT … ON CONFLICT (chat_id, keyword) DO NOTHING RETURNING id` | бот — клієнт API ([Архітектура проєкту](architecture.md#bot-client)) |
 
 Журнал `t11`–`t25` без SQL-рядків:
 
@@ -488,7 +495,7 @@ flowchart TD
 тисячі адрес він не помічає. Тому в ендпоінті є ще `LoginGuard` (`security.py:133`, виклик — `api.py:1154`): він
 рахує лише **невдалі** входи на одне ім'я з усіх адрес разом (`login:fail:<sha256 імені>`, 20 за 900 с). Понад
 ліміт — `429` з `Retry-After`, і bcrypt навіть не запускається; успішний вхід лічильник видаляє
-([Каталог патернів](patterns.md#login-guard)).
+([Патерни в коді](patterns.md#login-guard)).
 
 ### Фонові задачі — після відповіді { #background }
 
@@ -689,6 +696,6 @@ docker stop trace-redis
 
 ## Що далі { #next }
 
-[Модель даних і Redis](data_model.md) — що саме лежить у таблицях і ключах, які цей запит читав і писав.
+[PostgreSQL і Redis разом: що де зберігати, приклад](data_model.md) — що саме лежить у таблицях і ключах, які цей запит читав і писав.
 
 **Офіційна документація:** [Middleware](https://fastapi.tiangolo.com/tutorial/middleware/) — код навколо кожного запиту; [Dependencies](https://fastapi.tiangolo.com/uk/tutorial/dependencies/) — `Depends` і псевдоніми `Annotated`; [Response Model](https://fastapi.tiangolo.com/uk/tutorial/response-model/) — тип відповіді й фільтрація полів.

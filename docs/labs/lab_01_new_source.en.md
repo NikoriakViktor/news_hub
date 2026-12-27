@@ -1,4 +1,11 @@
-# Lab 1. A New Source: an Atom Feed { #lab-01 }
+---
+title: "Parse an Atom Feed in Python: Why RSS Code Finds Nothing"
+description: "How to parse an Atom feed in Python: the XML namespace, a link in an attribute, relative URLs, time zones and why an RSS parser silently returns an empty list."
+---
+
+# Parse an Atom Feed in Python: Why RSS Code Finds Nothing { #lab-01 }
+
+**In short.** An RSS parser returns an empty list for Atom because the format is different: the tags are in the `http://www.w3.org/2005/Atom` namespace, and the link is written in an attribute. Write a separate function for Atom and choose the parser by the root of the document. An unknown root must give an error, not an empty result.
 
 | | |
 |---|---|

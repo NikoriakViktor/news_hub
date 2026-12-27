@@ -1,4 +1,11 @@
-# Data Model and Redis
+---
+title: "PostgreSQL and Redis Together: What to Store Where"
+description: "What to store in PostgreSQL and what in Redis, on a FastAPI project: six tables, Redis key names with TTL, migrations, indexes, SQLite and a Redis outage."
+---
+
+# PostgreSQL and Redis Together: What to Store Where
+
+**In short.** Keep in PostgreSQL what must not be lost: news, subscriptions, summaries. Keep in Redis what can be restored or gets old by itself: a cache, counters, job statuses. Almost every Redis key should have a time to live, and its name should show what is in it, for example `rate:login:<address>`.
 
 > News Hub Deep Dive · page 3 of 6. Code: [`news_hub/tables.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/news_hub/tables.py),
 > [`news_hub/repository.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/news_hub/repository.py),
@@ -265,7 +272,7 @@ No new upgrade operations detected.
 ```
 
 `alembic check` compares `tables.py` with the database after the migrations: "No new upgrade operations" means the models and the migrations
-match. In CI the `postgres` job does this on PostgreSQL 16 ([Test Map → CI](test_map.md#ci)); in this
+match. In CI the `postgres` job does this on PostgreSQL 16 ([What the Tests Check → CI](test_map.md#ci)); in this
 run it was checked on SQLite.
 
 What is in the database after the migrations (SQLite, `sqlite_master`; the `news` table and the new tables of step 9):
@@ -316,7 +323,7 @@ COLUMN` looks like in SQLite. `sa.func.now()` became `CURRENT_TIMESTAMP`, which 
     not with `alembic upgrade head`. So a green `pytest` says nothing about migrations. Three other places check
     them: `alembic upgrade head` + `alembic check` in the `postgres` job, the image test
     `tests/docker/test_image.py::test_migrations_run_on_a_volume` and the `migrate` service in the Compose smoke test.
-    How to add a migration without missing any of this: [How to Extend](extending.md#migration).
+    How to add a migration without missing any of this: [How to Add New Code](extending.md#migration).
 
 ## Indexes and the Queries That Need Them { #indexes }
 
@@ -514,7 +521,7 @@ GET /api/events/top      → 200 {"hours":24,"events":[],"more":[]}
 
 So caches are "a speed-up, not a condition for working", limits have an explicit policy (login closes, the rest
 let requests through with a warning), while job statuses, webhook deliveries and the bot do not work without Redis: there Redis is not
-a copy but the only place where the state lives. Why the cache and the limits behave differently: [Pattern Catalog](patterns.md#cache-aside).
+a copy but the only place where the state lives. Why the cache and the limits behave differently: [Patterns in the Code](patterns.md#cache-aside).
 In Compose `api` starts only after `redis: service_healthy`; if Redis disappears while it is already running, the healthcheck
 of `api` (the same `/health/ready`) will show `unhealthy` in `docker compose ps` after a few checks. Compose itself does not take traffic
 away from such a container: nginx keeps proxying to `api:8000`.
@@ -532,7 +539,7 @@ away from such a container: nginx keeps proxying to `api:8000`.
 
 ## What Next { #next }
 
-[Pattern Catalog](patterns.md): the names for the decisions you have just seen: Repository, Unit of Work, Cache-aside…
+[FastAPI Design Patterns: Examples from a Real Project](patterns.md): the names for the decisions you have just seen: Repository, Unit of Work, Cache-aside…
 and where each of them is in the code.
 
 **Official documentation:** [SQLAlchemy: Declarative Tables](https://docs.sqlalchemy.org/en/21/orm/declarative_tables.html): `Mapped` and `mapped_column`; [PostgreSQL: Indexes](https://www.postgresql.org/docs/current/indexes.html): when an index helps.

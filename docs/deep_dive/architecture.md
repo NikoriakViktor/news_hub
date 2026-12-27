@@ -1,4 +1,11 @@
-# Архітектура
+---
+title: "Архітектура FastAPI проєкту: процеси, шари, модулі"
+description: "Архітектура застосунку на FastAPI на готовому прикладі: сервіси Docker Compose, що живе в процесі API, шари коду, хто кого імпортує і що вмикає конфігурація."
+---
+
+# Архітектура FastAPI проєкту: процеси, шари, модулі
+
+**Коротко.** Розбирай проєкт згори: спершу які процеси працюють, потім що живе в кожному, і лише тоді модулі. Код тут поділено на шари: вхід, сценарії, перевірка даних, дані й інфраструктура. Вищий шар викликає нижчий, ніколи навпаки, і це можна перевірити пошуком за імпортами.
 
 > News Hub Deep Dive · сторінка 1 з 6. Код: [`steps/12_ci_cd`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/12_ci_cd) —
 > [`docker-compose.yml`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/docker-compose.yml),
@@ -302,7 +309,7 @@ t27    бот: subscriptions(1001) → [Subscription(id=1, keyword='бюджет
 `analysis.py`, `jobs.py`, `models.py`, `repository.py`, `collector.py` не знають FastAPI — тому ті самі
 `analyze_news` і `NewsRepository` викликають і ендпоінт, і фонова задача, і збирач за розкладом. Шари —
 домовленість: тесту, який забороняв би, скажімо, `import fastapi` у `repository.py`, у проєкті немає (у
-Django-книзі такий є — `tests_architecture.py`). Ідею можна перенести: див. [Як розширювати](extending.md#architecture-test).
+Django-книзі такий є — `tests_architecture.py`). Ідею можна перенести: див. [Як додати новий код](extending.md#architecture-test).
 
 ## Хто кого імпортує { #imports }
 
@@ -428,7 +435,7 @@ flowchart TD
 |---|---|
 | Циклів немає; `api.py` не імпортує ніхто | зміна в `api.py` не може зламати імпорт інших модулів; тести імпортують `app` звідти |
 | 13 модулів без внутрішніх імпортів: `parser`, `db`, `cache`, `llm`, `safe_fetch`, `security`, `sites`, `webhooks`, `webapp_auth`, `bot.keyboards`, `bot.parsing` (і порожні `news_hub`, `bot`) | це «листки» — їх тестують ізольовано (`tests/unit/`), без бази й Redis |
-| з `bot.*` немає стрілок до `db`, `tables`, `api`; до `repository` — лише через `digest` | бот — клієнт API. `digest.py` імпортує `NewsRepository` для `build_digest`, який викликає лише API; бот бере з `digest.py` тільки модель відповіді `Digest`, щоб розібрати JSON `GET /api/digest`, і SQL не виконує ([Як розширювати → тест на шари](extending.md#architecture-test) перевіряє саме це) |
+| з `bot.*` немає стрілок до `db`, `tables`, `api`; до `repository` — лише через `digest` | бот — клієнт API. `digest.py` імпортує `NewsRepository` для `build_digest`, який викликає лише API; бот бере з `digest.py` тільки модель відповіді `Digest`, щоб розібрати JSON `GET /api/digest`, і SQL не виконує ([Як додати новий код → тест на шари](extending.md#architecture-test) перевіряє саме це) |
 | `bot.client → middleware`, `bot.middlewares → middleware` | клієнт бере назву заголовка `X-Bot-User` з того самого місця, де її читає `rate_client`; ліміт повідомлень бота — той самий `RateLimiter`, що й HTTP rate limit — один алгоритм, два входи |
 | `notify → bot.formatting, bot.views`; `topics → bot.formatting` | розсилку викликає API після збору, але HTML для Telegram робить тими самими `esc` / `link`, що й бот: одне правило екранування |
 | `repository → analysis → llm` | репозиторій бере тип `NewsAnalysis` з `analysis.py`, а той — `LLMClient` з `llm.py`: імпорт `repository` тягне SDK google-genai і anthropic. Якщо колись знадобиться легкий імпорт репозиторію — `NewsAnalysis` переїжджає в окремий модуль моделей |
@@ -496,7 +503,7 @@ flowchart TD
 | `scripts/backup.sh`, `scripts/restore.sh` | 11 | `pg_dump` з контейнера і відновлення |
 | `scripts/make_env.py`, `scripts/smoke.sh` | 12 | `.env` з випадковими секретами; smoke-тест стеку через nginx (12 перевірок, зокрема WebSocket і Mini App) |
 | `.gitleaks.toml` (корінь репозиторію) | 12 | правила gitleaks за замовчуванням + винятки для навчальних значень |
-| `tests/` | 3 → 12 | [Карта тестів](test_map.md) |
+| `tests/` | 3 → 12 | [Тести FastAPI проєкту: що перевіряють, а що пропускають](test_map.md) |
 | `CLAUDE.md`, `.claude/` | 6 | правила для AI-асистента, дозволи, hook `pytest -m unit`, skill `/add-news-source` |
 
 ## Конфігурація { #config }
@@ -555,7 +562,7 @@ flowchart TD
   (типова помилка `.env` без лапок, крок 11) — це не «вимкнено», а дірка або 500 на кожному вході. Краще
   `Application startup failed` у журналі одразу, ніж здогадуватись потім.
 
-Деталі кожної перевірки — [Каталог патернів → Fail-fast](patterns.md#fail-fast).
+Деталі кожної перевірки — [Патерни в коді → Fail-fast](patterns.md#fail-fast).
 
 ## Правила архітектури і хто їх стереже { #rules }
 
@@ -571,14 +578,14 @@ flowchart TD
 | чужі URL — лише через `safe_fetch` | `tests/integration/test_sources_ssrf.py`, `tests/unit/test_safe_fetch.py` |
 | усе ззовні в HTML бота — через `esc` / `link` | двійник Telegram відхиляє невалідний HTML, як справжній: `tests/unit/test_bot_formatting.py`, `tests/integration/test_bot.py` |
 | нижні межі в `requirements.txt` — справжні | job `min-versions` у CI (`uv --resolution lowest-direct`) |
-| образ ставить точні версії з хешами; `requirements.lock` відповідає `requirements.txt`; у залежностях немає відомих вразливостей; в історії git немає секретів | `Dockerfile` (`pip install --require-hashes -r requirements.lock`) і job `supply-chain` у CI ([Карта тестів → CI](test_map.md#ci)) |
+| образ ставить точні версії з хешами; `requirements.lock` відповідає `requirements.txt`; у залежностях немає відомих вразливостей; в історії git немає секретів | `Dockerfile` (`pip install --require-hashes -r requirements.lock`) і job `supply-chain` у CI ([Що перевіряють тести → CI](test_map.md#ci)) |
 | кожна відповідь — із заголовками безпеки | `tests/integration/test_admin_api.py::test_security_headers_on_every_answer`; через nginx — `scripts/smoke.sh` |
 | в образі немає dev-залежностей, `.env`, тестів | `tests/docker/test_image.py` |
 | моделі збігаються з міграціями | `alembic check` у job `postgres` |
 
 Решту правил (бот без власного SQL, `PROMPT_VERSION` після зміни промпту, коментарі українською, `logging` замість
 `print`) тримає рев'ю. Як писати код, щоб ці перевірки лишались зеленими, і як перетворити правило «бот — лише
-клієнт API» на тест — [Як розширювати](extending.md).
+клієнт API» на тест — [Як додати ендпоінт, міграцію чи кнопку бота у FastAPI](extending.md).
 
 ## Довідка { #reference }
 
@@ -593,7 +600,7 @@ flowchart TD
 
 ## Що далі { #next }
 
-[Життєвий цикл запиту](request_lifecycle.md) — той самий застосунок, але в русі: один запит від nginx до
+[FastAPI request lifecycle: шлях запиту до бази й назад](request_lifecycle.md) — той самий застосунок, але в русі: один запит від nginx до
 відповіді, з журналом запуску.
 
 **Офіційна документація:** [Bigger Applications](https://fastapi.tiangolo.com/uk/tutorial/bigger-applications/) — `APIRouter` і кілька файлів; [Lifespan Events](https://fastapi.tiangolo.com/advanced/events/) — старт і зупинка застосунку; [Dependencies](https://fastapi.tiangolo.com/uk/tutorial/dependencies/) — `Depends` і псевдоніми `Annotated`.

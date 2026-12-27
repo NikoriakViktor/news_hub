@@ -1,4 +1,11 @@
-# Lab 6. A Hardened Docker Image { #lab-06 }
+---
+title: "Docker Hardening for Python: an Image without pip, setuid"
+description: "How to harden a Docker image of a Python app: a multi-stage build without pip, no setuid files, code permissions, OCI labels, read-only runs and tests."
+---
+
+# Docker Hardening for Python: an Image without pip, setuid { #lab-06 }
+
+**In short.** Leave in the image only what is needed to run. Install the libraries in a separate build stage so that the final image has no `pip`, remove the setuid and setgid bits, and make the code read-only during `COPY`. Fix this with image tests, otherwise the next change brings it all back.
 
 | | |
 |---|---|
