@@ -1,4 +1,11 @@
-# Saved Pages Instead of Strings
+---
+title: "How to Test a Web Scraper in Python with Saved HTML Pages"
+description: "Testing a Python web scraper without the network: HTML files in tests/fixtures, a reading fixture, a test data factory, and parser plus model checks."
+---
+
+# How to Test a Web Scraper in Python with Saved HTML Pages
+
+**In short.** Save a real page of the site to a file `tests/fixtures/name.html` and give it to the parser in a test: no network is needed, and the markup is real. Be sure to add a test in which the parser's result goes into the Pydantic model: it finds bugs that are invisible when the parts are tested separately.
 
 > Step 5 · chapter 2 of 7. Code: [`tests/fixtures/`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/05_api_testing/tests/fixtures), [`tests/factories.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/tests/factories.py), [`tests/unit/test_pipeline.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/tests/unit/test_pipeline.py), [`news_hub/models.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/news_hub/models.py).
 > Theory: [Fixtures and test data](../../07_testing/fixtures.md); [Python BeautifulSoup Tutorial: find_all and CSS Selectors](../../01_http_and_rest/html_parsing.md); [test data and fixtures](https://nikoriak.dev/notes_chat_app/en/08_testing_and_quality/test_data_and_fixtures_full/) in the Django book.
@@ -348,6 +355,6 @@ Why the separate parser and model tests missed this bug is examined in the [chec
     3. Because it has no external resources: no database, no Redis, no network, only two pure functions on a file from disk.
     4. `return None` would turn a broken time into "no time", and a news item with damaged data would pass silently. `return value` hands the string to the usual field check, which rejects the item with an error in `published_time`.
 
-**Next:** [Mocking the Network: Patch Where Used](mock_network.md): `fetch_one` without the internet. The parser and the model are now checked together. But the code that **downloads** pages from rbc.ua is still not run by any test.
+**Next:** [How to Mock aiohttp in pytest: AsyncMock and patch](mock_network.md): `fetch_one` without the internet. The parser and the model are now checked together. But the code that **downloads** pages from rbc.ua is still not run by any test.
 
 **Official documentation:** [pytest: Fixtures](https://docs.pytest.org/en/stable/how-to/fixtures.html), preparing data; [pytest: Parametrize](https://docs.pytest.org/en/stable/how-to/parametrize.html), one test with many sets of data.

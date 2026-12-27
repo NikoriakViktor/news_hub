@@ -1,4 +1,11 @@
-# Проєкт, у якому AI може працювати
+---
+title: "CLAUDE.md приклад для Python: дозволи, hook і skill"
+description: "Як підготувати Python-проєкт до Claude Code: приклад CLAUDE.md, дозволи deny, ask і allow у settings.json, hook з тестами після правки та власний skill."
+---
+
+# CLAUDE.md приклад для Python: дозволи, hook і skill
+
+**Коротко.** У `CLAUDE.md` запиши команди для перевірки й правила, яких не видно з коду. Те, чого не можна робити, постав у `permissions.deny`, бо `CLAUDE.md` лише просить, а дозвіл забороняє. Перевірку після кожної правки зроби через hook: він спрацьовує завжди.
 
 > Крок 6 · розділ 1 з 3. Код: [`CLAUDE.md`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/06_ai_dev_tools/CLAUDE.md), [`.claude/settings.json`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/06_ai_dev_tools/.claude/settings.json), [`.claude/hooks/unit_tests.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/06_ai_dev_tools/.claude/hooks/unit_tests.py), [`.claude/skills/add-news-source/SKILL.md`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/06_ai_dev_tools/.claude/skills/add-news-source/SKILL.md).
 > Теорія: [Частина IX. AI-інструменти розробника](../../09_integrations/ai_dev_tools.md), [Частина IX. Інтеграції: AI, LLM, Telegram](../../09_integrations/README.md).
@@ -520,6 +527,6 @@ flowchart TD
     4. Hook запускається після **кожної** правки `.py`, тож має тривати секунди: unit-тести — менш ніж дві секунди, повний прогін з базою й Redis — у кілька разів довше. `-x` зупиняє на першому падінні: агентові досить однієї помилки, щоб почати виправляти.
     5. `CLAUDE.md` агент отримує в кожній сесії — це загальні правила. Skill викликаєш ти командою `/add-news-source`, коли потрібна саме ця робота: з аргументами (`$ARGUMENTS`), свіжим станом репозиторію (`` !`git status --short` ``) і кроками в порядку виконання. `disable-model-invocation: true` не дає агентові запустити його самому.
 
-**Далі:** [Експеримент: одне завдання — два запити](two_prompts.md) — що змінює підготовка проєкту й запиту, якщо задача та сама.
+**Далі:** [Промпт для AI-агента: приклад поганого й доброго](two_prompts.md) — що змінює підготовка проєкту й запиту, якщо задача та сама.
 
 **Офіційна документація:** [Claude Code: Memory](https://code.claude.com/docs/en/memory) — `CLAUDE.md`; [Claude Code: Settings](https://code.claude.com/docs/en/settings) — дозволи.

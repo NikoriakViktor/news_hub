@@ -1,4 +1,11 @@
-# Фейк замість моку: локальний HTTP-сервер
+---
+title: "Mock server на Python: локальний HTTP-сервер у тестах"
+description: "Як підняти локальний HTTP-сервер у тестах на Python через aiohttp TestServer: справжні заголовки, 403 і тайм-аут, коли він кращий за мок і де його межа."
+---
+
+# Mock server на Python: локальний HTTP-сервер у тестах
+
+**Коротко.** Локальний сервер у тесті віддає справжні байти, заголовки й коди, тому знаходить помилки, яких мок не бачить: неправильне кодування, тайм-аут, відмову `403`. В `aiohttp` для цього є `TestServer`. Мок лишай для перевірки власної логіки навколо виклику.
 
 > Крок 5 · розділ 4 з 7. Код: [`tests/integration/test_scraper_server.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/tests/integration/test_scraper_server.py), [`news_hub/scraper.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/news_hub/scraper.py), [`tests/integration/test_async_api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/tests/integration/test_async_api.py).
 > Теорія: [Mock, stub і fake](../../07_testing/test_doubles.md); aiohttp — [Testing, `TestServer`](https://docs.aiohttp.org/en/stable/testing.html).
@@ -508,6 +515,6 @@ $ TEST_DATABASE_URL=postgresql+asyncpg://news:news@localhost:5432/news_hub_test 
     4. На fakeredis гонки не буває в принципі: той самий тест пройшов би і з «наївним» лічильником. Атомарність доводить лише прогін зі справжнім Redis (`TEST_REDIS_URL`).
     5. Є локальні фейки SMTP (сервер у пам'яті, що збирає листи), але найчастіше досить мока на зовнішній межі: функція «надіслати лист» — це межа, і тест перевіряє, що її викликано з правильним адресатом і текстом. Справжній SMTP у тестах не потрібен: лист піде справжній людині.
 
-**Далі:** [API асинхронно: `httpx.AsyncClient`](async_client.md) — тест і застосунок в одному циклі подій. Ми щойно сказали, що тест rate limit шле запити **одночасно**. Але `TestClient`, яким ми тестуємо API з кроку 2, так не вміє. Час познайомитися з асинхронним клієнтом.
+**Далі:** [httpx AsyncClient у тестах: паралельні запити до FastAPI](async_client.md) — тест і застосунок в одному циклі подій. Ми щойно сказали, що тест rate limit шле запити **одночасно**. Але `TestClient`, яким ми тестуємо API з кроку 2, так не вміє. Час познайомитися з асинхронним клієнтом.
 
 **Офіційна документація:** [http.server](https://docs.python.org/3/library/http.server.html) — простий сервер для тестів; [pytest: Fixtures](https://docs.pytest.org/en/stable/how-to/fixtures.html) — підготовка даних.

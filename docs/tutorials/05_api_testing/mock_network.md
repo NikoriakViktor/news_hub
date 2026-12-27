@@ -1,4 +1,11 @@
-# Мок мережі: patch where used
+---
+title: "Як замокати aiohttp у pytest: AsyncMock і patch"
+description: "Як тестувати мережевий код без інтернету: MagicMock для async with, AsyncMock для await, side_effect для тайм-ауту й 403, і чому patch іноді не діє."
+---
+
+# Як замокати aiohttp у pytest: AsyncMock і patch
+
+**Коротко.** Щоб перевірити мережевий код без інтернету, передай функції підроблену сесію: `MagicMock` для `async with` і `AsyncMock` для `await`. Помилку мережі створює `side_effect`. Якщо `patch` не діє, його поставлено не на той модуль: заміняй ім'я там, де функцію викликають.
 
 > Крок 5 · розділ 3 з 7. Код: [`tests/unit/test_scraper.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/tests/unit/test_scraper.py), [`news_hub/scraper.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/news_hub/scraper.py).
 > Теорія: [Mock, stub і fake](../../07_testing/test_doubles.md); [Mock і patch](https://nikoriak.dev/notes_chat_app/08_testing_and_quality/mocking_and_patching_full/) у Django-книзі; Python — [where to patch](https://docs.python.org/3/library/unittest.mock.html#where-to-patch), [`AsyncMock`](https://docs.python.org/3/library/unittest.mock.html#unittest.mock.AsyncMock).
@@ -396,7 +403,7 @@ $ pytest -q -p no:cacheprovider --cov=news_hub tests/unit/test_scraper.py | grep
 news_hub/scraper.py         49      4      6      0    93%   91-94
 ```
 
-Шість тестів: щасливий шлях, три помилки мережі, «patch where used» і склеювання сторінок. У кроці 4 `scraper.py` був покритий на 43%; шість мок-тестів дають 93%. Лишились рядки 91–94 — `scrape_sequential`: його виконують тести [фейкового сервера](fake_server.md). Що означають стовпчики звіту — у розділі [Покриття](coverage.md).
+Шість тестів: щасливий шлях, три помилки мережі, «patch where used» і склеювання сторінок. У кроці 4 `scraper.py` був покритий на 43%; шість мок-тестів дають 93%. Лишились рядки 91–94 — `scrape_sequential`: його виконують тести [фейкового сервера](fake_server.md). Що означають стовпчики звіту — у розділі [Звіт pytest-cov](coverage.md).
 
 ## Межа моку { #limits }
 
@@ -434,4 +441,4 @@ news_hub/scraper.py         49      4      6      0    93%   91-94
     4. `mock.patch` повертає справжнє значення навіть тоді, коли тест упав між підміною і поверненням. Ручне присвоєння легко «забути» повернути, і підміна протече в наступні тести.
     5. Будь-які дві з: декодування байтів у рядок, справжнє з'єднання, заголовки, які отримав сервер, справжній статус, справжній тайм-аут.
 
-**Далі:** [Фейк замість моку: локальний HTTP-сервер](fake_server.md) — що лежить між запитом і рядком HTML. Мок дав `scraper.py` 93% покриття, і всі шість тестів зелені. Але одна справжня сторінка з одним «битим» байтом досі валить увесь збір — і жоден мок цього не покаже.
+**Далі:** [Mock server на Python: локальний HTTP-сервер у тестах](fake_server.md) — що лежить між запитом і рядком HTML. Мок дав `scraper.py` 93% покриття, і всі шість тестів зелені. Але одна справжня сторінка з одним «битим» байтом досі валить увесь збір — і жоден мок цього не покаже.

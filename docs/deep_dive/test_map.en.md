@@ -54,7 +54,7 @@ by default (`addopts = -m "not llm and not docker"`).
 
     Hence the order in CI: first `pytest -m unit` (it fails within seconds if something basic is broken), then everything.
     And hence the rule for new tests: logic that can be checked with a function should be checked with a function
-    ([test layers](../tutorials/05_api_testing/test_layers.md)).
+    ([Unit and Integration Tests](../tutorials/05_api_testing/test_layers.md)).
 
 ## How the Tests Are Divided { #layers }
 

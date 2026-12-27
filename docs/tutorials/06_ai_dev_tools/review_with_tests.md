@@ -1,4 +1,11 @@
-# Рецензія AI-коду тестами
+---
+title: "Як перевірити код від AI: рецензія тестами і чекліст"
+description: "Як рецензувати код, написаний AI: питання «що буде, якщо», тест на кожну знахідку, три вади в коді із зеленими тестами, інша ОС і готовий чекліст."
+---
+
+# Як перевірити код від AI: рецензія тестами і чекліст
+
+**Коротко.** Перевіряй код від AI питаннями «що буде, якщо»: дані порожні, поля немає, формат битий, інший часовий пояс чи операційна система. На кожну знахідку напиши тест, який падає на коді агента, і лише тоді виправляй. Найгірша помилка AI не падає, а дає правдоподібну неправду.
 
 > Крок 6 · розділ 3 з 3. Код: [`tests/unit/test_pravda_review.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/06_ai_dev_tools/tests/unit/test_pravda_review.py), [`news_hub/rss.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/06_ai_dev_tools/news_hub/rss.py), [`news_hub/models.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/06_ai_dev_tools/news_hub/models.py), [`requirements.txt`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/06_ai_dev_tools/requirements.txt).
 > Теорія: [Частина IX. AI-інструменти розробника](../../09_integrations/ai_dev_tools.md), [Частина IX. Інтеграції: AI, LLM, Telegram](../../09_integrations/README.md).

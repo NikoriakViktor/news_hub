@@ -1,4 +1,11 @@
-# Minimum Versions of the Dependencies
+---
+title: "Python requirements.txt Minimum Versions: Test with uv"
+description: "Does a project work on the versions requirements.txt allows: running tests with uv lowest-direct on an old Python, and a bug an old library revealed."
+---
+
+# Python requirements.txt Minimum Versions: Test with uv
+
+**In short.** The line `beautifulsoup4>=4.12` promises that the code works on version 4.12 too, but `pip` installs the newest one, so nobody checks it. Create a separate environment with `uv pip install --resolution lowest-direct -r requirements.txt` and run the tests in it. If they fail, fix the code or raise the limit.
 
 > Step 5 · chapter 7 of 7. Code: [`requirements.txt`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/requirements.txt), [`news_hub/parser.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/news_hub/parser.py).
 > Theory: [Test quality: coverage, mutations, properties](../../07_testing/quality.md); uv: [resolution strategies](https://docs.astral.sh/uv/concepts/resolution/#resolution-strategy).

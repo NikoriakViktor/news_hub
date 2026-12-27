@@ -1,4 +1,11 @@
-# API асинхронно: `httpx.AsyncClient`
+---
+title: "httpx AsyncClient у тестах: паралельні запити до FastAPI"
+description: "Як тестувати FastAPI через httpx.AsyncClient: ASGITransport, запуск lifespan, десять одночасних запитів через asyncio.gather і перевірка ліміту 429."
+---
+
+# httpx AsyncClient у тестах: паралельні запити до FastAPI
+
+**Коротко.** Коли в тесті потрібні одночасні запити або `await`, замість `TestClient` бери `httpx.AsyncClient(transport=ASGITransport(app=app))`. Запити надсилай разом через `asyncio.gather`. Пам'ятай: `AsyncClient` не запускає `lifespan` сам, це треба зробити в тесті.
 
 > Крок 5 · розділ 5 з 7. Код: [`tests/integration/conftest.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/tests/integration/conftest.py), [`tests/integration/test_async_api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/tests/integration/test_async_api.py), [`news_hub/middleware.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/news_hub/middleware.py).
 > Теорія: [Тестування FastAPI](../../07_testing/testing_fastapi.md); FastAPI — [Async Tests](https://fastapi.tiangolo.com/advanced/async-tests/); HTTPX — [ASGI transport](https://www.python-httpx.org/advanced/transports/#asgi-transport).
@@ -355,4 +362,4 @@ async with self._redis.pipeline(transaction=True) as pipe:      # MULTI … EXEC
     4. Бо клієнтом користується middleware `rate_limit`, а middleware не розв'язує залежностей — у нього є лише `request`. Спільний ресурс лежить в `app.state`, а ендпоінти беруть його через звичайний `Depends(get_redis)`.
     5. `asyncio.gather` повертає відповіді в порядку запитів, але **який** із запитів пройде першим до лічильника — випадковість. П'ять `422` можуть опинитися на будь-яких позиціях; після сортування список завжди однаковий.
 
-**Далі:** [Покриття: що тести не зачепили](coverage.md) — червоні рядки як питання. У нас уже 92 тести, і кожен розділ знаходив нову помилку. Але чи є ще код, якого не виконує жоден тест? Відповідь дасть звіт покриття — якщо правильно його налаштувати.
+**Далі:** [pytest-cov: як читати звіт покриття і гілок](coverage.md) — червоні рядки як питання. У нас уже 92 тести, і кожен розділ знаходив нову помилку. Але чи є ще код, якого не виконує жоден тест? Відповідь дасть звіт покриття — якщо правильно його налаштувати.

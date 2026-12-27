@@ -1,4 +1,11 @@
-# Покриття: що тести не зачепили
+---
+title: "pytest-cov: як читати звіт покриття і гілок"
+description: "Як читати звіт pytest-cov: непокриті рядки та гілки, налаштування .coveragerc, занижене покриття з async SQLAlchemy і помилка, яку знайшов звіт."
+---
+
+# pytest-cov: як читати звіт покриття і гілок
+
+**Коротко.** Запусти `pytest --cov=пакет --cov-report=term-missing`: у колонці Missing будуть рядки, яких не виконав жоден тест. Увімкни `branch = true`, щоб бачити й пропущені гілки `if`. Якщо з async SQLAlchemy покриття занижене, додай у `.coveragerc` рядок `concurrency = thread,greenlet`.
 
 > Крок 5 · розділ 6 з 7. Код: [`.coveragerc`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/.coveragerc), [`tests/integration/test_db.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/tests/integration/test_db.py), [`news_hub/models.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/news_hub/models.py), [`tests/integration/test_api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/tests/integration/test_api.py).
 > Теорія: [Якість тестів: покриття, мутації, властивості](../../07_testing/quality.md); coverage.py — [branch coverage](https://coverage.readthedocs.io/en/latest/branch.html), [concurrency](https://coverage.readthedocs.io/en/latest/config.html#run-concurrency); [pytest-cov](https://pytest-cov.readthedocs.io/).
@@ -480,6 +487,6 @@ TOTAL                  681      2     94      1    99%
     5. API-тести підміняють `get_db` копією з `conftest.py`, тож оригінал не виконується ніколи. Копія може розійтися з оригіналом (наприклад, загубити `rollback`), а тести лишаться зеленими.
     6. Це `if not isinstance(a, Tag): continue` — перевірка для mypy: `find_all("a", href=True)` повертає лише `Tag`, тож на справжніх даних гілка не виконується. Виправляти не треба: рядок непокритий свідомо, і причина відома.
 
-**Далі:** [Мінімальні версії залежностей](min_versions.md) — що обіцяє `requirements.txt`. Покриття 99%, усі 92 тести зелені. Але зелені — на **твоїх** версіях бібліотек. А `requirements.txt` обіцяє, що проєкт працює й на старіших. Хтось це перевіряв?
+**Далі:** [requirements.txt: як перевірити мінімальні версії бібліотек](min_versions.md) — що обіцяє `requirements.txt`. Покриття 99%, усі 92 тести зелені. Але зелені — на **твоїх** версіях бібліотек. А `requirements.txt` обіцяє, що проєкт працює й на старіших. Хтось це перевіряв?
 
 **Офіційна документація:** [coverage.py](https://coverage.readthedocs.io/en/latest/) — покриття рядків і гілок.

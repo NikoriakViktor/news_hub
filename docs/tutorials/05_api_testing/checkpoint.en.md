@@ -1,4 +1,11 @@
-# Checkpoint: Step 5
+---
+title: "API Testing Exercises in Python: Write Your Own pytest Test"
+description: "API testing practice in Python: checking the project, common errors by symptom, your own test and code broken on purpose to be sure the test catches it."
+---
+
+# API Testing Exercises in Python: Write Your Own pytest Test
+
+**In short.** To learn to write useful tests, start with the question "what must be true here?", write a test, and then break the code on purpose. If the test stays green, it checks nothing. Here you will find a checklist, common errors explained and exercises to do on your own.
 
 > Code of this step: [`steps/05_api_testing`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/05_api_testing). Examples: [`examples/testing/step05/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/testing/step05).
 

@@ -1,4 +1,11 @@
-# Мінімальні версії залежностей
+---
+title: "requirements.txt: як перевірити мінімальні версії бібліотек"
+description: "Чи працює проєкт на версіях, які дозволяє requirements.txt: запуск тестів з uv lowest-direct на старому Python і помилка, яку показала стара бібліотека."
+---
+
+# requirements.txt: як перевірити мінімальні версії бібліотек
+
+**Коротко.** Рядок `beautifulsoup4>=4.12` обіцяє, що код працює і на версії 4.12, але `pip` ставить найновішу, тож це ніхто не перевіряє. Створи окреме середовище командою `uv pip install --resolution lowest-direct -r requirements.txt` і запусти в ньому тести. Якщо впали, виправ код або підніми межу.
 
 > Крок 5 · розділ 7 з 7. Код: [`requirements.txt`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/requirements.txt), [`news_hub/parser.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/news_hub/parser.py).
 > Теорія: [Якість тестів: покриття, мутації, властивості](../../07_testing/quality.md); uv — [resolution strategies](https://docs.astral.sh/uv/concepts/resolution/#resolution-strategy).

@@ -1,4 +1,11 @@
-# Checkpoint: Step 6
+---
+title: "Claude Code Exercises: Test-Driven Development with AI"
+description: "Practice with an AI agent: add a news source test first, create your own skill, find a test that locks in a bug, and spot dangerous permissions."
+---
+
+# Claude Code Exercises: Test-Driven Development with AI
+
+**In short.** To learn to work with an AI agent, first write a test for a new news source and give the code to the agent. Then find the mistake in two examples: a test that locks in wrong behaviour, and permissions that are too wide. Claude Code is welcome for these exercises, but not required.
 
 > **What you will take from this page.** You will make sure the step works, go through a checklist and a table of typical mistakes, and then solve tasks: a worked example (an HTML page instead of RSS: test first, code second), a change to the example, a third source on your own through the skill, and two "find the bug" tasks: a test that locks in a bug, and "simplified" permissions.
 

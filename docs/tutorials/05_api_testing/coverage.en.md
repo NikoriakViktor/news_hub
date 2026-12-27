@@ -1,4 +1,11 @@
-# Coverage: What the Tests Did Not Touch
+---
+title: "pytest-cov Report: Missing Lines, Branches, SQLAlchemy"
+description: "How to read a pytest-cov report: uncovered lines and branches, .coveragerc settings, low coverage with async SQLAlchemy, and a bug the report found."
+---
+
+# pytest-cov Report: Missing Lines, Branches, SQLAlchemy
+
+**In short.** Run `pytest --cov=package --cov-report=term-missing`: the Missing column lists the lines that no test executed. Turn on `branch = true` to see missed `if` branches too. If coverage is too low with async SQLAlchemy, add the line `concurrency = thread,greenlet` to `.coveragerc`.
 
 > Step 5 · chapter 6 of 7. Code: [`.coveragerc`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/.coveragerc), [`tests/integration/test_db.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/tests/integration/test_db.py), [`news_hub/models.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/news_hub/models.py), [`tests/integration/test_api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/tests/integration/test_api.py).
 > Theory: [Test quality: coverage, mutations, properties](../../07_testing/quality.md); coverage.py: [branch coverage](https://coverage.readthedocs.io/en/latest/branch.html), [concurrency](https://coverage.readthedocs.io/en/latest/config.html#run-concurrency); [pytest-cov](https://pytest-cov.readthedocs.io/).
@@ -484,6 +491,6 @@ The `.coverage` file appears in the folder where you run; it does not get into g
     5. The API tests replace `get_db` with a copy from `conftest.py`, so the original is never run. The copy can diverge from the original (for example, lose the `rollback`), and the tests will stay green.
     6. It is `if not isinstance(a, Tag): continue`, a check for mypy: `find_all("a", href=True)` returns only `Tag`, so on real data the branch is not taken. It does not need fixing: the line is uncovered on purpose, and the reason is known.
 
-**Next:** [Minimum Versions of the Dependencies](min_versions.md): what `requirements.txt` promises. Coverage is 99%, all 92 tests are green. But they are green on **your** versions of the libraries. And `requirements.txt` promises that the project works on older ones too. Has anyone checked that?
+**Next:** [Python requirements.txt Minimum Versions: Test with uv](min_versions.md): what `requirements.txt` promises. Coverage is 99%, all 92 tests are green. But they are green on **your** versions of the libraries. And `requirements.txt` promises that the project works on older ones too. Has anyone checked that?
 
 **Official documentation:** [coverage.py](https://coverage.readthedocs.io/en/latest/), line and branch coverage.

@@ -1,4 +1,11 @@
-# Шари тестів: unit і integration
+---
+title: "Юніт тести та інтеграційні тести: різниця в pytest"
+description: "Чим юніт тести відрізняються від інтеграційних і як розділити їх у pytest: дві папки, свій conftest.py, автоматичні маркери і запуск pytest -m unit."
+---
+
+# Юніт тести та інтеграційні тести: різниця в pytest
+
+**Коротко.** Юніт тест перевіряє одну функцію без бази, мережі й Redis, тому триває мілісекунди. Інтеграційний перевіряє кілька частин разом, наприклад API з базою. Поклади їх у папки `tests/unit/` і `tests/integration/`: швидкі запускай після кожної зміни командою `pytest -m unit`, усі – перед комітом.
 
 > Крок 5 · розділ 1 з 7. Код: [`tests/conftest.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/tests/conftest.py), [`pytest.ini`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/pytest.ini), [`tests/integration/conftest.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/tests/integration/conftest.py).
 > Теорія: [Частина VII. Тестування API](../../07_testing/README.md), [Основи pytest](../../07_testing/pytest_basics.md); [піраміда тестів](https://nikoriak.dev/notes_chat_app/08_testing_and_quality/testing_foundations_full/) і [маркери pytest](https://nikoriak.dev/notes_chat_app/08_testing_and_quality/pytest_basics_full/) у Django-книзі.
@@ -96,7 +103,7 @@ tests/                              tests/
 | unit | одну функцію чи клас | лише код, що тестується; мережа — мок | `test_parser.py`, `test_models.py`, `test_pipeline.py`, `test_scraper.py` |
 | integration | кілька частин разом | застосунок, SQLite/PostgreSQL, fakeredis/Redis, aiohttp | `test_api.py`, `test_crud.py`, `test_db.py`, `test_scraper_server.py` |
 
-**Мок** — підробка, яка прикидається справжнім об'єктом і відповідає так, як скаже тест. Детально — у розділі [Мок мережі](mock_network.md).
+**Мок** — підробка, яка прикидається справжнім об'єктом і відповідає так, як скаже тест. Детально — у розділі [Мок aiohttp](mock_network.md).
 
 ## Зміна 2: маркер ставить папка { #marker-hook }
 
@@ -287,12 +294,12 @@ flowchart LR
 - **жовте** — мок або заглушка: тест вирішує, що вона відповість;
 - **синє** — фейк або справжній сервер: поводиться як реальний (SQL, команди Redis, HTTP), лише локально.
 
-**Фейк** — справжня, але спрощена реалізація залежності, яка працює локально: SQLite у пам'яті замість PostgreSQL, fakeredis замість сервера Redis. Чим він відрізняється від мока — у розділі [Фейк замість моку](fake_server.md).
+**Фейк** — справжня, але спрощена реалізація залежності, яка працює локально: SQLite у пам'яті замість PostgreSQL, fakeredis замість сервера Redis. Чим він відрізняється від мока — у розділі [Локальний HTTP-сервер](fake_server.md).
 
 ??? question "Подумай: на схемі `test_scraper_server.py` — integration, хоча він не запускає FastAPI. Чому він не unit?"
     Бо в ньому справжній зовнішній ресурс: HTTP-сервер на `127.0.0.1` і справжнє з'єднання через aiohttp. «Unit» у цьому проєкті означає «без бази, Redis і мережі», а не «не запускає FastAPI». Тест, що відкриває мережеве з'єднання, — уже інтеграційний, навіть якщо з'єднання локальне.
 
-Як обрати підміну для конкретної залежності — схема в розділі [Фейк замість моку](fake_server.md#choose).
+Як обрати підміну для конкретної залежності — схема в розділі [Локальний HTTP-сервер](fake_server.md#choose).
 
 ## Правило { #rule }
 
@@ -321,6 +328,6 @@ flowchart LR
     3. Одруківка в імені маркера. pytest не перевіряє вираз `-m`, а просто не знаходить тестів з міткою `integraton`.
     4. На Windows шлях має вигляд `tests\unit`, і рядок `"tests/unit"` у ньому не знайдеться. `Path` збирає шлях з правильним роздільником для поточної системи.
 
-**Далі:** [Збережені сторінки замість рядків](html_fixtures.md) — HTML у файлах і тест конвеєра. Полиці готові; тепер подивимось, на яких **даних** працюють тести парсера і чому рядки, придумані автором тесту, пропустили справжню помилку.
+**Далі:** [Як тестувати парсер на Python: збережені HTML-сторінки](html_fixtures.md) — HTML у файлах і тест конвеєра. Полиці готові; тепер подивимось, на яких **даних** працюють тести парсера і чому рядки, придумані автором тесту, пропустили справжню помилку.
 
 **Офіційна документація:** [Working with custom markers](https://docs.pytest.org/en/stable/example/markers.html) — мітки й вираз `-m`; [Fixtures](https://docs.pytest.org/en/stable/how-to/fixtures.html) — де тести шукають `conftest.py`.

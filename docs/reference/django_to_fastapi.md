@@ -154,10 +154,10 @@ Django-книга: [Channels і WebSocket](https://nikoriak.dev/notes_chat_app/0
 
 | Django / DRF | FastAPI / News Hub | Докладно |
 |---|---|---|
-| `manage.py test`, `TestCase` | `pytest`, фікстури в `conftest.py` | [Шари тестів](../tutorials/05_api_testing/test_layers.md) |
+| `manage.py test`, `TestCase` | `pytest`, фікстури в `conftest.py` | [Unit та integration тести](../tutorials/05_api_testing/test_layers.md) |
 | тестова база створюється сама | `TEST_DATABASE_URL` (за замовчуванням SQLite у пам'яті) + `dependency_overrides[get_db]` | [тестова база](../tutorials/03_sqlalchemy_alembic/session_per_request.md#test-db) |
 | `APIClient`, `force_authenticate` | `TestClient(app)` + справжній токен з `/api/admin/token` або підміна залежності | [Тести безпеки](../tutorials/08_security/security_tests.md) |
-| `mock.patch` зовнішніх API | фейки: `FakeLLM`, fakeredis, локальний HTTP-сервер, двійник Telegram | [Фейк замість моку](../tutorials/05_api_testing/fake_server.md) |
+| `mock.patch` зовнішніх API | фейки: `FakeLLM`, fakeredis, локальний HTTP-сервер, двійник Telegram | [Локальний HTTP-сервер](../tutorials/05_api_testing/fake_server.md) |
 
 Django-книга: [тестування Django](https://nikoriak.dev/notes_chat_app/08_testing_and_quality/django_testing_full/),
 [pytest](https://nikoriak.dev/notes_chat_app/08_testing_and_quality/pytest_basics_full/).

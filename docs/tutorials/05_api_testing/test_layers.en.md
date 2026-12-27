@@ -1,4 +1,11 @@
-# Test Layers: Unit and Integration
+---
+title: "Unit Test vs Integration Test in Python with pytest"
+description: "Unit test vs integration test in Python and how to separate them in pytest: two folders, their own conftest.py, automatic markers and pytest -m unit."
+---
+
+# Unit Test vs Integration Test in Python with pytest
+
+**In short.** A unit test checks one function without a database, network or Redis, so it takes milliseconds. An integration test checks several parts together, such as an API with its database. Put them into the folders `tests/unit/` and `tests/integration/`: run the fast ones after every change with `pytest -m unit`, and all of them before a commit.
 
 > Step 5 · chapter 1 of 7. Code: [`tests/conftest.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/tests/conftest.py), [`pytest.ini`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/pytest.ini), [`tests/integration/conftest.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/tests/integration/conftest.py).
 > Theory: [Part VII. Testing an API](../../07_testing/README.md), [pytest basics](../../07_testing/pytest_basics.md); [the test pyramid](https://nikoriak.dev/notes_chat_app/en/08_testing_and_quality/testing_foundations_full/) and [pytest markers](https://nikoriak.dev/notes_chat_app/en/08_testing_and_quality/pytest_basics_full/) in the Django book.
@@ -100,7 +107,7 @@ Why a second `conftest.py`? **`conftest.py`** is the file pytest takes fixtures 
 | unit | one function or class | only the code under test; the network is a mock | `test_parser.py`, `test_models.py`, `test_pipeline.py`, `test_scraper.py` |
 | integration | several parts together | the application, SQLite/PostgreSQL, fakeredis/Redis, aiohttp | `test_api.py`, `test_crud.py`, `test_db.py`, `test_scraper_server.py` |
 
-A **mock** is an imitation that pretends to be the real object and answers the way the test tells it to. More in the chapter [Mocking the Network](mock_network.md).
+A **mock** is an imitation that pretends to be the real object and answers the way the test tells it to. More in the chapter [Mocking aiohttp](mock_network.md).
 
 ## Change 2: the folder sets the marker { #marker-hook }
 
@@ -293,12 +300,12 @@ flowchart LR
 - **yellow** is a mock or a stub: the test decides what it will answer;
 - **blue** is a fake or a real server: it behaves like the real one (SQL, Redis commands, HTTP), only locally.
 
-A **fake** is a real but simplified implementation of a dependency that works locally: SQLite in memory instead of PostgreSQL, fakeredis instead of a Redis server. How it differs from a mock is explained in the chapter [A Fake Instead of a Mock](fake_server.md).
+A **fake** is a real but simplified implementation of a dependency that works locally: SQLite in memory instead of PostgreSQL, fakeredis instead of a Redis server. How it differs from a mock is explained in the chapter [Local HTTP Server](fake_server.md).
 
 ??? question "Think: in the diagram `test_scraper_server.py` is integration, although it does not start FastAPI. Why is it not unit?"
     Because it uses a real external resource: an HTTP server on `127.0.0.1` and a real connection through aiohttp. "Unit" in this project means "without a database, Redis or network", not "does not start FastAPI". A test that opens a network connection is already an integration test, even if the connection is local.
 
-For how to choose a replacement for a particular dependency, see the diagram in the chapter [A Fake Instead of a Mock](fake_server.md#choose).
+For how to choose a replacement for a particular dependency, see the diagram in the chapter [Local HTTP Server](fake_server.md#choose).
 
 ## The rule { #rule }
 
@@ -327,6 +334,6 @@ For how to choose a replacement for a particular dependency, see the diagram in 
     3. A typo in the marker name. pytest does not check the `-m` expression, it just finds no tests labeled `integraton`.
     4. On Windows the path looks like `tests\unit`, and the string `"tests/unit"` will not be found in it. `Path` builds the path with the right separator for the current system.
 
-**Next:** [Saved Pages Instead of Strings](html_fixtures.md): HTML in files and a pipeline test. The shelves are ready; now let us see what **data** the parser tests work on, and why strings invented by the author of a test missed a real bug.
+**Next:** [How to Test a Web Scraper in Python with Saved HTML Pages](html_fixtures.md): HTML in files and a pipeline test. The shelves are ready; now let us see what **data** the parser tests work on, and why strings invented by the author of a test missed a real bug.
 
 **Official documentation:** [Working with custom markers](https://docs.pytest.org/en/stable/example/markers.html), labels and the `-m` expression; [Fixtures](https://docs.pytest.org/en/stable/how-to/fixtures.html), where tests look for `conftest.py`.
