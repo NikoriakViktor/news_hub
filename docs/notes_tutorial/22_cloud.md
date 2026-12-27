@@ -9,7 +9,7 @@ description: "Як розгорнути FastAPI в інтернеті: fastapi l
 
 > Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 22 з 24 · [← 21. TypeScript-клієнт з OpenAPI](21_client.md) · [23. Django чи FastAPI →](django_or_fastapi.md)
 > Код: [`examples/dto_api`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/dto_api); головне: [`.fastapicloudignore`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/dto_api/.fastapicloudignore), [`pyproject.toml`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/dto_api/pyproject.toml), [`simple_page.html`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/dto_api/simple_page.html).
-> Теорія: [сервер у production](../10_docker_and_ci/production_server.md), [Помилка CORS у FastAPI: що це і як виправити](../06_middleware_cache_jobs/cors.md).
+> Теорія: [uvicorn, nginx і HTTPS](../10_docker_and_ci/production_server.md), [Помилка CORS у FastAPI: що це і як виправити](../06_middleware_cache_jobs/cors.md).
 
 > **Що ти винесеш з цього розділу.** Ти пройдеш увесь шлях від папки на ноутбуці до адреси в інтернеті: дві команди, `fastapi login` і `fastapi deploy`. До першої з них ти знайдеш помилку, якою один відвідувач ламає список усім, і подивишся, які саме файли поїдуть. Наприкінці ти знатимеш, чому додані нотатки зникають і що ще не можна виставляти в інтернет.
 

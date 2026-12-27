@@ -320,7 +320,7 @@ POST /api/news/1/analyze (LLM двічі не так) 502 {'detail': 'невал
 
 **Токен** тут — одиниця тексту, за яку платять провайдеру LLM. Більше спроб — більший рахунок.
 
-Надійність LLM ширше — тайм-аути, breaker, промпт-ін'єкція — на сторінці [Надійність LLM](../09_integrations/llm_reliability.md#contract).
+Надійність LLM ширше — тайм-аути, breaker, промпт-ін'єкція — на сторінці [Помилки LLM: тайм-аут і повтори](../09_integrations/llm_reliability.md#contract).
 
 ## Свій Redis — теж «ззовні» { #own-storage }
 

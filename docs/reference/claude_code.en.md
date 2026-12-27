@@ -2,7 +2,7 @@
 
 A cheat sheet for daily work with an AI agent: commands, keys, where the files are, the syntax of permissions, hook events,
 skill fields, MCP. Why the mechanisms work exactly like this and which of them are really a security boundary is in the section
-[An AI Agent in the Project](../09_integrations/ai_dev_tools.md). How this is applied to News Hub: [step 6](../tutorials/06_ai_dev_tools/index.md).
+[Claude Code in a Project](../09_integrations/ai_dev_tools.md). How this is applied to News Hub: [step 6](../tutorials/06_ai_dev_tools/index.md).
 
 Checked against the [Claude Code documentation](https://code.claude.com/docs/en/overview) in December 2026. The tool
 is updated often: if a command behaves differently, the source of truth is `claude --help`, `/help` and the documentation.

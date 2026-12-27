@@ -1,10 +1,17 @@
-# CI/CD on GitHub Actions
+---
+title: "GitHub Actions for Python: CI/CD Pipeline Explained"
+description: "A CI/CD pipeline for Python with GitHub Actions: tests on several versions, a database in services, cache, secrets, Docker build and push, and approvals."
+---
+
+# GitHub Actions for Python: CI/CD Pipeline Explained
+
+**In short.** CI is an automatic check of every change: a server takes a clean machine, installs the dependencies and runs the tests. CD is the automatic delivery of the checked version. In GitHub Actions a file in `.github/workflows/` describes it all: when to run, which steps to do and what is needed before deployment.
 
 > **What you will take away from this chapter.** You will understand why every change should be checked on someone else's clean machine and not on your own laptop. First you will build "CI by hand": a plain Python script that runs a linter and tests in clean containers on several Python versions, and it finds a real error right away. Then you will see what such a script lacks, and how GitHub Actions describes the same thing: events, the job graph and job outputs, a matrix with `include`, `services`, cache and artifacts, secrets and permissions, publishing an image, environments with a human approval, a supply chain check and a check of the workflow itself before the push. Code: [`examples/docker_ci/ci/ci_by_hand.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/docker_ci/ci/ci_by_hand.py), [`examples/docker_ci/workflows/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/docker_ci/workflows), [`.github/workflows/news_hub.yml`](https://github.com/NikoriakViktor/news_hub/blob/main/.github/workflows/news_hub.yml); versions: Docker 29.1, actionlint 1.7.12, uv 0.13, gitleaks 8.30.
 
 ## Story: "my tests are green" { #story }
 
-News Hub already lives on a server ([A server in production](production_server.md)). Taras helps Dmytro with tests: he adds a new dependency to them, runs `pytest` on his machine, sees green and merges the change into `main`. The next morning Dmytro updates the code on his laptop and cannot even install the dependencies. And in the evening Taras asks why the server still has the old version: one of the two was supposed to build a new image, but neither remembers who.
+News Hub already lives on a server ([uvicorn, nginx and HTTPS](production_server.md)). Taras helps Dmytro with tests: he adds a new dependency to them, runs `pytest` on his machine, sees green and merges the change into `main`. The next morning Dmytro updates the code on his laptop and cannot even install the dependencies. And in the evening Taras asks why the server still has the old version: one of the two was supposed to build a new image, but neither remembers who.
 
 ??? question "Think: Taras honestly ran the tests. What exactly did his "green" prove, and what did it not?"
     It proved only one thing: **on Taras's laptop**, with **his** Python version, **his** already installed packages and **his** files, the code passes the tests. It did not prove:
@@ -623,7 +630,7 @@ What News Hub does not have: artifacts (only an exercise), a Docker layer cache 
 
 ## What's next { #next }
 
-[Microservices: when they are worth it](microservices.md): CI has built the image of one application; when there should be several such applications, and what you will have to pay for that.
+[Microservices vs Monolith: When to Split a Python App](microservices.md): CI has built the image of one application; when there should be several such applications, and what you will have to pay for that.
 
 ## Reference { #reference }
 

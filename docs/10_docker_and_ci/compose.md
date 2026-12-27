@@ -1,4 +1,11 @@
-# Docker Compose: сервіси, мережі, томи
+---
+title: "Docker Compose для FastAPI: PostgreSQL, Redis і nginx"
+description: "Що таке Docker Compose і як ним запустити FastAPI з базою та Redis: мережі, змінні з .env, depends_on і healthcheck, томи, профілі й кілька файлів."
+---
+
+# Docker Compose для FastAPI: PostgreSQL, Redis і nginx
+
+**Коротко.** Docker Compose запускає кілька контейнерів з одного файлу `compose.yaml`. Сервіси звертаються один до одного за назвою, наприклад `redis:6379`. Щоб API дочекався бази, додай їй `healthcheck` і в `depends_on` вкажи `condition: service_healthy`. Дані бази зберігає том.
 
 > **Що ти винесеш з цього розділу.** Один контейнер — це ще не система. News Hub потрібні Redis, база і nginx поруч з API. Спершу ти зібреш таку систему вручну командами `docker run` і побачиш, скільки там пасток. Потім опишеш її одним файлом `compose.yaml` і розберешся, як Compose влаштований: імена й мережі (чому ім'я сервісу — це адреса), три різні способи передати змінні, порядок старту, томи, які переживають `down`, профілі й злиття кількох файлів. Код: [`examples/docker_ci/compose/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/docker_ci/compose), версії: Docker 29.1, Docker Compose 2.40.
 
@@ -215,7 +222,7 @@ flowchart LR
 
 - **`localhost` у контейнері — це сам контейнер.** До Redis звертаються `redis://redis:6379`, а не `localhost` ([крок 10](../tutorials/10_docker/user_data_env.md#localhost)).
 - **Дві мережі — межа доступу.** nginx, який дивиться в інтернет, не має маршруту до Redis і бази. Якщо його зламають, звідти до даних не дістатись.
-- **Фіксована адреса (`ipv4_address`) потрібна рідко.** Тут вона потрібна, щоб uvicorn знав, кому вірити в `X-Forwarded-For` ([сервер у production](production_server.md#proxy-headers)). Для неї мережі потрібна власна `subnet`, і вона не повинна перетинатися з іншими мережами машини.
+- **Фіксована адреса (`ipv4_address`) потрібна рідко.** Тут вона потрібна, щоб uvicorn знав, кому вірити в `X-Forwarded-For` ([uvicorn, nginx і HTTPS](production_server.md#proxy-headers)). Для неї мережі потрібна власна `subnet`, і вона не повинна перетинатися з іншими мережами машини.
 
 ### `ports` і доступ ззовні { #ports }
 
@@ -424,13 +431,13 @@ log=json-file map[max-file:3 max-size:10m] restart=unless-stopped stop_timeout=3
 | мережі | `backend` (api, база, Redis, міграції, бот), `edge` (nginx ↔ api) з `subnet: ${EDGE_SUBNET:-172.28.0.0/24}` і фіксованою адресою nginx `${NGINX_IP:-172.28.0.10}` | [крок 11: nginx](../tutorials/11_compose_deploy/nginx_real_ip.md#change) |
 | порти | лише nginx (`${HTTP_PORT:-80}:80`); база й Redis — без `ports` | [крок 11: деплой](../tutorials/11_compose_deploy/deploy.md#server) |
 | змінні | `env_file: .env` для api/bot/migrate + `environment` з `DATABASE_URL`, зібраним з `${POSTGRES_*}`; `${POSTGRES_PASSWORD:?…}` | [крок 11: секрети](../tutorials/11_compose_deploy/env_secrets.md) |
-| безпечне значення за замовчуванням | `DOCS_ENABLED: ${DOCS_ENABLED:-false}` в `api`: на сервері `/docs`, `/redoc` і `/openapi.json` вимкнено, якщо в `.env` явно не написано `true` (сам застосунок без змінної вмикає їх) | [сервер у production](production_server.md#news-hub) |
+| безпечне значення за замовчуванням | `DOCS_ENABLED: ${DOCS_ENABLED:-false}` в `api`: на сервері `/docs`, `/redoc` і `/openapi.json` вимкнено, якщо в `.env` явно не написано `true` (сам застосунок без змінної вмикає їх) | [uvicorn, nginx і HTTPS](production_server.md#news-hub) |
 | `depends_on` | `postgres` healthy → `migrate` completed → `api` healthy → `nginx` | [крок 11: порядок запуску](../tutorials/11_compose_deploy/startup_order.md#change) |
 | томи | `pgdata` для PostgreSQL; `nginx.conf` — bind mount `:ro` | [крок 11: бекап](../tutorials/11_compose_deploy/backup_restore.md) |
 | профілі | `polling` (бот окремим процесом), `twin` (двійник Telegram) | [крок 11: зовнішні сервіси](../tutorials/11_compose_deploy/external_services.md#twin) |
 | кілька файлів | `docker-compose.dev.yml` лише з `-f`: порти бази й Redis на `127.0.0.1` | [крок 11: деплой](../tutorials/11_compose_deploy/deploy.md#server) |
 
-Чого в News Hub немає: `logging:` з `max-size` і `stop_grace_period`. Обидва мають значення на сервері ([сервер у production](production_server.md#logs)).
+Чого в News Hub немає: `logging:` з `max-size` і `stop_grace_period`. Обидва мають значення на сервері ([uvicorn, nginx і HTTPS](production_server.md#logs)).
 
 ## Типові помилки { #mistakes }
 
@@ -497,6 +504,6 @@ log=json-file map[max-file:3 max-size:10m] restart=unless-stopped stop_timeout=3
 
 ## Що далі { #next }
 
-[Сервер у production: воркери, проксі, TLS](production_server.md) — стек піднімається; тепер скільки процесів запускати, що змінюється за nginx і TLS і як зупинити сервер, не обірвавши запити.
+[FastAPI у production: uvicorn workers, nginx і HTTPS](production_server.md) — стек піднімається; тепер скільки процесів запускати, що змінюється за nginx і TLS і як зупинити сервер, не обірвавши запити.
 
 **Джерела:** Docker Docs — [Compose file reference](https://docs.docker.com/reference/compose-file/) (розділи «services: depends_on», «networks», «volumes», «profiles»), [Merge Compose files](https://docs.docker.com/compose/how-tos/multiple-compose-files/merge/), [Interpolation](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/), [Environment variables precedence](https://docs.docker.com/compose/how-tos/environment-variables/envvars-precedence/), [Networking in Compose](https://docs.docker.com/compose/how-tos/networking/), [Specify a project name](https://docs.docker.com/compose/how-tos/project-name/), [Secrets in Compose](https://docs.docker.com/compose/how-tos/use-secrets/); [Networking overview — bridge network driver](https://docs.docker.com/engine/network/drivers/bridge/) (різниця між стандартною і власною мережею).

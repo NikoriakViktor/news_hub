@@ -2,7 +2,7 @@
 
 Шпаргалка для щоденної роботи з AI-агентом: команди, клавіші, де лежать файли, синтаксис дозволів, події hooks,
 поля skills, MCP. Чому механізми працюють саме так і що з них справді межа безпеки — у розділі
-[AI-агент у проєкті](../09_integrations/ai_dev_tools.md). Як це застосовано до News Hub — [крок 6](../tutorials/06_ai_dev_tools/index.md).
+[Claude Code у проєкті](../09_integrations/ai_dev_tools.md). Як це застосовано до News Hub — [крок 6](../tutorials/06_ai_dev_tools/index.md).
 
 Звірено з [документацією Claude Code](https://code.claude.com/docs/en/overview) у грудні 2026. Інструмент
 оновлюється часто: якщо команда поводиться інакше, джерело правди — `claude --help`, `/help` і документація.

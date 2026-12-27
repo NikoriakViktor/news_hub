@@ -1,10 +1,17 @@
-# Сервер у production: воркери, проксі, TLS
+---
+title: "FastAPI у production: uvicorn workers, nginx і HTTPS"
+description: "Як запустити FastAPI на сервері: uvicorn чи gunicorn, скільки воркерів, зупинка без втрати запитів, справжній IP за nginx, HTTPS, журнали й оновлення."
+---
+
+# FastAPI у production: uvicorn workers, nginx і HTTPS
+
+**Коротко.** На сервері запускай `fastapi run` або `uvicorn` без `--reload` і постав перед ним nginx, який приймає HTTPS. Воркери допомагають, коли код багато рахує, але не став їх більше, ніж ядер дозволено контейнеру. Якщо запити лише чекають базу чи мережу, часто досить одного async-воркера.
 
 > **Що ти винесеш з цього розділу.** Ти зрозумієш, що відбувається з FastAPI-застосунком, який місяцями працює на сервері, а не п'ять хвилин на ноутбуці. Спершу напишеш на простому Python власний «менеджер процесів»: головний процес запускає воркерів і піднімає того, що впав. Потім подивишся, як те саме роблять uvicorn і gunicorn, і виміряєш, скільки воркерів справді потрібно контейнеру з обмеженням CPU. Далі — три речі, що ламаються непомітно: зупинка посеред запиту, адреса клієнта за nginx і журнал, який з'їдає диск. Код: [`examples/docker_ci/server/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/docker_ci/server), [`examples/docker_ci/app/main.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/docker_ci/app/main.py), [`scripts/load.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/docker_ci/scripts/load.py), стек [`compose/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/docker_ci/compose); версії: Docker 29.1, Docker Desktop у WSL2, 16 ядер; uvicorn 0.57, gunicorn 27.0, uvicorn-worker 0.4.
 
 ## Історія: перший тиждень на сервері { #story }
 
-Дмитро нарешті підняв News Hub на сервері: образ ([Docker-образ](docker_image.md)), Compose з nginx, Redis і базою ([Docker Compose](compose.md)). Тарас перемкнув мобільний клієнт на справжню адресу. Перший тиждень приносить чотири дивні повідомлення:
+Дмитро нарешті підняв News Hub на сервері: образ ([Dockerfile для FastAPI](docker_image.md)), Compose з nginx, Redis і базою ([Docker Compose](compose.md)). Тарас перемкнув мобільний клієнт на справжню адресу. Перший тиждень приносить чотири дивні повідомлення:
 
 1. «У журналі `Worker was sent SIGKILL! Perhaps out of memory?` — і все працює далі. Хто його перезапустив?»
 2. Тарас радить: «На сервері 16 ядер — став 33 воркери, формула 2 × ядра + 1». Пам'ять закінчується, а швидше не стало.
@@ -587,7 +594,7 @@ log=json-file map[max-file:3 max-size:10m] restart=unless-stopped stop_timeout=3
 
 ## Що далі { #next }
 
-[CI/CD на GitHub Actions](ci_cd.md) — сервер готовий приймати образ; тепер як перевіряти кожну зміну автоматично і публікувати образ, який можна деплоїти.
+[Що таке CI/CD: GitHub Actions для Python з прикладами](ci_cd.md) — сервер готовий приймати образ; тепер як перевіряти кожну зміну автоматично і публікувати образ, який можна деплоїти.
 
 ## Довідка { #reference }
 

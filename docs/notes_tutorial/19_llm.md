@@ -9,7 +9,7 @@ description: "Як додати мовну модель до FastAPI: викли
 
 > Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 19 з 24 · [← 18. Claude Code у проєкті](18_ai_agent.md) · [20. Фронтенд: сторінка і CORS →](20_frontend.md)
 > Код: [`llm_01_claude_client`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/llm_01_claude_client) — Claude у застосунку, [`llm_02_prompt_variants`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/llm_02_prompt_variants) — сім варіантів промпту й eval; головне: [`notes_app/llm.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/llm_01_claude_client/notes_app/llm.py), [`notes_app/prompts.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/llm_02_prompt_variants/notes_app/prompts.py), [`evals/results/summary.md`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/llm_02_prompt_variants/evals/results/summary.md).
-> Теорія: [LLM API](../09_integrations/llm_api.md), [надійність LLM](../09_integrations/llm_reliability.md).
+> Теорія: [LLM API](../09_integrations/llm_api.md), [Помилки LLM: тайм-аут і повтори](../09_integrations/llm_reliability.md).
 
 > **Що ти винесеш з цього розділу.** У [розділі 18](18_ai_agent.md) модель **писала** код проєкту. Тут вона **працює** всередині застосунку: людина пише одним потоком «вже оплатив інтернет, хліб не треба, а сир купи», а API повертає чернетки нотаток. Ти підключиш Claude так, щоб тести його не викликали, перевіриш відповідь моделі як будь-який вхід від чужого, а потім — головне — навчишся писати промпт: сім варіантів, кожен змінює одну річ, і eval, який показує, що кожен дав. Усі відповіді моделі в розділі — від `claude-opus-5-5`.
 

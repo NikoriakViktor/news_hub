@@ -1,10 +1,17 @@
-# Microservices: When They Are Worth It
+---
+title: "Microservices vs Monolith: When to Split a Python App"
+description: "Microservices vs monolith in plain words: what changes when a function call becomes a network request, the benefits and the price, BFF, events, when to split."
+---
+
+# Microservices vs Monolith: When to Split a Python App
+
+**In short.** Start with a monolith with clear modules: it is easier to change, test and deploy. A microservice is worth separating when the boundary is already stable and there is a reason, such as a separate team or a different release rhythm. Move heavy tasks into a separate process from the same image first.
 
 > **What you will take away from this chapter.** You will understand what happens when a function call becomes a request over the network. First you will measure it in plain Python: the same function as an ordinary call and as a small HTTP service. You will see three things that a function call never has: the service is not running, the service hangs, availability that multiplies. Then you will work out what microservices give and what you pay for them with, how to tell them from a "distributed monolith", why a BFF is needed, and why News Hub deliberately stays a modular monolith with several processes. Code: [`examples/docker_ci/microservices/call_vs_network.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/docker_ci/microservices/call_vs_network.py), [`examples/docker_ci/bff/bff_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/docker_ci/bff/bff_demo.py); versions: Python 3.12, FastAPI 0.168.1, httpx 0.29.
 
 ## Story: "let's cut it up" { #story }
 
-News Hub is growing. Dmytro already knows how to pack it into an image ([The Docker image](docker_image.md)), bring it up together with the database, Redis and nginx ([Docker Compose](compose.md)), keep it on a server ([A server in production](production_server.md)) and check every change automatically ([CI/CD](ci_cd.md)). Taras comes to have a look. He reads articles about big systems, looks at `docker-compose.yml` and says:
+News Hub is growing. Dmytro already knows how to pack it into an image ([FastAPI Dockerfile](docker_image.md)), bring it up together with the database, Redis and nginx ([Docker Compose](compose.md)), keep it on a server ([uvicorn, nginx and HTTPS](production_server.md)) and check every change automatically ([CI/CD](ci_cd.md)). Taras comes to have a look. He reads articles about big systems, looks at `docker-compose.yml` and says:
 
 — We have everything in one application. Let's cut it up: a "news" service, an "analysis" service, a "bot" service. Each in its own container, with its own database. Like in big companies.
 
