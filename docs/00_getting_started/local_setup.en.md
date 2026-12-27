@@ -37,6 +37,8 @@ The simplest way is one venv in the root, and reinstalling the dependencies when
     pip install -r requirements.txt
     ```
 
+Do you have [`uv`](../notes_tutorial/07b_uv_project.md)? Then you do not need to create and activate an environment: run `uv run --with-requirements requirements.txt fastapi dev` in the folder of the step.
+
 Steps 10–15: `pip install -r requirements-dev.txt` (it pulls in `requirements.txt` by itself).
 
 ## 3. Check that the step works { #check }

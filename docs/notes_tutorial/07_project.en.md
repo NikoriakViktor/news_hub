@@ -7,7 +7,7 @@ description: "How to turn one main.py into a FastAPI project: separate files for
 
 **In short.** Split `main.py` by role: `main.py` creates the application, the router holds the endpoints, `schemas.py` holds the models, the storage works with data, and the dependencies connect it all. `APIRouter(prefix="/notes")` collects the endpoints, and `include_router` connects it.
 
-> The [“Zero to Hero: Notes”](index.md) route · chapter 7 of 24 · [← 6. Depends: Shared Checks](06_dependencies.md) · [8. SQLite: Data in a Database →](08_raw_sql.md)
+> The [“Zero to Hero: Notes”](index.md) route · chapter 7 of 24 · [← 6. Depends: Shared Checks](06_dependencies.md) · [7+. uv and pyproject.toml →](07b_uv_project.md)
 > Code: [`examples/notes_api/api_12_project`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_12_project) — [`notes_app/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_12_project/notes_app), [tests](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/api_12_project/tests/test_main.py).
 > Theory: [Routers](../03_fastapi_core/routers.md), [Lifespan dependencies](../03_fastapi_core/dependencies_lifecycle.md#lifespan-deps), [The response model](../03_fastapi_core/responses_and_errors.md#response-model).
 
@@ -381,6 +381,8 @@ The notes are gone (`Нотатку 4 не знайдено` means “Note 4 not
     They have to be stored not in the memory of the process but in a **database file** on disk. Only `storage.py` (and `get_storage`) changes: where there was a dictionary, there will be SQL. The router works with `StorageDep` and does not know what is inside, and that is exactly why Dmytro separated the storage.
 
 Dmytro's Django site had nothing like this: there, `models.py` and a database were there from the first day. In FastAPI you connect the database yourself. In [chapter 8](08_raw_sql.md) Dmytro will start with the simplest thing: SQLite and raw SQL.
+
+But before that a shorter story is waiting for him: Taras cloned the project, and it does not start on his machine. How to make it the same on both computers is in [chapter 7+ about `uv` and `pyproject.toml`](07b_uv_project.md).
 
 **Official FastAPI documentation:**
 

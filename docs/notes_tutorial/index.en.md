@@ -1,13 +1,13 @@
 ---
 title: "FastAPI Project for Beginners: Build a Notes API Step by Step"
-description: "A FastAPI project for beginners: a notes API from the first endpoint to a database, migrations, token login, tests and deployment. 34 steps with ready code."
+description: "A FastAPI project for beginners: a notes API from the first endpoint to a database, migrations, token login, tests and deployment. 35 steps with ready code."
 ---
 
 # FastAPI Project for Beginners: Build a Notes API Step by Step { #notes-route }
 
 **In short.** In this project you build a notes API with FastAPI: first one endpoint, then CRUD, a database through SQLAlchemy, migrations, a cache, token login, tests and deployment. Every step lives in its own folder, runs and has tests.
 
-> Code for this route: [`examples/notes_api`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api) — 34 steps, each in its own folder, each with tests, plus a Django version for comparison (`django_mw`).
+> Code for this route: [`examples/notes_api`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api) — 35 steps, each in its own folder, each with tests, plus a Django version for comparison (`django_mw`).
 > The next level: [Zero to Hero: the news aggregator](../tutorials/README.md).
 
 > **What you will take away from this route.** You will build a notes API with FastAPI from scratch: from a single "Hello" line to a project with several files, where the notes live in a database and survive a server restart. Along the way you will see how FastAPI takes data from the address and the request body, how Pydantic checks it, how dependencies work, and then how the same notes move from a dictionary to SQLite: first with raw SQL, then with SQLAlchemy and Alembic migrations. After that come middleware, a cache and login with a token. You will prove that all of it works with tests that run in CI, hand part of the work to an AI agent (in such a way that tests check its code too), and build a language model into the application itself, learning to write and compare prompts. At the end you will compare FastAPI with Django, honestly.
@@ -44,13 +44,13 @@ Notes are the simplest subject there is, and everyone understands it: a text, "d
 
 ## The route { #route }
 
-The numbers in the diagram are chapter numbers, the same as in the table below and in the menu. The code of each chapter lives in folders with their own numbering (`api_01`…`api_12`, `db_01`…`db_04` and so on); you will find them in the "Code" column.
+The numbers in the diagram are chapter numbers, the same as in the table below and in the menu. The code of each chapter lives in folders with their own numbering (`api_01`…`api_13`, `db_01`…`db_04` and so on); you will find them in the "Code" column.
 
 ```mermaid
 flowchart TD
     subgraph api["Part 1. A notes API in memory"]
         direction LR
-        a1["1<br>first API"] --> a2["2<br>reading"] --> a3["3–4<br>writing, CRUD"] --> a5["5–6<br>rules,<br>dependencies"] --> a7["7<br>a project of files"]
+        a1["1<br>first API"] --> a2["2<br>reading"] --> a3["3–4<br>writing, CRUD"] --> a5["5–6<br>rules,<br>dependencies"] --> a7["7, 7+<br>a project of files,<br>uv"]
     end
     subgraph db["Part 2. Notes in a database"]
         direction LR
@@ -98,6 +98,7 @@ flowchart TD
 | [5. Validation: Field and Query](05_rules_docs.md) | the server accepts an empty title and `limit=-1` | `Field`, `Query`, `summary`, `tags` | `api_09_validation_docs` |
 | [6. Depends: Shared Checks](06_dependencies.md) | the same search for a note is repeated three times | `Depends`, a parameter model, a chain, `yield` | `api_10`, `api_11` |
 | [7. A Project of Several Files](07_project.md) | everything is in one file of a hundred and fifty lines | `APIRouter`, storage with `scope="lifespan"`, `-> Note` | `api_12_project` |
+| [7+. uv and pyproject.toml](07b_uv_project.md) | on another person's machine the project does not start or has other library versions | `uv add`, `uv run`, `pyproject.toml`, `uv.lock`, `.python-version` | `api_13_uv` |
 | [8. SQLite: Data in a Database](08_raw_sql.md) | notes vanish after a restart | SQLite, raw SQL, a connection per request, SQL injection | `db_01_sqlite_raw` |
 | [9. SQLAlchemy: Engine and Pool](09_engine.md) | the SQL is tied to SQLite | `engine`, connection pool, `text()`, `:name` | `db_02_engine_text` |
 | [10. SQLAlchemy ORM: Models and Session](10_orm.md) | a person writes every line of SQL | `NoteRow`, `select()`, session, `from_attributes` | `db_03_orm` |
@@ -128,6 +129,12 @@ flowchart TD
     source .venv/bin/activate          # Windows: .venv\Scripts\activate
     pip install -r requirements.txt
     fastapi dev                        # → http://127.0.0.1:8000/docs
+    ```
+
+    Or with one command through [`uv`](07b_uv_project.md), which the FastAPI documentation recommends:
+
+    ```bash
+    uv run --with-requirements requirements.txt fastapi dev
     ```
 
 4. **Watch the server's terminal.** Every step prints what came in, which functions were called and what went back, and in part 2 every SQL query as well:
