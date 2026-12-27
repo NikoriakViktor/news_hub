@@ -8,7 +8,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Ти навчишся тестувати API асинхронним клієнтом: тест-корутина і застосунок працюють в одному циклі подій, тож Redis можна викликати простим await, а…">
+        <meta name="description" content="Як тестувати FastAPI через httpx.AsyncClient: ASGITransport, запуск lifespan, десять одночасних запитів через asyncio.gather і перевірка ліміту 429.">
       
       
         <meta name="author" content="Viktor Nikoriak">
@@ -37,7 +37,7 @@
     
     
       
-        <title>API асинхронно: httpx.AsyncClient — FastAPI</title>
+        <title>httpx AsyncClient у тестах: паралельні запити до FastAPI</title>
       
     
     
@@ -81,8 +81,8 @@
     <meta property="og:type" content="article">
 <meta property="og:site_name" content="News Hub — книга FastAPI">
 <meta property="og:locale" content="uk_UA">
-<meta property="og:title" content="API асинхронно: httpx.AsyncClient — FastAPI">
-<meta property="og:description" content="FastAPI від типів і Pydantic до Docker, Compose і CI/CD — на прикладі новинного агрегатора">
+<meta property="og:title" content="httpx AsyncClient у тестах: паралельні запити до FastAPI">
+<meta property="og:description" content="Як тестувати FastAPI через httpx.AsyncClient: ASGITransport, запуск lifespan, десять одночасних запитів через asyncio.gather і перевірка ліміту 429.">
 <meta property="article:author" content="https://nikoriak.dev/about/">
 <meta property="og:url" content="https://nikoriak.dev/news_hub/tutorials/05_api_testing/async_client/">
 <meta property="og:image" content="https://nikoriak.dev/news_hub/assets/og-card.png">
@@ -90,11 +90,11 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="News Hub — книга FastAPI">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="API асинхронно: httpx.AsyncClient — FastAPI">
-<meta name="twitter:description" content="FastAPI від типів і Pydantic до Docker, Compose і CI/CD — на прикладі новинного агрегатора">
+<meta name="twitter:title" content="httpx AsyncClient у тестах: паралельні запити до FastAPI">
+<meta name="twitter:description" content="Як тестувати FastAPI через httpx.AsyncClient: ASGITransport, запуск lifespan, десять одночасних запитів через asyncio.gather і перевірка ліміту 429.">
 <meta name="twitter:image" content="https://nikoriak.dev/news_hub/assets/og-card.png">
 
-  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": ["TechArticle", "Chapter"], "@id": "https://nikoriak.dev/news_hub/tutorials/05_api_testing/async_client/#chapter", "headline": "API асинхронно: httpx.AsyncClient", "name": "API асинхронно: httpx.AsyncClient", "description": "Ти навчишся тестувати API асинхронним клієнтом: тест-корутина і застосунок працюють в одному циклі подій, тож Redis можна викликати простим await, а…", "url": "https://nikoriak.dev/news_hub/tutorials/05_api_testing/async_client/", "mainEntityOfPage": "https://nikoriak.dev/news_hub/tutorials/05_api_testing/async_client/", "image": "https://nikoriak.dev/news_hub/assets/og-card.png", "inLanguage": "uk", "isAccessibleForFree": true, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@id": "https://nikoriak.dev/news_hub/#book"}, "author": {"@type": "Person", "@id": "https://nikoriak.dev/about/#person", "url": "https://nikoriak.dev/about/", "name": "Віктор Нікоряк"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "News Hub — книга про FastAPI", "item": "https://nikoriak.dev/news_hub/"}, {"@type": "ListItem", "position": 2, "name": "Проєкт на FastAPI з нуля: агрегатор новин за 15 кроків", "item": "https://nikoriak.dev/news_hub/tutorials/"}, {"@type": "ListItem", "position": 3, "name": "Крок 5. Тестування API", "item": "https://nikoriak.dev/news_hub/tutorials/05_api_testing/"}, {"@type": "ListItem", "position": 4, "name": "API асинхронно: httpx.AsyncClient", "item": "https://nikoriak.dev/news_hub/tutorials/05_api_testing/async_client/"}]}]}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": ["TechArticle", "Chapter"], "@id": "https://nikoriak.dev/news_hub/tutorials/05_api_testing/async_client/#chapter", "headline": "httpx AsyncClient у тестах: паралельні запити до FastAPI", "name": "httpx AsyncClient у тестах: паралельні запити до FastAPI", "description": "Як тестувати FastAPI через httpx.AsyncClient: ASGITransport, запуск lifespan, десять одночасних запитів через asyncio.gather і перевірка ліміту 429.", "url": "https://nikoriak.dev/news_hub/tutorials/05_api_testing/async_client/", "mainEntityOfPage": "https://nikoriak.dev/news_hub/tutorials/05_api_testing/async_client/", "image": "https://nikoriak.dev/news_hub/assets/og-card.png", "inLanguage": "uk", "isAccessibleForFree": true, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@id": "https://nikoriak.dev/news_hub/#book"}, "author": {"@type": "Person", "@id": "https://nikoriak.dev/about/#person", "url": "https://nikoriak.dev/about/", "name": "Віктор Нікоряк"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "News Hub — книга про FastAPI", "item": "https://nikoriak.dev/news_hub/"}, {"@type": "ListItem", "position": 2, "name": "Проєкт на FastAPI з нуля: агрегатор новин за 15 кроків", "item": "https://nikoriak.dev/news_hub/tutorials/"}, {"@type": "ListItem", "position": 3, "name": "Як знайти помилки, які пропускають зелені тести API", "item": "https://nikoriak.dev/news_hub/tutorials/05_api_testing/"}, {"@type": "ListItem", "position": 4, "name": "httpx AsyncClient у тестах: паралельні запити до FastAPI", "item": "https://nikoriak.dev/news_hub/tutorials/05_api_testing/async_client/"}]}]}</script>
 </head>
   
   
@@ -161,7 +161,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              httpx.AsyncClient
+              httpx AsyncClient у тестах: паралельні запити до FastAPI
             
           </span>
         </div>
@@ -2307,7 +2307,7 @@
   <span class="md-ellipsis">
     
   
-  Шари тестів: unit і integration
+  Unit та integration тести
 
     
   </span>
@@ -2334,7 +2334,7 @@
   <span class="md-ellipsis">
     
   
-  Збережені сторінки замість рядків
+  Тести парсера: HTML-файли
 
     
   </span>
@@ -2361,7 +2361,7 @@
   <span class="md-ellipsis">
     
   
-  Мок мережі: patch where used
+  Мок aiohttp
 
     
   </span>
@@ -2388,7 +2388,7 @@
   <span class="md-ellipsis">
     
   
-  Фейк замість моку
+  Локальний HTTP-сервер
 
     
   </span>
@@ -2627,7 +2627,7 @@
   <span class="md-ellipsis">
     
   
-  Покриття
+  Звіт pytest-cov
 
     
   </span>
@@ -2654,7 +2654,7 @@
   <span class="md-ellipsis">
     
   
-  Мінімальні версії
+  Мінімальні версії бібліотек
 
     
   </span>
@@ -2796,7 +2796,7 @@
   <span class="md-ellipsis">
     
   
-  Проєкт для AI-агента
+  CLAUDE.md, дозволи, hook
 
     
   </span>
@@ -2823,7 +2823,7 @@
   <span class="md-ellipsis">
     
   
-  Одне завдання — два запити
+  Поганий і добрий промпт
 
     
   </span>
@@ -2850,7 +2850,7 @@
   <span class="md-ellipsis">
     
   
-  Рецензія AI-коду тестами
+  Як перевірити код від AI
 
     
   </span>
@@ -5665,9 +5665,10 @@
   
 
 
-<h1 id="api-асинхронно-httpxasyncclient">API асинхронно: <code>httpx.AsyncClient</code><a class="headerlink" href="#api-асинхронно-httpxasyncclient" title="Permanent link">&para;</a></h1>
+<h1 id="httpx-asyncclient-у-тестах-паралельні-запити-до-fastapi">httpx AsyncClient у тестах: паралельні запити до FastAPI<a class="headerlink" href="#httpx-asyncclient-у-тестах-паралельні-запити-до-fastapi" title="Permanent link">&para;</a></h1>
 <div class="nk-author">Автор: <a rel="author" href="https://nikoriak.dev/about/">Віктор Нікоряк</a></div>
 
+<p><strong>Коротко.</strong> Коли в тесті потрібні одночасні запити або <code>await</code>, замість <code>TestClient</code> бери <code>httpx.AsyncClient(transport=ASGITransport(app=app))</code>. Запити надсилай разом через <code>asyncio.gather</code>. Пам'ятай: <code>AsyncClient</code> не запускає <code>lifespan</code> сам, це треба зробити в тесті.</p>
 <blockquote>
 <p>Крок 5 · розділ 5 з 7. Код: <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/tests/integration/conftest.py"><code>tests/integration/conftest.py</code></a>, <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/tests/integration/test_async_api.py"><code>tests/integration/test_async_api.py</code></a>, <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/news_hub/middleware.py"><code>news_hub/middleware.py</code></a>.
 Теорія: <a href="../../../07_testing/testing_fastapi/">Тестування FastAPI</a>; FastAPI — <a href="https://fastapi.tiangolo.com/advanced/async-tests/">Async Tests</a>; HTTPX — <a href="https://www.python-httpx.org/advanced/transports/#asgi-transport">ASGI transport</a>.
@@ -6044,7 +6045,7 @@
 <li><code>asyncio.gather</code> повертає відповіді в порядку запитів, але <strong>який</strong> із запитів пройде першим до лічильника — випадковість. П'ять <code>422</code> можуть опинитися на будь-яких позиціях; після сортування список завжди однаковий.</li>
 </ol>
 </details>
-<p><strong>Далі:</strong> <a href="../coverage/">Покриття: що тести не зачепили</a> — червоні рядки як питання. У нас уже 92 тести, і кожен розділ знаходив нову помилку. Але чи є ще код, якого не виконує жоден тест? Відповідь дасть звіт покриття — якщо правильно його налаштувати.</p>
+<p><strong>Далі:</strong> <a href="../coverage/">pytest-cov: як читати звіт покриття і гілок</a> — червоні рядки як питання. У нас уже 92 тести, і кожен розділ знаходив нову помилку. Але чи є ще код, якого не виконує жоден тест? Відповідь дасть звіт покриття — якщо правильно його налаштувати.</p>
 
 
 
@@ -6053,6 +6054,9 @@
 
 
 
+
+  
+  
 
 
 
@@ -6096,7 +6100,7 @@
       <nav class="md-footer__inner md-grid" aria-label="Футер" >
         
           
-          <a href="../fake_server/" class="md-footer__link md-footer__link--prev" aria-label="Назад: Фейк замість моку">
+          <a href="../fake_server/" class="md-footer__link md-footer__link--prev" aria-label="Назад: Локальний HTTP-сервер">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
@@ -6106,20 +6110,20 @@
                 Назад
               </span>
               <div class="md-ellipsis">
-                Фейк замість моку
+                Локальний HTTP-сервер
               </div>
             </div>
           </a>
         
         
           
-          <a href="../coverage/" class="md-footer__link md-footer__link--next" aria-label="Вперед: Покриття">
+          <a href="../coverage/" class="md-footer__link md-footer__link--next" aria-label="Вперед: Звіт pytest-cov">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Вперед
               </span>
               <div class="md-ellipsis">
-                Покриття
+                Звіт pytest-cov
               </div>
             </div>
             <div class="md-footer__button md-icon">
