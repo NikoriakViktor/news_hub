@@ -1,4 +1,11 @@
-# Dependencies: Lifetime and Limits
+---
+title: "FastAPI Lifespan and Depends with yield: When Cleanup Runs"
+description: "When the code after yield in a FastAPI dependency runs, how to keep resources in lifespan while the server works, and how max_concurrency limits calls."
+---
+
+# FastAPI Lifespan and Depends with yield: When Cleanup Runs
+
+**In short.** By default the code after `yield` in a dependency runs **after** the response has gone to the client, so a `commit()` there can fail when the client has already seen success. Create resources for the whole life of the server in `lifespan`, and limit simultaneous calls of a dependency with `max_concurrency`.
 
 > **What you will take away from this chapter.** In the [previous chapter](dependencies.md) a dependency lived for one request: opened a connection, handed it over, closed it. Here are three harder questions that arise as soon as the application goes into use. **When exactly** does the cleanup after `yield` run: before the response or after? How do you keep a resource **for the whole time the server runs** (a connection pool, an HTTP client)? And how do you stop fifty requests from grabbing five database connections at the same time? Code: [`examples/fastapi_limits/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/fastapi_limits).
 
@@ -273,6 +280,6 @@ News Hub uses both ways, and each has its reason. The storage in step 1 is neede
 
 ## What's next { #next }
 
-[A Bigger Application: `APIRouter`](routers.md): when there are too many endpoints for one file.
+[FastAPI Project Structure: APIRouter in a Bigger App](routers.md): when there are too many endpoints for one file.
 
 **Sources:** FastAPI — [Dependencies with yield](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-with-yield/), [Lifespan Events](https://fastapi.tiangolo.com/advanced/events/), [Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/), [Testing Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/testing-lifespan/), [Advanced Dependencies: max_concurrency](https://fastapi.tiangolo.com/advanced/advanced-dependencies/#limit-dependency-concurrency).

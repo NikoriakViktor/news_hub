@@ -1,4 +1,11 @@
-# Dependencies: `Depends`
+---
+title: "FastAPI Depends: Dependency Injection with Examples"
+description: "How Depends works in FastAPI: dependency injection in simple words, dependencies with parameters, chains, yield and a database session, with examples."
+---
+
+# FastAPI Depends: Dependency Injection with Examples
+
+**In short.** Dependency injection means that a function does not create what it needs but receives it from outside. In FastAPI `Depends` does this: you name a function, FastAPI calls it before the endpoint and passes the result. This is how endpoints get a database session or the current user, and in tests both are easy to replace.
 
 > **What you will take away from this chapter.** On a single `hello()` you will see the difference between a manual call in Python and `Depends` in FastAPI. Then you will follow how a dependency can ask for another dependency, and you will read a real endpoint of the notes API with a database behind it. There are also separate lab examples of the syntax. Their code: [`examples/fastapi_core/deps_basics_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/fastapi_core/deps_basics_demo.py), versions: FastAPI 0.168.4. The call log (`журнал: [...]`, "журнал" means "log") shows which functions FastAPI called and in what order.
 
@@ -958,7 +965,7 @@ All the dependencies of the project, step by step:
 
 ### What's next { #next }
 
-[Dependencies: lifetime and limits](dependencies_lifecycle.md): when exactly the cleanup after `yield` runs, resources for the whole time the server runs, and a limit on simultaneous calls.
+[FastAPI Lifespan and Depends with yield: When Cleanup Runs](dependencies_lifecycle.md): when exactly the cleanup after `yield` runs, resources for the whole time the server runs, and a limit on simultaneous calls.
 
 **Deeper.** In the book "Architecture and Patterns in Python": [Composition Root](https://nikoriak.dev/python-architecture-patterns/en/architecture/composition_root/), where to assemble dependencies when there is no framework.
 

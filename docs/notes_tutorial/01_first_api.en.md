@@ -2,7 +2,7 @@
 
 > Route ["Zero to Hero: Notes"](index.md) · chapter 1 of 24 · [2. Reading →](02_reading.md)
 > Code: [`api_01_hello`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_01_hello), [`api_02_more_endpoints`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_02_more_endpoints).
-> Theory: [What Is FastAPI](../03_fastapi_core/what_is_fastapi.md), [Anatomy of HTTP](../01_http_and_rest/http_anatomy.md).
+> Theory: [What Is FastAPI Used For? Explained in Simple Words](../03_fastapi_core/what_is_fastapi.md), [Anatomy of HTTP](../01_http_and_rest/http_anatomy.md).
 
 > **What you will take away from this chapter.** You will run your first FastAPI server, get JSON from it in the browser and with `curl`, open the `/docs` documentation that nobody wrote by hand, and learn to read the server console: what came in, which function was called, what went back. Then you will add two more addresses and a list of notes.
 

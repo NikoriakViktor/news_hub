@@ -1,7 +1,7 @@
 # FastAPI over Dictionaries
 
 > Step 1 · section 1 of 7. Code: [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_fastapi_basics/news_hub/api.py).
-> Theory: [Path and Query Parameters](../../03_fastapi_core/path_and_query.md), [Response and Errors](../../03_fastapi_core/responses_and_errors.md).
+> Theory: [FastAPI Path vs Query Parameters, with Examples](../../03_fastapi_core/path_and_query.md), [FastAPI Response Model, Status Codes and HTTPException](../../03_fastapi_core/responses_and_errors.md).
 
 > **What you will take away from this section.** You will start the first FastAPI application of News Hub and send it requests. You will understand how a parameter of an ordinary Python function becomes a parameter of an HTTP request, and its type becomes a validation rule. And you will learn to read a `422` response: it says exactly what is wrong and where.
 

@@ -2,7 +2,7 @@
 
 > Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 1 з 24 · [2. Читаємо →](02_reading.md)
 > Код: [`api_01_hello`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_01_hello), [`api_02_more_endpoints`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_02_more_endpoints).
-> Теорія: [Що таке FastAPI](../03_fastapi_core/what_is_fastapi.md), [Анатомія HTTP](../01_http_and_rest/http_anatomy.md).
+> Теорія: [Що таке FastAPI і навіщо він потрібен: простий приклад](../03_fastapi_core/what_is_fastapi.md), [Анатомія HTTP](../01_http_and_rest/http_anatomy.md).
 
 > **Що ти винесеш з цього розділу.** Ти запустиш перший сервер на FastAPI, отримаєш від нього JSON у браузері й через `curl`, відкриєш документацію `/docs`, яку ніхто не писав руками, і навчишся читати консоль сервера: що прийшло, яку функцію викликали, що пішло назад. Потім додаси ще дві адреси й список нотаток.
 

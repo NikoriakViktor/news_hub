@@ -14,7 +14,7 @@ PostgreSQL 16 (asyncpg 0.32).
 | **uvicorn** | ASGI-сервер: приймає з'єднання і викликає застосунок |
 
 Анотації типів у сигнатурі — це і перевірка (`422` до входу в код), і документація (`/docs`, `/redoc`,
-`/openapi.json`). Докладно — [Що таке FastAPI](../03_fastapi_core/what_is_fastapi.md).
+`/openapi.json`). Докладно — [Що таке FastAPI і навіщо він потрібен: простий приклад](../03_fastapi_core/what_is_fastapi.md).
 
 ## ASGI і WSGI { #asgi-wsgi }
 

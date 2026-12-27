@@ -60,7 +60,7 @@
 | **smoke-тест** | короткий прогін головного шляху на справжньому стеку: «чи взагалі працює» | [крок 12](../tutorials/12_ci_cd/what_to_check.md) |
 | **SSE** | Server-Sent Events: потік подій від сервера в одній HTTP-відповіді | [Стилі API](../01_http_and_rest/api_styles.md#sse) |
 | **SSRF** | сервер на прохання клієнта звертається туди, куди не мав би: `localhost`, внутрішня мережа, метадані хмари | [крок 8](../tutorials/08_security/ssrf.md) |
-| **Starlette** | ASGI-інструментарій, на якому побудовано FastAPI | [Що таке FastAPI](../03_fastapi_core/what_is_fastapi.md) |
+| **Starlette** | ASGI-інструментарій, на якому побудовано FastAPI | [Що таке FastAPI і навіщо він потрібен: простий приклад](../03_fastapi_core/what_is_fastapi.md) |
 | **`TestClient`** | клієнт HTTPX, що викликає застосунок без мережі; з `with` — запускає `lifespan` | [Шпаргалка FastAPI](fastapi_cheatsheet.md#testing) |
 | **threadpool** | пул потоків (40), де FastAPI виконує `def`-ендпоінти й синхронні залежності | [Архітектура](architecture.md#endpoint-types) |
 | **TTL** | час життя ключа в Redis; після нього ключ зникає сам | [крок 4](../tutorials/04_middleware_redis/cache.md) |

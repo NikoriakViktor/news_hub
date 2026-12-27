@@ -60,7 +60,7 @@ are in the [glossary of the Django book](https://nikoriak.dev/notes_chat_app/en/
 | **smoke test** | a short run of the main path on the real stack: "does it work at all" | [step 12](../tutorials/12_ci_cd/what_to_check.md) |
 | **SSE** | Server-Sent Events: a stream of events from the server in one HTTP response | [API styles](../01_http_and_rest/api_styles.md#sse) |
 | **SSRF** | at a client's request the server calls a place it should not: `localhost`, the internal network, cloud metadata | [step 8](../tutorials/08_security/ssrf.md) |
-| **Starlette** | the ASGI toolkit FastAPI is built on | [What Is FastAPI](../03_fastapi_core/what_is_fastapi.md) |
+| **Starlette** | the ASGI toolkit FastAPI is built on | [What Is FastAPI Used For? Explained in Simple Words](../03_fastapi_core/what_is_fastapi.md) |
 | **`TestClient`** | an HTTPX client that calls the application without a network; with `with` it runs `lifespan` | [FastAPI Cheat Sheet](fastapi_cheatsheet.md#testing) |
 | **threadpool** | the pool of threads (40) where FastAPI runs `def` endpoints and synchronous dependencies | [Architecture](architecture.md#endpoint-types) |
 | **TTL** | the lifetime of a key in Redis; after it the key disappears by itself | [step 4](../tutorials/04_middleware_redis/cache.md) |

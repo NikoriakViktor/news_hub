@@ -1,4 +1,11 @@
-# Параметри шляху і запиту
+---
+title: "FastAPI: path і query параметри, різниця на прикладах"
+description: "Чим path параметр відрізняється від query параметра у FastAPI: Path і Query, необов'язкові параметри, списки, порядок маршрутів і модель фільтрів."
+---
+
+# FastAPI: path і query параметри, різниця на прикладах
+
+**Коротко.** Path параметр стоїть у самій адресі й каже, **що** відкрити: `/notes/2`. Query параметр іде після `?` і уточнює, **як** показати: `?max_chars=7`. FastAPI розрізняє їх за назвою: є `{note_id}` в адресі маршруту – це path, немає – query. Значення за замовчуванням робить query параметр необов'язковим.
 
 > **Що ти винесеш з цього розділу.** Ти навчишся читати адресу запиту так, як її читає FastAPI: що в ній — частина шляху, що — рядок запиту після `?`, і як FastAPI вирішує, куди покласти кожне значення. Спершу вручну викличемо звичайну Python-функцію, потім передамо ті самі аргументи через URL і додамо правила `Path` та `Query`. Нижче окремо є лабораторні приклади, зокрема модель фільтрів. Код для лабораторної частини: [`examples/fastapi_core/path_query_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/fastapi_core/path_query_demo.py). Запуск — `python path_query_demo.py`, версії: FastAPI 0.168.4.
 
@@ -433,6 +440,6 @@ flowchart TD
 
 ## Що далі { #next }
 
-[Тіло запиту і валідація](request_body.md) — що робити, коли клієнт надсилає не пару чисел в адресі, а цілий документ: нову нотатку зі списком покупок.
+[Тіло запиту у FastAPI: Pydantic BaseModel і помилка 422](request_body.md) — що робити, коли клієнт надсилає не пару чисел в адресі, а цілий документ: нову нотатку зі списком покупок.
 
 **Джерела:** FastAPI — [Path Parameters](https://fastapi.tiangolo.com/tutorial/path-params/), [Query Parameters](https://fastapi.tiangolo.com/tutorial/query-params/), [Query Parameters and String Validations](https://fastapi.tiangolo.com/tutorial/query-params-str-validations/), [Path Parameters and Numeric Validations](https://fastapi.tiangolo.com/tutorial/path-params-numeric-validations/), [Query Parameter Models](https://fastapi.tiangolo.com/tutorial/query-param-models/).

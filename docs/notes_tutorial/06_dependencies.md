@@ -2,7 +2,7 @@
 
 > Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 6 з 24 · [← 5. Правила і документація](05_rules_docs.md) · [7. Проєкт з файлів →](07_project.md)
 > Код: [`api_10_depends/main.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/api_10_depends/main.py), [`api_11_depends_chain/main.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/api_11_depends_chain/main.py), [тести кроку 11](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/api_11_depends_chain/tests/test_main.py).
-> Теорія: [Залежності: `Depends`](../03_fastapi_core/dependencies.md), [підзалежності](../03_fastapi_core/dependencies.md#sub-dependencies), [`yield`](../03_fastapi_core/dependencies.md#yield), [час життя залежностей](../03_fastapi_core/dependencies_lifecycle.md).
+> Теорія: [Що таке Dependency Injection: Depends у FastAPI](../03_fastapi_core/dependencies.md), [підзалежності](../03_fastapi_core/dependencies.md#sub-dependencies), [`yield`](../03_fastapi_core/dependencies.md#yield), [час життя залежностей](../03_fastapi_core/dependencies_lifecycle.md).
 
 > **Що ти винесеш з цього розділу.** Ти навчишся виносити спільну роботу «перед ендпоінтом» у **залежність**: FastAPI сам викличе функцію `get_note_or_404` і передасть ендпоінту вже знайдену нотатку. Ти розрізниш два схожі інструменти — залежність (щось **зробити**) і модель параметрів (щось **зібрати**). Потім побудуєш ланцюжок «ендпоінт ← нотатка ← сховище», побачиш порядок викликів у консолі, зрозумієш `yield` як «відкрити → віддати → закрити», кеш у межах запиту і підміну залежності в тестах.
 

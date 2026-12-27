@@ -14,7 +14,7 @@ PostgreSQL 16 (asyncpg 0.32).
 | **uvicorn** | the ASGI server: accepts connections and calls the application |
 
 The type annotations in the signature are both the validation (`422` before your code is entered) and the documentation (`/docs`, `/redoc`,
-`/openapi.json`). In detail: [What Is FastAPI](../03_fastapi_core/what_is_fastapi.md).
+`/openapi.json`). In detail: [What Is FastAPI Used For? Explained in Simple Words](../03_fastapi_core/what_is_fastapi.md).
 
 ## ASGI and WSGI { #asgi-wsgi }
 

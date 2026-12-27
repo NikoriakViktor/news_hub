@@ -1,4 +1,11 @@
-# Що таке FastAPI
+---
+title: "Що таке FastAPI і навіщо він потрібен: простий приклад"
+description: "Що таке FastAPI: фреймворк Python для створення API. Той самий ендпоінт спершу без нього, потім із ним, і що робить кожен шар: Starlette, Pydantic, uvicorn."
+---
+
+# Що таке FastAPI і навіщо він потрібен: простий приклад
+
+**Коротко.** FastAPI – це фреймворк для створення API на Python. Ти пишеш звичайну функцію з типами, а він сам приймає HTTP-запит, перевіряє дані, повертає JSON і створює документацію. Мережеву частину в ньому робить Starlette, перевірку даних – Pydantic, а запускає застосунок сервер uvicorn.
 
 > **Що ти винесеш з цього розділу.** Ти зрозумієш, що FastAPI робить з твоєю функцією: як декоратор записує її на адресу, як FastAPI читає її підпис, звідки бере кожен параметр і що таке `Annotated` та `Query`. А ще — з яких шарів складається FastAPI і що відбувається з запитом від мережі до твоєї функції. Код: [`examples/fastapi_core/how_fastapi_reads_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/fastapi_core/how_fastapi_reads_demo.py), версії: FastAPI 0.168.4.
 
@@ -303,7 +310,7 @@ True
 
 `FastAPI` — підклас `Starlette`. Усе, що вміє Starlette (middleware, `app.state`, статичні файли), уміє й FastAPI.
 
-## Як працює всередині { #inside }
+## Як працює FastAPI всередині: Starlette, Pydantic, uvicorn { #inside }
 
 Шлях одного запиту `GET /notes/2?max_chars=7` від мережі до функції і назад:
 
@@ -449,6 +456,6 @@ print(c.get("/sync").json())
 
 ## Що далі { #next }
 
-[Параметри шляху і запиту](path_and_query.md) — як FastAPI читає адресу запиту: що з шляху, що з рядка після `?`, і як працює `422`.
+[FastAPI: path і query параметри, різниця на прикладах](path_and_query.md) — як FastAPI читає адресу запиту: що з шляху, що з рядка після `?`, і як працює `422`.
 
 **Джерела:** [FastAPI — First Steps](https://fastapi.tiangolo.com/tutorial/first-steps/); [Starlette](https://starlette.dev/); [Concurrency and async / await](https://fastapi.tiangolo.com/async/).

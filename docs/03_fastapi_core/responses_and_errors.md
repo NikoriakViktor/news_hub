@@ -1,4 +1,11 @@
-# Відповідь і помилки
+---
+title: "FastAPI response_model, статус коди й HTTPException"
+description: "Як керувати відповіддю у FastAPI: response_model ховає зайві поля, status_code ставить 201 і 204, HTTPException повертає 404, а обробник ловить свої помилки."
+---
+
+# FastAPI response_model, статус коди й HTTPException
+
+**Коротко.** `response_model` вирішує, які поля побачить клієнт, `status_code` ставить код успіху, наприклад `201` для створення. Для помилки пиши `raise HTTPException(404, ...)`, а не `return`. Власні помилки програми перетворює на HTTP-відповідь `@app.exception_handler`.
 
 > **Що ти винесеш з цього розділу.** Досі ми дивились, що приходить **на** сервер. Тепер — що йде **назад**: як не віддати клієнту службові поля, який код поставити на створення й видалення, як сказати «не знайдено» і як перетворити помилку предметної області («нотатку вже редагують») на зрозумілу HTTP-відповідь. Код: [`examples/fastapi_core/responses_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/fastapi_core/responses_demo.py), версії: FastAPI 0.168.4.
 
@@ -287,6 +294,6 @@ FastAPI сам описав `201` з моделлю `Note` і `422` для по�
 
 ## Що далі { #next }
 
-[OpenAPI: опис API з коду](openapi.md) — як усе, що ти оголосив (параметри, тіло, відповіді), стає документацією `/docs`, і як дописати те, чого FastAPI сам не бачить.
+[Документація FastAPI: Swagger /docs і OpenAPI](openapi.md) — як усе, що ти оголосив (параметри, тіло, відповіді), стає документацією `/docs`, і як дописати те, чого FastAPI сам не бачить.
 
 **Джерела:** FastAPI — [Response Model](https://fastapi.tiangolo.com/tutorial/response-model/), [Extra Models](https://fastapi.tiangolo.com/tutorial/extra-models/), [Response Status Code](https://fastapi.tiangolo.com/tutorial/response-status-code/), [Handling Errors](https://fastapi.tiangolo.com/tutorial/handling-errors/), [Response — Change Headers](https://fastapi.tiangolo.com/advanced/response-headers/).

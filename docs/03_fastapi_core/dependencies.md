@@ -1,4 +1,11 @@
-# Залежності: `Depends`
+---
+title: "Що таке Dependency Injection: Depends у FastAPI"
+description: "Dependency Injection простими словами: функція отримує потрібне ззовні. Як працює Depends у FastAPI, ланцюжок залежностей, yield і сесія бази даних."
+---
+
+# Що таке Dependency Injection: Depends у FastAPI
+
+**Коротко.** Dependency Injection означає, що функція не створює потрібне сама, а отримує його ззовні. У FastAPI це робить `Depends`: ти вказуєш функцію, FastAPI викликає її перед ендпоінтом і передає результат. Так ендпоінти отримують сесію бази чи поточного користувача, а в тестах їх легко підмінити.
 
 > **Що ти винесеш з цього розділу.** На одному `hello()` ти побачиш різницю між ручним викликом у Python і `Depends` у FastAPI. Потім простежиш, як залежність може просити іншу залежність, і прочитаєш справжній ендпоінт API нотаток, за яким стоїть база даних. Окремо є лабораторні приклади синтаксису. Код для них: [`examples/fastapi_core/deps_basics_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/fastapi_core/deps_basics_demo.py), версії: FastAPI 0.168.4. Журнал викликів (`журнал: [...]`) показує, які функції FastAPI викликав і в якому порядку.
 
@@ -928,7 +935,7 @@ fastapi dev
 
 ### Що далі { #next }
 
-[Залежності: час життя і ліміти](dependencies_lifecycle.md) — коли саме виконується прибирання після `yield`, ресурси на весь час роботи сервера і ліміт одночасних викликів.
+[FastAPI lifespan і Depends з yield: коли що закривається](dependencies_lifecycle.md) — коли саме виконується прибирання після `yield`, ресурси на весь час роботи сервера і ліміт одночасних викликів.
 
 **Глибше.** У книзі «Архітектура і патерни на Python»: [Composition Root](https://nikoriak.dev/python-architecture-patterns/architecture/composition_root/) — де складати залежності, коли фреймворку немає.
 

@@ -133,7 +133,7 @@ The three ideas of this scheme:
 7. [What Hurts](pains.md): what FastAPI does not check, and why step 2 closes this.
 8. [Checkpoint](checkpoint.md): tests, practice, self-check.
 
-Theory for the step: [Part II. The FastAPI Core](../../03_fastapi_core/README.md) and [Part IV. Async](../../04_async/README.md); for the parser: [Parsing HTML: BeautifulSoup](../../01_http_and_rest/html_parsing.md) and [Responsible Scraping](../../01_http_and_rest/scraping_responsibly.md) from Part I.
+Theory for the step: [FastAPI Basics: Endpoints, Parameters, Pydantic, Depends](../../03_fastapi_core/README.md) and [Part IV. Async](../../04_async/README.md); for the parser: [Parsing HTML: BeautifulSoup](../../01_http_and_rest/html_parsing.md) and [Responsible Scraping](../../01_http_and_rest/scraping_responsibly.md) from Part I.
 
 ## Running it { #run }
 

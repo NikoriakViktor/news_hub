@@ -2,7 +2,7 @@
 
 > Крок 9 · розділ 1 з 5. Код: [`news_hub/bot/factory.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/factory.py), [`client.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/client.py), [`handlers.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/handlers.py), [`parsing.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/parsing.py), [`middlewares.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/middlewares.py), [`tests/telegram_twin.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/tests/telegram_twin.py).
 > Приклади: [`examples/telegram_bot/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/telegram_bot) — `plain_bot.py`, `parsing_demo.py`, `bot_demo.py`.
-> Теорія: [Частина IX. Інтеграції](../../09_integrations/README.md), [Залежності: `Depends`](../../03_fastapi_core/dependencies.md).
+> Теорія: [Частина IX. Інтеграції](../../09_integrations/README.md), [Що таке Dependency Injection: Depends у FastAPI](../../03_fastapi_core/dependencies.md).
 
 > **Що ти винесеш з цього розділу.** Ти напишеш найпростішого бота на голому Python і побачиш, де він ламається. Потім розбереш, з чого складається бот на aiogram 3: `Bot`, `Dispatcher`, `Router`, middleware. Головне — ти зрозумієш, чому бот News Hub не відкриває базу, а ходить у наш власний API, як будь-який інший клієнт. І ти перевіриш усе це без мережі й без справжнього токена — проти «двійника» Telegram.
 

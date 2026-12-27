@@ -1,4 +1,11 @@
-# FastAPI і Django REST Framework
+---
+title: "FastAPI vs Django REST Framework: той самий API двічі"
+description: "Чим FastAPI відрізняється від Django REST Framework: той самий API нотаток на обох, серіалізатор і Pydantic, 400 і 422, ViewSet і функція, що обрати."
+---
+
+# FastAPI vs Django REST Framework: той самий API двічі
+
+**Коротко.** Якщо дані вже живуть у Django, додай до нього Django REST Framework: ті самі моделі, права й адмінка. Для окремого API-сервісу без сторінок і адмінки зручніший FastAPI. Серіалізатору DRF відповідає модель Pydantic, `ViewSet` – функції з декораторами, а помилка перевірки дає `400` у DRF і `422` у FastAPI.
 
 ## Проблема { #problem }
 
@@ -143,7 +150,7 @@ class NoteViewSet(viewsets.ViewSet):
 | схема API | `drf-spectacular` + `@extend_schema_view` | `/openapi.json` з коробки |
 | помилка валідації | `400` | `422` |
 
-## Як обрати { #how-to-choose }
+## FastAPI чи DRF: як обрати { #how-to-choose }
 
 ```mermaid
 flowchart TD

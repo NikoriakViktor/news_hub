@@ -1,8 +1,11 @@
 ---
-description: "Безкоштовна книга FastAPI українською: типи й Pydantic, async, SQLAlchemy, Redis, JWT, тести, Docker і CI/CD на прикладі агрегатора новин."
+title: "FastAPI українською: безкоштовний підручник з нуля"
+description: "Безкоштовний підручник FastAPI українською: від першого ендпоінта до Pydantic, SQLAlchemy, JWT, тестів, Docker і деплою. Два застосунки крок за кроком."
 ---
 
-# News Hub — книга про FastAPI
+# FastAPI українською: безкоштовний підручник з нуля
+
+**Коротко.** News Hub – безкоштовна книга про FastAPI українською та англійською. Спершу ти робиш простий API нотаток, потім новинний агрегатор за 15 кроків: база даних, вхід, тести, Docker і деплой. Для початку досить знати Python: функції, словники, класи.
 
 ![Логотипи Python і FastAPI, підпис Modern APIs, built fast](assets/img/fastapi-modern-apis.webp){ width="1536" height="1024" style="height:auto;border-radius:12px" }
 
@@ -12,16 +15,30 @@ description: "Безкоштовна книга FastAPI українською: 
 nginx → API → PostgreSQL + Redis у Docker Compose і CI/CD на GitHub Actions.
 
 ```mermaid
-flowchart LR
+flowchart TD
     classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px,color:#1a1a1a;
     classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#1a1a1a;
 
-    S1["1 · FastAPI"] --> S2["2 · типи<br>і Pydantic"] --> S3["3 · SQLAlchemy<br>і Alembic"] --> S4["4 · middleware<br>і Redis"]
-    S4 --> S5["5 · тести"] --> S6["6 · AI-інструменти"] --> S7["7 · LLM API"] --> S8["8 · безпека"]
-    S8 --> S9["9 · Telegram-бот"] --> S10["10 · Docker"] --> S11["11 · Compose<br>і деплой"] --> S12["12 · CI/CD"]
+    subgraph G1["Перший API і база"]
+        direction LR
+        S1["1 · FastAPI"] --> S2["2 · типи<br>і Pydantic"] --> S3["3 · SQLAlchemy<br>і Alembic"] --> S4["4 · middleware<br>і Redis"]
+    end
+    subgraph G2["Тести, AI і безпека"]
+        direction LR
+        S5["5 · тести"] --> S6["6 · AI-інструменти"] --> S7["7 · LLM API"] --> S8["8 · безпека"]
+    end
+    subgraph G3["Бот, Docker і деплой"]
+        direction LR
+        S9["9 · Telegram-бот"] --> S10["10 · Docker"] --> S11["11 · Compose<br>і деплой"] --> S12["12 · CI/CD"]
+    end
+    subgraph G4["Хмара і спостереження"]
+        direction LR
+        S13["13 · потоки"] --> S14["14 · телеметрія"] --> S15["15 · хмара"]
+    end
+    G1 --> G2 --> G3 --> G4
 
-    class S1,S2,S3,S4,S5,S6,S7,S8,S9,S10,S11 step
-    class S12 success
+    class S1,S2,S3,S4,S5,S6,S7,S8,S9,S10,S11,S12,S13,S14 step
+    class S15 success
 ```
 
 ## Історія книги { #story }
@@ -45,7 +62,7 @@ flowchart LR
 | Ніколи не писав API | [Крок 0. Що таке API](tutorials/00_first_api/index.md): клієнт і сервер, перший API на 13 рядків, перевірка знань |
 | Починаєш FastAPI, хочеш найпростіший старт | [Zero to Hero: нотатки](notes_tutorial/index.md): API нотаток з нуля — від «Привіт» до бази даних з міграціями, по одній новій ідеї на крок |
 | Починаєш FastAPI | [Як користуватися](00_getting_started/README.md) → [Zero to Hero](tutorials/README.md), крок за кроком; теорію — з частин книги, на які посилається крок |
-| Знаєш Django | [Zero to Hero: нотатки](notes_tutorial/index.md) — ті самі нотатки, що в Django, з порівнянням на кожному кроці; або [Частина II. Ядро FastAPI](03_fastapi_core/README.md) → [Zero to Hero](tutorials/README.md) з кроку 2 |
+| Знаєш Django | [Zero to Hero: нотатки](notes_tutorial/index.md) — ті самі нотатки, що в Django, з порівнянням на кожному кроці; або [Основи FastAPI: ендпоінти, параметри, Pydantic і Depends](03_fastapi_core/README.md) → [Zero to Hero](tutorials/README.md) з кроку 2 |
 | Шукаєш конкретну тему | [Книга FastAPI](01_http_and_rest/README.md) — частини I–X |
 | Потрібна довідка | [Довідник](reference/README.md) |
 

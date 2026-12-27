@@ -1,4 +1,11 @@
-# Part II. The FastAPI Core
+---
+title: "FastAPI Basics: Endpoints, Parameters, Pydantic, Depends"
+description: "FastAPI basics in order: what it is, path and query parameters, the request body, responses and errors, automatic docs, Depends and APIRouter, with real output."
+---
+
+# FastAPI Basics: Endpoints, Parameters, Pydantic, Depends
+
+**In short.** FastAPI reads the signature of your function and does the rest itself: takes parameters from the request, checks them by their types, turns the response into JSON and builds the `/docs` documentation. This part takes each of these actions one chapter at a time.
 
 How FastAPI turns an ordinary function with type annotations into an HTTP endpoint: where each parameter comes from, who checks it and when, how an endpoint gets its resources, and where the documentation comes from.
 
@@ -43,14 +50,14 @@ flowchart LR
 
 The chapters go **from simple to complex**, in the same order as the official FastAPI tutorial. Each next one builds on the previous one:
 
-1. **[What Is FastAPI](what_is_fastapi.md)** — *what is it at all?* Starlette + Pydantic + uvicorn, `fastapi dev`, the path of a request from the network to the function.
-2. **[Path and Query Parameters](path_and_query.md)** — *how to read an address?* `/notes/{note_id}`, `?limit=5`, `Path`, `Query`, `Literal`, the order of routes, a model for filters.
-3. **[Request Body and Validation](request_body.md)** — *how to accept a document?* From `json.loads` by hand to a Pydantic model: all errors at once, nested models, `PATCH`.
+1. **[What Is FastAPI Used For? Explained in Simple Words](what_is_fastapi.md)** — *what is it at all?* Starlette + Pydantic + uvicorn, `fastapi dev`, the path of a request from the network to the function.
+2. **[FastAPI Path vs Query Parameters, with Examples](path_and_query.md)** — *how to read an address?* `/notes/{note_id}`, `?limit=5`, `Path`, `Query`, `Literal`, the order of routes, a model for filters.
+3. **[FastAPI Request Body: Pydantic BaseModel and 422 Errors](request_body.md)** — *how to accept a document?* From `json.loads` by hand to a Pydantic model: all errors at once, nested models, `PATCH`.
 4. **[Responses and Errors](responses_and_errors.md)** — *what to send back?* A response model as a filter, `201` and `204`, `HTTPException`, your own exception handler.
 5. **[OpenAPI](openapi.md)** — *how does all this become documentation?* `/docs`, `/openapi.json`, `summary`, `tags`, `responses`.
-6. **[Dependencies: `Depends`](dependencies.md)** — *how does an endpoint get resources?* Shared parameters, classes, the dependency tree, `yield`, overrides in tests.
-7. **[Dependencies: Lifetime and Limits](dependencies_lifecycle.md)** — *when exactly does a dependency live?* `scope`, `lifespan`, lifespan dependencies, `max_concurrency`.
-8. **[A Bigger Application: `APIRouter`](routers.md)** — *how to split an application into files?* Routers, prefixes, tags, an access check on a whole router.
+6. **[FastAPI Depends: Dependency Injection with Examples](dependencies.md)** — *how does an endpoint get resources?* Shared parameters, classes, the dependency tree, `yield`, overrides in tests.
+7. **[FastAPI Lifespan and Depends with yield: When Cleanup Runs](dependencies_lifecycle.md)** — *when exactly does a dependency live?* `scope`, `lifespan`, lifespan dependencies, `max_concurrency`.
+8. **[FastAPI Project Structure: APIRouter in a Bigger App](routers.md)** — *how to split an application into files?* Routers, prefixes, tags, an access check on a whole router.
 
 Chapters 1–6 are the basics you cannot do without in the [tutorial](../tutorials/README.md). You will need 7 and 8 as soon as the application goes into real use or grows.
 
@@ -62,16 +69,16 @@ The first chapters follow the pattern "**plain Python first** → **the problem*
 
 | Chapter | What's there | In the notes route | Further on, in the news |
 |---|---|---|---|
-| [What Is FastAPI](what_is_fastapi.md) | Starlette + Pydantic + uvicorn; the path of a request from the socket to the function | [1. The First API](../notes_tutorial/01_first_api.md) | [step 1](../tutorials/01_fastapi_basics/index.md) |
-| [Path and Query Parameters](path_and_query.md) | `Path`, `Query`, `Annotated`, `Literal`, lists, the order of routes, a parameter model | [2. Reading](../notes_tutorial/02_reading.md) | `GET /api/news`, `GET /api/news/search` |
-| [Request Body and Validation](request_body.md) | a Pydantic model in the body, `422` with `loc`, nested models, `PATCH` with `exclude_unset` | [3. Writing](../notes_tutorial/03_writing.md), [4. CRUD](../notes_tutorial/04_crud.md) | `POST /api/scrape`, `PATCH /api/news/{news_id}` |
+| [What Is FastAPI Used For? Explained in Simple Words](what_is_fastapi.md) | Starlette + Pydantic + uvicorn; the path of a request from the socket to the function | [1. The First API](../notes_tutorial/01_first_api.md) | [step 1](../tutorials/01_fastapi_basics/index.md) |
+| [FastAPI Path vs Query Parameters, with Examples](path_and_query.md) | `Path`, `Query`, `Annotated`, `Literal`, lists, the order of routes, a parameter model | [2. Reading](../notes_tutorial/02_reading.md) | `GET /api/news`, `GET /api/news/search` |
+| [FastAPI Request Body: Pydantic BaseModel and 422 Errors](request_body.md) | a Pydantic model in the body, `422` with `loc`, nested models, `PATCH` with `exclude_unset` | [3. Writing](../notes_tutorial/03_writing.md), [4. CRUD](../notes_tutorial/04_crud.md) | `POST /api/scrape`, `PATCH /api/news/{news_id}` |
 | [Responses and Errors](responses_and_errors.md) | `response_model`, `201`/`204`, `HTTPException`, `exception_handler` | [3. The response model](../notes_tutorial/03_writing.md#response-model), [4. CRUD](../notes_tutorial/04_crud.md) | `NewsOut`, `409` for a duplicate, the `LLMError` handler |
-| [OpenAPI: an API Description from Code](openapi.md) | where `/openapi.json` comes from; `summary`, `description`, `tags`, `responses`; `/docs` and `/redoc` | [5. Rules and Documentation](../notes_tutorial/05_rules_docs.md) | the aggregator's `/docs` |
-| [Dependencies: `Depends`](dependencies.md) | shared parameters, integration with OpenAPI, classes, the tree and the per-request cache, `dependencies=[...]`, `yield`, `dependency_overrides` | [6. Dependencies](../notes_tutorial/06_dependencies.md) | `StoreDep`, `RowDep`, `AdminDep`, tests |
-| [Dependencies: Lifetime and Limits](dependencies_lifecycle.md) | `scope="function"`, `lifespan`, `Depends(scope="lifespan")`, `max_concurrency` | [7. A Project of Files](../notes_tutorial/07_project.md), [10. ORM](../notes_tutorial/10_orm.md) | `SessionDep` with `COMMIT` before the response |
-| [A Bigger Application: `APIRouter`](routers.md) | routers, `prefix`, `tags`, router dependencies, `include_router` | [7. A Project of Files](../notes_tutorial/07_project.md) | [Lab 8](../labs/lab_08_api_routers.md) |
-| [FastAPI, Flask and Django](fastapi_flask_django.md) | the same API on three frameworks; ASGI and WSGI; how to choose; code in `examples/frameworks_compared` | — | — |
-| [FastAPI and Django REST Framework](fastapi_vs_drf.md) | the same notes API on both; what corresponds to what; how to choose; code in `examples/fastapi_vs_drf` | [23. Django or FastAPI](../notes_tutorial/django_or_fastapi.md) | — |
+| [FastAPI Docs: Swagger UI at /docs and OpenAPI Explained](openapi.md) | where `/openapi.json` comes from; `summary`, `description`, `tags`, `responses`; `/docs` and `/redoc` | [5. Rules and Documentation](../notes_tutorial/05_rules_docs.md) | the aggregator's `/docs` |
+| [FastAPI Depends: Dependency Injection with Examples](dependencies.md) | shared parameters, integration with OpenAPI, classes, the tree and the per-request cache, `dependencies=[...]`, `yield`, `dependency_overrides` | [6. Dependencies](../notes_tutorial/06_dependencies.md) | `StoreDep`, `RowDep`, `AdminDep`, tests |
+| [FastAPI Lifespan and Depends with yield: When Cleanup Runs](dependencies_lifecycle.md) | `scope="function"`, `lifespan`, `Depends(scope="lifespan")`, `max_concurrency` | [7. A Project of Files](../notes_tutorial/07_project.md), [10. ORM](../notes_tutorial/10_orm.md) | `SessionDep` with `COMMIT` before the response |
+| [FastAPI Project Structure: APIRouter in a Bigger App](routers.md) | routers, `prefix`, `tags`, router dependencies, `include_router` | [7. A Project of Files](../notes_tutorial/07_project.md) | [Lab 8](../labs/lab_08_api_routers.md) |
+| [FastAPI vs Django vs Flask: Which Should You Use?](fastapi_flask_django.md) | the same API on three frameworks; ASGI and WSGI; how to choose; code in `examples/frameworks_compared` | — | — |
+| [FastAPI vs Django REST Framework: One API Built Twice](fastapi_vs_drf.md) | the same notes API on both; what corresponds to what; how to choose; code in `examples/fastapi_vs_drf` | [23. Django or FastAPI](../notes_tutorial/django_or_fastapi.md) | — |
 
 The versions the examples were checked on: FastAPI 0.166–0.168, Pydantic 2.14, uvicorn 0.56–0.57 (chapters 1–6 and 8: FastAPI 0.168.4, 2026-12-24). The lower bound in the `requirements.txt` of step 2 is `fastapi>=0.166` (Python 3.11+); for what is new in FastAPI 0.163–0.166, see the [reference](../reference/whats_new.md).
 
@@ -95,6 +102,6 @@ Later, when the notes are behind you, the same ideas in the news aggregator:
 - [Step 3. The Database: SQLAlchemy and Alembic](../tutorials/03_sqlalchemy_alembic/index.md) — the `get_store` dependency gives way to a database session
 - [Step 8. Security: JWT, SSRF, Webhooks](../tutorials/08_security/index.md) — the `AdminDep` dependency checks the JWT
 
-Next: [What Is FastAPI](what_is_fastapi.md) — how an ordinary function becomes an endpoint; all the following chapters stand on this.
+Next: [What Is FastAPI Used For? Explained in Simple Words](what_is_fastapi.md) — how an ordinary function becomes an endpoint; all the following chapters stand on this.
 
 **Official documentation:** [Tutorial — User Guide](https://fastapi.tiangolo.com/tutorial/) — the official order of topics; [Reference](https://fastapi.tiangolo.com/reference/) — all the classes and parameters.

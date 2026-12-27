@@ -349,6 +349,6 @@ The output of `pagination_demo.py` was obtained on 2026-12-24 with FastAPI 0.168
 
 ## What's next { #next }
 
-Now the API has resources, methods, codes and convenient collections. But an API lives for years, and clients are not updated at once. How do you change the format of a response without breaking old apps? That is the subject of [API Versioning](versioning.md). How `Query`, `Literal` and constraints turn into a `422`: [Path and Query Parameters](../03_fastapi_core/path_and_query.md).
+Now the API has resources, methods, codes and convenient collections. But an API lives for years, and clients are not updated at once. How do you change the format of a response without breaking old apps? That is the subject of [API Versioning](versioning.md). How `Query`, `Literal` and constraints turn into a `422`: [FastAPI Path vs Query Parameters, with Examples](../03_fastapi_core/path_and_query.md).
 
 **Sources:** [FastAPI — Query Parameters and String Validations](https://fastapi.tiangolo.com/tutorial/query-params-str-validations/); [FastAPI — SQL (Relational) Databases](https://fastapi.tiangolo.com/tutorial/sql-databases/); [SQLAlchemy 2 — ORM Querying Guide](https://docs.sqlalchemy.org/en/20/orm/queryguide/select.html); [SQLite — EXPLAIN QUERY PLAN](https://www.sqlite.org/eqp.html); [OWASP API Security Top 10 — API1:2023 Broken Object Level Authorization](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/).

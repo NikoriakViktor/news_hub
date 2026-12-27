@@ -1,4 +1,11 @@
-# Частина II. Ядро FastAPI
+---
+title: "Основи FastAPI: ендпоінти, параметри, Pydantic і Depends"
+description: "Основи FastAPI по порядку: що це таке, параметри шляху і запиту, тіло запиту, відповіді й помилки, документація, Depends і APIRouter. З прикладами й виводом."
+---
+
+# Основи FastAPI: ендпоінти, параметри, Pydantic і Depends
+
+**Коротко.** FastAPI читає підпис твоєї функції й сам робить решту: дістає параметри із запиту, перевіряє їх за типами, перетворює відповідь на JSON і будує документацію `/docs`. Ця частина розбирає кожну з цих дій окремим розділом.
 
 Як FastAPI перетворює звичайну функцію з анотаціями типів на HTTP-ендпоінт: звідки береться кожен параметр, хто і коли його перевіряє, як ендпоінт отримує ресурси й звідки береться документація.
 
@@ -43,14 +50,14 @@ flowchart LR
 
 Розділи йдуть **від простого до складного**, у тому самому порядку, що й офіційний туторіал FastAPI. Кожен наступний спирається на попередній:
 
-1. **[Що таке FastAPI](what_is_fastapi.md)** — *що це взагалі?* Starlette + Pydantic + uvicorn, `fastapi dev`, шлях запиту від мережі до функції.
-2. **[Параметри шляху і запиту](path_and_query.md)** — *як читати адресу?* `/notes/{note_id}`, `?limit=5`, `Path`, `Query`, `Literal`, порядок маршрутів, модель для фільтрів.
-3. **[Тіло запиту і валідація](request_body.md)** — *як прийняти документ?* Від ручного `json.loads` до Pydantic-моделі: усі помилки разом, вкладені моделі, `PATCH`.
-4. **[Відповідь і помилки](responses_and_errors.md)** — *що віддати назад?* Модель відповіді як фільтр, `201` і `204`, `HTTPException`, свій обробник винятків.
+1. **[Що таке FastAPI і навіщо він потрібен: простий приклад](what_is_fastapi.md)** — *що це взагалі?* Starlette + Pydantic + uvicorn, `fastapi dev`, шлях запиту від мережі до функції.
+2. **[FastAPI: path і query параметри, різниця на прикладах](path_and_query.md)** — *як читати адресу?* `/notes/{note_id}`, `?limit=5`, `Path`, `Query`, `Literal`, порядок маршрутів, модель для фільтрів.
+3. **[Тіло запиту у FastAPI: Pydantic BaseModel і помилка 422](request_body.md)** — *як прийняти документ?* Від ручного `json.loads` до Pydantic-моделі: усі помилки разом, вкладені моделі, `PATCH`.
+4. **[FastAPI response_model, статус коди й HTTPException](responses_and_errors.md)** — *що віддати назад?* Модель відповіді як фільтр, `201` і `204`, `HTTPException`, свій обробник винятків.
 5. **[OpenAPI](openapi.md)** — *як усе це стає документацією?* `/docs`, `/openapi.json`, `summary`, `tags`, `responses`.
-6. **[Залежності: `Depends`](dependencies.md)** — *як ендпоінт отримує ресурси?* Спільні параметри, класи, дерево залежностей, `yield`, підміна в тестах.
-7. **[Залежності: час життя і ліміти](dependencies_lifecycle.md)** — *коли саме живе залежність?* `scope`, `lifespan`, lifespan-залежності, `max_concurrency`.
-8. **[Більший застосунок: `APIRouter`](routers.md)** — *як розкласти застосунок на файли?* Роутери, префікси, теги, перевірка доступу на весь роутер.
+6. **[Що таке Dependency Injection: Depends у FastAPI](dependencies.md)** — *як ендпоінт отримує ресурси?* Спільні параметри, класи, дерево залежностей, `yield`, підміна в тестах.
+7. **[FastAPI lifespan і Depends з yield: коли що закривається](dependencies_lifecycle.md)** — *коли саме живе залежність?* `scope`, `lifespan`, lifespan-залежності, `max_concurrency`.
+8. **[Структура проєкту FastAPI: APIRouter, папки і модулі](routers.md)** — *як розкласти застосунок на файли?* Роутери, префікси, теги, перевірка доступу на весь роутер.
 
 Розділи 1–6 — основа, без якої не обійтись у [туторіалі](../tutorials/README.md). 7 і 8 знадобляться, щойно застосунок піде в роботу чи виросте.
 
@@ -62,16 +69,16 @@ flowchart LR
 
 | Розділ | Що там | У маршруті нотаток | Далі, у новинах |
 |---|---|---|---|
-| [Що таке FastAPI](what_is_fastapi.md) | Starlette + Pydantic + uvicorn; шлях запиту від сокета до функції | [1. Перший API](../notes_tutorial/01_first_api.md) | [крок 1](../tutorials/01_fastapi_basics/index.md) |
-| [Параметри шляху і запиту](path_and_query.md) | `Path`, `Query`, `Annotated`, `Literal`, списки, порядок маршрутів, модель параметрів | [2. Читаємо](../notes_tutorial/02_reading.md) | `GET /api/news`, `GET /api/news/search` |
-| [Тіло запиту і валідація](request_body.md) | Pydantic-модель у тілі, `422` з `loc`, вкладені моделі, `PATCH` з `exclude_unset` | [3. Пишемо](../notes_tutorial/03_writing.md), [4. CRUD](../notes_tutorial/04_crud.md) | `POST /api/scrape`, `PATCH /api/news/{news_id}` |
-| [Відповідь і помилки](responses_and_errors.md) | `response_model`, `201`/`204`, `HTTPException`, `exception_handler` | [3. Модель відповіді](../notes_tutorial/03_writing.md#response-model), [4. CRUD](../notes_tutorial/04_crud.md) | `NewsOut`, `409` для дубліката, обробник `LLMError` |
-| [OpenAPI: опис API з коду](openapi.md) | звідки береться `/openapi.json`; `summary`, `description`, `tags`, `responses`; `/docs` і `/redoc` | [5. Правила і документація](../notes_tutorial/05_rules_docs.md) | `/docs` агрегатора |
-| [Залежності: `Depends`](dependencies.md) | спільні параметри, інтеграція з OpenAPI, класи, дерево й кеш на запит, `dependencies=[...]`, `yield`, `dependency_overrides` | [6. Залежності](../notes_tutorial/06_dependencies.md) | `StoreDep`, `RowDep`, `AdminDep`, тести |
-| [Залежності: час життя і ліміти](dependencies_lifecycle.md) | `scope="function"`, `lifespan`, `Depends(scope="lifespan")`, `max_concurrency` | [7. Проєкт з файлів](../notes_tutorial/07_project.md), [10. ORM](../notes_tutorial/10_orm.md) | `SessionDep` з `COMMIT` до відповіді |
-| [Більший застосунок: `APIRouter`](routers.md) | роутери, `prefix`, `tags`, залежності роутера, `include_router` | [7. Проєкт з файлів](../notes_tutorial/07_project.md) | [Лаба 8](../labs/lab_08_api_routers.md) |
-| [FastAPI, Flask і Django](fastapi_flask_django.md) | той самий API на трьох фреймворках; ASGI і WSGI; як обрати; код — `examples/frameworks_compared` | — | — |
-| [FastAPI і Django REST Framework](fastapi_vs_drf.md) | той самий API нотаток на обох; що чому відповідає; як обрати; код — `examples/fastapi_vs_drf` | [23. Django чи FastAPI](../notes_tutorial/django_or_fastapi.md) | — |
+| [Що таке FastAPI і навіщо він потрібен: простий приклад](what_is_fastapi.md) | Starlette + Pydantic + uvicorn; шлях запиту від сокета до функції | [1. Перший API](../notes_tutorial/01_first_api.md) | [крок 1](../tutorials/01_fastapi_basics/index.md) |
+| [FastAPI: path і query параметри, різниця на прикладах](path_and_query.md) | `Path`, `Query`, `Annotated`, `Literal`, списки, порядок маршрутів, модель параметрів | [2. Читаємо](../notes_tutorial/02_reading.md) | `GET /api/news`, `GET /api/news/search` |
+| [Тіло запиту у FastAPI: Pydantic BaseModel і помилка 422](request_body.md) | Pydantic-модель у тілі, `422` з `loc`, вкладені моделі, `PATCH` з `exclude_unset` | [3. Пишемо](../notes_tutorial/03_writing.md), [4. CRUD](../notes_tutorial/04_crud.md) | `POST /api/scrape`, `PATCH /api/news/{news_id}` |
+| [FastAPI response_model, статус коди й HTTPException](responses_and_errors.md) | `response_model`, `201`/`204`, `HTTPException`, `exception_handler` | [3. Модель відповіді](../notes_tutorial/03_writing.md#response-model), [4. CRUD](../notes_tutorial/04_crud.md) | `NewsOut`, `409` для дубліката, обробник `LLMError` |
+| [Документація FastAPI: Swagger /docs і OpenAPI](openapi.md) | звідки береться `/openapi.json`; `summary`, `description`, `tags`, `responses`; `/docs` і `/redoc` | [5. Правила і документація](../notes_tutorial/05_rules_docs.md) | `/docs` агрегатора |
+| [Що таке Dependency Injection: Depends у FastAPI](dependencies.md) | спільні параметри, інтеграція з OpenAPI, класи, дерево й кеш на запит, `dependencies=[...]`, `yield`, `dependency_overrides` | [6. Залежності](../notes_tutorial/06_dependencies.md) | `StoreDep`, `RowDep`, `AdminDep`, тести |
+| [FastAPI lifespan і Depends з yield: коли що закривається](dependencies_lifecycle.md) | `scope="function"`, `lifespan`, `Depends(scope="lifespan")`, `max_concurrency` | [7. Проєкт з файлів](../notes_tutorial/07_project.md), [10. ORM](../notes_tutorial/10_orm.md) | `SessionDep` з `COMMIT` до відповіді |
+| [Структура проєкту FastAPI: APIRouter, папки і модулі](routers.md) | роутери, `prefix`, `tags`, залежності роутера, `include_router` | [7. Проєкт з файлів](../notes_tutorial/07_project.md) | [Лаба 8](../labs/lab_08_api_routers.md) |
+| [FastAPI vs Django vs Flask: що обрати для свого проєкту](fastapi_flask_django.md) | той самий API на трьох фреймворках; ASGI і WSGI; як обрати; код — `examples/frameworks_compared` | — | — |
+| [FastAPI vs Django REST Framework: той самий API двічі](fastapi_vs_drf.md) | той самий API нотаток на обох; що чому відповідає; як обрати; код — `examples/fastapi_vs_drf` | [23. Django чи FastAPI](../notes_tutorial/django_or_fastapi.md) | — |
 
 Версії, на яких перевірено приклади: FastAPI 0.166–0.168, Pydantic 2.14, uvicorn 0.56–0.57 (розділи 1–6 і 8 — FastAPI 0.168.4, 2026-12-24). Нижня межа в `requirements.txt` кроку 2 — `fastapi>=0.166` (Python 3.11+); що нового у FastAPI 0.163–0.166 — [довідник](../reference/whats_new.md).
 
@@ -95,6 +102,6 @@ FastAPI забирає рутину на межі HTTP. Але решту роб
 - [Крок 3. База даних](../tutorials/03_sqlalchemy_alembic/index.md) — залежність `get_store` поступається сесії бази
 - [Крок 8. Безпека](../tutorials/08_security/index.md) — залежність `AdminDep` перевіряє JWT
 
-Далі: [Що таке FastAPI](what_is_fastapi.md) — як звичайна функція стає ендпоінтом; на цьому стоять усі наступні розділи.
+Далі: [Що таке FastAPI і навіщо він потрібен: простий приклад](what_is_fastapi.md) — як звичайна функція стає ендпоінтом; на цьому стоять усі наступні розділи.
 
 **Офіційна документація:** [Tutorial — User Guide](https://fastapi.tiangolo.com/uk/tutorial/) — офіційний порядок тем; [Reference](https://fastapi.tiangolo.com/reference/) — усі класи й параметри.

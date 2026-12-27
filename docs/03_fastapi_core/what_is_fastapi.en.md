@@ -1,4 +1,11 @@
-# What Is FastAPI
+---
+title: "What Is FastAPI Used For? Explained in Simple Words"
+description: "What FastAPI is and what it is used for: a Python framework for building APIs. One endpoint without it and with it, and what Starlette, Pydantic and uvicorn do."
+---
+
+# What Is FastAPI Used For? Explained in Simple Words
+
+**In short.** FastAPI is a Python framework for building APIs. You write an ordinary function with types, and it accepts the HTTP request, checks the data, returns JSON and creates the documentation. Inside, Starlette does the network part, Pydantic checks the data, and the uvicorn server runs the application.
 
 > **What you will take away from this chapter.** You will understand what FastAPI does with your function: how a decorator registers it for an address, how FastAPI reads its signature, where it takes each parameter from, and what `Annotated` and `Query` are. You will also see which layers FastAPI is made of and what happens to a request on its way from the network to your function. Code: [`examples/fastapi_core/how_fastapi_reads_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/fastapi_core/how_fastapi_reads_demo.py), versions: FastAPI 0.168.4.
 
@@ -305,7 +312,7 @@ True
 
 `FastAPI` is a subclass of `Starlette`. Everything Starlette can do (middleware, `app.state`, static files), FastAPI can do too.
 
-## How it works inside { #inside }
+## How FastAPI works inside: Starlette, Pydantic, uvicorn { #inside }
 
 The path of one request, `GET /notes/2?max_chars=7`, from the network to the function and back:
 
@@ -451,6 +458,6 @@ For a step-by-step walkthrough see [Step 1. FastAPI on top of dictionaries](../t
 
 ## What's next { #next }
 
-[Path and Query Parameters](path_and_query.md): how FastAPI reads the address of a request, what comes from the path, what from the string after `?`, and how `422` works.
+[FastAPI Path vs Query Parameters, with Examples](path_and_query.md): how FastAPI reads the address of a request, what comes from the path, what from the string after `?`, and how `422` works.
 
 **Sources:** [FastAPI — First Steps](https://fastapi.tiangolo.com/tutorial/first-steps/); [Starlette](https://starlette.dev/); [Concurrency and async / await](https://fastapi.tiangolo.com/async/).

@@ -384,7 +384,7 @@ Copies of the chapter's tables for a quick lookup.
 
 ## What's next { #next }
 
-Methods and codes are the vocabulary of HTTP. But how do you build a whole API out of these words, one that can stand several servers, caches and proxies between the client and you? The answer is given by the architectural style that gave the API its name: [REST Principles](rest_principles.md). The format of `422` errors from the inside: [Request Body and Validation](../03_fastapi_core/request_body.md); how to set `201`, `204` and `404` in FastAPI: [Response and Errors](../03_fastapi_core/responses_and_errors.md).
+Methods and codes are the vocabulary of HTTP. But how do you build a whole API out of these words, one that can stand several servers, caches and proxies between the client and you? The answer is given by the architectural style that gave the API its name: [REST Principles](rest_principles.md). The format of `422` errors from the inside: [FastAPI Request Body: Pydantic BaseModel and 422 Errors](../03_fastapi_core/request_body.md); how to set `201`, `204` and `404` in FastAPI: [FastAPI Response Model, Status Codes and HTTPException](../03_fastapi_core/responses_and_errors.md).
 
 The outputs of `codes_app.py` were obtained on 2026-12-24 with FastAPI 0.168.4, uvicorn 0.58, Python 3.12.
 

@@ -2,7 +2,7 @@
 
 > Step 9 · chapter 4 of 5. Code: [`news_hub/collector.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/collector.py), [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/api.py) (`lifespan`, `scheduled_tasks`), [`tests/integration/test_bot_api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/tests/integration/test_bot_api.py).
 > Example: [`examples/telegram_bot/collector_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/telegram_bot/collector_demo.py).
-> Theory: [Background Tasks and Queues: in News Hub](../../06_middleware_cache_jobs/background_jobs.md#news-hub) (the "schedule" row), [Dependencies: `Depends`](../../03_fastapi_core/dependencies.md).
+> Theory: [Background Tasks and Queues: in News Hub](../../06_middleware_cache_jobs/background_jobs.md#news-hub) (the "schedule" row), [FastAPI Depends: Dependency Injection with Examples](../../03_fastapi_core/dependencies.md).
 
 > **What you will take from this chapter.** The subscriptions from [chapter 3](subscriptions_notify.md) stay silent until somebody presses "collect". You will teach the API to collect news **by itself**, once every few minutes. You will see how to start an endless loop inside `lifespan`, why one failed task must not stop the loop, and how to agree through one Redis line that only one of four API processes collects.
 
