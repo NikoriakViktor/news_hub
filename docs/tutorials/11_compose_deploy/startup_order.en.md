@@ -1,4 +1,11 @@
-# Startup Order: healthy, Not Just "Started"
+---
+title: "docker compose depends_on: Wait for DB and Migrations"
+description: "Why depends_on does not wait for a ready database: condition service_healthy, healthcheck, a separate Alembic migration service that runs once."
+---
+
+# docker compose depends_on: Wait for DB and Migrations
+
+**In short.** A plain `depends_on` waits only for the container to start, not for the database to be ready. Give the database a `healthcheck` and write `condition: service_healthy` in `depends_on`. Move migrations into a separate service that runs once, and let the API wait for it with `service_completed_successfully`.
 
 > Step 11 · section 1 of 6. Code: [`docker-compose.yml`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/11_compose_deploy/docker-compose.yml).
 > Theory: [Part X. Docker and CI/CD](../../10_docker_and_ci/README.md). An example to run: [`examples/compose_deploy/startup_race.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/compose_deploy/startup_race.py).
@@ -465,4 +472,4 @@ This is exactly how it should be: `up --wait` returns `1` and names the service,
 | `docker compose down` / `down -v` | stop and remove the containers / and the volumes (data!) |
 | `docker compose config` | the file after variable substitution |
 
-**Next:** [nginx and the Real Client IP](nginx_real_ip.md): what changes for the API when a proxy stands in front of it.
+**Next:** [nginx X-Forwarded-For and uvicorn: Get the Real Client IP](nginx_real_ip.md): what changes for the API when a proxy stands in front of it.

@@ -1,4 +1,11 @@
-# Користувач, дані й змінні середовища
+---
+title: "Docker non-root user: права на volume і змінні .env"
+description: "Як запустити Python-контейнер не від root: useradd з UID, USER, права на том, помилка permission denied, змінні через env-file і чому localhost не працює."
+---
+
+# Docker non-root user: права на volume і змінні .env
+
+**Коротко.** Створи в `Dockerfile` користувача з постійним номером, наприклад `useradd --uid 10001 app`, і додай `USER app`. Папку для даних віддай цьому користувачу й під'єднай як том, інакше буде `permission denied`. Секрети передавай через `--env-file`. А `localhost` у контейнері означає сам контейнер.
 
 > Крок 10 · розділ 3 з 4. Код: [`Dockerfile`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/10_docker/Dockerfile), [`news_hub/security.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/10_docker/news_hub/security.py).
 > Теорія: [Частина X. Docker, Compose і CI/CD](../../10_docker_and_ci/README.md).
@@ -378,6 +385,6 @@ flowchart TD
     2. `sqlite+aiosqlite:////data/news_hub.db` — шлях усередині контейнера, однаковий для всіх і без пароля. `JWT_SECRET` дає право підписувати токени адміна: хто його бачив, той адмін.
     3. Не `localhost` (це сам контейнер), а `host.docker.internal` — ім'я твого комп'ютера зсередини контейнера (на Linux — з `--add-host host.docker.internal:host-gateway`), як у [розібраному прикладі](checkpoint.md#worked-example).
 
-**Далі:** [Здоров'я і зупинка](health_shutdown.md) — як Docker дізнається, що застосунок живий, і як зупинити його без втрат.
+**Далі:** [Docker healthcheck без curl і коректна зупинка](health_shutdown.md) — як Docker дізнається, що застосунок живий, і як зупинити його без втрат.
 
 **Офіційна документація:** [Dockerfile reference](https://docs.docker.com/reference/dockerfile/) — `USER`, `CMD`, `HEALTHCHECK`; [Settings and Environment Variables](https://fastapi.tiangolo.com/uk/advanced/settings/) — налаштування через Pydantic.

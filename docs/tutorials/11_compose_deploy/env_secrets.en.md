@@ -1,4 +1,11 @@
-# Secrets in `.env`: `$` and Quotes
+---
+title: "Docker Compose .env File: Secrets, Dollar Sign, Quotes"
+description: "How to keep secrets for Docker Compose in a .env file: required variables, defaults, why a dollar sign breaks a password hash, and file permissions."
+---
+
+# Docker Compose .env File: Secrets, Dollar Sign, Quotes
+
+**In short.** Keep secrets in `.env` next to `docker-compose.yml`, and put only `.env.example` without values into git. Write a required variable as `${VAR:?text}`: Compose does not start without it. Put a value with a `$` sign, such as a bcrypt hash, into single quotes, otherwise Compose cuts it.
 
 > Step 11 · section 3 of 6. Code: [`.env.example`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/11_compose_deploy/.env.example), [`news_hub/security.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/11_compose_deploy/news_hub/security.py), [`tests/unit/test_security.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/11_compose_deploy/tests/unit/test_security.py).
 > Theory: [`$` in `.env`](../../02_typing_and_pydantic/settings.md#dollar). An example to run: [`examples/compose_deploy/dollar.sh`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/compose_deploy/dollar.sh).
@@ -293,7 +300,7 @@ The comment in the output says "`restart: unless-stopped`, restarting in a loop"
 ## Permissions on `.env` and where it lives { #where }
 
 - `.env` is in `.gitignore` (a new file of the step, together with `backups/`) and in `.dockerignore`: it never gets into the image, the variables arrive only at run time.
-- On the server, `chmod 600 .env`: only the owner can read it ([Deploying to a Server](deploy.md#server)).
+- On the server, `chmod 600 .env`: only the owner can read it ([Deploy to a VPS](deploy.md#server)).
 - What is in a container is visible to anyone with access to Docker: `docker compose exec api env`, `docker inspect`. Access to Docker on a server is effectively root, so only trusted people get it.
 
 ## The rule { #rule }
@@ -324,4 +331,4 @@ The comment in the output says "`restart: unless-stopped`, restarting in a loop"
     3. Compose substitutes nothing for `$abc…` (up to the first `.` or `/`, or to the end of the line) with the warning `variable is not set`. The application gets a truncated hash, `BCRYPT_HASH.fullmatch` fails: a `RuntimeError` at startup, `api` is unhealthy. In step 10 (the "starts with `$2`" check) the application started, and login answered `500`.
     4. `docker run --env-file` (step 10) does not remove quotes: they would become part of the value, and the hash would begin with `'`.
 
-**Next:** [An External Service Does Not Stop the Startup](external_services.md): what happens when the unavailable service is not ours but Telegram.
+**Next:** [FastAPI Startup Fails on an External Service: How to Fix](external_services.md): what happens when the unavailable service is not ours but Telegram.

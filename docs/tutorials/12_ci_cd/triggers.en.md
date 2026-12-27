@@ -1,4 +1,11 @@
-# When CI Runs
+---
+title: "GitHub Actions Not Running on Pull Request: Triggers"
+description: "When a GitHub Actions workflow runs: pull_request and push, what branches means, the paths filter, concurrency for old runs and a check by script."
+---
+
+# GitHub Actions Not Running on Pull Request: Triggers
+
+**In short.** The `on` section says when to run a workflow. If it does not start on a PR, check the filters: `branches` means the branch **into which** you merge, and `paths` skips the run when the changed files do not match. To make a new push cancel the previous run, add `concurrency`.
 
 > Step 12 · chapter 1 of 4. Code: [`.github/workflows/news_hub.yml`](https://github.com/NikoriakViktor/news_hub/blob/main/.github/workflows/news_hub.yml), the `on`, `concurrency`, `env`, `defaults` blocks.
 > Theory: [Part X. Docker and CI/CD](../../10_docker_and_ci/README.md). Examples to run: [`examples/ci_cd/ci_by_hand.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/ci_cd/ci_by_hand.py), [`examples/ci_cd/triggers.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/ci_cd/triggers.py).
@@ -384,6 +391,6 @@ defaults:
     3. Only `news_hub.yml` (row 5): the workflow itself is in its `paths`. `steps.yml` and `docs.yml` will not.
     4. A new run in the same group (workflow + ref) cancels the previous one that has not finished yet.
 
-**Next:** [What Exactly to Check](what_to_check.md).
+**Next:** [GitHub Actions pytest: Python Matrix, Postgres Service](what_to_check.md).
 
 **Official documentation:** [GitHub Actions: Events](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows): when it runs.

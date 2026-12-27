@@ -1,4 +1,11 @@
-# Checkpoint: Step 11
+---
+title: "Docker Compose Exercises: a Backup Job and Two API Copies"
+description: "Docker Compose practice: checking the whole stack, a checklist, common errors, two API copies with one limit, a scheduled backup and a bug hunt."
+---
+
+# Docker Compose Exercises: a Backup Job and Two API Copies
+
+**In short.** To practise Docker Compose, start the whole stack and check it with the checklist, then run two copies of the API and make sure they share the login limit. The task to do on your own is a service that backs up the database on a schedule. At the end find a mistake in a configuration.
 
 > **What this page is for.** You have put together the whole stack: the startup order, nginx, the secrets, the background bot registration, the server and the backup. Here you will check that the step really works, go through the checklist, sort out common mistakes and fix it all in memory with practice.
 

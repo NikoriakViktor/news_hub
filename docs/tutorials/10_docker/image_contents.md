@@ -1,4 +1,11 @@
-# Що потрапляє в образ
+---
+title: ".dockerignore для Python: приклад і менший образ"
+description: "Приклад .dockerignore для Python-проєкту: як прибрати з образу .env, .venv і тести, чому секрет лишається в шарі, requirements-dev.txt і розмір до та після."
+---
+
+# .dockerignore для Python: приклад і менший образ
+
+**Коротко.** `COPY . .` копіює в образ усю папку, разом з `.env`, `.venv` і тестами, а `.gitignore` Docker не читає. Створи файл `.dockerignore` з рядками `.env`, `.venv`, `**/__pycache__`, `tests`. Секрет, який уже потрапив у шар, командою `rm` не прибрати, тому не пускай його туди.
 
 > Крок 10 · розділ 1 з 4. Код: [`.dockerignore`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/10_docker/.dockerignore), [`requirements.txt`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/10_docker/requirements.txt), [`requirements-dev.txt`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/10_docker/requirements-dev.txt).
 > Теорія: [Частина X. Docker, Compose і CI/CD](../../10_docker_and_ci/README.md).
@@ -314,7 +321,7 @@ ModuleNotFoundError: No module named 'pytest'
     `RUN rm .env` у наступному рядку Dockerfile прибере файл з останнього шару, але не з попереднього: образ — стос шарів, і кожен можна дістати (`docker save`, `docker history`). Секрет не має потрапляти в жоден шар. Те саме з `ENV API_KEY=…` у Dockerfile: `docker history` і `docker inspect` покажуть його кожному ([Знайди помилку](checkpoint.md#find-bug)).
 
 ??? question "Подумай: код у `/app` займає менше мегабайта, залежності — 231 МБ, базовий образ — 179 МБ. Що з цього змінюється найчастіше і що це означає для збірки?"
-    Найчастіше змінюється код — і він же найменший. Якщо код лежить **окремим** шаром наприкінці, то після зміни коду перезбирається і передається в реєстр лише цей мегабайт, а 400 МБ залежностей і Python беруться з кешу. Про це — наступний розділ, [Шари й кеш](layers_cache.md).
+    Найчастіше змінюється код — і він же найменший. Якщо код лежить **окремим** шаром наприкінці, то після зміни коду перезбирається і передається в реєстр лише цей мегабайт, а 400 МБ залежностей і Python беруться з кешу. Про це — наступний розділ, [Docker кеш: чому pip install щоразу заново](layers_cache.md).
 
 ## Правило { #rule }
 
@@ -351,4 +358,4 @@ ModuleNotFoundError: No module named 'pytest'
     2. Більший образ — довше завантаження і більше коду, в якому можуть знайти вразливість. І образ перестає бути «лише застосунком»: його поведінка залежить від того, що ще випадково встановлено.
     3. Так: `*.db` — лише корінь контексту. Для будь-якої папки — `**/*.db`, як у `.dockerignore` кроку.
 
-**Далі:** [Шари й кеш](layers_cache.md) — чому порядок інструкцій вирішує, скільки триває перезбирання.
+**Далі:** [Docker кеш: чому pip install щоразу заново](layers_cache.md) — чому порядок інструкцій вирішує, скільки триває перезбирання.

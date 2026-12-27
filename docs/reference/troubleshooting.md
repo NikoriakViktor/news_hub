@@ -152,7 +152,7 @@
 | `Exited (3)`, `RuntimeError: ADMIN_PASSWORD_HASH …` з `--env-file` | у `--env-file` значення взято разом з лапками | `python -m news_hub.security --env-file` | [крок 10](../tutorials/10_docker/checkpoint.md#mistakes) |
 | `docker stop` триває 10 с, `exit 137` | shell-форма `CMD`: `SIGTERM` отримує `/bin/sh` | exec-форма `CMD ["uvicorn", …]` | [крок 10](../tutorials/10_docker/health_shutdown.md) |
 | `.env` або `.venv` в образі | їх немає в `.dockerignore` | додати; ключі, що потрапили в образ, — замінити | [крок 10](../tutorials/10_docker/image_contents.md) |
-| кожне збирання ставить усі залежності | `COPY . .` перед `pip install` | спершу `COPY requirements.txt .` + `pip install` | [Шари й кеш](../tutorials/10_docker/layers_cache.md) |
+| кожне збирання ставить усі залежності | `COPY . .` перед `pip install` | спершу `COPY requirements.txt .` + `pip install` | [Docker кеш: чому pip install щоразу заново](../tutorials/10_docker/layers_cache.md) |
 
 ## Compose і деплой { #compose }
 
@@ -165,7 +165,7 @@
 | `service "migrate" didn't complete successfully: exit 255` | міграція впала | `docker compose logs migrate` | [крок 11](../tutorials/11_compose_deploy/checkpoint.md#mistakes) |
 | `Bind for 0.0.0.0:80 failed: port is already allocated` | порт 80 зайнятий | `HTTP_PORT=8080` у `.env` | [крок 11](../tutorials/11_compose_deploy/checkpoint.md#mistakes) |
 | `/docs` і `/openapi.json` → `404` на сервері, а локально працюють | Compose ставить `DOCS_ENABLED: ${DOCS_ENABLED:-false}` | так і задумано; тимчасово — `DOCS_ENABLED=true` у `.env` і `docker compose up -d api` | [Заголовки й `/docs`](../08_security/secrets_and_headers.md#news-hub-fixes) |
-| nginx перші секунди відповідає `502` | `depends_on` без `condition: service_healthy` | `condition: service_healthy` | [Порядок запуску](../tutorials/11_compose_deploy/startup_order.md) |
+| nginx перші секунди відповідає `502` | `depends_on` без `condition: service_healthy` | `condition: service_healthy` | [depends_on і міграції](../tutorials/11_compose_deploy/startup_order.md) |
 | `"database":"ConnectionRefusedError"` при `(healthy)` | `localhost` у `DATABASE_URL` усередині контейнера | `@postgres:5432` | [крок 11](../tutorials/11_compose_deploy/checkpoint.md#mistakes) |
 | `./scripts/backup.sh`: `service "postgres" is not running` | стек запущено з `-p <ім'я>` | `COMPOSE_PROJECT_NAME=<ім'я> ./scripts/backup.sh` | [Бекап](../tutorials/11_compose_deploy/backup_restore.md) |
 
@@ -177,7 +177,7 @@
 | `ADMIN_PASSWORD: задай ADMIN_PASSWORD …` | smoke без змінної | `ADMIN_PASSWORD=… ./scripts/smoke.sh` | [крок 12](../tutorials/12_ci_cd/checkpoint.md#mistakes) |
 | `.env уже є — не чіпаю`, код 1 | `make_env.py` не перезаписує `.env` | видалити старий `.env` або взяти його пароль | [крок 12](../tutorials/12_ci_cd/checkpoint.md#mistakes) |
 | `JSONDecodeError: Expecting value` після `✓ nginx відповідає` | пароль не той: `/api/admin/token` → `401`, `curl -sf` дав порожнє тіло | правильний пароль або новий `.env` | [крок 12](../tutorials/12_ci_cd/checkpoint.md#mistakes) |
-| PR без перевірки `news_hub — CI/CD` | змінено лише файли поза `paths` | так і має бути для `docs/` | [Коли CI запускається](../tutorials/12_ci_cd/triggers.md) |
+| PR без перевірки `news_hub — CI/CD` | змінено лише файли поза `paths` | так і має бути для `docs/` | [GitHub Actions не запускається: on, branches і paths](../tutorials/12_ci_cd/triggers.md) |
 | обов'язкова перевірка «очікує» вічно | workflow з `paths` не стартував, а перевірка required | required — лише перевірки, що йдуть на кожен PR | [крок 12](../tutorials/12_ci_cd/checkpoint.md#mistakes) |
 | `✗ база й Redis без портів назовні` | у `docker-compose.yml` для `postgres`/`redis` додано `ports` | порти — лише в `docker-compose.dev.yml` | [крок 12](../tutorials/12_ci_cd/checkpoint.md#mistakes) |
 | job «залежності й секрети»: `git diff --exit-code -- requirements.lock` падає, у diff — нові пакети | `requirements.txt` змінено, а `requirements.lock` не перегенеровано | у `steps/12_ci_cd`: `uv pip compile requirements.txt --universal --python-version 3.11 --generate-hashes -o requirements.lock` і закомітити обидва файли | [Supply chain у News Hub](../08_security/owasp_api_top10.md#owasp-top10-2025) |

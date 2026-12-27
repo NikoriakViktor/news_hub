@@ -31,7 +31,7 @@ The API's error messages are in Ukrainian.
 
 nginx stands in front of the API (`nginx/nginx.conf`, step 11): it answers `200 ok` on `/nginx-health` by itself, `413` for a
 body larger than `client_max_body_size 1m` (without nginx the application gives the same `413`: `max_body_size`, step 8) and `502` if `api` is not ready yet
-([Startup order](../tutorials/11_compose_deploy/startup_order.md)).
+([depends_on and Migrations](../tutorials/11_compose_deploy/startup_order.md)).
 
 ## Codes in a run { #run }
 
@@ -135,7 +135,7 @@ Where this is covered: `401`/`403`: [FastAPI Admin Login: JWT, bcrypt and Attemp
 `202`: [Background scraping](../tutorials/04_middleware_redis/background_jobs.md); LLM `502`/`503`:
 [Circuit breaker](../tutorials/07_llm_api/circuit_breaker.md); `400` SSRF: [SSRF](../tutorials/08_security/ssrf.md);
 webhooks: [FastAPI Webhook Example: HMAC Signature, Replay Protection](../tutorials/08_security/webhooks.md); `/health/ready`:
-[Health and shutdown](../tutorials/10_docker/health_shutdown.md); `500` instead of `201`:
+[Docker Healthcheck without curl and Graceful Shutdown](../tutorials/10_docker/health_shutdown.md); `500` instead of `201`:
 [A session per request](../tutorials/03_sqlalchemy_alembic/session_per_request.md#result).
 
 **Official documentation:** [MDN: HTTP status codes](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status): the meaning of each code; [Response Status Code](https://fastapi.tiangolo.com/tutorial/response-status-code/): which code to return; [Handling Errors](https://fastapi.tiangolo.com/tutorial/handling-errors/): `HTTPException` and your own handlers.

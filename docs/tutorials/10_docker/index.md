@@ -1,4 +1,11 @@
-# Крок 10. Docker-образ
+---
+title: "Docker для Python-проєкту: як зібрати образ FastAPI"
+description: "Як запакувати готовий застосунок на FastAPI у Docker: що кладемо в образ, порядок шарів, користувач без root, дані й зупинка. Крок 10 агрегатора новин."
+---
+
+# Docker для Python-проєкту: як зібрати образ FastAPI
+
+**Коротко.** Docker-образ містить застосунок разом із Python і бібліотеками, тому він однаково запускається на будь-якому сервері. З одного образу працюють і API, і міграції, і Telegram-бот, змінюється лише команда. Секрети й дані в образ не кладуть: їх передають під час запуску.
 
 > **Код кроку:** [`steps/10_docker`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/10_docker).
 >
@@ -50,10 +57,10 @@ Docker робить те саме з програмами:
 
 | Що | Де | Розділ |
 |---|---|---|
-| `.dockerignore`; залежності роботи окремо від залежностей розробки | `.dockerignore`, `requirements.txt`, `requirements-dev.txt` | [Що потрапляє в образ](image_contents.md) |
-| порядок інструкцій: залежності — окремим шаром, код — останнім | `Dockerfile` | [Шари й кеш](layers_cache.md) |
-| користувач `app` з UID 10001, SQLite на томі `/data`, `ENV` для Python; `--env-file` без лапок | `Dockerfile`, `news_hub/security.py` | [Користувач, дані й змінні середовища](user_data_env.md) |
-| `/health` і `/health/ready`, `HEALTHCHECK`, `CMD` в exec-формі, один процес | `news_hub/api.py`, `Dockerfile` | [Здоров'я і зупинка](health_shutdown.md) |
+| `.dockerignore`; залежності роботи окремо від залежностей розробки | `.dockerignore`, `requirements.txt`, `requirements-dev.txt` | [.dockerignore для Python: приклад і менший образ](image_contents.md) |
+| порядок інструкцій: залежності — окремим шаром, код — останнім | `Dockerfile` | [Docker кеш: чому pip install щоразу заново](layers_cache.md) |
+| користувач `app` з UID 10001, SQLite на томі `/data`, `ENV` для Python; `--env-file` без лапок | `Dockerfile`, `news_hub/security.py` | [Docker non-root user: права на volume і змінні .env](user_data_env.md) |
+| `/health` і `/health/ready`, `HEALTHCHECK`, `CMD` в exec-формі, один процес | `news_hub/api.py`, `Dockerfile` | [Docker healthcheck без curl і коректна зупинка](health_shutdown.md) |
 | тести образу: вміст, користувач, healthcheck, `docker stop`, міграції на томі | `tests/docker/test_image.py`, `pytest.ini` | [Контрольна точка](checkpoint.md#check) |
 
 ## Архітектура: було → стало { #architecture }
@@ -163,10 +170,10 @@ flowchart TD
 
 ## Порядок читання { #reading-order }
 
-1. [Що потрапляє в образ](image_contents.md) — старий Dockerfile над News Hub, `.dockerignore`, два файли залежностей.
-2. [Шари й кеш](layers_cache.md) — чому перезбирання триває секунду, а не пів хвилини.
-3. [Користувач, дані й змінні середовища](user_data_env.md) — не root, том, `localhost` у контейнері, `--env-file`.
-4. [Здоров'я і зупинка](health_shutdown.md) — liveness і readiness, `HEALTHCHECK`, `SIGTERM`, один процес.
+1. [.dockerignore для Python: приклад і менший образ](image_contents.md) — старий Dockerfile над News Hub, `.dockerignore`, два файли залежностей.
+2. [Docker кеш: чому pip install щоразу заново](layers_cache.md) — чому перезбирання триває секунду, а не пів хвилини.
+3. [Docker non-root user: права на volume і змінні .env](user_data_env.md) — не root, том, `localhost` у контейнері, `--env-file`.
+4. [Docker healthcheck без curl і коректна зупинка](health_shutdown.md) — liveness і readiness, `HEALTHCHECK`, `SIGTERM`, один процес.
 5. [Контрольна точка](checkpoint.md) — тести образу, бот у контейнері, практика, самоперевірка.
 
 Теорія до кроку — [Частина X. Docker, Compose і CI/CD](../../10_docker_and_ci/README.md).
@@ -216,7 +223,7 @@ git diff --no-index steps/09_telegram_bot/requirements.txt steps/10_docker/requi
 
 ## Що далі { #next }
 
-Почни з розділу [Що потрапляє в образ](image_contents.md) і йди за [порядком читання](#reading-order); крок закриває [контрольна точка](checkpoint.md). А після кроку — ось що далі.
+Почни з розділу [.dockerignore для Python: приклад і менший образ](image_contents.md) і йди за [порядком читання](#reading-order); крок закриває [контрольна точка](checkpoint.md). А після кроку — ось що далі.
 
 [Крок 11. Docker Compose і деплой](../11_compose_deploy/index.md): чотири команди `docker run` у правильному порядку, мережа й том — це вже система. Крок 11 опише її одним `docker-compose.yml`: PostgreSQL замість SQLite, міграції перед API, nginx попереду, бот поруч — і перенесе на сервер.
 

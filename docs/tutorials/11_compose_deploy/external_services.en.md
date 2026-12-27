@@ -1,4 +1,11 @@
-# An External Service Does Not Stop the Startup
+---
+title: "FastAPI Startup Fails on an External Service: How to Fix"
+description: "Why an exception in lifespan stops the whole API when Telegram is down, and how to move the connection to an asyncio background task with retries."
+---
+
+# FastAPI Startup Fails on an External Service: How to Fix
+
+**In short.** An exception in `lifespan` stops the whole application, so an unavailable Telegram can take the site down. Only the database and Redis are required at start. Connect the rest in a background task with `asyncio.create_task`, retries and pauses, and do not retry a `401` key error but write it to the log.
 
 > Step 11 · section 4 of 6. Code: [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/11_compose_deploy/news_hub/api.py) (`start_bot`, `register_bot`), [`tests/integration/test_telegram_webhook.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/11_compose_deploy/tests/integration/test_telegram_webhook.py).
 > The bot and the webhook: [step 9](../09_telegram_bot/index.md). Examples to run: [`examples/compose_deploy/background_retry.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/compose_deploy/background_retry.py), [`examples/compose_deploy/telegram_lifespan.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/compose_deploy/telegram_lifespan.py).
@@ -352,6 +359,6 @@ The same principle already works for the LLM ([step 7](../07_llm_api/index.md)):
     3. It makes sense to retry only network and Telegram failures. A retry will not fix a mistake in our code, and `except Exception` would hide it in an endless loop.
     4. The pause is counted after a failed attempt, and the attempt itself takes time too: looking up the name `twin` in Docker DNS takes a few seconds before it returns "Name or service not known".
 
-**Next:** [Deploying to a Server](deploy.md): how this stack moves to a real machine.
+**Next:** [Deploy Docker Compose to a VPS: Firewall, HTTPS, Updates](deploy.md): how this stack moves to a real machine.
 
 **Official documentation:** [Compose file reference](https://docs.docker.com/reference/compose-file/services/): `depends_on`, `healthcheck`; [Behind a Proxy](https://fastapi.tiangolo.com/advanced/behind-a-proxy/): `root_path` and proxy headers.

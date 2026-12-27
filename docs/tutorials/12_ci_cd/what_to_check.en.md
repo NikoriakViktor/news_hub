@@ -1,4 +1,11 @@
-# What Exactly to Check
+---
+title: "GitHub Actions pytest: Python Matrix, Postgres Service"
+description: "Which checks to add to GitHub Actions for Python: pytest on several versions, a PostgreSQL service, minimum versions, alembic check, pip-audit, gitleaks."
+---
+
+# GitHub Actions pytest: Python Matrix, Postgres Service
+
+**In short.** Start with `pytest` on the oldest and newest Python versions with a `matrix`. Then add a real database in `services`, `alembic check` for forgotten migrations, `pip-audit` for vulnerable libraries and gitleaks for secrets. Break every check on purpose once to see it red.
 
 > Step 12 · chapter 2 of 4. Code: [`.github/workflows/news_hub.yml`](https://github.com/NikoriakViktor/news_hub/blob/main/.github/workflows/news_hub.yml) (the jobs `tests`, `min-versions`, `postgres`, `types`, `supply-chain`, `docker`), [`scripts/smoke.sh`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/scripts/smoke.sh), [`requirements.txt`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/requirements.txt), [`requirements.lock`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/requirements.lock), [`.gitleaks.toml`](https://github.com/NikoriakViktor/news_hub/blob/main/.gitleaks.toml).
 > Theory: [Part VII. Testing an API](../../07_testing/README.md), [Part X. Docker and CI/CD](../../10_docker_and_ci/README.md).
@@ -646,6 +653,6 @@ $ bash -c 'set -e; false || true; echo "після || true код: $?"'
     4. `requirements.txt` has ranges (what the project works with), the lock has exact versions and hashes of all 68 packages (what exactly is in the image). The image installs the lock with `--require-hashes`.
     5. It is acceptable inside the collection of a value that is then explicitly checked (`check` in `smoke.sh`). It is dangerous on a step that is itself the check (`pytest || true`).
 
-**Next:** [Order and Parallelism](order_and_parallel.md).
+**Next:** [GitHub Actions needs: Job Order and Parallel Jobs](order_and_parallel.md).
 
 **Official documentation:** [GitHub Actions: Service containers](https://docs.github.com/en/actions/tutorials/use-containerized-services/use-docker-service-containers): PostgreSQL and Redis in CI; [mypy](https://mypy.readthedocs.io/en/stable/): type checking.

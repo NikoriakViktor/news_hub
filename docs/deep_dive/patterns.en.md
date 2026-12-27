@@ -606,7 +606,7 @@ have to start when the API can really answer. To the outside goes only `"ok"` or
 the error text are in the log. The answer without Redis is `503 {"status":"unavailable","checks":{"database":"ok","redis":"ConnectionError"}}`
 ([Data Model](data_model.md#redis-down)).
 
-**Step:** 10, [health and shutdown](../tutorials/10_docker/health_shutdown.md).
+**Step:** 10, [Docker Healthcheck without curl and Graceful Shutdown](../tutorials/10_docker/health_shutdown.md).
 
 ## Test Doubles { #test-doubles }
 

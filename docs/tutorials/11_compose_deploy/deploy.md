@@ -1,4 +1,11 @@
-# Деплой на сервер
+---
+title: "Деплой Docker Compose на VPS: сервер, firewall, HTTPS"
+description: "Як розгорнути проєкт з Docker Compose на VPS: користувач і SSH-ключ, firewall, чому Docker обходить ufw, HTTPS, оновлення та простій, дві копії API."
+---
+
+# Деплой Docker Compose на VPS: сервер, firewall, HTTPS
+
+**Коротко.** На сервері створи окремого користувача, увійди за SSH-ключем, відкрий порти 22, 80 і 443, завантаж проєкт через git і запусти `docker compose up -d --build --wait`. Не публікуй порти бази: Docker відкриває їх в обхід `ufw`. Для HTTPS візьми certbot або Caddy.
 
 > Крок 11 · розділ 5 з 6. Код: [`docker-compose.yml`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/11_compose_deploy/docker-compose.yml), [`docker-compose.dev.yml`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/11_compose_deploy/docker-compose.dev.yml), [`nginx/nginx.conf`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/11_compose_deploy/nginx/nginx.conf).
 
@@ -265,4 +272,4 @@ flowchart TD
     3. nginx визначив адресу імені `api` при старті, коли копія була одна. `docker compose exec nginx nginx -s reload` — і він знову питає DNS Compose.
     4. Лічильник — у Redis (`rate:login:10.28.0.1`), спільний для обох копій. У перевірці 12 спроб розійшлися 6 / 6, а `429` настав з шостої.
 
-**Далі:** [Бекап і відновлення](backup_restore.md) — що робити, коли дані зникли.
+**Далі:** [Бекап PostgreSQL у Docker: pg_dump і відновлення](backup_restore.md) — що робити, коли дані зникли.

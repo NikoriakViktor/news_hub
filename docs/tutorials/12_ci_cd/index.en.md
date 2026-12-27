@@ -1,4 +1,11 @@
-# Step 12. CI/CD on GitHub Actions
+---
+title: "FastAPI GitHub Actions: Tests, Docker Build and Publish"
+description: "How to set up CI/CD for a FastAPI project in GitHub Actions: tests on every PR, PostgreSQL and Redis, an image build and publishing. Step 12."
+---
+
+# FastAPI GitHub Actions: Tests, Docker Build and Publish
+
+**In short.** GitHub Actions runs the checks on every change by itself: tests on two Python versions, PostgreSQL and Redis, a Docker image build and a vulnerability scan. The result is visible in the pull request. When the code is merged into `main`, the same file publishes the ready image to a registry.
 
 > **Code of this step:** [`steps/12_ci_cd`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/12_ci_cd), the workflow is [`.github/workflows/news_hub.yml`](https://github.com/NikoriakViktor/news_hub/blob/main/.github/workflows/news_hub.yml) in the repository root.
 >
@@ -46,10 +53,10 @@ The first is **CI** (continuous integration): every change is integrated togethe
 
 | What | Where | Chapter |
 |---|---|---|
-| triggers: a PR into any branch, a push only into `main`, `paths`, `workflow_dispatch`, `concurrency` | `.github/workflows/news_hub.yml` | [When CI Runs](triggers.md) |
-| seven jobs: a Python 3.11 / 3.13 matrix, minimum versions through `uv`, PostgreSQL + Redis and `alembic check`, `mypy --strict`, dependencies and secrets (lock, `pip-audit`, gitleaks), image + smoke | `news_hub.yml`, `requirements.lock`, `.gitleaks.toml`, `Dockerfile`, `scripts/smoke.sh`, `scripts/make_env.py` | [What Exactly to Check](what_to_check.md) |
-| the `needs` graph: what runs in parallel, what waits; `fail-fast`, `timeout-minutes` | `news_hub.yml` | [Order and Parallelism](order_and_parallel.md) |
-| `permissions`, generated secrets with `::add-mask::`, publishing the image to `ghcr.io` | `news_hub.yml` (`docker`, `publish`) | [Permissions, Secrets, Publishing](permissions_and_publish.md) |
+| triggers: a PR into any branch, a push only into `main`, `paths`, `workflow_dispatch`, `concurrency` | `.github/workflows/news_hub.yml` | [GitHub Actions Not Running on Pull Request: Triggers](triggers.md) |
+| seven jobs: a Python 3.11 / 3.13 matrix, minimum versions through `uv`, PostgreSQL + Redis and `alembic check`, `mypy --strict`, dependencies and secrets (lock, `pip-audit`, gitleaks), image + smoke | `news_hub.yml`, `requirements.lock`, `.gitleaks.toml`, `Dockerfile`, `scripts/smoke.sh`, `scripts/make_env.py` | [GitHub Actions pytest: Python Matrix, Postgres Service](what_to_check.md) |
+| the `needs` graph: what runs in parallel, what waits; `fail-fast`, `timeout-minutes` | `news_hub.yml` | [GitHub Actions needs: Job Order and Parallel Jobs](order_and_parallel.md) |
+| `permissions`, generated secrets with `::add-mask::`, publishing the image to `ghcr.io` | `news_hub.yml` (`docker`, `publish`) | [GitHub Actions: Push a Docker Image to ghcr, Secrets](permissions_and_publish.md) |
 
 ## Architecture: before → after { #architecture }
 
@@ -111,10 +118,10 @@ The full project structure and instructions for running all previous steps are i
 
 ## Reading order { #reading-order }
 
-1. [When CI Runs](triggers.md): the anatomy of a workflow, triggers, `paths`, `concurrency`.
-2. [What Exactly to Check](what_to_check.md): seven jobs and what each one catches; minimum versions, `alembic check`, lock, `pip-audit`, gitleaks, smoke.
-3. [Order and Parallelism](order_and_parallel.md): the `needs` graph, waves, `fail-fast`.
-4. [Permissions, Secrets, Publishing](permissions_and_publish.md): `GITHUB_TOKEN`, `::add-mask::`, the image in `ghcr.io`, automatic deployment or not.
+1. [GitHub Actions Not Running on Pull Request: Triggers](triggers.md): the anatomy of a workflow, triggers, `paths`, `concurrency`.
+2. [GitHub Actions pytest: Python Matrix, Postgres Service](what_to_check.md): seven jobs and what each one catches; minimum versions, `alembic check`, lock, `pip-audit`, gitleaks, smoke.
+3. [GitHub Actions needs: Job Order and Parallel Jobs](order_and_parallel.md): the `needs` graph, waves, `fail-fast`.
+4. [GitHub Actions: Push a Docker Image to ghcr, Secrets](permissions_and_publish.md): `GITHUB_TOKEN`, `::add-mask::`, the image in `ghcr.io`, automatic deployment or not.
 5. [Checkpoint](checkpoint.md): verification, practice, self-check.
 
 The theory behind this step is in [Part X. Docker and CI/CD](../../10_docker_and_ci/README.md) and [Part VII. Testing an API](../../07_testing/README.md).
@@ -189,7 +196,7 @@ The 2463 lines of the lock are hashes: several sha256 for each of the 69 version
 
 ## What comes next { #next }
 
-Start with the chapter [When CI Runs](triggers.md) and follow the [reading order](#reading-order); the [checkpoint](checkpoint.md) closes the step. And after the step, here is what comes next.
+Start with the chapter [GitHub Actions Not Running on Pull Request: Triggers](triggers.md) and follow the [reading order](#reading-order); the [checkpoint](checkpoint.md) closes the step. And after the step, here is what comes next.
 
 This is the last step of Zero to Hero: `news_hub` has gone the whole way from an HTML parser to a service that checks every change of its own. Next:
 

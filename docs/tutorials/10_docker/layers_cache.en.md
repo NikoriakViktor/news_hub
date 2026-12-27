@@ -1,4 +1,11 @@
-# Layers and the Cache
+---
+title: "Docker Layer Caching: Stop Reinstalling pip Packages"
+description: "Why Docker reinstalls dependencies on every build and how to fix it: layers, the order of COPY requirements.txt and COPY . ., build times, no-cache."
+---
+
+# Docker Layer Caching: Stop Reinstalling pip Packages
+
+**In short.** Docker takes a layer from the cache only if neither it nor the layers below it changed. So first copy `requirements.txt` and run `pip install`, and copy the code after that. Then the libraries are not reinstalled after a code change: in this project a build takes 1.3 seconds instead of 35.
 
 > Step 10 · chapter 2 of 4. Code: [`Dockerfile`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/10_docker/Dockerfile).
 > Theory: [Part X. Docker and CI/CD](../../10_docker_and_ci/README.md).
@@ -256,6 +263,6 @@ In these commands `<образ>` means `<image>`.
     2. Because of `COPY . .`: without an entry in `.dockerignore` it would get into the code layer, and any change in it would invalidate that layer, while the file would sit in the image for no reason.
     3. The `pip install` layer was taken from the cache: the cache depends on the text of the command, not on PyPI. Rebuild with `docker build --no-cache` (or after changing `requirements.txt`).
 
-**Next:** [The User, Data and Environment Variables](user_data_env.md): under which name the container runs and where the database lives.
+**Next:** [Docker Non-Root User for Python: Volumes and env-file](user_data_env.md): under which name the container runs and where the database lives.
 
 **Official documentation:** [Docker: Build cache](https://docs.docker.com/build/cache/): the order of instructions; [FastAPI in Containers](https://fastapi.tiangolo.com/deployment/docker/): the image and the start command.

@@ -1,4 +1,11 @@
-# Секрети в `.env`: `$` і лапки
+---
+title: "Docker Compose .env: секрети, знак $ і лапки"
+description: "Як зберігати секрети для Docker Compose у файлі .env: обов'язкові змінні, значення за замовчуванням, чому знак долара псує пароль і права на файл."
+---
+
+# Docker Compose .env: секрети, знак $ і лапки
+
+**Коротко.** Секрети тримай у `.env` поруч із `docker-compose.yml`, а в git клади лише `.env.example` без значень. Обов'язкову змінну запиши як `${VAR:?текст}`: без неї Compose не стартує. Значення зі знаком `$`, як-от хеш bcrypt, бери в одинарні лапки, інакше Compose його обріже.
 
 > Крок 11 · розділ 3 з 6. Код: [`.env.example`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/11_compose_deploy/.env.example), [`news_hub/security.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/11_compose_deploy/news_hub/security.py), [`tests/unit/test_security.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/11_compose_deploy/tests/unit/test_security.py).
 > Теорія: [`$` у `.env`](../../02_typing_and_pydantic/settings.md#dollar). Приклад для запуску: [`examples/compose_deploy/dollar.sh`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/compose_deploy/dollar.sh).
@@ -320,4 +327,4 @@ api Up Less than a second (health: starting)      ← restart: unless-stopped, �
     3. Compose підставить порожнечу замість `$abc…` (до першого `.` чи `/` або до кінця рядка) з попередженням `variable is not set`. Застосунок отримає обрізаний хеш, `BCRYPT_HASH.fullmatch` не пройде — `RuntimeError` при старті, `api` unhealthy. У кроці 10 (перевірка «починається з `$2`») застосунок стартував, а вхід відповідав `500`.
     4. `docker run --env-file` (крок 10) лапок не знімає: вони стали б частиною значення, і хеш почався б з `'`.
 
-**Далі:** [Зовнішній сервіс не зупиняє старт](external_services.md) — що, коли недоступний не наш сервіс, а Telegram.
+**Далі:** [FastAPI не стартує через зовнішній сервіс: як виправити](external_services.md) — що, коли недоступний не наш сервіс, а Telegram.

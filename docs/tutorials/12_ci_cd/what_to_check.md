@@ -1,4 +1,11 @@
-# Що саме перевіряти
+---
+title: "GitHub Actions pytest: версії Python, PostgreSQL, аудит"
+description: "Які перевірки додати в GitHub Actions для Python: pytest на кількох версіях, PostgreSQL у services, мінімальні версії, alembic check, pip-audit і gitleaks."
+---
+
+# GitHub Actions pytest: версії Python, PostgreSQL, аудит
+
+**Коротко.** Почни з `pytest` на найстарішій і найновішій версіях Python через `matrix`. Потім додай справжню базу в `services`, `alembic check` для забутих міграцій, `pip-audit` для вразливих бібліотек і gitleaks для секретів. Кожну перевірку один раз зламай навмисно, щоб побачити її червоною.
 
 > Крок 12 · розділ 2 з 4. Код: [`.github/workflows/news_hub.yml`](https://github.com/NikoriakViktor/news_hub/blob/main/.github/workflows/news_hub.yml) (jobs `tests`, `min-versions`, `postgres`, `types`, `supply-chain`, `docker`), [`scripts/smoke.sh`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/scripts/smoke.sh), [`requirements.txt`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/requirements.txt), [`requirements.lock`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/requirements.lock), [`.gitleaks.toml`](https://github.com/NikoriakViktor/news_hub/blob/main/.gitleaks.toml).
 > Теорія: [Частина VII. Тестування API](../../07_testing/README.md), [Частина X. Docker, Compose і CI/CD](../../10_docker_and_ci/README.md).
@@ -636,6 +643,6 @@ $ bash -c 'set -e; false || true; echo "після || true код: $?"'
     4. `requirements.txt` — діапазони (з чим проєкт працює), lock — точні версії й хеші всіх 68 пакетів (що саме в образі). Образ ставить lock з `--require-hashes`.
     5. Допустимий усередині збору значення, яке далі явно перевіряють (`check` у `smoke.sh`). Небезпечний на кроці, що сам є перевіркою (`pytest || true`).
 
-**Далі:** [Порядок і паралельність](order_and_parallel.md).
+**Далі:** [GitHub Actions needs: порядок і паралельні jobs](order_and_parallel.md).
 
 **Офіційна документація:** [GitHub Actions: Service containers](https://docs.github.com/en/actions/tutorials/use-containerized-services/use-docker-service-containers) — PostgreSQL і Redis у CI; [mypy](https://mypy.readthedocs.io/en/stable/) — перевірка типів.

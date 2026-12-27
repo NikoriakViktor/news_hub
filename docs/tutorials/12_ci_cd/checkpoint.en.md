@@ -1,4 +1,11 @@
-# Checkpoint: Step 12
+---
+title: "GitHub Actions Exercises: Badge, Coverage and a Bug Hunt"
+description: "GitHub Actions practice: running all checks locally, a checklist, common errors, a status badge in the README, a coverage artifact and a bug hunt."
+---
+
+# GitHub Actions Exercises: Badge, Coverage and a Bug Hunt
+
+**In short.** To practise GitHub Actions, first run all the checks on your computer with the same commands as in CI. Then add a status badge to the `README`, save the coverage report as an artifact and find the mistake in someone else's workflow.
 
 > **Why this page.** You will go through every job of the workflow locally, with the same commands, and see the results, including one real finding. Then a checklist, typical mistakes, practice and a self-check for the whole step.
 

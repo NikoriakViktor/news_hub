@@ -1,4 +1,11 @@
-# Checkpoint: Step 10
+---
+title: "Docker Exercises for Python: Build and Fix an Image"
+description: "Docker practice on a Python project: checking the image, a checklist, common errors, a bot from the same image, a move to Python 3.13 and a bug hunt."
+---
+
+# Docker Exercises for Python: Build and Fix an Image
+
+**In short.** To practise Docker, build the image and check that it has no `.env` or tests and that the process does not run as root. Then start a Telegram bot from the same image, move to a newer Python version and find the mistake in someone else's `Dockerfile`.
 
 ## Check that the step works { #check }
 
@@ -208,7 +215,7 @@ $ docker inspect -f '{{.State.ExitCode}}' fb
 
 ??? success "Answer"
 
-    1. **`COPY . .` before `pip install`.** A change in any file invalidates the dependency layer: 34 s for every rebuild instead of 1.3 s. First `COPY requirements.txt .` and `pip install`, then `COPY . .` ([Layers and the Cache](layers_cache.md)).
+    1. **`COPY . .` before `pip install`.** A change in any file invalidates the dependency layer: 34 s for every rebuild instead of 1.3 s. First `COPY requirements.txt .` and `pip install`, then `COPY . .` ([Docker Layer Caching: Stop Reinstalling pip Packages](layers_cache.md)).
     2. **The key is in the image.** `ENV` in a Dockerfile is written into the image metadata: `docker history` and `docker inspect` show it to everyone who has the image. Pass the key at start time: `--env-file .env` or `-e`, and in Compose, `env_file` / secrets.
     3. **Shell form of `CMD`.** PID 1 is `/bin/sh`, which does not pass `SIGTERM` to uvicorn: `docker stop` waits 10 s and kills it (`137`), `lifespan` does not run. Exec form: `CMD ["uvicorn", "news_hub.api:app", "--host", "0.0.0.0", "--port", "8000"]`.
 

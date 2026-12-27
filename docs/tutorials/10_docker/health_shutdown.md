@@ -1,4 +1,11 @@
-# Здоров'я і зупинка
+---
+title: "Docker healthcheck без curl і коректна зупинка"
+description: "Як зробити healthcheck у Docker для Python без curl, чим health відрізняється від ready, чому docker stop чекає 10 секунд і як виправити CMD."
+---
+
+# Docker healthcheck без curl і коректна зупинка
+
+**Коротко.** У slim-образі немає `curl`, тому перевіряй застосунок через Python: `python -c` з `urllib.request.urlopen`. Якщо `docker stop` чекає 10 секунд і вбиває процес з кодом `137`, запиши `CMD` списком у квадратних дужках: тоді uvicorn отримає сигнал і закриє з'єднання сам.
 
 > Крок 10 · розділ 4 з 4. Код: [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/10_docker/news_hub/api.py), [`Dockerfile`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/10_docker/Dockerfile), [`tests/integration/test_health.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/10_docker/tests/integration/test_health.py).
 > Теорія: [Частина X. Docker, Compose і CI/CD](../../10_docker_and_ci/README.md).

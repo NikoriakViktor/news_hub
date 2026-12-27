@@ -29,7 +29,7 @@
 
 Перед API стоїть nginx (`nginx/nginx.conf`, крок 11): він сам відповідає `200 ok` на `/nginx-health`, `413` на
 тіло більше за `client_max_body_size 1m` (без nginx той самий `413` дає застосунок: `max_body_size`, крок 8) і `502`, якщо `api` ще не готовий
-([Порядок запуску](../tutorials/11_compose_deploy/startup_order.md)).
+([depends_on і міграції](../tutorials/11_compose_deploy/startup_order.md)).
 
 ## Коди на запуску { #run }
 
@@ -133,7 +133,7 @@ grep -n "HTTPException(\|status_code=" news_hub/*.py
 `202` — [Фоновий збір](../tutorials/04_middleware_redis/background_jobs.md); `502`/`503` LLM —
 [Circuit breaker](../tutorials/07_llm_api/circuit_breaker.md); `400` SSRF — [SSRF](../tutorials/08_security/ssrf.md);
 webhook — [Webhook у FastAPI: підпис HMAC і захист від повтору](../tutorials/08_security/webhooks.md); `/health/ready` —
-[Здоров'я і зупинка](../tutorials/10_docker/health_shutdown.md); `500` замість `201` —
+[Docker healthcheck без curl і коректна зупинка](../tutorials/10_docker/health_shutdown.md); `500` замість `201` —
 [Сесія на запит](../tutorials/03_sqlalchemy_alembic/session_per_request.md#result).
 
 **Офіційна документація:** [MDN: HTTP status codes](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status) — значення кожного коду; [Response Status Code](https://fastapi.tiangolo.com/uk/tutorial/response-status-code/) — який код повернути; [Handling Errors](https://fastapi.tiangolo.com/uk/tutorial/handling-errors/) — `HTTPException` і власні обробники.

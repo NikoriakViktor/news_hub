@@ -110,7 +110,7 @@ grep -n '\${\?[A-Z_]\+' docker-compose.yml Dockerfile scripts/*.sh .env.example
 
 `Dockerfile` задає сам (крок 10): `PYTHONDONTWRITEBYTECODE=1`, `PYTHONUNBUFFERED=1`,
 `PIP_DISABLE_PIP_VERSION_CHECK=1`, `PIP_ROOT_USER_ACTION=ignore`, `DATABASE_URL=sqlite+aiosqlite:////data/news_hub.db`.
-Пояснення — [Користувач, дані й змінні середовища](../tutorials/10_docker/user_data_env.md).
+Пояснення — [Docker non-root user: права на volume і змінні .env](../tutorials/10_docker/user_data_env.md).
 
 ## Тести { #tests }
 

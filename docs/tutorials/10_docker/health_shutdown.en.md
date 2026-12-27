@@ -1,4 +1,11 @@
-# Health and Shutdown
+---
+title: "Docker Healthcheck without curl and Graceful Shutdown"
+description: "How to write a Docker healthcheck for Python without curl, health vs ready endpoints, why docker stop waits 10 seconds and how to fix CMD."
+---
+
+# Docker Healthcheck without curl and Graceful Shutdown
+
+**In short.** A slim image has no `curl`, so check the application with Python: `python -c` with `urllib.request.urlopen`. If `docker stop` waits 10 seconds and kills the process with code `137`, write `CMD` as a list in square brackets: then uvicorn receives the signal and closes connections itself.
 
 > Step 10 · chapter 4 of 4. Code: [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/10_docker/news_hub/api.py), [`Dockerfile`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/10_docker/Dockerfile), [`tests/integration/test_health.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/10_docker/tests/integration/test_health.py).
 > Theory: [Part X. Docker and CI/CD](../../10_docker_and_ci/README.md).
