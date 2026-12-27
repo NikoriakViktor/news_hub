@@ -1,4 +1,11 @@
-# Step 0. What an API Is and What We Will Build
+---
+title: "What Is an API in Simple Words: Client, Server and JSON"
+description: "An API in simple words: what a client and a server are, what a request and a response consist of, why JSON, what FastAPI does and what we will build."
+---
+
+# What Is an API in Simple Words: Client, Server and JSON
+
+**In short.** An API is an agreement by which one program asks another for data. The client sends a request: a method, an address and parameters. The server answers with a code and data, most often in JSON. FastAPI turns ordinary Python functions into such a server.
 
 > **Code of the step:** [`examples/first_api`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/first_api): one file of 13 lines.
 >
@@ -261,13 +268,13 @@ A client got a response with code `422` and writes to support: "your server is b
 ## Reading order { #reading-order }
 
 1. This page: the words and the map.
-2. [The First API in 13 Lines](first_app.md): starting it, the browser, `/docs`, the `422` error.
-3. [Check Yourself before Step 1](readiness.md): what you need to know so as not to get lost later.
+2. [How to Create an API with Python: a 13-Line Example](first_app.md): starting it, the browser, `/docs`, the `422` error.
+3. [What to Know Before Learning FastAPI: a 14-Question Check](readiness.md): what you need to know so as not to get lost later.
 
 ## What is next { #next }
 
 You have the words and you have the map. Now it is time to see it all live: write a server, send it a request from the browser and get your first error.
 
-[The First API in 13 Lines](first_app.md).
+[How to Create an API with Python: a 13-Line Example](first_app.md).
 
 **Official documentation:** [FastAPI: First Steps](https://fastapi.tiangolo.com/tutorial/first-steps/): the first application and `/docs`; [MDN: HTTP](https://developer.mozilla.org/en-US/docs/Web/HTTP): methods, headers, codes.

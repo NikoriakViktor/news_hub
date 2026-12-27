@@ -1,4 +1,11 @@
-# The Parser: from HTML to News
+---
+title: "Python News Scraper Example with BeautifulSoup"
+description: "How to write a news scraper in Python: finding cards and links in HTML, a fallback strategy, dates and full URLs, removing duplicates and offline tests."
+---
+
+# Python News Scraper Example with BeautifulSoup
+
+**In short.** A news scraper takes the HTML of a page, finds the news cards in it and extracts the title, address and time. The markup of someone else's site changes, so keep a list of selectors and a fallback: a search by links. The parser only extracts strings; a Pydantic model checks them later.
 
 > Step 1 · section 3 of 7. Code: [`news_hub/parser.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_fastapi_basics/news_hub/parser.py), [`tests/test_parser.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_fastapi_basics/tests/test_parser.py).
 > Theory: [Python BeautifulSoup Tutorial: find_all and CSS Selectors](../../01_http_and_rest/html_parsing.md), [Is Web Scraping Legal? robots.txt and Polite Scraping](../../01_http_and_rest/scraping_responsibly.md).

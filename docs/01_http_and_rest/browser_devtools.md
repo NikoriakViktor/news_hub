@@ -634,7 +634,7 @@ flowchart TD
 | Де | Що з цієї сторінки |
 |---|---|
 | [`tests/fixtures/rbc_newsline_item.html`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/tests/fixtures/rbc_newsline_item.html) | фрагмент, скопійований з інспектора, зі шляхом у коментарі |
-| `parser.py`: `parse_rbc_news` | новини rbc.ua є в HTML з мережі, тож парсер працює на BeautifulSoup без браузера ([Крок 1 → Парсер](../tutorials/01_fastapi_basics/parser.md)) |
+| `parser.py`: `parse_rbc_news` | новини rbc.ua є в HTML з мережі, тож парсер працює на BeautifulSoup без браузера ([Крок 1 → Парсер новин](../tutorials/01_fastapi_basics/parser.md)) |
 | `scraper.py`: `HEADERS` | бот називає себе сам, а не копіює `User-Agent` браузера ([Веб скрапінг: правила](scraping_responsibly.md#user-agent)) |
 | [`examples/browser_devtools/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/browser_devtools) | демо-стрічка на JavaScript: три погляди, Network, консоль, фікстура, тест без мережі |
 

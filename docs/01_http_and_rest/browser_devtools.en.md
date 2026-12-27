@@ -654,7 +654,7 @@ Whether you may take this data at all, how often, and whether there is no RSS: [
 | Where | What from this page |
 |---|---|
 | [`tests/fixtures/rbc_newsline_item.html`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/tests/fixtures/rbc_newsline_item.html) | a fragment copied from the inspector, with the path in a comment |
-| `parser.py`: `parse_rbc_news` | the rbc.ua news is in the HTML from the network, so the parser works with BeautifulSoup without a browser ([Step 1 → The parser](../tutorials/01_fastapi_basics/parser.md)) |
+| `parser.py`: `parse_rbc_news` | the rbc.ua news is in the HTML from the network, so the parser works with BeautifulSoup without a browser ([Step 1 → News Parser](../tutorials/01_fastapi_basics/parser.md)) |
 | `scraper.py`: `HEADERS` | the bot names itself instead of copying a browser's `User-Agent` ([Web Scraping: the Rules](scraping_responsibly.md#user-agent)) |
 | [`examples/browser_devtools/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/browser_devtools) | a demo feed in JavaScript: the three views, Network, the console, a fixture, a test without a network |
 

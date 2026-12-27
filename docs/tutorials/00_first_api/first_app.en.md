@@ -1,4 +1,11 @@
-# The First API in 13 Lines
+---
+title: "How to Create an API with Python: a 13-Line Example"
+description: "How to create an API with Python and FastAPI: one file of 13 lines, running fastapi dev, requests from a browser, the 422 error and ready /docs."
+---
+
+# How to Create an API with Python: a 13-Line Example
+
+**In short.** To create an API with Python, install FastAPI, create `app = FastAPI()` and mark a function with the `@app.get("/")` decorator: the dictionary it returns becomes JSON. Run `fastapi dev` and open `http://127.0.0.1:8000/docs`. The whole example below takes 13 lines.
 
 > Step 0 · section 1 of 2. Code: [`examples/first_api/main.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/first_api/main.py).
 > Theory: [HTTP Request Structure Explained: Headers, Body, Cookies](../../01_http_and_rest/http_anatomy.md), [HTTP Status Codes for REST APIs: List and When to Use](../../01_http_and_rest/status_codes.md).
@@ -360,6 +367,6 @@ Somebody decided that `news_id: int` is needless strictness and wrote `news_id: 
 
 The server works, and you have seen both sides of the conversation: the client and the server. Before going to step 1, it is worth checking honestly whether your basics are enough: Python, the terminal, git, HTTP and SQL.
 
-[Check Yourself before Step 1](readiness.md): what you need to know so as not to get lost later.
+[What to Know Before Learning FastAPI: a 14-Question Check](readiness.md): what you need to know so as not to get lost later.
 
 **Official documentation:** [FastAPI: First Steps](https://fastapi.tiangolo.com/tutorial/first-steps/): the first application and `/docs`; [Path Parameters](https://fastapi.tiangolo.com/tutorial/path-params/): the parts of an address and their types.

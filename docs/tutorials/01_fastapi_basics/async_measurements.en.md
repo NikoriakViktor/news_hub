@@ -1,4 +1,11 @@
-# Async or Blocking: Measurements
+---
+title: "FastAPI Async vs Sync Performance: Measured on Real Code"
+description: "FastAPI async vs sync performance measured: how long 10, 20 and 500 parallel requests take, why time.sleep in async def stops the server, what to do."
+---
+
+# FastAPI Async vs Sync Performance: Measured on Real Code
+
+**In short.** Ten requests that wait 2 seconds each finish in about 2 seconds if `async def` uses `await`, and in 20 if it contains a blocking call such as `time.sleep`. Put such code in an ordinary `def`: FastAPI runs it in a separate thread, and the other requests do not wait.
 
 > Step 1 · section 6 of 7. Code: [`examples/fastapi_demo`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/fastapi_demo).
 > Theory: [Part IV. Async and Concurrency](../../04_async/README.md).
@@ -259,6 +266,6 @@ For CPU tasks (`/cpu-broken` → `/cpu-fixed` through `ProcessPoolExecutor`) and
     3. No. The event loop is busy for the whole computation anyway, and `await` at the end only gives up control when the work is already done. A separate process is needed (`/cpu-fixed`).
     4. httpx with hundreds of simultaneous connections becomes a bottleneck itself: 500 requests to `/health` take 5.66 s against 0.22 s through aiohttp.
 
-**Next:** [What Hurts](pains.md). The service is ready: it accepts requests, describes itself, does not hang. Before checking the step, let us look at what it **lets through**, and why FastAPI will not help here.
+**Next:** [Why Not dict: 5 Problems](pains.md). The service is ready: it accepts requests, describes itself, does not hang. Before checking the step, let us look at what it **lets through**, and why FastAPI will not help here.
 
 **Official documentation:** [Concurrency and async / await](https://fastapi.tiangolo.com/async/): when `def` and when `async def`; [asyncio](https://docs.python.org/3/library/asyncio-task.html): coroutines and tasks.

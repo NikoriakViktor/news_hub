@@ -1,4 +1,11 @@
-# Checkpoint: Step 2
+---
+title: "Pydantic Practice Exercises: Change the Model Yourself"
+description: "Pydantic and mypy practice: checking the project, common errors explained, exercises that change the model, self-check questions and what Pydantic cannot do."
+---
+
+# Pydantic Practice Exercises: Change the Model Yourself
+
+**In short.** To practise Pydantic, run the project tests, study the common errors and change the model yourself: add a field or a rule and see what breaks. Remember the main thing: `mypy` checks the code before it runs, and Pydantic checks the data at run time.
 
 > **What you will take away from this page.** You will make sure the step works on your machine, work through typical errors as small investigations, change the model yourself and check whether you can explain every decision of the step in your own words. For every question, first answer on your own and then open the hint.
 
@@ -171,7 +178,7 @@ Describe a model `ParseReport` — a report about parsing one page:
 !!! note "`@computed_field` and mypy"
     mypy does not understand `@computed_field` over `@property`: `error: Decorators on top of @property are not supported  [prop-decorator]`. Pydantic advises silencing exactly this code: `@computed_field  # type: ignore[prop-decorator]`. More about `computed_field` is [in the theory](../../02_typing_and_pydantic/validators.md).
 
-In the `api.py` of this step, `POST /api/scrape` returns a `ScrapeReport` — with counters, the collection time and only five rejection reasons instead of full lists ([`NewsItem` in the API](newsitem_in_api.md#report)). Compare it with your model: which is more convenient for an API client, and why does the report not return all the news?
+In the `api.py` of this step, `POST /api/scrape` returns a `ScrapeReport` — with counters, the collection time and only five rejection reasons instead of full lists ([FastAPI with Pydantic Models: Replace dict in Your API](newsitem_in_api.md#report)). Compare it with your model: which is more convenient for an API client, and why does the report not return all the news?
 
 ### Find the Bug { #find-bug }
 

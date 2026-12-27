@@ -1,4 +1,11 @@
-# OpenAPI, `/docs` and Postman
+---
+title: "FastAPI and Postman: Request Collection and API Checks"
+description: "How to check a FastAPI API with Postman: the OpenAPI description, requests from /docs, a collection with tests, newman in the console and in CI."
+---
+
+# FastAPI and Postman: Request Collection and API Checks
+
+**In short.** For a quick check the `/docs` page that FastAPI creates by itself is enough. Postman is needed when requests should be saved, given checks and shared with others. The same collection runs from the console with `newman`, so it can be executed in CI after every change.
 
 > Step 1 · section 5 of 7. Code: [`postman/news_hub.postman_collection.json`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_fastapi_basics/postman/news_hub.postman_collection.json).
 > Theory: [FastAPI Docs: Swagger UI at /docs and OpenAPI Explained](../../03_fastapi_core/openapi.md).
@@ -262,6 +269,6 @@ flowchart TD
     3. Checks (the **Tests** tab) and variables like `total`: Postman creates only the requests themselves.
     4. 168 is correct only for an empty storage. It is better to remember `news_total` from the collection report (`pm.collectionVariables.set`) and compare with it.
 
-**Next:** [Async or Blocking: Measurements](async_measurements.md). All our endpoints are `async def`, and the scraper is on `aiohttp`. It is time to find out whether this is a habit or a necessity.
+**Next:** [FastAPI Async vs Sync Performance: Measured on Real Code](async_measurements.md). All our endpoints are `async def`, and the scraper is on `aiohttp`. It is time to find out whether this is a habit or a necessity.
 
 **Official documentation:** [Metadata and Docs URLs](https://fastapi.tiangolo.com/tutorial/metadata/): the title, tags, the address of `/docs`; [OpenAPI Specification](https://spec.openapis.org/oas/latest.html): the format of an API description; [Postman: Import](https://learning.postman.com/docs/getting-started/importing-and-exporting/importing-data/): importing OpenAPI.

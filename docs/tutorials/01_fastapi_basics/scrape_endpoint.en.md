@@ -1,4 +1,11 @@
-# Collecting through the API: `POST /api/scrape`
+---
+title: "FastAPI Web Scraping: Run a Scraper with a POST Request"
+description: "How to run a scraper through a FastAPI API: a request body with BaseModel and Literal, parallel page loading, no duplicates on repeat, SSRF protection."
+---
+
+# FastAPI Web Scraping: Run a Scraper with a POST Request
+
+**In short.** To run a scraper through an API, make a `POST` endpoint and describe its body with a `BaseModel` class: which pages to collect and in which mode. Load the pages at the same time, and the collection takes as long as the slowest one. Always check the addresses, otherwise the server will go anywhere.
 
 > Step 1 · section 4 of 7. Code: [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_fastapi_basics/news_hub/api.py), [`news_hub/scraper.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_fastapi_basics/news_hub/scraper.py).
 > Theory: [Request Body and Validation → how the body is checked](../../03_fastapi_core/request_body.md#inside).
@@ -133,7 +140,7 @@ sequenceDiagram
     F-->>C: 200 dict report
 ```
 
-There is one check here, at the input: JSON → `ScrapeRequest` plus a manual check of the domain. That is the **client's request**. And the **data from someone else's site**, the headlines, addresses, times, goes into the storage without any check. If the site made a mistake or changed its layout, garbage will reach Taras. This is the main pain of the step, and [What Hurts](pains.md) is devoted to it.
+There is one check here, at the input: JSON → `ScrapeRequest` plus a manual check of the domain. That is the **client's request**. And the **data from someone else's site**, the headlines, addresses, times, goes into the storage without any check. If the site made a mistake or changed its layout, garbage will reach Taras. This is the main pain of the step, and [Why Not dict: 5 Problems](pains.md) is devoted to it.
 
 ## Result: the snapshot, collecting again, a foreign site { #result }
 
@@ -279,6 +286,6 @@ This is **SSRF** (Server-Side Request Forgery, "forging a request on behalf of t
     3. So that a test can replace it through `dependency_overrides` and not go to the network.
     4. For example: `host == "rbc.ua" or host.endswith(".rbc.ua")`, with a dot before a subdomain. The full check (including where the address really leads) is taken apart in step 8.
 
-**Next:** [OpenAPI, `/docs` and Postman](openapi_and_postman.md). There are already six endpoints, each with its own parameters and body. Taras needs a way to learn all this without reading our code.
+**Next:** [FastAPI and Postman: Request Collection and API Checks](openapi_and_postman.md). There are already six endpoints, each with its own parameters and body. Taras needs a way to learn all this without reading our code.
 
 **Official documentation:** [Request Body](https://fastapi.tiangolo.com/tutorial/body/): the request body as a Pydantic model; [Concurrency and async / await](https://fastapi.tiangolo.com/async/): when `def` and when `async def`.

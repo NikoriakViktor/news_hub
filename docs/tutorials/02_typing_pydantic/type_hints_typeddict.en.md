@@ -1,4 +1,11 @@
-# Type Annotations and `TypedDict`
+---
+title: "Python TypedDict and mypy: TypedDict vs Pydantic"
+description: "Python TypedDict by example: why a plain dict guarantees nothing, how mypy finds a typo in a key, what X | None gives, and TypedDict vs Pydantic."
+---
+
+# Python TypedDict and mypy: TypedDict vs Pydantic
+
+**In short.** `TypedDict` describes a dictionary with known keys: which fields it has and of what type. Then `mypy` finds a typo in a key before the code runs. At run time `TypedDict` checks nothing, it is an ordinary `dict`. If the data comes from outside, you need a Pydantic model.
 
 > Step 2 · chapter 1 of 4. Code: [`news_hub/parser.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/02_typing_pydantic/news_hub/parser.py), [`examples/`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/02_typing_pydantic/examples).
 > Theory: [Python Type Hints: Optional, Annotated and Protocol](../../02_typing_and_pydantic/type_hints.md).
@@ -385,4 +392,4 @@ The output in this chapter was checked on 2026-12-09 with Pydantic 2.14 and mypy
 
 ## What Next { #next }
 
-`mypy` now guards the code, but nobody checks the data at run time yet: `{"title": 42}` passes silently. The natural next question is how to make an object that is **either checked or not created at all**: [Pydantic: The `NewsItem` Model](newsitem_model.md).
+`mypy` now guards the code, but nobody checks the data at run time yet: `{"title": 42}` passes silently. The natural next question is how to make an object that is **either checked or not created at all**: [Pydantic Model Example: a News Item with Validators](newsitem_model.md).

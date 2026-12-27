@@ -1,4 +1,11 @@
-# Що болить: FastAPI над словниками
+---
+title: "FastAPI без Pydantic-моделі: 5 проблем зі словниками"
+description: "Чому у FastAPI не варто повертати dict: погані дані доходять до клієнта, /docs не знає полів, помилки ловляться пізно. П'ять проблем на запусках."
+---
+
+# FastAPI без Pydantic-моделі: 5 проблем зі словниками
+
+**Коротко.** FastAPI перевіряє лише те, що описано типами. Якщо ендпоінт повертає `list[dict]`, порожній заголовок чи зламана адреса дійдуть до клієнта з кодом `200`, а в `/docs` не буде жодного поля. Вихід – описати новину моделлю Pydantic, це і є наступний крок.
 
 > Крок 1 · розділ 7 з 7. Код: [`tests/test_api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_fastapi_basics/tests/test_api.py), тести `test_pain_*`.
 > Теорія: [Частина II. Ядро FastAPI → чого FastAPI не вирішить](../../03_fastapi_core/README.md#limits).

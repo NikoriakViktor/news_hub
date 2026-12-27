@@ -1,4 +1,11 @@
-# Сховище через `Depends` і lifespan-залежність
+---
+title: "FastAPI: спільне сховище через Depends і lifespan"
+description: "Як у FastAPI створити ресурс один раз і віддати всім ендпоінтам: залежність з yield і scope=lifespan, підміна в тестах, чому не глобальна змінна."
+---
+
+# FastAPI: спільне сховище через Depends і lifespan
+
+**Коротко.** Ресурс, потрібний усім запитам, створи в залежності з `yield` і `scope="lifespan"`: код до `yield` виконається під час старту сервера, після – під час зупинки. Ендпоінт просить його через `Depends`, а тест підмінює одним рядком через `dependency_overrides`. З глобальною змінною так не вийде.
 
 > Крок 1 · розділ 2 з 7. Код: [`news_hub/store.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_fastapi_basics/news_hub/store.py), [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_fastapi_basics/news_hub/api.py).
 > Теорія: [Залежності: `Depends` і `lifespan`](../../03_fastapi_core/dependencies.md).
@@ -81,7 +88,7 @@ class NewsStore:
 - `self._items` — словник, де ключ — `url` новини, значення — сама новина (теж словник, як її дав парсер). Підкреслення на початку імені означає «внутрішнє, ззовні не чіпай».
 - `add_many` додає новину, лише якщо такого `url` ще немає, і рахує, скільки справді додала. У Mongo те саме робили `$setOnInsert` + `upsert`.
 - `find` фільтрує: умова `not category or item["category"] == category` означає «якщо категорію не задано — пропускай усе, інакше — лише збіг». Наприкінці зріз `[skip:skip + limit]` — це і є пагінація.
-- Мови й джерела в словнику від парсера немає. Тому `guess_lang` і `guess_source` **вгадують** їх з рядка URL. Це працює на знімку, але це латка: де вона ламається — у розділі [Що болить](pains.md).
+- Мови й джерела в словнику від парсера немає. Тому `guess_lang` і `guess_source` **вгадують** їх з рядка URL. Це працює на знімку, але це латка: де вона ламається — у розділі [Чому не dict: 5 проблем](pains.md).
 - `count`, `stats`, `clear` — скільки новин, статистика за категорією, мовою й джерелом, очищення (повертає, скільки видалено).
 
 ??? question "Подумай: ти двічі поспіль зібрав ті самі 168 новин зі знімка. Скільки новин буде в сховищі і що поверне другий `add_many`?"
@@ -406,6 +413,6 @@ override: {'count': 3}
     3. `app.dependency_overrides[get_scrapers] = lambda: {...}` з підробкою; після тесту — `app.dependency_overrides.clear()`.
     4. Вони отримують сховище через `Depends` і користуються лише його методами (`find`, `add_many`, `count`…). Зміниться `get_store` і клас сховища, а не ендпоінти.
 
-**Далі:** [Парсер: з HTML у новини](parser.md). Сховище є, але звідки в ньому беруться новини? Спершу розберемо `parse_rbc_news`, який дістає їх зі сторінки rbc.ua, а потім дамо Тарасові кнопку «оновити».
+**Далі:** [Парсер новин на Python: приклад з BeautifulSoup](parser.md). Сховище є, але звідки в ньому беруться новини? Спершу розберемо `parse_rbc_news`, який дістає їх зі сторінки rbc.ua, а потім дамо Тарасові кнопку «оновити».
 
 **Офіційна документація:** [Dependencies](https://fastapi.tiangolo.com/uk/tutorial/dependencies/) — `Depends` і псевдоніми `Annotated`; [Dependencies with yield](https://fastapi.tiangolo.com/uk/tutorial/dependencies/dependencies-with-yield/) — відкрити й закрити ресурс, `scope`; [Lifespan Events](https://fastapi.tiangolo.com/advanced/events/) — старт і зупинка застосунку; [Advanced Dependencies](https://fastapi.tiangolo.com/uk/advanced/advanced-dependencies/) — `scope`, `max_concurrency`.

@@ -410,7 +410,7 @@ print(c.get("/sync").json())
 | Pydantic | `NewsItem`, `ScrapeRequest`, `ScrapeReport`, `Query(ge=1, le=1000)` |
 | FastAPI | `@app.get("/api/news")`, `StoreDep`, `response_model`, `/docs` |
 
-Покроковий розбір — [Крок 1. FastAPI над словниками](../tutorials/01_fastapi_basics/fastapi_app.md) і [Крок 2. `NewsItem` в API](../tutorials/02_typing_pydantic/newsitem_in_api.md).
+Покроковий розбір — [Крок 1. Ендпоінт зі списком новин](../tutorials/01_fastapi_basics/fastapi_app.md) і [Крок 2. `NewsItem` в API](../tutorials/02_typing_pydantic/newsitem_in_api.md).
 
 ## Типові помилки { #mistakes }
 

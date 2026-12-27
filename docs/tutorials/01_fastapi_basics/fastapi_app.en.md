@@ -1,4 +1,11 @@
-# FastAPI over Dictionaries
+---
+title: "FastAPI Query Filters Example: a News List Endpoint"
+description: "The first endpoint of a FastAPI aggregator: GET /api/news with Query and Literal parameters, running fastapi dev, httpx requests and reading a 422 error."
+---
+
+# FastAPI Query Filters Example: a News List Endpoint
+
+**In short.** To return a list with filters, declare function parameters: `limit: Annotated[int, Query(ge=1)] = 50` becomes a checked parameter `?limit=50`. A wrong value gets `422` before your code runs. FastAPI ignores unknown parameters, so a typo in a name gives no error.
 
 > Step 1 · section 1 of 7. Code: [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_fastapi_basics/news_hub/api.py).
 > Theory: [FastAPI Path vs Query Parameters, with Examples](../../03_fastapi_core/path_and_query.md), [FastAPI Response Model, Status Codes and HTTPException](../../03_fastapi_core/responses_and_errors.md).
@@ -37,7 +44,7 @@ The main thought of the section: FastAPI builds an API from **type annotations**
 1. **A function parameter becomes a request parameter.** The function's parameter `limit` means `?limit=...` in the address.
 2. **The parameter's type and `Query(...)` become validation rules.** `int` is "must be an integer"; `Query(ge=1, le=1000)` is "not less than 1, not more than 1000"; `= 50` after them is "if it was not passed, take 50".
 
-These rules are checked by the **Pydantic** library, on which FastAPI is built. For now it works only on the **input**: it checks what Taras sent. What we **give** him in this step is ordinary dictionaries from the parser. What comes of this you will see in [What Hurts](pains.md).
+These rules are checked by the **Pydantic** library, on which FastAPI is built. For now it works only on the **input**: it checks what Taras sent. What we **give** him in this step is ordinary dictionaries from the parser. What comes of this you will see in [Why Not dict: 5 Problems](pains.md).
 
 ```python title="news_hub/api.py (fragment)"
 app = FastAPI(
@@ -156,7 +163,7 @@ print(api.get("/api/news/stats").json())
 
     Two news items, as asked, and exactly the five fields the parser put into the dictionary. The time is the string `datetime`, empty in these two items; in later ones it is `'14:19'`, `'13:40'`.
 
-Three observations. Remember them: they will come back in [What Hurts](pains.md).
+Three observations. Remember them: they will come back in [Why Not dict: 5 Problems](pains.md).
 
 - **`category` is empty everywhere.** The statistics honestly say `{'': 168}`: the feed has no category, and a dictionary cannot "derive" it from the address.
 - **The language comes from the URL string.** Both news items lie under `/ukr/`, so the filter `lang=uk` found them, although the headlines are in Russian (`Реформа ВСУ`, "Reform of the Armed Forces", and `Долги …`, "Debts …"). The storage guesses the language from the substring `"/ukr/"` in the address, not from the text. The aggregator will learn to detect the language by content with an LLM in [step 7](../07_llm_api/index.md).
@@ -279,6 +286,6 @@ And what changed in what was taken:
     3. `limit: Annotated[int, Query(ge=1, le=100)] = 50`. Together with the check, the parameter description in `/docs` (`maximum: 100`) and the text of the `422` error change.
     4. The parser puts into the dictionary what it sees in the feed, and there is no category there. A dictionary promises nothing and derives nothing. How a model will derive the category from the URL is shown in [step 2](../02_typing_pydantic/newsitem_in_api.md).
 
-**Next:** [Storage through `Depends` and a Lifespan Dependency](depends_and_lifespan.md): where `store: StoreDep` comes from. The endpoints already use the storage, but it is not yet visible who creates it and why the function does not do it itself.
+**Next:** [FastAPI Shared Resource: Depends with Lifespan Scope](depends_and_lifespan.md): where `store: StoreDep` comes from. The endpoints already use the storage, but it is not yet visible who creates it and why the function does not do it itself.
 
 **Official documentation:** [FastAPI: First Steps](https://fastapi.tiangolo.com/tutorial/first-steps/): the first application and `/docs`; [Query Parameters and String Validations](https://fastapi.tiangolo.com/tutorial/query-params-str-validations/): `Annotated` and the `Query` rules.

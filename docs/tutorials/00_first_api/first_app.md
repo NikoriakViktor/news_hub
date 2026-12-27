@@ -1,4 +1,11 @@
-# Перший API на 13 рядків
+---
+title: "Як створити API на Python: приклад на 13 рядків"
+description: "Як створити API на Python з FastAPI: один файл на 13 рядків, запуск fastapi dev, запити з браузера, помилка 422 і готова документація /docs."
+---
+
+# Як створити API на Python: приклад на 13 рядків
+
+**Коротко.** Щоб створити API на Python, встанови FastAPI, створи `app = FastAPI()` і познач функцію декоратором `@app.get("/")`: словник, який вона поверне, стане JSON. Запусти `fastapi dev` і відкрий `http://127.0.0.1:8000/docs`. Увесь приклад нижче займає 13 рядків.
 
 > Крок 0 · розділ 1 з 2. Код: [`examples/first_api/main.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/first_api/main.py).
 > Теорія: [Анатомія HTTP](../../01_http_and_rest/http_anatomy.md), [Коди відповідей HTTP: список, значення і коли який](../../01_http_and_rest/status_codes.md).
@@ -360,6 +367,6 @@ INFO:     Application shutdown complete.
 
 Сервер працює, і ти бачив обидва боки розмови: клієнта й сервер. Перш ніж іти до кроку 1, варто чесно перевірити, чи вистачає основ: Python, терміналу, git, HTTP і SQL.
 
-[Перевір себе перед кроком 1](readiness.md) — що треба знати, щоб далі не загубитися.
+[Що треба знати перед FastAPI: тест на 14 питань](readiness.md) — що треба знати, щоб далі не загубитися.
 
 **Офіційна документація:** [FastAPI: First Steps](https://fastapi.tiangolo.com/uk/tutorial/first-steps/) — перший застосунок і `/docs`; [Path Parameters](https://fastapi.tiangolo.com/uk/tutorial/path-params/) — частини адреси та їх типи.

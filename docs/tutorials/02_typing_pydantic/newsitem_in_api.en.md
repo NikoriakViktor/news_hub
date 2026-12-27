@@ -1,4 +1,11 @@
-# `NewsItem` in the API
+---
+title: "FastAPI with Pydantic Models: Replace dict in Your API"
+description: "How to move FastAPI endpoints from dictionaries to Pydantic models: response_model, checks before saving, HttpUrl in the request body, fields in /docs."
+---
+
+# FastAPI with Pydantic Models: Replace dict in Your API
+
+**In short.** To move from dictionaries to a model, check the data before saving it and set `response_model=list[NewsItem]` on the endpoint. Then `/docs` shows the fields, the response contains only what is described, and `HttpUrl` checks the addresses in a request. The endpoint addresses themselves do not change.
 
 > Step 2 · chapter 4 of 4. Code: [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/02_typing_pydantic/news_hub/api.py), [`news_hub/store.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/02_typing_pydantic/news_hub/store.py).
 > Theory: [FastAPI Response Model, Status Codes and HTTPException](../../03_fastapi_core/responses_and_errors.md), [FastAPI Request Body: Pydantic BaseModel and 422 Errors](../../03_fastapi_core/request_body.md).

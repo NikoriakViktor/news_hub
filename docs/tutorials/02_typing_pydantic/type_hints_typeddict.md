@@ -1,4 +1,11 @@
-# Анотації типів і `TypedDict`
+---
+title: "Python TypedDict і mypy: як описати словник типами"
+description: "TypedDict у Python на прикладі: чому dict нічого не гарантує, як mypy знаходить одруківку в ключі, що дає X | None і чим TypedDict відрізняється від Pydantic."
+---
+
+# Python TypedDict і mypy: як описати словник типами
+
+**Коротко.** `TypedDict` описує словник з відомими ключами: які поля є і якого вони типу. Тоді `mypy` знайде одруківку в ключі ще до запуску. Під час роботи `TypedDict` нічого не перевіряє, це звичайний `dict`. Якщо дані приходять ззовні, потрібна модель Pydantic.
 
 > Крок 2 · розділ 1 з 4. Код: [`news_hub/parser.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/02_typing_pydantic/news_hub/parser.py), [`examples/`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/02_typing_pydantic/examples).
 > Теорія: [Анотації типів у Python: Optional, Annotated, Protocol](../../02_typing_and_pydantic/type_hints.md).
@@ -383,4 +390,4 @@ print(type(item), item["title"], item["url"])
 
 ## Що далі { #next }
 
-`mypy` тепер стереже код, але дані під час роботи все ще ніхто не перевіряє: `{"title": 42}` проходить мовчки. Природне наступне питання — як зробити об'єкт, який **або перевірений, або не створений**: [Pydantic: модель `NewsItem`](newsitem_model.md).
+`mypy` тепер стереже код, але дані під час роботи все ще ніхто не перевіряє: `{"title": 42}` проходить мовчки. Природне наступне питання — як зробити об'єкт, який **або перевірений, або не створений**: [Pydantic приклад: модель новини з валідаторами](newsitem_model.md).

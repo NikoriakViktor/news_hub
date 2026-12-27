@@ -1,4 +1,11 @@
-# Step 2. Types and Pydantic
+---
+title: "Pydantic in a FastAPI Project: How to Validate Data"
+description: "How to add Pydantic to a FastAPI project: from dictionaries to a NewsItem model, checking code with mypy and data at run time. Step 2 of the aggregator."
+---
+
+# Pydantic in a FastAPI Project: How to Validate Data
+
+**In short.** Replace dictionaries with a Pydantic model: it is either created with correct data or explains what is wrong. `mypy` looks for errors in the code before it runs, using type annotations, and Pydantic stops bad data at run time. You need both, and in this step we add them to the news aggregator.
 
 > **Code of this step:** [`steps/02_typing_pydantic`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/02_typing_pydantic).
 >
@@ -12,7 +19,7 @@
 
 After step 1, News Hub is an HTTP service. `POST /api/scrape` collects news, `GET /api/news` returns them with filters, `/docs` describes the API. FastAPI checks the **request** perfectly: `limit=0` or `lang=en` never reach the code.
 
-But inside, a news item is a dictionary from the parser, and after a week of work Taras came with five complaints ([What Hurts](../01_fastapi_basics/pains.md)):
+But inside, a news item is a dictionary from the parser, and after a week of work Taras came with five complaints ([Why Not dict: 5 Problems](../01_fastapi_basics/pains.md)):
 
 | Pain of step 1 | Output |
 |---|---|
@@ -78,10 +85,10 @@ Two refactorings of the starting code:
 
 | What | Where | Chapter |
 |---|---|---|
-| annotations for all functions of the parser, `list[dict]` → `list[RawNews]` (`TypedDict`), `mypy` | `news_hub/parser.py`, `examples/` | [Type Annotations and `TypedDict`](type_hints_typeddict.md) |
-| the model `NewsItem`: `Field`, `HttpUrl`, `Literal`, validators, `frozen`, JSON and JSON Schema | `news_hub/models.py` | [Pydantic: The `NewsItem` Model](newsitem_model.md) |
-| `validate_news` and `Rejected`: checked ones separately, rejected ones with reasons; the snapshot through `TypeAdapter` | `news_hub/models.py`, `news_hub/snapshot.py` | [The Trust Boundary](trust_boundary.md) |
-| `NewsItem` in the API: `response_model`, a report with `rejected`, `HttpUrl` in the body, the models `Stats` and `ScrapeReport` | `news_hub/api.py`, `store.py` | [`NewsItem` in the API](newsitem_in_api.md) |
+| annotations for all functions of the parser, `list[dict]` → `list[RawNews]` (`TypedDict`), `mypy` | `news_hub/parser.py`, `examples/` | [Python TypedDict and mypy: TypedDict vs Pydantic](type_hints_typeddict.md) |
+| the model `NewsItem`: `Field`, `HttpUrl`, `Literal`, validators, `frozen`, JSON and JSON Schema | `news_hub/models.py` | [Pydantic Model Example: a News Item with Validators](newsitem_model.md) |
+| `validate_news` and `Rejected`: checked ones separately, rejected ones with reasons; the snapshot through `TypeAdapter` | `news_hub/models.py`, `news_hub/snapshot.py` | [Python Data Validation: Keep Good Records, Report Bad Ones](trust_boundary.md) |
+| `NewsItem` in the API: `response_model`, a report with `rejected`, `HttpUrl` in the body, the models `Stats` and `ScrapeReport` | `news_hub/api.py`, `store.py` | [FastAPI with Pydantic Models: Replace dict in Your API](newsitem_in_api.md) |
 
 ## Architecture: Before → After { #architecture }
 
@@ -137,10 +144,10 @@ Read the diagram as the path of one news item:
 
 ## Reading Order { #reading-order }
 
-1. [Type Annotations and `TypedDict`](type_hints_typeddict.md) — what is really in the data, `RawNews`, what `mypy` sees and what it does not.
-2. [Pydantic: The `NewsItem` Model](newsitem_model.md) — fields, constraints, validators, `ValidationError`, JSON Schema.
-3. [The Trust Boundary](trust_boundary.md) — `validate_news`, `Rejected`, the snapshot through `TypeAdapter`, tests.
-4. [`NewsItem` in the API](newsitem_in_api.md) — the model in the response, a report with the rejected ones, `HttpUrl` in the body; the pains of step 1 are closed.
+1. [Python TypedDict and mypy: TypedDict vs Pydantic](type_hints_typeddict.md) — what is really in the data, `RawNews`, what `mypy` sees and what it does not.
+2. [Pydantic Model Example: a News Item with Validators](newsitem_model.md) — fields, constraints, validators, `ValidationError`, JSON Schema.
+3. [Python Data Validation: Keep Good Records, Report Bad Ones](trust_boundary.md) — `validate_news`, `Rejected`, the snapshot through `TypeAdapter`, tests.
+4. [FastAPI with Pydantic Models: Replace dict in Your API](newsitem_in_api.md) — the model in the response, a report with the rejected ones, `HttpUrl` in the body; the pains of step 1 are closed.
 5. [Checkpoint](checkpoint.md) — verification, practice, self-check, what Pydantic will not solve.
 
 Theory for this step: [Part III. Types and Pydantic](../../02_typing_and_pydantic/README.md).
@@ -175,7 +182,7 @@ valid, rejected = validate_news(parse_rbc_news(html))
 
 ## What Next { #next }
 
-Start with the chapter [Type Annotations and `TypedDict`](type_hints_typeddict.md) and follow the [reading order](#reading-order); the [checkpoint](checkpoint.md) closes the step. And after the step, here is what comes next.
+Start with the chapter [Python TypedDict and mypy: TypedDict vs Pydantic](type_hints_typeddict.md) and follow the [reading order](#reading-order); the [checkpoint](checkpoint.md) closes the step. And after the step, here is what comes next.
 
 After this step the service trusts only checked data, and `/docs` describes a news item down to the field. One weakness from step 1 remains: after a restart the store is empty. [Step 3. The Database: SQLAlchemy and Alembic](../03_sqlalchemy_alembic/index.md) will replace `NewsStore` with a database that has the same methods — and the same `NewsItem` model will become the boundary between the database and the API.
 

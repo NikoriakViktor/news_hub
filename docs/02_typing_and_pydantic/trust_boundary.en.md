@@ -25,7 +25,7 @@ Data gets into the application through many doors: HTML of another site, a reque
 
 If you check data "where it is needed", the checking gets smeared over the whole code, slightly different in every place. The typical result is a `KeyError` ten calls away from the place where the data came in. A trust boundary is a different approach: check **once, at the entrance**, turn the data into a typed model, and do not doubt it further inside.
 
-A step-by-step implementation of this idea for news from the parser is on the page [Step 2 → The trust boundary](../tutorials/02_typing_pydantic/trust_boundary.md). Here is the same idea for all the doors of News Hub at once: what is checked at each boundary, with what, and what happens to whatever did not pass. You will get the answer to Dmytro's week [at the end](#solution).
+A step-by-step implementation of this idea for news from the parser is on the page [Step 2 → Filtering Out Bad Data](../tutorials/02_typing_pydantic/trust_boundary.md). Here is the same idea for all the doors of News Hub at once: what is checked at each boundary, with what, and what happens to whatever did not pass. You will get the answer to Dmytro's week [at the end](#solution).
 
 ## The idea: airport security { #idea }
 
@@ -156,7 +156,7 @@ Compare the `RawNews` and `NewsItem` lines for the first item:
 
 The relative address `/ukr/news/2024/1234/` became the full `https://www.rbc.ua/...`: the parser did that. And `HttpUrl` is a Pydantic type for web addresses: it checks that the string really is an address and splits it into parts (`url.host` is the domain).
 
-How this is built and how the snapshot file is checked (`TypeAdapter(list[RawNews])`) is explained on the page [Step 2 → The trust boundary](../tutorials/02_typing_pydantic/trust_boundary.md#validate-news).
+How this is built and how the snapshot file is checked (`TypeAdapter(list[RawNews])`) is explained on the page [Step 2 → Filtering Out Bad Data](../tutorials/02_typing_pydantic/trust_boundary.md#validate-news).
 
 ## The request body { #request-body }
 

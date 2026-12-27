@@ -1,4 +1,11 @@
-# OpenAPI, `/docs` і Postman
+---
+title: "FastAPI і Postman: колекція запитів і перевірка API"
+description: "Як перевірити API на FastAPI через Postman: опис OpenAPI, запити з /docs, колекція з перевірками, запуск newman з консолі і в CI, що обрати."
+---
+
+# FastAPI і Postman: колекція запитів і перевірка API
+
+**Коротко.** Для швидкої перевірки досить сторінки `/docs`, яку FastAPI створює сам. Postman потрібен, коли запити треба зберегти, додати до них перевірки й передати іншим. Ту саму колекцію запускає з консолі `newman`, тож її можна виконувати в CI після кожної зміни.
 
 > Крок 1 · розділ 5 з 7. Код: [`postman/news_hub.postman_collection.json`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_fastapi_basics/postman/news_hub.postman_collection.json).
 > Теорія: [Документація FastAPI: Swagger /docs і OpenAPI](../../03_fastapi_core/openapi.md).
@@ -262,6 +269,6 @@ flowchart TD
     3. Перевірок (вкладка **Tests**) і змінних на кшталт `total`: Postman створить лише самі запити.
     4. 168 правильне лише для порожнього сховища. Краще запам'ятати `news_total` зі звіту збору (`pm.collectionVariables.set`) і порівнювати з ним.
 
-**Далі:** [Async чи blocking: виміри](async_measurements.md). Усі наші ендпоінти — `async def`, а скрапер — на `aiohttp`. Час з'ясувати, чи це звичка, чи необхідність.
+**Далі:** [FastAPI async vs sync: вимірюємо швидкість сервера](async_measurements.md). Усі наші ендпоінти — `async def`, а скрапер — на `aiohttp`. Час з'ясувати, чи це звичка, чи необхідність.
 
 **Офіційна документація:** [Metadata and Docs URLs](https://fastapi.tiangolo.com/uk/tutorial/metadata/) — назва, теги, адреса `/docs`; [OpenAPI Specification](https://spec.openapis.org/oas/latest.html) — формат опису API; [Postman: Import](https://learning.postman.com/docs/getting-started/importing-and-exporting/importing-data/) — імпорт OpenAPI.
