@@ -1,6 +1,13 @@
-# 14. Rate Limit: No More Than N Changes a Minute { #rate-limit }
+---
+title: "FastAPI Rate Limiting with Redis: 429 and Retry-After"
+description: "FastAPI rate limiting with Redis: a counter with a fixed window, the 429 Too Many Requests answer, the Retry-After header and one dependency for a router."
+---
 
-> The [“Zero to Hero: Notes”](index.md) route · chapter 14 of 24 · [← 13. A Cache in Redis](13_cache.md) · [15. Who Are You: Passwords and Tokens →](15_auth.md)
+# FastAPI Rate Limiting with Redis: 429 and Retry-After { #rate-limit }
+
+**In short.** Rate limiting controls how many requests a client may make in a period of time. In FastAPI a dependency for the whole router is a convenient place for it: a counter in Redis grows with every change, and past the limit the server answers `429 Too Many Requests` with a `Retry-After` header.
+
+> The [“Zero to Hero: Notes”](index.md) route · chapter 14 of 24 · [← 13. Redis: Cache](13_cache.md) · [15. JWT: Login and Passwords →](15_auth.md)
 > Code: [`mw_04_rate_limit/notes_app/rate_limit.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/mw_04_rate_limit/notes_app/rate_limit.py), [`mw_04_rate_limit/notes_app/main.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/mw_04_rate_limit/notes_app/main.py), [the step's tests](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/mw_04_rate_limit/tests/test_main.py).
 > Theory: [Rate limiting](../06_middleware_cache_jobs/rate_limiting.md), [algorithms](../06_middleware_cache_jobs/rate_limiting.md#algorithms), [atomicity in Redis](../06_middleware_cache_jobs/rate_limiting.md#atomic), [the `429` response](../06_middleware_cache_jobs/rate_limiting.md#response).
 

@@ -1,6 +1,13 @@
-# 17. Перевірено: тести { #testing }
+---
+title: "Тести FastAPI з pytest: приклад на готовому проєкті"
+description: "Як тестувати FastAPI через pytest: швидкі та інтеграційні тести, підміна залежностей через dependency_overrides, покриття коду, справжній Redis і CI."
+---
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 17 з 24 · [← 16. Свої нотатки](16_owner.md) · [18. Помічник: AI-агент →](18_ai_agent.md)
+# Тести FastAPI з pytest: приклад на готовому проєкті { #testing }
+
+**Коротко.** Тести FastAPI пишуть на pytest: `TestClient` надсилає запити до застосунку без запущеного сервера, а `app.dependency_overrides` підміняє залежності, наприклад вхід користувача чи Redis. Перевіряй код відповіді й дані, а швидкі тести запускай окремо від інтеграційних.
+
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 17 з 24 · [← 16. Права: лише свої дані](16_owner.md) · [18. Claude Code у проєкті →](18_ai_agent.md)
 > Код: [`test_01_layers`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/test_01_layers) — шари тестів, [`test_02_overrides`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/test_02_overrides) — підміна залежностей і `parametrize`, [`test_03_coverage`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/test_03_coverage) — покриття, [`test_04_ci`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/test_04_ci) — справжній Redis і CI; головне: [`tests/conftest.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/test_04_ci/tests/conftest.py), [`.coveragerc`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/test_04_ci/.coveragerc), [`ci/tests.yml`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/test_04_ci/ci/tests.yml).
 > Теорія: [основи pytest](../07_testing/pytest_basics.md), [фікстури](../07_testing/fixtures.md), [тестування FastAPI](../07_testing/testing_fastapi.md), [якість: покриття й мутації](../07_testing/quality.md#coverage), [CI](../10_docker_and_ci/ci_cd.md).
 

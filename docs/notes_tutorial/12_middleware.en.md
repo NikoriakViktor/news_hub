@@ -1,6 +1,13 @@
-# 12. Middleware: a Wrapper Around Every Request { #middleware }
+---
+title: "FastAPI Middleware Example: Logging, Order and CORS"
+description: "A FastAPI middleware example: code before and after every request, timing and logging, the order of layers, ready-made CORS and GZip, compared with Django."
+---
 
-> The [“Zero to Hero: Notes”](index.md) route · chapter 12 of 24 · [← 11+. The whole project](11b_whole_project.md) · [13. A Cache in Redis →](13_cache.md)
+# FastAPI Middleware Example: Logging, Order and CORS { #middleware }
+
+**In short.** Middleware is code that runs before and after every request: it measures time, writes a log, adds headers. In FastAPI it is a function with the `@app.middleware("http")` decorator that calls `call_next(request)`. The middleware added last sees the request first.
+
+> The [“Zero to Hero: Notes”](index.md) route · chapter 12 of 24 · [← 11+. Django ORM and SQLAlchemy](11b_whole_project.md) · [13. Redis: Cache →](13_cache.md)
 > Code: [`mw_01_middleware/notes_app/middleware.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/mw_01_middleware/notes_app/middleware.py), [`mw_01_middleware/notes_app/main.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/mw_01_middleware/notes_app/main.py), [`mw_02_builtin/notes_app/main.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/mw_02_builtin/notes_app/main.py), Django for comparison: [`django_mw`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/django_mw).
 > Theory: [Middleware](../06_middleware_cache_jobs/middleware.md), [the order of middleware](../06_middleware_cache_jobs/middleware.md#order), [CORS](../06_middleware_cache_jobs/cors.md).
 

@@ -1,6 +1,13 @@
-# 11. Alembic Migrations: a Log of Schema Changes
+---
+title: "FastAPI Alembic Tutorial: Add a Column without Losing Data"
+description: "Alembic migrations in a FastAPI project: alembic init, env.py, autogenerate, upgrade and downgrade, a new column without losing rows, compared with Django."
+---
 
-> The [“Zero to Hero: Notes”](index.md) route · chapter 11 of 24 (part 2, database step 4 of 4) · [← 10. ORM](10_orm.md) · [11+. The whole project →](11b_whole_project.md)
+# FastAPI Alembic Tutorial: Add a Column without Losing Data
+
+**In short.** A migration is a file with the steps that change a database schema. After you change a model, run `alembic revision --autogenerate`, read the file it made and apply it with `alembic upgrade head`. The data in the table stays, and the database itself keeps the number of the last migration.
+
+> The [“Zero to Hero: Notes”](index.md) route · chapter 11 of 24 (part 2, database step 4 of 4) · [← 10. SQLAlchemy ORM: Models and Session](10_orm.md) · [11+. Django ORM and SQLAlchemy →](11b_whole_project.md)
 > Code: [`examples/notes_api/db_04_alembic`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/db_04_alembic) — [`migrations/env.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_04_alembic/migrations/env.py), [`migrations/versions/0001_create_notes_table.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_04_alembic/migrations/versions/0001_create_notes_table.py), [`migrations/versions/0002_add_note_content.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_04_alembic/migrations/versions/0002_add_note_content.py), [`notes_app/tables.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_04_alembic/notes_app/tables.py), [`notes_app/db.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_04_alembic/notes_app/db.py).
 > Theory: [Migrations](../05_databases/migrations.md) — the same thing for the news aggregator, with PostgreSQL and an async `env.py`.
 

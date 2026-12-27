@@ -1,6 +1,13 @@
-# 18. Помічник: AI-агент у проєкті { #ai-agent }
+---
+title: "Claude Code для FastAPI: CLAUDE.md, дозволи і тести"
+description: "Як підготувати проєкт FastAPI до роботи з AI-агентом Claude Code: файл CLAUDE.md, дозволи, hook з тестами після кожної правки й експеримент з двох запусків."
+---
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 18 з 24 · [← 17. Перевірено: тести](17_testing.md) · [19. Помічник у застосунку: LLM API →](19_llm.md)
+# Claude Code для FastAPI: CLAUDE.md, дозволи і тести { #ai-agent }
+
+**Коротко.** Щоб AI-агент писав код за правилами проєкту, запиши у `CLAUDE.md` те, чого не видно з коду, обмеж дозволи й запускай швидкі тести після кожної його правки. Задачу краще давати тестами, а не лише словами: відповідь «готово» від агента ще не доказ.
+
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 18 з 24 · [← 17. Тести: pytest і CI](17_testing.md) · [19. LLM API у застосунку →](19_llm.md)
 > Код: [`ai_01_agent_setup`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/ai_01_agent_setup) — проєкт, налаштований для агента, [`ai_02_spec_review`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/ai_02_spec_review) — специфікація, код агента, рецензія, [`ai_experiment`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/ai_experiment) — два запуски агента: зміни й відповіді дослівно; головне: [`CLAUDE.md`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/ai_01_agent_setup/CLAUDE.md), [`.claude/settings.json`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/ai_01_agent_setup/.claude/settings.json), [`.claude/hooks/unit_tests.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/ai_01_agent_setup/.claude/hooks/unit_tests.py).
 > Теорія: [AI-агент у проєкті](../09_integrations/ai_dev_tools.md), [довідник Claude Code](../reference/claude_code.md).
 

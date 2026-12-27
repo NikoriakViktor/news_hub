@@ -1,6 +1,13 @@
-# 8. Записник забуває все: SQLite і сирий SQL
+---
+title: "FastAPI і SQLite: як зберегти дані в базі, приклад"
+description: "FastAPI з базою SQLite без ORM: таблиця, INSERT, SELECT, UPDATE і DELETE, з'єднання на кожен запит, commit і захист від SQL-ін'єкції на прикладі."
+---
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 8 з 24 (частина 2, крок бази 1 з 4) · [← 7. Проєкт з файлів](07_project.md) · [9. SQLAlchemy →](09_engine.md)
+# FastAPI і SQLite: як зберегти дані в базі, приклад
+
+**Коротко.** Дані у змінній Python зникають після перезапуску сервера, тому їх зберігають у базі. Для початку досить SQLite: модуль `sqlite3` уже є в Python, а база – це один файл. З'єднання відкривай на кожен запит, а значення передавай через `?`, щоб уникнути SQL-ін'єкції.
+
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 8 з 24 (частина 2, крок бази 1 з 4) · [← 7. Проєкт з кількох файлів](07_project.md) · [9. SQLAlchemy: engine і пул →](09_engine.md)
 > Код: [`examples/notes_api/db_01_sqlite_raw`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/db_01_sqlite_raw) — [`notes_app/db.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_01_sqlite_raw/notes_app/db.py), [`notes_app/storage.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_01_sqlite_raw/notes_app/storage.py), [`sql_injection_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_01_sqlite_raw/sql_injection_demo.py).
 > Теорія: [Частина V. Бази даних](../05_databases/README.md) — там те саме для новинного агрегатора, в асинхронному варіанті.
 

@@ -1,6 +1,13 @@
-# 9. SQLAlchemy: перекладач між кодом і базою
+---
+title: "Що таке SQLAlchemy: engine, пул з'єднань і перший запит"
+description: "Що таке SQLAlchemy і навіщо він потрібен: create_engine, адреса бази одним рядком, пул з'єднань, text з параметрами й перехід із SQLite на PostgreSQL."
+---
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 9 з 24 (частина 2, крок бази 2 з 4) · [← 8. Сирий SQL](08_raw_sql.md) · [10. ORM →](10_orm.md)
+# Що таке SQLAlchemy: engine, пул з'єднань і перший запит
+
+**Коротко.** SQLAlchemy – це бібліотека Python для роботи з базами даних. Її основа – `engine`: його створюють один раз на весь сервер через `create_engine(DATABASE_URL)`, він тримає пул з'єднань і передає базі твої запити з параметрами у потрібному їй форматі.
+
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 9 з 24 (частина 2, крок бази 2 з 4) · [← 8. SQLite: дані в базі](08_raw_sql.md) · [10. SQLAlchemy ORM: моделі й сесія →](10_orm.md)
 > Код: [`examples/notes_api/db_02_engine_text`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/db_02_engine_text) — [`notes_app/db.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_02_engine_text/notes_app/db.py), [`notes_app/storage.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_02_engine_text/notes_app/storage.py), [`notes_app/request_log.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_02_engine_text/notes_app/request_log.py).
 > Теорія: [Пул з'єднань](../05_databases/connection_pool.md) — там те саме для новинного агрегатора, в асинхронному варіанті.
 

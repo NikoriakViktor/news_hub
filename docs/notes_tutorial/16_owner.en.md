@@ -1,6 +1,13 @@
-# 16. Your Own Notes: Owner, 404 and Password Guessing { #owner }
+---
+title: "FastAPI User Permissions: Users See Only Their Own Data"
+description: "FastAPI user permissions in practice: owner_id from the token, 404 instead of 403 for someone else's item, a cache per user and a limit on login attempts."
+---
 
-> Route ["Zero to Hero: Notes"](index.md) · chapter 16 of 24 · [← 15. Who Are You: Passwords and Tokens](15_auth.md) · [17. Tested: the Tests →](17_testing.md)
+# FastAPI User Permissions: Users See Only Their Own Data { #owner }
+
+**In short.** To let everyone see only their own data, store `owner_id` in the item and add it to every database query. Take the owner from the token, not from the request body. Return someone else's item as `404` so as not to reveal that it exists, and put the user into the cache key.
+
+> Route ["Zero to Hero: Notes"](index.md) · chapter 16 of 24 · [← 15. JWT: Login and Passwords](15_auth.md) · [17. Tests: pytest and CI →](17_testing.md)
 > Code: [`auth_03_owner`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/auth_03_owner) — the note's owner, [`auth_04_login_limit`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/auth_04_login_limit) — a limit on login attempts; the main files: [`storage.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/auth_03_owner/notes_app/storage.py), [`cache.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/auth_03_owner/notes_app/cache.py), [`0004_add_note_owner.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/auth_03_owner/migrations/versions/0004_add_note_owner.py), [`rate_limit.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/auth_04_login_limit/notes_app/rate_limit.py).
 > Theory: [Authorization](../08_security/authorization.md), [BOLA: someone else's object](../08_security/authorization.md#bola), [OWASP API Top 10](../08_security/owasp_api_top10.md#api1-api3-api5), [login limit](../08_security/secrets_and_headers.md#login-rate-limit).
 

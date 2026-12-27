@@ -1,6 +1,13 @@
-# 15. Хто ти: паролі й токени { #auth }
+---
+title: "FastAPI JWT: вхід за паролем і токеном на прикладі"
+description: "Вхід у FastAPI на прикладі: реєстрація, хеш пароля Argon2, POST /token за стандартом OAuth2, JWT-токен, залежність get_current_user і відповідь 401."
+---
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 15 з 24 · [← 14. Rate limit](14_rate_limit.md) · [16. Свої нотатки →](16_owner.md)
+# FastAPI JWT: вхід за паролем і токеном на прикладі { #auth }
+
+**Коротко.** Користувач один раз надсилає логін і пароль на `POST /token`, сервер звіряє хеш пароля й видає підписаний JWT з терміном дії. Далі клієнт додає цей токен у заголовок `Authorization: Bearer`, а залежність `get_current_user` перевіряє його й знаходить користувача.
+
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 15 з 24 · [← 14. Rate limiting: помилка 429](14_rate_limit.md) · [16. Права: лише свої дані →](16_owner.md)
 > Код: [`auth_01_users`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/auth_01_users) — користувачі й паролі, [`auth_02_token`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/auth_02_token) — вхід і JWT; головне: [`security.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/auth_02_token/notes_app/security.py), [`routers/auth.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/auth_02_token/notes_app/routers/auth.py), [`dependencies.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/auth_02_token/notes_app/dependencies.py).
 > Теорія: [Паролі](../08_security/passwords.md), [Автентифікація](../08_security/authentication.md), [Секрети і заголовки](../08_security/secrets_and_headers.md#secrets).
 

@@ -1,6 +1,13 @@
-# 15. Who Are You: Passwords and Tokens { #auth }
+---
+title: "FastAPI JWT Authentication Tutorial: Login and Passwords"
+description: "A FastAPI JWT authentication tutorial: registration, Argon2 password hashing, OAuth2 login with POST /token, get_current_user and the 401 answer."
+---
 
-> Route ["Zero to Hero: Notes"](index.md) · chapter 15 of 24 · [← 14. Rate Limit](14_rate_limit.md) · [16. Your Own Notes →](16_owner.md)
+# FastAPI JWT Authentication Tutorial: Login and Passwords { #auth }
+
+**In short.** The user sends a login and password to `POST /token` once, and the server checks the password hash and issues a signed JWT with an expiry time. After that the client adds the token to the `Authorization: Bearer` header, and the `get_current_user` dependency checks it and finds the user.
+
+> Route ["Zero to Hero: Notes"](index.md) · chapter 15 of 24 · [← 14. Rate Limiting: Error 429](14_rate_limit.md) · [16. Permissions: Only Your Own Data →](16_owner.md)
 > Code: [`auth_01_users`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/auth_01_users) — users and passwords, [`auth_02_token`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/auth_02_token) — login and JWT; the main files: [`security.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/auth_02_token/notes_app/security.py), [`routers/auth.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/auth_02_token/notes_app/routers/auth.py), [`dependencies.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/auth_02_token/notes_app/dependencies.py).
 > Theory: [Passwords](../08_security/passwords.md), [Authentication](../08_security/authentication.md), [Secrets and headers](../08_security/secrets_and_headers.md#secrets).
 

@@ -1,6 +1,13 @@
-# 4. Changing and Deleting: `PATCH` and `DELETE` { #crud }
+---
+title: "FastAPI CRUD Example: GET, POST, PATCH and DELETE"
+description: "A FastAPI CRUD example: update an item with PATCH and exclude_unset, delete it with DELETE and 204, and see why null in a field breaks the server with 500."
+---
 
-> Route ["Zero to Hero: Notes"](index.md) · chapter 4 of 24 · [← 3. Writing](03_writing.md) · [5. Rules and Documentation →](05_rules_docs.md)
+# FastAPI CRUD Example: GET, POST, PATCH and DELETE { #crud }
+
+**In short.** CRUD is four actions with data: create (`POST`), read (`GET`), update (`PATCH`) and delete (`DELETE`). `PATCH` needs a model in which every field is optional, and `model_dump(exclude_unset=True)` returns only what the client really sent.
+
+> Route ["Zero to Hero: Notes"](index.md) · chapter 4 of 24 · [← 3. POST: Creating an Item](03_writing.md) · [5. Validation: Field and Query →](05_rules_docs.md)
 > Code: [`api_08_crud`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_08_crud), [`client`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/client).
 > Theory: [Partial update with `PATCH`](../03_fastapi_core/request_body.md#patch), [HTTP methods](../01_http_and_rest/http_methods.md), [Status codes `201` and `204`](../03_fastapi_core/responses_and_errors.md#status-codes).
 

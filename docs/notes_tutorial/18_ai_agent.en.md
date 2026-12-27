@@ -1,6 +1,13 @@
-# 18. The Assistant: an AI Agent in the Project { #ai-agent }
+---
+title: "Claude Code with FastAPI: CLAUDE.md, Permissions and Tests"
+description: "How to prepare a FastAPI project for Claude Code: a CLAUDE.md file, permissions, a hook that runs tests after every edit, and an experiment with two runs."
+---
 
-> Route ["Zero to Hero: Notes"](index.md) · chapter 18 of 24 · [← 17. Tested: the Tests](17_testing.md) · [19. The Assistant in the App: an LLM API →](19_llm.md)
+# Claude Code with FastAPI: CLAUDE.md, Permissions and Tests { #ai-agent }
+
+**In short.** To make an AI agent follow the rules of your project, write into `CLAUDE.md` what the code does not show, limit its permissions and run fast tests after each of its edits. It is better to give the task as tests, not only in words: an agent's "done" is not proof yet.
+
+> Route ["Zero to Hero: Notes"](index.md) · chapter 18 of 24 · [← 17. Tests: pytest and CI](17_testing.md) · [19. LLM API in the App →](19_llm.md)
 > Code: [`ai_01_agent_setup`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/ai_01_agent_setup) — a project set up for an agent, [`ai_02_spec_review`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/ai_02_spec_review) — the specification, the agent's code, the review, [`ai_experiment`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/ai_experiment) — two runs of the agent: changes and answers verbatim; the main files: [`CLAUDE.md`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/ai_01_agent_setup/CLAUDE.md), [`.claude/settings.json`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/ai_01_agent_setup/.claude/settings.json), [`.claude/hooks/unit_tests.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/ai_01_agent_setup/.claude/hooks/unit_tests.py).
 > Theory: [AI agent in the project](../09_integrations/ai_dev_tools.md), [Claude Code reference](../reference/claude_code.md).
 

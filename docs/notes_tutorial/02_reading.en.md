@@ -1,6 +1,13 @@
-# 2. Reading: One Note, 404 and Search { #reading }
+---
+title: "FastAPI GET by ID: Return One Item, 404 and Search"
+description: "A GET request in FastAPI: one item by id from the path, a 404 with HTTPException, search and filters in query parameters, and type checks that give 422."
+---
 
-> Route ["Zero to Hero: Notes"](index.md) · chapter 2 of 24 · [← 1. The First API](01_first_api.md) · [3. Writing →](03_writing.md)
+# FastAPI GET by ID: Return One Item, 404 and Search { #reading }
+
+**In short.** To return one item, put its number into the address: `/notes/{note_id}` and a function parameter `note_id: int`. If there is no such item, `raise HTTPException(status_code=404)`. Pass search and filters after the question mark: `/notes?done=true&limit=5`.
+
+> Route ["Zero to Hero: Notes"](index.md) · chapter 2 of 24 · [← 1. The First API: Running It](01_first_api.md) · [3. POST: Creating an Item →](03_writing.md)
 > Code: [`api_03_path_params`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_03_path_params), [`api_04_not_found`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_04_not_found), [`api_05_query_params`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_05_query_params).
 > Theory: [Path and query string parameters](../03_fastapi_core/path_and_query.md), [Status codes](../01_http_and_rest/status_codes.md), [An error is a `raise`](../03_fastapi_core/responses_and_errors.md#http-exception).
 

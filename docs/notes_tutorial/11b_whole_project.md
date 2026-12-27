@@ -1,6 +1,13 @@
-# 11+. Увесь проєкт: Django ORM і SQLAlchemy
+---
+title: "Django ORM і SQLAlchemy: порівняння на цілому проєкті"
+description: "Порівняння Django ORM і SQLAlchemy на одному проєкті: моделі, зв'язки, міграції, N+1, транзакції і справжній SQL, який обидва надсилають у PostgreSQL."
+---
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 11+ (частина 2, після кроків бази) · [← 11. Міграції Alembic](11_migrations.md) · [12. Middleware →](12_middleware.md)
+# Django ORM і SQLAlchemy: порівняння на цілому проєкті
+
+**Коротко.** Django ORM і SQLAlchemy описують ті самі таблиці класами й надсилають у базу схожий SQL. Django більше робить сам, а в SQLAlchemy ти явно відкриваєш сесію, викликаєш `commit()` і вибираєш, як завантажити зв'язки. Нижче весь проєкт нотаток показано обома способами.
+
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 11+ (частина 2, після кроків бази) · [← 11. Alembic: міграції бази](11_migrations.md) · [12. Middleware: код навколо запиту →](12_middleware.md)
 > Код: [`examples/orm_compare`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/orm_compare) — [`django_side/hello_app/models.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/orm_compare/django_side/hello_app/models.py), [`sqlalchemy_side/notes_app/tables.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/orm_compare/sqlalchemy_side/notes_app/tables.py), [`five_django.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/orm_compare/django_side/five_django.py), [`five_sqlalchemy.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/orm_compare/sqlalchemy_side/five_sqlalchemy.py), [`expected_output/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/orm_compare/expected_output).
 > Інфографіка з усіма таблицями і журналами SQL, які можна гортати: [Django ORM і SQLAlchemy](orm_compare.html).
 

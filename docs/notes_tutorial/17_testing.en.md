@@ -1,6 +1,13 @@
-# 17. Tested: the Tests { #testing }
+---
+title: "FastAPI Testing with pytest: Unit, Integration and CI"
+description: "FastAPI testing with pytest on a real project: unit and integration tests, dependency_overrides, coverage and its limits, a real Redis and a CI pipeline."
+---
 
-> Route ["Zero to Hero: Notes"](index.md) · chapter 17 of 24 · [← 16. Your Own Notes](16_owner.md) · [18. The Assistant: an AI Agent →](18_ai_agent.md)
+# FastAPI Testing with pytest: Unit, Integration and CI { #testing }
+
+**In short.** FastAPI tests are written with pytest: `TestClient` sends requests to the application without a running server, and `app.dependency_overrides` replaces dependencies, such as the user's login or Redis. Check the status code and the data, and run fast tests separately from integration ones.
+
+> Route ["Zero to Hero: Notes"](index.md) · chapter 17 of 24 · [← 16. Permissions: Only Your Own Data](16_owner.md) · [18. Claude Code in the Project →](18_ai_agent.md)
 > Code: [`test_01_layers`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/test_01_layers) — layers of tests, [`test_02_overrides`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/test_02_overrides) — overriding dependencies and `parametrize`, [`test_03_coverage`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/test_03_coverage) — coverage, [`test_04_ci`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/test_04_ci) — a real Redis and CI; the main files: [`tests/conftest.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/test_04_ci/tests/conftest.py), [`.coveragerc`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/test_04_ci/.coveragerc), [`ci/tests.yml`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/test_04_ci/ci/tests.yml).
 > Theory: [pytest basics](../07_testing/pytest_basics.md), [fixtures](../07_testing/fixtures.md), [testing FastAPI](../07_testing/testing_fastapi.md), [quality: coverage and mutations](../07_testing/quality.md#coverage), [CI](../10_docker_and_ci/ci_cd.md).
 

@@ -1,6 +1,13 @@
-# 12. Middleware: обгортка кожного запиту { #middleware }
+---
+title: "Що таке middleware у FastAPI: приклад, порядок і CORS"
+description: "Що таке middleware простими словами: код до й після кожного запиту. Свій middleware у FastAPI, порядок шарів, CORS і GZip та порівняння з Django."
+---
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 12 з 24 · [← 11+. Увесь проєкт](11b_whole_project.md) · [13. Кеш у Redis →](13_cache.md)
+# Що таке middleware у FastAPI: приклад, порядок і CORS { #middleware }
+
+**Коротко.** Middleware – це код, який виконується до й після кожного запиту: заміряє час, пише журнал, додає заголовки. У FastAPI це функція з декоратором `@app.middleware("http")`, яка викликає `call_next(request)`. Доданий останнім middleware бачить запит першим.
+
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 12 з 24 · [← 11+. Django ORM і SQLAlchemy](11b_whole_project.md) · [13. Redis: кеш →](13_cache.md)
 > Код: [`mw_01_middleware/notes_app/middleware.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/mw_01_middleware/notes_app/middleware.py), [`mw_01_middleware/notes_app/main.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/mw_01_middleware/notes_app/main.py), [`mw_02_builtin/notes_app/main.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/mw_02_builtin/notes_app/main.py), Django для порівняння — [`django_mw`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/django_mw).
 > Теорія: [Middleware](../06_middleware_cache_jobs/middleware.md), [порядок middleware](../06_middleware_cache_jobs/middleware.md#order), [CORS](../06_middleware_cache_jobs/cors.md).
 

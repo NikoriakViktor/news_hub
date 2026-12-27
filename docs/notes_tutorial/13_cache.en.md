@@ -1,6 +1,13 @@
-# 13. A Cache in Redis: the Same List Without SQL { #cache }
+---
+title: "FastAPI Redis Cache Example and How to Invalidate It"
+description: "How to add a Redis cache to FastAPI: the key and TTL, a repeated request without SQL, stale data, resetting the cache with one INCR, and Django's cache."
+---
 
-> The [“Zero to Hero: Notes”](index.md) route · chapter 13 of 24 · [← 12. Middleware](12_middleware.md) · [14. Rate limit →](14_rate_limit.md)
+# FastAPI Redis Cache Example and How to Invalidate It { #cache }
+
+**In short.** Redis keeps ready answers in memory, so a repeated request does not go to the database. Build the key from all the request parameters, give the entry a lifetime (TTL), and reset the cache after every change of data. The easiest way is a version number in the key, which one `INCR` command increases.
+
+> The [“Zero to Hero: Notes”](index.md) route · chapter 13 of 24 · [← 12. Middleware: Code Around a Request](12_middleware.md) · [14. Rate Limiting: Error 429 →](14_rate_limit.md)
 > Code: [`mw_03_redis_cache/notes_app/cache.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/mw_03_redis_cache/notes_app/cache.py), [`mw_03_redis_cache/notes_app/dependencies.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/mw_03_redis_cache/notes_app/dependencies.py), [the step's tests](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/mw_03_redis_cache/tests/test_main.py); Django for comparison: [`django_mw/notes/views.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/django_mw/notes/views.py).
 > Theory: [Redis: the basics](../06_middleware_cache_jobs/redis_basics.md), [Caching](../06_middleware_cache_jobs/caching.md), [cache invalidation](../06_middleware_cache_jobs/caching.md#invalidation).
 

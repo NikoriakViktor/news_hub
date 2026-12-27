@@ -1,6 +1,13 @@
-# 23. Django or FastAPI: What to Choose { #django-or-fastapi }
+---
+title: "Django vs FastAPI: Which Is Better for a Backend?"
+description: "Django vs FastAPI compared on the same notes project: what Django gives you ready-made, what you assemble yourself in FastAPI, the price of each and a rule."
+---
 
-> Route ["Zero to Hero: Notes"](index.md) · chapter 23 of 24 · [← 22. An Address That Does Not Need the Laptop](22_cloud.md) · [24. What's Next: News →](next.md)
+# Django vs FastAPI: Which Is Better for a Backend? { #django-or-fastapi }
+
+**In short.** Take Django if you need a site with pages, forms, login and an admin: all of that is ready. Take FastAPI if you need a separate API and want to choose the database, login and other parts yourself. Neither is better in general; the choice depends on the task.
+
+> Route ["Zero to Hero: Notes"](index.md) · chapter 23 of 24 · [← 22. FastAPI Cloud: Deployment](22_cloud.md) · [24. What's Next: a News Aggregator →](next.md)
 > There is no code in this chapter, only the conclusions from the whole route.
 > Theory: [FastAPI vs Django vs Flask: Which Should You Use?](../03_fastapi_core/fastapi_flask_django.md), [FastAPI and DRF](../03_fastapi_core/fastapi_vs_drf.md), [From Django to FastAPI](../reference/django_to_fastapi.md).
 

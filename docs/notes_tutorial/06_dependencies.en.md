@@ -1,6 +1,13 @@
-# 6. Dependencies { #dependencies }
+---
+title: "FastAPI Depends Example: Shared Checks, Chains and yield"
+description: "A FastAPI Depends example: one function finds an item or returns 404 for three endpoints, plus a dependency chain, yield, the cache and test overrides."
+---
 
-> The [“Zero to Hero: Notes”](index.md) route · chapter 6 of 24 · [← 5. Rules and Documentation](05_rules_docs.md) · [7. A Project of Files →](07_project.md)
+# FastAPI Depends Example: Shared Checks, Chains and yield { #dependencies }
+
+**In short.** When the same check repeats in several endpoints, move it into a function and connect it with `Depends`. FastAPI calls it before the endpoint and passes the ready result, for example a note that has already been found. If the function has `yield`, the code after it closes the resource.
+
+> The [“Zero to Hero: Notes”](index.md) route · chapter 6 of 24 · [← 5. Validation: Field and Query](05_rules_docs.md) · [7. A Project of Several Files →](07_project.md)
 > Code: [`api_10_depends/main.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/api_10_depends/main.py), [`api_11_depends_chain/main.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/api_11_depends_chain/main.py), [the tests of step 11](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/api_11_depends_chain/tests/test_main.py).
 > Theory: [FastAPI Depends: Dependency Injection with Examples](../03_fastapi_core/dependencies.md), [sub-dependencies](../03_fastapi_core/dependencies.md#sub-dependencies), [`yield`](../03_fastapi_core/dependencies.md#yield), [the lifetime of dependencies](../03_fastapi_core/dependencies_lifecycle.md).
 

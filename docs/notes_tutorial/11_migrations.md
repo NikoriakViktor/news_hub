@@ -1,6 +1,13 @@
-# 11. Міграції Alembic: журнал змін схеми
+---
+title: "Alembic у FastAPI: як додати поле в базу без втрати даних"
+description: "Міграції Alembic у проєкті FastAPI: alembic init, налаштування env.py, autogenerate, upgrade і downgrade, нова колонка без втрати записів, порівняння з Django."
+---
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 11 з 24 (частина 2, крок бази 4 з 4) · [← 10. ORM](10_orm.md) · [11+. Увесь проєкт →](11b_whole_project.md)
+# Alembic у FastAPI: як додати поле в базу без втрати даних
+
+**Коротко.** Міграція – це файл із кроками зміни схеми бази. Після зміни моделі виконай `alembic revision --autogenerate`, прочитай створений файл і застосуй його командою `alembic upgrade head`. Дані в таблиці залишаться, а номер останньої міграції база зберігає сама.
+
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 11 з 24 (частина 2, крок бази 4 з 4) · [← 10. SQLAlchemy ORM: моделі й сесія](10_orm.md) · [11+. Django ORM і SQLAlchemy →](11b_whole_project.md)
 > Код: [`examples/notes_api/db_04_alembic`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/db_04_alembic) — [`migrations/env.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_04_alembic/migrations/env.py), [`migrations/versions/0001_create_notes_table.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_04_alembic/migrations/versions/0001_create_notes_table.py), [`migrations/versions/0002_add_note_content.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_04_alembic/migrations/versions/0002_add_note_content.py), [`notes_app/tables.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_04_alembic/notes_app/tables.py), [`notes_app/db.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_04_alembic/notes_app/db.py).
 > Теорія: [Міграції](../05_databases/migrations.md) — там те саме для новинного агрегатора, з PostgreSQL і асинхронним `env.py`.
 

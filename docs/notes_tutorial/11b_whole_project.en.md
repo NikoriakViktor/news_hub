@@ -1,6 +1,13 @@
-# 11+. The Whole Project: Django ORM and SQLAlchemy
+---
+title: "Django ORM vs SQLAlchemy: One Whole Project Compared"
+description: "Django ORM vs SQLAlchemy on one project: models, relationships, migrations, N+1 queries, transactions and the real SQL that both send to PostgreSQL."
+---
 
-> Route ["Zero to Hero: Notes"](index.md) · chapter 11+ (part 2, after the database steps) · [← 11. Alembic Migrations](11_migrations.md) · [12. Middleware →](12_middleware.md)
+# Django ORM vs SQLAlchemy: One Whole Project Compared
+
+**In short.** Django ORM and SQLAlchemy describe the same tables with classes and send similar SQL to the database. Django does more on its own, while in SQLAlchemy you open a session, call `commit()` and choose how to load relationships yourself. Below, the whole notes project is shown both ways.
+
+> Route ["Zero to Hero: Notes"](index.md) · chapter 11+ (part 2, after the database steps) · [← 11. Alembic: Database Migrations](11_migrations.md) · [12. Middleware: Code Around a Request →](12_middleware.md)
 > Code: [`examples/orm_compare`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/orm_compare) — [`django_side/hello_app/models.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/orm_compare/django_side/hello_app/models.py), [`sqlalchemy_side/notes_app/tables.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/orm_compare/sqlalchemy_side/notes_app/tables.py), [`five_django.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/orm_compare/django_side/five_django.py), [`five_sqlalchemy.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/orm_compare/sqlalchemy_side/five_sqlalchemy.py), [`expected_output/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/orm_compare/expected_output).
 > An infographic with all the tables and SQL logs that you can page through: [Django ORM and SQLAlchemy](orm_compare.html).
 

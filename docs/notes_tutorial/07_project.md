@@ -1,6 +1,13 @@
-# 7. Проєкт з файлів { #project }
+---
+title: "Як розбити main.py на файли у FastAPI: приклад проєкту"
+description: "Як перетворити один main.py на проєкт FastAPI: окремі файли для роутера, моделей, сховища й залежностей, APIRouter з prefix та один об'єкт на весь сервер."
+---
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 7 з 24 · [← 6. Залежності](06_dependencies.md) · [8. Записник забуває все →](08_raw_sql.md)
+# Як розбити main.py на файли у FastAPI: приклад проєкту { #project }
+
+**Коротко.** Розклади `main.py` за ролями: `main.py` створює застосунок, роутер тримає ендпоінти, `schemas.py` – моделі, сховище працює з даними, а залежності все з'єднують. Ендпоінти збирає `APIRouter(prefix="/notes")`, який підключають через `include_router`.
+
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 7 з 24 · [← 6. Depends: спільна перевірка](06_dependencies.md) · [8. SQLite: дані в базі →](08_raw_sql.md)
 > Код: [`examples/notes_api/api_12_project`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_12_project) — [`notes_app/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_12_project/notes_app), [тести](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/api_12_project/tests/test_main.py).
 > Теорія: [Роутери](../03_fastapi_core/routers.md), [Lifespan-залежності](../03_fastapi_core/dependencies_lifecycle.md#lifespan-deps), [Модель відповіді](../03_fastapi_core/responses_and_errors.md#response-model).
 

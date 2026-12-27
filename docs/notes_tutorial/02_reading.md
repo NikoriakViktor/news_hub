@@ -1,6 +1,13 @@
-# 2. Читаємо: одна нотатка, 404 і пошук { #reading }
+---
+title: "FastAPI GET за id: як повернути запис, 404 і пошук"
+description: "GET-запит у FastAPI: один запис за id з адреси, відповідь 404 через HTTPException, пошук і фільтр через параметри запиту та перевірка типів з кодом 422."
+---
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 2 з 24 · [← 1. Перший API](01_first_api.md) · [3. Пишемо →](03_writing.md)
+# FastAPI GET за id: як повернути запис, 404 і пошук { #reading }
+
+**Коротко.** Щоб віддати один запис, постав його номер в адресу: `/notes/{note_id}` і параметр функції `note_id: int`. Якщо запису немає, зроби `raise HTTPException(status_code=404)`. Пошук і фільтри передавай після знака питання: `/notes?search=мол&done=true`.
+
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 2 з 24 · [← 1. Перший API: запуск](01_first_api.md) · [3. POST: створюємо запис →](03_writing.md)
 > Код: [`api_03_path_params`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_03_path_params), [`api_04_not_found`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_04_not_found), [`api_05_query_params`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_05_query_params).
 > Теорія: [Параметри шляху і рядка запиту](../03_fastapi_core/path_and_query.md), [Коди відповідей](../01_http_and_rest/status_codes.md), [Помилка — це `raise`](../03_fastapi_core/responses_and_errors.md#http-exception).
 

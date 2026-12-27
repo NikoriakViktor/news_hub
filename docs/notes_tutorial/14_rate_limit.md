@@ -1,6 +1,13 @@
-# 14. Rate limit: не більше N змін за хвилину { #rate-limit }
+---
+title: "Rate limiting у FastAPI: ліміт запитів і помилка 429"
+description: "Як обмежити кількість запитів у FastAPI: лічильник у Redis, відповідь 429 Too Many Requests, заголовок Retry-After і одна залежність на весь роутер."
+---
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 14 з 24 · [← 13. Кеш у Redis](13_cache.md) · [15. Хто ти: паролі й токени →](15_auth.md)
+# Rate limiting у FastAPI: ліміт запитів і помилка 429 { #rate-limit }
+
+**Коротко.** Rate limiting обмежує, скільки запитів клієнт може зробити за певний час. У FastAPI це зручно зробити залежністю на весь роутер: лічильник у Redis росте з кожною зміною, а після межі сервер відповідає `429 Too Many Requests` із заголовком `Retry-After`.
+
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 14 з 24 · [← 13. Redis: кеш](13_cache.md) · [15. JWT: вхід і паролі →](15_auth.md)
 > Код: [`mw_04_rate_limit/notes_app/rate_limit.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/mw_04_rate_limit/notes_app/rate_limit.py), [`mw_04_rate_limit/notes_app/main.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/mw_04_rate_limit/notes_app/main.py), [тести кроку](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/mw_04_rate_limit/tests/test_main.py).
 > Теорія: [Rate limiting](../06_middleware_cache_jobs/rate_limiting.md), [алгоритми](../06_middleware_cache_jobs/rate_limiting.md#algorithms), [атомарність у Redis](../06_middleware_cache_jobs/rate_limiting.md#atomic), [відповідь `429`](../06_middleware_cache_jobs/rate_limiting.md#response).
 
