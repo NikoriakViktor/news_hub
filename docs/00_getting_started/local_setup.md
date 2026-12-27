@@ -37,6 +37,8 @@ cd news_hub
     pip install -r requirements.txt
     ```
 
+Маєш [`uv`](../notes_tutorial/07b_uv_project.md)? Тоді середовище створювати й вмикати не треба: `uv run --with-requirements requirements.txt fastapi dev` у папці кроку.
+
 Кроки 10–15: `pip install -r requirements-dev.txt` (він сам підтягує `requirements.txt`).
 
 ## 3. Перевір, що крок робочий { #check }

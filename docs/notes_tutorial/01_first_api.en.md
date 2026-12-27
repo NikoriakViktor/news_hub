@@ -114,6 +114,8 @@ You need Python 3.11 or newer: on an older one `pip` will not find a recent Fast
 - `pip install -r requirements.txt` installs `fastapi[standard]`: FastAPI itself, the `fastapi` command and the **uvicorn** server, which listens to the network and passes requests to the application.
 - `fastapi dev` runs the server in development mode: you change a file, and the server restarts by itself. The command learns which variable to run from [`pyproject.toml`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/api_01_hello/pyproject.toml): `entrypoint = "main:app"` means "the file `main.py`, the variable `app`".
 
+The FastAPI documentation recommends doing the same with a tool called `uv`: it creates the environment itself, and you do not have to activate it. For now `pip` is enough, and `uv` will appear in [chapter 7+](07b_uv_project.md), when Taras has to run the project too.
+
 The terminal looks "frozen", and that is normal: the server is running and waiting for requests. Stop it with `Ctrl+C`. In the address `http://127.0.0.1:8000`, `127.0.0.1` is your computer, and `8000` is the port, the number of the "door" behind which the server listens.
 
 ### The result { #result-1 }

@@ -7,7 +7,7 @@ description: "Як перетворити один main.py на проєкт Fas
 
 **Коротко.** Розклади `main.py` за ролями: `main.py` створює застосунок, роутер тримає ендпоінти, `schemas.py` – моделі, сховище працює з даними, а залежності все з'єднують. Ендпоінти збирає `APIRouter(prefix="/notes")`, який підключають через `include_router`.
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 7 з 24 · [← 6. Depends: спільна перевірка](06_dependencies.md) · [8. SQLite: дані в базі →](08_raw_sql.md)
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 7 з 24 · [← 6. Depends: спільна перевірка](06_dependencies.md) · [7+. uv і pyproject.toml →](07b_uv_project.md)
 > Код: [`examples/notes_api/api_12_project`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_12_project) — [`notes_app/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_12_project/notes_app), [тести](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/api_12_project/tests/test_main.py).
 > Теорія: [Роутери](../03_fastapi_core/routers.md), [Lifespan-залежності](../03_fastapi_core/dependencies_lifecycle.md#lifespan-deps), [Модель відповіді](../03_fastapi_core/responses_and_errors.md#response-model).
 
@@ -375,6 +375,8 @@ GET /notes   -> [{"id":1,"title":"Купити молоко","done":false},{"id"
     Зберігати їх не в пам'яті процесу, а в **файлі бази даних** на диску. Змінюється лише `storage.py` (і `get_storage`): там, де був словник, буде SQL. Роутер працює з `StorageDep` і не знає, що всередині, — саме для цього Дмитро й відокремив сховище.
 
 У Django-сайті Дмитра такого не було: там з першого дня `models.py` і база. У FastAPI базу підключають самі. У [розділі 8](08_raw_sql.md) Дмитро почне з найпростішого — SQLite і сирого SQL.
+
+Але перед цим на нього чекає коротша історія: Тарас клонував проєкт, і в нього він не запускається. Як зробити, щоб на обох комп'ютерах було однаково, — у [розділі 7+ про `uv` і `pyproject.toml`](07b_uv_project.md).
 
 **Офіційна документація FastAPI:**
 

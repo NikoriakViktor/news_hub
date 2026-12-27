@@ -7,7 +7,7 @@ description: "FastAPI з базою SQLite без ORM: таблиця, INSERT, S
 
 **Коротко.** Дані у змінній Python зникають після перезапуску сервера, тому їх зберігають у базі. Для початку досить SQLite: модуль `sqlite3` уже є в Python, а база – це один файл. З'єднання відкривай на кожен запит, а значення передавай через `?`, щоб уникнути SQL-ін'єкції.
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 8 з 24 (частина 2, крок бази 1 з 4) · [← 7. Проєкт з кількох файлів](07_project.md) · [9. SQLAlchemy: engine і пул →](09_engine.md)
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 8 з 24 (частина 2, крок бази 1 з 4) · [← 7+. uv і pyproject.toml](07b_uv_project.md) · [9. SQLAlchemy: engine і пул →](09_engine.md)
 > Код: [`examples/notes_api/db_01_sqlite_raw`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/db_01_sqlite_raw) — [`notes_app/db.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_01_sqlite_raw/notes_app/db.py), [`notes_app/storage.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_01_sqlite_raw/notes_app/storage.py), [`sql_injection_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_01_sqlite_raw/sql_injection_demo.py).
 > Теорія: [Частина V. Бази даних](../05_databases/README.md) — там те саме для новинного агрегатора, в асинхронному варіанті.
 
