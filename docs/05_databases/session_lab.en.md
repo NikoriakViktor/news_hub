@@ -1,4 +1,11 @@
-# SQLAlchemy 2 in practice. Why an id does not yet mean the news item is saved
+---
+title: "SQLAlchemy Session: flush vs commit and rollback"
+description: "How a SQLAlchemy 2 Session works: when an object gets its id, flush vs commit, what rollback does, plus Mapped, mapped_column and relationship in practice."
+---
+
+# SQLAlchemy Session: flush vs commit and rollback
+
+**In short.** `flush()` sends the `INSERT` to the database and the object gets its `id`, but the row can still be cancelled. `commit()` makes it final, and `rollback()` takes everything back. So having an `id` does not mean the data is saved: another request sees it only after `commit()`.
 
 Dmytro shows Taras the import log. The database gave the first news item number 1. The second one came with the same URL. After the error Taras opened the feed and saw an empty list.
 

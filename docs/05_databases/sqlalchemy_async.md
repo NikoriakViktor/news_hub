@@ -1,4 +1,11 @@
-# SQLAlchemy 2 async: Core, ORM, сесія і завантаження зв'язків
+---
+title: "SQLAlchemy async: сесія, select і selectinload у FastAPI"
+description: "SQLAlchemy async з FastAPI: create_async_engine, AsyncSession, select, чому ліниве завантаження падає, N+1, selectinload чи joinedload і масовий запис."
+---
+
+# SQLAlchemy async: сесія, select і selectinload у FastAPI
+
+**Коротко.** Для асинхронної роботи створи `create_async_engine` з драйвером `asyncpg` чи `aiosqlite` і `async_sessionmaker`, а запити виконуй через `await session.execute(select(...))`. Зв'язки завантажуй наперед через `selectinload`: звернення до незавантаженого зв'язку в async падає з помилкою.
 
 У [практикумі](session_lab.md) ти бачив дві команди SELECT для редакції та її новин. Що станеться з кількістю запитів, коли редакцій стане сто?
 
@@ -102,10 +109,10 @@ flowchart LR
 
 | Об'єкт | Що це | Скільки |
 |---|---|---|
-| `AsyncEngine` (`create_async_engine`) | діалект + драйвер + **пул з'єднань** | один на процес ([Пул з'єднань](connection_pool.md)) |
+| `AsyncEngine` (`create_async_engine`) | діалект + драйвер + **пул з'єднань** | один на процес ([Пул з'єднань SQLAlchemy: pool_size, max_overflow, помилки](connection_pool.md)) |
 | `AsyncConnection` (`engine.connect()`, `engine.begin()`) | одне з'єднання з пулу; виконує Core-запити, повертає `Row` | на час операції |
 | `async_sessionmaker` | фабрика сесій з налаштуваннями (`expire_on_commit`, `autoflush`) | одна |
-| `AsyncSession` | **робоче місце**: тримає транзакцію, identity map і список змін | одна на HTTP-запит ([Транзакції й Unit of Work](transactions_and_uow.md)) |
+| `AsyncSession` | **робоче місце**: тримає транзакцію, identity map і список змін | одна на HTTP-запит ([Транзакції SQLAlchemy: commit, rollback і Unit of Work](transactions_and_uow.md)) |
 
 Сесія не тримає з'єднання постійно: бере його з пулу на першому запиті й віддає після `commit()`/`rollback()`/`close()`.
 
@@ -211,11 +218,11 @@ row.views = News.views + 1                          # UPDATE … SET views = vie
    після refresh: 541
 ```
 
-Атрибуту можна присвоїти SQL-вираз — і `flush` відправить атомарний `UPDATE … SET views = views + 1`. Але до `flush` в атрибуті лежить не число, а вираз (`int(row.views)` чи `row.views or 0` дають `TypeError`), а після `flush` атрибут **прострочений** (expired): SQLAlchemy не знає, яке значення порахувала база, і хоче його перечитати — в async це знову `MissingGreenlet`. Потрібне значення — `await session.refresh(row, ["views"])`. Простіше — `update(News).where(...).values(views=News.views + 1)`: це той самий атомарний `UPDATE`, і SQLAlchemy сама оновить об'єкт у сесії ([Транзакції й Unit of Work](transactions_and_uow.md#lost-update)).
+Атрибуту можна присвоїти SQL-вираз — і `flush` відправить атомарний `UPDATE … SET views = views + 1`. Але до `flush` в атрибуті лежить не число, а вираз (`int(row.views)` чи `row.views or 0` дають `TypeError`), а після `flush` атрибут **прострочений** (expired): SQLAlchemy не знає, яке значення порахувала база, і хоче його перечитати — в async це знову `MissingGreenlet`. Потрібне значення — `await session.refresh(row, ["views"])`. Простіше — `update(News).where(...).values(views=News.views + 1)`: це той самий атомарний `UPDATE`, і SQLAlchemy сама оновить об'єкт у сесії ([Транзакції SQLAlchemy: commit, rollback і Unit of Work](transactions_and_uow.md#lost-update)).
 
 ## N+1 і стратегії завантаження { #n-plus-one }
 
-Що таке N+1 і скільки він коштує на 500 джерелах — у [SQL для API](sql_for_api.md#n-plus-one). Тут — які запити будує кожна стратегія.
+Що таке N+1 і скільки він коштує на 500 джерелах — у [SQL запити для API](sql_for_api.md#n-plus-one). Тут — які запити будує кожна стратегія.
 
 ```python title="sqlalchemy_demo.py (фрагмент)"
 sources = (await session.scalars(select(Source).order_by(Source.id))).all()
@@ -311,7 +318,7 @@ new_ids = (await session.scalars(insert(Source).returning(Source.id), [{"name": 
    insert().returning(id): [5, 6]
 ```
 
-`session.add()` для тисяч об'єктів — це тисячі об'єктів у пам'яті й identity map. `session.execute(insert(Model), [dict, dict, …])` (ORM bulk insert) відправляє один `INSERT` на пачку й з `.returning()` повертає `id`. Для «вставити, якщо немає» — `postgresql.insert(...).on_conflict_do_nothing()` ([Транзакції й Unit of Work](transactions_and_uow.md#on-conflict)).
+`session.add()` для тисяч об'єктів — це тисячі об'єктів у пам'яті й identity map. `session.execute(insert(Model), [dict, dict, …])` (ORM bulk insert) відправляє один `INSERT` на пачку й з `.returning()` повертає `id`. Для «вставити, якщо немає» — `postgresql.insert(...).on_conflict_do_nothing()` ([Транзакції SQLAlchemy: commit, rollback і Unit of Work](transactions_and_uow.md#on-conflict)).
 
 ## У News Hub { #news-hub }
 
@@ -358,7 +365,7 @@ new_ids = (await session.scalars(insert(Source).returning(Source.id), [{"name": 
 
 ## Безпека { #security }
 
-- **`text()` — лише з параметрами** (`:name` + словник). `select().where(News.lang == value)` параметризує сам. Демонстрація ін'єкції через f-рядок у `text()` — у [SQL для API](sql_for_api.md#security).
+- **`text()` — лише з параметрами** (`:name` + словник). `select().where(News.lang == value)` параметризує сам. Демонстрація ін'єкції через f-рядок у `text()` — у [SQL запити для API](sql_for_api.md#security).
 - **`literal_binds=True` — лише для налагодження.** Він вставляє значення в текст SQL; виконувати такий рядок з даними користувача — та сама ін'єкція.
 - **Не віддавай об'єкт ORM як є.** `response_model` з явним списком полів — фільтр: `password_hash` у рядку є, у відповіді — ні ([`from_attributes`](../02_typing_and_pydantic/config_dict.md#from-attributes)). Об'єкт ORM, перетворений через `__dict__` чи `jsonable_encoder` без моделі, віддасть усе, що завантажено.
 - **Ліниве завантаження — ще й витік даних.** Зв'язок, який Pydantic «дочитав» через `from_attributes` (у синхронному коді це не падає), може віддати пов'язані об'єкти, які ендпоінт не збирався показувати. `lazy="raise"` робить кожне завантаження явним.
@@ -387,6 +394,6 @@ new_ids = (await session.scalars(insert(Source).returning(Source.id), [{"name": 
 
 ## Що далі { #next }
 
-[Транзакції й Unit of Work](transactions_and_uow.md) — коли сесія робить `COMMIT`, що ламає її до `rollback()`, `expire_on_commit` і що буде, коли два запити змінюють один рядок одночасно.
+[Транзакції SQLAlchemy: commit, rollback і Unit of Work](transactions_and_uow.md) — коли сесія робить `COMMIT`, що ламає її до `rollback()`, `expire_on_commit` і що буде, коли два запити змінюють один рядок одночасно.
 
 **Джерела:** SQLAlchemy 2.0 — [Asynchronous I/O (asyncio)](https://docs.sqlalchemy.org/en/20/orm/extensions/asyncio.html) (розділи «Preventing Implicit IO when Using AsyncSession», «Using AsyncSession with Concurrent Tasks»), [ORM Querying Guide — Relationship Loading Techniques](https://docs.sqlalchemy.org/en/20/orm/queryguide/relationships.html), [Session Basics](https://docs.sqlalchemy.org/en/20/orm/session_basics.html), [ORM Bulk INSERT](https://docs.sqlalchemy.org/en/20/orm/queryguide/dml.html), [Error Messages — MissingGreenlet](https://docs.sqlalchemy.org/en/20/errors.html#error-xd2s); FastAPI — [SQL (Relational) Databases](https://fastapi.tiangolo.com/tutorial/sql-databases/).

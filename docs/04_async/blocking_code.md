@@ -1,4 +1,11 @@
-# Блокуючий код: каскадний ефект і як його знайти
+---
+title: "Чому FastAPI зависає: блокуючий код в async def"
+description: "Чому один ендпоінт зупиняє весь сервер FastAPI: requests, time.sleep і bcrypt в async def, чим їх замінити і як знайти блокуючий виклик у коді."
+---
+
+# Чому FastAPI зависає: блокуючий код в async def
+
+**Коротко.** FastAPI зависає, коли в `async def` є виклик без `await`, який довго чекає або рахує: `requests.get`, `time.sleep`, синхронний драйвер бази. Він тримає цикл подій, і стоять усі запити. Заміни його асинхронним, перенеси в потік через `run_in_threadpool` або оголоси ендпоінт як `def`.
 
 > **Що ти винесеш з цього розділу.** Ти побачиш, як один виклик без `await` у `async def` зупиняє **весь** сервер, а не лише свій ендпоінт, і чому під навантаженням це розкручується в падіння. Спершу — на чистому `asyncio`, без FastAPI: три «запити» і «пульс», який показує, чи вільний цикл подій. Потім — на справжньому uvicorn: мережевий виклик через `requests`, обчислення на процесорі і перевірка пароля `bcrypt`, кожен з правильною заміною. Наостанок — як знайти блокування, що лишилось: debug-режим asyncio, датчик лагу циклу і навантаження з пробою `/health`. Код: [`blocking_plain_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/blocking_plain_demo.py) (чистий asyncio), [`blocking_app.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/blocking_app.py) і [`blocking_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/blocking_demo.py) (FastAPI під uvicorn). Версії: Python 3.12, FastAPI 0.168.1, uvicorn 0.58, httpx 0.29, bcrypt 5.1; запуск 2026-12-16.
 
@@ -16,14 +23,14 @@ async def with_requests(delay: float = 0.5) -> dict:
 
 Дмитро дивується: «Стрічка й `/health` — інші ендпоінти. Вони взагалі не ходять у мережу».
 
-??? question "Подумай: з розділу [Три типи ендпоінтів](endpoint_types.md#where) ти знаєш, де FastAPI виконує `async def`. Що відбувається з усіма іншими запитами, поки `requests.get` чекає відповідь джерела?"
+??? question "Подумай: з розділу [async def чи def](endpoint_types.md#where) ти знаєш, де FastAPI виконує `async def`. Що відбувається з усіма іншими запитами, поки `requests.get` чекає відповідь джерела?"
     `async def` FastAPI виконує прямо в **циклі подій** — в одному-єдиному потоці процесу. `requests.get` — звичайна функція: вона не віддає керування через `await`, а просто сидить і чекає мережу. Поки вона чекає, потік циклу зайнятий, і цикл не може переключитись ні на `/health`, ні на стрічку. Отже, чекає **весь процес**.
 
     Різниця з `await` — у тому, **хто** чекає. З `await` чекає корутина, а цикл тим часом обслуговує інших. Без `await` чекає сам цикл.
 
 ## Ідея: офіціант, який пішов смажити котлету { #idea }
 
-У розділі [Три типи ендпоінтів](endpoint_types.md#problem) ресторан мав одного офіціанта — **цикл подій** — і кухню на 40 кухарів — **пул потоків**. Офіціант швидкий, бо ніколи не стоїть на місці: прийняв замовлення, передав на кухню, пішов до наступного столика, повернувся, коли страва готова. Його «повернусь, коли буде готово» — це `await`.
+У розділі [async def чи def](endpoint_types.md#problem) ресторан мав одного офіціанта — **цикл подій** — і кухню на 40 кухарів — **пул потоків**. Офіціант швидкий, бо ніколи не стоїть на місці: прийняв замовлення, передав на кухню, пішов до наступного столика, повернувся, коли страва готова. Його «повернусь, коли буде готово» — це `await`.
 
 А тепер офіціант сам пішов на кухню смажити котлету. П'ять хвилин у залі ніхто не приймає замовлень, не приносить рахунків, не наливає води. Котлета вийде так само смачною — але весь зал простоїть. Блокуючий виклик в `async def` — це і є офіціант біля плити.
 
@@ -147,7 +154,7 @@ async def with_httpx(request: Request, delay: float = 0.5) -> dict:
 ```
 
 - `/requests` — як в історії: `async def` + блокуючий `requests`.
-- `/requests-def` — **той самий** код, лише `def` замість `async def`. FastAPI виконає його в пулі потоків ([Три типи ендпоінтів](endpoint_types.md#where)).
+- `/requests-def` — **той самий** код, лише `def` замість `async def`. FastAPI виконає його в пулі потоків ([async def чи def](endpoint_types.md#where)).
 - `/httpx` — асинхронний клієнт `httpx.AsyncClient` з `await`.
 
 Клієнт `httpx` створюється **один раз** при старті в `lifespan` і закривається при зупинці — так само, як пул процесів і датчик лагу нижче:
@@ -284,7 +291,7 @@ async def login_in_thread() -> dict:
     return {"ok": await run_in_threadpool(bcrypt.checkpw, b"wrong", PASSWORD_HASH)}     # bcrypt відпускає GIL
 ```
 
-`run_in_threadpool` (з `fastapi.concurrency`) — той самий пул потоків, що й для `def`-ендпоінтів ([Три типи ендпоінтів](endpoint_types.md#where)).
+`run_in_threadpool` (з `fastapi.concurrency`) — той самий пул потоків, що й для `def`-ендпоінтів ([async def чи def](endpoint_types.md#where)).
 
 ??? question "Подумай: `bcrypt` — теж обчислення. Чи допоможе тут потік, якщо з `crunch` він не допоміг?"
     ```text
@@ -314,7 +321,7 @@ async def login_in_thread() -> dict:
 | читання великого файлу `open(...).read()` | `await run_in_threadpool(...)` (бібліотека `aiofiles` робить те саме — потоками) | — |
 | `socket.gethostbyname` | `await loop.getaddrinfo(...)` (asyncio сам виконує його в потоці) | — |
 
-`run_in_threadpool` чи `asyncio.to_thread`? У [простому Python](#plain-python) був `asyncio.to_thread` — він зі стандартної бібліотеки. У застосунку FastAPI краще `run_in_threadpool`: він іде в той самий пул з лімітом 40, що й `def`-ендпоінти, і вся синхронна робота лишається під одним лімітером ([Три типи ендпоінтів: розмір пулу](endpoint_types.md#thread-limit)).
+`run_in_threadpool` чи `asyncio.to_thread`? У [простому Python](#plain-python) був `asyncio.to_thread` — він зі стандартної бібліотеки. У застосунку FastAPI краще `run_in_threadpool`: він іде в той самий пул з лімітом 40, що й `def`-ендпоінти, і вся синхронна робота лишається під одним лімітером ([async def чи def: розмір пулу](endpoint_types.md#thread-limit)).
 
 ## Як знайти блокування { #find }
 
@@ -428,6 +435,6 @@ async def watch_lag(interval: float = 0.05) -> None:
 
 ## Що далі { #next }
 
-[Паралельні запити: `gather`, `TaskGroup`, `Semaphore`, тайм-аути](concurrency_patterns.md). Ми навчились не блокувати цикл. Але Дмитрові треба більше: забрати сім сторінок джерела **одночасно**, і щоб одна впала чи зависла сторінка не зіпсувала решту.
+[asyncio gather, TaskGroup і Semaphore: приклади](concurrency_patterns.md). Ми навчились не блокувати цикл. Але Дмитрові треба більше: забрати сім сторінок джерела **одночасно**, і щоб одна впала чи зависла сторінка не зіпсувала решту.
 
 **Джерела:** Python — [Developing with asyncio](https://docs.python.org/3/library/asyncio-dev.html) (розділи «Debug Mode», «Running Blocking Code»), [`loop.run_in_executor`](https://docs.python.org/3/library/asyncio-eventloop.html#asyncio.loop.run_in_executor), [`loop.slow_callback_duration`](https://docs.python.org/3/library/asyncio-eventloop.html#asyncio.loop.slow_callback_duration), [`asyncio.to_thread`](https://docs.python.org/3/library/asyncio-task.html#asyncio.to_thread); FastAPI — [Concurrency and async / await](https://fastapi.tiangolo.com/async/); HTTPX — [Async Support](https://www.python-httpx.org/async/); [bcrypt на PyPI](https://pypi.org/project/bcrypt/).

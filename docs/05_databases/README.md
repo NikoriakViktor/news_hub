@@ -1,4 +1,11 @@
-# Частина V. Бази даних: SQLAlchemy async і Alembic
+---
+title: "FastAPI і база даних: SQLAlchemy, сесії, Alembic"
+description: "Як підключити базу даних до FastAPI: SQL для API, SQLAlchemy 2 async, сесія на запит, транзакції, Repository, пул з'єднань і міграції Alembic."
+---
+
+# FastAPI і база даних: SQLAlchemy, сесії, Alembic
+
+**Коротко.** FastAPI не має власної бази чи ORM, тож частини збирають самі: драйвер передає запити, SQLAlchemy будує SQL і зв'язує рядки з об'єктами, сесія тримає транзакцію, а Alembic змінює схему. Ендпоінт отримує сесію через `Depends`.
 
 SQLAlchemy 2 в асинхронному режимі, сесія і транзакція на запит, патерни Repository і Unit of Work, пул з'єднань, міграції Alembic.
 
@@ -27,7 +34,7 @@ flowchart BT
 
 | Сходинка | Що пишеш | Що вона ховає | Де розібрано |
 |---|---|---|---|
-| 1. драйвер (`sqlite3`, `asyncpg`) | `conn.execute("SELECT … WHERE lang = ?", (lang,))` | лише мережу й протокол бази | [SQL для API](sql_for_api.md) |
+| 1. драйвер (`sqlite3`, `asyncpg`) | `conn.execute("SELECT … WHERE lang = ?", (lang,))` | лише мережу й протокол бази | [SQL запити для API](sql_for_api.md) |
 | 2. SQLAlchemy Core | `select(news).where(news.c.lang == lang)` | текст SQL, різницю діалектів (`?` чи `%(lang_1)s`), передавання значень через параметри | [SQLAlchemy async](sqlalchemy_async.md#core-orm) |
 | 3. SQLAlchemy ORM | `session.add(NewsRow(...))`, `row.title` | кортежі → об'єкти, `INSERT`/`UPDATE` зі змін атрибутів, транзакцію | [SQLAlchemy async](sqlalchemy_async.md), [транзакції](transactions_and_uow.md) |
 | 4. Репозиторій | `await repo.latest(10)` | який саме запит потрібен; у тестах — що бази немає | [Repository](repository_pattern.md) |
@@ -41,13 +48,13 @@ flowchart BT
 
 | Розділ | Код | Стан |
 |---|---|---|
-| [SQL для API](sql_for_api.md) | — | готово |
+| [SQL запити для API](sql_for_api.md) | — | готово |
 | [Від Mapped до rollback](session_lab.md) | `examples/databases/session_lab.py` | готово |
 | [SQLAlchemy async](sqlalchemy_async.md) | `steps/03_sqlalchemy_alembic/news_hub/db.py`, `tables.py` | готово |
-| [Транзакції й Unit of Work](transactions_and_uow.md) | — | готово |
+| [Транзакції SQLAlchemy: commit, rollback і Unit of Work](transactions_and_uow.md) | — | готово |
 | [Django ORM і SQLAlchemy — хто відповідає за запис](orm_architecture.md) | `examples/databases/orm_architecture.py` | готово |
-| [Патерн Repository](repository_pattern.md) | — | готово |
-| [Пул з'єднань](connection_pool.md) | — | готово |
+| [Патерн Repository на Python: приклад із SQLAlchemy](repository_pattern.md) | — | готово |
+| [Пул з'єднань SQLAlchemy: pool_size, max_overflow, помилки](connection_pool.md) | — | готово |
 | [Міграції Alembic](migrations.md) | `steps/03_sqlalchemy_alembic/migrations/` | готово |
 
 ## На практиці — Zero to Hero
@@ -55,7 +62,7 @@ flowchart BT
 - [Крок 3. База даних: SQLAlchemy і Alembic](../tutorials/03_sqlalchemy_alembic/index.md) — `steps/03_sqlalchemy_alembic`
 - Маршрут нотаток — [розділи 8–11](../notes_tutorial/08_raw_sql.md): ті самі сходи — сирий SQL, engine, ORM, міграції, — але синхронно і на SQLite.
 
-Далі: [SQL для API](sql_for_api.md) — запити, індекси й обмеження, які ховаються під кожною сходинкою.
+Далі: [SQL запити для API](sql_for_api.md) — запити, індекси й обмеження, які ховаються під кожною сходинкою.
 
 **Ще не обрав базу?** У книзі «Архітектура і патерни на Python»: [SQL, документи, граф чи вектори](https://nikoriak.dev/python-architecture-patterns/architecture/choose_database/) і [як спроєктувати таблиці](https://nikoriak.dev/python-architecture-patterns/architecture/schema_design/).
 

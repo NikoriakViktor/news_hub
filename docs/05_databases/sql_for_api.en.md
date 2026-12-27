@@ -1,4 +1,11 @@
-# The SQL an API needs
+---
+title: "SQL Queries for APIs: SELECT, JOIN, GROUP BY, Indexes"
+description: "SQL queries with examples for an API: SELECT and WHERE, NULL, GROUP BY, JOIN vs LEFT JOIN, WITH, indexes and EXPLAIN, transactions and the N+1 problem."
+---
+
+# SQL Queries for APIs: SELECT, JOIN, GROUP BY, Indexes
+
+**In short.** A SQL query tells the database which data you need: `SELECT` picks columns, `WHERE` filters rows, `JOIN` connects tables, `GROUP BY` counts totals. For a query to be fast, the column in the condition should have an index, and `EXPLAIN` helps you check that.
 
 ## The problem { #problem }
 
@@ -147,7 +154,7 @@ DETAIL:  Key (id)=(1) is still referenced from table "news".
 ```
 
 - **`RETURNING`** returns what the database wrote, in the same query: the new `id` after `INSERT`, the new value after `UPDATE`. A `201` or `200` response with a body does not need a second `SELECT`.
-- **`views = views + 1`** is calculated by the database, at the moment of writing. That is not the same as "read `views` in Python, add 1, write": why, is on the page [Transactions and Unit of Work](transactions_and_uow.md#lost-update).
+- **`views = views + 1`** is calculated by the database, at the moment of writing. That is not the same as "read `views` in Python, add 1, write": why, is on the page [SQLAlchemy Transactions: Rollback and Unit of Work](transactions_and_uow.md#lost-update).
 - **A foreign key protects from deletion too**: a source that has news items cannot be deleted. Other options are set in the schema: `REFERENCES sources (id) ON DELETE CASCADE` (delete the news items together with the source) or `ON DELETE SET NULL`.
 
 !!! danger "Don't forget `WHERE`"
@@ -590,7 +597,7 @@ ROLLBACK
  фонд  | 700.00
 ```
 
-- The second `UPDATE` violated the `CHECK`. After an error the transaction is **broken**: PostgreSQL does not run even a `SELECT` in it until there is a `ROLLBACK`. In SQLAlchemy this is `PendingRollbackError` ([Transactions and Unit of Work](transactions_and_uow.md#broken-session)).
+- The second `UPDATE` violated the `CHECK`. After an error the transaction is **broken**: PostgreSQL does not run even a `SELECT` in it until there is a `ROLLBACK`. In SQLAlchemy this is `PendingRollbackError` ([SQLAlchemy Transactions: Rollback and Unit of Work](transactions_and_uow.md#broken-session)).
 - The first `UPDATE`, the +900 for the author, was cancelled together with everything else: the balances are as they were before `BEGIN`.
 - `numeric(10, 2)` is an exact decimal number; in Python it arrives as `Decimal`. For money, not `float`.
 
@@ -603,7 +610,7 @@ The properties of transactions are known by the short name **ACID**:
 | **Isolation** | parallel transactions do not see each other's unfinished changes |
 | **Durability** | after `COMMIT` the changes survive even a server power-off |
 
-Without `BEGIN` every `psql` command is a separate transaction with an immediate `COMMIT`. **Isolation** comes in different levels: PostgreSQL's default is `READ COMMITTED`, and two reads in one transaction may see different data. Levels, the lost update, `SELECT … FOR UPDATE` and `ON CONFLICT` are on the page [Transactions and Unit of Work](transactions_and_uow.md#isolation).
+Without `BEGIN` every `psql` command is a separate transaction with an immediate `COMMIT`. **Isolation** comes in different levels: PostgreSQL's default is `READ COMMITTED`, and two reads in one transaction may see different data. Levels, the lost update, `SELECT … FOR UPDATE` and `ON CONFLICT` are on the page [SQLAlchemy Transactions: Rollback and Unit of Work](transactions_and_uow.md#isolation).
 
 ## N+1: a hundred and one queries instead of two { #n-plus-one }
 

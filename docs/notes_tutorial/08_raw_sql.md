@@ -128,7 +128,7 @@ CREATE TABLE IF NOT EXISTS notes (
 
     Поки транзакція не закрита, зміну бачить лише її власне з'єднання. Для API це підступна помилка: `POST` відповів `201` з новим id, а нотатки в базі немає.
 
-Докладно про транзакції, ізоляцію і чому «усе або нічого» важливе для API — у [Транзакції й Unit of Work](../05_databases/transactions_and_uow.md) (там async-приклади новинного агрегатора).
+Докладно про транзакції, ізоляцію і чому «усе або нічого» важливе для API — у [Транзакції SQLAlchemy: commit, rollback і Unit of Work](../05_databases/transactions_and_uow.md) (там async-приклади новинного агрегатора).
 
 ## Теорія: з'єднання на кожен запит { #theory-connection }
 
@@ -521,4 +521,4 @@ git diff --no-index --stat examples/notes_api/api_12_project/notes_app examples/
 
 **Точка росту.** SQL, написаний руками, прив'язаний до SQLite: `sqlite3.connect`, знаки `?`, `cursor.lastrowid`. А на сервері зазвичай PostgreSQL. У [розділі 9](09_engine.md) той самий SQL поїде через SQLAlchemy — адреса бази одним рядком, пул з'єднань і іменовані параметри.
 
-Документація: [`sqlite3` — туторіал](https://docs.python.org/3/library/sqlite3.html#sqlite3-tutorial), [транзакції в `sqlite3`](https://docs.python.org/3/library/sqlite3.html#sqlite3-controlling-transactions), [залежності з `yield`](https://fastapi.tiangolo.com/uk/tutorial/dependencies/dependencies-with-yield/), [lifespan-залежності](https://fastapi.tiangolo.com/uk/advanced/lifespan/). SQL для API — запити, індекси, обмеження — у [SQL, яке потрібне API](../05_databases/sql_for_api.md).
+Документація: [`sqlite3` — туторіал](https://docs.python.org/3/library/sqlite3.html#sqlite3-tutorial), [транзакції в `sqlite3`](https://docs.python.org/3/library/sqlite3.html#sqlite3-controlling-transactions), [залежності з `yield`](https://fastapi.tiangolo.com/uk/tutorial/dependencies/dependencies-with-yield/), [lifespan-залежності](https://fastapi.tiangolo.com/uk/advanced/lifespan/). SQL для API — запити, індекси, обмеження — у [SQL запити з прикладами: SELECT, JOIN, GROUP BY, індекси](../05_databases/sql_for_api.md).

@@ -1,4 +1,11 @@
-# Django ORM and SQLAlchemy. Who saves a news item, and who can undo it?
+---
+title: "Active Record vs Data Mapper: Django ORM and SQLAlchemy"
+description: "How Django ORM and SQLAlchemy differ by design: Active Record vs Data Mapper, who saves an object, and why a rollback did not undo a record. With a test."
+---
+
+# Active Record vs Data Mapper: Django ORM and SQLAlchemy
+
+**In short.** In Django an object saves itself: `story.save()`, which is Active Record. In SQLAlchemy a class describes the data and the session saves it, which is Data Mapper. Without an explicit transaction Django commits every `save()` separately, while a SQLAlchemy session gathers changes until `commit()`, so they can be undone together.
 
 Dmytro is moving news publishing from Django to FastAPI. Taras brings a bug report. Moderation rejected an item, but readers already see it in the feed. The publication log is empty.
 

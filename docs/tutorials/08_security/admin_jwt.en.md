@@ -650,7 +650,7 @@ The output reads: the per-address limit is removed, only the per-name counter is
 ??? question "Think: why would `await` not help here? The endpoint is asynchronous."
     `await` gives control back to the event loop only where something is being **waited** for: the network, the disk, `asyncio.sleep`. bcrypt waits for nothing: it computes, and all that time it occupies the only thread in which the event loop runs. An `async def` without a single `await` inside blocks just like an ordinary function. So slow computation is moved into a separate thread: `run_in_threadpool` starts the function in a thread pool, and meanwhile the event loop serves other requests.
 
-**The change.** `await run_in_threadpool(authenticate, settings, body.username, body.password)`: bcrypt goes into the thread pool, and the event loop is free (an experiment with bcrypt in the event loop is in [Blocking code](../../04_async/blocking_code.md#bcrypt)).
+**The change.** `await run_in_threadpool(authenticate, settings, body.username, body.password)`: bcrypt goes into the thread pool, and the event loop is free (an experiment with bcrypt in the event loop is in [Why the Server Freezes](../../04_async/blocking_code.md#bcrypt)).
 
 **The result.** uvicorn, a hash with 12 rounds, 5 simultaneous logins and `GET /health` 50 ms after them; 5 runs each (measured on a copy of the step):
 

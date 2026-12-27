@@ -147,7 +147,7 @@ What matters here:
 ??? question "Think: why is there a `threading.Lock` in a storage that lives in the memory of one process?"
     Because synchronous FastAPI routes (`def`, not `async def`) run in a thread pool. Two `POST` requests can write at the same time, in two threads.
 
-    Without a lock both can see "there is no such key yet" and both write. Then one record silently overwrites the other, and neither gets `409`. `with self._lock:` makes the check and the write one indivisible action ([three kinds of endpoints](../04_async/endpoint_types.md)).
+    Without a lock both can see "there is no such key yet" and both write. Then one record silently overwrites the other, and neither gets `409`. `with self._lock:` makes the check and the write one indivisible action ([async def or def](../04_async/endpoint_types.md)).
 
 ### The application factory { #factory }
 

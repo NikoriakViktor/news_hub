@@ -1,4 +1,11 @@
-# The connection pool
+---
+title: "SQLAlchemy Connection Pool: pool_size and max_overflow"
+description: "A SQLAlchemy connection pool with PostgreSQL: pool_size, max_overflow, pool_pre_ping, TimeoutError, too many connections, and the math for many workers."
+---
+
+# SQLAlchemy Connection Pool: pool_size and max_overflow
+
+**In short.** A pool keeps database connections open so that a new one is not created for every request. By default there are 5 permanent ones (`pool_size`) and 10 more at peak (`max_overflow`). Every process has its own pool, so multiply their sum by the number of processes: the total must be below `max_connections` in PostgreSQL.
 
 ## The problem { #problem }
 

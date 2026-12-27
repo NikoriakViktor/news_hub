@@ -1,4 +1,11 @@
-# SQL, яке потрібне API
+---
+title: "SQL запити з прикладами: SELECT, JOIN, GROUP BY, індекси"
+description: "Базові SQL запити на прикладах для API: SELECT і WHERE, NULL, GROUP BY, JOIN і LEFT JOIN, WITH, індекси й EXPLAIN, транзакції і проблема N+1."
+---
+
+# SQL запити з прикладами: SELECT, JOIN, GROUP BY, індекси
+
+**Коротко.** SQL запит каже базі, які дані потрібні: `SELECT` вибирає стовпці, `WHERE` фільтрує рядки, `JOIN` з'єднує таблиці, `GROUP BY` рахує підсумки. Щоб запит був швидким, стовпець з умови має мати індекс, а перевірити це допомагає `EXPLAIN`.
 
 ## Проблема { #problem }
 
@@ -145,7 +152,7 @@ DETAIL:  Key (id)=(1) is still referenced from table "news".
 ```
 
 - **`RETURNING`** повертає те, що записала база, тим самим запитом: новий `id` після `INSERT`, нове значення після `UPDATE`. Відповідь `201` чи `200` з тілом не потребує другого `SELECT`.
-- **`views = views + 1`** обчислює база, у момент запису. Це не те саме, що «прочитати `views` у Python, додати 1, записати» — чому, на сторінці [Транзакції й Unit of Work](transactions_and_uow.md#lost-update).
+- **`views = views + 1`** обчислює база, у момент запису. Це не те саме, що «прочитати `views` у Python, додати 1, записати» — чому, на сторінці [Транзакції SQLAlchemy: commit, rollback і Unit of Work](transactions_and_uow.md#lost-update).
 - **Зовнішній ключ захищає й від видалення**: джерело з новинами видалити не можна. Інші варіанти задаються в схемі: `REFERENCES sources (id) ON DELETE CASCADE` (видалити новини разом із джерелом) або `ON DELETE SET NULL`.
 
 !!! danger "`WHERE` — не забувай"
@@ -586,7 +593,7 @@ ROLLBACK
  фонд  | 700.00
 ```
 
-- Другий `UPDATE` порушив `CHECK`. Після помилки транзакція **зламана**: навіть `SELECT` у ній PostgreSQL не виконує, доки не буде `ROLLBACK`. У SQLAlchemy це `PendingRollbackError` ([Транзакції й Unit of Work](transactions_and_uow.md#broken-session)).
+- Другий `UPDATE` порушив `CHECK`. Після помилки транзакція **зламана**: навіть `SELECT` у ній PostgreSQL не виконує, доки не буде `ROLLBACK`. У SQLAlchemy це `PendingRollbackError` ([Транзакції SQLAlchemy: commit, rollback і Unit of Work](transactions_and_uow.md#broken-session)).
 - Перший `UPDATE` — +900 автору — скасовано разом з усім: баланси як до `BEGIN`.
 - `numeric(10, 2)` — точне десяткове число; у Python приходить як `Decimal`. Для грошей — не `float`.
 
@@ -599,7 +606,7 @@ ROLLBACK
 | **Isolation** | паралельні транзакції не бачать незавершених змін одна одної |
 | **Durability** | після `COMMIT` зміни переживуть навіть вимкнення сервера |
 
-Без `BEGIN` кожна команда `psql` — окрема транзакція з негайним `COMMIT`. **Ізоляція** буває різного рівня: PostgreSQL за замовчуванням — `READ COMMITTED`, і два читання в одній транзакції можуть побачити різні дані. Рівні, втрачене оновлення, `SELECT … FOR UPDATE` і `ON CONFLICT` — на сторінці [Транзакції й Unit of Work](transactions_and_uow.md#isolation).
+Без `BEGIN` кожна команда `psql` — окрема транзакція з негайним `COMMIT`. **Ізоляція** буває різного рівня: PostgreSQL за замовчуванням — `READ COMMITTED`, і два читання в одній транзакції можуть побачити різні дані. Рівні, втрачене оновлення, `SELECT … FOR UPDATE` і `ON CONFLICT` — на сторінці [Транзакції SQLAlchemy: commit, rollback і Unit of Work](transactions_and_uow.md#isolation).
 
 ## N+1: сто один запит замість двох { #n-plus-one }
 
@@ -726,6 +733,6 @@ safe = await session.execute(text("SELECT count(*) FROM news WHERE lang = :lang"
 
 ## Що далі { #next }
 
-[Практикум SQLAlchemy](session_lab.md) — відтвори вставку новини й перевір, що залишиться в таблиці після відкату.
+[Session: flush і commit](session_lab.md) — відтвори вставку новини й перевір, що залишиться в таблиці після відкату.
 
 **Джерела:** PostgreSQL — [Tutorial](https://www.postgresql.org/docs/current/tutorial.html) (розділи «The SQL Language» і «Advanced Features»), [Constraints](https://www.postgresql.org/docs/current/ddl-constraints.html), [Queries](https://www.postgresql.org/docs/current/queries.html) (`JOIN`, `GROUP BY`, `WITH`), [Indexes](https://www.postgresql.org/docs/current/indexes.html) (зокрема «Multicolumn Indexes», «Indexes on Expressions»), [Using EXPLAIN](https://www.postgresql.org/docs/current/using-explain.html), [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html), [Transactions](https://www.postgresql.org/docs/current/tutorial-transactions.html); SQLAlchemy — [Using SELECT Statements](https://docs.sqlalchemy.org/en/20/tutorial/data_select.html); [OWASP — SQL Injection Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html).

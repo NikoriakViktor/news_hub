@@ -1,4 +1,11 @@
-# Чекати чи рахувати: потоки, GIL, процеси, asyncio
+---
+title: "Python async, потоки чи процеси: що коли обрати"
+description: "Порівняння asyncio, threading і multiprocessing у Python на вимірах: чекати чи рахувати, що таке GIL, стан гонитви і який спосіб обрати для API."
+---
+
+# Python async, потоки чи процеси: що коли обрати
+
+**Коротко.** Якщо програма чекає мережу чи базу, бери `asyncio` або потоки. Якщо рахує, бери процеси: через GIL потоки не прискорюють обчислення на чистому Python. `asyncio` витримує тисячі очікувань в одному потоці, але потребує асинхронних бібліотек і `await` у коді.
 
 > **Що ти винесеш з цього розділу.** Ти навчишся відрізняти два види роботи, з яких складається будь-який сервер: коли програма **чекає** (базу, мережу, чужий сайт) і коли вона **рахує** (розбирає HTML, перевіряє пароль). Потім побачиш три інструменти Python, які роблять кілька справ одночасно, — потоки, процеси й `asyncio` — і на справжніх вимірах з'ясуєш, який з них що прискорює, а який лише ускладнює код. Наостанок — дві пастки, які трапляються в кожному API: стан гонитви і змінні, яких «не видно» з іншого процесу. Усе — на чистому Python, без FastAPI. Код: [`examples/async_concurrency/basics_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/basics_demo.py) і [`coroutine_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/async_concurrency/coroutine_demo.py).
 
@@ -297,7 +304,7 @@ sequenceDiagram
     ```
 
 - `await` можна писати лише всередині `async def`.
-- Корутини перемикаються **лише на `await`**. Код між двома `await` займає цикл подій цілком. Тому `asyncio.gather` для `count_primes` у досліді нічого не дав: у корутині без `await` перемикатися ніде. Звідси головна пастка вебсервера — блокуючий виклик у `async def` ([Блокуючий код](blocking_code.md)).
+- Корутини перемикаються **лише на `await`**. Код між двома `await` займає цикл подій цілком. Тому `asyncio.gather` для `count_primes` у досліді нічого не дав: у корутині без `await` перемикатися ніде. Звідси головна пастка вебсервера — блокуючий виклик у `async def` ([Чому сервер зависає](blocking_code.md)).
 
 ## Стан гонитви { #race }
 
@@ -427,7 +434,7 @@ flowchart TD
     class AS,TH,PR,Q2 success
 ```
 
-`def`-ендпоінт, `run_in_threadpool` і лаг циклу — теми наступних розділів: [Три типи ендпоінтів](endpoint_types.md) і [Блокуючий код](blocking_code.md#lag).
+`def`-ендпоінт, `run_in_threadpool` і лаг циклу — теми наступних розділів: [async def чи def](endpoint_types.md) і [Чому сервер зависає](blocking_code.md#lag).
 
 Порівняння трьох інструментів в одній таблиці:
 
@@ -450,7 +457,7 @@ flowchart TD
 | потоки | `def`-залежності (`get_repo`, `get_cache`…) — FastAPI виконує їх у пулі потоків; `bcrypt` у вході адміна — `run_in_threadpool` ([крок 8](../tutorials/08_security/admin_jwt.md#threadpool)); DNS у `aiohttp` (`ThreadedResolver`, `safe_fetch.py`) | короткі синхронні виклики, для яких немає `await` |
 | процеси | один процес uvicorn у контейнері; масштаб — кількістю контейнерів (`Dockerfile`, змінна `WEB_CONCURRENCY`) | спільний стан — у PostgreSQL і Redis, а не в пам'яті |
 
-Виміри «async проти blocking» на окремому демо-застосунку — [крок 1: async чи blocking](../tutorials/01_fastapi_basics/async_measurements.md). Що з кожним видом ендпоінта робить FastAPI — [Три типи ендпоінтів](endpoint_types.md).
+Виміри «async проти blocking» на окремому демо-застосунку — [крок 1: async чи blocking](../tutorials/01_fastapi_basics/async_measurements.md). Що з кожним видом ендпоінта робить FastAPI — [async def чи def](endpoint_types.md).
 
 ## Типові помилки { #mistakes }
 
@@ -491,6 +498,6 @@ flowchart TD
 
 ## Що далі { #next }
 
-[ASGI і WSGI: цикл подій і процеси uvicorn](asgi_vs_wsgi.md). У скрипті цикл подій створює `asyncio.run`. А хто створює його у вебзастосунку, і чому FastAPI може чекати сотні запитів одночасно, а класичний WSGI-застосунок — ні?
+[ASGI і WSGI: у чому різниця і навіщо uvicorn](asgi_vs_wsgi.md). У скрипті цикл подій створює `asyncio.run`. А хто створює його у вебзастосунку, і чому FastAPI може чекати сотні запитів одночасно, а класичний WSGI-застосунок — ні?
 
 **Джерела:** Python — [`concurrent.futures`](https://docs.python.org/3/library/concurrent.futures.html), [`threading`](https://docs.python.org/3/library/threading.html), [`multiprocessing`](https://docs.python.org/3/library/multiprocessing.html) (розділ «Programming guidelines»), [Coroutines and Tasks](https://docs.python.org/3/library/asyncio-task.html), [Глосарій: global interpreter lock](https://docs.python.org/3/glossary.html#term-global-interpreter-lock); [PEP 703 — Making the Global Interpreter Lock Optional](https://peps.python.org/pep-0703/); [PEP 492 — Coroutines with async and await syntax](https://peps.python.org/pep-0492/); FastAPI — [Concurrency and async / await](https://fastapi.tiangolo.com/async/).

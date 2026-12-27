@@ -128,7 +128,7 @@ The `sqlite3` module opens a transaction by itself (`BEGIN`) before the first co
 
     The first line is the number of notes seen "in the same connection", the second is the number seen "in a new connection". Until the transaction is closed, only its own connection sees the change. For an API this is a sneaky bug: `POST` answered `201` with a new id, but the note is not in the database.
 
-For more on transactions, isolation and why "all or nothing" matters for an API, see [Transactions and Unit of Work](../05_databases/transactions_and_uow.md) (the examples there are async ones from the news aggregator).
+For more on transactions, isolation and why "all or nothing" matters for an API, see [SQLAlchemy Transactions: Rollback and Unit of Work](../05_databases/transactions_and_uow.md) (the examples there are async ones from the news aggregator).
 
 ## Theory: a connection for every request { #theory-connection }
 
@@ -523,4 +523,4 @@ git diff --no-index --stat examples/notes_api/api_12_project/notes_app examples/
 
 **Growth point.** SQL written by hand is tied to SQLite: `sqlite3.connect`, the `?` signs, `cursor.lastrowid`. But on a server it is usually PostgreSQL. In [chapter 9](09_engine.md) the same SQL will travel through SQLAlchemy: the database address in one string, a connection pool and named parameters.
 
-Documentation: [the `sqlite3` tutorial](https://docs.python.org/3/library/sqlite3.html#sqlite3-tutorial), [transactions in `sqlite3`](https://docs.python.org/3/library/sqlite3.html#sqlite3-controlling-transactions), [dependencies with `yield`](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-with-yield/), [lifespan dependencies](https://fastapi.tiangolo.com/advanced/lifespan/). SQL for an API (queries, indexes, constraints) is in [The SQL an API Needs](../05_databases/sql_for_api.md).
+Documentation: [the `sqlite3` tutorial](https://docs.python.org/3/library/sqlite3.html#sqlite3-tutorial), [transactions in `sqlite3`](https://docs.python.org/3/library/sqlite3.html#sqlite3-controlling-transactions), [dependencies with `yield`](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-with-yield/), [lifespan dependencies](https://fastapi.tiangolo.com/advanced/lifespan/). SQL for an API (queries, indexes, constraints) is in [SQL Queries for APIs: SELECT, JOIN, GROUP BY, Indexes](../05_databases/sql_for_api.md).

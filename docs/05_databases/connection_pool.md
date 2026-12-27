@@ -1,4 +1,11 @@
-# Пул з'єднань
+---
+title: "Пул з'єднань SQLAlchemy: pool_size, max_overflow, помилки"
+description: "Як налаштувати пул з'єднань SQLAlchemy з PostgreSQL: pool_size, max_overflow, pool_pre_ping, TimeoutError, too many connections і розрахунок для воркерів."
+---
+
+# Пул з'єднань SQLAlchemy: pool_size, max_overflow, помилки
+
+**Коротко.** Пул тримає відкриті з'єднання з базою, щоб не створювати нове на кожен запит. За замовчуванням це 5 постійних (`pool_size`) і ще 10 на піку (`max_overflow`). Пул у кожного процесу свій, тож помножь їх суму на кількість процесів: разом має бути менше за `max_connections` у PostgreSQL.
 
 ## Проблема { #problem }
 
