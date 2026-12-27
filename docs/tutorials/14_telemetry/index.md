@@ -1,4 +1,11 @@
-# Крок 14. Телеметрія: де загубилися дві секунди
+---
+title: "Чому API повільний: трасування FastAPI з OpenTelemetry"
+description: "Як знайти, де запит у FastAPI втрачає секунди: що таке трасування і відрізок, чому print з часом не допомагає і що дає OpenTelemetry з Jaeger."
+---
+
+# Чому API повільний: трасування FastAPI з OpenTelemetry
+
+**Коротко.** Журнал каже, скільки тривав запит, але не каже, на що пішов час. Це показує трасування: запис одного запиту, розбитий на відрізки з початком і тривалістю – база, Redis, модель. FastAPI пише його сам у форматі OpenTelemetry, а переглянути можна в Jaeger.
 
 > **Код кроку:** [`steps/14_telemetry`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/14_telemetry).
 >
@@ -50,11 +57,11 @@ print("кеш", time.perf_counter() - start)
 
 | Що | Де | Розділ |
 |---|---|---|
-| трасування запитів без рядка коду | змінні середовища | [Перше трасування](first_trace.md) |
-| відрізки бази, Redis і моделі | `news_hub/telemetry.py` | [Дві секунди знайдено](own_spans.md) |
-| пауза після збою Redis | `news_hub/cache.py` | [Дві секунди знайдено](own_spans.md#fix) |
-| трасування без чужих даних | `hide_personal`, `logs=False` | [Чого не можна записувати](privacy.md) |
-| переглядач Jaeger | `docker-compose.yml`, профіль `tracing` | [Перше трасування](first_trace.md#jaeger) |
+| трасування запитів без рядка коду | змінні середовища | [FastAPI OpenTelemetry: приклад з Jaeger без змін у коді](first_trace.md) |
+| відрізки бази, Redis і моделі | `news_hub/telemetry.py` | [OpenTelemetry span на Python: SQLAlchemy і Redis](own_spans.md) |
+| пауза після збою Redis | `news_hub/cache.py` | [Власні відрізки: база і Redis](own_spans.md#fix) |
+| трасування без чужих даних | `hide_personal`, `logs=False` | [Персональні дані в логах і трасуванні: як прибрати](privacy.md) |
+| переглядач Jaeger | `docker-compose.yml`, профіль `tracing` | [OpenTelemetry і Jaeger](first_trace.md#jaeger) |
 
 ## Було → стало { #architecture }
 
@@ -83,6 +90,6 @@ flowchart LR
 
 Застосунок не чекає переглядача: відрізки йдуть пачками у фоні. Jaeger вимкнено — API працює, як працював.
 
-Далі — [Перше трасування](first_trace.md).
+Далі — [FastAPI OpenTelemetry: приклад з Jaeger без змін у коді](first_trace.md).
 
 **Офіційна документація:** [FastAPI: OpenTelemetry](https://fastapi.tiangolo.com/advanced/opentelemetry/) — що записується саме і як увімкнути; [OpenTelemetry: Traces](https://opentelemetry.io/docs/concepts/signals/traces/) — трасування й відрізки.

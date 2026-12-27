@@ -1,4 +1,11 @@
-# Дві секунди знайдено
+---
+title: "OpenTelemetry span на Python: SQLAlchemy і Redis"
+description: "Як додати власні відрізки OpenTelemetry для Redis, SQLAlchemy і LLM, знайти тайм-аут Redis на дві секунди і виправити його паузою після збою."
+---
+
+# OpenTelemetry span на Python: SQLAlchemy і Redis
+
+**Коротко.** Власний відрізок додавай там, де код чекає на когось іншого: базу, Redis, мовну модель. Для SQLAlchemy досить один раз підписатися на події команд. У цьому проєкті база відповіла за 0,8 мс, а дві секунди з'їв недоступний Redis; допомогла пауза, під час якої кеш не питають.
 
 > **Навіщо ця сторінка.** Ти додаси відрізки там, де фреймворк сліпий, знайдеш причину й доведеш, що виправлення спрацювало.
 
@@ -123,6 +130,6 @@ POST /api/scrape                   +    0.0 мс    4127.9 мс
 ??? question "Подумай: що виконується до залежностей і теж питає Redis?"
     Middleware, а саме обмеження частоти з [кроку 4](../04_middleware_redis/rate_limit.md): воно рахує запити в Redis. Відрізка там немає, тому в трасуванні порожнє місце. Порожнє місце — теж знахідка: воно каже, де бракує відрізка. Додаси його в практиці.
 
-Далі — [Чого не можна записувати](privacy.md).
+Далі — [Персональні дані в логах і трасуванні: як прибрати](privacy.md).
 
 **Офіційна документація:** [OpenTelemetry Python: Instrumentation](https://opentelemetry.io/docs/languages/python/instrumentation/) — власні відрізки й атрибути; [SQLAlchemy: Core Events](https://docs.sqlalchemy.org/en/21/core/events.html) — події `before_cursor_execute` і `after_cursor_execute`; [FastAPI: OpenTelemetry](https://fastapi.tiangolo.com/advanced/opentelemetry/).

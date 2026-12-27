@@ -1,8 +1,15 @@
-# Step 14. Telemetry: Where Two Seconds Got Lost
+---
+title: "Why Is My API Slow? FastAPI Tracing with OpenTelemetry"
+description: "How to find where a FastAPI request loses seconds: what a trace and a span are, why timing with print does not help, and what OpenTelemetry gives."
+---
+
+# Why Is My API Slow? FastAPI Tracing with OpenTelemetry
+
+**In short.** A log says how long a request took but not where the time went. A trace shows this: a record of one request split into spans with a start and a duration, such as the database, Redis and the model. FastAPI writes it by itself in the OpenTelemetry format, and you can view it in Jaeger.
 
 > **Step code:** [`steps/14_telemetry`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/14_telemetry).
 >
-> **Before you start:** [Step 13. Streams: Do Not Wait for the End](../13_streams/index.md). [Step 4](../04_middleware_redis/cache.md) (the cache in Redis) and [step 11](../11_compose_deploy/index.md) (Compose) will come in useful.
+> **Before you start:** [Step 13. Streams](../13_streams/index.md). [Step 4](../04_middleware_redis/cache.md) (the cache in Redis) and [step 11](../11_compose_deploy/index.md) (Compose) will come in useful.
 
 ## Where We Are Now { #where }
 
@@ -50,11 +57,11 @@ Imagine a bill where next to every dish it says when they started cooking it and
 
 | What | Where | Section |
 |---|---|---|
-| request tracing without a line of code | environment variables | [The First Trace](first_trace.md) |
-| spans for the database, Redis and the model | `news_hub/telemetry.py` | [The Two Seconds Are Found](own_spans.md) |
-| a pause after a Redis failure | `news_hub/cache.py` | [The Two Seconds Are Found](own_spans.md#fix) |
-| tracing without other people's data | `hide_personal`, `logs=False` | [What You Must Not Record](privacy.md) |
-| the Jaeger viewer | `docker-compose.yml`, the `tracing` profile | [The First Trace](first_trace.md#jaeger) |
+| request tracing without a line of code | environment variables | [FastAPI OpenTelemetry Example with Jaeger and Docker](first_trace.md) |
+| spans for the database, Redis and the model | `news_hub/telemetry.py` | [OpenTelemetry Spans in Python: SQLAlchemy and Redis](own_spans.md) |
+| a pause after a Redis failure | `news_hub/cache.py` | [Custom Spans: Database and Redis](own_spans.md#fix) |
+| tracing without other people's data | `hide_personal`, `logs=False` | [Sensitive Data in OpenTelemetry Traces: How to Hide It](privacy.md) |
+| the Jaeger viewer | `docker-compose.yml`, the `tracing` profile | [OpenTelemetry and Jaeger](first_trace.md#jaeger) |
 
 ## Before → After { #architecture }
 
@@ -83,6 +90,6 @@ flowchart LR
 
 The application does not wait for the viewer: spans are sent in batches in the background. Jaeger switched off means the API works as it did.
 
-Next: [The First Trace](first_trace.md).
+Next: [FastAPI OpenTelemetry Example with Jaeger and Docker](first_trace.md).
 
 **Official documentation:** [FastAPI: OpenTelemetry](https://fastapi.tiangolo.com/advanced/opentelemetry/): what exactly is recorded and how to turn it on; [OpenTelemetry: Traces](https://opentelemetry.io/docs/concepts/signals/traces/): traces and spans.

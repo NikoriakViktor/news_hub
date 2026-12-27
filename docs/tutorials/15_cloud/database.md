@@ -1,4 +1,11 @@
-# База, секрети, міграції
+---
+title: "asyncpg sslmode: адреса PostgreSQL у хмарі й міграції"
+description: "Як під'єднати FastAPI до хмарного PostgreSQL: помилки No module named psycopg і unexpected keyword argument sslmode, секрети, міграції без простою."
+---
+
+# asyncpg sslmode: адреса PostgreSQL у хмарі й міграції
+
+**Коротко.** Хмарна база дає адресу у форматі `psql`, а `asyncpg` її не розуміє: звідси помилки `No module named 'psycopg'` і `unexpected keyword argument 'sslmode'`. Заміни початок на `postgresql+asyncpg://`, `sslmode` на `ssl`, а `channel_binding` прибери. Нову колонку додавай міграцією до нового коду.
 
 > **Навіщо ця сторінка.** Ти під'єднаєш застосунок до бази, яку тримає хтось інший, сховаєш паролі й навчишся міняти схему, поки працюють дві версії коду.
 

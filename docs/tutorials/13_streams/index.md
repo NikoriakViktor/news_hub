@@ -1,4 +1,11 @@
-# Крок 13. Потоки: не чекати кінця
+---
+title: "FastAPI streaming: JSON Lines, SSE чи WebSocket"
+description: "Як віддавати відповідь частинами у FastAPI: yield замість return, коли брати JSON Lines, SSE або WebSocket і чому помилки перевіряють до початку потоку."
+---
+
+# FastAPI streaming: JSON Lines, SSE чи WebSocket
+
+**Коротко.** Щоб FastAPI віддавав відповідь частинами, пиши `yield` замість `return`. Для багатьох однакових записів бери JSON Lines, для різних подій – Server-Sent Events, а WebSocket лише тоді, коли говорять обидві сторони. Помилки перевіряй до першого шматка: після нього код `200` уже не змінити.
 
 > **Код кроку:** [`steps/13_streams`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/13_streams).
 >
@@ -60,9 +67,9 @@ FastAPI вміє потоки сам: функція, яка робить `yield
 
 | Ендпоінт | Формат | Розділ |
 |---|---|---|
-| `GET /api/news/export` | JSON Lines | [Експорт: рядок за рядком](jsonl_export.md) |
-| `GET /api/jobs/{job_id}/events` | SSE | [Перебіг задачі без «вже?»](job_events.md) |
-| `POST /api/analytics/summary/stream` | SSE | [Підсумок слово за словом](summary_words.md) |
+| `GET /api/news/export` | JSON Lines | [FastAPI: експорт великих даних без зайвої пам'яті](jsonl_export.md) |
+| `GET /api/jobs/{job_id}/events` | SSE | [FastAPI SSE: показати перебіг фонової задачі](job_events.md) |
+| `POST /api/analytics/summary/stream` | SSE | [LLM streaming у FastAPI: відповідь слово за словом](summary_words.md) |
 
 Уся нова логіка — у `news_hub/streams.py`. Клієнти моделей у `llm.py` отримали другий метод, `stream`. Старі ендпоінти не змінилися: хто хоче чекати цілу відповідь, той і далі чекає.
 
@@ -91,6 +98,6 @@ flowchart LR
 
 Код відповіді надсилається **перед** першим шматком. Після цього змінити його вже не можна. Тому все, що може закінчитися помилкою, перевіряємо до потоку, а про збій посередині розповідає сам потік. До цього правила веде кожен з трьох розділів.
 
-Далі — [Експорт: рядок за рядком](jsonl_export.md).
+Далі — [FastAPI: експорт великих даних без зайвої пам'яті](jsonl_export.md).
 
 **Офіційна документація:** [Stream JSON Lines](https://fastapi.tiangolo.com/uk/tutorial/stream-json-lines/) — потік через `yield` і тип `AsyncIterable`; [Server-Sent Events](https://fastapi.tiangolo.com/uk/tutorial/server-sent-events/) — `EventSourceResponse` і `ServerSentEvent`.

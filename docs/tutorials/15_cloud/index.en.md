@@ -1,4 +1,11 @@
-# Step 15. The Cloud: a Server That Does Not Close the Laptop Lid
+---
+title: "Deploy FastAPI to the Cloud: What Changes after a VPS"
+description: "What to check before moving FastAPI from your own server to the cloud: project files, the schedule, a Telegram bot, the database URL and sleeping apps."
+---
+
+# Deploy FastAPI to the Cloud: What Changes after a VPS
+
+**In short.** FastAPI code in the cloud is the same, but the conditions change: the application falls asleep without requests, files next to it disappear, and the database lives in another service. So before moving take the schedule outside, switch the bot to a webhook, connect an external PostgreSQL and check which files will go.
 
 > **Step code:** [`steps/15_cloud`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/15_cloud).
 >
@@ -37,10 +44,10 @@ It sounds like the end of the step. In fact everything starts with it: the News 
 
 | A habit from your own server | What happens in the cloud | Section |
 |---|---|---|
-| the project folder is at home, with everything in it | it goes whole, together with people's database | [What Goes to the Cloud](upload.md) |
-| the process runs around the clock, the schedule is inside it | without requests the application falls asleep, and the schedule with it | [An Application That Falls Asleep](sleep.md) |
-| the bot asks Telegram for news itself (polling) | there is nobody to ask: there is no process | [An Application That Falls Asleep](sleep.md#bot) |
-| the database address is written by hand | the hosting provides it, in its own format | [Database, Secrets, Migrations](database.md) |
+| the project folder is at home, with everything in it | it goes whole, together with people's database | [fastapi deploy: Which Files Are Uploaded, How to Ignore](upload.md) |
+| the process runs around the clock, the schedule is inside it | without requests the application falls asleep, and the schedule with it | [Python Cold Start: Scheduled Tasks When an App Sleeps](sleep.md) |
+| the bot asks Telegram for news itself (polling) | there is nobody to ask: there is no process | [Cold Start and Schedule](sleep.md#bot) |
+| the database address is written by hand | the hosting provides it, in its own format | [asyncpg sslmode Error: Cloud PostgreSQL URL, Migrations](database.md) |
 
 ## Before → After { #architecture }
 
@@ -73,6 +80,6 @@ flowchart LR
 
     The rest is checked. The list of files comes from the same function with which `fastapi deploy` picks them. From these files, and only from them, an image was built, and PostgreSQL with TLS and Redis were started next to it. All outputs and seconds on these pages come from there.
 
-Next: [What Goes to the Cloud](upload.md).
+Next: [fastapi deploy: Which Files Are Uploaded, How to Ignore](upload.md).
 
 **Official documentation:** [FastAPI: FastAPI Cloud](https://fastapi.tiangolo.com/deployment/fastapicloud/): deployment with one command; [FastAPI Cloud: How It Works](https://fastapicloud.com/docs/builds-and-deployments/how-it-works/): what happens after it.

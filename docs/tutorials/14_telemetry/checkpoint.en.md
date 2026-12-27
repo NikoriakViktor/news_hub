@@ -1,4 +1,11 @@
-# Checkpoint: Step 14
+---
+title: "OpenTelemetry Exercises: Find the Slow Request"
+description: "OpenTelemetry practice in FastAPI: break Redis on purpose, find the cause of a slow request in a trace, common errors and your own spans without private data."
+---
+
+# OpenTelemetry Exercises: Find the Slow Request
+
+**In short.** To practise tracing, make Redis unavailable on purpose, send a request and find in the tree of spans who took the two seconds. Docker is not needed for this. Then add your own spans for the rate limit and for downloading pages and decide what may be recorded in them.
 
 > **Why this page.** You will cause a slow request yourself, find its cause in a trace and check that there is no other people's data in it.
 
@@ -88,10 +95,10 @@ The last line has a price: a rare slow request may not get into the sample.
 
 Now Dmytro answers the question "why is it slow?" not with a guess but with a line with a time.
 
-- [Step 15. The Cloud: a Server That Does Not Close the Laptop Lid](../15_cloud/index.md): Dmytro closes the laptop lid, and Taras has nothing.
+- [Step 15. The Cloud](../15_cloud/index.md): Dmytro closes the laptop lid, and Taras has nothing.
 - [News Hub Deep Dive](../../deep_dive/README.md): how the whole system works (the step 12 version is taken apart).
 - [Practice](../../labs/README.md): labs for the steps.
 
-The previous step: [Step 13. Streams: Do Not Wait for the End](../13_streams/index.md).
+The previous step: [Step 13. Streams](../13_streams/index.md).
 
 **Official documentation:** [FastAPI: OpenTelemetry](https://fastapi.tiangolo.com/advanced/opentelemetry/): all `telemetry` settings; [OpenTelemetry: SDK variables](https://opentelemetry.io/docs/languages/sdk-configuration/general/): `OTEL_SERVICE_NAME`, sampling.

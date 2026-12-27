@@ -1,4 +1,11 @@
-# The Two Seconds Are Found
+---
+title: "OpenTelemetry Spans in Python: SQLAlchemy and Redis"
+description: "How to add your own OpenTelemetry spans for Redis, SQLAlchemy and an LLM, find a two-second Redis timeout and fix it with a pause after a failure."
+---
+
+# OpenTelemetry Spans in Python: SQLAlchemy and Redis
+
+**In short.** Add your own span where the code waits for someone else: the database, Redis, a language model. For SQLAlchemy it is enough to subscribe to command events once. In this project the database answered in 0.8 ms, and an unavailable Redis took the two seconds; a pause during which the cache is not asked helped.
 
 > **Why this page.** You will add spans where the framework is blind, find the cause and prove that the fix worked.
 
@@ -123,6 +130,6 @@ The last two seconds are labelled: clearing the cache. And the first ones? Until
 ??? question "Think: what runs before the dependencies and also asks Redis?"
     The middleware, namely the rate limit from [step 4](../04_middleware_redis/rate_limit.md): it counts requests in Redis. There is no span there, so there is an empty space in the trace. An empty space is also a finding: it tells where a span is missing. You will add it in the practice.
 
-Next: [What You Must Not Record](privacy.md).
+Next: [Sensitive Data in OpenTelemetry Traces: How to Hide It](privacy.md).
 
 **Official documentation:** [OpenTelemetry Python: Instrumentation](https://opentelemetry.io/docs/languages/python/instrumentation/): your own spans and attributes; [SQLAlchemy: Core Events](https://docs.sqlalchemy.org/en/21/core/events.html): the `before_cursor_execute` and `after_cursor_execute` events; [FastAPI: OpenTelemetry](https://fastapi.tiangolo.com/advanced/opentelemetry/).

@@ -1,4 +1,11 @@
-# Checkpoint: Step 15
+---
+title: "FastAPI Cloud vs VPS: Comparison and a Final Check"
+description: "What to choose for FastAPI, the cloud or your own server with Docker Compose: a comparison table, the first deploy order, common errors and exercises."
+---
+
+# FastAPI Cloud vs VPS: Comparison and a Final Check
+
+**In short.** If the application only answers requests, the cloud is more convenient: you do not look after the server and the certificate. If it works on a schedule, has a bot with polling or needs other programs nearby, your own server with Docker Compose is simpler. You can check that it is ready for the cloud without deploying.
 
 > **Why this page.** You will check that the application is ready for the cloud without deploying it, and decide whether you need it.
 
@@ -32,7 +39,7 @@ python scripts/tick.py
 - [ ] The script writes `Collector: гаразд` ("fine"), and the log of the first terminal says how many news items were collected.
 - [ ] A second run is instant: the slot is taken.
 - [ ] With a changed `WEBHOOK_SECRET`: `401` and exit code `1`.
-- [ ] The function from the page [What Goes to the Cloud](upload.md#look) shows neither `*.db` nor `backups`.
+- [ ] The function from the page [Files fastapi deploy Takes](upload.md#look) shows neither `*.db` nor `backups`.
 
 The first collection goes to the real network, to the news sites.
 
@@ -118,6 +125,6 @@ The next evening Dmytro calmly closes the laptop lid. The address Taras has is n
 - [News Hub Deep Dive](../../deep_dive/README.md): how the whole system works (the step 12 version is taken apart).
 - [Practice](../../labs/README.md): labs for the steps.
 
-The previous step: [Step 14. Telemetry: Where Two Seconds Got Lost](../14_telemetry/index.md).
+The previous step: [Step 14. Telemetry](../14_telemetry/index.md).
 
 **Official documentation:** [FastAPI Cloud: Migrate an Existing Project](https://fastapicloud.com/docs/getting-started/existing-project/): a checklist for a finished application; [Deploy Command](https://fastapicloud.com/docs/fastapi-cloud-cli/deploy/): all flags; [FastAPI: Deployment](https://fastapi.tiangolo.com/deployment/): other ways to deploy.

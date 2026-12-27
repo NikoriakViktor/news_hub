@@ -1,4 +1,11 @@
-# Export: Line by Line
+---
+title: "FastAPI: Export Large Data as a JSON Lines Stream"
+description: "How to return 100,000 database records from FastAPI without filling memory: a JSON Lines stream, reading in pages by id, an end line and the session."
+---
+
+# FastAPI: Export Large Data as a JSON Lines Stream
+
+**In short.** Send a large export as a JSON Lines stream: read 500 rows at a time from the database and send each one with `yield`. In a test with 100,000 news items the stream added 6 MB of memory instead of 550, but took three times longer. Send an end mark as the last line so that the client can tell a full response from a broken one.
 
 > **Why this page.** You will turn an "all at once" response into a JSON Lines stream, see the real price of both variants and teach the client to tell "that is all" from "it broke off".
 
@@ -124,6 +131,6 @@ So the rule is simple: **a stream opens a session itself, for one database query
 
 Django has `StreamingHttpResponse` with a generator for this. You write the check of each row, the `Content-Type` and the description for the client yourself. Here the type `AsyncIterable[NewsOut | ExportEnd]` gives them.
 
-Next: [Task Progress without "Done Yet?"](job_events.md).
+Next: [FastAPI Server-Sent Events Example: Task Progress](job_events.md).
 
 **Official documentation:** [Stream JSON Lines](https://fastapi.tiangolo.com/tutorial/stream-json-lines/): the response type and validation of elements; [Dependencies with yield](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-with-yield/): `scope` and when the code after `yield` runs.

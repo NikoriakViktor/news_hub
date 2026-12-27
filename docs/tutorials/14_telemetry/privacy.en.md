@@ -1,4 +1,11 @@
-# What You Must Not Record
+---
+title: "Sensitive Data in OpenTelemetry Traces: How to Hide It"
+description: "Which personal data OpenTelemetry and FastAPI record by themselves: the address, search parameters, error text. How to hide it and check it with a test."
+---
+
+# Sensitive Data in OpenTelemetry Traces: How to Hide It
+
+**In short.** A trace records the request address, parameters and error texts by itself, so chat numbers and search words get there. Record the route, the command name and the error type, not the values. Make a list of allowed parameters and hide the rest: then a new parameter is hidden from the first day.
 
 > **Why this page.** A trace is one more place where people's data settles. You will see what gets there by itself and remove the excess.
 

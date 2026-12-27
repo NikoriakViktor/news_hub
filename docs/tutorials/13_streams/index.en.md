@@ -1,4 +1,11 @@
-# Step 13. Streams: Do Not Wait for the End
+---
+title: "FastAPI Streaming Response: JSON Lines, SSE or WebSocket"
+description: "How to send a response in parts with FastAPI: yield instead of return, when to use JSON Lines, SSE or WebSocket, and why to check errors before the stream."
+---
+
+# FastAPI Streaming Response: JSON Lines, SSE or WebSocket
+
+**In short.** To make FastAPI send a response in parts, write `yield` instead of `return`. Use JSON Lines for many similar records, Server-Sent Events for different kinds of events, and WebSocket only when both sides talk. Check errors before the first piece: after it the code `200` cannot be changed.
 
 > **Step code:** [`steps/13_streams`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/13_streams).
 >
@@ -60,9 +67,9 @@ And why not WebSocket? You need it when **both** sides talk. Here only the serve
 
 | Endpoint | Format | Section |
 |---|---|---|
-| `GET /api/news/export` | JSON Lines | [Export: Line by Line](jsonl_export.md) |
-| `GET /api/jobs/{job_id}/events` | SSE | [Task Progress without "Done Yet?"](job_events.md) |
-| `POST /api/analytics/summary/stream` | SSE | [A Summary Word by Word](summary_words.md) |
+| `GET /api/news/export` | JSON Lines | [FastAPI: Export Large Data as a JSON Lines Stream](jsonl_export.md) |
+| `GET /api/jobs/{job_id}/events` | SSE | [FastAPI Server-Sent Events Example: Task Progress](job_events.md) |
+| `POST /api/analytics/summary/stream` | SSE | [FastAPI LLM Streaming: Show the Answer Word by Word](summary_words.md) |
 
 All the new logic is in `news_hub/streams.py`. The model clients in `llm.py` got a second method, `stream`. The old endpoints did not change: whoever wants to wait for the whole response still does.
 
@@ -91,6 +98,6 @@ flowchart LR
 
 The status code is sent **before** the first chunk. After that you cannot change it. So everything that can end in an error is checked before the stream, and a failure in the middle is reported by the stream itself. Each of the three sections leads to this rule.
 
-Next: [Export: Line by Line](jsonl_export.md).
+Next: [FastAPI: Export Large Data as a JSON Lines Stream](jsonl_export.md).
 
 **Official documentation:** [Stream JSON Lines](https://fastapi.tiangolo.com/tutorial/stream-json-lines/): a stream through `yield` and the `AsyncIterable` type; [Server-Sent Events](https://fastapi.tiangolo.com/tutorial/server-sent-events/): `EventSourceResponse` and `ServerSentEvent`.
