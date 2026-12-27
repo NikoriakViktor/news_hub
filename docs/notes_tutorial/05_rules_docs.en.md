@@ -1,6 +1,13 @@
-# 5. Rules and Documentation { #rules-docs }
+---
+title: "FastAPI Validation: Field, Query and Better API Docs"
+description: "Validation in FastAPI: length limits with Field, number limits with Query ge and le, the 422 error, and clear endpoint descriptions in the /docs page."
+---
 
-> Route ["Zero to Hero: Notes"](index.md) · chapter 5 of 24 · [← 4. Changing and Deleting](04_crud.md) · [6. Dependencies →](06_dependencies.md)
+# FastAPI Validation: Field, Query and Better API Docs { #rules-docs }
+
+**In short.** `Field(min_length=1, max_length=100)` sets the rules for model fields, and `Annotated[int, Query(ge=1, le=100)]` sets them for query parameters. If the data breaks them, FastAPI answers `422` before your code runs, and the rules themselves show up in `/docs`.
+
+> Route ["Zero to Hero: Notes"](index.md) · chapter 5 of 24 · [← 4. CRUD: PATCH and DELETE](04_crud.md) · [6. Depends: Shared Checks →](06_dependencies.md)
 > Code: [`examples/notes_api/api_09_validation_docs`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_09_validation_docs) — [`main.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/api_09_validation_docs/main.py).
 > Theory: [Path and query parameters: `Query` rules](../03_fastapi_core/path_and_query.md#query-validation), [OpenAPI and `/docs`](../03_fastapi_core/openapi.md).
 

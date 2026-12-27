@@ -1,6 +1,13 @@
-# 1. The First API: "Hello" and a Few Addresses { #first-api }
+---
+title: "FastAPI Hello World: Your First API and How to Run It"
+description: "FastAPI hello world step by step: one file, the fastapi dev command, a JSON answer in the browser and with curl, the /docs page and the server log."
+---
 
-> Route ["Zero to Hero: Notes"](index.md) · chapter 1 of 24 · [2. Reading →](02_reading.md)
+# FastAPI Hello World: Your First API and How to Run It { #first-api }
+
+**In short.** A first FastAPI API is one file: create `app = FastAPI()`, add a function with the `@app.get("/")` decorator and start the server with `fastapi dev`. You will see the JSON answer in the browser, and the documentation is already waiting at `/docs`.
+
+> Route ["Zero to Hero: Notes"](index.md) · chapter 1 of 24 · [2. GET: One Item, 404 and Search →](02_reading.md)
 > Code: [`api_01_hello`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_01_hello), [`api_02_more_endpoints`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_02_more_endpoints).
 > Theory: [What Is FastAPI Used For? Explained in Simple Words](../03_fastapi_core/what_is_fastapi.md), [Anatomy of HTTP](../01_http_and_rest/http_anatomy.md).
 

@@ -1,8 +1,15 @@
-# 10. ORM: a Table Is a Class, a Row Is an Object
+---
+title: "SQLAlchemy ORM Tutorial for Beginners: Models and Session"
+description: "A SQLAlchemy ORM tutorial with a FastAPI example: a table as a class with Mapped, the session, select, where and order_by, one-column updates, Django compared."
+---
+
+# SQLAlchemy ORM Tutorial for Beginners: Models and Session
+
+**In short.** An ORM lets you work with a database through classes: a class is a table, an object is a row, an attribute is a column. In SQLAlchemy you describe a table with `Mapped` and `mapped_column()`, build a query as `select(NoteRow).where(...)`, and the session tracks changes and writes `INSERT` and `UPDATE` for you.
 
 In the previous step you wrote SQL through the Engine. [Trace how an object gets inserted in another project](../05_databases/session_lab.md), then come back to the notes. What will replace the `INSERT` call, and who will now decide when the write happens?
 
-> Route [“Zero to Hero: Notes”](index.md) · chapter 10 of 24 (part 2, database step 3 of 4) · [← 9. SQLAlchemy](09_engine.md) · [11. Alembic Migrations →](11_migrations.md)
+> Route [“Zero to Hero: Notes”](index.md) · chapter 10 of 24 (part 2, database step 3 of 4) · [← 9. SQLAlchemy: Engine and Pool](09_engine.md) · [11. Alembic: Database Migrations →](11_migrations.md)
 > Code: [`examples/notes_api/db_03_orm`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/db_03_orm) — [`notes_app/tables.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_03_orm/notes_app/tables.py), [`notes_app/db.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_03_orm/notes_app/db.py), [`notes_app/storage.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_03_orm/notes_app/storage.py), [`notes_app/schemas.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_03_orm/notes_app/schemas.py).
 > Theory: [Part V. Databases](../05_databases/README.md#ladder) — the “ladder of abstractions” from `sqlite3` to the ORM; [SQLAlchemy 2.0 async](../05_databases/sqlalchemy_async.md) — the async version for the news aggregator.
 

@@ -1,4 +1,11 @@
-# 24. What's Next: From Notes to the News Aggregator { #next-news-hub }
+---
+title: "What to Build after CRUD: a Bigger FastAPI Project"
+description: "What to build with FastAPI after a simple CRUD: a news aggregator made of the same parts, how each part of the notes maps to it, and what is new there."
+---
+
+# What to Build after CRUD: a Bigger FastAPI Project { #next-news-hub }
+
+**In short.** After CRUD, take a project where the data arrives on its own: news collected on a schedule, checked sources, a bot. Its structure is the same as in the notes: routers, models, storage, migrations and tests. Only the things around them are new.
 
 > Route ["Zero to Hero: Notes"](index.md) · chapter 24 of 24 · [← 23. Django or FastAPI](django_or_fastapi.md)
 > The next route: [Zero to Hero: the news aggregator](../tutorials/README.md).

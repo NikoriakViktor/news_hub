@@ -1,6 +1,13 @@
-# 22. Адреса, яка не залежить від ноутбука { #cloud }
+---
+title: "FastAPI Cloud: деплой застосунку командою fastapi deploy"
+description: "Як розгорнути FastAPI в інтернеті: fastapi login і fastapi deploy, файл .fastapicloudignore, що перевірити перед публікацією і чому зникають дані."
+---
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 22 з 24 · [← 21. Контракт, який не мовчить](21_client.md) · [23. Django чи FastAPI →](django_or_fastapi.md)
+# FastAPI Cloud: деплой застосунку командою fastapi deploy { #cloud }
+
+**Коротко.** Щоб викласти застосунок у FastAPI Cloud, увійди командою `fastapi login` і виконай `fastapi deploy` у папці проєкту. Перед цим перевір, які файли поїдуть на сервер. Файл SQLite поруч із застосунком там зникає разом із копією сервера, тож для справжніх даних потрібна окрема база.
+
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 22 з 24 · [← 21. TypeScript-клієнт з OpenAPI](21_client.md) · [23. Django чи FastAPI →](django_or_fastapi.md)
 > Код: [`examples/dto_api`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/dto_api); головне: [`.fastapicloudignore`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/dto_api/.fastapicloudignore), [`pyproject.toml`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/dto_api/pyproject.toml), [`simple_page.html`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/dto_api/simple_page.html).
 > Теорія: [сервер у production](../10_docker_and_ci/production_server.md), [CORS](../06_middleware_cache_jobs/cors.md).
 

@@ -1,6 +1,13 @@
-# 16. Свої нотатки: власник, 404 і перебір паролів { #owner }
+---
+title: "Права доступу у FastAPI: кожен бачить лише свої дані"
+description: "Як у FastAPI показати користувачу лише його записи: owner_id з токена, 404 замість 403 для чужого, кеш на кожного користувача й захист входу від перебору."
+---
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 16 з 24 · [← 15. Хто ти: паролі й токени](15_auth.md) · [17. Перевірено: тести →](17_testing.md)
+# Права доступу у FastAPI: кожен бачить лише свої дані { #owner }
+
+**Коротко.** Щоб кожен бачив лише своє, зберігай у записі `owner_id` і додавай його до кожного запиту в базу. Власника бери з токена, а не з тіла запиту. Чужий запис повертай як `404`, щоб не видати, що він існує, а в ключ кешу додай користувача.
+
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 16 з 24 · [← 15. JWT: вхід і паролі](15_auth.md) · [17. Тести: pytest і CI →](17_testing.md)
 > Код: [`auth_03_owner`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/auth_03_owner) — власник нотатки, [`auth_04_login_limit`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/auth_04_login_limit) — ліміт спроб входу; головне: [`storage.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/auth_03_owner/notes_app/storage.py), [`cache.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/auth_03_owner/notes_app/cache.py), [`0004_add_note_owner.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/auth_03_owner/migrations/versions/0004_add_note_owner.py), [`rate_limit.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/auth_04_login_limit/notes_app/rate_limit.py).
 > Теорія: [Авторизація](../08_security/authorization.md), [BOLA: чужий об'єкт](../08_security/authorization.md#bola), [OWASP API Top 10](../08_security/owasp_api_top10.md#api1-api3-api5), [ліміт входу](../08_security/secrets_and_headers.md#login-rate-limit).
 

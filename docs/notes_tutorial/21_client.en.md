@@ -1,6 +1,13 @@
-# 21. A Contract That Speaks Up { #client }
+---
+title: "FastAPI: Generate a TypeScript Client from OpenAPI"
+description: "How to generate a TypeScript client from a FastAPI OpenAPI schema so that a renamed field gives an error at once, and how to check the API contract in a test."
+---
 
-> Route ["Zero to Hero: Notes"](index.md) · chapter 21 of 24 · [← 20. Olena Opens the Browser](20_frontend.md) · [22. An Address That Does Not Need the Laptop →](22_cloud.md)
+# FastAPI: Generate a TypeScript Client from OpenAPI { #client }
+
+**In short.** FastAPI describes the API itself in `/openapi.json`. Keep that file in git and generate a TypeScript client from it: then a renamed field gives an error when the page is built instead of silently disappearing for the user. A short test compares the saved schema with the current one.
+
+> Route ["Zero to Hero: Notes"](index.md) · chapter 21 of 24 · [← 20. Frontend: a Page and CORS](20_frontend.md) · [22. FastAPI Cloud: Deployment →](22_cloud.md)
 > Code: [`web_02_client`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/web_02_client); the main files: [`openapi.json`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/web_02_client/openapi.json), [`export_openapi.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/web_02_client/export_openapi.py), [`frontend/src/app.ts`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/web_02_client/frontend/src/app.ts), [`tests/integration/test_contract.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/web_02_client/tests/integration/test_contract.py).
 > Theory: [OpenAPI: an API description from the code](../03_fastapi_core/openapi.md).
 

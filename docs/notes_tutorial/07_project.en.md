@@ -1,6 +1,13 @@
-# 7. A Project of Files { #project }
+---
+title: "How to Split a FastAPI main.py into Files: Project Example"
+description: "How to turn one main.py into a FastAPI project: separate files for the router, models, storage and dependencies, APIRouter with a prefix, one shared storage."
+---
 
-> The [“Zero to Hero: Notes”](index.md) route · chapter 7 of 24 · [← 6. Dependencies](06_dependencies.md) · [8. The Notebook Forgets Everything →](08_raw_sql.md)
+# How to Split a FastAPI main.py into Files: Project Example { #project }
+
+**In short.** Split `main.py` by role: `main.py` creates the application, the router holds the endpoints, `schemas.py` holds the models, the storage works with data, and the dependencies connect it all. `APIRouter(prefix="/notes")` collects the endpoints, and `include_router` connects it.
+
+> The [“Zero to Hero: Notes”](index.md) route · chapter 7 of 24 · [← 6. Depends: Shared Checks](06_dependencies.md) · [8. SQLite: Data in a Database →](08_raw_sql.md)
 > Code: [`examples/notes_api/api_12_project`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_12_project) — [`notes_app/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_12_project/notes_app), [tests](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/api_12_project/tests/test_main.py).
 > Theory: [Routers](../03_fastapi_core/routers.md), [Lifespan dependencies](../03_fastapi_core/dependencies_lifecycle.md#lifespan-deps), [The response model](../03_fastapi_core/responses_and_errors.md#response-model).
 

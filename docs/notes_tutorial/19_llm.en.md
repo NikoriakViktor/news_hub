@@ -1,6 +1,13 @@
-# 19. The Assistant in the App: an LLM API { #llm }
+---
+title: "FastAPI LLM Integration: Claude API, Prompts and Tests"
+description: "How to add an LLM to FastAPI: the Claude API behind an interface, answers checked with Pydantic, tests without the model and seven prompts compared by an eval."
+---
 
-> Route ["Zero to Hero: Notes"](index.md) · chapter 19 of 24 · [← 18. The Assistant: an AI Agent in the Project](18_ai_agent.md) · [20. Olena Opens the Browser →](20_frontend.md)
+# FastAPI LLM Integration: Claude API, Prompts and Tests { #llm }
+
+**In short.** Hide the call to the language model behind your own interface so that tests can use a fake. Check the model's answer with Pydantic like any data from outside, and limit the number of calls. Improve the prompt one change at a time and compare the result on the same examples every time.
+
+> Route ["Zero to Hero: Notes"](index.md) · chapter 19 of 24 · [← 18. Claude Code in the Project](18_ai_agent.md) · [20. Frontend: a Page and CORS →](20_frontend.md)
 > Code: [`llm_01_claude_client`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/llm_01_claude_client) — Claude in the application, [`llm_02_prompt_variants`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/llm_02_prompt_variants) — seven prompt variants and an eval; the main files: [`notes_app/llm.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/llm_01_claude_client/notes_app/llm.py), [`notes_app/prompts.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/llm_02_prompt_variants/notes_app/prompts.py), [`evals/results/summary.md`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/llm_02_prompt_variants/evals/results/summary.md).
 > Theory: [LLM API](../09_integrations/llm_api.md), [LLM reliability](../09_integrations/llm_reliability.md).
 

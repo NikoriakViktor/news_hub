@@ -1,6 +1,13 @@
-# 22. An Address That Does Not Need the Laptop { #cloud }
+---
+title: "FastAPI Cloud: How to Deploy an App with fastapi deploy"
+description: "How to deploy FastAPI to the internet: fastapi login and fastapi deploy, the .fastapicloudignore file, what to check before going public and why data vanishes."
+---
 
-> Route ["Zero to Hero: Notes"](index.md) · chapter 22 of 24 · [← 21. A Contract That Speaks Up](21_client.md) · [23. Django or FastAPI →](django_or_fastapi.md)
+# FastAPI Cloud: How to Deploy an App with fastapi deploy { #cloud }
+
+**In short.** To put an application into FastAPI Cloud, sign in with `fastapi login` and run `fastapi deploy` in the project folder. Before that, check which files will go to the server. A SQLite file next to the application disappears there together with the copy of the server, so real data needs a separate database.
+
+> Route ["Zero to Hero: Notes"](index.md) · chapter 22 of 24 · [← 21. TypeScript Client from OpenAPI](21_client.md) · [23. Django or FastAPI →](django_or_fastapi.md)
 > Code: [`examples/dto_api`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/dto_api); the main files: [`.fastapicloudignore`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/dto_api/.fastapicloudignore), [`pyproject.toml`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/dto_api/pyproject.toml), [`simple_page.html`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/dto_api/simple_page.html).
 > Theory: [the server in production](../10_docker_and_ci/production_server.md), [CORS](../06_middleware_cache_jobs/cors.md).
 

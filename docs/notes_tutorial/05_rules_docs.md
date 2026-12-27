@@ -1,6 +1,13 @@
-# 5. Правила і документація { #rules-docs }
+---
+title: "Валідація у FastAPI: Field, Query і опис для /docs"
+description: "Як перевіряти дані у FastAPI: обмеження довжини через Field, межі чисел через Query з ge і le, помилка 422 і зрозумілий опис ендпоінтів у /docs."
+---
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 5 з 24 · [← 4. Змінюємо й видаляємо](04_crud.md) · [6. Залежності →](06_dependencies.md)
+# Валідація у FastAPI: Field, Query і опис для /docs { #rules-docs }
+
+**Коротко.** Правила для полів моделі задає `Field(min_length=1, max_length=100)`, а для параметрів адреси – `Annotated[int, Query(ge=1, le=100)]`. Якщо дані їх порушують, FastAPI відповідає `422` ще до твого коду, а самі правила одразу видно в `/docs`.
+
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 5 з 24 · [← 4. CRUD: PATCH і DELETE](04_crud.md) · [6. Depends: спільна перевірка →](06_dependencies.md)
 > Код: [`examples/notes_api/api_09_validation_docs`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_09_validation_docs) — [`main.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/api_09_validation_docs/main.py).
 > Теорія: [Параметри шляху і запиту: правила `Query`](../03_fastapi_core/path_and_query.md#query-validation), [OpenAPI і `/docs`](../03_fastapi_core/openapi.md).
 

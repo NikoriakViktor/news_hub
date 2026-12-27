@@ -1,6 +1,13 @@
-# 21. Контракт, який не мовчить { #client }
+---
+title: "FastAPI: як згенерувати TypeScript-клієнт з OpenAPI"
+description: "Як із OpenAPI-схеми FastAPI створити TypeScript-клієнт для фронтенду, щоб перейменоване поле одразу давало помилку, і як перевіряти контракт API тестом."
+---
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 21 з 24 · [← 20. Олена відкриває браузер](20_frontend.md) · [22. Адреса, яка не залежить від ноутбука →](22_cloud.md)
+# FastAPI: як згенерувати TypeScript-клієнт з OpenAPI { #client }
+
+**Коротко.** FastAPI сам описує API у файлі `/openapi.json`. Збережи його в git і згенеруй з нього TypeScript-клієнт: тоді перейменоване поле дасть помилку під час збірки сторінки, а не тихо зникне в користувача. Короткий тест порівнює збережену схему з поточною.
+
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 21 з 24 · [← 20. Фронтенд: сторінка і CORS](20_frontend.md) · [22. FastAPI Cloud: деплой →](22_cloud.md)
 > Код: [`web_02_client`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/web_02_client); головне: [`openapi.json`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/web_02_client/openapi.json), [`export_openapi.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/web_02_client/export_openapi.py), [`frontend/src/app.ts`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/web_02_client/frontend/src/app.ts), [`tests/integration/test_contract.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/web_02_client/tests/integration/test_contract.py).
 > Теорія: [Документація FastAPI: Swagger /docs і OpenAPI](../03_fastapi_core/openapi.md).
 

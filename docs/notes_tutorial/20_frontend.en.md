@@ -1,6 +1,13 @@
-# 20. Olena Opens the Browser { #frontend }
+---
+title: "FastAPI Frontend: Serve an HTML Page, CORS and Login"
+description: "How to connect a frontend to FastAPI: why the browser blocks a request because of CORS, a page from the same server with app.frontend, login and the token."
+---
 
-> Route ["Zero to Hero: Notes"](index.md) · chapter 20 of 24 · [← 19. The Assistant in the App: an LLM API](19_llm.md) · [21. A Contract That Speaks Up →](21_client.md)
+# FastAPI Frontend: Serve an HTML Page, CORS and Login { #frontend }
+
+**In short.** The simplest way is to serve the page from the same server as the API: one line, `app.frontend("/", directory="dist")`, and no CORS is needed. If the page lives at another address, the browser hides the answer from it until the server allows that address through CORS.
+
+> Route ["Zero to Hero: Notes"](index.md) · chapter 20 of 24 · [← 19. LLM API in the App](19_llm.md) · [21. TypeScript Client from OpenAPI →](21_client.md)
 > Code: [`web_01_frontend`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/web_01_frontend); the main files: [`dist/index.html`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/web_01_frontend/dist/index.html), [`dist/assets/app.js`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/web_01_frontend/dist/assets/app.js), the last line of [`notes_app/main.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/web_01_frontend/notes_app/main.py), [the tests](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/web_01_frontend/tests/integration/test_frontend.py).
 > Theory: [CORS](../06_middleware_cache_jobs/cors.md), [a page through the eyes of the browser](../01_http_and_rest/browser_devtools.md), [where to keep a token in the browser](../08_security/authentication.md#browser-storage).
 

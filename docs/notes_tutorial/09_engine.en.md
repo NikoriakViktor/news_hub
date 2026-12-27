@@ -1,6 +1,13 @@
-# 9. SQLAlchemy: the Translator
+---
+title: "SQLAlchemy Engine Explained: create_engine, Pool and text()"
+description: "What the SQLAlchemy engine does: create_engine, a database URL in one line, the connection pool, text with parameters, and moving from SQLite to PostgreSQL."
+---
 
-> Route ["Zero to Hero: Notes"](index.md) · chapter 9 of 24 (part 2, database step 2 of 4) · [← 8. Raw SQL](08_raw_sql.md) · [10. ORM →](10_orm.md)
+# SQLAlchemy Engine Explained: create_engine, Pool and text()
+
+**In short.** SQLAlchemy is a Python library for working with databases. Its base is the `engine`: you create it once for the whole server with `create_engine(DATABASE_URL)`, it keeps a pool of connections and passes your queries with parameters to the database in the format it needs.
+
+> Route ["Zero to Hero: Notes"](index.md) · chapter 9 of 24 (part 2, database step 2 of 4) · [← 8. SQLite: Data in a Database](08_raw_sql.md) · [10. SQLAlchemy ORM: Models and Session →](10_orm.md)
 > Code: [`examples/notes_api/db_02_engine_text`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/db_02_engine_text) — [`notes_app/db.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_02_engine_text/notes_app/db.py), [`notes_app/storage.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_02_engine_text/notes_app/storage.py), [`notes_app/request_log.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_02_engine_text/notes_app/request_log.py).
 > Theory: [Connection pool](../05_databases/connection_pool.md) — the same thing for the news aggregator, in the async version.
 

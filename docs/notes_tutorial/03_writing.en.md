@@ -1,6 +1,13 @@
-# 3. Writing: `POST`, the Request Body and a Python Client { #writing }
+---
+title: "FastAPI POST Request Example: JSON Body and Python Client"
+description: "A FastAPI POST request example: a JSON body, a Pydantic model for input and another for the response, status 201 and a Python client with requests."
+---
 
-> Route ["Zero to Hero: Notes"](index.md) · chapter 3 of 24 · [← 2. Reading](02_reading.md) · [4. Changing and Deleting →](04_crud.md)
+# FastAPI POST Request Example: JSON Body and Python Client { #writing }
+
+**In short.** For `POST`, describe the incoming JSON with a class based on `BaseModel` and use it as the type of a function parameter. FastAPI reads the body and checks the fields itself. Make a second model for the response so that the client sees only what it needs. To send the request from Python, use `requests.post(url, json={...})`.
+
+> Route ["Zero to Hero: Notes"](index.md) · chapter 3 of 24 · [← 2. GET: One Item, 404 and Search](02_reading.md) · [4. CRUD: PATCH and DELETE →](04_crud.md)
 > Code: [`api_06_create`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_06_create), [`api_07_response_model`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_07_response_model), [`client`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/client).
 > Theory: [Request body](../03_fastapi_core/request_body.md), [Pydantic models](../02_typing_and_pydantic/pydantic_models.md), [Response model](../03_fastapi_core/responses_and_errors.md#response-model), [HTTP clients](../01_http_and_rest/http_clients.md).
 

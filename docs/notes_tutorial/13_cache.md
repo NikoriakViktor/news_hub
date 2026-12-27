@@ -1,6 +1,13 @@
-# 13. Кеш у Redis: той самий список без SQL { #cache }
+---
+title: "Кеш Redis у FastAPI: приклад і як його скидати"
+description: "Як додати кеш Redis до FastAPI: ключ і TTL, повторний запит без SQL, застарілі дані та скидання кешу одним INCR, порівняння з кешем Django."
+---
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 13 з 24 · [← 12. Middleware](12_middleware.md) · [14. Rate limit →](14_rate_limit.md)
+# Кеш Redis у FastAPI: приклад і як його скидати { #cache }
+
+**Коротко.** Redis зберігає готові відповіді в пам'яті, тож повторний запит не йде в базу. Збери ключ з усіх параметрів запиту, задай запису термін життя (TTL), а після кожної зміни даних скидай кеш. Найпростіше це зробити номером версії в ключі, який збільшує одна команда `INCR`.
+
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 13 з 24 · [← 12. Middleware: код навколо запиту](12_middleware.md) · [14. Rate limiting: помилка 429 →](14_rate_limit.md)
 > Код: [`mw_03_redis_cache/notes_app/cache.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/mw_03_redis_cache/notes_app/cache.py), [`mw_03_redis_cache/notes_app/dependencies.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/mw_03_redis_cache/notes_app/dependencies.py), [тести кроку](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/mw_03_redis_cache/tests/test_main.py); Django для порівняння — [`django_mw/notes/views.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/django_mw/notes/views.py).
 > Теорія: [Redis: основи](../06_middleware_cache_jobs/redis_basics.md), [Кешування](../06_middleware_cache_jobs/caching.md), [інвалідація кешу](../06_middleware_cache_jobs/caching.md#invalidation).
 

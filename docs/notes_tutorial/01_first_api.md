@@ -1,6 +1,13 @@
-# 1. Перший API: «Привіт» і кілька адрес { #first-api }
+---
+title: "Перший API на FastAPI: встановлення, запуск і Hello World"
+description: "Як створити перший API на FastAPI: один файл, команда fastapi dev, відповідь JSON у браузері й через curl, документація /docs і журнал сервера."
+---
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 1 з 24 · [2. Читаємо →](02_reading.md)
+# Перший API на FastAPI: встановлення, запуск і Hello World { #first-api }
+
+**Коротко.** Перший API на FastAPI – це один файл: створи `app = FastAPI()`, додай функцію з декоратором `@app.get("/")` і запусти сервер командою `fastapi dev`. Відповідь JSON побачиш у браузері, а документація вже чекає за адресою `/docs`.
+
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 1 з 24 · [2. GET: один запис, 404 і пошук →](02_reading.md)
 > Код: [`api_01_hello`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_01_hello), [`api_02_more_endpoints`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_02_more_endpoints).
 > Теорія: [Що таке FastAPI і навіщо він потрібен: простий приклад](../03_fastapi_core/what_is_fastapi.md), [Анатомія HTTP](../01_http_and_rest/http_anatomy.md).
 

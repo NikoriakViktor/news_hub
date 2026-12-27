@@ -1,6 +1,13 @@
-# 8. The Notebook Forgets Everything: SQLite and Raw SQL
+---
+title: "FastAPI with SQLite: Database Example without an ORM"
+description: "FastAPI with a SQLite database and no ORM: a table, INSERT, SELECT, UPDATE and DELETE, a connection per request, commit, and protection from SQL injection."
+---
 
-> Route ["Zero to Hero: Notes"](index.md) · chapter 8 of 24 (part 2, database step 1 of 4) · [← 7. A Project of Files](07_project.md) · [9. SQLAlchemy →](09_engine.md)
+# FastAPI with SQLite: Database Example without an ORM
+
+**In short.** Data in a Python variable disappears when the server restarts, so it is kept in a database. SQLite is enough to start: the `sqlite3` module comes with Python, and the database is a single file. Open a connection for every request and pass values through `?` to avoid SQL injection.
+
+> Route ["Zero to Hero: Notes"](index.md) · chapter 8 of 24 (part 2, database step 1 of 4) · [← 7. A Project of Several Files](07_project.md) · [9. SQLAlchemy: Engine and Pool →](09_engine.md)
 > Code: [`examples/notes_api/db_01_sqlite_raw`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/db_01_sqlite_raw) — [`notes_app/db.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_01_sqlite_raw/notes_app/db.py), [`notes_app/storage.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_01_sqlite_raw/notes_app/storage.py), [`sql_injection_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/db_01_sqlite_raw/sql_injection_demo.py).
 > Theory: [Part V. Databases](../05_databases/README.md) — the same things for the news aggregator, in an asynchronous version.
 

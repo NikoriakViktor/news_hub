@@ -1,6 +1,13 @@
-# 6. Залежності { #dependencies }
+---
+title: "FastAPI Depends на прикладі: спільна перевірка і yield"
+description: "Приклад Depends у FastAPI: одна функція знаходить запис або дає 404 для трьох ендпоінтів, ланцюжок залежностей, yield, кеш і підміна в тестах."
+---
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 6 з 24 · [← 5. Правила і документація](05_rules_docs.md) · [7. Проєкт з файлів →](07_project.md)
+# FastAPI Depends на прикладі: спільна перевірка і yield { #dependencies }
+
+**Коротко.** Коли та сама перевірка повторюється в кількох ендпоінтах, винеси її у функцію й підключи через `Depends`. FastAPI викличе її до ендпоінта й передасть готовий результат, наприклад уже знайдену нотатку. Якщо у функції є `yield`, код після нього закриє ресурс.
+
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 6 з 24 · [← 5. Валідація: Field і Query](05_rules_docs.md) · [7. Проєкт з кількох файлів →](07_project.md)
 > Код: [`api_10_depends/main.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/api_10_depends/main.py), [`api_11_depends_chain/main.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/api_11_depends_chain/main.py), [тести кроку 11](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/api_11_depends_chain/tests/test_main.py).
 > Теорія: [Що таке Dependency Injection: Depends у FastAPI](../03_fastapi_core/dependencies.md), [підзалежності](../03_fastapi_core/dependencies.md#sub-dependencies), [`yield`](../03_fastapi_core/dependencies.md#yield), [час життя залежностей](../03_fastapi_core/dependencies_lifecycle.md).
 

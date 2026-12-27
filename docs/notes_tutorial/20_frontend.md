@@ -1,6 +1,13 @@
-# 20. Олена відкриває браузер { #frontend }
+---
+title: "Фронтенд для FastAPI: HTML-сторінка, CORS і токен"
+description: "Як підключити фронтенд до FastAPI: чому браузер блокує запит через CORS, сторінка з того самого сервера через app.frontend, вхід і токен у браузері."
+---
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 20 з 24 · [← 19. Помічник у застосунку: LLM API](19_llm.md) · [21. Контракт, який не мовчить →](21_client.md)
+# Фронтенд для FastAPI: HTML-сторінка, CORS і токен { #frontend }
+
+**Коротко.** Найпростіше віддавати сторінку з того самого сервера, що й API: один рядок `app.frontend("/", directory="dist")`, і CORS не потрібен. Якщо сторінка живе на іншій адресі, браузер сховає від неї відповідь, доки сервер не дозволить цю адресу через CORS.
+
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 20 з 24 · [← 19. LLM API у застосунку](19_llm.md) · [21. TypeScript-клієнт з OpenAPI →](21_client.md)
 > Код: [`web_01_frontend`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/web_01_frontend); головне: [`dist/index.html`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/web_01_frontend/dist/index.html), [`dist/assets/app.js`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/web_01_frontend/dist/assets/app.js), останній рядок [`notes_app/main.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/web_01_frontend/notes_app/main.py), [тести](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/web_01_frontend/tests/integration/test_frontend.py).
 > Теорія: [CORS](../06_middleware_cache_jobs/cors.md), [сторінка очима браузера](../01_http_and_rest/browser_devtools.md), [де зберігати токен у браузері](../08_security/authentication.md#browser-storage).
 

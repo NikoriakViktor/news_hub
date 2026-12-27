@@ -1,6 +1,13 @@
-# 4. Змінюємо й видаляємо: `PATCH` і `DELETE` { #crud }
+---
+title: "CRUD на FastAPI: приклад з GET, POST, PATCH і DELETE"
+description: "CRUD на FastAPI з прикладом: як змінити запис через PATCH з exclude_unset, видалити через DELETE з кодом 204 і чому null у полі ламає сервер з 500."
+---
 
-> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 4 з 24 · [← 3. Пишемо](03_writing.md) · [5. Правила і документація →](05_rules_docs.md)
+# CRUD на FastAPI: приклад з GET, POST, PATCH і DELETE { #crud }
+
+**Коротко.** CRUD – це чотири дії з даними: створити (`POST`), прочитати (`GET`), змінити (`PATCH`) і видалити (`DELETE`). Для `PATCH` потрібна модель, у якій усі поля необов'язкові, а `model_dump(exclude_unset=True)` повертає лише те, що клієнт справді надіслав.
+
+> Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 4 з 24 · [← 3. POST: створюємо запис](03_writing.md) · [5. Валідація: Field і Query →](05_rules_docs.md)
 > Код: [`api_08_crud`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_08_crud), [`client`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/client).
 > Теорія: [Часткове оновлення `PATCH`](../03_fastapi_core/request_body.md#patch), [Методи HTTP](../01_http_and_rest/http_methods.md), [Коди `201` і `204`](../03_fastapi_core/responses_and_errors.md#status-codes).
 
