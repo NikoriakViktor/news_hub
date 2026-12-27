@@ -18,7 +18,7 @@ are in the [glossary of the Django book](https://nikoriak.dev/notes_chat_app/en/
 | **cache-aside** | the cache first; if it is missing, the database, and the result is put into the cache | [step 4](../tutorials/04_middleware_redis/cache.md) |
 | **CI/CD** | automatic checking of every change (CI) and publishing of the result (CD) | [step 12](../tutorials/12_ci_cd/index.md) |
 | **circuit breaker** | after N failures in a row it stops calling the provider for a time `T` and answers `503` at once | [step 7](../tutorials/07_llm_api/circuit_breaker.md) |
-| **CORS** | browser rules about which sites may read API responses; the server allows it with `Access-Control-*` headers | [CORS](../06_middleware_cache_jobs/cors.md) |
+| **CORS** | browser rules about which sites may read API responses; the server allows it with `Access-Control-*` headers | [FastAPI CORS Error: What It Means and How to Fix It](../06_middleware_cache_jobs/cors.md) |
 | **`Depends`** | a dependency declaration: FastAPI calls the function and passes the result into the endpoint | [Dependencies](../03_fastapi_core/dependencies.md) |
 | **DI** | Dependency Injection: code receives resources from outside instead of creating them, so they are easy to replace in tests | [Dependencies](../03_fastapi_core/dependencies.md) |
 | **`dependency_overrides`** | a dictionary "dependency → replacement" for tests | [FastAPI Cheat Sheet](fastapi_cheatsheet.md#depends) |
@@ -46,7 +46,7 @@ are in the [glossary of the Django book](https://nikoriak.dev/notes_chat_app/en/
 | **OpenAPI** | a machine-readable description of an API (`/openapi.json`), from which `/docs` and clients are built | [OpenAPI](../03_fastapi_core/openapi.md) |
 | **PID 1** | the first process of a container; it is the one that receives `SIGTERM` from `docker stop` | [step 10](../tutorials/10_docker/health_shutdown.md) |
 | **polling / webhook (Telegram)** | the bot asks `getUpdates` itself / Telegram sends an update to an HTTPS address | [step 9](../tutorials/09_telegram_bot/polling_webhook.md) |
-| **preflight** | an `OPTIONS` request with which the browser asks CORS permission before a "non-simple" request | [CORS](../06_middleware_cache_jobs/cors.md#preflight) |
+| **preflight** | an `OPTIONS` request with which the browser asks CORS permission before a "non-simple" request | [FastAPI CORS Error: What It Means and How to Fix It](../06_middleware_cache_jobs/cors.md#preflight) |
 | **prompt injection** | text from data (the news) that tries to control the model as an instruction | [step 7](../tutorials/07_llm_api/prompt_injection.md) |
 | **`Protocol`** | a structural interface for mypy: "has methods X" without a common base class | [Type annotations](../02_typing_and_pydantic/type_hints.md#protocol) |
 | **Pydantic** | a library for validating and serializing data by type annotations | [Part III](../02_typing_and_pydantic/README.md) |

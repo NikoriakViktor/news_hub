@@ -125,10 +125,10 @@
 
 | Повідомлення браузера | Причина | Що зробити | Де |
 |---|---|---|---|
-| `No 'Access-Control-Allow-Origin' header is present` | джерело не збіглося (зайвий `/` у кінці, інший порт чи схема) | точне джерело: `https://ui.example.com` | [CORS](../06_middleware_cache_jobs/cors.md#mistakes) |
-| «CORS error» на запит, що впав | `500` завжди без заголовків CORS | дивитися журнал сервера | [CORS](../06_middleware_cache_jobs/cors.md#errors) |
-| `429`/`401` без заголовків CORS | middleware додано після `CORSMiddleware` (він не зовнішній) | `CORSMiddleware` — останнім | [CORS](../06_middleware_cache_jobs/cors.md#mistakes) |
-| `X-Request-ID` не видно у `fetch` | скрипт бачить лише стандартні заголовки | `expose_headers=["X-Request-ID"]` | [CORS](../06_middleware_cache_jobs/cors.md#mistakes) |
+| `No 'Access-Control-Allow-Origin' header is present` | джерело не збіглося (зайвий `/` у кінці, інший порт чи схема) | точне джерело: `https://ui.example.com` | [Помилка CORS у FastAPI: що це і як виправити](../06_middleware_cache_jobs/cors.md#mistakes) |
+| «CORS error» на запит, що впав | `500` завжди без заголовків CORS | дивитися журнал сервера | [Помилка CORS у FastAPI: що це і як виправити](../06_middleware_cache_jobs/cors.md#errors) |
+| `429`/`401` без заголовків CORS | middleware додано після `CORSMiddleware` (він не зовнішній) | `CORSMiddleware` — останнім | [Помилка CORS у FastAPI: що це і як виправити](../06_middleware_cache_jobs/cors.md#mistakes) |
+| `X-Request-ID` не видно у `fetch` | скрипт бачить лише стандартні заголовки | `expose_headers=["X-Request-ID"]` | [Помилка CORS у FastAPI: що це і як виправити](../06_middleware_cache_jobs/cors.md#mistakes) |
 
 ## Telegram { #telegram }
 

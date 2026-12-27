@@ -1,4 +1,11 @@
-# Background Tasks and Queues
+---
+title: "FastAPI Background Tasks vs Celery: Which to Use"
+description: "Background tasks in FastAPI: a BackgroundTasks example, when you need a queue, arq vs Celery, RQ and Dramatiq, the 202 answer and job status."
+---
+
+# FastAPI Background Tasks vs Celery: Which to Use
+
+**In short.** `BackgroundTasks` runs a function after the response in the same server process: it fits short work that you can afford to lose on a restart. If a task is long or must not disappear, take a queue with a separate worker: arq for an async application, Celery for large systems.
 
 > **What you will take away from this chapter.** You will see what to do with work that takes longer than the client is ready to wait for a response: answer `202 Accepted` right away, and do the work later, "in the background". First plain Python: a thread started from a handler, and how it vanishes together with the process. Then FastAPI's `BackgroundTasks` from the inside: when exactly the tasks run, what happens on an exception, `def` or `async def`, what a task finds of the request's dependencies, and what happens to it when the server restarts. Then a task queue: a reliable queue on Redis built by hand, retries with a pause, "dead" tasks, idempotency, the arq queue and a comparison of arq, Celery, RQ, Dramatiq. At the end: how all of this is arranged in News Hub. Code: [`examples/cache_jobs/background_jobs_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/cache_jobs/background_jobs_demo.py), [`background_deps_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/cache_jobs/background_deps_demo.py), [`arq_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/cache_jobs/arq_demo.py), [`plain_python_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/cache_jobs/plain_python_demo.py). Versions: FastAPI 0.168.1, uvicorn, Redis 7.4, arq.
 

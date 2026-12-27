@@ -1,7 +1,7 @@
 # Фейк замість моку: локальний HTTP-сервер
 
 > Крок 5 · розділ 4 з 7. Код: [`tests/integration/test_scraper_server.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/tests/integration/test_scraper_server.py), [`news_hub/scraper.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/news_hub/scraper.py), [`tests/integration/test_async_api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/tests/integration/test_async_api.py).
-> Теорія: [Підміни: mock, stub, fake](../../07_testing/test_doubles.md); aiohttp — [Testing, `TestServer`](https://docs.aiohttp.org/en/stable/testing.html).
+> Теорія: [Mock, stub і fake](../../07_testing/test_doubles.md); aiohttp — [Testing, `TestServer`](https://docs.aiohttp.org/en/stable/testing.html).
 > Приклади до розділу: [`examples/testing/step05/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/testing/step05) (`plain_http_server.py`, `broken_bytes.py`, `gather_vs_queue.py`, `fakeredis_race.py`).
 
 > **Що ти винесеш з цього розділу.** Ти піднімеш у тесті справжній HTTP-сервер на `127.0.0.1`, який віддає збережені сторінки, і пустиш на нього скрапер без жодної підміни. Цей тест знайде другу помилку кроку: одна сторінка з одним «битим» байтом валила весь збір, а мок цього не бачив і не міг побачити. Ти зрозумієш різницю між моком і фейком, навчишся вибирати між ними — і побачиш, що фейк теж має межу: гонку на fakeredis не видно, її показує лише справжній Redis.

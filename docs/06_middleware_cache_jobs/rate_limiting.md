@@ -1,4 +1,11 @@
-# Rate limit: алгоритми й місце в системі
+---
+title: "Алгоритми rate limiting: token bucket, ковзне вікно"
+description: "Порівняння алгоритмів rate limiting на однаковому трафіку: фіксоване вікно, ковзний журнал і лічильник, token bucket. Redis, 429, IP за nginx."
+---
+
+# Алгоритми rate limiting: token bucket, ковзне вікно
+
+**Коротко.** Для простого ліміту «N запитів за хвилину» досить фіксованого вікна в Redis. Воно пропускає подвійний сплеск на межі вікон, а ковзне вікно його прибирає. Token bucket дозволяє короткий сплеск і далі тримає середню швидкість. Після межі відповідай `429` із `Retry-After`.
 
 > **Що ти винесеш з цього розділу.** Ти побачиш, як один клієнт може зайняти весь сервер, і як від цього захищає **rate limit** — обмеження кількості запитів за час. Спершу простий Python: лічильник у словнику, і чому він ламається, щойно процесів більше одного. Потім чотири алгоритми на однаковому трафіку (фіксоване вікно, ковзний журнал, ковзний лічильник, token bucket), атомарність у Redis і гонитва, відповідь `429` з `Retry-After`, хто такий «клієнт» за проксі nginx і де ставити ліміт — у nginx чи в застосунку. Наприкінці — ліміти News Hub. Код: [`examples/cache_jobs/rate_limit_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/cache_jobs/rate_limit_demo.py), [`plain_python_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/cache_jobs/plain_python_demo.py). Версії: Redis 7.4, redis-py, fakeredis, uvicorn.
 
@@ -60,7 +67,7 @@ News Hub використовує фіксоване вікно ([крок 4](..
 
 ## Як це вирішує Redis { #solution }
 
-Лічильники переносять у Redis. Тоді всі процеси бачать той самий лічильник, а TTL прибирає ключ разом з вікном: ключ `rate:scrape:<адреса>` живе рівно 60 секунд і зникає сам ([Redis для API](redis_basics.md#ttl)).
+Лічильники переносять у Redis. Тоді всі процеси бачать той самий лічильник, а TTL прибирає ключ разом з вікном: ключ `rate:scrape:<адреса>` живе рівно 60 секунд і зникає сам ([Що таке Redis і як ним користуватися в Python](redis_basics.md#ttl)).
 
 Аналогія: охоронець на вході в бібліотеку з блокнотом. Без блокнота (словник у кожного охоронця свій) людина, що заходить через різні двері, проходить скільки завгодно. Блокнот на всіх — це Redis. А сторінка блокнота, яку щогодини вириваєш і викидаєш, — це TTL.
 
@@ -283,7 +290,7 @@ return {1, 0}
 | `X-RateLimit-Limit`, `X-RateLimit-Remaining` | ліміт і залишок | неофіційна, але поширена домовленість (GitHub, News Hub) |
 | `RateLimit-Policy`, `RateLimit` | те саме, у вигляді стандарту | чернетка IETF `httpapi-ratelimit-headers`, ще не RFC |
 
-`Retry-After` — те, що робить `429` корисним. Клієнт (і бібліотеки з повторами) чекають рівно стільки, скільки треба, а не опитують сервер щосекунди. Тіло відповіді — звичайна помилка API ([Формат помилок](../01_http_and_rest/errors.md)) із поясненням людською мовою. Middleware, що відповідає `429`, має стояти **всередині** CORS, інакше браузер побачить «CORS error» замість `429` ([CORS](cors.md#errors)).
+`Retry-After` — те, що робить `429` корисним. Клієнт (і бібліотеки з повторами) чекають рівно стільки, скільки треба, а не опитують сервер щосекунди. Тіло відповіді — звичайна помилка API ([Формат помилок](../01_http_and_rest/errors.md)) із поясненням людською мовою. Middleware, що відповідає `429`, має стояти **всередині** CORS, інакше браузер побачить «CORS error» замість `429` ([Помилка CORS у FastAPI: що це і як виправити](cors.md#errors)).
 
 ## Хто такий клієнт: ключ за проксі { #client-key }
 
@@ -455,6 +462,6 @@ async def hit(self, client: str, action: str) -> tuple[bool, int, int]:
 
 ## Що далі { #next }
 
-[Фонові задачі й черги](background_jobs.md) — що робити з довгою роботою, яку не можна виконувати в запиті.
+[FastAPI BackgroundTasks чи Celery: фонові задачі](background_jobs.md) — що робити з довгою роботою, яку не можна виконувати в запиті.
 
 **Джерела:** [RFC 6585 — 429 Too Many Requests](https://www.rfc-editor.org/rfc/rfc6585#section-4); [RFC 9110 — Retry-After](https://www.rfc-editor.org/rfc/rfc9110#field.retry-after); IETF — [RateLimit header fields for HTTP](https://datatracker.ietf.org/doc/draft-ietf-httpapi-ratelimit-headers/) (чернетка); Redis — [INCR: rate limiter pattern](https://redis.io/docs/latest/commands/incr/), [Scripting with Lua](https://redis.io/docs/latest/develop/interact/programmability/eval-intro/); nginx — [ngx_http_limit_req_module](https://nginx.org/en/docs/http/ngx_http_limit_req_module.html); [Uvicorn — Settings: proxy headers](https://uvicorn.dev/settings/#http); Cloudflare — [How we built rate limiting capable of scaling to millions of domains](https://blog.cloudflare.com/counting-things-a-lot-of-different-things/); OWASP — [Blocking Brute Force Attacks](https://owasp.org/www-community/controls/Blocking_Brute_Force_Attacks).

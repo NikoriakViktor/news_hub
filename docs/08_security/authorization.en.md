@@ -1,4 +1,11 @@
-# Authorization: Roles, Scopes, Object Checks
+---
+title: "FastAPI Authorization: Roles, Scopes and Object Access"
+description: "FastAPI authorization with examples: role-based access control, scopes, checking who owns a record, the IDOR (BOLA) vulnerability and extra fields."
+---
+
+# FastAPI Authorization: Roles, Scopes and Object Access
+
+**In short.** Authentication says who sent the request, and authorization says what they may do. In FastAPI check three things: whether this endpoint is allowed (a role in `Depends`), whether this record belongs to the user (an `owner_id` condition in the database query), and which fields may be changed (a separate input model).
 
 > **What you will take away from this chapter.** You already know how the server finds out **who** sent a request ([Authentication](authentication.md)). Now comes the second question: **what is this person allowed to do**. First you will see it in pure Python, on a dictionary with three notes, and understand why the rule "only your own" is so easy to forget. Then we will go through three levels of authorization in FastAPI, from simple to complex: may you use this **endpoint**, may you touch this **record**, which **fields** may be set and seen. Finally, scopes (permissions inside a token, the "Advanced" section of the FastAPI documentation) and an application with two entrances, an API and a Telegram bot, with the same rules. Code: [`examples/security/authz_plain.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security/authz_plain.py), [`authz_app.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security/authz_app.py), [`authz_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security/authz_demo.py); versions: FastAPI 0.168.1, PyJWT 2.15.
 
@@ -602,6 +609,6 @@ This is proved by the tests `test_bot_admins_are_part_of_admin_settings` and `te
 
 ## What's Next { #next }
 
-[SSRF and Outgoing Requests](ssrf_and_outbound.md): so far we checked who comes to the server; now, where the server itself goes on behalf of the user.
+[SSRF Attack Explained: How to Prevent It in Python](ssrf_and_outbound.md): so far we checked who comes to the server; now, where the server itself goes on behalf of the user.
 
 **Sources:** FastAPI — [OAuth2 scopes](https://fastapi.tiangolo.com/advanced/security/oauth2-scopes/), [Dependencies in path operation decorators](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-in-path-operation-decorators/); OWASP API Security Top 10 2023 — [API1 Broken Object Level Authorization](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/), [API3 Broken Object Property Level Authorization](https://owasp.org/API-Security/editions/2023/en/0xa3-broken-object-property-level-authorization/), [API5 Broken Function Level Authorization](https://owasp.org/API-Security/editions/2023/en/0xa5-broken-function-level-authorization/); [OWASP — Authorization Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html); [RFC 6750 — Bearer Token Usage](https://datatracker.ietf.org/doc/html/rfc6750); the Django book — [Permissions](https://nikoriak.dev/notes_chat_app/en/07_auth_and_security/permissions_full/), [Authentication, sessions and permissions: IDOR](https://nikoriak.dev/notes_chat_app/en/07_auth_and_security/auth_sessions_permissions/).

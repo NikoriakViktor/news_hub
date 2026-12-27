@@ -1,4 +1,11 @@
-# Tests with a Database: SQLite or PostgreSQL, a Transaction per Test, Parallel Runs
+---
+title: "pytest Database Testing: SQLite, PostgreSQL and Rollback"
+description: "How to test code that uses a database in pytest: a transaction rolled back after each test, SAVEPOINT, SQLite vs PostgreSQL, and parallel tests."
+---
+
+# pytest Database Testing: SQLite, PostgreSQL and Rollback
+
+**In short.** Open a transaction before a test and roll it back after: this way every test sees a clean database. Test on the same database as on the server, because SQLite silently lets through errors that PostgreSQL rejects. For parallel runs give every process its own database.
 
 > **What you will take away from this chapter.** First you will isolate database checks by hand, in plain `sqlite3`: a shared table, a `ROLLBACK` after each check, code that calls `COMMIT` on its own, and `SAVEPOINT`, which saves the day. You will also see what SQLite silently lets through. Then the same ideas become a pytest fixture with SQLAlchemy: a transaction per test that is rolled back even when the application commits. You will compare SQLite and PostgreSQL on the same queries, run the same test suite on both databases, and split a database between parallel `pytest -n` processes.
 >
@@ -527,6 +534,6 @@ Parallel runs are also a check that the tests are independent: xdist does not ha
 
 ## What's next { #next }
 
-[Test Quality: Coverage, Mutations, Minimum Versions, Reviewing AI Code](quality.md): how to find out that the tests really check something.
+[pytest Coverage: Why 100% Is Not Enough, mutmut, Hypothesis](quality.md): how to find out that the tests really check something.
 
 **Sources:** SQLAlchemy: [Joining a Session into an External Transaction (such as for test suites)](https://docs.sqlalchemy.org/en/20/orm/session_transaction.html#joining-a-session-into-an-external-transaction-such-as-for-test-suites), [SQLite: Serializable isolation / Savepoints / Transactional DDL](https://docs.sqlalchemy.org/en/20/dialects/sqlite.html#serializable-isolation-savepoints-transactional-ddl), [Translation of Schema Names](https://docs.sqlalchemy.org/en/20/core/connections.html#translation-of-schema-names); Python: [`sqlite3`, Transaction control](https://docs.python.org/3/library/sqlite3.html#sqlite3-controlling-transactions); SQLite: [Datatypes In SQLite](https://www.sqlite.org/datatype3.html), [Foreign Key Support](https://www.sqlite.org/foreignkeys.html), [`LIKE`](https://www.sqlite.org/lang_expr.html#like), [`SAVEPOINT`](https://www.sqlite.org/lang_savepoint.html); [pytest-xdist](https://pytest-xdist.readthedocs.io/) (the section "Identifying the worker process during a test"); PostgreSQL: [Character Types](https://www.postgresql.org/docs/current/datatype-character.html).

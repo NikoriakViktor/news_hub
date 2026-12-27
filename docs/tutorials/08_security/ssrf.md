@@ -2,7 +2,7 @@
 
 > Крок 8 · розділ 2 з 4. Код: [`news_hub/safe_fetch.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/news_hub/safe_fetch.py), [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/news_hub/api.py), [`migrations/versions/0003_sources_table.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/migrations/versions/0003_sources_table.py).
 > Приклад: [`examples/security_step/ssrf_step_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security_step/ssrf_step_demo.py) — усі сервери на `127.0.0.1`, в інтернет не ходить.
-> Теорія: [Частина VIII. Безпека API](../../08_security/README.md) — [SSRF і вихідні запити](../../08_security/ssrf_and_outbound.md).
+> Теорія: [Частина VIII. Безпека API](../../08_security/README.md) — [SSRF: що це за атака і як захистити API на Python](../../08_security/ssrf_and_outbound.md).
 
 !!! tip "Інтерактивна схема"
     [SSRF і підписані webhook: дозволена й приватна адреса, правильний і чужий підпис](../../interactive/ssrf_and_webhook_flow.html){ target=_blank }

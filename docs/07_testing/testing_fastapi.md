@@ -1,4 +1,11 @@
-# Тестування FastAPI: `TestClient`, `AsyncClient`, `dependency_overrides`
+---
+title: "FastAPI TestClient: приклад тесту й AsyncClient"
+description: "Як протестувати ендпоінт FastAPI: TestClient, підміна бази через dependency_overrides, lifespan у тестах, помилка 500 і AsyncClient з ASGITransport."
+---
+
+# FastAPI TestClient: приклад тесту й AsyncClient
+
+**Коротко.** Створи `client = TestClient(app)`, виклич `client.get("/notes")` і перевір `response.status_code` та `response.json()`. Базу чи вхід підміни через `app.dependency_overrides`. Щоб виконався `lifespan`, відкривай клієнт через `with`. Для async-тестів бери `httpx.AsyncClient` з `ASGITransport`.
 
 > **Що ти винесеш з цього розділу.** Спершу ти протестуєш ендпоінти найпростішим способом — викличеш їх як звичайні функції Python. Побачиш, що такий тест не бачить головного: валідації, кодів відповіді, middleware. Потім `TestClient` пропустить запит крізь увесь застосунок без мережі й без сервера, а `app.dependency_overrides` підмінить базу й пошту, не чіпаючи код ендпоінтів. Окремо — lifespan-залежності (`Depends(..., scope="lifespan")`, як сховище в кроці 1): чому їх підміняють лише **до** старту. І пастки: `lifespan`, що не запустився, виняток замість `500`, підміни, що пережили тест, `httpx.AsyncClient` для одночасних запитів.
 >
@@ -273,7 +280,7 @@ def client(db: Session, mailer: FakeMailer) -> Iterator[TestClient]:
     app.dependency_overrides.clear()
 ```
 
-Тут разом працює все з попередніх розділів: фікстури `db` і `mailer` ([Фікстури](fixtures.md#basics-chain)), фейкова пошта ([Підміни](test_doubles.md#spy-fake)), прибирання після `yield`.
+Тут разом працює все з попередніх розділів: фікстури `db` і `mailer` ([Фікстури](fixtures.md#basics-chain)), фейкова пошта ([Mock, stub і fake](test_doubles.md#spy-fake)), прибирання після `yield`.
 
 | Правило | Чому |
 |---|---|
@@ -448,7 +455,7 @@ def test_lifespan_creates_real_dependencies() -> None:
         assert c.get("/articles/уряд-ухвалив-бюджет").status_code == 404
 ```
 
-Другий `GET` у новому запиті бачить новину лише тому, що справжній `get_db` зробив `COMMIT`. А новий старт застосунку — нова база в пам'яті. Чого цей тест ще не перевіряє, показує покриття: справжній `get_mailer` не викликає жоден тест ([Якість тестів](quality.md#coverage)).
+Другий `GET` у новому запиті бачить новину лише тому, що справжній `get_db` зробив `COMMIT`. А новий старт застосунку — нова база в пам'яті. Чого цей тест ще не перевіряє, показує покриття: справжній `get_mailer` не викликає жоден тест ([Покриття і якість тестів](quality.md#coverage)).
 
 ## `lifespan` у тестах { #lifespan }
 
@@ -659,6 +666,6 @@ $ pytest -q tests/test_api.py tests/test_async_api.py
 
 ## Що далі { #next }
 
-[Тести з базою даних: SQLite чи PostgreSQL, транзакція на тест, паралельність](test_databases.md) — що стоїть за фікстурою `db` і чому SQLite у пам'яті — не та сама база.
+[Тести з базою даних у pytest: SQLite чи PostgreSQL](test_databases.md) — що стоїть за фікстурою `db` і чому SQLite у пам'яті — не та сама база.
 
 **Джерела:** FastAPI — [Testing](https://fastapi.tiangolo.com/tutorial/testing/), [Testing Dependencies with Overrides](https://fastapi.tiangolo.com/advanced/testing-dependencies/), [Testing Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/testing-lifespan/), [Async Tests](https://fastapi.tiangolo.com/advanced/async-tests/); Starlette — [Test Client](https://starlette.dev/testclient/); HTTPX — [ASGI transport](https://www.python-httpx.org/advanced/transports/#asgi-transport); [pytest-asyncio](https://pytest-asyncio.readthedocs.io/); [asgi-lifespan](https://github.com/florimondmanca/asgi-lifespan).

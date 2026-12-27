@@ -2,7 +2,7 @@
 
 > Step 8 · chapter 2 of 4. Code: [`news_hub/safe_fetch.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/news_hub/safe_fetch.py), [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/news_hub/api.py), [`migrations/versions/0003_sources_table.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/migrations/versions/0003_sources_table.py).
 > Example: [`examples/security_step/ssrf_step_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security_step/ssrf_step_demo.py): all servers are on `127.0.0.1`, it does not go to the internet.
-> Theory: [Part VIII. API Security](../../08_security/README.md): [SSRF and outgoing requests](../../08_security/ssrf_and_outbound.md).
+> Theory: [Part VIII. API Security](../../08_security/README.md): [SSRF Attack Explained: How to Prevent It in Python](../../08_security/ssrf_and_outbound.md).
 
 !!! tip "Interactive diagram"
     [SSRF and signed webhooks: an allowed and a private address, a correct and a foreign signature](../../interactive/ssrf_and_webhook_flow.html){ target=_blank }

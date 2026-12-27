@@ -168,7 +168,7 @@ Now the same thing file by file: what appears, what changes, what stays as it wa
 4. [Background Collection: `202` and Task Status](background_jobs.md) — `BackgroundTasks`, the status in Redis, its own database session.
 5. [Checkpoint](checkpoint.md) — tests, practice, self-check.
 
-The theory for this step is [Part VI. Middleware, Cache and Background Tasks](../../06_middleware_cache_jobs/README.md); one more standard middleware is [CORS](../../06_middleware_cache_jobs/cors.md).
+The theory for this step is [Part VI. Middleware, Cache and Background Tasks](../../06_middleware_cache_jobs/README.md); one more standard middleware is [FastAPI CORS Error: What It Means and How to Fix It](../../06_middleware_cache_jobs/cors.md).
 
 ## Running it { #run }
 

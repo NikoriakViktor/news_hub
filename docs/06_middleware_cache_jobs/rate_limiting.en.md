@@ -1,4 +1,11 @@
-# Rate Limiting: Algorithms and Their Place in the System
+---
+title: "Rate Limiting Algorithms: Token Bucket vs Sliding Window"
+description: "Rate limiting algorithms compared on the same traffic: fixed window, sliding log and counter, token bucket, plus Redis, 429 and client IP behind nginx."
+---
+
+# Rate Limiting Algorithms: Token Bucket vs Sliding Window
+
+**In short.** For a simple limit of N requests a minute a fixed window in Redis is enough. It lets a double burst through at the edge of two windows, and a sliding window removes that. A token bucket allows a short burst and then keeps the average rate. Past the limit answer `429` with `Retry-After`.
 
 > **What you will take away from this chapter.** You will see how one client can take up the whole server, and how a **rate limit** (a cap on the number of requests per unit of time) protects against that. First plain Python: a counter in a dictionary, and why it breaks as soon as there is more than one process. Then four algorithms on the same traffic (fixed window, sliding log, sliding counter, token bucket), atomicity in Redis and the race, a `429` response with `Retry-After`, who the "client" is behind an nginx proxy, and where to put the limit, in nginx or in the application. At the end: the limits of News Hub. Code: [`examples/cache_jobs/rate_limit_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/cache_jobs/rate_limit_demo.py), [`plain_python_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/cache_jobs/plain_python_demo.py). Versions: Redis 7.4, redis-py, fakeredis, uvicorn.
 
@@ -291,7 +298,7 @@ When the limit is used up, the server answers `429 Too Many Requests`. But the s
 | `X-RateLimit-Limit`, `X-RateLimit-Remaining` | the limit and what is left | an unofficial but common convention (GitHub, News Hub) |
 | `RateLimit-Policy`, `RateLimit` | the same, in the form of a standard | an IETF draft, `httpapi-ratelimit-headers`, not yet an RFC |
 
-`Retry-After` is what makes a `429` useful. A client (and libraries with retries) waits exactly as long as needed instead of polling the server every second. The response body is an ordinary API error ([Error Format](../01_http_and_rest/errors.md)) with a human explanation. A middleware that answers `429` must stand **inside** CORS, otherwise the browser shows a "CORS error" instead of the `429` ([CORS](cors.md#errors)).
+`Retry-After` is what makes a `429` useful. A client (and libraries with retries) waits exactly as long as needed instead of polling the server every second. The response body is an ordinary API error ([Error Format](../01_http_and_rest/errors.md)) with a human explanation. A middleware that answers `429` must stand **inside** CORS, otherwise the browser shows a "CORS error" instead of the `429` ([FastAPI CORS Error: What It Means and How to Fix It](cors.md#errors)).
 
 ## Who the client is: the key behind a proxy { #client-key }
 
@@ -467,6 +474,6 @@ A fixed window is enough: the "up to 2× the limit" boundary is not critical for
 
 ## What's next { #next }
 
-[Background Tasks and Queues](background_jobs.md): what to do with long work that must not run inside a request.
+[FastAPI Background Tasks vs Celery: Which to Use](background_jobs.md): what to do with long work that must not run inside a request.
 
 **Sources:** [RFC 6585 — 429 Too Many Requests](https://www.rfc-editor.org/rfc/rfc6585#section-4); [RFC 9110 — Retry-After](https://www.rfc-editor.org/rfc/rfc9110#field.retry-after); IETF — [RateLimit header fields for HTTP](https://datatracker.ietf.org/doc/draft-ietf-httpapi-ratelimit-headers/) (a draft); Redis — [INCR: rate limiter pattern](https://redis.io/docs/latest/commands/incr/), [Scripting with Lua](https://redis.io/docs/latest/develop/interact/programmability/eval-intro/); nginx — [ngx_http_limit_req_module](https://nginx.org/en/docs/http/ngx_http_limit_req_module.html); [Uvicorn — Settings: proxy headers](https://uvicorn.dev/settings/#http); Cloudflare — [How we built rate limiting capable of scaling to millions of domains](https://blog.cloudflare.com/counting-things-a-lot-of-different-things/); OWASP — [Blocking Brute Force Attacks](https://owasp.org/www-community/controls/Blocking_Brute_Force_Attacks).

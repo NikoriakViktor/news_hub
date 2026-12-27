@@ -1,4 +1,11 @@
-# Testing FastAPI: `TestClient`, `AsyncClient`, `dependency_overrides`
+---
+title: "FastAPI TestClient Example and Async Tests with AsyncClient"
+description: "How to test a FastAPI endpoint: TestClient, dependency_overrides for the database, lifespan in tests, 500 errors, and AsyncClient with ASGITransport."
+---
+
+# FastAPI TestClient Example and Async Tests with AsyncClient
+
+**In short.** Create `client = TestClient(app)`, call `client.get("/notes")` and check `response.status_code` and `response.json()`. Replace the database or login through `app.dependency_overrides`. To make `lifespan` run, open the client with `with`. For async tests take `httpx.AsyncClient` with `ASGITransport`.
 
 > **What you will take away from this chapter.** First you will test endpoints in the simplest way: you will call them as ordinary Python functions. You will see that such a test misses the main things: validation, response codes, middleware. Then `TestClient` will send a request through the whole application without a network and without a server, and `app.dependency_overrides` will replace the database and the mail without touching the endpoint code. Separately, lifespan dependencies (`Depends(..., scope="lifespan")`, like the storage in step 1): why they can be overridden only **before** startup. And the traps: a `lifespan` that did not run, an exception instead of `500`, overrides that outlived a test, `httpx.AsyncClient` for concurrent requests.
 >
@@ -277,7 +284,7 @@ def client(db: Session, mailer: FakeMailer) -> Iterator[TestClient]:
     app.dependency_overrides.clear()
 ```
 
-Here everything from the previous chapters works together: the fixtures `db` and `mailer` ([Fixtures](fixtures.md#basics-chain)), the fake mail ([Test Doubles](test_doubles.md#spy-fake)), cleanup after `yield`.
+Here everything from the previous chapters works together: the fixtures `db` and `mailer` ([Fixtures](fixtures.md#basics-chain)), the fake mail ([Mock, Stub and Fake](test_doubles.md#spy-fake)), cleanup after `yield`.
 
 | Rule | Why |
 |---|---|
@@ -454,7 +461,7 @@ def test_lifespan_creates_real_dependencies() -> None:
         assert c.get("/articles/уряд-ухвалив-бюджет").status_code == 404
 ```
 
-The second `GET` in a new request sees the news item only because the real `get_db` did a `COMMIT`. And a new start of the application is a new database in memory. What this test still does not check is shown by coverage: no test calls the real `get_mailer` ([Test Quality](quality.md#coverage)).
+The second `GET` in a new request sees the news item only because the real `get_db` did a `COMMIT`. And a new start of the application is a new database in memory. What this test still does not check is shown by coverage: no test calls the real `get_mailer` ([Coverage and Test Quality](quality.md#coverage)).
 
 ## `lifespan` in Tests { #lifespan }
 
@@ -665,6 +672,6 @@ $ pytest -q tests/test_api.py tests/test_async_api.py
 
 ## What's Next { #next }
 
-[Tests with a Database: SQLite or PostgreSQL, a Transaction per Test, Parallel Runs](test_databases.md): what stands behind the `db` fixture and why SQLite in memory is not the same database.
+[pytest Database Testing: SQLite, PostgreSQL and Rollback](test_databases.md): what stands behind the `db` fixture and why SQLite in memory is not the same database.
 
 **Sources:** FastAPI: [Testing](https://fastapi.tiangolo.com/tutorial/testing/), [Testing Dependencies with Overrides](https://fastapi.tiangolo.com/advanced/testing-dependencies/), [Testing Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/testing-lifespan/), [Async Tests](https://fastapi.tiangolo.com/advanced/async-tests/); Starlette: [Test Client](https://starlette.dev/testclient/); HTTPX: [ASGI transport](https://www.python-httpx.org/advanced/transports/#asgi-transport); [pytest-asyncio](https://pytest-asyncio.readthedocs.io/); [asgi-lifespan](https://github.com/florimondmanca/asgi-lifespan).

@@ -1,4 +1,11 @@
-# Middleware: Layers around the App
+---
+title: "FastAPI Middleware Order, Custom Classes and Pure ASGI"
+description: "How FastAPI middleware works: three ways to write your own, the order of execution, why the last added is outermost, what it cannot see, and when to use Depends."
+---
+
+# FastAPI Middleware Order, Custom Classes and Pure ASGI
+
+**In short.** Middleware in FastAPI wraps the whole application: code before `call_next` sees the request, code after it sees the response. The one added last is outermost, so it runs first. For the rules of a single endpoint use `Depends`, and under heavy load write a pure ASGI class instead of `BaseHTTPMiddleware`.
 
 > **What you will take away from this chapter.** You will see how one piece of code (a log, a processing time, a limit) can run for **every** request without a single endpoint knowing about it. First we'll do it in plain Python: a function that wraps another function. Then comes real middleware in FastAPI, in three ways, with the cost of each. After that we'll look at the order of the layers ("last added is outermost"), what middleware does not see (`500`, the end of a stream, WebSocket), the built-in middleware, and the body size limit `max_body_size`. Code: [`examples/cache_jobs/middleware_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/cache_jobs/middleware_demo.py), [`examples/cache_jobs/plain_python_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/cache_jobs/plain_python_demo.py), [`examples/fastapi_limits/body_limits_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/fastapi_limits/body_limits_demo.py). Versions: FastAPI 0.168.1.
 
@@ -301,7 +308,7 @@ app.middleware("http")(layer("B"))       # last → outermost
 
 How to choose the order:
 
-- **Outermost**: whatever must see every response, including those that other layers returned themselves: the request ID and the log, [CORS](cors.md#errors).
+- **Outermost**: whatever must see every response, including those that other layers returned themselves: the request ID and the log, [FastAPI CORS Error: What It Means and How to Fix It](cors.md#errors).
 - **Next**: whatever can answer by itself without letting the request in: `TrustedHost`, the rate limit, the body size check.
 - **Closer to the endpoint**: whatever depends on the result: cache invalidation after a successful write.
 
@@ -581,6 +588,6 @@ Each of them is explained in [step 4](../tutorials/04_middleware_redis/middlewar
 
 ## What's next { #next }
 
-[CORS](cors.md) is the most common built-in middleware, and you will see why it is placed outermost. Then comes [Redis for an API](redis_basics.md): the storage that holds the cache, the limits and the queues of this part.
+[FastAPI CORS Error: What It Means and How to Fix It](cors.md) is the most common built-in middleware, and you will see why it is placed outermost. Then comes [Redis for an API](redis_basics.md): the storage that holds the cache, the limits and the queues of this part.
 
 **Sources:** [Starlette — Middleware](https://starlette.dev/middleware/) (sections "BaseHTTPMiddleware", "Pure ASGI Middleware"); FastAPI — [Middleware](https://fastapi.tiangolo.com/tutorial/middleware/), [Advanced Middleware](https://fastapi.tiangolo.com/advanced/middleware/); [ASGI — HTTP & WebSocket spec](https://asgi.readthedocs.io/en/latest/specs/www.html); [OWASP — Logging Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html).

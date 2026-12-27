@@ -1,4 +1,11 @@
-# OWASP API Security Top 10 on FastAPI and News Hub
+---
+title: "OWASP API Top 10 Explained with FastAPI Examples"
+description: "The OWASP API Security Top 10 in plain words: ten API risks, how each looks in FastAPI and how to close it, the 2023 edition vs the OWASP Top 10."
+---
+
+# OWASP API Top 10 Explained with FastAPI Examples
+
+**In short.** The OWASP API Security Top 10 is a list of the ten most common API risks; the current edition is from 2023. First place goes to access to other people's records: the server checked who came but not whose record it is. Go through the list item by item and find a check for each one in your own code.
 
 > **What you will take away from this chapter.** This page gathers the whole of Part VIII into one map. You will learn what OWASP is and how its two lists, for web applications and for APIs, differ, and you will go through the ten API risks item by item: what each is in simple words, how it looks in FastAPI, on which page of this part the mechanism is explained, and the honest state of News Hub: what is covered, what partly, and what is not. Four items that the other pages do not show (resource limits, configuration mistakes, route inventory, other people's APIs) come with code and real output. Code: [`examples/security/owasp_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security/owasp_demo.py), versions: FastAPI 0.168.1, Pydantic 2.
 
@@ -70,7 +77,7 @@ The first four are the gates every request passes: authentication, then three le
 | **API4** Unrestricted Resource Consumption | [below](#api4) | **partly**: `le=` on parameters, `max_length`, 1 MB of body in nginx, limits on collection, analysis and login, 2 MB and 10 s on RSS |
 | **API5** Broken Function Level Authorization | [Authorization: BFLA](authorization.md#bfla) | **covered**: `AdminDep` on 14 operations + a "nothing forgotten" test |
 | **API6** Unrestricted Access to Sensitive Business Flows | [below](#api6) | **partly**: expensive actions (LLM, collection) are for the admin only and limited, the same for the API and the bot |
-| **API7** Server Side Request Forgery | [SSRF and Outgoing Requests](ssrf_and_outbound.md) | **covered for RSS sources** (`safe_fetch`); `scraper.py` goes without checking redirects |
+| **API7** Server Side Request Forgery | [SSRF Attack Explained: How to Prevent It in Python](ssrf_and_outbound.md) | **covered for RSS sources** (`safe_fetch`); `scraper.py` goes without checking redirects |
 | **API8** Security Misconfiguration | [below](#api8), [Secrets and Headers](secrets_and_headers.md) | **covered for a JSON API**: fail fast for secrets, `debug` off, CORS not needed, security headers on every response, `/docs` off on the server, `server_tokens off`; no `TrustedHost` |
 | **API9** Improper Inventory Management | [below](#api9) | **covered by a test**: a list of routes in the tests; one API version |
 | **API10** Unsafe Consumption of APIs | [below](#api10), [Webhooks](webhooks_and_signatures.md) | **covered**: RSS → `NewsItem`, LLM → `NewsAnalysis(extra="forbid")`, webhook: the signature before parsing, a repeat by delivery id does not start a second collection |
@@ -157,7 +164,7 @@ It is not a bug in the code but a scenario that is abused automatically: a bot b
 
 **SSRF** (Server-Side Request Forgery): the user gives a URL, and the server itself goes to it, including to places the user cannot reach: `localhost`, the internal network, cloud metadata.
 
-It is explained on the [SSRF and Outgoing Requests](ssrf_and_outbound.md) page; the News Hub implementation is in [step 8](../tutorials/08_security/ssrf.md). The Top 10:2025 for web applications has no separate SSRF item: it went into A01 Broken Access Control (CWE-918).
+It is explained on the [SSRF Attack Explained: How to Prevent It in Python](ssrf_and_outbound.md) page; the News Hub implementation is in [step 8](../tutorials/08_security/ssrf.md). The Top 10:2025 for web applications has no separate SSRF item: it went into A01 Broken Access Control (CWE-918).
 
 ## API8: Configuration Mistakes { #api8 }
 

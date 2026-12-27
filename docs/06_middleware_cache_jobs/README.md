@@ -1,4 +1,11 @@
-# Частина VI. Middleware, кеш і фонові задачі
+---
+title: "FastAPI middleware, Redis, кеш і фонові задачі: огляд"
+description: "Що додати до API на FastAPI після бази даних: middleware, CORS, Redis, кеш, обмеження запитів і фонові задачі. Коротко про кожне й приклади за розділами."
+---
+
+# FastAPI middleware, Redis, кеш і фонові задачі: огляд
+
+**Коротко.** Middleware виконує код навколо кожного запиту, CORS дозволяє браузеру читати відповідь з іншої адреси, Redis тримає спільні дані в пам'яті, кеш прискорює повторні запити, rate limit зупиняє надмірні, а фонові задачі виконують довгу роботу після відповіді.
 
 Код навколо кожного запиту, CORS для браузера, Redis як спільна пам'ять процесів, кеш у Redis (cache-aside з версією), обмеження частоти запитів і фонові задачі зі статусом.
 
@@ -37,14 +44,14 @@ flowchart LR
 | Зупинка | Питання, на яке відповідає | Розділ |
 |---|---|---|
 | middleware | як виконати код для **кожного** запиту, навіть для `404`, і не забути його в новому ендпоінті? | [Middleware](middleware.md) |
-| CORS | чому браузер не показує відповідь, яку сервер віддав з `200`? | [CORS](cors.md) |
-| Redis | де тримати лічильники, кеш і статуси, щоб їх бачили всі процеси? | [Redis для API](redis_basics.md) |
-| кеш | як не рахувати те саме сотні разів — і не віддавати застаріле? | [Стратегії кешу](caching.md) |
+| CORS | чому браузер не показує відповідь, яку сервер віддав з `200`? | [Помилка CORS у FastAPI: що це і як виправити](cors.md) |
+| Redis | де тримати лічильники, кеш і статуси, щоб їх бачили всі процеси? | [Що таке Redis і як ним користуватися в Python](redis_basics.md) |
+| кеш | як не рахувати те саме сотні разів — і не віддавати застаріле? | [Стратегії кешування: cache-aside, інвалідація, Redis](caching.md) |
 | rate limit | як не дати одному клієнту зайняти весь сервер? | [Rate limit](rate_limiting.md) |
-| фонові задачі | як відповісти одразу, коли робота триває хвилину, і не загубити її? | [Фонові задачі й черги](background_jobs.md) |
+| фонові задачі | як відповісти одразу, коли робота триває хвилину, і не загубити її? | [FastAPI BackgroundTasks чи Celery: фонові задачі](background_jobs.md) |
 
 ??? question "Подумай: чому кеш, ліміт і фонові задачі тримаються на Redis, а не на словнику в пам'яті процесу?"
-    Бо API працює в кількох процесах, і в кожного свій словник. Ліміт «5 за хвилину» в чотирьох процесах пропускає до двадцяти, кеш скидається лише в одному з чотирьох, а статус задачі бачить тільки той процес, що її запустив. Redis — одна пам'ять на всіх. Це перше, що показує [Redis для API](redis_basics.md#plain-python), а кожен наступний розділ починає з того самого простого Python і того самого болю.
+    Бо API працює в кількох процесах, і в кожного свій словник. Ліміт «5 за хвилину» в чотирьох процесах пропускає до двадцяти, кеш скидається лише в одному з чотирьох, а статус задачі бачить тільки той процес, що її запустив. Redis — одна пам'ять на всіх. Це перше, що показує [Що таке Redis і як ним користуватися в Python](redis_basics.md#plain-python), а кожен наступний розділ починає з того самого простого Python і того самого болю.
 
 Кожен розділ частини іде за однією схемою: **історія** → **спершу простий Python** (стандартна бібліотека, запуск) → **проблема** → **як це вирішує** FastAPI чи Redis → деталі з питаннями «Подумай» і справжнім виводом → як це влаштовано в News Hub. Демо — у [`examples/cache_jobs/`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/cache_jobs/README.md); більшість працює на `fakeredis` без жодного сервера, а гонитву й мережу видно лише на справжньому Redis.
 
@@ -55,11 +62,11 @@ flowchart LR
 | Розділ | Код | Стан |
 |---|---|---|
 | [Middleware](middleware.md) | `steps/04_middleware_redis/news_hub/middleware.py` | готово |
-| [CORS](cors.md) | `examples/cors/cors_app.py`, `cors_demo.py` | готово |
-| [Redis для API](redis_basics.md) | `examples/cache_jobs/redis_demo.py` | готово |
-| [Стратегії кешу](caching.md) | `steps/04_middleware_redis/news_hub/cache.py`, `examples/cache_jobs/cache_demo.py` | готово |
+| [Помилка CORS у FastAPI: що це і як виправити](cors.md) | `examples/cors/cors_app.py`, `cors_demo.py` | готово |
+| [Що таке Redis і як ним користуватися в Python](redis_basics.md) | `examples/cache_jobs/redis_demo.py` | готово |
+| [Стратегії кешування: cache-aside, інвалідація, Redis](caching.md) | `steps/04_middleware_redis/news_hub/cache.py`, `examples/cache_jobs/cache_demo.py` | готово |
 | [Rate limit](rate_limiting.md) | `steps/04_middleware_redis/news_hub/middleware.py`, `examples/cache_jobs/rate_limit_demo.py` | готово |
-| [Фонові задачі й черги](background_jobs.md) | `steps/04_middleware_redis/news_hub/jobs.py`, `examples/cache_jobs/background_jobs_demo.py`, `background_deps_demo.py`, `arq_demo.py` | готово |
+| [FastAPI BackgroundTasks чи Celery: фонові задачі](background_jobs.md) | `steps/04_middleware_redis/news_hub/jobs.py`, `examples/cache_jobs/background_jobs_demo.py`, `background_deps_demo.py`, `arq_demo.py` | готово |
 
 ## На практиці — Zero to Hero
 

@@ -293,7 +293,7 @@ INFO:     127.0.0.1:56614 - "GET /health HTTP/1.1" 200 OK
 Тому журнал, час, ліміт за адресою й інвалідація кешу — middleware; сесія бази, репозиторій, кеш як об'єкт (`CacheDep`) — залежності.
 
 !!! note "Middleware в FastAPI бувають двох видів"
-    `@app.middleware("http")` — функція з `call_next`, як тут: просто писати й читати. Класи на рівні ASGI (`app.add_middleware(CORSMiddleware, ...)`) — швидші й працюють і з WebSocket, але складніші. Приклад готового класу — [CORS](../../06_middleware_cache_jobs/cors.md).
+    `@app.middleware("http")` — функція з `call_next`, як тут: просто писати й читати. Класи на рівні ASGI (`app.add_middleware(CORSMiddleware, ...)`) — швидші й працюють і з WebSocket, але складніші. Приклад готового класу — [Помилка CORS у FastAPI: що це і як виправити](../../06_middleware_cache_jobs/cors.md).
 
 **ASGI** — стандарт, за яким сервер (uvicorn) розмовляє з Python-застосунком (FastAPI). Middleware на рівні ASGI працює з «сирими» повідомленнями цього стандарту, тому він швидший, але писати його складніше.
 

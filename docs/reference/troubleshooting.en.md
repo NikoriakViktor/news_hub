@@ -125,10 +125,10 @@ Search by the error text (`Ctrl+F`) or by the response code. What each code mean
 
 | Browser message | Cause | What to do | Where |
 |---|---|---|---|
-| `No 'Access-Control-Allow-Origin' header is present` | the origin did not match (an extra `/` at the end, another port or scheme) | the exact origin: `https://ui.example.com` | [CORS](../06_middleware_cache_jobs/cors.md#mistakes) |
-| "CORS error" for a failed request | a `500` always comes without CORS headers | look at the server log | [CORS](../06_middleware_cache_jobs/cors.md#errors) |
-| `429`/`401` without CORS headers | middleware was added after `CORSMiddleware` (which is then not outermost) | add `CORSMiddleware` last | [CORS](../06_middleware_cache_jobs/cors.md#mistakes) |
-| `X-Request-ID` is not visible in `fetch` | a script sees only the standard headers | `expose_headers=["X-Request-ID"]` | [CORS](../06_middleware_cache_jobs/cors.md#mistakes) |
+| `No 'Access-Control-Allow-Origin' header is present` | the origin did not match (an extra `/` at the end, another port or scheme) | the exact origin: `https://ui.example.com` | [FastAPI CORS Error: What It Means and How to Fix It](../06_middleware_cache_jobs/cors.md#mistakes) |
+| "CORS error" for a failed request | a `500` always comes without CORS headers | look at the server log | [FastAPI CORS Error: What It Means and How to Fix It](../06_middleware_cache_jobs/cors.md#errors) |
+| `429`/`401` without CORS headers | middleware was added after `CORSMiddleware` (which is then not outermost) | add `CORSMiddleware` last | [FastAPI CORS Error: What It Means and How to Fix It](../06_middleware_cache_jobs/cors.md#mistakes) |
+| `X-Request-ID` is not visible in `fetch` | a script sees only the standard headers | `expose_headers=["X-Request-ID"]` | [FastAPI CORS Error: What It Means and How to Fix It](../06_middleware_cache_jobs/cors.md#mistakes) |
 
 ## Telegram { #telegram }
 

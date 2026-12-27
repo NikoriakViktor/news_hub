@@ -293,7 +293,7 @@ Both run code "before the endpoint". The difference is in what they can see.
 That is why the log, the timing, the limit by address and cache invalidation are middleware, while the database session, the repository and the cache as an object (`CacheDep`) are dependencies.
 
 !!! note "Middleware in FastAPI come in two kinds"
-    `@app.middleware("http")` is a function with `call_next`, as here: simple to write and read. Classes at the ASGI level (`app.add_middleware(CORSMiddleware, ...)`) are faster and also work with WebSocket, but they are harder. An example of a ready class is [CORS](../../06_middleware_cache_jobs/cors.md).
+    `@app.middleware("http")` is a function with `call_next`, as here: simple to write and read. Classes at the ASGI level (`app.add_middleware(CORSMiddleware, ...)`) are faster and also work with WebSocket, but they are harder. An example of a ready class is [FastAPI CORS Error: What It Means and How to Fix It](../../06_middleware_cache_jobs/cors.md).
 
 **ASGI** is the standard by which a server (uvicorn) talks to a Python application (FastAPI). Middleware at the ASGI level works with the "raw" messages of this standard, so it is faster, but harder to write.
 

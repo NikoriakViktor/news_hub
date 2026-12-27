@@ -1,4 +1,11 @@
-# Redis для API
+---
+title: "Що таке Redis і як ним користуватися в Python"
+description: "Redis простими словами: типи даних, TTL, атомарний INCR, pipeline і транзакції, SCAN, клієнт redis.asyncio у FastAPI, fakeredis у тестах і Pub/Sub."
+---
+
+# Що таке Redis і як ним користуватися в Python
+
+**Коротко.** Redis – це сервер, який тримає дані «ключ → значення» в оперативній пам'яті й відповідає дуже швидко. Його беруть для кешу, лічильників, черг і сесій, коли в застосунку кілька процесів. У Python підключайся через `redis.asyncio`, а тимчасовим ключам завжди став час життя (TTL).
 
 > **Що ти винесеш з цього розділу.** Ти побачиш, чому звичайний словник Python не годиться як спільна пам'ять для API, щойно процесів стає більше одного, — і що таке Redis: сервер, який тримає великий словник «ключ → значення» в оперативній пам'яті й відповідає всім процесам одразу. Далі по кроках: рядки й числа, час життя ключа (TTL), п'ять структур даних, атомарність і гонитва, pipeline і транзакції `MULTI` без відкату, `WATCH` і Lua, `SCAN`, клієнт у FastAPI, `fakeredis` у тестах, Pub/Sub, пам'ять і диск. На цьому тримаються [кеш](caching.md), [rate limit](rate_limiting.md) і [черги](background_jobs.md). Код: [`examples/cache_jobs/redis_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/cache_jobs/redis_demo.py), [`plain_python_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/cache_jobs/plain_python_demo.py). Версії: Redis 7.4, redis-py, fakeredis.
 
@@ -534,6 +541,6 @@ Redis з'являється на [кроці 4](../tutorials/04_middleware_redis
 
 ## Що далі { #next }
 
-[Стратегії кешу](caching.md) — cache-aside, інвалідація без `KEYS`, гонитва читання з записом, cache stampede.
+[Стратегії кешування: cache-aside, інвалідація, Redis](caching.md) — cache-aside, інвалідація без `KEYS`, гонитва читання з записом, cache stampede.
 
 **Джерела:** Redis — [Data types](https://redis.io/docs/latest/develop/data-types/), [Transactions](https://redis.io/docs/latest/develop/interact/transactions/), [Pipelining](https://redis.io/docs/latest/develop/use/pipelining/), [Scripting with Lua](https://redis.io/docs/latest/develop/interact/programmability/eval-intro/), [SET](https://redis.io/docs/latest/commands/set/), [EXPIRE](https://redis.io/docs/latest/commands/expire/), [KEYS](https://redis.io/docs/latest/commands/keys/), [SCAN](https://redis.io/docs/latest/commands/scan/), [Key eviction](https://redis.io/docs/latest/develop/reference/eviction/), [Persistence](https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/), [Security](https://redis.io/docs/latest/operate/oss_and_stack/management/security/); [redis-py — asyncio](https://redis.readthedocs.io/en/stable/examples/asyncio_examples.html); [fakeredis](https://fakeredis.readthedocs.io/); FastAPI — [Lifespan Events](https://fastapi.tiangolo.com/advanced/events/); образ [redis на Docker Hub](https://hub.docker.com/_/redis).

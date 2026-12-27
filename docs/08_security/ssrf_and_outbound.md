@@ -1,4 +1,11 @@
-# SSRF і вихідні запити
+---
+title: "SSRF: що це за атака і як захистити API на Python"
+description: "SSRF простими словами: як посилання від користувача відкриває внутрішню мережу, чому чорний список не рятує, DNS rebinding і перевірка адреси на Python."
+---
+
+# SSRF: що це за атака і як захистити API на Python
+
+**Коротко.** SSRF – це атака, у якій користувач дає серверу адресу, а сервер сам заходить туди, куди сторонній не має доступу: у внутрішню мережу чи до метаданих хмари. Захист: дозволяй лише відомі хости, перевіряй IP після визначення DNS і після кожного переадресування, став тайм-аут і межу розміру.
 
 > **Що ти винесеш з цього розділу.** Досі ми перевіряли, **хто приходить** до сервера. Тепер — куди сервер **ходить сам**, коли адресу йому дав користувач. Ти побачиш, як звичайна функція «завантаж RSS за посиланням» стає входом у внутрішню мережу. Спершу — простим Python: десять рядків, і зловмисник читає «секрет» внутрішнього сервісу. Потім — чому не рятує заборонений список адрес, чому два парсери URL бачать різні хости, як DNS «передумує» між перевіркою і з'єднанням і як сервер, що не віддає жодного тіла, стає сканером портів. Наостанок — як усе це закрито в News Hub. Код: [`examples/security/ssrf_plain.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security/ssrf_plain.py) (лише стандартна бібліотека) і [`examples/security/ssrf_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security/ssrf_demo.py) (aiohttp, httpx, FastAPI). Версії: Python 3.12, FastAPI 0.168.1, aiohttp 3.14. Жоден приклад не ходить в інтернет: «внутрішній сервіс» — локальний сервер на `127.0.0.1`.
 
@@ -466,6 +473,6 @@ async def preview(url: str) -> dict[str, str]:
 
 ## Що далі { #next }
 
-[Webhook і підписи](webhooks_and_signatures.md) — SSRF — це запити від нас; тепер — запити до нас від інших систем, і як відрізнити справжні від підроблених.
+[Що таке webhook і як перевірити підпис HMAC](webhooks_and_signatures.md) — SSRF — це запити від нас; тепер — запити до нас від інших систем, і як відрізнити справжні від підроблених.
 
 **Джерела:** [OWASP — Server Side Request Forgery Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html); [OWASP API7:2023 Server Side Request Forgery](https://owasp.org/API-Security/editions/2023/en/0xa7-server-side-request-forgery/); [OWASP Top 10:2025 — A01 Broken Access Control](https://owasp.org/Top10/2025/A01_2025-Broken_Access_Control/) (CWE-918); Python — [`ipaddress`](https://docs.python.org/3/library/ipaddress.html), [`socket.getaddrinfo`](https://docs.python.org/3/library/socket.html#socket.getaddrinfo), [`urllib.request`](https://docs.python.org/3/library/urllib.request.html); aiohttp — [Client reference: resolvers](https://docs.aiohttp.org/en/stable/client_reference.html#resolvers), [Tracing](https://docs.aiohttp.org/en/stable/tracing_reference.html); httpx — [Redirects](https://www.python-httpx.org/quickstart/#redirection-and-history), [Environment variables](https://www.python-httpx.org/environment_variables/); [WHATWG URL Standard](https://url.spec.whatwg.org/); AWS — [Use IMDSv2](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-instance-metadata-service.html); [Smokescreen](https://github.com/stripe/smokescreen).

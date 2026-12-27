@@ -1,7 +1,7 @@
 # A Fake Instead of a Mock: a Local HTTP Server
 
 > Step 5 · chapter 4 of 7. Code: [`tests/integration/test_scraper_server.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/tests/integration/test_scraper_server.py), [`news_hub/scraper.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/news_hub/scraper.py), [`tests/integration/test_async_api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/tests/integration/test_async_api.py).
-> Theory: [Test doubles: mock, stub, fake](../../07_testing/test_doubles.md); aiohttp: [Testing, `TestServer`](https://docs.aiohttp.org/en/stable/testing.html).
+> Theory: [Mock, Stub and Fake](../../07_testing/test_doubles.md); aiohttp: [Testing, `TestServer`](https://docs.aiohttp.org/en/stable/testing.html).
 > Examples for this chapter: [`examples/testing/step05/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/testing/step05) (`plain_http_server.py`, `broken_bytes.py`, `gather_vs_queue.py`, `fakeredis_race.py`).
 
 > **What you will take away from this chapter.** You will start a real HTTP server on `127.0.0.1` inside a test, have it serve saved pages, and run the scraper against it without any replacement. This test will find the second bug of the step: one page with one "broken" byte brought down the whole scrape, and the mock did not see it and could not. You will understand the difference between a mock and a fake, learn to choose between them, and see that a fake also has a limit: a race is invisible on fakeredis, only a real Redis shows it.

@@ -1,4 +1,11 @@
-# Test Doubles: Dummy, Stub, Mock, Spy, Fake
+---
+title: "Python Mock patch Explained: Mock vs Stub vs Fake"
+description: "Python mock with examples: unittest.mock, patch where the name is used, side_effect, autospec, and the difference between mock, stub, spy and fake."
+---
+
+# Python Mock patch Explained: Mock vs Stub vs Fake
+
+**In short.** A mock replaces a real dependency, such as mail, and records the calls. `patch` replaces a name in the module where it is **used**, not where it is defined. A mock checks that a function was called, while a fake is a simple working replacement that lets a test check the result, so it breaks less often.
 
 > **What you will take away from this chapter.** First you will test a digest mailing "as it is", with real mail, and see why that is not the way. Then you will make a double by hand: instead of the mail server you pass the function your own little class, and one more class will only record calls. These two home-made classes are the two main ideas: the **fake** and the **mock**. Then `unittest.mock` will do the same without hand-written code: `Mock`, `side_effect`, `patch`, `autospec`. You will learn to tell five kinds of doubles apart, to replace a name where the code looks for it, and to decide when a mock does harm and a fake is better.
 >
@@ -563,6 +570,6 @@ Look at `test_llm.py`: the test creates a **real** `GeminiClient` and replaces o
 
 ## What's next { #next }
 
-[Testing FastAPI: `TestClient`, `AsyncClient`, `dependency_overrides`](testing_fastapi.md): the same idea of replacement, but for endpoint dependencies.
+[FastAPI TestClient Example and Async Tests with AsyncClient](testing_fastapi.md): the same idea of replacement, but for endpoint dependencies.
 
 **Sources:** Python: [`unittest.mock`](https://docs.python.org/3/library/unittest.mock.html) (the sections "Where to patch", "Autospeccing", "side_effect"), [`unittest.mock`: getting started](https://docs.python.org/3/library/unittest.mock-examples.html); pytest: [How to monkeypatch/mock modules and environments](https://docs.pytest.org/en/stable/how-to/monkeypatch.html); Martin Fowler: [Mocks Aren't Stubs](https://martinfowler.com/articles/mocksArentStubs.html), [Test Double](https://martinfowler.com/bliki/TestDouble.html); the Django book: [Mock and patch](https://nikoriak.dev/notes_chat_app/en/08_testing_and_quality/mocking_and_patching_full/).

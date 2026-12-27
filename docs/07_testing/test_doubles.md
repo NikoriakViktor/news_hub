@@ -1,4 +1,11 @@
-# Підміни: dummy, stub, mock, spy, fake
+---
+title: "Mock у Python: patch, side_effect і чим fake кращий"
+description: "Mock у Python на прикладах: unittest.mock, patch там, де ім'я використовують, side_effect, autospec, різниця між mock, stub, spy і fake."
+---
+
+# Mock у Python: patch, side_effect і чим fake кращий
+
+**Коротко.** Mock підміняє справжню залежність, наприклад пошту, і записує виклики. `patch` заміняє ім'я в тому модулі, де його **використовують**, а не де оголосили. Mock перевіряє, що функцію викликали, а fake – це проста робоча заміна, з якою тест перевіряє результат, тому він рідше ламається.
 
 > **Що ти винесеш з цього розділу.** Спершу ти протестуєш розсилку дайджесту «як є» — зі справжньою поштою — і побачиш, чому так не можна. Потім зробиш підміну вручну: передаси функції замість поштового сервера власний маленький клас, а ще один клас лише записуватиме виклики. Ці два саморобні класи — і є дві головні ідеї: **фейк** і **мок**. Далі `unittest.mock` зробить те саме без ручного коду: `Mock`, `side_effect`, `patch`, `autospec`. Ти навчишся розрізняти п'ять видів підмін, підміняти ім'я там, де його шукає код, і вирішувати, коли мок шкодить, а фейк кращий.
 >
@@ -563,6 +570,6 @@ def test_autospec_checks_the_real_signature() -> None:
 
 ## Що далі { #next }
 
-[Тестування FastAPI: `TestClient`, `AsyncClient`, `dependency_overrides`](testing_fastapi.md) — та сама ідея підміни, але для залежностей ендпоінтів.
+[FastAPI TestClient: приклад тесту й AsyncClient](testing_fastapi.md) — та сама ідея підміни, але для залежностей ендпоінтів.
 
 **Джерела:** Python — [`unittest.mock`](https://docs.python.org/3/library/unittest.mock.html) (розділи «Where to patch», «Autospeccing», «side_effect»), [`unittest.mock` — getting started](https://docs.python.org/3/library/unittest.mock-examples.html); pytest — [How to monkeypatch/mock modules and environments](https://docs.pytest.org/en/stable/how-to/monkeypatch.html); Martin Fowler — [Mocks Aren't Stubs](https://martinfowler.com/articles/mocksArentStubs.html), [Test Double](https://martinfowler.com/bliki/TestDouble.html); Django-книга — [Mock і patch](https://nikoriak.dev/notes_chat_app/08_testing_and_quality/mocking_and_patching_full/).

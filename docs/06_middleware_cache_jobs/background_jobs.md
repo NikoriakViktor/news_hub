@@ -1,4 +1,11 @@
-# Фонові задачі й черги
+---
+title: "FastAPI BackgroundTasks чи Celery: фонові задачі"
+description: "Фонові задачі у FastAPI: приклад BackgroundTasks, коли потрібна черга, порівняння arq, Celery, RQ і Dramatiq, відповідь 202 і статус задачі."
+---
+
+# FastAPI BackgroundTasks чи Celery: фонові задачі
+
+**Коротко.** `BackgroundTasks` виконує функцію після відповіді в тому самому процесі сервера: підходить для короткої роботи, яку не страшно втратити під час перезапуску. Якщо задача довга або не має зникнути, бери чергу з окремим воркером: arq для async-застосунку, Celery для великих систем.
 
 > **Що ти винесеш з цього розділу.** Ти побачиш, що робити з роботою, яка триває довше, ніж клієнт готовий чекати на відповідь: відповісти одразу `202 Accepted`, а працювати потім, «у фоні». Спершу простий Python: потік, запущений з обробника, і як він зникає разом із процесом. Потім `BackgroundTasks` з FastAPI зсередини: коли саме виконуються задачі, що буде з винятком, `def` чи `async def`, що задача застане від залежностей запиту і що з нею станеться при перезапуску сервера. Далі черга задач: надійна черга на Redis власноруч, повтори з паузою, «мертві» задачі, ідемпотентність, черга arq і порівняння arq, Celery, RQ, Dramatiq. Наприкінці — як усе це влаштовано в News Hub. Код: [`examples/cache_jobs/background_jobs_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/cache_jobs/background_jobs_demo.py), [`background_deps_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/cache_jobs/background_deps_demo.py), [`arq_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/cache_jobs/arq_demo.py), [`plain_python_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/cache_jobs/plain_python_demo.py). Версії: FastAPI 0.168.1, uvicorn, Redis 7.4, arq.
 
@@ -219,7 +226,7 @@ News Hub використовує саме `scope="function"`: COMMIT має в�
 ```
 
 ??? question "Подумай: а клієнт Redis і фабрику сесій задача теж відкриває сама?"
-    Ні. Це ресурси на весь час роботи застосунку: створювати клієнт Redis на кожну задачу — те саме, що на кожен запит ([Redis для API](redis_basics.md#client)). Ендпоінт `POST /api/scrape/jobs` отримує їх залежностями й передає в задачу **аргументами**:
+    Ні. Це ресурси на весь час роботи застосунку: створювати клієнт Redis на кожну задачу — те саме, що на кожен запит ([Що таке Redis і як ним користуватися в Python](redis_basics.md#client)). Ендпоінт `POST /api/scrape/jobs` отримує їх залежностями й передає в задачу **аргументами**:
 
     ```python title="steps/04_middleware_redis/news_hub/api.py (фрагмент)"
     job = await JobStore(redis).create(request.source, request.mode)

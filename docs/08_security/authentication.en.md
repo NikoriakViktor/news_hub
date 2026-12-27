@@ -1,4 +1,11 @@
-# Authentication: Sessions, JWT and OAuth2 in FastAPI
+---
+title: "FastAPI Authentication: OAuth2, JWT vs Session Cookies"
+description: "FastAPI authentication: OAuth2PasswordBearer, form login, JWT checks, access and refresh tokens, logout, session cookies, CSRF and where to keep a token."
+---
+
+# FastAPI Authentication: OAuth2, JWT vs Session Cookies
+
+**In short.** Authentication answers the question who you are. After login the server gives either a JWT, which the client sends in the `Authorization` header, or a session in a cookie. A JWT is convenient for mobile apps, but it is hard to revoke before it expires. For a site in a browser a session in an `HttpOnly` cookie is simpler.
 
 > **What you will take away from this chapter.** You will understand how a server "remembers" who has logged in, although HTTP remembers nothing. First you will build a login token in plain Python, with `base64`, `json` and `hmac`, and see that this is exactly what a JWT is. Then you will walk the path of the official FastAPI tutorial: token in a header (`OAuth2PasswordBearer`) → current user → form login → JWT and password hash. After that comes what the tutorial only mentions: what exactly to check in a JWT, access and refresh, logout and revocation, a session in a cookie, CSRF, where to keep a token in the browser, password reset. Code: [`token_plain_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security/token_plain_demo.py), [`auth_steps_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security/auth_steps_demo.py), [`auth_app.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security/auth_app.py) with [`auth_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security/auth_demo.py); versions: FastAPI 0.168.1, PyJWT 2.15, pwdlib 0.4.
 
@@ -542,7 +549,7 @@ Logout is instant: the record is deleted, and the cookie means nothing. The pric
 
 **CSRF** (cross-site request forgery) is when another site makes the user's browser send a request to your site.
 
-The browser adds the cookie **by itself**, also to a request started by another site. The page `evil.example` with a hidden form `<form action="https://app.example.com/session/transfer" method="post">` will make a transfer on behalf of a user who is logged in to `app.example.com`. CORS does not help here: it hides the **response**, but the request is executed ([CORS](../06_middleware_cache_jobs/cors.md#demo)).
+The browser adds the cookie **by itself**, also to a request started by another site. The page `evil.example` with a hidden form `<form action="https://app.example.com/session/transfer" method="post">` will make a transfer on behalf of a user who is logged in to `app.example.com`. CORS does not help here: it hides the **response**, but the request is executed ([FastAPI CORS Error: What It Means and How to Fix It](../06_middleware_cache_jobs/cors.md#demo)).
 
 ```python title="auth_app.py (fragment)"
 @app.post("/session/transfer-safe")
@@ -646,9 +653,9 @@ News Hub has one administrator and authenticates only them. The code and all the
 | refresh, rotation | none: the admin logs in with the password again |
 | revocation | none; only changing `JWT_SECRET`, which revokes everything ([limits of the solution](../tutorials/08_security/admin_jwt.md#limits)) |
 | `type`, `aud`, `iss` | none: one type of token, one service, `JWT_SECRET` is not used for anything else |
-| cookie, CSRF | no cookie, so no CSRF; that is also why CORS does not need `allow_credentials` ([CORS](../06_middleware_cache_jobs/cors.md#news-hub)) |
+| cookie, CSRF | no cookie, so no CSRF; that is also why CORS does not need `allow_credentials` ([FastAPI CORS Error: What It Means and How to Fix It](../06_middleware_cache_jobs/cors.md#news-hub)) |
 
-The bot and the webhook authenticate differently: Telegram with a secret header, an external scheduler with an HMAC signature ([Webhooks and Signatures](webhooks_and_signatures.md)).
+The bot and the webhook authenticate differently: Telegram with a secret header, an external scheduler with an HMAC signature ([Webhook Signature Verification in Python with HMAC](webhooks_and_signatures.md)).
 
 ## Common Mistakes { #mistakes }
 
@@ -714,6 +721,6 @@ The bot and the webhook authenticate differently: Telegram with a secret header,
 
 ## What's Next { #next }
 
-[Authorization: roles, scopes, object checks](authorization.md): we know who it is; now, what they are allowed to do.
+[FastAPI Authorization: Roles, Scopes and Object Access](authorization.md): we know who it is; now, what they are allowed to do.
 
 **Sources:** FastAPI — [Security: First Steps](https://fastapi.tiangolo.com/tutorial/security/first-steps/), [Get Current User](https://fastapi.tiangolo.com/tutorial/security/get-current-user/), [Simple OAuth2 with Password and Bearer](https://fastapi.tiangolo.com/tutorial/security/simple-oauth2/), [OAuth2 with Password (and hashing), Bearer with JWT tokens](https://fastapi.tiangolo.com/tutorial/security/oauth2-jwt/); [RFC 7519 — JSON Web Token](https://datatracker.ietf.org/doc/html/rfc7519), [RFC 8725 — JWT Best Current Practices](https://datatracker.ietf.org/doc/html/rfc8725), [RFC 6749 — OAuth 2.0](https://datatracker.ietf.org/doc/html/rfc6749); [PyJWT — Usage](https://pyjwt.readthedocs.io/en/stable/usage.html); [pwdlib](https://frankie567.github.io/pwdlib/); OWASP — [Session Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html), [Cross-Site Request Forgery Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html), [Forgot Password Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html), [JSON Web Token Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_Cheat_Sheet.html); [MDN — Set-Cookie](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Set-Cookie); the Django book — [Authentication](https://nikoriak.dev/notes_chat_app/en/07_auth_and_security/auth_basics_full/), [Sessions](https://nikoriak.dev/notes_chat_app/en/07_auth_and_security/sessions_flow_full/).

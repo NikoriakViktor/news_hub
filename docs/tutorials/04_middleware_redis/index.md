@@ -168,7 +168,7 @@ flowchart TD
 4. [Фоновий збір: `202` і статус задачі](background_jobs.md) — `BackgroundTasks`, статус у Redis, своя сесія бази.
 5. [Контрольна точка](checkpoint.md) — тести, практика, самоперевірка.
 
-Теорія до кроку — [Частина VI. Middleware, кеш і фонові задачі](../../06_middleware_cache_jobs/README.md); ще один стандартний middleware — [CORS](../../06_middleware_cache_jobs/cors.md).
+Теорія до кроку — [Частина VI. Middleware, кеш і фонові задачі](../../06_middleware_cache_jobs/README.md); ще один стандартний middleware — [Помилка CORS у FastAPI: що це і як виправити](../../06_middleware_cache_jobs/cors.md).
 
 ## Запуск { #run }
 

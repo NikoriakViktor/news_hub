@@ -1,4 +1,11 @@
-# Caching Strategies
+---
+title: "Redis Cache Strategies: Cache-Aside and Invalidation"
+description: "Cache strategies with Redis and Python: cache-aside, write-through, invalidation by key, version and tags, cache stampede, and working without Redis."
+---
+
+# Redis Cache Strategies: Cache-Aside and Invalidation
+
+**In short.** Caching means keeping a ready answer so that it is not computed again. The most common strategy is cache-aside: look in the cache, and if there is nothing, take the data from the database and put it into the cache for a limited time. The main difficulty is resetting the cache in time when the data changes.
 
 > **What you will take away from this chapter.** You will see how a cache makes a slow response instant, and why from that very moment the API may start to lie. First plain Python: `functools.lru_cache` and a dictionary with a time to live. Then a server-side cache in Redis following the cache-aside pattern, three ways to reset it (delete a key, a version, tags), the race between a read and a write, write-through, the cache stampede (a hundred requests for one cold key), running without Redis, and what is worth caching at all. At the end: how all of this is arranged in News Hub and why the Redis client for the cache lives in `app.state`. Code: [`examples/cache_jobs/cache_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/cache_jobs/cache_demo.py), [`plain_python_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/cache_jobs/plain_python_demo.py). Versions: Redis 7.4, redis-py, fakeredis.
 

@@ -1,4 +1,11 @@
-# pytest Basics: a Test, `assert`, `parametrize`, Markers
+---
+title: "pytest Tutorial for Beginners: assert and parametrize"
+description: "A pytest tutorial for beginners: the first test, reading a failure, pytest.raises, approx, parametrize with examples, markers and running chosen tests."
+---
+
+# pytest Tutorial for Beginners: assert and parametrize
+
+**In short.** Create a file `test_name.py` with a function `test_...`, write `assert result == expected` inside and run the `pytest` command. If the check fails, pytest shows both values. Describe many cases of the same check as a table with `@pytest.mark.parametrize`.
 
 > **What you will take away from this chapter.** First you will check a function in the simplest way: with an ordinary `assert` in an ordinary script, without any libraries. You will see where this way hurts: the first failure stops everything, and you cannot see which values did not match. Then the same checks will become pytest tests. You will learn to read a failure report, to check boundaries, exceptions and floating-point numbers, to describe a table of cases with `parametrize`, to mark tests with markers and to choose which of them to run.
 >
@@ -624,6 +631,6 @@ Unlike the example, the `pytest.ini` of News Hub has no `--strict-markers`: an u
 
 ## What's Next { #next }
 
-[Fixtures: scope, `yield`, `conftest.py`, `tmp_path`, `monkeypatch`](fixtures.md): where a test gets data and resources from and how to clean up after it.
+[pytest Fixtures Explained: scope, yield and conftest.py](fixtures.md): where a test gets data and resources from and how to clean up after it.
 
 **Sources:** pytest: [Get Started](https://docs.pytest.org/en/stable/getting-started.html), [How to write and report assertions](https://docs.pytest.org/en/stable/how-to/assert.html) (the sections "Assertions about expected exceptions" and "Assertion introspection details"), [How to parametrize](https://docs.pytest.org/en/stable/how-to/parametrize.html), [How to mark test functions](https://docs.pytest.org/en/stable/how-to/mark.html), [How to use skip and xfail](https://docs.pytest.org/en/stable/how-to/skipping.html), [Good Integration Practices](https://docs.pytest.org/en/stable/explanation/goodpractices.html), [Usage and Invocations](https://docs.pytest.org/en/stable/how-to/usage.html), [`pytest.approx`](https://docs.pytest.org/en/stable/reference/reference.html#pytest-approx); Python: [`unittest`](https://docs.python.org/3/library/unittest.html); the Django book: [pytest](https://nikoriak.dev/notes_chat_app/en/08_testing_and_quality/pytest_basics_full/), [testing foundations](https://nikoriak.dev/notes_chat_app/en/08_testing_and_quality/testing_foundations_full/).

@@ -1,4 +1,11 @@
-# Fixtures: Scope, `yield`, `conftest.py`, `tmp_path`, `monkeypatch`
+---
+title: "pytest Fixtures Explained: scope, yield and conftest.py"
+description: "pytest fixtures explained with examples: data by parameter name, cleanup after yield, scope, conftest.py, tmp_path and monkeypatch."
+---
+
+# pytest Fixtures Explained: scope, yield and conftest.py
+
+**In short.** A fixture is a function with `@pytest.fixture` that prepares data for a test. A test gets its result by naming it as a parameter. The code after `yield` cleans up even after a failure. By default a fixture is new for every test, and shared ones live in `conftest.py`.
 
 > **What you will take away from this chapter.** First you will prepare data for checks by hand: a global variable "for everyone", an environment variable, a temporary folder with `try/finally`. You will see how checks, each correct on its own, break one another. Then pytest fixtures will do the same job: a fresh object for every test by the name of a parameter, cleanup after `yield` that runs even after a failure, scope (how long a resource lives), `conftest.py` (where shared fixtures live), and the built-in `tmp_path`, `monkeypatch`, `capsys`.
 >
@@ -567,7 +574,7 @@ Two things `monkeypatch` will **not** do:
 - **it will not change a value that has already been read.** If a module read a variable at import time, `setenv` in the test would be too late, and you would have to patch the constant itself (`monkeypatch.setattr(mail, "HOST", ...)`). In the same way `DATABASE_URL` in `newsapp/api.py` is read at import time, so the tests override not the variable but the `get_db` dependency.
 - **it will not replace a name in a module that has already done `from x import f`**: this is the [patch where used](test_doubles.md#where-to-patch) rule.
 
-`monkeypatch.setattr(object, "name", value)` and `unittest.mock.patch` solve the same task. `monkeypatch` is simpler and cleans up by itself; `mock.patch` also gives a mock that records calls ([Test Doubles](test_doubles.md)).
+`monkeypatch.setattr(object, "name", value)` and `unittest.mock.patch` solve the same task. `monkeypatch` is simpler and cleans up by itself; `mock.patch` also gives a mock that records calls ([Mock, Stub and Fake](test_doubles.md)).
 
 ### `capsys` and `caplog` { #capsys }
 
@@ -638,6 +645,6 @@ For logs there is `caplog`: `with caplog.at_level(logging.WARNING): ...`, then `
 
 ## What's Next { #next }
 
-[Test Doubles: dummy, stub, mock, spy, fake](test_doubles.md): what to do with mail, the network and time, which should not be in a test.
+[Python Mock patch Explained: Mock vs Stub vs Fake](test_doubles.md): what to do with mail, the network and time, which should not be in a test.
 
 **Sources:** pytest: [About fixtures](https://docs.pytest.org/en/stable/explanation/fixtures.html), [How to use fixtures](https://docs.pytest.org/en/stable/how-to/fixtures.html) (the sections "Fixture scopes", "Teardown/Cleanup", "Factories as fixtures", "Parametrizing fixtures", "Overriding fixtures on various levels"), [How to use temporary directories and files](https://docs.pytest.org/en/stable/how-to/tmp_path.html), [How to monkeypatch/mock modules and environments](https://docs.pytest.org/en/stable/how-to/monkeypatch.html), [How to capture stdout/stderr output](https://docs.pytest.org/en/stable/how-to/capture-stdout-stderr.html), [How to manage logging](https://docs.pytest.org/en/stable/how-to/logging.html); [pytest-asyncio](https://pytest-asyncio.readthedocs.io/); the Django book: [test data and fixtures](https://nikoriak.dev/notes_chat_app/en/08_testing_and_quality/test_data_and_fixtures_full/).

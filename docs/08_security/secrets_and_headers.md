@@ -1,4 +1,11 @@
-# Секрети, заголовки, проксі й ліміт входу
+---
+title: "Security headers, секрети й HTTPS: налаштування FastAPI"
+description: "Що налаштувати перед запуском FastAPI: сильний секрет і його заміна, security headers, TrustedHostMiddleware, HTTPS і IP за nginx, журнали та ліміт входу."
+---
+
+# Security headers, секрети й HTTPS: налаштування FastAPI
+
+**Коротко.** Секрет створюй випадковим, наприклад `secrets.token_urlsafe(32)`, і тримай у змінних середовища, а не в коді. Додай заголовки безпеки, дозволь лише свої хости, налаштуй довіру до проксі, щоб бачити справжній IP, не пиши токени в журнал і обмеж кількість спроб входу.
 
 > **Що ти винесеш з цього розділу.** Паролі захешовано, токени підписано, webhook перевіряються — але все це тримається на кількох рядках у змінних середовища і на тому, що стоїть **навколо** коду: nginx, заголовки відповіді, журнали, лічильник спроб входу. Ти побачиш, як слабкий секрет ламається на чужому ноутбуці без жодного запиту до сервера, як міняти ключ без масового виходу, які заголовки захищають браузер користувача, чому застосунок за nginx «бачить» усіх клієнтів з однієї адреси і як не дати клієнту самому обрати собі IP, як токени потрапляють у журнали і за яким ключем рахувати спроби входу. Код: [`examples/security/headers_plain_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security/headers_plain_demo.py) (простий Python) і [`examples/security/headers_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security/headers_demo.py) (FastAPI, Starlette, uvicorn, PyJWT), версії: FastAPI 0.168.1, PyJWT 2.15, uvicorn 0.57.
 
@@ -21,7 +28,7 @@ JWT_SECRET=change-me
 
 ## Спершу — простий Python { #plain-python }
 
-Відкладемо JWT і FastAPI. Токен — це просто «дані + підпис». Зробимо його стандартною бібліотекою: дані — JSON у base64, підпис — HMAC-SHA256 від даних з ключем (HMAC — «підпис ключем»: хеш, який може порахувати лише той, хто знає ключ; детально — у [Webhook і підписи](webhooks_and_signatures.md)).
+Відкладемо JWT і FastAPI. Токен — це просто «дані + підпис». Зробимо його стандартною бібліотекою: дані — JSON у base64, підпис — HMAC-SHA256 від даних з ключем (HMAC — «підпис ключем»: хеш, який може порахувати лише той, хто знає ключ; детально — у [Що таке webhook і як перевірити підпис HMAC](webhooks_and_signatures.md)).
 
 ```python title="headers_plain_demo.py (фрагмент)"
 def sign(payload: dict, key: str) -> str:
@@ -540,6 +547,6 @@ flowchart TD
 
 ## Що далі { #next }
 
-[OWASP API Security Top 10 на FastAPI і News Hub](owasp_api_top10.md) — усі розділи частини, зібрані в одну карту ризиків: що закрито, що ні.
+[OWASP API Top 10: список ризиків з прикладами FastAPI](owasp_api_top10.md) — усі розділи частини, зібрані в одну карту ризиків: що закрито, що ні.
 
 **Джерела:** Python — [`secrets`](https://docs.python.org/3/library/secrets.html), [`random`](https://docs.python.org/3/library/random.html), [`hmac`](https://docs.python.org/3/library/hmac.html), [`logging` — Filter](https://docs.python.org/3/library/logging.html#filter-objects); [PyJWT — Usage](https://pyjwt.readthedocs.io/en/stable/usage.html); Starlette — [Middleware: TrustedHostMiddleware, HTTPSRedirectMiddleware](https://starlette.dev/middleware/); uvicorn — [Settings: proxy headers](https://uvicorn.dev/settings/#http), [Deployment: running behind a proxy](https://uvicorn.dev/deployment/#running-behind-nginx); FastAPI — [Behind a Proxy](https://fastapi.tiangolo.com/advanced/behind-a-proxy/), [Custom Docs UI Static Assets](https://fastapi.tiangolo.com/how-to/custom-docs-ui-assets/); OWASP — [HTTP Headers Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html), [Secrets Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html), [Logging Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html), [Authentication Cheat Sheet — login throttling](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html), [Credential Stuffing Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Credential_Stuffing_Prevention_Cheat_Sheet.html); [MDN — Strict-Transport-Security](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Strict-Transport-Security); Django — [Deployment checklist](https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/).

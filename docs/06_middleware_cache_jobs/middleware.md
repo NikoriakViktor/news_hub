@@ -1,4 +1,11 @@
-# Middleware: шари навколо застосунку
+---
+title: "FastAPI middleware: порядок виконання і свій клас"
+description: "Як працює middleware у FastAPI: три способи написати свій, порядок виконання, чому останній доданий зовнішній, чого він не бачить і коли краще Depends."
+---
+
+# FastAPI middleware: порядок виконання і свій клас
+
+**Коротко.** Middleware у FastAPI загортає весь застосунок: код до `call_next` бачить запит, код після – відповідь. Доданий останнім стоїть зовні, тому виконується першим. Для правил одного ендпоінта бери `Depends`, а для високого навантаження пиши чистий ASGI-клас замість `BaseHTTPMiddleware`.
 
 > **Що ти винесеш з цього розділу.** Ти побачиш, як один шматок коду — журнал, час обробки, ліміт — може спрацювати для **кожного** запиту, і жоден ендпоінт про нього не знатиме. Спершу зробимо це простим Python: функцією, що загортає іншу функцію. Потім — справжній middleware у FastAPI, трьома способами, з ціною кожного. Далі розберемо порядок шарів («останній доданий — зовнішній»), чого middleware не бачить (`500`, кінець стрімінгу, WebSocket), вбудовані middleware і ліміт розміру тіла `max_body_size`. Код: [`examples/cache_jobs/middleware_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/cache_jobs/middleware_demo.py), [`examples/cache_jobs/plain_python_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/cache_jobs/plain_python_demo.py), [`examples/fastapi_limits/body_limits_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/fastapi_limits/body_limits_demo.py). Версії: FastAPI 0.168.1.
 
@@ -299,7 +306,7 @@ app.middleware("http")(layer("B"))       # останнім → зовнішні
 
 Як обирати порядок:
 
-- **Зовні** — те, що мусить побачити кожну відповідь, зокрема ті, що повернули інші шари самі: позначка запиту й журнал, [CORS](cors.md#errors).
+- **Зовні** — те, що мусить побачити кожну відповідь, зокрема ті, що повернули інші шари самі: позначка запиту й журнал, [Помилка CORS у FastAPI: що це і як виправити](cors.md#errors).
 - **Далі** — те, що може відповісти саме, не пускаючи запит усередину: `TrustedHost`, rate limit, перевірка розміру тіла.
 - **Ближче до ендпоінта** — те, що залежить від результату: інвалідація кешу після успішного запису.
 
@@ -571,6 +578,6 @@ app.middleware("http")(request_context)
 
 ## Що далі { #next }
 
-[CORS](cors.md) — найпоширеніший вбудований middleware і чому його ставлять зовнішнім. Потім — [Redis для API](redis_basics.md): сховище, на якому тримаються кеш, ліміти й черги цієї частини.
+[Помилка CORS у FastAPI: що це і як виправити](cors.md) — найпоширеніший вбудований middleware і чому його ставлять зовнішнім. Потім — [Що таке Redis і як ним користуватися в Python](redis_basics.md): сховище, на якому тримаються кеш, ліміти й черги цієї частини.
 
 **Джерела:** [Starlette — Middleware](https://starlette.dev/middleware/) (розділи «BaseHTTPMiddleware», «Pure ASGI Middleware»); FastAPI — [Middleware](https://fastapi.tiangolo.com/tutorial/middleware/), [Advanced Middleware](https://fastapi.tiangolo.com/advanced/middleware/); [ASGI — HTTP & WebSocket spec](https://asgi.readthedocs.io/en/latest/specs/www.html); [OWASP — Logging Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html).

@@ -203,7 +203,7 @@ lifespan-залежність `Depends(get_store, scope="lifespan")`: [крок 
 | Що | Як | Докладно |
 |---|---|---|
 | функція навколо кожного запиту | `@app.middleware("http")` або `app.middleware("http")(fn)`; `response = await call_next(request)` | [крок 4](../tutorials/04_middleware_redis/middleware.md) |
-| клас Starlette | `app.add_middleware(CORSMiddleware, allow_origins=[…], …)` | [CORS](../06_middleware_cache_jobs/cors.md) |
+| клас Starlette | `app.add_middleware(CORSMiddleware, allow_origins=[…], …)` | [Помилка CORS у FastAPI: що це і як виправити](../06_middleware_cache_jobs/cors.md) |
 | порядок | зареєстрований **останнім** — зовнішній: першим бачить запит, останнім — відповідь | нижче |
 | відповідь без `call_next` | `return JSONResponse(status_code=429, …)` — ендпоінт не викликається | [rate limit](../tutorials/04_middleware_redis/rate_limit.md) |
 

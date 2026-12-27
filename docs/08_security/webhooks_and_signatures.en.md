@@ -1,4 +1,11 @@
-# Webhooks and Signatures
+---
+title: "Webhook Signature Verification in Python with HMAC"
+description: "What a webhook is and how to verify its HMAC signature in Python and FastAPI: raw bytes, timestamps against replay, secret rotation and fast answers."
+---
+
+# Webhook Signature Verification in Python with HMAC
+
+**In short.** A webhook is a request that another system sends to your address by itself when something happens. To tell a real one from a fake, compute an HMAC of the raw body bytes and compare it with the signature in the header using `hmac.compare_digest`. Answer at once and do long processing in the background.
 
 > **What you will take away from this chapter.** You will see how another system "calls" your API without a password or a token, and how the server tells a real call from a forged one. First, in pure Python (`hmac`, `hashlib`), you will sign a request body with a secret and see that the signature breaks when a single byte changes, but does **not** save you from a replay. Then, step by step: a GitHub-style signature, why the raw bytes are signed, time in the signature in the Stripe style, changing the secret without downtime, Telegram's secret header, a fast answer and processing in the background. At the end, how this is done in News Hub and which mistake was fixed there. Code: [`examples/security/webhooks_plain.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security/webhooks_plain.py) and [`examples/security/webhooks_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security/webhooks_demo.py), versions: Python 3.12, FastAPI 0.168.1.
 
@@ -381,7 +388,7 @@ When our service sends webhooks to clients itself, the roles swap:
 
 - **sign** with HMAC over the time and the raw bytes, a separate secret for each receiver, the event id in the body;
 - **retry** with a growing pause and the same id;
-- **the receiver's address is a URL from a user**: SSRF in its pure form. The same checks of the connection address, redirects and timeouts ([SSRF and Outgoing Requests](ssrf_and_outbound.md)).
+- **the receiver's address is a URL from a user**: SSRF in its pure form. The same checks of the connection address, redirects and timeouts ([SSRF Attack Explained: How to Prevent It in Python](ssrf_and_outbound.md)).
 
 !!! tip "Interactive diagram"
     [SSRF and signed webhooks: an allowed and a private address, a correct and a foreign signature](../interactive/ssrf_and_webhook_flow.html){ target=_blank }
@@ -489,6 +496,6 @@ What stayed as it was: **one key.** Rotation is replacing `WEBHOOK_SECRET` on th
 
 ## What's Next { #next }
 
-[Secrets, Headers, Proxies and Login Limits](secrets_and_headers.md): all of this rests on secrets; now, how to generate, store and change them, and what else to set up around the API.
+[Security Headers, Secrets and HTTPS Setup for FastAPI](secrets_and_headers.md): all of this rests on secrets; now, how to generate, store and change them, and what else to set up around the API.
 
 **Sources:** [GitHub — Validating webhook deliveries](https://docs.github.com/en/webhooks/using-webhooks/validating-webhook-deliveries), [Best practices for using webhooks](https://docs.github.com/en/webhooks/using-webhooks/best-practices-for-using-webhooks); [Stripe — Check the webhook signatures](https://docs.stripe.com/webhooks#verify-events); [Telegram Bot API — setWebhook](https://core.telegram.org/bots/api#setwebhook); [Standard Webhooks](https://www.standardwebhooks.com/); [RFC 2104 — HMAC](https://datatracker.ietf.org/doc/html/rfc2104); Python — [`hmac`](https://docs.python.org/3/library/hmac.html), [`hashlib`](https://docs.python.org/3/library/hashlib.html); [OWASP — REST Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html).
