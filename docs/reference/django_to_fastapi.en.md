@@ -96,8 +96,8 @@ The full story: [Part V](../05_databases/README.md).
 | `permission_classes = [IsAuthenticated]` | `dependencies=[AdminDep]` on an endpoint | `news_hub/security.py` |
 | `@login_required`, `IsAdminUser` | the same dependency: `401` without a token, `403` without the `admin` role | [News Hub codes](http_status_codes.md) |
 | `make_password`, `PASSWORD_HASHERS` | `bcrypt` directly (`hash_password`, `authenticate`) | `news_hub/security.py` |
-| CSRF protection | not needed for a `Bearer` token; for cookies, `SameSite` and a CSRF token | [CORS](../06_middleware_cache_jobs/cors.md#credentials) |
-| `django-cors-headers` | `CORSMiddleware` | [CORS](../06_middleware_cache_jobs/cors.md) |
+| CSRF protection | not needed for a `Bearer` token; for cookies, `SameSite` and a CSRF token | [FastAPI CORS Error: What It Means and How to Fix It](../06_middleware_cache_jobs/cors.md#credentials) |
+| `django-cors-headers` | `CORSMiddleware` | [FastAPI CORS Error: What It Means and How to Fix It](../06_middleware_cache_jobs/cors.md) |
 | DRF throttling | the `rate_limit` middleware on Redis: `429` + `Retry-After` | [Rate limit](../tutorials/04_middleware_redis/rate_limit.md) |
 
 Django book: [login, sessions, permissions](https://nikoriak.dev/notes_chat_app/en/07_auth_and_security/auth_sessions_permissions/),

@@ -1,4 +1,11 @@
-# Passwords: Hash, Salt, Cost
+---
+title: "Password Hashing in Python: bcrypt vs Argon2, Salt"
+description: "Password hashing in Python explained: why sha256 is not enough, what a salt is, bcrypt vs Argon2, the 72-byte limit, rehashing and a safe login."
+---
+
+# Password Hashing in Python: bcrypt vs Argon2, Salt
+
+**In short.** A password is not stored; its hash is: a string from which the password cannot be restored, but an attempt can be checked. Take a slow algorithm with a salt, Argon2id or bcrypt. `sha256` does not fit because it is fast, and a graphics card tries billions of passwords a second.
 
 > **What you will take away from this chapter.** You will see what happens to passwords when a database is stolen, and why "I'll hash it with sha256" helps very little. Then, step by step, you will build correct storage: a one-way function, salt, cost, the 72-byte limit of bcrypt, rehashing at login. Finally, leaks through **time**: comparing secrets, and a login that gives away who is registered. Code: [`examples/security/passwords_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security/passwords_demo.py) and [`pwdlib_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security/pwdlib_demo.py), versions: bcrypt 5, argon2-cffi, pwdlib 0.4; timings depend on the machine.
 

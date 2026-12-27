@@ -1,4 +1,11 @@
-# Webhook і підписи
+---
+title: "Що таке webhook і як перевірити підпис HMAC"
+description: "Webhook простими словами: як прийняти його у FastAPI, перевірити підпис HMAC за сирими байтами, захиститися від повтору і швидко відповісти."
+---
+
+# Що таке webhook і як перевірити підпис HMAC
+
+**Коротко.** Webhook – це запит, який інша система сама надсилає на твою адресу, коли щось сталося. Щоб відрізнити справжній від підробленого, порахуй HMAC від сирих байтів тіла і порівняй із підписом у заголовку через `hmac.compare_digest`. Відповідай одразу, а довгу обробку роби у фоні.
 
 > **Що ти винесеш з цього розділу.** Ти побачиш, як інша система «дзвонить» у твій API без пароля й токена — і як сервер відрізняє справжній дзвінок від підробленого. Спершу на чистому Python (`hmac`, `hashlib`) ти підпишеш тіло запиту секретом і побачиш, що підпис ламається від зміни одного байта, але **не** рятує від повтору. Потім крок за кроком: підпис у стилі GitHub, чому підписують сирі байти, час у підписі в стилі Stripe, зміна секрету без простою, секретний заголовок Telegram, швидка відповідь і обробка у фоні. Наприкінці — як це зроблено в News Hub і яку помилку там виправлено. Код: [`examples/security/webhooks_plain.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security/webhooks_plain.py) і [`examples/security/webhooks_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security/webhooks_demo.py), версії: Python 3.12, FastAPI 0.168.1.
 
@@ -367,7 +374,7 @@ if received is None or not hmac.compare_digest(received.encode(), TELEGRAM_SECRE
 
 - **підписувати** HMAC від часу й сирих байтів, окремий секрет на кожного отримувача, id події в тілі;
 - **повторювати** з паузою, що зростає, і тим самим id;
-- **адреса отримувача — URL від користувача**: SSRF у чистому вигляді. Ті самі перевірки адреси з'єднання, перенаправлень і тайм-аутів ([SSRF і вихідні запити](ssrf_and_outbound.md)).
+- **адреса отримувача — URL від користувача**: SSRF у чистому вигляді. Ті самі перевірки адреси з'єднання, перенаправлень і тайм-аутів ([SSRF: що це за атака і як захистити API на Python](ssrf_and_outbound.md)).
 
 !!! tip "Інтерактивна схема"
     [SSRF і підписані webhook: дозволена й приватна адреса, правильний і чужий підпис](../interactive/ssrf_and_webhook_flow.html){ target=_blank }
@@ -471,6 +478,6 @@ if received is None or not hmac.compare_digest(received.encode(), TELEGRAM_SECRE
 
 ## Що далі { #next }
 
-[Секрети, заголовки, проксі й ліміт входу](secrets_and_headers.md) — усе це тримається на секретах; тепер — як їх генерувати, зберігати, міняти і що ще налаштувати навколо API.
+[Security headers, секрети й HTTPS: налаштування FastAPI](secrets_and_headers.md) — усе це тримається на секретах; тепер — як їх генерувати, зберігати, міняти і що ще налаштувати навколо API.
 
 **Джерела:** [GitHub — Validating webhook deliveries](https://docs.github.com/en/webhooks/using-webhooks/validating-webhook-deliveries), [Best practices for using webhooks](https://docs.github.com/en/webhooks/using-webhooks/best-practices-for-using-webhooks); [Stripe — Check the webhook signatures](https://docs.stripe.com/webhooks#verify-events); [Telegram Bot API — setWebhook](https://core.telegram.org/bots/api#setwebhook); [Standard Webhooks](https://www.standardwebhooks.com/); [RFC 2104 — HMAC](https://datatracker.ietf.org/doc/html/rfc2104); Python — [`hmac`](https://docs.python.org/3/library/hmac.html), [`hashlib`](https://docs.python.org/3/library/hashlib.html); [OWASP — REST Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html).

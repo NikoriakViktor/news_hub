@@ -209,7 +209,7 @@ a lifespan dependency `Depends(get_store, scope="lifespan")`: [step 1](../tutori
 | What | How | In detail |
 |---|---|---|
 | a function around every request | `@app.middleware("http")` or `app.middleware("http")(fn)`; `response = await call_next(request)` | [step 4](../tutorials/04_middleware_redis/middleware.md) |
-| a Starlette class | `app.add_middleware(CORSMiddleware, allow_origins=[…], …)` | [CORS](../06_middleware_cache_jobs/cors.md) |
+| a Starlette class | `app.add_middleware(CORSMiddleware, allow_origins=[…], …)` | [FastAPI CORS Error: What It Means and How to Fix It](../06_middleware_cache_jobs/cors.md) |
 | order | the one registered **last** is outermost: it sees the request first and the response last | below |
 | a response without `call_next` | `return JSONResponse(status_code=429, …)`: the endpoint is not called | [rate limit](../tutorials/04_middleware_redis/rate_limit.md) |
 

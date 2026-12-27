@@ -2,7 +2,7 @@
 
 > Крок 8 · розділ 3 з 4. Код: [`news_hub/webhooks.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/news_hub/webhooks.py), [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/news_hub/api.py).
 > Приклад: [`examples/security_step/webhook_step_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security_step/webhook_step_demo.py).
-> Теорія: [Частина VIII. Безпека API](../../08_security/README.md) — [Webhook і підписи](../../08_security/webhooks_and_signatures.md).
+> Теорія: [Частина VIII. Безпека API](../../08_security/README.md) — [Що таке webhook і як перевірити підпис HMAC](../../08_security/webhooks_and_signatures.md).
 
 !!! tip "Інтерактивна схема"
     [SSRF і підписані webhook: дозволена й приватна адреса, правильний і чужий підпис](../../interactive/ssrf_and_webhook_flow.html){ target=_blank }

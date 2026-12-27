@@ -1,4 +1,11 @@
-# CORS
+---
+title: "FastAPI CORS Error: What It Means and How to Fix It"
+description: "What a CORS error means and why the browser blocks a request: origin, preflight, CORSMiddleware settings in FastAPI, allow_credentials and 500 errors."
+---
+
+# FastAPI CORS Error: What It Means and How to Fix It
+
+**In short.** A CORS error means the browser did not give the response to the page because the server did not allow its address. In FastAPI add `CORSMiddleware` and put the exact address of the frontend with its port into `allow_origins`, for example `http://localhost:3000`. CORS does not affect `curl` or mobile apps.
 
 > **What you will take away from this chapter.** You will understand why the browser sometimes "doesn't see" a response that the server has just sent successfully, and what to do about it. First we'll look at the browser's rule (the Same-Origin Policy) and set up the CORS permission by hand on the standard `http.server`, to see which headers it is made of. Then `CORSMiddleware` does the same. After that come preflight, all the parameters, the dangerous combination of `["*"]` with `allow_credentials=True`, errors without CORS headers, and a list of origins from the settings. Code: [`examples/cors/`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/cors/cors_app.py) — `plain_cors_demo.py`, `cors_app.py`, `cors_demo.py`. Versions: FastAPI 0.168.1.
 

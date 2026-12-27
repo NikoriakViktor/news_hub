@@ -1,4 +1,11 @@
-# Основи pytest: тест, `assert`, `parametrize`, маркери
+---
+title: "pytest для початківців: перший тест, assert, parametrize"
+description: "Як писати тести на Python з pytest: перший тест, читання помилок, pytest.raises, approx, parametrize, маркери, запуск вибраних тестів."
+---
+
+# pytest для початківців: перший тест, assert, parametrize
+
+**Коротко.** Створи файл `test_назва.py` з функцією `test_...`, усередині напиши `assert результат == очікуване` і запусти команду `pytest`. Якщо перевірка не пройде, pytest покаже обидва значення. Багато випадків однієї перевірки опиши таблицею через `@pytest.mark.parametrize`.
 
 > **Що ти винесеш з цього розділу.** Спершу ти перевіриш функцію найпростішим способом: звичайним `assert` у звичайному скрипті, без жодних бібліотек. Побачиш, де такий спосіб болить: перше падіння зупиняє все, а які значення не зійшлися, не видно. Потім ті самі перевірки стануть тестами pytest. Ти навчишся читати звіт про падіння, перевіряти межі, винятки й дробові числа, описувати таблицю випадків через `parametrize`, позначати тести маркерами і вибирати, які з них запускати.
 >
@@ -624,6 +631,6 @@ examples/testing/
 
 ## Що далі { #next }
 
-[Фікстури: scope, `yield`, `conftest.py`, `tmp_path`, `monkeypatch`](fixtures.md) — звідки тест бере дані й ресурси і як за ним прибрати.
+[pytest fixtures: приклади, scope, yield і conftest.py](fixtures.md) — звідки тест бере дані й ресурси і як за ним прибрати.
 
 **Джерела:** pytest — [Get Started](https://docs.pytest.org/en/stable/getting-started.html), [How to write and report assertions](https://docs.pytest.org/en/stable/how-to/assert.html) (розділи «Assertions about expected exceptions», «Assertion introspection details»), [How to parametrize](https://docs.pytest.org/en/stable/how-to/parametrize.html), [How to mark test functions](https://docs.pytest.org/en/stable/how-to/mark.html), [How to use skip and xfail](https://docs.pytest.org/en/stable/how-to/skipping.html), [Good Integration Practices](https://docs.pytest.org/en/stable/explanation/goodpractices.html), [Usage and Invocations](https://docs.pytest.org/en/stable/how-to/usage.html), [`pytest.approx`](https://docs.pytest.org/en/stable/reference/reference.html#pytest-approx); Python — [`unittest`](https://docs.python.org/3/library/unittest.html); Django-книга — [pytest](https://nikoriak.dev/notes_chat_app/08_testing_and_quality/pytest_basics_full/), [основи тестування](https://nikoriak.dev/notes_chat_app/08_testing_and_quality/testing_foundations_full/).

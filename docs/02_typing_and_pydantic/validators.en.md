@@ -259,7 +259,7 @@ class NoteCreate(BaseModel):
 
 `Tag` is a `str` with two "attached" validators. Now every model that has a field of type `Tag` (`NoteCreate`, `NoteUpdate`) gets both the cleaning and the check. You do not need to write them again. (`check_tag` here is your function with the rule, like `known_format` above.)
 
-The order is the same: `BeforeValidator` before the type check, `AfterValidator` after it. This is how `CORS_ORIGINS` is made in [CORS](../06_middleware_cache_jobs/cors.md#settings), only through `field_validator`.
+The order is the same: `BeforeValidator` before the type check, `AfterValidator` after it. This is how `CORS_ORIGINS` is made in [FastAPI CORS Error: What It Means and How to Fix It](../06_middleware_cache_jobs/cors.md#settings), only through `field_validator`.
 
 ## The answer to the story { #solution }
 

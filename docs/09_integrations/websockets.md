@@ -563,7 +563,7 @@ WebSocket у News Hub немає, і це свідоме рішення: нов�
 | подія після COMMIT | інвалідація кешу `news:version` після COMMIT ([крок 4](../tutorials/04_middleware_redis/index.md)) | `PUBLISH news` після збору |
 | Redis між процесами | rate limit і breaker у Redis — спільні для воркерів | Pub/Sub для подій |
 | сповіщення лише про нове | `RETURNING` вставлених рядків для розсилки в Telegram ([крок 9](../tutorials/09_telegram_bot/subscriptions_notify.md#when)) | ті самі рядки — подія в стрічку |
-| перевірка `Origin` | CORS для браузерних запитів ([CORS](../06_middleware_cache_jobs/cors.md)) | `Origin` при підключенні |
+| перевірка `Origin` | CORS для браузерних запитів ([Помилка CORS у FastAPI: що це і як виправити](../06_middleware_cache_jobs/cors.md)) | `Origin` при підключенні |
 
 ## Типові помилки { #mistakes }
 

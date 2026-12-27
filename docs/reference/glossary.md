@@ -18,7 +18,7 @@
 | **cache-aside** | спершу кеш; немає — база, і результат кладемо в кеш | [крок 4](../tutorials/04_middleware_redis/cache.md) |
 | **CI/CD** | автоматична перевірка кожної зміни (CI) і публікація результату (CD) | [крок 12](../tutorials/12_ci_cd/index.md) |
 | **circuit breaker** | після N збоїв поспіль перестає кликати провайдера на час `T` і одразу відповідає `503` | [крок 7](../tutorials/07_llm_api/circuit_breaker.md) |
-| **CORS** | правила браузера, яким сайтам дозволено читати відповіді API; сервер дозволяє заголовками `Access-Control-*` | [CORS](../06_middleware_cache_jobs/cors.md) |
+| **CORS** | правила браузера, яким сайтам дозволено читати відповіді API; сервер дозволяє заголовками `Access-Control-*` | [Помилка CORS у FastAPI: що це і як виправити](../06_middleware_cache_jobs/cors.md) |
 | **`Depends`** | оголошення залежності: FastAPI викликає функцію й передає результат в ендпоінт | [Залежності](../03_fastapi_core/dependencies.md) |
 | **DI** | Dependency Injection: код отримує ресурси ззовні, а не створює сам — тому їх легко підмінити в тестах | [Залежності](../03_fastapi_core/dependencies.md) |
 | **`dependency_overrides`** | словник «залежність → підміна» для тестів | [Шпаргалка FastAPI](fastapi_cheatsheet.md#depends) |
@@ -46,7 +46,7 @@
 | **OpenAPI** | машинний опис API (`/openapi.json`), з якого будуються `/docs` і клієнти | [OpenAPI](../03_fastapi_core/openapi.md) |
 | **PID 1** | перший процес контейнера; саме він отримує `SIGTERM` від `docker stop` | [крок 10](../tutorials/10_docker/health_shutdown.md) |
 | **polling / webhook (Telegram)** | бот сам питає `getUpdates` / Telegram надсилає update на HTTPS-адресу | [крок 9](../tutorials/09_telegram_bot/polling_webhook.md) |
-| **preflight** | запит `OPTIONS`, яким браузер питає дозволу CORS перед «непростим» запитом | [CORS](../06_middleware_cache_jobs/cors.md#preflight) |
+| **preflight** | запит `OPTIONS`, яким браузер питає дозволу CORS перед «непростим» запитом | [Помилка CORS у FastAPI: що це і як виправити](../06_middleware_cache_jobs/cors.md#preflight) |
 | **prompt injection** | текст з даних (новини), що намагається керувати моделлю як інструкція | [крок 7](../tutorials/07_llm_api/prompt_injection.md) |
 | **`Protocol`** | інтерфейс для mypy за структурою: «має методи X» без спільного базового класу | [Анотації типів](../02_typing_and_pydantic/type_hints.md#protocol) |
 | **Pydantic** | бібліотека перевірки й серіалізації даних за анотаціями типів | [Частина III](../02_typing_and_pydantic/README.md) |

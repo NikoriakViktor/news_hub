@@ -1,4 +1,11 @@
-# CORS
+---
+title: "Помилка CORS у FastAPI: що це і як виправити"
+description: "Що таке CORS і чому браузер блокує запит до API: origin, preflight, налаштування CORSMiddleware у FastAPI, allow_credentials і помилка 500 без заголовків."
+---
+
+# Помилка CORS у FastAPI: що це і як виправити
+
+**Коротко.** Помилка CORS означає, що браузер не віддав відповідь сторінці, бо сервер не дозволив її адресу. У FastAPI додай `CORSMiddleware` і впиши в `allow_origins` точну адресу фронтенду разом з портом, наприклад `http://localhost:3000`. На `curl` і мобільні застосунки CORS не діє.
 
 > **Що ти винесеш з цього розділу.** Ти зрозумієш, чому браузер іноді «не бачить» відповідь, яку сервер щойно успішно віддав, — і що з цим робити. Спершу розберемо правило браузера (Same-Origin Policy) і зробимо дозвіл CORS вручну на стандартному `http.server`, щоб побачити, з яких заголовків він складається. Потім те саме зробить `CORSMiddleware`. Далі — preflight, усі параметри, небезпечна комбінація `["*"]` з `allow_credentials=True`, помилки без заголовків CORS і список джерел з налаштувань. Код: [`examples/cors/`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/cors/cors_app.py) — `plain_cors_demo.py`, `cors_app.py`, `cors_demo.py`. Версії: FastAPI 0.168.1.
 
@@ -382,6 +389,6 @@ class Settings(BaseSettings):
 
 ## Що далі { #next }
 
-[Redis для API](redis_basics.md) — сховище, на якому тримаються кеш, ліміти й черги цієї частини. Решта розділів — в [огляді частини](README.md).
+[Що таке Redis і як ним користуватися в Python](redis_basics.md) — сховище, на якому тримаються кеш, ліміти й черги цієї частини. Решта розділів — в [огляді частини](README.md).
 
 **Джерела:** [Fetch Standard — CORS protocol](https://fetch.spec.whatwg.org/#http-cors-protocol); [MDN — Cross-Origin Resource Sharing](https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS), [Access-Control-Max-Age](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Access-Control-Max-Age); FastAPI — [CORS](https://fastapi.tiangolo.com/tutorial/cors/); [Starlette — Middleware: CORSMiddleware](https://starlette.dev/middleware/#corsmiddleware); [Pydantic Settings — parsing environment variable values](https://docs.pydantic.dev/latest/concepts/pydantic_settings/#parsing-environment-variable-values); [OWASP — CSRF Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html).

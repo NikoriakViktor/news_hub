@@ -1,4 +1,11 @@
-# Автентифікація: сесії, JWT і OAuth2 у FastAPI
+---
+title: "Автентифікація у FastAPI: JWT, OAuth2 і сесії"
+description: "Автентифікація у FastAPI: OAuth2PasswordBearer, вхід формою, перевірка JWT, access і refresh токени, вихід, сесія в cookie, CSRF і де зберігати токен."
+---
+
+# Автентифікація у FastAPI: JWT, OAuth2 і сесії
+
+**Коротко.** Автентифікація відповідає на питання «хто ти». Після входу сервер дає або JWT, який клієнт надсилає в заголовку `Authorization`, або сесію в cookie. JWT зручний для мобільних застосунків, але його важко відкликати до кінця строку. Для сайту в браузері простіша сесія в `HttpOnly` cookie.
 
 > **Що ти винесеш з цього розділу.** Ти зрозумієш, як сервер «пам'ятає», хто увійшов, хоча HTTP нічого не пам'ятає. Спершу збереш токен входу на простому Python — з `base64`, `json` і `hmac` — і побачиш, що це і є JWT. Потім пройдеш шлях офіційного підручника FastAPI: токен у заголовку (`OAuth2PasswordBearer`) → поточний користувач → вхід формою → JWT і хеш пароля. Далі — те, що підручник лише згадує: що саме перевіряти в JWT, access і refresh, вихід і відкликання, сесія в cookie, CSRF, де зберігати токен у браузері, скидання пароля. Код: [`token_plain_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security/token_plain_demo.py), [`auth_steps_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security/auth_steps_demo.py), [`auth_app.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security/auth_app.py) з [`auth_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security/auth_demo.py); версії: FastAPI 0.168.1, PyJWT 2.15, pwdlib 0.4.
 
@@ -536,7 +543,7 @@ response.set_cookie("sid", sid, httponly=True, secure=True, samesite="lax", max_
 
 **CSRF** (cross-site request forgery, підробка міжсайтового запиту) — коли чужий сайт змушує браузер користувача надіслати запит на ваш сайт.
 
-Cookie браузер додає **сам** — і до запиту, який ініціював чужий сайт. Сторінка `evil.example` з прихованою формою `<form action="https://app.example.com/session/transfer" method="post">` виконає переказ від імені користувача, який увійшов у `app.example.com`. CORS тут не допоможе: він ховає **відповідь**, а запит виконується ([CORS](../06_middleware_cache_jobs/cors.md#demo)).
+Cookie браузер додає **сам** — і до запиту, який ініціював чужий сайт. Сторінка `evil.example` з прихованою формою `<form action="https://app.example.com/session/transfer" method="post">` виконає переказ від імені користувача, який увійшов у `app.example.com`. CORS тут не допоможе: він ховає **відповідь**, а запит виконується ([Помилка CORS у FastAPI: що це і як виправити](../06_middleware_cache_jobs/cors.md#demo)).
 
 ```python title="auth_app.py (фрагмент)"
 @app.post("/session/transfer-safe")
@@ -636,9 +643,9 @@ News Hub має одного адміністратора і автентифі�
 | refresh, ротація | немає: адмін входить паролем знову |
 | відкликання | немає; лише зміна `JWT_SECRET` — відкликає все ([межі рішення](../tutorials/08_security/admin_jwt.md#limits)) |
 | `type`, `aud`, `iss` | немає: токен одного типу, один сервіс, `JWT_SECRET` не використовується ні для чого іншого |
-| cookie, CSRF | немає cookie — немає CSRF; тому й CORS не потребує `allow_credentials` ([CORS](../06_middleware_cache_jobs/cors.md#news-hub)) |
+| cookie, CSRF | немає cookie — немає CSRF; тому й CORS не потребує `allow_credentials` ([Помилка CORS у FastAPI: що це і як виправити](../06_middleware_cache_jobs/cors.md#news-hub)) |
 
-Бот і webhook автентифікуються інакше: Telegram — секретним заголовком, зовнішній планувальник — підписом HMAC ([Webhook і підписи](webhooks_and_signatures.md)).
+Бот і webhook автентифікуються інакше: Telegram — секретним заголовком, зовнішній планувальник — підписом HMAC ([Що таке webhook і як перевірити підпис HMAC](webhooks_and_signatures.md)).
 
 ## Типові помилки { #mistakes }
 
@@ -704,6 +711,6 @@ News Hub має одного адміністратора і автентифі�
 
 ## Що далі { #next }
 
-[Авторизація: ролі, scopes, перевірка об'єктів](authorization.md) — ми знаємо, хто це; тепер — що йому можна.
+[Авторизація у FastAPI: ролі, scopes і права на запис](authorization.md) — ми знаємо, хто це; тепер — що йому можна.
 
 **Джерела:** FastAPI — [Security: First Steps](https://fastapi.tiangolo.com/tutorial/security/first-steps/), [Get Current User](https://fastapi.tiangolo.com/tutorial/security/get-current-user/), [Simple OAuth2 with Password and Bearer](https://fastapi.tiangolo.com/tutorial/security/simple-oauth2/), [OAuth2 with Password (and hashing), Bearer with JWT tokens](https://fastapi.tiangolo.com/tutorial/security/oauth2-jwt/); [RFC 7519 — JSON Web Token](https://datatracker.ietf.org/doc/html/rfc7519), [RFC 8725 — JWT Best Current Practices](https://datatracker.ietf.org/doc/html/rfc8725), [RFC 6749 — OAuth 2.0](https://datatracker.ietf.org/doc/html/rfc6749); [PyJWT — Usage](https://pyjwt.readthedocs.io/en/stable/usage.html); [pwdlib](https://frankie567.github.io/pwdlib/); OWASP — [Session Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html), [Cross-Site Request Forgery Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html), [Forgot Password Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html), [JSON Web Token Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_Cheat_Sheet.html); [MDN — Set-Cookie](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Set-Cookie); Django-книга — [Автентифікація](https://nikoriak.dev/notes_chat_app/07_auth_and_security/auth_basics_full/), [Сесії](https://nikoriak.dev/notes_chat_app/07_auth_and_security/sessions_flow_full/).

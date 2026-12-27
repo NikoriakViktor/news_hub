@@ -1,4 +1,11 @@
-# OWASP API Security Top 10 на FastAPI і News Hub
+---
+title: "OWASP API Top 10: список ризиків з прикладами FastAPI"
+description: "OWASP API Security Top 10 простими словами: десять ризиків API, як кожен виглядає у FastAPI і чим закрити. Редакція 2023 і різниця з OWASP Top 10."
+---
+
+# OWASP API Top 10: список ризиків з прикладами FastAPI
+
+**Коротко.** OWASP API Security Top 10 – це список десяти найпоширеніших ризиків API, чинна редакція – 2023 року. На першому місці доступ до чужих записів: сервер перевірив, хто прийшов, але не перевірив, чий це запис. Пройди список по пунктах і для кожного знайди перевірку у своєму коді.
 
 > **Що ти винесеш з цього розділу.** Ця сторінка збирає всю частину VIII в одну карту. Ти дізнаєшся, що таке OWASP і чим два його списки — для вебзастосунків і для API — відрізняються, пройдеш десять ризиків API пункт за пунктом: що це простими словами, як виглядає в FastAPI, на якій сторінці частини розібрано механізм і чесний стан News Hub — що закрито, що частково, а що ні. Чотири пункти, яких не показують інші сторінки (межі ресурсів, помилки налаштувань, інвентар маршрутів, чужі API), — з кодом і справжнім виводом. Код: [`examples/security/owasp_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security/owasp_demo.py), версії: FastAPI 0.168.1, Pydantic 2.
 
@@ -70,7 +77,7 @@ flowchart LR
 | **API4** Unrestricted Resource Consumption | [нижче](#api4) | **частково**: `le=` на параметрах, `max_length`, 1 МБ тіла в nginx, ліміти на збір, аналіз і вхід, 2 МБ і 10 с на RSS |
 | **API5** Broken Function Level Authorization | [Авторизація: BFLA](authorization.md#bfla) | **закрито**: `AdminDep` на 14 операціях + тест «нічого не забули» |
 | **API6** Unrestricted Access to Sensitive Business Flows | [нижче](#api6) | **частково**: дорогі дії (LLM, збір) — лише адміну й з лімітом, однаковим для API і бота |
-| **API7** Server Side Request Forgery | [SSRF і вихідні запити](ssrf_and_outbound.md) | **закрито для RSS-джерел** (`safe_fetch`); `scraper.py` ходить без перевірки перенаправлень |
+| **API7** Server Side Request Forgery | [SSRF: що це за атака і як захистити API на Python](ssrf_and_outbound.md) | **закрито для RSS-джерел** (`safe_fetch`); `scraper.py` ходить без перевірки перенаправлень |
 | **API8** Security Misconfiguration | [нижче](#api8), [Секрети і заголовки](secrets_and_headers.md) | **закрито для JSON API**: fail fast для секретів, `debug` вимкнено, CORS не потрібен, заголовки безпеки на кожній відповіді, `/docs` на сервері вимкнено, `server_tokens off`; `TrustedHost` немає |
 | **API9** Improper Inventory Management | [нижче](#api9) | **закрито тестом**: перелік маршрутів у тестах; одна версія API |
 | **API10** Unsafe Consumption of APIs | [нижче](#api10), [Webhook](webhooks_and_signatures.md) | **закрито**: RSS → `NewsItem`, LLM → `NewsAnalysis(extra="forbid")`, webhook — підпис до розбору, повтор за id доставки не запускає збір удруге |
@@ -155,7 +162,7 @@ class Tags(BaseModel):
 
 **SSRF** (Server-Side Request Forgery, підробка запиту від імені сервера) — користувач дає URL, а сервер сам іде за ним — у тому числі туди, куди користувач дійти не може: `localhost`, внутрішня мережа, метадані хмари.
 
-Розібрано на сторінці [SSRF і вихідні запити](ssrf_and_outbound.md); реалізація News Hub — [крок 8](../tutorials/08_security/ssrf.md). У Top 10:2025 для вебзастосунків окремого пункту SSRF немає — він увійшов до A01 Broken Access Control (CWE-918).
+Розібрано на сторінці [SSRF: що це за атака і як захистити API на Python](ssrf_and_outbound.md); реалізація News Hub — [крок 8](../tutorials/08_security/ssrf.md). У Top 10:2025 для вебзастосунків окремого пункту SSRF немає — він увійшов до A01 Broken Access Control (CWE-918).
 
 ## API8: помилки налаштувань { #api8 }
 

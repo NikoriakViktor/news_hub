@@ -2,7 +2,7 @@
 
 > Step 8 · chapter 3 of 4. Code: [`news_hub/webhooks.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/news_hub/webhooks.py), [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/news_hub/api.py).
 > Example: [`examples/security_step/webhook_step_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security_step/webhook_step_demo.py).
-> Theory: [Part VIII. API Security](../../08_security/README.md): [Webhooks and signatures](../../08_security/webhooks_and_signatures.md).
+> Theory: [Part VIII. API Security](../../08_security/README.md): [Webhook Signature Verification in Python with HMAC](../../08_security/webhooks_and_signatures.md).
 
 !!! tip "Interactive diagram"
     [SSRF and signed webhooks: an allowed and a private address, a correct and a foreign signature](../../interactive/ssrf_and_webhook_flow.html){ target=_blank }

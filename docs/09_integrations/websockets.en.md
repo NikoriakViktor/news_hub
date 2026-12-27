@@ -569,7 +569,7 @@ News Hub has no WebSocket, and this is a deliberate decision: news appears once 
 | an event after COMMIT | invalidation of the `news:version` cache after COMMIT ([step 4](../tutorials/04_middleware_redis/index.md)) | `PUBLISH news` after collection |
 | Redis between processes | the rate limit and the breaker in Redis are shared by workers | Pub/Sub for events |
 | notifying only about new items | `RETURNING` of the inserted rows for the Telegram broadcast ([step 9](../tutorials/09_telegram_bot/subscriptions_notify.md#when)) | the same rows become an event in the feed |
-| an `Origin` check | CORS for browser requests ([CORS](../06_middleware_cache_jobs/cors.md)) | `Origin` at connection time |
+| an `Origin` check | CORS for browser requests ([FastAPI CORS Error: What It Means and How to Fix It](../06_middleware_cache_jobs/cors.md)) | `Origin` at connection time |
 
 ## Common mistakes { #mistakes }
 

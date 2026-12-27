@@ -1,4 +1,11 @@
-# Частина VII. Тестування API
+---
+title: "Тестування API на Python: pytest і FastAPI з нуля"
+description: "Тестування API на Python по порядку: перший тест pytest, фікстури, mock і fake, TestClient для FastAPI, тести з базою даних, покриття та якість тестів."
+---
+
+# Тестування API на Python: pytest і FastAPI з нуля
+
+**Коротко.** Тест API надсилає запит і перевіряє код відповіді та дані. У Python для цього беруть `pytest`, а у FastAPI ще `TestClient`, який викликає застосунок без запущеного сервера. Почни з перевірки однієї функції, потім додай фікстури, підміни й тести з базою.
 
 Ця частина — про те, як переконатися, що API працює, і продовжувати в цьому переконуватися після кожної зміни. Історія та сама в кожному розділі: Дмитро пише бекенд News Hub, Тарас — мобільний застосунок до нього, і щоразу щось ламається так, що «руками» цього не помітити.
 
@@ -10,10 +17,10 @@
 |---|---|---|
 | [Основи pytest](pytest_basics.md) | перевірки на `assert` і `print`: перше падіння зупиняє все | тест, звіт про падіння, `parametrize`, маркери |
 | [Фікстури](fixtures.md) | глобальна змінна і `try/finally`: перевірки ламають одна одну | фікстури, `yield`, scope, `conftest.py`, `tmp_path`, `monkeypatch` |
-| [Підміни: mock і fake](test_doubles.md) | справжня пошта в тесті, саморобний фейк і записувач викликів | dummy, stub, mock, spy, fake; `patch`, `autospec` |
+| [Mock, stub і fake](test_doubles.md) | справжня пошта в тесті, саморобний фейк і записувач викликів | dummy, stub, mock, spy, fake; `patch`, `autospec` |
 | [Тестування FastAPI](testing_fastapi.md) | ендпоінт як звичайна функція: валідації й статусів не видно | `TestClient`, `dependency_overrides`, lifespan-залежності, `AsyncClient` |
 | [Тести з базою даних](test_databases.md) | `sqlite3`: спільна таблиця, `ROLLBACK`, `COMMIT` у коді, `SAVEPOINT` | транзакція на тест, SQLite проти PostgreSQL, `pytest -n` |
-| [Якість тестів](quality.md) | трасувальник рядків і мутант вручну | покриття гілок, `mutmut`, Hypothesis, мінімальні версії, рецензія AI-коду |
+| [Покриття і якість тестів](quality.md) | трасувальник рядків і мутант вручну | покриття гілок, `mutmut`, Hypothesis, мінімальні версії, рецензія AI-коду |
 
 Усі приклади — в [`examples/testing`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/testing): невеликий застосунок `newsapp` (FastAPI + SQLAlchemy), його тести і папка `demos/` з простими скриптами та навмисно червоними тестами. Запуск — з папки прикладу:
 

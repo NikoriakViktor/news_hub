@@ -1,4 +1,11 @@
-# Авторизація: ролі, scopes, перевірка об'єктів
+---
+title: "Авторизація у FastAPI: ролі, scopes і права на запис"
+description: "Чим авторизація відрізняється від автентифікації і як зробити її у FastAPI: ролі, scopes, перевірка власника запису, вразливість IDOR (BOLA) і зайві поля."
+---
+
+# Авторизація у FastAPI: ролі, scopes і права на запис
+
+**Коротко.** Автентифікація каже, хто надіслав запит, а авторизація – що йому можна. У FastAPI перевіряй три речі: чи дозволено цей ендпоінт (роль у `Depends`), чи належить користувачу цей запис (умова `owner_id` у запиті до бази) і які поля можна змінити (окрема модель для входу).
 
 > **Що ти винесеш з цього розділу.** Ти вже знаєш, як сервер дізнається, **хто** надіслав запит ([Автентифікація](authentication.md)). Тепер — друге питання: **що цій людині можна**. Спершу ти побачиш його на чистому Python, на словнику з трьох нотаток, і зрозумієш, чому правило «лише своє» так легко забути. Потім розберемо три рівні авторизації в FastAPI, від простого до складного: чи можна цей **ендпоінт**, чи можна цей **запис**, які **поля** можна задати й побачити. Наостанок — scopes (дозволи в токені, розділ «Advanced» документації FastAPI) і застосунок з двома входами: API і Telegram-бот з одними правилами. Код: [`examples/security/authz_plain.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security/authz_plain.py), [`authz_app.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security/authz_app.py), [`authz_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security/authz_demo.py); версії: FastAPI 0.168.1, PyJWT 2.15.
 
@@ -580,6 +587,6 @@ API і бот            → [1001, 2002]
 
 ## Що далі { #next }
 
-[SSRF і вихідні запити](ssrf_and_outbound.md) — досі ми перевіряли, хто приходить до сервера; тепер — куди сервер ходить сам від імені користувача.
+[SSRF: що це за атака і як захистити API на Python](ssrf_and_outbound.md) — досі ми перевіряли, хто приходить до сервера; тепер — куди сервер ходить сам від імені користувача.
 
 **Джерела:** FastAPI — [OAuth2 scopes](https://fastapi.tiangolo.com/advanced/security/oauth2-scopes/), [Dependencies in path operation decorators](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-in-path-operation-decorators/); OWASP API Security Top 10 2023 — [API1 Broken Object Level Authorization](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/), [API3 Broken Object Property Level Authorization](https://owasp.org/API-Security/editions/2023/en/0xa3-broken-object-property-level-authorization/), [API5 Broken Function Level Authorization](https://owasp.org/API-Security/editions/2023/en/0xa5-broken-function-level-authorization/); [OWASP — Authorization Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html); [RFC 6750 — Bearer Token Usage](https://datatracker.ietf.org/doc/html/rfc6750); Django-книга — [Права доступу](https://nikoriak.dev/notes_chat_app/07_auth_and_security/permissions_full/), [Автентифікація, сесії й права: IDOR](https://nikoriak.dev/notes_chat_app/07_auth_and_security/auth_sessions_permissions/).

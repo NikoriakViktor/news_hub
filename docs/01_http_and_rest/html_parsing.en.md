@@ -987,7 +987,7 @@ And whether you need BeautifulSoup at all, or whether the site has RSS or an API
 ## Security { #security }
 
 - **HTML from someone else's site is untrusted input.** The text the parser extracted can contain anything, even `<script>` inside an attribute. Before showing it in HTML (a site, Telegram) it is escaped ([step 9: escaping](../tutorials/09_telegram_bot/html_replies.md)); before saving, it is checked with a model.
-- **A link from a page is not permission to go there.** If a scraper follows an `href` found on someone else's page, the address is checked the same way as an address from a user: scheme, domain, IP after DNS ([SSRF and Outgoing Requests](../08_security/ssrf_and_outbound.md)). Otherwise a page can "ask" the server to visit `http://localhost:6379`.
+- **A link from a page is not permission to go there.** If a scraper follows an `href` found on someone else's page, the address is checked the same way as an address from a user: scheme, domain, IP after DNS ([SSRF Attack Explained: How to Prevent It in Python](../08_security/ssrf_and_outbound.md)). Otherwise a page can "ask" the server to visit `http://localhost:6379`.
 - **Size and time.** BeautifulSoup will put a 200 MB page into memory in full and will compute for minutes. Limit the size of the response before parsing ([HTTP clients → streaming with a ceiling](http_clients.md#streaming)).
 
 ## In News Hub { #news-hub }

@@ -429,7 +429,7 @@ A **signature** is a short code that the sender computes from the request body a
 ??? question "Think: why the signature first and the model second? What is lost if you swap them?"
     The signature is computed over the **raw bytes**. If you parse the JSON first, an unknown sender gets a `422` with a full description of the model: which fields there are, which values are allowed. That is a hint for an attack. And checking the signature is cheap and cuts off all strangers at once, with a short `401`.
 
-The signature is computed over the **raw bytes**, so they are checked before parsing: an unknown sender does not even get a `422` with a description of the model. After that comes the same `ScrapeRequest` as for `POST /api/scrape`: one model for one action, whichever door the request came through. More in [Webhooks and signatures](../08_security/webhooks_and_signatures.md#raw-body).
+The signature is computed over the **raw bytes**, so they are checked before parsing: an unknown sender does not even get a `422` with a description of the model. After that comes the same `ScrapeRequest` as for `POST /api/scrape`: one model for one action, whichever door the request came through. More in [Webhook Signature Verification in Python with HMAC](../08_security/webhooks_and_signatures.md#raw-body).
 
 ## The answer to the story { #solution }
 

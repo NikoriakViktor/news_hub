@@ -1,4 +1,11 @@
-# Secrets, Headers, Proxies and Login Limits
+---
+title: "Security Headers, Secrets and HTTPS Setup for FastAPI"
+description: "What to set up before running FastAPI in production: a strong secret and its rotation, security headers, allowed hosts, HTTPS behind nginx and login limits."
+---
+
+# Security Headers, Secrets and HTTPS Setup for FastAPI
+
+**In short.** Create a random secret, for example with `secrets.token_urlsafe(32)`, and keep it in environment variables, not in the code. Add security headers, allow only your own hosts, set up trust in the proxy to see the real IP, do not write tokens to the log, and limit login attempts.
 
 > **What you will take away from this chapter.** Passwords are hashed, tokens are signed, webhooks are checked, but all of this rests on a few lines in environment variables and on what stands **around** the code: nginx, response headers, logs, the counter of login attempts. You will see how a weak secret gets broken on someone else's laptop without a single request to the server, how to change a key without logging everyone out, which headers protect the user's browser, why an application behind nginx "sees" all clients from one address and how not to let a client choose its own IP, how tokens get into logs, and by which key to count login attempts. Code: [`examples/security/headers_plain_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security/headers_plain_demo.py) (plain Python) and [`examples/security/headers_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security/headers_demo.py) (FastAPI, Starlette, uvicorn, PyJWT), versions: FastAPI 0.168.1, PyJWT 2.15, uvicorn 0.57.
 
@@ -21,7 +28,7 @@ And the "temporary" trust in `X-Forwarded-For` means that any client writes its 
 
 ## First, Plain Python { #plain-python }
 
-Let us put JWT and FastAPI aside. A token is just "data + signature". We will make it with the standard library: the data is JSON in base64, the signature is the HMAC-SHA256 of the data with a key (HMAC is a "signature with a key": a hash that only someone who knows the key can compute; details in [Webhooks and Signatures](webhooks_and_signatures.md)).
+Let us put JWT and FastAPI aside. A token is just "data + signature". We will make it with the standard library: the data is JSON in base64, the signature is the HMAC-SHA256 of the data with a key (HMAC is a "signature with a key": a hash that only someone who knows the key can compute; details in [Webhook Signature Verification in Python with HMAC](webhooks_and_signatures.md)).
 
 ```python title="headers_plain_demo.py (fragment)"
 def sign(payload: dict, key: str) -> str:
@@ -556,6 +563,6 @@ The last line is a direct call of `succeeded`: through the API you cannot reach 
 
 ## What's Next { #next }
 
-[OWASP API Security Top 10 on FastAPI and News Hub](owasp_api_top10.md): all the chapters of this part gathered into one risk map: what is covered and what is not.
+[OWASP API Top 10 Explained with FastAPI Examples](owasp_api_top10.md): all the chapters of this part gathered into one risk map: what is covered and what is not.
 
 **Sources:** Python — [`secrets`](https://docs.python.org/3/library/secrets.html), [`random`](https://docs.python.org/3/library/random.html), [`hmac`](https://docs.python.org/3/library/hmac.html), [`logging` — Filter](https://docs.python.org/3/library/logging.html#filter-objects); [PyJWT — Usage](https://pyjwt.readthedocs.io/en/stable/usage.html); Starlette — [Middleware: TrustedHostMiddleware, HTTPSRedirectMiddleware](https://starlette.dev/middleware/); uvicorn — [Settings: proxy headers](https://uvicorn.dev/settings/#http), [Deployment: running behind a proxy](https://uvicorn.dev/deployment/#running-behind-nginx); FastAPI — [Behind a Proxy](https://fastapi.tiangolo.com/advanced/behind-a-proxy/), [Custom Docs UI Static Assets](https://fastapi.tiangolo.com/how-to/custom-docs-ui-assets/); OWASP — [HTTP Headers Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html), [Secrets Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html), [Logging Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html), [Authentication Cheat Sheet — login throttling](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html), [Credential Stuffing Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Credential_Stuffing_Prevention_Cheat_Sheet.html); [MDN — Strict-Transport-Security](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Strict-Transport-Security); Django — [Deployment checklist](https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/).

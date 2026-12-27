@@ -249,7 +249,7 @@ class NoteCreate(BaseModel):
 
 `Tag` — це `str` з двома «прикріпленими» валідаторами. Тепер кожна модель, де є поле типу `Tag` (`NoteCreate`, `NoteUpdate`), отримує і очищення, і перевірку. Писати їх знову не треба. (`check_tag` тут — твоя функція з правилом, як `known_format` вище.)
 
-Порядок той самий: `BeforeValidator` — до перевірки типу, `AfterValidator` — після. Так зроблено `CORS_ORIGINS` у [CORS](../06_middleware_cache_jobs/cors.md#settings), тільки через `field_validator`.
+Порядок той самий: `BeforeValidator` — до перевірки типу, `AfterValidator` — після. Так зроблено `CORS_ORIGINS` у [Помилка CORS у FastAPI: що це і як виправити](../06_middleware_cache_jobs/cors.md#settings), тільки через `field_validator`.
 
 ## Розгадка історії { #solution }
 

@@ -96,8 +96,8 @@ Django-книга: [ORM](https://nikoriak.dev/notes_chat_app/03_database_and_orm
 | `permission_classes = [IsAuthenticated]` | `dependencies=[AdminDep]` на ендпоінті | `news_hub/security.py` |
 | `@login_required`, `IsAdminUser` | та сама залежність: `401` без токена, `403` без ролі `admin` | [Коди News Hub](http_status_codes.md) |
 | `make_password`, `PASSWORD_HASHERS` | `bcrypt` напряму (`hash_password`, `authenticate`) | `news_hub/security.py` |
-| CSRF-захист | для `Bearer`-токена не потрібен; для cookie — `SameSite` і CSRF-токен | [CORS](../06_middleware_cache_jobs/cors.md#credentials) |
-| `django-cors-headers` | `CORSMiddleware` | [CORS](../06_middleware_cache_jobs/cors.md) |
+| CSRF-захист | для `Bearer`-токена не потрібен; для cookie — `SameSite` і CSRF-токен | [Помилка CORS у FastAPI: що це і як виправити](../06_middleware_cache_jobs/cors.md#credentials) |
+| `django-cors-headers` | `CORSMiddleware` | [Помилка CORS у FastAPI: що це і як виправити](../06_middleware_cache_jobs/cors.md) |
 | DRF throttling | `rate_limit` middleware на Redis: `429` + `Retry-After` | [Rate limit](../tutorials/04_middleware_redis/rate_limit.md) |
 
 Django-книга: [вхід, сесії, права](https://nikoriak.dev/notes_chat_app/07_auth_and_security/auth_sessions_permissions/),

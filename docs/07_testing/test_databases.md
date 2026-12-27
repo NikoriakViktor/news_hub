@@ -1,4 +1,11 @@
-# Тести з базою даних: SQLite чи PostgreSQL, транзакція на тест, паралельність
+---
+title: "Тести з базою даних у pytest: SQLite чи PostgreSQL"
+description: "Як тестувати код з базою даних у pytest: транзакція з відкатом на кожен тест, SAVEPOINT, різниця SQLite і PostgreSQL, міграції та паралельні тести."
+---
+
+# Тести з базою даних у pytest: SQLite чи PostgreSQL
+
+**Коротко.** Відкривай транзакцію перед тестом і відкочуй після нього: так кожен тест бачить чисту базу. Перевіряй на тій самій базі, що й на сервері, бо SQLite мовчки пропускає помилки, які PostgreSQL відхиляє. Для паралельного запуску дай кожному процесу власну базу.
 
 > **Що ти винесеш з цього розділу.** Спершу ти ізолюєш перевірки бази вручну, на чистому `sqlite3`: спільна таблиця, `ROLLBACK` після кожної перевірки, код, що сам робить `COMMIT`, і `SAVEPOINT`, що його рятує. Побачиш і те, що SQLite мовчки пропускає. Потім ті самі ідеї стануть фікстурою pytest з SQLAlchemy: транзакція на тест, яку відкочують, навіть коли застосунок комітить. Ти порівняєш SQLite і PostgreSQL на тих самих запитах, запустиш той самий набір тестів на обох базах, і розділиш базу між паралельними процесами `pytest -n`.
 >
@@ -527,6 +534,6 @@ $ TEST_DATABASE_URL=postgresql+psycopg://test:test@localhost:5432/test pytest -q
 
 ## Що далі { #next }
 
-[Якість тестів: покриття, мутації, мінімальні версії, рецензія AI-коду](quality.md) — як дізнатися, що тести справді щось перевіряють.
+[pytest coverage: чому 100% покриття не гарантує якість](quality.md) — як дізнатися, що тести справді щось перевіряють.
 
 **Джерела:** SQLAlchemy — [Joining a Session into an External Transaction (such as for test suites)](https://docs.sqlalchemy.org/en/20/orm/session_transaction.html#joining-a-session-into-an-external-transaction-such-as-for-test-suites), [SQLite: Serializable isolation / Savepoints / Transactional DDL](https://docs.sqlalchemy.org/en/20/dialects/sqlite.html#serializable-isolation-savepoints-transactional-ddl), [Translation of Schema Names](https://docs.sqlalchemy.org/en/20/core/connections.html#translation-of-schema-names); Python — [`sqlite3`, Transaction control](https://docs.python.org/3/library/sqlite3.html#sqlite3-controlling-transactions); SQLite — [Datatypes In SQLite](https://www.sqlite.org/datatype3.html), [Foreign Key Support](https://www.sqlite.org/foreignkeys.html), [`LIKE`](https://www.sqlite.org/lang_expr.html#like), [`SAVEPOINT`](https://www.sqlite.org/lang_savepoint.html); [pytest-xdist](https://pytest-xdist.readthedocs.io/) (розділ «Identifying the worker process during a test»); PostgreSQL — [Character Types](https://www.postgresql.org/docs/current/datatype-character.html).

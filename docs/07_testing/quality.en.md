@@ -1,4 +1,11 @@
-# Test Quality: Coverage, Mutations, Minimum Versions, Reviewing AI Code
+---
+title: "pytest Coverage: Why 100% Is Not Enough, mutmut, Hypothesis"
+description: "How to check the quality of tests: pytest-cov and branch coverage, mutation testing with mutmut, Hypothesis, minimum versions, and reviewing AI code."
+---
+
+# pytest Coverage: Why 100% Is Not Enough, mutmut, Hypothesis
+
+**In short.** Coverage shows which lines ran during the tests, but not whether the result was checked. Run `pytest --cov --cov-branch` to see missed branches. To check the tests themselves, break the code on purpose or run `mutmut`: if the tests stay green, they do not catch it.
 
 > **What you will take away from this chapter.** First you will check the tests themselves without any libraries: you will record which lines of a function ran during a check (this is how coverage works), and break the code by hand to see whether the checks notice (this is how mutation testing works). You will see that "the line ran" and "the result was checked" are different things. Then tools will do the same: `pytest-cov` with branch coverage, `mutmut`, Hypothesis property tests and a run on the minimum versions of the dependencies through `uv`. And finally, how to use these tools to check code that you did not write, including code from an AI assistant.
 >
@@ -195,7 +202,7 @@ TOTAL                   175      9     16      1    95%
 | `Missing` | the numbers of lines (`23-28`) and transitions (`7->9`) that did not happen |
 
 ??? question "Think: `mail.py` is only 63% covered. Is that bad? What should you do?"
-    First answer **why** the lines did not run. `mail.py 23-28, 33` is the real SMTP send. It is deliberately replaced in all tests ([Test Doubles](test_doubles.md)): a test with a real SMTP server is a separate integration test. Here the answer is "that is intended", and there is nothing to do. A red line is a reason to ask a question, not a task to "color it in".
+    First answer **why** the lines did not run. `mail.py 23-28, 33` is the real SMTP send. It is deliberately replaced in all tests ([Mock, Stub and Fake](test_doubles.md)): a test with a real SMTP server is a separate integration test. Here the answer is "that is intended", and there is nothing to do. A red line is a reason to ask a question, not a task to "color it in".
 
 Every red line is a **question**, not a task "cover it":
 
@@ -474,7 +481,7 @@ Many fast tests of single functions, fewer integration tests, even fewer slow en
 |---|---|---|---|
 | pure functions: `reading_time`, `slugify`, `shorten` | unit | `parametrize` over boundaries, `pytest.raises`, properties | [pytest Basics](pytest_basics.md) |
 | Pydantic models, validators | unit | valid and invalid data, the error `loc` | [Part III](../02_typing_and_pydantic/README.md) |
-| mail, network, LLM, time | system boundary | a fake or mock through a parameter; `patch` where it is used | [Test Doubles](test_doubles.md) |
+| mail, network, LLM, time | system boundary | a fake or mock through a parameter; `patch` where it is used | [Mock, Stub and Fake](test_doubles.md) |
 | the repository and database constraints | integration | a real database, a transaction per test, PostgreSQL in CI | [Tests with a Database](test_databases.md) |
 | endpoints, middleware, errors | integration | `TestClient`, `dependency_overrides`, `422`/`404`/`409`/`500` | [Testing FastAPI](testing_fastapi.md) |
 | someone else's and AI code | unit + properties | specification → boundaries → the test fails on broken code | [above](#ai-code) |

@@ -1,4 +1,11 @@
-# Фікстури: scope, `yield`, `conftest.py`, `tmp_path`, `monkeypatch`
+---
+title: "pytest fixtures: приклади, scope, yield і conftest.py"
+description: "Що таке фікстури pytest і навіщо вони: дані за іменем параметра, прибирання після yield, scope, conftest.py, tmp_path і monkeypatch на прикладах."
+---
+
+# pytest fixtures: приклади, scope, yield і conftest.py
+
+**Коротко.** Фікстура – це функція з `@pytest.fixture`, яка готує дані для тесту. Тест отримує її результат, коли називає її параметром. Код після `yield` прибирає за собою навіть після падіння. За замовчуванням фікстура нова для кожного тесту, а спільні лежать у `conftest.py`.
 
 > **Що ти винесеш з цього розділу.** Спершу ти підготуєш дані для перевірок вручну: глобальна змінна «для всіх», змінна середовища, тимчасова папка з `try/finally`. Побачиш, як перевірки, кожна з яких окремо правильна, ламають одна одну. Потім те саме зроблять фікстури pytest: свіжий об'єкт для кожного тесту за іменем параметра, прибирання після `yield`, яке виконується навіть після падіння, scope — скільки живе ресурс, `conftest.py` — де лежать спільні фікстури, і вбудовані `tmp_path`, `monkeypatch`, `capsys`.
 >
@@ -567,7 +574,7 @@ def test_env_is_restored_after_monkeypatch() -> None:
 - **не змінить уже прочитане значення.** Якби модуль прочитав змінну при імпорті, `setenv` у тесті запізнився б — довелося б патчити саму константу (`monkeypatch.setattr(mail, "HOST", ...)`). Так само `DATABASE_URL` у `newsapp/api.py` читається при імпорті, тому тести підміняють не змінну, а залежність `get_db`.
 - **не замінить ім'я в модулі, який уже зробив `from x import f`** — це правило [patch where used](test_doubles.md#where-to-patch).
 
-`monkeypatch.setattr(обʼєкт, "ім'я", значення)` і `unittest.mock.patch` вирішують одну задачу. `monkeypatch` простіший і прибирає сам; `mock.patch` ще й дає мок, що записує виклики ([Підміни](test_doubles.md)).
+`monkeypatch.setattr(обʼєкт, "ім'я", значення)` і `unittest.mock.patch` вирішують одну задачу. `monkeypatch` простіший і прибирає сам; `mock.patch` ще й дає мок, що записує виклики ([Mock, stub і fake](test_doubles.md)).
 
 ### `capsys` і `caplog` { #capsys }
 
@@ -638,6 +645,6 @@ def test_capsys_captures_print(capsys: pytest.CaptureFixture[str]) -> None:
 
 ## Що далі { #next }
 
-[Підміни: dummy, stub, mock, spy, fake](test_doubles.md) — що робити з поштою, мережею і часом, яких у тесті бути не повинно.
+[Mock у Python: patch, side_effect і чим fake кращий](test_doubles.md) — що робити з поштою, мережею і часом, яких у тесті бути не повинно.
 
 **Джерела:** pytest — [About fixtures](https://docs.pytest.org/en/stable/explanation/fixtures.html), [How to use fixtures](https://docs.pytest.org/en/stable/how-to/fixtures.html) (розділи «Fixture scopes», «Teardown/Cleanup», «Factories as fixtures», «Parametrizing fixtures», «Overriding fixtures on various levels»), [How to use temporary directories and files](https://docs.pytest.org/en/stable/how-to/tmp_path.html), [How to monkeypatch/mock modules and environments](https://docs.pytest.org/en/stable/how-to/monkeypatch.html), [How to capture stdout/stderr output](https://docs.pytest.org/en/stable/how-to/capture-stdout-stderr.html), [How to manage logging](https://docs.pytest.org/en/stable/how-to/logging.html); [pytest-asyncio](https://pytest-asyncio.readthedocs.io/); Django-книга — [тестові дані й фікстури](https://nikoriak.dev/notes_chat_app/08_testing_and_quality/test_data_and_fixtures_full/).

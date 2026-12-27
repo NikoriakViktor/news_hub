@@ -1,4 +1,11 @@
-# SSRF and Outgoing Requests
+---
+title: "SSRF Attack Explained: How to Prevent It in Python"
+description: "SSRF explained: how a user's link opens the internal network, why a denylist fails, DNS rebinding, and checking addresses in Python and FastAPI."
+---
+
+# SSRF Attack Explained: How to Prevent It in Python
+
+**In short.** SSRF is an attack in which a user gives the server an address and the server itself goes where an outsider has no access: into the internal network or to cloud metadata. Protection: allow only known hosts, check the IP after DNS resolution and after every redirect, and set a timeout and a size limit.
 
 > **What you will take away from this chapter.** So far we checked **who comes** to the server. Now, where the server **goes by itself** when a user gave it the address. You will see how an ordinary "download the RSS by this link" function becomes a way into the internal network. First in plain Python: ten lines, and an attacker reads the "secret" of an internal service. Then why a list of forbidden addresses does not save you, why two URL parsers see different hosts, how DNS "changes its mind" between the check and the connection, and how a server that returns no body at all turns into a port scanner. Finally, how all of this is closed in News Hub. Code: [`examples/security/ssrf_plain.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security/ssrf_plain.py) (standard library only) and [`examples/security/ssrf_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security/ssrf_demo.py) (aiohttp, httpx, FastAPI). Versions: Python 3.12, FastAPI 0.168.1, aiohttp 3.14. None of the examples goes to the internet: the "internal service" is a local server on `127.0.0.1`.
 
@@ -476,6 +483,6 @@ OWASP numbering: in the comments of step 8 SSRF is "OWASP Top 10, A10" (the 2021
 
 ## What's Next { #next }
 
-[Webhooks and Signatures](webhooks_and_signatures.md): SSRF is requests from us; now, requests to us from other systems, and how to tell real ones from forged ones.
+[Webhook Signature Verification in Python with HMAC](webhooks_and_signatures.md): SSRF is requests from us; now, requests to us from other systems, and how to tell real ones from forged ones.
 
 **Sources:** [OWASP — Server Side Request Forgery Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html); [OWASP API7:2023 Server Side Request Forgery](https://owasp.org/API-Security/editions/2023/en/0xa7-server-side-request-forgery/); [OWASP Top 10:2025 — A01 Broken Access Control](https://owasp.org/Top10/2025/A01_2025-Broken_Access_Control/) (CWE-918); Python — [`ipaddress`](https://docs.python.org/3/library/ipaddress.html), [`socket.getaddrinfo`](https://docs.python.org/3/library/socket.html#socket.getaddrinfo), [`urllib.request`](https://docs.python.org/3/library/urllib.request.html); aiohttp — [Client reference: resolvers](https://docs.aiohttp.org/en/stable/client_reference.html#resolvers), [Tracing](https://docs.aiohttp.org/en/stable/tracing_reference.html); httpx — [Redirects](https://www.python-httpx.org/quickstart/#redirection-and-history), [Environment variables](https://www.python-httpx.org/environment_variables/); [WHATWG URL Standard](https://url.spec.whatwg.org/); AWS — [Use IMDSv2](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-instance-metadata-service.html); [Smokescreen](https://github.com/stripe/smokescreen).

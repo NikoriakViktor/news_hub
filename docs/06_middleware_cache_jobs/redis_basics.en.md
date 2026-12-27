@@ -1,4 +1,11 @@
-# Redis for APIs
+---
+title: "Redis in Python: Data Types, TTL, Pipeline and FastAPI"
+description: "Redis in Python with examples: data types, TTL, atomic INCR, pipeline and transactions, SCAN, redis.asyncio in FastAPI, fakeredis in tests and Pub/Sub."
+---
+
+# Redis in Python: Data Types, TTL, Pipeline and FastAPI
+
+**In short.** Redis is a server that keeps key–value data in memory and answers very fast. It is used for caches, counters, queues and sessions when an application has several processes. In Python connect through `redis.asyncio`, and always give temporary keys a lifetime (TTL).
 
 > **What you will take away from this chapter.** You will see why an ordinary Python dictionary is not good enough as shared memory for an API as soon as there is more than one process, and what Redis is: a server that keeps a big "key → value" dictionary in RAM and answers all processes at once. Then, step by step: strings and numbers, the lifetime of a key (TTL), five data structures, atomicity and races, pipelines and `MULTI` transactions without rollback, `WATCH` and Lua, `SCAN`, the client in FastAPI, `fakeredis` in tests, Pub/Sub, memory and disk. The [cache](caching.md), [rate limit](rate_limiting.md) and [queues](background_jobs.md) rest on this. Code: [`examples/cache_jobs/redis_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/cache_jobs/redis_demo.py), [`plain_python_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/cache_jobs/plain_python_demo.py). Versions: Redis 7.4, redis-py, fakeredis.
 
@@ -359,7 +366,7 @@ SCAN знайшов 1000 ключів кількома викликами, не 
 
 In the output: "SCAN found 1000 keys in several calls, without blocking the server for the whole pass".
 
-`KEYS demo:*` walks all the keys of the database in one command, and with millions of keys Redis stops for all clients during that time. Remember, commands run one at a time. `SCAN` (`scan_iter` in redis-py) returns keys in portions, with a cursor. But `SCAN` + `DEL` by a pattern is also not a way to reset a cache: every invalidation requires looking through the whole database. How to do without it is shown in [Caching Strategies](caching.md#invalidation).
+`KEYS demo:*` walks all the keys of the database in one command, and with millions of keys Redis stops for all clients during that time. Remember, commands run one at a time. `SCAN` (`scan_iter` in redis-py) returns keys in portions, with a cursor. But `SCAN` + `DEL` by a pattern is also not a way to reset a cache: every invalidation requires looking through the whole database. How to do without it is shown in [Redis Cache Strategies: Cache-Aside and Invalidation](caching.md#invalidation).
 
 ## The `redis.asyncio` client in FastAPI { #client }
 
@@ -558,6 +565,6 @@ In the key names, `версія` means "version", `хеш` "hash", `дія` "act
 
 ## What's next { #next }
 
-[Caching Strategies](caching.md): cache-aside, invalidation without `KEYS`, the race between reading and writing, cache stampede.
+[Redis Cache Strategies: Cache-Aside and Invalidation](caching.md): cache-aside, invalidation without `KEYS`, the race between reading and writing, cache stampede.
 
 **Sources:** Redis: [Data types](https://redis.io/docs/latest/develop/data-types/), [Transactions](https://redis.io/docs/latest/develop/interact/transactions/), [Pipelining](https://redis.io/docs/latest/develop/use/pipelining/), [Scripting with Lua](https://redis.io/docs/latest/develop/interact/programmability/eval-intro/), [SET](https://redis.io/docs/latest/commands/set/), [EXPIRE](https://redis.io/docs/latest/commands/expire/), [KEYS](https://redis.io/docs/latest/commands/keys/), [SCAN](https://redis.io/docs/latest/commands/scan/), [Key eviction](https://redis.io/docs/latest/develop/reference/eviction/), [Persistence](https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/), [Security](https://redis.io/docs/latest/operate/oss_and_stack/management/security/); [redis-py: asyncio](https://redis.readthedocs.io/en/stable/examples/asyncio_examples.html); [fakeredis](https://fakeredis.readthedocs.io/); FastAPI: [Lifespan Events](https://fastapi.tiangolo.com/advanced/events/); the [redis image on Docker Hub](https://hub.docker.com/_/redis).

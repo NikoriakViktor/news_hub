@@ -1,3 +1,8 @@
+---
+title: "JWT vs REST API: What Is the Difference and What to Choose"
+description: "JWT and REST API are not alternatives: REST describes addresses and methods, JWT proves who sent the request. When to use a JWT, a session or an API key."
+---
+
 # JWT vs REST API: What Is the Difference and What to Choose
 
 > **The short answer.** They are not two alternatives. A **REST API** is a way to arrange addresses, methods and responses: *what* can be done. A **JWT** is a pass that the client adds to a request: *who* is making it. A REST API can work with a JWT, with a session in a cookie, with an API key, or with no login at all. The real choice is **JWT, session or API key**.

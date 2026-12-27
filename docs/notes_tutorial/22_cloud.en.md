@@ -9,7 +9,7 @@ description: "How to deploy FastAPI to the internet: fastapi login and fastapi d
 
 > Route ["Zero to Hero: Notes"](index.md) · chapter 22 of 24 · [← 21. TypeScript Client from OpenAPI](21_client.md) · [23. Django or FastAPI →](django_or_fastapi.md)
 > Code: [`examples/dto_api`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/dto_api); the main files: [`.fastapicloudignore`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/dto_api/.fastapicloudignore), [`pyproject.toml`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/dto_api/pyproject.toml), [`simple_page.html`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/dto_api/simple_page.html).
-> Theory: [the server in production](../10_docker_and_ci/production_server.md), [CORS](../06_middleware_cache_jobs/cors.md).
+> Theory: [the server in production](../10_docker_and_ci/production_server.md), [FastAPI CORS Error: What It Means and How to Fix It](../06_middleware_cache_jobs/cors.md).
 
 > **What you will take away from this chapter.** You will go the whole way from a folder on a laptop to an address on the internet: two commands, `fastapi login` and `fastapi deploy`. Before the first of them you will find a bug with which one visitor breaks the list for everyone, and you will look at exactly which files are going to be sent. At the end you will know why added notes disappear and what must not be put on the internet yet.
 
