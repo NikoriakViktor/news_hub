@@ -1,4 +1,11 @@
-# Один інтерфейс `LLMClient`
+---
+title: "LLM клієнт на Python: один клас для Gemini і Claude"
+description: "Як написати один інтерфейс для кількох мовних моделей на Python: Protocol, вибір провайдера змінною середовища, власні винятки і FakeLLM для тестів."
+---
+
+# LLM клієнт на Python: один клас для Gemini і Claude
+
+**Коротко.** Опиши спільний інтерфейс через `Protocol` з одним методом `generate`, а для Gemini, Claude і тестів зроби окремі класи з цим методом. Провайдера обирай змінною середовища в одному місці. Збій повертай винятком, а не рядком, інакше текст помилки потрапить у базу як відповідь.
 
 > Крок 7 · розділ 1 з 7. Код: [`news_hub/llm.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/07_llm_api/news_hub/llm.py).
 > Приклади: [`examples/llm_api/plain_python_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/llm_api/plain_python_demo.py), [`examples/llm_api/client_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/llm_api/client_demo.py).
@@ -389,6 +396,6 @@ flowchart TD
     3. `None`. Застосунок стартує, а `POST /api/news/{news_id}/analyze` відповідає `503` «LLM не налаштовано».
     4. Клієнт потрібен фоновій задачі пакетного аналізу, яка працює поза `Depends` і після відповіді. Тому він живе весь час роботи застосунку — у `lifespan` + `app.state`; ендпоінти отримують його залежністю `get_llm_client`.
 
-**Далі:** [Асинхронний клієнт і пул моделей](gemini_pool.md) — як `GeminiClient` говорить з Google, не блокуючи сервер, і що робити, коли модель зайнята.
+**Далі:** [Gemini API на Python: async-клієнт і запасні моделі](gemini_pool.md) — як `GeminiClient` говорить з Google, не блокуючи сервер, і що робити, коли модель зайнята.
 
 **Офіційна документація:** [Claude: Messages API](https://platform.claude.com/docs/en/build-with-claude/working-with-messages) — запит і відповідь; [Gemini API](https://aistudio.google.com/docs/text-generation) — генерація тексту.

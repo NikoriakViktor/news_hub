@@ -695,7 +695,7 @@ task does not stop the loop (`except Exception` + `logger.exception`).
     `lifespan` or a container check in CI, must not manage to touch the database from a background task. Otherwise a test
     that just starts the application and checks `/health` would suddenly begin collecting news from the network.
 
-**Step:** 9, [the scheduled collector](../tutorials/09_telegram_bot/scheduled_collector.md).
+**Step:** 9, [FastAPI Scheduled Tasks without Celery or APScheduler](../tutorials/09_telegram_bot/scheduled_collector.md).
 
 ## When a Pattern Is Unnecessary { #when-not }
 

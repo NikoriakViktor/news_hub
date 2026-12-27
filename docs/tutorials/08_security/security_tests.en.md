@@ -1,4 +1,11 @@
-# Security Tests
+---
+title: "API Security Testing in Python: Attacks as pytest Tests"
+description: "How to check API security with tests: every attack as a pytest case, a test for unprotected routes, an oversized request body and what tests cannot see."
+---
+
+# API Security Testing in Python: Attacks as pytest Tests
+
+**In short.** Write every way around the protection as a separate test: someone else's token, an expired signature, an internal address. The most useful test walks through all routes of the application and compares them with the list of public ones: it finds a new unprotected endpoint by itself. Tests do not see timing differences in secret comparison; a person checks that.
 
 > Step 8 · chapter 4 of 4. Code: [`tests/unit/`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/08_security/tests/unit), [`tests/integration/`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/08_security/tests/integration), [`tests/integration/conftest.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/tests/integration/conftest.py).
 > Theory: [Part VIII. API Security](../../08_security/README.md); test layers: [step 5](../05_api_testing/test_layers.md).

@@ -1,4 +1,11 @@
-# The Asynchronous Client and the Model Pool
+---
+title: "Gemini API in Python: Async Client and Fallback Models"
+description: "How to call the Gemini API asynchronously in FastAPI: client.aio, one client per application, a fallback model after 429 and 503, which errors not to retry."
+---
+
+# Gemini API in Python: Async Client and Fallback Models
+
+**In short.** In FastAPI call Gemini through the asynchronous `client.aio`, otherwise one request stops the whole server. After errors `404`, `429` or `5xx` try the next model in the list. Do not retry `400`, `401` and `403`: this is a mistake in the request or the key, and a second attempt gives the same.
 
 > Step 7 · chapter 2 of 7. Code: [`news_hub/llm.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/07_llm_api/news_hub/llm.py) (`GeminiClient`, `AnthropicClient`), tests: [`tests/unit/test_llm.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/07_llm_api/tests/unit/test_llm.py).
 > Examples: [`examples/llm_api/blocking_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/llm_api/blocking_demo.py), [`examples/llm_api/pool_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/llm_api/pool_demo.py).
@@ -468,4 +475,4 @@ The difference between providers stays inside the class. The rest of `news_hub` 
     3. The provider's details go only to the log; the exception (and with it `detail`) contains the short reason `gemini відхилив запит (400)`.
     4. A quota does not come back in a second; a retry would only waste time. `503` is a temporary overload, which is why it is retried.
 
-**Next:** [JSON by schema + Pydantic](json_schema.md): how to make the model answer with exactly four fields, and what to do when it still answers wrongly.
+**Next:** [LLM Structured Output with Pydantic: Schema and Retry](json_schema.md): how to make the model answer with exactly four fields, and what to do when it still answers wrongly.

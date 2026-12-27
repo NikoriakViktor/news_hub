@@ -103,7 +103,7 @@ The three levels, function, object, property, with the examples `/v1` (vulnerabl
 
 **Broken Authentication** is everything that lets the wrong person in: weak passwords in the database, guessing, tokens that are not checked properly.
 
-It includes: weak password storage, guessing without a limit, a login that hints "no such name", tokens without a lifetime, accepting `alg: none`, a default secret, tokens in the URL. The mechanisms are on the [Passwords](passwords.md) and [Authentication](authentication.md) pages, the login limit in [Secrets and Headers](secrets_and_headers.md#login-rate-limit). How News Hub added a counter of failed logins per name to the per-IP limit (before → after) is [in the same place](secrets_and_headers.md#news-hub-fixes). Attacks on the News Hub token as tests: [Security Tests](../tutorials/08_security/security_tests.md#attacks).
+It includes: weak password storage, guessing without a limit, a login that hints "no such name", tokens without a lifetime, accepting `alg: none`, a default secret, tokens in the URL. The mechanisms are on the [Passwords](passwords.md) and [Authentication](authentication.md) pages, the login limit in [Secrets and Headers](secrets_and_headers.md#login-rate-limit). How News Hub added a counter of failed logins per name to the per-IP limit (before → after) is [in the same place](secrets_and_headers.md#news-hub-fixes). Attacks on the News Hub token as tests: [API Security Testing in Python: Attacks as pytest Tests](../tutorials/08_security/security_tests.md#attacks).
 
 ## API4: Resource Limits { #api4 }
 
@@ -235,7 +235,7 @@ A walk through the application from the [Authorization](authorization.md) page:
 
 All `/v1` routes are formally "protected" (they require a token), but each of them is vulnerable (BOLA, mass assignment, BFLA, excessive data on the [authorization page](authorization.md)). An inventory will not find a vulnerability, but it shows **where to look**: old versions, hidden routes, routes without a check. `DELETE /v1/users/{user_id}` is not in `/docs`, and so it will be forgotten first. How to keep versions and remove old ones: [Versioning](../01_http_and_rest/versioning.md).
 
-**In News Hub:** one version (`/api/...`); a test walks all routes and compares the unprotected ones with the explicit list `PUBLIC` ([Security Tests](../tutorials/08_security/security_tests.md#public)); a new route without `AdminDep` or without an entry in `PUBLIC` fails the test.
+**In News Hub:** one version (`/api/...`); a test walks all routes and compares the unprotected ones with the explicit list `PUBLIC` ([API Security Testing in Python: Attacks as pytest Tests](../tutorials/08_security/security_tests.md#public)); a new route without `AdminDep` or without an entry in `PUBLIC` fails the test.
 
 ## API10: Other People's APIs Are Untrusted Input { #api10 }
 

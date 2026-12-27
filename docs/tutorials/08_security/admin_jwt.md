@@ -1,4 +1,11 @@
-# Адмін і JWT
+---
+title: "Вхід адміна у FastAPI: JWT, bcrypt і ліміт спроб"
+description: "Як зробити вхід адміністратора у FastAPI: bcrypt-хеш пароля, секрет без значення за замовчуванням, перевірка JWT, захист від перебору, вимкнені /docs."
+---
+
+# Вхід адміна у FastAPI: JWT, bcrypt і ліміт спроб
+
+**Коротко.** Для одного адміна досить bcrypt-хешу пароля й секрету JWT у змінних середовища. Не став секрету значення за замовчуванням: без нього вхід має бути вимкнений. Чуже ім'я і неправильний пароль повинні давати однакову відповідь, а кількість спроб обмежуй і за адресою, і за іменем.
 
 > Крок 8 · розділ 1 з 4. Код: [`news_hub/security.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/news_hub/security.py), [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/news_hub/api.py), [`news_hub/middleware.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/news_hub/middleware.py).
 > Приклади: [`examples/security_step/plain_auth_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security_step/plain_auth_demo.py), [`examples/security_step/admin_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security_step/admin_demo.py).
@@ -803,6 +810,6 @@ DOCS_ENABLED=false:
 !!! tip "Правило"
     Пароль — лише bcrypt-хеш у середовищі; секрет JWT — довгий, випадковий, без значення за замовчуванням; погані налаштування зупиняють старт. Алгоритм — у коді, `decode` вимагає `exp` і прощає лише кілька секунд розбіжності годинників. Перевірка — залежністю `dependencies=[AdminDep]`: `401` — не знаємо, хто це, `403` — знаємо, але не можна. Одна відповідь на чуже ім'я і чужий пароль; два ліміти — на адресу і на ім'я; bcrypt — у пулі потоків, відповідь з токеном — `no-store`. Заголовки безпеки — чистим ASGI-middleware на кожній відповіді, `/docs` на сервері вимкнено.
 
-**Далі:** [SSRF: куди ходить сервер](ssrf.md).
+**Далі:** [Захист від SSRF у Python: перевірка IP і редиректів](ssrf.md).
 
 **Офіційна документація:** [Security](https://fastapi.tiangolo.com/uk/tutorial/security/) — OAuth2, Bearer, `/docs`; [OAuth2 with Password, Bearer with JWT](https://fastapi.tiangolo.com/uk/tutorial/security/oauth2-jwt/) — хеш пароля й токен.

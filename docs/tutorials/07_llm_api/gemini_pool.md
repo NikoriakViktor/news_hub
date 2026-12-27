@@ -1,4 +1,11 @@
-# Асинхронний клієнт і пул моделей
+---
+title: "Gemini API на Python: async-клієнт і запасні моделі"
+description: "Як викликати Gemini API асинхронно у FastAPI: client.aio, один клієнт на застосунок, перехід на запасну модель після 429 і 503, які помилки не повторювати."
+---
+
+# Gemini API на Python: async-клієнт і запасні моделі
+
+**Коротко.** У FastAPI викликай Gemini через асинхронний `client.aio`, інакше один запит зупинить увесь сервер. Після помилок `404`, `429` чи `5xx` пробуй наступну модель зі списку. А `400`, `401` і `403` не повторюй: це помилка в запиті чи ключі, і друга спроба дасть те саме.
 
 > Крок 7 · розділ 2 з 7. Код: [`news_hub/llm.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/07_llm_api/news_hub/llm.py) (`GeminiClient`, `AnthropicClient`), тести: [`tests/unit/test_llm.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/07_llm_api/tests/unit/test_llm.py).
 > Приклади: [`examples/llm_api/blocking_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/llm_api/blocking_demo.py), [`examples/llm_api/pool_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/llm_api/pool_demo.py).
@@ -468,4 +475,4 @@ class AnthropicClient:
     3. Подробиці провайдера йдуть лише в журнал; виняток (а з ним `detail`) містить коротку причину «gemini відхилив запит (400)».
     4. Квота не відновлюється за секунду; повтор лише витратив би час. `503` — тимчасове перевантаження, тому його повторюють.
 
-**Далі:** [JSON за схемою + Pydantic](json_schema.md) — як змусити модель відповідати рівно чотирма полями і що робити, коли вона однаково відповідає не так.
+**Далі:** [LLM structured output: відповідь у JSON через Pydantic](json_schema.md) — як змусити модель відповідати рівно чотирма полями і що робити, коли вона однаково відповідає не так.

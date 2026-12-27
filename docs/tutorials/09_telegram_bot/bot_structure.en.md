@@ -1,4 +1,11 @@
-# The Bot on Top of `news_hub`: API Client, Router, Dependencies
+---
+title: "aiogram 3 Project Structure: Router and Middleware"
+description: "How to structure an aiogram 3 bot: Bot, Dispatcher, Router, filters, a rate limit middleware, handler order, FSM and why the bot calls an API, not a database."
+---
+
+# aiogram 3 Project Structure: Router and Middleware
+
+**In short.** In aiogram 3 `Bot` sends messages, `Dispatcher` receives events, and `Router` holds handler functions with filters. The first handler whose filter matches runs, so put dialogues above general text. Move shared checks, such as a request limit, into middleware.
 
 > Step 9 · chapter 1 of 5. Code: [`news_hub/bot/factory.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/factory.py), [`client.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/client.py), [`handlers.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/handlers.py), [`parsing.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/parsing.py), [`middlewares.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/middlewares.py), [`tests/telegram_twin.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/tests/telegram_twin.py).
 > Examples: [`examples/telegram_bot/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/telegram_bot) — `plain_bot.py`, `parsing_demo.py`, `bot_demo.py`.
@@ -707,4 +714,4 @@ In depth: aiogram — [Router](https://docs.aiogram.dev/en/latest/dispatcher/rou
     3. aiogram takes the first handler whose filter matches. Otherwise the answer to the bot's question (`бюджет`) would be intercepted by actions or `F.text`.
     4. That way the update goes through the whole path, as in real work: the outer limit middleware, the router with filters, the inner middleware, the handler, error handling. A direct function call would skip everything except the handler itself.
 
-**Next:** [A response in HTML: escaping and 4096](html_replies.md) — why `esc(name)` and `link(url, title)`, and not just an f-string.
+**Next:** [Telegram Bot HTML: Escaping Text and the 4096 Limit](html_replies.md) — why `esc(name)` and `link(url, title)`, and not just an f-string.

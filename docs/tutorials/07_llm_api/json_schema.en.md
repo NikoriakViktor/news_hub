@@ -1,4 +1,11 @@
-# JSON by Schema + Pydantic
+---
+title: "LLM Structured Output with Pydantic: Schema and Retry"
+description: "How to get valid JSON from a language model: a schema from a Pydantic model in the request, model_validate_json checks, one retry with the error text."
+---
+
+# LLM Structured Output with Pydantic: Schema and Retry
+
+**In short.** Describe the answer you need with a Pydantic model and use it twice: pass `model_json_schema()` in the request, and let `model_validate_json()` check the result. The schema reduces the number of bad answers but does not remove them. If the check fails, repeat the request once with the error text.
 
 > Step 7 · chapter 3 of 7. Code: [`news_hub/analysis.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/07_llm_api/news_hub/analysis.py), [`news_hub/llm.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/07_llm_api/news_hub/llm.py) (`GenerateContentConfig`).
 > Examples: [`examples/integrations/llm_plain_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/integrations/llm_plain_demo.py), [`examples/llm_api/schema_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/llm_api/schema_demo.py).
@@ -336,6 +343,6 @@ Compare this with the rules from the [step overview](index.md#problem): there th
     3. Twice; `502` with `InvalidLLMOutput`; nothing was written to the database.
     4. We are classifying: we need stable answers to the same headline, not variety.
 
-**Next:** [The prompt: instructions apart, the news as data](prompt_injection.md): what happens if the headline itself starts giving orders to the model.
+**Next:** [Prompt Injection Example and Prevention in Python](prompt_injection.md): what happens if the headline itself starts giving orders to the model.
 
 **Official documentation:** [Claude: Structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs), an answer by schema; [Gemini: Structured output](https://aistudio.google.com/docs/structured-output), an answer by schema; [Pydantic: JSON Schema](https://pydantic.dev/docs/validation/latest/concepts/json_schema/), a schema from a model.

@@ -1,4 +1,11 @@
-# The Scheduled Collector
+---
+title: "FastAPI Scheduled Tasks without Celery or APScheduler"
+description: "How to run a function every few minutes in FastAPI: an asyncio loop in lifespan, errors that do not stop it, SET NX EX in Redis for a single worker."
+---
+
+# FastAPI Scheduled Tasks without Celery or APScheduler
+
+**In short.** For a simple schedule an `asyncio` loop in `lifespan` is enough: wait, run, repeat. Put every run into `try`, otherwise the first error stops the schedule forever. If there are several workers, take a slot in Redis with `SET … NX EX` before running: then only one of them does the task.
 
 > Step 9 · chapter 4 of 5. Code: [`news_hub/collector.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/collector.py), [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/api.py) (`lifespan`, `scheduled_tasks`), [`tests/integration/test_bot_api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/tests/integration/test_bot_api.py).
 > Example: [`examples/telegram_bot/collector_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/telegram_bot/collector_demo.py).
@@ -363,6 +370,6 @@ Note: the tests have **no** `asyncio.sleep(60)`. The collector is an ordinary ob
     3. `asyncio.CancelledError` is a subclass of `BaseException`, not of `Exception`. If the loop caught it too, `task.cancel()` on API shutdown could not stop the loop.
     4. The API does not start: `RuntimeError: SCRAPE_INTERVAL_MINUTES: не частіше, ніж раз на 5 хв` (no more often than once every 5 min) and `Application startup failed`.
 
-**Next:** [Polling and webhook in FastAPI](polling_webhook.md) — how an update from a user gets into the dispatcher.
+**Next:** [Telegram Webhook vs Polling: aiogram with FastAPI](polling_webhook.md) — how an update from a user gets into the dispatcher.
 
 **Official documentation:** [Lifespan Events](https://fastapi.tiangolo.com/advanced/events/) — startup and shutdown of an application; [asyncio](https://docs.python.org/3/library/asyncio-task.html) — coroutines and tasks.

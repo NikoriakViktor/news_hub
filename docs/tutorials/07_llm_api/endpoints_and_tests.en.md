@@ -1,4 +1,11 @@
-# New Endpoints and Tests
+---
+title: "Testing an LLM App in Python: FakeLLM, No Paid Calls"
+description: "FastAPI endpoints with a language model and their tests: one dependency replaced by a FakeLLM, 502 and 503 errors, batch analysis and a contract test."
+---
+
+# Testing an LLM App in Python: FakeLLM, No Paid Calls
+
+**In short.** In tests replace only the model call itself with a scripted fake, and leave the cache, the database and the breaker real. Then the tests are free and check almost everything. Turn model errors into `502` or `503` in one handler. And keep one test that contacts the real API.
 
 > Step 7 · chapter 7 of 7. Code: [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/07_llm_api/news_hub/api.py), [`news_hub/jobs.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/07_llm_api/news_hub/jobs.py), tests: [`tests/integration/test_analyze_api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/07_llm_api/tests/integration/test_analyze_api.py), [`tests/live/test_llm_live.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/07_llm_api/tests/live/test_llm_live.py).
 > Example: [`examples/llm_api/api_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/llm_api/api_demo.py).

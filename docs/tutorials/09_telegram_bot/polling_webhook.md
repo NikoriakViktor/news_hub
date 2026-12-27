@@ -1,4 +1,11 @@
-# Polling і webhook у FastAPI
+---
+title: "Telegram webhook чи polling: aiogram у FastAPI"
+description: "Чим polling відрізняється від webhook у телеграм боті і як запустити обидва: окремий процес удома, webhook aiogram у FastAPI, секретний заголовок і HTTPS."
+---
+
+# Telegram webhook чи polling: aiogram у FastAPI
+
+**Коротко.** Polling – бот сам питає Telegram про нові повідомлення, публічна адреса не потрібна, тож він зручний удома. Webhook – Telegram надсилає повідомлення на твою адресу з `https`, і бот живе всередині FastAPI. Для webhook задай секрет і перевіряй заголовок, бо адресу може викликати будь-хто.
 
 > Крок 9 · розділ 5 з 5. Код: [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/api.py) (`start_bot`, `POST /api/telegram/webhook`), [`news_hub/bot/settings.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/settings.py), [`news_hub/bot/__main__.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/__main__.py), [`tests/integration/test_telegram_webhook.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/tests/integration/test_telegram_webhook.py).
 > Приклад: [`examples/telegram_bot/settings_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/telegram_bot/settings_demo.py).
@@ -346,7 +353,7 @@ async def start_bot(app: FastAPI) -> None:
 ```
 
 ??? question "Подумай: бот, клієнт і диспетчер лежать в `app.state`. Чому не `Depends(..., scope="lifespan")`, як сховище в кроці 1?"
-    Бо ними користуються не лише ендпоінти. Диспетчер обробляє update **у фоновій задачі** після відповіді webhook, `Notifier` надсилає повідомлення з фонової задачі після збору, а збирач — з циклу розкладу, який запускає сам `lifespan`. Жодне з цих місць не є ендпоінтом, тож `Depends` туди не дотягується. Об'єкти, спільні для запитів і для коду поза запитами, створюються один раз у `lifespan` і живуть в `app.state` ([Збирач за розкладом](scheduled_collector.md#app-state)).
+    Бо ними користуються не лише ендпоінти. Диспетчер обробляє update **у фоновій задачі** після відповіді webhook, `Notifier` надсилає повідомлення з фонової задачі після збору, а збирач — з циклу розкладу, який запускає сам `lifespan`. Жодне з цих місць не є ендпоінтом, тож `Depends` туди не дотягується. Об'єкти, спільні для запитів і для коду поза запитами, створюються один раз у `lifespan` і живуть в `app.state` ([Задача за розкладом](scheduled_collector.md#app-state)).
 
 Сам ендпоінт:
 

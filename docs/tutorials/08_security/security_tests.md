@@ -1,4 +1,11 @@
-# Тести безпеки
+---
+title: "Тести безпеки API на Python: атаки як тести pytest"
+description: "Як перевірити безпеку API тестами: кожна атака окремим випадком pytest, тест на маршрути без захисту, завелике тіло запиту і чого тести не бачать."
+---
+
+# Тести безпеки API на Python: атаки як тести pytest
+
+**Коротко.** Кожен спосіб обходу запиши окремим тестом: чужий токен, прострочений підпис, внутрішня адреса. Найкорисніший тест обходить усі маршрути застосунку й порівнює їх зі списком публічних: новий ендпоінт без захисту він знайде сам. Різницю в часі порівняння секретів тести не бачать, це перевіряє людина.
 
 > Крок 8 · розділ 4 з 4. Код: [`tests/unit/`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/08_security/tests/unit), [`tests/integration/`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/08_security/tests/integration), [`tests/integration/conftest.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/tests/integration/conftest.py).
 > Теорія: [Частина VIII. Безпека API](../../08_security/README.md); шари тестів — [крок 5](../05_api_testing/test_layers.md).

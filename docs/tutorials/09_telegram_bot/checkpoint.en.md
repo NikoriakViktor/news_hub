@@ -1,4 +1,11 @@
-# Checkpoint: Step 9
+---
+title: "aiogram Exercises: Follow an Inline Button Step by Step"
+description: "Telegram bot practice with aiogram: checking the project without a token, a button press followed to the database, two deliberate breaks and your own button."
+---
+
+# aiogram Exercises: Follow an Inline Button Step by Step
+
+**In short.** To practise aiogram, follow one button from the press to the record in the database, then break the bot in two ways and see which tests notice. After that add your own "Unsubscribe" button under a notification. No token is needed for the exercises.
 
 > **What you will check.** That the step really works: tests, mypy, the bot against the double. Then you will take one button apart from the press to the database, break the bot in two ways and see which tests catch it, and finally add an "unsubscribe" button under a notification yourself.
 

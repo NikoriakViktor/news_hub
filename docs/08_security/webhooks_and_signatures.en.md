@@ -395,7 +395,7 @@ When our service sends webhooks to clients itself, the roles swap:
 
 ## In News Hub { #news-hub }
 
-`POST /api/webhooks/scrape`: an external scheduler starts a collection run. The scheme is like Stripe's, with its own headers and a delivery id like `X-GitHub-Delivery`. The code walkthrough and the results are in [Step 8. Signed webhooks](../tutorials/08_security/webhooks.md).
+`POST /api/webhooks/scrape`: an external scheduler starts a collection run. The scheme is like Stripe's, with its own headers and a delivery id like `X-GitHub-Delivery`. The code walkthrough and the results are in [Step 8. Webhook with HMAC Signature](../tutorials/08_security/webhooks.md).
 
 | Idea from this page | `news_hub/webhooks.py`, `api.py` |
 |---|---|

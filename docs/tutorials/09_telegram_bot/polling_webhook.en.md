@@ -1,4 +1,11 @@
-# Polling and Webhook in FastAPI
+---
+title: "Telegram Webhook vs Polling: aiogram with FastAPI"
+description: "How polling differs from a webhook in a Telegram bot and how to run both: a separate process at home, an aiogram webhook in FastAPI, the secret and HTTPS."
+---
+
+# Telegram Webhook vs Polling: aiogram with FastAPI
+
+**In short.** With polling the bot itself asks Telegram for new messages; no public address is needed, so it is convenient at home. With a webhook Telegram sends messages to your `https` address, and the bot lives inside FastAPI. For a webhook set a secret and check the header, because anyone can call the address.
 
 > Step 9 · chapter 5 of 5. Code: [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/api.py) (`start_bot`, `POST /api/telegram/webhook`), [`news_hub/bot/settings.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/settings.py), [`news_hub/bot/__main__.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/__main__.py), [`tests/integration/test_telegram_webhook.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/tests/integration/test_telegram_webhook.py).
 > Example: [`examples/telegram_bot/settings_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/telegram_bot/settings_demo.py).
@@ -352,7 +359,7 @@ And on shutdown (`lifespan` after `yield`):
 ```
 
 ??? question "Think: the bot, the client and the dispatcher lie in `app.state`. Why not `Depends(..., scope="lifespan")`, as with the store in step 1?"
-    Because not only endpoints use them. The dispatcher processes an update **in a background task** after the webhook response, `Notifier` sends messages from a background task after a collection, and the collector from the schedule loop that `lifespan` itself starts. None of these places is an endpoint, so `Depends` does not reach there. Objects shared by requests and by code outside requests are created once in `lifespan` and live in `app.state` ([The scheduled collector](scheduled_collector.md#app-state)).
+    Because not only endpoints use them. The dispatcher processes an update **in a background task** after the webhook response, `Notifier` sends messages from a background task after a collection, and the collector from the schedule loop that `lifespan` itself starts. None of these places is an endpoint, so `Depends` does not reach there. Objects shared by requests and by code outside requests are created once in `lifespan` and live in `app.state` ([Scheduled Task](scheduled_collector.md#app-state)).
 
 The endpoint itself:
 

@@ -1,4 +1,11 @@
-# Checkpoint: Step 7
+---
+title: "LLM API Exercises in Python: Keywords and a Hidden Bug"
+description: "Practice with a language model in FastAPI: checking the project, common start-up errors, normalising keywords, your own task and a bug hunt."
+---
+
+# LLM API Exercises in Python: Keywords and a Hidden Bug
+
+**In short.** To practise working with a language model, run the project on `FakeLLM` without a key, study the keyword example and do the exercise yourself. In the last one you look for a real bug that no test with a fake saw: it shows why a test against the real API is needed.
 
 > Code: [`steps/07_llm_api`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/07_llm_api). Examples: [`examples/llm_api/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/llm_api).
 

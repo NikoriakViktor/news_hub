@@ -1,4 +1,11 @@
-# The Prompt: Instructions Apart, the News as Data
+---
+title: "Prompt Injection Example and Prevention in Python"
+description: "What prompt injection is, shown on a news headline: why a glued prompt is dangerous, how to separate data from instructions and limit harm with a schema."
+---
+
+# Prompt Injection Example and Prevention in Python
+
+**In short.** Prompt injection is an instruction for the model hidden in someone else's text, such as a news headline. Pass the rules in a separate system field, and put the other text between tags as data. This does not stop the attack completely, so allow the model only answers from a list and never execute them.
 
 > Step 7 · chapter 4 of 7. Code: [`news_hub/analysis.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/07_llm_api/news_hub/analysis.py) (`SYSTEM_PROMPT`, `build_prompt`), tests: [`tests/unit/test_analysis.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/07_llm_api/tests/unit/test_analysis.py).
 > Example: [`examples/llm_api/prompt_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/llm_api/prompt_demo.py).

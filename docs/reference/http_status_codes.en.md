@@ -130,11 +130,11 @@ for p, ops in app.openapi()['paths'].items():
 grep -n "HTTPException(\|status_code=" news_hub/*.py
 ```
 
-Where this is covered: `401`/`403`: [Admin and JWT](../tutorials/08_security/admin_jwt.md); `409`, `204`:
+Where this is covered: `401`/`403`: [FastAPI Admin Login: JWT, bcrypt and Attempt Limits](../tutorials/08_security/admin_jwt.md); `409`, `204`:
 [CRUD](../tutorials/03_sqlalchemy_alembic/crud.md); `429`: [Rate limit](../tutorials/04_middleware_redis/rate_limit.md);
 `202`: [Background scraping](../tutorials/04_middleware_redis/background_jobs.md); LLM `502`/`503`:
 [Circuit breaker](../tutorials/07_llm_api/circuit_breaker.md); `400` SSRF: [SSRF](../tutorials/08_security/ssrf.md);
-webhooks: [Signed webhooks](../tutorials/08_security/webhooks.md); `/health/ready`:
+webhooks: [FastAPI Webhook Example: HMAC Signature, Replay Protection](../tutorials/08_security/webhooks.md); `/health/ready`:
 [Health and shutdown](../tutorials/10_docker/health_shutdown.md); `500` instead of `201`:
 [A session per request](../tutorials/03_sqlalchemy_alembic/session_per_request.md#result).
 

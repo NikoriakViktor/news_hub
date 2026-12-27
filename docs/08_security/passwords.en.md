@@ -287,7 +287,7 @@ late = secret[:-1] + b"X"                                                  # dif
 - **`hmac.compare_digest`** always compares the whole string, no matter where the difference is. It is slower, and that is fine.
 - **Both arguments are `bytes`** (or both ASCII `str`). For text, use `.encode()` on both sides.
 
-A test will not catch this: `==` and `compare_digest` give **the same** result. In News Hub, replacing `compare_digest` with `!=` leaves all tests green: [Security Tests](../tutorials/08_security/security_tests.md#mutations). Such things are checked in code review.
+A test will not catch this: `==` and `compare_digest` give **the same** result. In News Hub, replacing `compare_digest` with `!=` leaves all tests green: [API Security Testing in Python: Attacks as pytest Tests](../tutorials/08_security/security_tests.md#mutations). Such things are checked in code review.
 
 ## Step 8. Login: the Same Time for "No Such User" { #enumeration }
 
@@ -358,7 +358,7 @@ flowchart TD
 
 ## In News Hub { #news-hub }
 
-One administrator, the hash is in the environment variable `ADMIN_PASSWORD_HASH`. The full walkthrough is in [Step 8. Admin and JWT](../tutorials/08_security/admin_jwt.md#bcrypt); here is what from this page is applied there:
+One administrator, the hash is in the environment variable `ADMIN_PASSWORD_HASH`. The full walkthrough is in [Step 8. Admin Login](../tutorials/08_security/admin_jwt.md#bcrypt); here is what from this page is applied there:
 
 | Idea | Where in `security.py` and `api.py` |
 |---|---|

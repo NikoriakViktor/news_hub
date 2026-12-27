@@ -1,4 +1,11 @@
-# Підписки і сповіщення
+---
+title: "Телеграм бот розсилка: підписки, помилки 429 і 403"
+description: "Як зробити розсилку в телеграм боті на Python: таблиця підписок, лише нові записи, пауза після 429 за retry_after і видалення тих, хто заблокував бота."
+---
+
+# Телеграм бот розсилка: підписки, помилки 429 і 403
+
+**Коротко.** Для розсилки зберігай `chat_id` тих, хто підписався, у базі й надсилай їм лише нові записи. Після відповіді `429` почекай стільки секунд, скільки вказано в `retry_after`, і повтори. Відповідь `403` означає, що людина заблокувала бота: видали її підписку й більше не пиши.
 
 > Крок 9 · розділ 3 з 5. Код: [`news_hub/notify.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/notify.py), [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/api.py) (`NewsFanout`, ендпоінти `/api/subscriptions`), [`repository.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/repository.py), [`tables.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/tables.py), [`migrations/versions/0004_subscriptions_table.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/migrations/versions/0004_subscriptions_table.py), [`tests/integration/test_notify.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/tests/integration/test_notify.py).
 > Приклади: [`examples/telegram_bot/notify_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/telegram_bot/notify_demo.py), [`settings_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/telegram_bot/settings_demo.py).
@@ -304,7 +311,7 @@ async def scrape(request: ScrapeRequest, repo: RepoDep, scrapers: ScrapersDep, b
 | `POST /api/scrape`, `POST /api/sources/{id}/fetch` | `background.add_task(notifier, new)` — після відповіді, тобто вже після COMMIT сесії запиту |
 | `POST /api/scrape/jobs`, `POST /api/webhooks/scrape` (крок 8) | `run_scrape_job(..., notifier)`: після COMMIT і інвалідації кешу |
 | `/scrape` у боті (адмін) | це `POST /api/scrape` — той самий перший рядок |
-| збирач за розкладом | `Collector` викликає той самий `NewsFanout` ([Збирач за розкладом](scheduled_collector.md)) |
+| збирач за розкладом | `Collector` викликає той самий `NewsFanout` ([FastAPI: запуск задачі за розкладом без Celery](scheduled_collector.md)) |
 
 Зверни увагу на третій рядок: у боті **немає** свого коду розсилки. `/scrape` — це звичайний клієнт API, і сповіщення надсилає API.
 
@@ -554,4 +561,4 @@ $ pytest -q tests/integration/test_notify.py
     2. Ні. Розсилка — фонова задача **після** відповіді й COMMIT: новини вже в базі. Помилки Telegram потрапляють у `report.failed` і журнал.
     3. Бо фонова задача виконується після відповіді, коли сесія запиту вже закрита. Свою сесію треба ще й закомітити: видалені підписки заблокованих чатів.
 
-**Далі:** [Збирач за розкладом](scheduled_collector.md) — новини, а з ними й сповіщення, з'являються самі, без адміна.
+**Далі:** [FastAPI: запуск задачі за розкладом без Celery](scheduled_collector.md) — новини, а з ними й сповіщення, з'являються самі, без адміна.

@@ -90,8 +90,8 @@ Django-книга: [ORM](https://nikoriak.dev/notes_chat_app/03_database_and_orm
 
 | Django / DRF | FastAPI / News Hub | Докладно |
 |---|---|---|
-| `django.contrib.auth`, `User` | немає; один адмін з `ADMIN_USERNAME` і bcrypt-хешем `ADMIN_PASSWORD_HASH` | [Адмін і JWT](../tutorials/08_security/admin_jwt.md) |
-| сесія в cookie, `login()` | `POST /api/admin/token` → JWT, далі `Authorization: Bearer …` | [Адмін і JWT](../tutorials/08_security/admin_jwt.md) |
+| `django.contrib.auth`, `User` | немає; один адмін з `ADMIN_USERNAME` і bcrypt-хешем `ADMIN_PASSWORD_HASH` | [Вхід адміна у FastAPI: JWT, bcrypt і ліміт спроб](../tutorials/08_security/admin_jwt.md) |
+| сесія в cookie, `login()` | `POST /api/admin/token` → JWT, далі `Authorization: Bearer …` | [Вхід адміна у FastAPI: JWT, bcrypt і ліміт спроб](../tutorials/08_security/admin_jwt.md) |
 | `request.user` | значення залежності: `require_admin` повертає `sub` з токена | [Залежності](../03_fastapi_core/dependencies.md) |
 | `permission_classes = [IsAuthenticated]` | `dependencies=[AdminDep]` на ендпоінті | `news_hub/security.py` |
 | `@login_required`, `IsAdminUser` | та сама залежність: `401` без токена, `403` без ролі `admin` | [Коди News Hub](http_status_codes.md) |
@@ -156,7 +156,7 @@ Django-книга: [Channels і WebSocket](https://nikoriak.dev/notes_chat_app/0
 |---|---|---|
 | `manage.py test`, `TestCase` | `pytest`, фікстури в `conftest.py` | [Unit та integration тести](../tutorials/05_api_testing/test_layers.md) |
 | тестова база створюється сама | `TEST_DATABASE_URL` (за замовчуванням SQLite у пам'яті) + `dependency_overrides[get_db]` | [тестова база](../tutorials/03_sqlalchemy_alembic/session_per_request.md#test-db) |
-| `APIClient`, `force_authenticate` | `TestClient(app)` + справжній токен з `/api/admin/token` або підміна залежності | [Тести безпеки](../tutorials/08_security/security_tests.md) |
+| `APIClient`, `force_authenticate` | `TestClient(app)` + справжній токен з `/api/admin/token` або підміна залежності | [Тести безпеки API на Python: атаки як тести pytest](../tutorials/08_security/security_tests.md) |
 | `mock.patch` зовнішніх API | фейки: `FakeLLM`, fakeredis, локальний HTTP-сервер, двійник Telegram | [Локальний HTTP-сервер](../tutorials/05_api_testing/fake_server.md) |
 
 Django-книга: [тестування Django](https://nikoriak.dev/notes_chat_app/08_testing_and_quality/django_testing_full/),

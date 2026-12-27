@@ -1,4 +1,11 @@
-# JSON за схемою + Pydantic
+---
+title: "LLM structured output: відповідь у JSON через Pydantic"
+description: "Як отримати від мовної моделі правильний JSON: схема з моделі Pydantic у запиті, перевірка model_validate_json, повтор з поясненням помилки і чому лише один."
+---
+
+# LLM structured output: відповідь у JSON через Pydantic
+
+**Коротко.** Опиши потрібну відповідь моделлю Pydantic і використай її двічі: `model_json_schema()` передай у запит, а `model_validate_json()` перевірить результат. Схема зменшує кількість поганих відповідей, але не прибирає їх. Якщо перевірка не пройшла, повтори запит один раз із текстом помилки.
 
 > Крок 7 · розділ 3 з 7. Код: [`news_hub/analysis.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/07_llm_api/news_hub/analysis.py), [`news_hub/llm.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/07_llm_api/news_hub/llm.py) (`GenerateContentConfig`).
 > Приклади: [`examples/integrations/llm_plain_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/integrations/llm_plain_demo.py), [`examples/llm_api/schema_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/llm_api/schema_demo.py).
@@ -328,6 +335,6 @@ calls: 2
     3. Двічі; `502` з `InvalidLLMOutput`; у базу — нічого.
     4. Ми класифікуємо: потрібні стабільні відповіді на той самий заголовок, а не різноманітність.
 
-**Далі:** [Промпт: інструкція окремо, новина — як дані](prompt_injection.md) — що буде, якщо заголовок сам почне командувати моделлю.
+**Далі:** [Prompt injection: приклад атаки і захист на Python](prompt_injection.md) — що буде, якщо заголовок сам почне командувати моделлю.
 
 **Офіційна документація:** [Claude: Structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs) — відповідь за схемою; [Gemini: Structured output](https://aistudio.google.com/docs/structured-output) — відповідь за схемою; [Pydantic: JSON Schema](https://pydantic.dev/docs/validation/latest/concepts/json_schema/) — схема з моделі.

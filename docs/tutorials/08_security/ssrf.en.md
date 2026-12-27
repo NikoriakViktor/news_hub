@@ -1,4 +1,11 @@
-# SSRF: Where the Server Goes
+---
+title: "SSRF Prevention in Python: Check the IP and Redirects"
+description: "How to protect a server from SSRF in Python with aiohttp: why checking the URL string is not enough, IP after DNS, redirects, ports, size and tests."
+---
+
+# SSRF Prevention in Python: Check the IP and Redirects
+
+**In short.** Check not the address string but the IP the server really connects to, and do it after every redirect. In `aiohttp` this check goes into a custom resolver. Add a timeout, a size limit and a list of allowed schemes and ports. In a test prove that the request did not reach the internal server.
 
 > Step 8 · chapter 2 of 4. Code: [`news_hub/safe_fetch.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/news_hub/safe_fetch.py), [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/news_hub/api.py), [`migrations/versions/0003_sources_table.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/migrations/versions/0003_sources_table.py).
 > Example: [`examples/security_step/ssrf_step_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security_step/ssrf_step_demo.py): all servers are on `127.0.0.1`, it does not go to the internet.
@@ -395,7 +402,7 @@ def local_policy(feed: TestServer) -> FetchPolicy:
     return policy
 ```
 
-The "internal" one is unreachable because only the port of `feed` is allowed, just as in a real network where there is no route to an internal service. The route `/to-metadata` redirects to `169.254.169.254` **with the same port** as `feed`, so that the IP check fires and not the port check. The full list of tests is in [Security Tests](security_tests.md#files).
+The "internal" one is unreachable because only the port of `feed` is allowed, just as in a real network where there is no route to an internal service. The route `/to-metadata` redirects to `169.254.169.254` **with the same port** as `feed`, so that the IP check fires and not the port check. The full list of tests is in [API Security Testing in Python: Attacks as pytest Tests](security_tests.md#files).
 
 ## Limits { #limits }
 
@@ -440,4 +447,4 @@ In depth: [OWASP — SSRF Prevention Cheat Sheet](https://cheatsheetseries.owasp
 !!! tip "Rule"
     Check not the URL string but the **IP the server connects to**: in the resolver of the connection, for every address from DNS and for every redirect. The scheme, port and login in the URL are checked before the network; the timeout, size and type while reading. Give out a summary, not the response of a foreign server. Widen the policy only explicitly, with a parameter.
 
-**Next:** [Signed Webhooks](webhooks.md).
+**Next:** [FastAPI Webhook Example: HMAC Signature, Replay Protection](webhooks.md).

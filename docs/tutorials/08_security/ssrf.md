@@ -1,4 +1,11 @@
-# SSRF: куди ходить сервер
+---
+title: "Захист від SSRF у Python: перевірка IP і редиректів"
+description: "Як захистити сервер від SSRF на Python з aiohttp: чому перевірки рядка URL замало, IP після DNS у resolver, перенаправлення, порт, розмір і тести."
+---
+
+# Захист від SSRF у Python: перевірка IP і редиректів
+
+**Коротко.** Перевіряй не рядок адреси, а IP, до якого сервер справді з'єднується, і роби це після кожного перенаправлення. В `aiohttp` таку перевірку ставлять у власний resolver. Додай тайм-аут, межу розміру й список дозволених схем і портів. У тесті доводь, що запит до внутрішнього сервера не дійшов.
 
 > Крок 8 · розділ 2 з 4. Код: [`news_hub/safe_fetch.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/news_hub/safe_fetch.py), [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/news_hub/api.py), [`migrations/versions/0003_sources_table.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/migrations/versions/0003_sources_table.py).
 > Приклад: [`examples/security_step/ssrf_step_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/security_step/ssrf_step_demo.py) — усі сервери на `127.0.0.1`, в інтернет не ходить.
@@ -436,4 +443,4 @@ flowchart TD
 !!! tip "Правило"
     Перевіряй не рядок URL, а **IP, до якого з'єднується сервер**: у resolver з'єднання, для кожної адреси з DNS і для кожного перенаправлення. Схема, порт, логін в URL — до мережі; тайм-аут, розмір і тип — під час читання. Назовні віддавай підсумок, а не відповідь чужого сервера. Політику розширюй лише явно, параметром.
 
-**Далі:** [Підписані webhook](webhooks.md).
+**Далі:** [Webhook у FastAPI: підпис HMAC і захист від повтору](webhooks.md).

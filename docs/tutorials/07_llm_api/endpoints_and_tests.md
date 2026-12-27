@@ -1,4 +1,11 @@
-# Нові ендпоінти й тести
+---
+title: "Як тестувати LLM у FastAPI без платних запитів"
+description: "Ендпоінти з мовною моделлю у FastAPI і тести до них: підміна однієї залежності на FakeLLM, помилки 502 і 503, аналіз пачкою у фоні, контрактний тест."
+---
+
+# Як тестувати LLM у FastAPI без платних запитів
+
+**Коротко.** У тестах заміни лише сам виклик моделі на підробку зі сценарієм, а кеш, базу й запобіжник лиши справжніми. Тоді тести безкоштовні й перевіряють майже все. Помилки моделі перетворюй на `502` або `503` в одному обробнику. І тримай один тест, який звертається до справжнього API.
 
 > Крок 7 · розділ 7 з 7. Код: [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/07_llm_api/news_hub/api.py), [`news_hub/jobs.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/07_llm_api/news_hub/jobs.py), тести: [`tests/integration/test_analyze_api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/07_llm_api/tests/integration/test_analyze_api.py), [`tests/live/test_llm_live.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/07_llm_api/tests/live/test_llm_live.py).
 > Приклад: [`examples/llm_api/api_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/llm_api/api_demo.py).

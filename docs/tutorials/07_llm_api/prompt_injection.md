@@ -1,4 +1,11 @@
-# Промпт: інструкція окремо, новина — як дані
+---
+title: "Prompt injection: приклад атаки і захист на Python"
+description: "Що таке prompt injection на прикладі заголовка новини: чому склеєний промпт небезпечний, як відокремити дані від інструкцій і обмежити шкоду схемою."
+---
+
+# Prompt injection: приклад атаки і захист на Python
+
+**Коротко.** Prompt injection – це інструкція для моделі, захована в чужому тексті, наприклад у заголовку новини. Передавай правила окремим системним полем, а чужий текст клади між мітками як дані. Повністю атаку це не зупиняє, тому дозволяй моделі лише відповіді зі списку й ніколи не виконуй їх.
 
 > Крок 7 · розділ 4 з 7. Код: [`news_hub/analysis.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/07_llm_api/news_hub/analysis.py) (`SYSTEM_PROMPT`, `build_prompt`), тести: [`tests/unit/test_analysis.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/07_llm_api/tests/unit/test_analysis.py).
 > Приклад: [`examples/llm_api/prompt_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/llm_api/prompt_demo.py).
