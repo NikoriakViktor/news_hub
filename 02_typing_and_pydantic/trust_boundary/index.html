@@ -4164,7 +4164,7 @@
   <span class="md-ellipsis">
     
   
-  Надійність LLM
+  Помилки LLM: тайм-аут і повтори
 
     
   </span>
@@ -4218,7 +4218,7 @@
   <span class="md-ellipsis">
     
   
-  AI-агент у проєкті
+  Claude Code у проєкті
 
     
   </span>
@@ -4335,7 +4335,7 @@
   <span class="md-ellipsis">
     
   
-  Docker-образ
+  Dockerfile для FastAPI
 
     
   </span>
@@ -4389,7 +4389,7 @@
   <span class="md-ellipsis">
     
   
-  Сервер у production
+  uvicorn, nginx і HTTPS
 
     
   </span>
@@ -4443,7 +4443,7 @@
   <span class="md-ellipsis">
     
   
-  Мікросервіси: коли варто
+  Мікросервіси чи моноліт
 
     
   </span>
@@ -5287,7 +5287,7 @@
 </ol>
 <p>У застосунок дані потрапляють багатьма дверима: HTML чужого сайту, тіло запиту від клієнта, JSON від моделі LLM, рядок з Redis, змінна середовища, webhook від планувальника. Жодне з цих джерел не обіцяє, що дані правильні. Сайт міняє розмітку, клієнт помиляється або атакує, модель загортає JSON у Markdown, у кеші лежить запис старого формату, у <code>.env</code> хтось вписав «п'ять» замість <code>5</code>.</p>
 <p>Якщо перевіряти дані «там, де знадобились», перевірка розмазується по всьому коду, і в кожному місці трохи інша. Типова помилка тоді — <code>KeyError</code> через десять викликів від того місця, де дані зайшли. Межа довіри — інший підхід: перевірити <strong>один раз на вході</strong>, перетворити на типізовану модель, а далі всередині вже не сумніватися.</p>
-<p>Покрокова реалізація цієї ідеї для новин з парсера — на сторінці <a href="../../tutorials/02_typing_pydantic/trust_boundary/">Крок 2 → Межа довіри</a>. Тут — та сама ідея для всіх дверей News Hub одразу: що на кожній межі перевіряється, чим і що буває з тим, що перевірку не пройшло. Розгадку тижня Дмитра отримаєш <a href="#solution">наприкінці</a>.</p>
+<p>Покрокова реалізація цієї ідеї для новин з парсера — на сторінці <a href="../../tutorials/02_typing_pydantic/trust_boundary/">Крок 2 → Як відсіяти погані дані</a>. Тут — та сама ідея для всіх дверей News Hub одразу: що на кожній межі перевіряється, чим і що буває з тим, що перевірку не пройшло. Розгадку тижня Дмитра отримаєш <a href="#solution">наприкінці</a>.</p>
 <h2 id="idea">Ідея: контроль в аеропорту<a class="headerlink" href="#idea" title="Permanent link">&para;</a></h2>
 <p>В аеропорт можна зайти кількома входами: з парковки, із залізничної станції, з автобусної зупинки. Але на літак усі потрапляють через <strong>одну</strong> точку контролю. Там перевіряють документи й багаж.</p>
 <p>Після контролю ти в «чистій зоні». Кав'ярня, магазин і вихід на посадку тебе вже не перевіряють. Вони довіряють контролю: якщо ти тут, то тебе вже перевірили.</p>
@@ -5438,7 +5438,7 @@
 <li><strong>Відхилене не зникає.</strong> <code>Rejected</code> зберігає сирий рядок і всі причини. Якщо сайт змінить розмітку, це видно одразу: у звіті збору ростуть відхилені, а не тихо падає кількість новин.</li>
 </ul>
 <p>Відносна адреса <code>/ukr/news/2024/1234/</code> стала повною <code>https://www.rbc.ua/...</code>: це зробив парсер. А <code>HttpUrl</code> — тип Pydantic для адрес сайтів: він перевіряє, що рядок справді адреса, і розбирає її на частини (<code>url.host</code> — домен).</p>
-<p>Як це побудовано і як перевіряється файл знімка (<code>TypeAdapter(list[RawNews])</code>), розібрано на сторінці <a href="../../tutorials/02_typing_pydantic/trust_boundary/#validate-news">Крок 2 → Межа довіри</a>.</p>
+<p>Як це побудовано і як перевіряється файл знімка (<code>TypeAdapter(list[RawNews])</code>), розібрано на сторінці <a href="../../tutorials/02_typing_pydantic/trust_boundary/#validate-news">Крок 2 → Як відсіяти погані дані</a>.</p>
 <h2 id="request-body">Тіло запиту<a class="headerlink" href="#request-body" title="Permanent link">&para;</a></h2>
 <p>Від клієнта дані перевіряються двома способами. <strong>Модель у сигнатурі маршруту</strong> перевіряє FastAPI ще до виклику функції. <strong>Модель усередині маршруту</strong> перевіряє твій код, коли сире тіло треба пропустити через ту саму модель, що й дані з іншого джерела. Обидва способи — у кроці 7 (<a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/07_llm_api/news_hub/api.py"><code>api.py</code></a>):</p>
 <div class="highlight"><span class="filename">steps/07_llm_api/news_hub/api.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">ScrapeRequest</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>                      <span class="c1"># з кроку 2: модель у сигнатурі POST /api/scrape</span>
@@ -5580,7 +5580,7 @@
 <li><strong>Без межі</strong> вигадана тема <code>"Фінанси"</code> потрапила б у базу, у фільтр <code>?ai_category=</code> і в статистику, і помітив би це хіба що читач.</li>
 </ul>
 <p><strong>Токен</strong> тут — одиниця тексту, за яку платять провайдеру LLM. Більше спроб — більший рахунок.</p>
-<p>Надійність LLM ширше — тайм-аути, breaker, промпт-ін'єкція — на сторінці <a href="../../09_integrations/llm_reliability/#contract">Надійність LLM</a>.</p>
+<p>Надійність LLM ширше — тайм-аути, breaker, промпт-ін'єкція — на сторінці <a href="../../09_integrations/llm_reliability/#contract">Помилки LLM: тайм-аут і повтори</a>.</p>
 <h2 id="own-storage">Свій Redis — теж «ззовні»<a class="headerlink" href="#own-storage" title="Permanent link">&para;</a></h2>
 <p>Дані з власного кешу записав твій код, але, можливо, <em>старіша версія</em> твого коду, з іншою схемою. Тому News Hub читає з Redis теж через модель:</p>
 <div class="highlight"><span class="filename">steps/07_llm_api/news_hub/analysis.py (фрагмент)</span><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">get</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">title</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">NewsAnalysis</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>

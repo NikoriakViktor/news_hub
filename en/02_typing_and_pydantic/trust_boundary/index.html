@@ -4164,7 +4164,7 @@
   <span class="md-ellipsis">
     
   
-  LLM reliability
+  LLM Errors: Timeouts and Retries
 
     
   </span>
@@ -4218,7 +4218,7 @@
   <span class="md-ellipsis">
     
   
-  An AI agent in the project
+  Claude Code in a Project
 
     
   </span>
@@ -4335,7 +4335,7 @@
   <span class="md-ellipsis">
     
   
-  The Docker image
+  FastAPI Dockerfile
 
     
   </span>
@@ -4389,7 +4389,7 @@
   <span class="md-ellipsis">
     
   
-  A server in production
+  uvicorn, nginx and HTTPS
 
     
   </span>
@@ -4443,7 +4443,7 @@
   <span class="md-ellipsis">
     
   
-  Microservices: when they are worth it
+  Microservices or Monolith
 
     
   </span>
@@ -5287,7 +5287,7 @@
 </ol>
 <p>Data gets into the application through many doors: HTML of another site, a request body from a client, JSON from an LLM, a row from Redis, an environment variable, a webhook from a scheduler. None of these sources promises that the data is correct. A site changes its markup, a client makes a mistake or attacks, a model wraps JSON in Markdown, a record in the old format sits in the cache, somebody typed the word "five" instead of <code>5</code> into <code>.env</code>.</p>
 <p>If you check data "where it is needed", the checking gets smeared over the whole code, slightly different in every place. The typical result is a <code>KeyError</code> ten calls away from the place where the data came in. A trust boundary is a different approach: check <strong>once, at the entrance</strong>, turn the data into a typed model, and do not doubt it further inside.</p>
-<p>A step-by-step implementation of this idea for news from the parser is on the page <a href="../../tutorials/02_typing_pydantic/trust_boundary/">Step 2 → The trust boundary</a>. Here is the same idea for all the doors of News Hub at once: what is checked at each boundary, with what, and what happens to whatever did not pass. You will get the answer to Dmytro's week <a href="#solution">at the end</a>.</p>
+<p>A step-by-step implementation of this idea for news from the parser is on the page <a href="../../tutorials/02_typing_pydantic/trust_boundary/">Step 2 → Filtering Out Bad Data</a>. Here is the same idea for all the doors of News Hub at once: what is checked at each boundary, with what, and what happens to whatever did not pass. You will get the answer to Dmytro's week <a href="#solution">at the end</a>.</p>
 <h2 id="idea">The idea: airport security<a class="headerlink" href="#idea" title="Permanent link">&para;</a></h2>
 <p>You can get into an airport through several entrances: from the car park, from the railway station, from the bus stop. But everyone gets onto a plane through <strong>one</strong> checkpoint. Documents and luggage are checked there.</p>
 <p>After the checkpoint you are in the "clean zone". The café, the shop and the boarding gate do not check you again. They trust the checkpoint: if you are here, you have already been checked.</p>
@@ -5439,7 +5439,7 @@
 <li><strong>What was rejected does not vanish.</strong> <code>Rejected</code> keeps the raw row and all the reasons. If the site changes its markup, this is visible at once: the rejected count grows in the collection report, instead of the number of news quietly dropping.</li>
 </ul>
 <p>The relative address <code>/ukr/news/2024/1234/</code> became the full <code>https://www.rbc.ua/...</code>: the parser did that. And <code>HttpUrl</code> is a Pydantic type for web addresses: it checks that the string really is an address and splits it into parts (<code>url.host</code> is the domain).</p>
-<p>How this is built and how the snapshot file is checked (<code>TypeAdapter(list[RawNews])</code>) is explained on the page <a href="../../tutorials/02_typing_pydantic/trust_boundary/#validate-news">Step 2 → The trust boundary</a>.</p>
+<p>How this is built and how the snapshot file is checked (<code>TypeAdapter(list[RawNews])</code>) is explained on the page <a href="../../tutorials/02_typing_pydantic/trust_boundary/#validate-news">Step 2 → Filtering Out Bad Data</a>.</p>
 <h2 id="request-body">The request body<a class="headerlink" href="#request-body" title="Permanent link">&para;</a></h2>
 <p>Data from a client is checked in two ways. <strong>A model in the signature of a route</strong> is checked by FastAPI before the function is even called. <strong>A model inside the route</strong> is checked by your code, when the raw body has to go through the same model as data from another source. Both ways appear in step 7 (<a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/07_llm_api/news_hub/api.py"><code>api.py</code></a>):</p>
 <div class="highlight"><span class="filename">steps/07_llm_api/news_hub/api.py (fragment)</span><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">ScrapeRequest</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>                      <span class="c1"># from step 2: the model in the signature of POST /api/scrape</span>
@@ -5583,7 +5583,7 @@
 <li><strong>Without the boundary</strong> the invented topic <code>"Фінанси"</code> would get into the database, into the <code>?ai_category=</code> filter and into the statistics, and maybe only a reader would notice.</li>
 </ul>
 <p>A <strong>token</strong> here is a unit of text that you pay the LLM provider for. More attempts mean a bigger bill.</p>
-<p>LLM reliability in a wider sense (timeouts, a breaker, prompt injection) is on the page <a href="../../09_integrations/llm_reliability/#contract">LLM reliability</a>.</p>
+<p>LLM reliability in a wider sense (timeouts, a breaker, prompt injection) is on the page <a href="../../09_integrations/llm_reliability/#contract">LLM Errors: Timeouts and Retries</a>.</p>
 <h2 id="own-storage">Your own Redis is also "outside"<a class="headerlink" href="#own-storage" title="Permanent link">&para;</a></h2>
 <p>The data in your own cache was written by your code, but perhaps by an <em>older version</em> of your code, with a different schema. So News Hub reads from Redis through a model too:</p>
 <div class="highlight"><span class="filename">steps/07_llm_api/news_hub/analysis.py (fragment)</span><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">get</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">title</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">NewsAnalysis</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
