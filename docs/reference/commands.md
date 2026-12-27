@@ -95,7 +95,7 @@ curl -X POST localhost:8000/api/scrape -H "Authorization: Bearer $TOKEN" -H 'Con
 | `alembic check` | чи є зміни моделей без міграції (CI, job `postgres`) | 12 |
 
 Адресу бази `migrations/env.py` бере з `news_hub.db.DATABASE_URL`, не з `alembic.ini`.
-Докладно — [Міграції Alembic](../tutorials/03_sqlalchemy_alembic/alembic.md).
+Докладно — [Alembic міграції: upgrade, downgrade і PostgreSQL](../tutorials/03_sqlalchemy_alembic/alembic.md).
 
 ## Docker { #docker }
 

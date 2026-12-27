@@ -1,4 +1,11 @@
-# Checkpoint: Step 4
+---
+title: "Redis Practice Exercises: a Cache and a Sliding Window"
+description: "FastAPI and Redis practice: checks on fakeredis and a real Redis, common errors, caching one news item, your own sliding window and a background bug hunt."
+---
+
+# Redis Practice Exercises: a Cache and a Sliding Window
+
+**In short.** To practise Redis, run the tests on `fakeredis` and a real server, study the cache of one news item, and then write a sliding window for the rate limit yourself. In the last exercise you explain why a background task "saved" news that is not in the database.
 
 > **What you will take away from this section.** You will check that the step works both with `fakeredis` and with a real Redis, repeat the experiment from the [step overview](index.md#problem) and see how many trips to the database the cache saved. You will go through a checklist and a table of typical mistakes, study a cache for a news card as a worked example and write a sliding window for the rate limit yourself. And in the "Find the bug" exercise you first explain yourself why a background task "saved" news that is not in the database, and only then read the analysis.
 

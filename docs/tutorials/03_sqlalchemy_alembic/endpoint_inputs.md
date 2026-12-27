@@ -1,4 +1,11 @@
-# Що отримує ендпоінт: шлях, `Query`, тіло і `Depends`
+---
+title: "FastAPI Annotated і Depends: звідки беруться параметри"
+description: "Як FastAPI заповнює параметри ендпоінта: шлях, Query, тіло запиту й Depends на прикладі одного PATCH-запиту, від адреси до сесії бази і JSON."
+---
+
+# FastAPI Annotated і Depends: звідки беруться параметри
+
+**Коротко.** FastAPI читає підпис функції й сам вирішує, звідки взяти кожен параметр. Ім'я, яке є в `{…}`, береться зі шляху, простий тип – з рядка запиту, модель Pydantic – з тіла, а `Depends` – з іншої функції. Запис `Annotated[NewsRow, Depends(...)]` означає: тип значення і хто його дає.
 
 > Крок 3 · розділ 4 з 6. Код: [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/news_hub/api.py), [`news_hub/db.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/news_hub/db.py), [`tests/conftest.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/tests/conftest.py).
 > Теорія: [FastAPI: path і query параметри, різниця на прикладах](../../03_fastapi_core/path_and_query.md), [Тіло запиту](../../03_fastapi_core/request_body.md), [Залежності і `lifespan`](../../03_fastapi_core/dependencies.md).
@@ -551,6 +558,6 @@ async def handler(http_request: Request, body: ScrapeRequest): ...
 | `get_news_or_404` (`RowDep`) | `news_id` зі шляху, `RepoDep` | `NewsRow` або `404` |
 | `get_scrapers` | — | `{"async": …, "sequential": …}` |
 
-**Далі:** [Повний CRUD](crud.md). Тепер, коли зрозуміло, що отримує ендпоінт, можна дописати решту дій з однією новиною і відповідати правильними кодами.
+**Далі:** [CRUD у FastAPI і SQLAlchemy: коди 201, 404 і 409](crud.md). Тепер, коли зрозуміло, що отримує ендпоінт, можна дописати решту дій з однією новиною і відповідати правильними кодами.
 
 **Офіційна документація:** [Path Parameters](https://fastapi.tiangolo.com/uk/tutorial/path-params/) — частини адреси та їх типи; [Query Parameters](https://fastapi.tiangolo.com/uk/tutorial/query-params/) — параметри після `?`; [Request Body](https://fastapi.tiangolo.com/uk/tutorial/body/) — тіло запиту як модель Pydantic.

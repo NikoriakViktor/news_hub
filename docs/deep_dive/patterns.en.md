@@ -448,7 +448,7 @@ verified token with the `bot` role and `X-Bot-User`). There is no separate "copy
     hence outer. And preparing the API client, `is_admin` and `webapp_url` makes sense only for a message that someone will really
     handle, hence inner. The same logic as in FastAPI: the limit stands before anything that costs work.
 
-**Step:** 4, [middleware](../tutorials/04_middleware_redis/middleware.md); the bot is 9,
+**Step:** 4, [Request Log and Request ID](../tutorials/04_middleware_redis/middleware.md); the bot is 9,
 [bot structure](../tutorials/09_telegram_bot/bot_structure.md).
 
 ## A Limit on the Target, Not Only on the Source { #login-guard }

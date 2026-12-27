@@ -1,4 +1,11 @@
-# Кеш стрічки в Redis
+---
+title: "Як скинути кеш у Redis після запису: версія замість KEYS"
+description: "Кеш відповідей FastAPI у Redis: ключ з параметрів, TTL, заголовок X-Cache, скидання новою версією через INCR після COMMIT і робота без Redis."
+---
+
+# Як скинути кеш у Redis після запису: версія замість KEYS
+
+**Коротко.** Найпростіше скинути весь кеш списку – додати в ключ номер версії і після запису збільшити його командою `INCR`. Старі ключі ніхто більше не прочитає, а TTL їх прибере. Роби це лише після `COMMIT`, інакше в кеш знову потраплять старі дані.
 
 > Крок 4 · розділ 2 з 4. Код: [`news_hub/cache.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/04_middleware_redis/news_hub/cache.py), [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/04_middleware_redis/news_hub/api.py), [`news_hub/middleware.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/04_middleware_redis/news_hub/middleware.py).
 > Теорія: [Частина VI. Middleware, кеш і фонові задачі](../../06_middleware_cache_jobs/README.md).
@@ -764,7 +771,7 @@ flowchart TD
 
 Повторні читання тепер не доходять до бази. Але є запит, який кеш не врятує: `POST /api/scrape`. Він щоразу завантажує сім сторінок чужого сайту, і ніщо не заважає смикати його в циклі. Наступний розділ — як обмежити частоту таких запитів.
 
-**Далі:** [Rate limit: `429` і `Retry-After`](rate_limit.md).
+**Далі:** [FastAPI rate limit middleware: Redis INCR і EXPIRE](rate_limit.md).
 
 Стратегії кешування, їхні межі й інші способи інвалідації — у [Частині VI: кешування](../../06_middleware_cache_jobs/caching.md).
 

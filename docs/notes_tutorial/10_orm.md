@@ -93,7 +93,7 @@ erDiagram
 | хто створює | сесія, коли читає рядок з бази | сховище з `NoteRow` |
 | аналог у Django | модель `models.Model` | серіалізатор DRF |
 
-У новинному агрегаторі те саме: `NewsRow` і `NewsItem` — розділ [Engine, сесії й таблиця](../tutorials/03_sqlalchemy_alembic/engine_and_table.md).
+У новинному агрегаторі те саме: `NewsRow` і `NewsItem` — розділ [SQLAlchemy: створити таблицю й підключити PostgreSQL](../tutorials/03_sqlalchemy_alembic/engine_and_table.md).
 
 ## Теорія: таблиця з класу — `create_all` { #theory-create-all }
 

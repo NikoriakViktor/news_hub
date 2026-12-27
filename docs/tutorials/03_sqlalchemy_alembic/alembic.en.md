@@ -1,4 +1,11 @@
-# Alembic Migrations
+---
+title: "Alembic Migration Tutorial: upgrade, downgrade, PostgreSQL"
+description: "An Alembic migration tutorial: why not create_all, how to read a migration file, run upgrade and downgrade, see the SQL and check autogenerate."
+---
+
+# Alembic Migration Tutorial: upgrade, downgrade, PostgreSQL
+
+**In short.** `create_all()` only creates tables that do not exist; only a migration can change an existing one without losing data. Alembic keeps every change in a file with `upgrade` and `downgrade` functions. The command `alembic upgrade head` applies all the new ones. Always read the file after `--autogenerate`: it can be wrong.
 
 > Step 3 · chapter 6 of 6. Code: [`migrations/versions/0001_news_table.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/migrations/versions/0001_news_table.py), [`migrations/env.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/migrations/env.py), [`alembic.ini`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/alembic.ini), [`docker-compose.yml`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/docker-compose.yml).
 > Theory: [Part V. Databases → Alembic migrations](../../05_databases/README.md).

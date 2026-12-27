@@ -1,4 +1,11 @@
-# Middleware: Code around Every Request
+---
+title: "FastAPI Logging Middleware: Request ID and Process Time"
+description: "How to write a logging middleware in FastAPI: X-Request-ID, X-Process-Time, one log line per request, the order of layers and when Depends is better."
+---
+
+# FastAPI Logging Middleware: Request ID and Process Time
+
+**In short.** To log every request, add a middleware: before `call_next` create a request ID and remember the time, after it write the method, address, code and duration. Return the ID in the `X-Request-ID` header, and the request is easy to find in the log. Register this layer last so that it is the outermost.
 
 [Predict when the log will see a 429](../../06_middleware_cache_jobs/middleware.md#composition). Find the matching order of layers in the code of this step.
 
@@ -421,6 +428,6 @@ You started the application in your own script, without `with TestClient(app)` a
     3. `lifespan` runs at every start of the application, including every `with TestClient(app)` in tests. Without the check every start would add one more handler, and every line would be printed several times.
     4. It has to see the endpoint's response right after COMMIT, and only for requests that really reached the endpoint. The `429` responses from `rate_limit` never reach it, and that is right: there was no write.
 
-**Next:** [Caching the Feed in Redis](cache.md). Now that every request passes through one place, we can put a cache in front of the database: identical requests will get a ready response, and `invalidate_cache` will drop it after every successful write.
+**Next:** [FastAPI Cache Invalidation in Redis: Version Keys and INCR](cache.md). Now that every request passes through one place, we can put a cache in front of the database: identical requests will get a ready response, and `invalidate_cache` will drop it after every successful write.
 
 **Official documentation:** [Middleware](https://fastapi.tiangolo.com/tutorial/middleware/) — code around every request; [Advanced Middleware](https://fastapi.tiangolo.com/advanced/middleware/) — ready-made middleware.

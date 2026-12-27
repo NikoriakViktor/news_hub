@@ -1,4 +1,11 @@
-# Крок 3. База даних: SQLAlchemy і Alembic
+---
+title: "FastAPI і PostgreSQL: як додати базу даних у проєкт"
+description: "Як під'єднати PostgreSQL до FastAPI через SQLAlchemy: engine, сесія, репозиторій, CRUD і міграції Alembic. Крок 3 агрегатора новин, від словника до бази."
+---
+
+# FastAPI і PostgreSQL: як додати базу даних у проєкт
+
+**Коротко.** Дані в пам'яті зникають разом із процесом, тому їх переносять у базу. У FastAPI для PostgreSQL візьми SQLAlchemy з драйвером `asyncpg`: один `engine` на застосунок і одна сесія на запит. SQL тримай в окремому класі-репозиторії, а зміни таблиць роби міграціями Alembic.
 
 > **Код кроку:** [`steps/03_sqlalchemy_alembic`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/03_sqlalchemy_alembic).
 >
@@ -70,12 +77,12 @@
 
 | Що | Де | Розділ |
 |---|---|---|
-| engine, фабрика сесій, таблиця `news` як клас `NewsRow` | `news_hub/db.py`, `tables.py` | [Engine, сесії й таблиця](engine_and_table.md) |
-| `NewsRepository` — той самий контракт, що `NewsStore`, але SQL | `news_hub/repository.py` | [Репозиторій замість `NewsStore`](repository.md) |
-| `get_db`: одна сесія й транзакція на запит, COMMIT до відповіді | `news_hub/db.py`, `api.py` | [Сесія на запит і COMMIT до відповіді](session_per_request.md) |
-| залежності `SessionDep` → `RepoDep` → `RowDep`, `Query`, тіло: що отримує ендпоінт | `news_hub/api.py` | [Що отримує ендпоінт](endpoint_inputs.md) |
-| `POST /api/news`, `GET/PATCH/DELETE /api/news/{news_id}`, пошук; `201/404/409/204` | `news_hub/api.py` | [Повний CRUD](crud.md) |
-| міграції схеми, PostgreSQL у Docker | `migrations/`, `alembic.ini`, `docker-compose.yml` | [Міграції Alembic](alembic.md) |
+| engine, фабрика сесій, таблиця `news` як клас `NewsRow` | `news_hub/db.py`, `tables.py` | [SQLAlchemy: створити таблицю й підключити PostgreSQL](engine_and_table.md) |
+| `NewsRepository` — той самий контракт, що `NewsStore`, але SQL | `news_hub/repository.py` | [FastAPI repository: SQL в одному класі та upsert](repository.md) |
+| `get_db`: одна сесія й транзакція на запит, COMMIT до відповіді | `news_hub/db.py`, `api.py` | [FastAPI get_db: сесія SQLAlchemy на кожен запит](session_per_request.md) |
+| залежності `SessionDep` → `RepoDep` → `RowDep`, `Query`, тіло: що отримує ендпоінт | `news_hub/api.py` | [Annotated і Depends](endpoint_inputs.md) |
+| `POST /api/news`, `GET/PATCH/DELETE /api/news/{news_id}`, пошук; `201/404/409/204` | `news_hub/api.py` | [CRUD у FastAPI і SQLAlchemy: коди 201, 404 і 409](crud.md) |
+| міграції схеми, PostgreSQL у Docker | `migrations/`, `alembic.ini`, `docker-compose.yml` | [Alembic міграції: upgrade, downgrade і PostgreSQL](alembic.md) |
 
 ## Архітектура: було → стало { #architecture }
 
@@ -130,12 +137,12 @@ flowchart TD
 
 ## Порядок читання { #reading-order }
 
-1. [Engine, сесії й таблиця](engine_and_table.md) — підключення до бази й таблиця як клас.
-2. [Репозиторій замість `NewsStore`](repository.md) — ті самі методи, але SQL; `ON CONFLICT` і дірки в `id`.
-3. [Сесія на запит і COMMIT до відповіді](session_per_request.md) — `get_db`, `flush`, `scope="function"`.
-4. [Що отримує ендпоінт](endpoint_inputs.md) — шлях, `Query`, тіло, `Depends` і `Annotated`; шлях одного запиту від тексту до JSON.
-5. [Повний CRUD](crud.md) — `201`, `404`, `409`, `204`, `PATCH` лише переданих полів.
-6. [Міграції Alembic](alembic.md) — схема бази як код.
+1. [SQLAlchemy: створити таблицю й підключити PostgreSQL](engine_and_table.md) — підключення до бази й таблиця як клас.
+2. [FastAPI repository: SQL в одному класі та upsert](repository.md) — ті самі методи, але SQL; `ON CONFLICT` і дірки в `id`.
+3. [FastAPI get_db: сесія SQLAlchemy на кожен запит](session_per_request.md) — `get_db`, `flush`, `scope="function"`.
+4. [Annotated і Depends](endpoint_inputs.md) — шлях, `Query`, тіло, `Depends` і `Annotated`; шлях одного запиту від тексту до JSON.
+5. [CRUD у FastAPI і SQLAlchemy: коди 201, 404 і 409](crud.md) — `201`, `404`, `409`, `204`, `PATCH` лише переданих полів.
+6. [Alembic міграції: upgrade, downgrade і PostgreSQL](alembic.md) — схема бази як код.
 7. [Контрольна точка](checkpoint.md) — тести, практика, самоперевірка.
 
 Теорія до кроку — [Частина V. Бази даних: SQLAlchemy async і Alembic](../../05_databases/README.md) і [Залежності: коли виконується код після `yield`](../../03_fastapi_core/dependencies_lifecycle.md#yield-timing).
@@ -234,7 +241,7 @@ git diff --no-index steps/02_typing_pydantic/news_hub steps/03_sqlalchemy_alembi
 
 ## Що далі { #next }
 
-Почни з розділу [Engine, сесії й таблиця](engine_and_table.md) і йди за [порядком читання](#reading-order); крок закриває [контрольна точка](checkpoint.md). А після кроку — ось що далі.
+Почни з розділу [SQLAlchemy: створити таблицю й підключити PostgreSQL](engine_and_table.md) і йди за [порядком читання](#reading-order); крок закриває [контрольна точка](checkpoint.md). А після кроку — ось що далі.
 
 [Крок 4. Middleware, кеш і Redis](../04_middleware_redis/index.md): тепер кожен `GET /api/news` — це SQL-запит до бази. Природне наступне питання — як не ходити в базу за тим самим щоразу. Крок 4 поставить перед репозиторієм кеш у Redis, обмежить частоту запитів і винесе збір у фон.
 

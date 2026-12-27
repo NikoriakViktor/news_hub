@@ -337,7 +337,7 @@ new_ids = (await session.scalars(insert(Source).returning(Source.id), [{"name": 
 !!! tip "Interactive diagram"
     [A database session per request: SELECT, INSERT, COMMIT / ROLLBACK, migration](../interactive/db_session_flow.html){ target=_blank }
 
-`db.py` and `tables.py` of step 3 are explained in [Engine, sessions and the table](../tutorials/03_sqlalchemy_alembic/engine_and_table.md): the address from `DATABASE_URL`, one `engine` per process, `async_sessionmaker(engine, expire_on_commit=False, autoflush=False)`, `NewsRow` on `Mapped[...]`.
+`db.py` and `tables.py` of step 3 are explained in [SQLAlchemy Create Table Example with an Async Engine](../tutorials/03_sqlalchemy_alembic/engine_and_table.md): the address from `DATABASE_URL`, one `engine` per process, `async_sessionmaker(engine, expire_on_commit=False, autoflush=False)`, `NewsRow` on `Mapped[...]`.
 
 | From this page | In News Hub |
 |---|---|

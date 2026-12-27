@@ -1,4 +1,11 @@
-# Rate limit: `429` і `Retry-After`
+---
+title: "FastAPI rate limit middleware: Redis INCR і EXPIRE"
+description: "Обмеження запитів у middleware FastAPI: лічильник у Redis, INCR і EXPIRE однією транзакцією, 429 з Retry-After, X-RateLimit і що робити без Redis."
+---
+
+# FastAPI rate limit middleware: Redis INCR і EXPIRE
+
+**Коротко.** Для ліміту «5 запитів за хвилину з однієї адреси» досить лічильника в Redis: `INCR` і `EXPIRE … NX` однією транзакцією, щоб ключ не лишився без строку життя. Понад ліміт middleware сам відповідає `429` із заголовком `Retry-After`, і запит не доходить до ендпоінта й бази.
 
 > Крок 4 · розділ 3 з 4. Код: [`news_hub/middleware.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/04_middleware_redis/news_hub/middleware.py).
 > Теорія: [Частина VI. Middleware, кеш і фонові задачі](../../06_middleware_cache_jobs/README.md).
@@ -575,7 +582,7 @@ print("X-RateLimit-Remaining" in responses[-1].headers)
 
 Тепер збір не можна смикати без меж. Але кожен дозволений збір і далі тримає клієнта, поки сім сторінок завантажуються одна за одною. Наступний розділ — як відповісти одразу, а збирати вже після відповіді.
 
-**Далі:** [Фоновий збір: `202` і статус задачі](background_jobs.md).
+**Далі:** [FastAPI: довга задача у фоні та її статус через 202](background_jobs.md).
 
 Чотири алгоритми rate limit на однаковому трафіку й де ставити ліміт — nginx чи застосунок — у [Частині VI: rate limiting](../../06_middleware_cache_jobs/rate_limiting.md).
 

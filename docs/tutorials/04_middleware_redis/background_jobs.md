@@ -1,4 +1,11 @@
-# Фоновий збір: `202` і статус задачі
+---
+title: "FastAPI: довга задача у фоні та її статус через 202"
+description: "Як не тримати клієнта під час довгої задачі у FastAPI: відповідь 202 з job_id, BackgroundTasks, статус у Redis, опитування і помилки у фоні."
+---
+
+# FastAPI: довга задача у фоні та її статус через 202
+
+**Коротко.** Якщо робота триває довго, відповідай одразу `202 Accepted` з `job_id`, а саму роботу запусти через `BackgroundTasks`. Статус зберігай у Redis, і клієнт перевірятиме його окремим запитом. Фонова задача має відкрити власну сесію бази: сесія запиту на той час уже закрита.
 
 > Крок 4 · розділ 4 з 4. Код: [`news_hub/jobs.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/04_middleware_redis/news_hub/jobs.py), [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/04_middleware_redis/news_hub/api.py).
 > Теорія: [Частина VI. Middleware, кеш і фонові задачі](../../06_middleware_cache_jobs/README.md).

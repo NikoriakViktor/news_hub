@@ -1,4 +1,11 @@
-# Background Collection: `202` and Task Status
+---
+title: "FastAPI Long Running Task: Background Status with 202"
+description: "How to handle a long running task in FastAPI: a 202 answer with job_id, BackgroundTasks, the status in Redis, polling and errors in the background."
+---
+
+# FastAPI Long Running Task: Background Status with 202
+
+**In short.** If work takes long, answer `202 Accepted` with a `job_id` at once and run the work itself through `BackgroundTasks`. Keep the status in Redis, and the client checks it with a separate request. The background task must open its own database session: the session of the request is already closed by then.
 
 > Step 4 · section 4 of 4. Code: [`news_hub/jobs.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/04_middleware_redis/news_hub/jobs.py), [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/04_middleware_redis/news_hub/api.py).
 > Theory: [Part VI. Middleware, Cache and Background Tasks](../../06_middleware_cache_jobs/README.md).

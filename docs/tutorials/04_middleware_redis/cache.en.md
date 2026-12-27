@@ -1,4 +1,11 @@
-# Caching the Feed in Redis
+---
+title: "FastAPI Cache Invalidation in Redis: Version Keys and INCR"
+description: "A FastAPI response cache in Redis: a key from the parameters, TTL, the X-Cache header, invalidation by version with INCR after COMMIT, and Redis failures."
+---
+
+# FastAPI Cache Invalidation in Redis: Version Keys and INCR
+
+**In short.** The simplest way to reset the whole cache of a list is to add a version number to the key and increase it with `INCR` after a write. Nobody reads the old keys any more, and TTL removes them. Do it only after `COMMIT`, otherwise old data gets into the cache again.
 
 > Step 4 · section 2 of 4. Code: [`news_hub/cache.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/04_middleware_redis/news_hub/cache.py), [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/04_middleware_redis/news_hub/api.py), [`news_hub/middleware.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/04_middleware_redis/news_hub/middleware.py).
 > Theory: [Part VI. Middleware, Cache and Background Tasks](../../06_middleware_cache_jobs/README.md).
@@ -776,7 +783,7 @@ Somebody decided to "speed up everything" and added the same cache-aside to `GET
 
 Repeated reads now do not reach the database. But there is a request that the cache will not save: `POST /api/scrape`. Every time it downloads seven pages of somebody else's site, and nothing stops you from calling it in a loop. The next section is about how to limit how often such requests can come.
 
-**Next:** [Rate Limit: `429` and `Retry-After`](rate_limit.md).
+**Next:** [FastAPI Rate Limiting Middleware with Redis INCR, EXPIRE](rate_limit.md).
 
 Caching strategies, their limits and other ways of invalidation are in [Part VI: caching](../../06_middleware_cache_jobs/caching.md).
 

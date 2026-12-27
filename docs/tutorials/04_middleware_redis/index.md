@@ -1,4 +1,11 @@
-# Крок 4. Middleware, кеш і Redis
+---
+title: "FastAPI і Redis у проєкті: кеш, ліміт і журнал запитів"
+description: "Як додати Redis у проєкт на FastAPI: кеш відповідей, обмеження запитів, статус фонових задач і middleware для журналу. Крок 4 агрегатора новин."
+---
+
+# FastAPI і Redis у проєкті: кеш, ліміт і журнал запитів
+
+**Коротко.** Redis у проєкті FastAPI бере на себе те, що можна втратити: кеш відповідей, лічильники запитів і статуси задач. Самі дані лишаються в базі. Кеш скидай після `COMMIT`, надто часті запити зупиняй кодом `429`, а довгу роботу виконуй у фоні, відповівши `202`.
 
 > **Код кроку:** [`steps/04_middleware_redis`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/04_middleware_redis).
 >
@@ -56,7 +63,7 @@ with TestClient(app) as client:
 
     Сто. Сервер щоразу йде в базу по відповідь, яку вже знав секунду тому. На сотні клієнтів це сотні однакових запитів щохвилини, і база зайнята повторенням того самого.
 
-Наприкінці кроку той самий скрипт покаже зовсім інше число. Як цього досягнуто — у розділі [Кеш стрічки в Redis](cache.md), а сам повторний дослід — у [контрольній точці](checkpoint.md#solution).
+Наприкінці кроку той самий скрипт покаже зовсім інше число. Як цього досягнуто — у розділі [Як скинути кеш у Redis після запису: версія замість KEYS](cache.md), а сам повторний дослід — у [контрольній точці](checkpoint.md#solution).
 
 Це не єдина проблема живого сервісу. Ось усі чотири, які розв'язує крок:
 
@@ -85,10 +92,10 @@ with TestClient(app) as client:
 
 | Що | Де | Розділ |
 |---|---|---|
-| код навколо кожного запиту: `X-Request-ID`, `X-Process-Time`, рядок журналу; порядок шарів | `news_hub/middleware.py`, `api.py` | [Middleware](middleware.md) |
-| кеш `GET /api/news` і `/api/news/stats` у Redis (cache-aside), `X-Cache: HIT/MISS`, версія кешу | `news_hub/cache.py`, `api.py`, `middleware.py` | [Кеш стрічки в Redis](cache.md) |
-| не більше 5 `POST /api/scrape*` за 60 с з однієї адреси: `429`, `Retry-After`, `X-RateLimit-*` | `news_hub/middleware.py` | [Rate limit: `429` і `Retry-After`](rate_limit.md) |
-| `POST /api/scrape/jobs` → `202` + `job_id`, статус — `GET /api/scrape/jobs/{job_id}` | `news_hub/jobs.py`, `api.py` | [Фоновий збір: `202` і статус задачі](background_jobs.md) |
+| код навколо кожного запиту: `X-Request-ID`, `X-Process-Time`, рядок журналу; порядок шарів | `news_hub/middleware.py`, `api.py` | [Журнал запитів і request ID](middleware.md) |
+| кеш `GET /api/news` і `/api/news/stats` у Redis (cache-aside), `X-Cache: HIT/MISS`, версія кешу | `news_hub/cache.py`, `api.py`, `middleware.py` | [Як скинути кеш у Redis після запису: версія замість KEYS](cache.md) |
+| не більше 5 `POST /api/scrape*` за 60 с з однієї адреси: `429`, `Retry-After`, `X-RateLimit-*` | `news_hub/middleware.py` | [FastAPI rate limit middleware: Redis INCR і EXPIRE](rate_limit.md) |
+| `POST /api/scrape/jobs` → `202` + `job_id`, статус — `GET /api/scrape/jobs/{job_id}` | `news_hub/jobs.py`, `api.py` | [FastAPI: довга задача у фоні та її статус через 202](background_jobs.md) |
 
 Redis — новий сервіс поруч із базою: сервер, що тримає ключі зі значеннями в пам'яті й сам видаляє ключ, коли минає його час життя (TTL). Для розробки — `docker compose up -d redis`, для тестів — `fakeredis` у пам'яті процесу.
 
@@ -162,10 +169,10 @@ flowchart TD
 
 ## Порядок читання { #reading-order }
 
-1. [Middleware: код навколо кожного запиту](middleware.md) — `call_next`, порядок шарів, `X-Request-ID`.
-2. [Кеш стрічки в Redis](cache.md) — cache-aside, ключ з параметрів, версія кешу і чому її збільшують після COMMIT.
-3. [Rate limit: `429` і `Retry-After`](rate_limit.md) — `INCR` + `EXPIRE … NX` однією транзакцією, межа фіксованого вікна.
-4. [Фоновий збір: `202` і статус задачі](background_jobs.md) — `BackgroundTasks`, статус у Redis, своя сесія бази.
+1. [FastAPI logging middleware: request ID і час запиту](middleware.md) — `call_next`, порядок шарів, `X-Request-ID`.
+2. [Як скинути кеш у Redis після запису: версія замість KEYS](cache.md) — cache-aside, ключ з параметрів, версія кешу і чому її збільшують після COMMIT.
+3. [FastAPI rate limit middleware: Redis INCR і EXPIRE](rate_limit.md) — `INCR` + `EXPIRE … NX` однією транзакцією, межа фіксованого вікна.
+4. [FastAPI: довга задача у фоні та її статус через 202](background_jobs.md) — `BackgroundTasks`, статус у Redis, своя сесія бази.
 5. [Контрольна точка](checkpoint.md) — тести, практика, самоперевірка.
 
 Теорія до кроку — [Частина VI. Middleware, кеш і фонові задачі](../../06_middleware_cache_jobs/README.md); ще один стандартний middleware — [Помилка CORS у FastAPI: що це і як виправити](../../06_middleware_cache_jobs/cors.md).
@@ -227,7 +234,7 @@ git diff --no-index steps/03_sqlalchemy_alembic/news_hub steps/04_middleware_red
 
 ## Що далі { #next }
 
-Почни з розділу [Middleware](middleware.md) і йди за [порядком читання](#reading-order); крок закриває [контрольна точка](checkpoint.md). А після кроку — ось що далі.
+Почни з розділу [Журнал запитів і request ID](middleware.md) і йди за [порядком читання](#reading-order); крок закриває [контрольна точка](checkpoint.md). А після кроку — ось що далі.
 
 [Крок 5. Тестування API](../05_api_testing/index.md): тести розділяться на unit та integration, мережу підмінять мок і фейковий сервер, API перевірятимуть асинхронно через `httpx` — зокрема 10 одночасних `POST /api/scrape`, які мають упертися рівно в ліміт.
 

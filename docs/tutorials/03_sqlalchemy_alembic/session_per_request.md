@@ -1,4 +1,11 @@
-# Сесія на запит і COMMIT до відповіді
+---
+title: "FastAPI get_db: сесія SQLAlchemy на кожен запит"
+description: "Як написати залежність get_db у FastAPI: сесія з yield, commit до відповіді, rollback після помилки, add, flush і commit та навіщо scope=function."
+---
+
+# FastAPI get_db: сесія SQLAlchemy на кожен запит
+
+**Коротко.** `get_db` – це залежність з `yield`: до нього відкриває сесію, після робить `commit`, а в разі помилки `rollback`. Одна сесія й одна транзакція на запит. З FastAPI 0.118 додай `scope="function"`, інакше `commit` станеться вже після відповіді, і клієнт отримає успіх для незбережених даних.
 
 > Крок 3 · розділ 3 з 6. Код: [`news_hub/db.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/news_hub/db.py), [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/news_hub/api.py), [`tests/test_crud.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/tests/test_crud.py).
 > Теорія: [Залежності: коли виконується код після `yield`](../../03_fastapi_core/dependencies_lifecycle.md#yield-timing).
@@ -356,6 +363,6 @@ def client() -> Iterator[TestClient]:
 | `Depends(get_db, scope="function")` | `SessionDep` | код після `yield` (COMMIT) — до відповіді; є з FastAPI 0.121 |
 | `StaticPool` | `tests/conftest.py`, лише SQLite | одне з'єднання на тест, база в пам'яті не зникає |
 
-**Далі:** [Що отримує ендпоінт](endpoint_inputs.md). Сесія й транзакція на місці. Перш ніж писати CRUD, розберемо, як FastAPI готує аргументи ендпоінта: шлях, `Query`, тіло й ланцюжок залежностей до бази.
+**Далі:** [Annotated і Depends](endpoint_inputs.md). Сесія й транзакція на місці. Перш ніж писати CRUD, розберемо, як FastAPI готує аргументи ендпоінта: шлях, `Query`, тіло й ланцюжок залежностей до бази.
 
 **Офіційна документація:** [Dependencies with yield](https://fastapi.tiangolo.com/uk/tutorial/dependencies/dependencies-with-yield/) — відкрити й закрити ресурс, `scope`; [SQLAlchemy: Asynchronous I/O](https://docs.sqlalchemy.org/en/21/orm/extensions/asyncio.html) — `AsyncSession`; [SQLAlchemy: Session Basics](https://docs.sqlalchemy.org/en/21/orm/session_basics.html) — `commit`, `rollback`, `flush`.
