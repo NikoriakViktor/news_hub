@@ -1,4 +1,11 @@
-# How to Extend
+---
+title: "How to Add an Endpoint, Migration or Bot Button in FastAPI"
+description: "Recipes for changing a finished FastAPI project: a new source, an endpoint, a bot action, a migration, an environment variable and a layer test."
+---
+
+# How to Add an Endpoint, Migration or Bot Button in FastAPI
+
+**In short.** Start any change with a test, then write the code and check the result. For a new endpoint go through the list: a repository method, a model, access rights, route order, the cache and the request limit. A bot button needs an endpoint too, because the bot takes data only from the API.
 
 > News Hub Deep Dive · page 6 of 6. Code: [`steps/12_ci_cd`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/12_ci_cd),
 > the rules: [`CLAUDE.md`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/CLAUDE.md),
@@ -351,7 +358,7 @@ test database is created with `Base.metadata.create_all`, so tests see the **mod
 does not prove that the migration is correct. These prove it:
 
 - `alembic upgrade head` + `alembic check` on **PostgreSQL**: the `postgres` job in CI, or locally
-  ([Test Map](test_map.md#real-servers));
+  ([What the Tests Check](test_map.md#real-servers));
 - `pytest -m docker`: `test_migrations_run_on_a_volume`;
 - `scripts/smoke.sh`: the `migrate` service on a clean database.
 
@@ -371,20 +378,20 @@ shows it; a test in `test_crud.py`.
 
 | # | What | Where |
 |---|---|---|
-| 1 | a decision: optional (missing → a part is switched off, `503` or `analysis: false`) or required with a check (bad → `RuntimeError` at startup) | [Pattern Catalog → Fail-fast](patterns.md#fail-fast) |
+| 1 | a decision: optional (missing → a part is switched off, `503` or `analysis: false`) or required with a check (bad → `RuntimeError` at startup) | [Patterns in the Code → Fail-fast](patterns.md#fail-fast) |
 | 2 | reading it, in a function `load_…(env: Mapping[str, str] = os.environ)`, like `load_admin_settings` (`security.py:79`), `load_collect_interval` (`collector.py:77`) | a test passes a dictionary instead of changing `os.environ` (`test_security.py::test_settings_from_env`) |
-| 3 | the call in `lifespan` (`api.py:131`), the result in `app.state`, access through a dependency | this way a test can replace it; why `app.state` and not `Depends(..., scope="lifespan")` when middleware or background tasks also need the value: [Architecture](architecture.md#inside-api) |
+| 3 | the call in `lifespan` (`api.py:131`), the result in `app.state`, access through a dependency | this way a test can replace it; why `app.state` and not `Depends(..., scope="lifespan")` when middleware or background tasks also need the value: [Project Architecture](architecture.md#inside-api) |
 | 4 | `.env.example` | required for Compose; values with `$` in single quotes |
 | 5 | `docker-compose.yml` | nothing, if the variable is in `.env`: `env_file: .env` (the `x-app` anchor) passes it to the services that take `<<: *app`; service addresses are by name (`postgres`, `redis`, `api`), not `localhost`. A different default on the server goes into the service's `environment:`, like `DOCS_ENABLED: ${DOCS_ENABLED:-false}` in `api` |
 | 6 | `tests/integration/conftest.py` | an explicit test value **before** `news_hub` is imported, if integration tests need the variable |
-| 7 | the table of variables | the README of the step and [Architecture → configuration](architecture.md#config) |
+| 7 | the table of variables | the README of the step and [Project Architecture → configuration](architecture.md#config) |
 
 Constants that are read at import time (`RATE_LIMIT_REQUESTS` in `middleware.py:51`, `LLM_TIMEOUT` in `llm.py:50`) are
 simpler, but a test cannot change them without restarting the interpreter: for new settings `load_…` is better.
 
 ## A layer test { #architecture-test }
 
-The layers in News Hub are an agreement ([Architecture](architecture.md#layers)): the project has no test that would
+The layers in News Hub are an agreement ([Project Architecture](architecture.md#layers)): the project has no test that would
 forbid, say, `import fastapi` in `repository.py` or `import sqlalchemy` in the bot. And the agreement "the bot is only a
 client of the API" is the easiest to break: one `from ..db import SessionFactory` in `bot/views.py`, and the bot goes to
 the database again, past all the rules of the API.
@@ -495,7 +502,7 @@ is `21 passed` again. The test lies in `tests/unit/`, so it gets the `unit` mark
 | the lower bound of a dependency | the `min-versions` job in CI, or locally `uv pip install --resolution lowest-direct -r requirements-dev.txt` |
 | a prompt or an LLM response model | `PROMPT_VERSION` + 1 in the prompt's module (`analysis.py:31`, `assist.py:28`, `describe.py:44`); `pytest -m llm` only if you were asked to (it spends quota) |
 
-The full list of jobs: [Test Map → CI](test_map.md#ci).
+The full list of jobs: [What the Tests Check → CI](test_map.md#ci).
 
 ## Reference { #reference }
 

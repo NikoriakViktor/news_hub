@@ -1,4 +1,11 @@
-# Модель даних і Redis
+---
+title: "PostgreSQL і Redis разом: що де зберігати, приклад"
+description: "Що зберігати в PostgreSQL, а що в Redis на прикладі проєкту FastAPI: шість таблиць, ключі Redis з TTL, міграції, індекси, SQLite і збій Redis."
+---
+
+# PostgreSQL і Redis разом: що де зберігати, приклад
+
+**Коротко.** У PostgreSQL тримай те, що не можна загубити: новини, підписки, підсумки. У Redis – те, що можна відновити або що саме застаріває: кеш, лічильники, статуси задач. Майже кожен ключ Redis повинен мати строк життя, а його назва – показувати, що в ньому лежить, наприклад `rate:login:<адреса>`.
 
 > News Hub Deep Dive · сторінка 3 з 6. Код: [`news_hub/tables.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/news_hub/tables.py),
 > [`news_hub/repository.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/news_hub/repository.py),
@@ -263,7 +270,7 @@ No new upgrade operations detected.
 ```
 
 `alembic check` порівнює `tables.py` з базою після міграцій: «No new upgrade operations» — моделі й міграції
-збігаються. У CI це робить job `postgres` на PostgreSQL 16 ([Карта тестів → CI](test_map.md#ci)); у цьому
+збігаються. У CI це робить job `postgres` на PostgreSQL 16 ([Що перевіряють тести → CI](test_map.md#ci)); у цьому
 запуску перевірено на SQLite.
 
 Що в базі після міграцій (SQLite, `sqlite_master`; таблиці `news` і нові таблиці кроку 9):
@@ -314,7 +321,7 @@ COLUMN` у SQLite. `sa.func.now()` став `CURRENT_TIMESTAMP` — це і є �
     а не `alembic upgrade head`. Тож зелений `pytest` нічого не каже про міграції. Їх перевіряють три інші
     місця: `alembic upgrade head` + `alembic check` у job `postgres`, тест образу
     `tests/docker/test_image.py::test_migrations_run_on_a_volume` і сервіс `migrate` у smoke-тесті Compose.
-    Як додати міграцію і нічого з цього не пропустити — [Як розширювати](extending.md#migration).
+    Як додати міграцію і нічого з цього не пропустити — [Як додати новий код](extending.md#migration).
 
 ## Індекси і запити, яким вони потрібні { #indexes }
 
@@ -512,7 +519,7 @@ GET /api/events/top      → 200 {"hours":24,"events":[],"more":[]}
 
 Тобто кеші — «прискорення, а не умова роботи», ліміти мають явну політику (вхід закривається, решта
 пропускає з попередженням), а статуси задач, доставки webhook і бот без Redis не працюють: там Redis — не
-копія, а єдине місце, де лежить стан. Чому кеш і ліміти поводяться по-різному — [Каталог патернів](patterns.md#cache-aside).
+копія, а єдине місце, де лежить стан. Чому кеш і ліміти поводяться по-різному — [Патерни в коді](patterns.md#cache-aside).
 У Compose `api` стартує лише після `redis: service_healthy`; якщо Redis зникне вже під час роботи, healthcheck
 `api` (той самий `/health/ready`) за кілька перевірок покаже `unhealthy` у `docker compose ps`. Сам Compose трафік
 від такого контейнера не відводить — nginx і далі проксіює на `api:8000`.
@@ -530,7 +537,7 @@ GET /api/events/top      → 200 {"hours":24,"events":[],"more":[]}
 
 ## Що далі { #next }
 
-[Каталог патернів](patterns.md) — назви для рішень, які ти щойно бачив: Repository, Unit of Work, Cache-aside…
+[Патерни проєктування на Python: приклади у FastAPI](patterns.md) — назви для рішень, які ти щойно бачив: Repository, Unit of Work, Cache-aside…
 і де кожне з них у коді.
 
 **Офіційна документація:** [SQLAlchemy: Declarative Tables](https://docs.sqlalchemy.org/en/21/orm/declarative_tables.html) — `Mapped` і `mapped_column`; [PostgreSQL: Indexes](https://www.postgresql.org/docs/current/indexes.html) — коли індекс допомагає.

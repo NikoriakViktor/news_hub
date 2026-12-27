@@ -1,4 +1,11 @@
-# The Request Lifecycle
+---
+title: "FastAPI Request Lifecycle: from nginx to COMMIT and Back"
+description: "What happens to one request in FastAPI: nginx, middleware order, dependencies, the endpoint, UPDATE and COMMIT, cache invalidation, headers and the log."
+---
+
+# FastAPI Request Lifecycle: from nginx to COMMIT and Back
+
+**In short.** A request goes through nginx, middleware, dependencies and only then the endpoint, and the response goes back the same way. In this project `UPDATE` and `COMMIT` run after the endpoint: it only changes an object in memory. The cache reset, security headers and the log line are added on the way back.
 
 > News Hub Deep Dive · page 2 of 6. Code: [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/news_hub/api.py),
 > [`news_hub/middleware.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/news_hub/middleware.py),
@@ -301,7 +308,7 @@ flowchart TD
 A dependency that appears several times in the tree (for example, `SessionDep` in `get_repo` and `get_sources`) runs
 **once** per request. So the endpoint and `get_news_or_404` have the same `AsyncSession`, and everything goes in one
 transaction. This is enough for tests to replace the whole chain with one line:
-`app.dependency_overrides[get_db] = …` ([Test Map](test_map.md#fixtures)).
+`app.dependency_overrides[get_db] = …` ([What the Tests Check](test_map.md#fixtures)).
 
 ## Other requests of the same run { #run }
 
@@ -338,7 +345,7 @@ responses: `"category":"Політика"` is Politics, `"недійсний т�
 | `t23` | `GET /api/features` | 200 | — | `"analysis":false`: `FakeLLM` is not a model, people are honestly told that there is no analysis |
 | `t24` | `GET /api/events/top?limit=2` | 200 | `SELECT coalesce(news.event_id, news.id) …`, `SELECT … WHERE coalesce(…) IN (…)` | there are no events with 2+ sources (all 168 news come from one site), so `"events":[]`, and the single ones are in `"more"` |
 | `t25` | `GET /api/subscriptions/1001` with an **admin** token | 403 | — | `"лише для Telegram-бота"`: a service endpoint of the bot |
-| `t26`–`t27` | `POST`, `GET /api/subscriptions/1001` through `NewsHubClient` | 201, 200 | `INSERT … ON CONFLICT (chat_id, keyword) DO NOTHING RETURNING id` | the bot is a client of the API ([Architecture](architecture.md#bot-client)) |
+| `t26`–`t27` | `POST`, `GET /api/subscriptions/1001` through `NewsHubClient` | 201, 200 | `INSERT … ON CONFLICT (chat_id, keyword) DO NOTHING RETURNING id` | the bot is a client of the API ([Project Architecture](architecture.md#bot-client)) |
 
 The log of `t11`–`t25` without the SQL lines:
 
@@ -497,7 +504,7 @@ The admin login has **two** counters. `rate_limit` counts attempts from one addr
 notice an attack from a thousand addresses. So the endpoint also has `LoginGuard` (`security.py:133`, called at
 `api.py:1154`): it counts only **failed** logins for one name from all addresses together (`login:fail:<sha256 of the
 name>`, 20 per 900 s). Over the limit there is a `429` with `Retry-After`, and bcrypt is not even run; a successful login
-deletes the counter ([Pattern Catalog](patterns.md#login-guard)).
+deletes the counter ([Patterns in the Code](patterns.md#login-guard)).
 
 ### Background tasks run after the response { #background }
 

@@ -1,4 +1,11 @@
-# Лаба 4. Роль редактора { #lab-04 }
+---
+title: "FastAPI RBAC: додати роль редактора, 401 чи 403"
+description: "Приклад RBAC у FastAPI: друга роль у JWT, залежність require_editor, коли відповідати 401, а коли 403, і тест, який стежить за новими ендпоінтами."
+---
+
+# FastAPI RBAC: додати роль редактора, 401 чи 403 { #lab-04 }
+
+**Коротко.** Роль записують у JWT, а перевіряють залежністю FastAPI: `require_editor` пропускає редактора й адміна, `require_admin` лише адміна. Немає токена або він недійсний – відповідай `401`. Токен правильний, але прав бракує – `403`. Невідома роль теж отримує `403`, а не доступ за замовчуванням.
 
 | | |
 |---|---|
@@ -49,7 +56,7 @@ pytest -q
 322 passed, 2 deselected in 8.76s
 ```
 
-Перечитайте [`news_hub/security.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/news_hub/security.py) (`require_admin`, `decode_token` з `require: ["exp", "sub", "role"]`, `LoginGuard`), вхід `admin_token` у [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/news_hub/api.py) (лічильник невдач на ім'я, bcrypt у `run_in_threadpool`, `Cache-Control: no-store`) і [`tests/integration/test_admin_api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/tests/integration/test_admin_api.py): там `test_every_other_endpoint_requires_admin` обходить усі маршрути й шукає `require_admin` у залежностях.
+Перечитай [`news_hub/security.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/news_hub/security.py) (`require_admin`, `decode_token` з `require: ["exp", "sub", "role"]`, `LoginGuard`), вхід `admin_token` у [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/news_hub/api.py) (лічильник невдач на ім'я, bcrypt у `run_in_threadpool`, `Cache-Control: no-store`) і [`tests/integration/test_admin_api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/08_security/tests/integration/test_admin_api.py): там `test_every_other_endpoint_requires_admin` обходить усі маршрути й шукає `require_admin` у залежностях.
 
 ## Вимоги { #requirements }
 

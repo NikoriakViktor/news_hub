@@ -1,4 +1,11 @@
-# Pattern Catalog
+---
+title: "FastAPI Design Patterns: Examples from a Real Project"
+description: "Python design patterns in finished FastAPI code: Repository, Strategy, Adapter, Decorator, Factory, Unit of Work, Pub/Sub, their cost and when to skip them."
+---
+
+# FastAPI Design Patterns: Examples from a Real Project
+
+**In short.** A pattern is a name for a solution that repeats. Repository keeps SQL in one place, Strategy lets you change the provider, Decorator adds behaviour around a call. Take a pattern when the problem has already appeared, not in advance: in this project each one came in the step where it was needed.
 
 > News Hub Deep Dive · page 4 of 6. Code: [`steps/12_ci_cd/news_hub/`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/12_ci_cd/news_hub).
 > The same ideas in Django: [part VI of the Django book](https://nikoriak.dev/notes_chat_app/en/06_application_architecture/).
@@ -95,10 +102,10 @@ flowchart LR
 
 ## Layers { #layers }
 
-The restaurant from [Architecture](architecture.md#layers): the cook does not come out to the guests, the waiter does not stand at the stove.
+The restaurant from [Project Architecture](architecture.md#layers): the cook does not come out to the guests, the waiter does not stand at the stove.
 Each knows their own job, so one can be replaced without retraining the rest.
 
-**Where:** the split into modules is in [Architecture → layers](architecture.md#layers); the import graph is [there too](architecture.md#imports).
+**Where:** the split into modules is in [Project Architecture → layers](architecture.md#layers); the import graph is [there too](architecture.md#imports).
 
 **Why:** `analyze_news` (`analysis.py:106`) does not know HTTP, so three different entrances call it: the endpoint
 `POST /api/news/{id}/analyze` (`api.py:1049`), the background job `run_analyze_job` (`jobs.py:127`) and the scheduled
@@ -247,7 +254,7 @@ test.
 
     That is why resources shared by endpoints and "non-endpoints" live in `app.state`, and the endpoints get them through a thin
     dependency (`get_redis`, `get_llm_client`), and the tests still replace them through `dependency_overrides`.
-    In detail: [Architecture → what lives in `api`](architecture.md#inside-api) and
+    In detail: [Project Architecture → what lives in `api`](architecture.md#inside-api) and
     [Dependencies and lifespan](../03_fastapi_core/dependencies_lifecycle.md#lifespan-deps).
 
 **Step:** 1 (`NewsStore` through `Depends`), then in every step where a new dependency appeared.
@@ -402,7 +409,7 @@ event analysis, day summary), `describe.py`, `search.py`, `websearch.py`.
 
 **Why:** reading the feed is the most frequent request; the database is needed only on a miss. Invalidation is not a search for keys but
 a new version: `INCR news:version` after the COMMIT. Why exactly after the COMMIT and exactly in middleware: [step 4](../tutorials/04_middleware_redis/cache.md#commit).
-The MISS → HIT → new version trace: [Request Lifecycle → cache](request_lifecycle.md#cache); all the keys:
+The MISS → HIT → new version trace: [The Path of a Request → cache](request_lifecycle.md#cache); all the keys:
 [Data Model → Redis](data_model.md#redis).
 
 `PROMPT_VERSION` is the same idea for the cache of model responses: change the prompt or the response model, and there is a new version in the
@@ -433,7 +440,7 @@ or stops you itself, and none of them knows where you are flying.
 **Why:** rules that concern **all** requests (log, security headers, limit, cache) are not copied into
 every endpoint. Each handler either passes the request on (`call_next` / `handler(event, data)`) or answers itself,
 like `rate_limit` with `429`. The security headers layer is a different kind of middleware: pure ASGI that only wraps `send`;
-why it is not one more function with `call_next`: [Request Lifecycle → pure ASGI](request_lifecycle.md#pure-asgi).
+why it is not one more function with `call_next`: [The Path of a Request → pure ASGI](request_lifecycle.md#pure-asgi).
 
 `RateLimiter` (`middleware.py:139`) is shared by all entrances, and the limits are one table `LIMITS`
 (`middleware.py:61`): action → (requests, seconds). HTTP counts `rate:<action>:<client>`; the bot has a general message
@@ -545,7 +552,7 @@ stand at the counter while the jacket is being cleaned.
 
 **Why:** scraping a site or analyzing two hundred news items must not hold an HTTP request. The answer is an immediate `202 Accepted`
 with the status `queued`; the client polls the status. An error inside the job is not lost: `status: failed` and the error
-text. The limit of the solution is that the job lives in the process memory ([Architecture](architecture.md#inside-api)).
+text. The limit of the solution is that the job lives in the process memory ([Project Architecture](architecture.md#inside-api)).
 
 **Step:** 4, [background jobs](../tutorials/04_middleware_redis/background_jobs.md); analysis is 7.
 
@@ -620,7 +627,7 @@ the `telegram` fixture (`BotHarness`) is the real bot dispatcher over the real A
 
 **Why:** 609 tests without the network, a key or a real Telegram. A double is not a mock: it rejects invalid HTML
 just like Telegram (`can't parse entities`), so a test catches a real escaping bug. In detail:
-[Test Map](test_map.md#doubles).
+[What the Tests Check](test_map.md#doubles).
 
 **Step:** 5 (fake servers), 7 (`FakeLLM`), 9 (the Telegram double).
 
@@ -639,7 +646,7 @@ transport=httpx.ASGITransport(app=app))` (`api.py:174`), polling: real HTTP to `
 is an admin) would have had to be duplicated in the bot. Now the bot is a client like the Mini App or Postman. This is the idea of **BFF**
 (Backend for Frontend) turned inside out: not a separate backend for a client, but one backend and a thin client that only
 translates "buttons" into HTTP. A run: an admin token on a service endpoint of the bot gives `403`, the bot's
-client gives `201` ([Architecture → the bot](architecture.md#bot-client)).
+client gives `201` ([Project Architecture → the bot](architecture.md#bot-client)).
 
 ??? question "Think: every button is now a JSON serialization there and back, although in webhook mode the bot lives in the same process. Is that not wasteful?"
     The waste is microseconds on JSON. The gain is **one** place for rules and checks, and also: the bot can be
@@ -648,7 +655,7 @@ client gives `201` ([Architecture → the bot](architecture.md#bot-client)).
 
     The limit of this solution is speed, when there are very many requests, and complex transactions across several endpoints. A
     news bot is threatened by neither. An architecture test that will not let the bot import the database again:
-    [How to Extend](extending.md#architecture-test).
+    [How to Add New Code](extending.md#architecture-test).
 
 **Step:** 9, [bot structure → the API client](../tutorials/09_telegram_bot/bot_structure.md#bot-api).
 
@@ -707,7 +714,7 @@ an **existing** problem. News Hub deliberately does not use several "classic" so
 | an abstract `AbstractNewsRepository` + an in-memory fake | one implementation; tests on SQLite are fast and check real SQL |
 | a separate `UnitOfWork` class | `AsyncSession` already is one; `get_db` draws the transaction boundary |
 | a `services/` service layer for every action | most endpoints are "repository + check"; a use case is moved out when it gets a second caller (`analyze_news` has three entrances) |
-| a task queue (Celery, RQ, arq) | the jobs are short, there is one process; `BackgroundTasks` + a status in Redis + the schedule loop are enough; the limit is described in [Architecture](architecture.md#inside-api) |
+| a task queue (Celery, RQ, arq) | the jobs are short, there is one process; `BackgroundTasks` + a status in Redis + the schedule loop are enough; the limit is described in [Project Architecture](architecture.md#inside-api) |
 | an interface "for the future" with one implementation | `LLMClient` is justified: there really are two providers, and the tests need a third one, `FakeLLM` |
 | a separate message broker (Kafka, RabbitMQ) | Redis Pub/Sub covers "refresh the screen"; Redis is already there |
 
@@ -753,10 +760,10 @@ flowchart TD
     class RP,MD,PR,SC success
 ```
 
-Concrete recipes with a list of files and tests: [How to Extend](extending.md).
+Concrete recipes with a list of files and tests: [How to Add an Endpoint, Migration or Bot Button in FastAPI](extending.md).
 
 ## What Next { #next }
 
-[Test Map](test_map.md): how each of these patterns is checked and what is real in the tests.
+[FastAPI Test Suite Example: What 617 Tests Really Check](test_map.md): how each of these patterns is checked and what is real in the tests.
 
 **Official documentation:** [Dependencies](https://fastapi.tiangolo.com/tutorial/dependencies/): `Depends` and `Annotated` aliases; [Advanced Dependencies](https://fastapi.tiangolo.com/advanced/advanced-dependencies/): `scope`, `max_concurrency`; [SQLAlchemy: Session Basics](https://docs.sqlalchemy.org/en/21/orm/session_basics.html): `commit`, `rollback`, `flush`.

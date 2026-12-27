@@ -1,4 +1,11 @@
-# Lab 2. A Feed with a Cursor: Keyset Pagination { #lab-02 }
+---
+title: "FastAPI Cursor Pagination with SQLAlchemy, No OFFSET"
+description: "Why OFFSET is slow and loses records, and how to build cursor pagination in FastAPI and SQLAlchemy: WHERE id, next_after, route order and tests."
+---
+
+# FastAPI Cursor Pagination with SQLAlchemy, No OFFSET { #lab-02 }
+
+**In short.** Instead of "skip 300,000 rows" the client says "give me the next ones after this `id`": `WHERE id > … ORDER BY id LIMIT …`. The database goes straight through the index, so a far page took 0.03 ms instead of 22 in a test. Besides, records are not lost or repeated when the table changes between requests.
 
 | | |
 |---|---|

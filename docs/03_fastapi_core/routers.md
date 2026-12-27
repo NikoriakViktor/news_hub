@@ -232,6 +232,6 @@ def health() -> dict:
 
 ## Що далі { #next }
 
-[FastAPI vs Django vs Flask: що обрати для свого проєкту](fastapi_flask_django.md) — той самий API на трьох фреймворках: що з побаченого в цій частині є лише у FastAPI. Практика — [Лаба 8. `api.py` → `APIRouter`](../labs/lab_08_api_routers.md).
+[FastAPI vs Django vs Flask: що обрати для свого проєкту](fastapi_flask_django.md) — той самий API на трьох фреймворках: що з побаченого в цій частині є лише у FastAPI. Практика — [Лаба 8. Рефакторинг на APIRouter](../labs/lab_08_api_routers.md).
 
 **Джерела:** FastAPI — [Bigger Applications — Multiple Files](https://fastapi.tiangolo.com/tutorial/bigger-applications/), [FastAPI CLI](https://fastapi.tiangolo.com/fastapi-cli/).

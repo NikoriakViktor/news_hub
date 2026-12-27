@@ -1,4 +1,11 @@
-# Architecture
+---
+title: "FastAPI Architecture Diagram: Processes, Layers, Modules"
+description: "FastAPI application architecture on a finished example: Docker Compose services, what lives in the API process, code layers, imports and configuration."
+---
+
+# FastAPI Architecture Diagram: Processes, Layers, Modules
+
+**In short.** Read a project from the top: first which processes run, then what lives in each of them, and only then the modules. The code here is divided into layers: input, scenarios, data checks, data and infrastructure. A higher layer calls a lower one, never the other way round, and a search through the imports can check this.
 
 > News Hub Deep Dive · page 1 of 6. Code: [`steps/12_ci_cd`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/12_ci_cd) —
 > [`docker-compose.yml`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/docker-compose.yml),
@@ -312,7 +319,7 @@ You can check the split with one `grep`: who imports the frameworks.
 `analysis.py`, `jobs.py`, `models.py`, `repository.py`, `collector.py` do not know FastAPI, so the same `analyze_news` and
 `NewsRepository` are called by an endpoint, by a background task and by the scheduled collector. Layers are an agreement:
 the project has no test that would forbid, say, `import fastapi` in `repository.py` (the Django book has one,
-`tests_architecture.py`). You can borrow the idea: see [How to Extend](extending.md#architecture-test).
+`tests_architecture.py`). You can borrow the idea: see [How to Add New Code](extending.md#architecture-test).
 
 ## Who imports whom { #imports }
 
@@ -438,7 +445,7 @@ What the graph shows (and what is easy to miss when you read the files one by on
 |---|---|
 | There are no cycles; nobody imports `api.py` | a change in `api.py` cannot break the imports of other modules; tests import `app` from there |
 | 13 modules have no internal imports: `parser`, `db`, `cache`, `llm`, `safe_fetch`, `security`, `sites`, `webhooks`, `webapp_auth`, `bot.keyboards`, `bot.parsing` (and the empty `news_hub`, `bot`) | these are the "leaves": they are tested in isolation (`tests/unit/`), without a database or Redis |
-| there are no arrows from `bot.*` to `db`, `tables`, `api`; to `repository` only through `digest` | the bot is a client of the API. `digest.py` imports `NewsRepository` for `build_digest`, which only the API calls; the bot takes only the response model `Digest` from `digest.py` to parse the JSON of `GET /api/digest`, and runs no SQL ([How to Extend → the layer test](extending.md#architecture-test) checks exactly this) |
+| there are no arrows from `bot.*` to `db`, `tables`, `api`; to `repository` only through `digest` | the bot is a client of the API. `digest.py` imports `NewsRepository` for `build_digest`, which only the API calls; the bot takes only the response model `Digest` from `digest.py` to parse the JSON of `GET /api/digest`, and runs no SQL ([How to Add New Code → the layer test](extending.md#architecture-test) checks exactly this) |
 | `bot.client → middleware`, `bot.middlewares → middleware` | the client takes the header name `X-Bot-User` from the same place where `rate_client` reads it; the bot's message limit is the same `RateLimiter` as the HTTP rate limit: one algorithm, two entrances |
 | `notify → bot.formatting, bot.views`; `topics → bot.formatting` | the API calls the mailing after a collection, but builds the HTML for Telegram with the same `esc` / `link` as the bot: one escaping rule |
 | `repository → analysis → llm` | the repository takes the type `NewsAnalysis` from `analysis.py`, which takes `LLMClient` from `llm.py`: importing `repository` pulls in the google-genai and anthropic SDKs. If a light import of the repository is ever needed, `NewsAnalysis` moves to a separate module of models |
@@ -506,7 +513,7 @@ Outside `news_hub/`:
 | `scripts/backup.sh`, `scripts/restore.sh` | 11 | `pg_dump` from the container and restore |
 | `scripts/make_env.py`, `scripts/smoke.sh` | 12 | `.env` with random secrets; a smoke test of the stack through nginx (12 checks, including the WebSocket and the Mini App) |
 | `.gitleaks.toml` (repository root) | 12 | the default gitleaks rules + exceptions for learning values |
-| `tests/` | 3 → 12 | [Test Map](test_map.md) |
+| `tests/` | 3 → 12 | [FastAPI Test Suite Example: What 617 Tests Really Check](test_map.md) |
 | `CLAUDE.md`, `.claude/` | 6 | rules for the AI assistant, permissions, the `pytest -m unit` hook, the `/add-news-source` skill |
 
 ## Configuration { #config }
@@ -566,7 +573,7 @@ There are two strategies, and both are deliberate:
   mistake of an `.env` without quotes, step 11) is not "switched off" but a hole, or a 500 on every login. It is better to
   see `Application startup failed` in the log at once than to guess later.
 
-The details of each check: [Pattern Catalog → Fail-fast](patterns.md#fail-fast).
+The details of each check: [Patterns in the Code → Fail-fast](patterns.md#fail-fast).
 
 ## Architecture rules and who guards them { #rules }
 
@@ -582,14 +589,14 @@ So some of them are checked not by a person but by a test or CI:
 | other people's URLs only through `safe_fetch` | `tests/integration/test_sources_ssrf.py`, `tests/unit/test_safe_fetch.py` |
 | everything from outside goes into the bot's HTML through `esc` / `link` | the Telegram twin rejects invalid HTML like the real one: `tests/unit/test_bot_formatting.py`, `tests/integration/test_bot.py` |
 | the lower bounds in `requirements.txt` are real | the `min-versions` job in CI (`uv --resolution lowest-direct`) |
-| the image installs exact versions with hashes; `requirements.lock` matches `requirements.txt`; the dependencies have no known vulnerabilities; the git history has no secrets | `Dockerfile` (`pip install --require-hashes -r requirements.lock`) and the `supply-chain` job in CI ([Test Map → CI](test_map.md#ci)) |
+| the image installs exact versions with hashes; `requirements.lock` matches `requirements.txt`; the dependencies have no known vulnerabilities; the git history has no secrets | `Dockerfile` (`pip install --require-hashes -r requirements.lock`) and the `supply-chain` job in CI ([What the Tests Check → CI](test_map.md#ci)) |
 | every response has the security headers | `tests/integration/test_admin_api.py::test_security_headers_on_every_answer`; through nginx, `scripts/smoke.sh` |
 | the image has no dev dependencies, `.env` or tests | `tests/docker/test_image.py` |
 | the models match the migrations | `alembic check` in the `postgres` job |
 
 Review holds the other rules (the bot has no SQL of its own, `PROMPT_VERSION` changes after a prompt change, comments in
 Ukrainian, `logging` instead of `print`). How to write code so that these checks stay green, and how to turn the rule
-"the bot is only a client of the API" into a test: [How to Extend](extending.md).
+"the bot is only a client of the API" into a test: [How to Add an Endpoint, Migration or Bot Button in FastAPI](extending.md).
 
 ## Reference { #reference }
 
@@ -604,7 +611,7 @@ Ukrainian, `logging` instead of `print`). How to write code so that these checks
 
 ## What's next { #next }
 
-[The Request Lifecycle](request_lifecycle.md): the same application, but in motion: one request from nginx to the
+[FastAPI Request Lifecycle: from nginx to COMMIT and Back](request_lifecycle.md): the same application, but in motion: one request from nginx to the
 response, with a log of a run.
 
 **Official documentation:** [Bigger Applications](https://fastapi.tiangolo.com/tutorial/bigger-applications/) — `APIRouter` and several files; [Lifespan Events](https://fastapi.tiangolo.com/advanced/events/) — application startup and shutdown; [Dependencies](https://fastapi.tiangolo.com/tutorial/dependencies/) — `Depends` and `Annotated` aliases.

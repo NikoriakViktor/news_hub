@@ -1,4 +1,11 @@
-# Lab 5. The `/top` Bot Command { #lab-05 }
+---
+title: "aiogram Bot Commands: Add One Backed by a FastAPI API"
+description: "How to add a command to an aiogram Telegram bot: a pure function, a FastAPI endpoint, a client method, an HTML-escaped screen, a menu line and tests."
+---
+
+# aiogram Bot Commands: Add One Backed by a FastAPI API { #lab-05 }
+
+**In short.** A new bot command has five parts: a function that counts, an API endpoint, a client method, the text of the answer and an aiogram handler. The server must do the counting, and the bot only checks the argument and shows the result. Then an app gets the same answer too. Escape the words from a language model before showing them.
 
 | | |
 |---|---|

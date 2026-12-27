@@ -1,4 +1,11 @@
-# Каталог патернів
+---
+title: "Патерни проєктування на Python: приклади у FastAPI"
+description: "Патерни проєктування в готовому коді на FastAPI: Repository, Strategy, Adapter, Decorator, Factory, Unit of Work, Pub/Sub, їхня ціна і коли патерн зайвий."
+---
+
+# Патерни проєктування на Python: приклади у FastAPI
+
+**Коротко.** Патерн – це назва для рішення, яке повторюється. Repository збирає SQL в одному місці, Strategy дає змінити провайдера, Decorator додає поведінку навколо виклику. Бери патерн, коли проблема вже з'явилася, а не про запас: у цьому проєкті кожен прийшов у тому кроці, де був потрібен.
 
 > News Hub Deep Dive · сторінка 4 з 6. Код: [`steps/12_ci_cd/news_hub/`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/12_ci_cd/news_hub).
 > Ті самі ідеї в Django: [частина VI Django-книги](https://nikoriak.dev/notes_chat_app/06_application_architecture/).
@@ -98,7 +105,7 @@ flowchart LR
 Ресторан з [Архітектури](architecture.md#layers): кухар не виходить до гостей, офіціант не стоїть біля плити.
 Кожен знає своє — тому одного можна замінити, не переучуючи решту.
 
-**Де:** розподіл модулів — [Архітектура → шари](architecture.md#layers); граф імпортів — [там само](architecture.md#imports).
+**Де:** розподіл модулів — [Архітектура проєкту → шари](architecture.md#layers); граф імпортів — [там само](architecture.md#imports).
 
 **Навіщо:** `analyze_news` (`analysis.py:106`) не знає HTTP — тому її викликають три різні входи: ендпоінт
 `POST /api/news/{id}/analyze` (`api.py:1049`), фонова задача `run_analyze_job` (`jobs.py:127`) і збирач за
@@ -247,7 +254,7 @@ def install(self) -> None:
 
     Тому ресурси, які ділять ендпоінти й «не-ендпоінти», живуть в `app.state`, а ендпоінти дістають їх тонкою
     залежністю (`get_redis`, `get_llm_client`) — і тести однаково підміняють їх через `dependency_overrides`.
-    Детально — [Архітектура → що живе в `api`](architecture.md#inside-api) і
+    Детально — [Архітектура проєкту → що живе в `api`](architecture.md#inside-api) і
     [Залежності і lifespan](../03_fastapi_core/dependencies_lifecycle.md#lifespan-deps).
 
 **Крок:** 1 (`NewsStore` через `Depends`), далі — у кожному кроці, де з'являлась нова залежність.
@@ -402,7 +409,7 @@ flowchart TD
 
 **Навіщо:** читання стрічки — найчастіший запит; база потрібна лише на промаху. Інвалідація — не пошук ключів, а
 нова версія: `INCR news:version` після COMMIT. Чому саме після COMMIT і саме в middleware — [крок 4](../tutorials/04_middleware_redis/cache.md#commit).
-Трасу MISS → HIT → нова версія — [Життєвий цикл запиту → кеш](request_lifecycle.md#cache); усі ключі —
+Трасу MISS → HIT → нова версія — [Шлях запиту → кеш](request_lifecycle.md#cache); усі ключі —
 [Модель даних → Redis](data_model.md#redis).
 
 `PROMPT_VERSION` — та сама ідея для кешу відповідей моделі: змінили промпт чи модель відповіді — нова версія в
@@ -545,7 +552,7 @@ flowchart TD
 
 **Навіщо:** збір сайту чи аналіз двохсот новин не повинні тримати HTTP-запит. Відповідь — одразу `202 Accepted`
 зі статусом `queued`; клієнт опитує статус. Помилка всередині задачі не губиться: `status: failed` і текст
-помилки. Межа рішення — задача в пам'яті процесу ([Архітектура](architecture.md#inside-api)).
+помилки. Межа рішення — задача в пам'яті процесу ([Архітектура проєкту](architecture.md#inside-api)).
 
 **Крок:** 4, [Фонові задачі](../tutorials/04_middleware_redis/background_jobs.md); аналіз — 7.
 
@@ -620,7 +627,7 @@ fakeredis; `fake_scraper` (`tests/integration/conftest.py`); `FetchPolicy` з я
 
 **Навіщо:** 609 тестів без мережі, ключа й справжнього Telegram. Двійник — не мок: він відхиляє невалідний HTML
 так само, як Telegram (`can't parse entities`), тож тест ловить справжню помилку екранування. Детально —
-[Карта тестів](test_map.md#doubles).
+[Що перевіряють тести](test_map.md#doubles).
 
 **Крок:** 5 (фейкові сервери), 7 (`FakeLLM`), 9 (двійник Telegram).
 
@@ -639,7 +646,7 @@ transport=httpx.ASGITransport(app=app))` (`api.py:174`), polling — справ�
 адмін) довелося б дублювати в боті. Тепер бот — такий самий клієнт, як Mini App чи Postman. Це ідея **BFF**
 (Backend for Frontend) навиворіт: не окремий бекенд для клієнта, а один бекенд і тонкий клієнт, що лише
 перекладає «кнопки» на HTTP. Запуск: адмінський токен на службовому ендпоінті бота — `403`, клієнт
-бота — `201` ([Архітектура → бот](architecture.md#bot-client)).
+бота — `201` ([Архітектура проєкту → бот](architecture.md#bot-client)).
 
 ??? question "Подумай: кожна кнопка тепер — серіалізація JSON туди й назад, хоча бот у режимі webhook живе в тому самому процесі. Хіба це не марнування?"
     Марнування — мікросекунди на JSON. Виграш — **одне** місце для правил і перевірок, а ще: бот можна
@@ -648,7 +655,7 @@ transport=httpx.ASGITransport(app=app))` (`api.py:174`), polling — справ�
 
     Межа цього рішення — швидкість, коли запитів дуже багато, і складні транзакції через кілька ендпоінтів. Для
     бота новин ні те, ні інше не загрожує. Архітектурний тест, що не дасть боту знову імпортувати базу, —
-    [Як розширювати](extending.md#architecture-test).
+    [Як додати новий код](extending.md#architecture-test).
 
 **Крок:** 9, [Структура бота → клієнт API](../tutorials/09_telegram_bot/bot_structure.md#bot-api).
 
@@ -707,7 +714,7 @@ transport=httpx.ASGITransport(app=app))` (`api.py:174`), polling — справ�
 | абстрактний `AbstractNewsRepository` + фейк у пам'яті | одна реалізація; тести на SQLite швидкі й перевіряють справжній SQL |
 | окремий клас `UnitOfWork` | `AsyncSession` уже ним є; межу транзакції проводить `get_db` |
 | сервісний шар `services/` для кожної дії | більшість ендпоінтів — «репозиторій + перевірка»; сценарій виноситься, коли в нього з'являється другий виклик (`analyze_news` — три входи) |
-| черга задач (Celery, RQ, arq) | задачі короткі, процес один; `BackgroundTasks` + статус у Redis + цикл розкладу достатньо — межу описано в [Архітектура](architecture.md#inside-api) |
+| черга задач (Celery, RQ, arq) | задачі короткі, процес один; `BackgroundTasks` + статус у Redis + цикл розкладу достатньо — межу описано в [Архітектура проєкту](architecture.md#inside-api) |
 | інтерфейс «на майбутнє» з однією реалізацією | `LLMClient` виправданий: провайдерів справді два, а тестам потрібен третій — `FakeLLM` |
 | окремий брокер повідомлень (Kafka, RabbitMQ) | Pub/Sub Redis покриває «онови екран»; Redis уже є |
 
@@ -753,10 +760,10 @@ flowchart TD
     class RP,MD,PR,SC success
 ```
 
-Конкретні рецепти з переліком файлів і тестів — [Як розширювати](extending.md).
+Конкретні рецепти з переліком файлів і тестів — [Як додати ендпоінт, міграцію чи кнопку бота у FastAPI](extending.md).
 
 ## Що далі { #next }
 
-[Карта тестів](test_map.md) — як кожен з цих патернів перевіряється і що в тестах справжнє.
+[Тести FastAPI проєкту: що перевіряють, а що пропускають](test_map.md) — як кожен з цих патернів перевіряється і що в тестах справжнє.
 
 **Офіційна документація:** [Dependencies](https://fastapi.tiangolo.com/uk/tutorial/dependencies/) — `Depends` і псевдоніми `Annotated`; [Advanced Dependencies](https://fastapi.tiangolo.com/uk/advanced/advanced-dependencies/) — `scope`, `max_concurrency`; [SQLAlchemy: Session Basics](https://docs.sqlalchemy.org/en/21/orm/session_basics.html) — `commit`, `rollback`, `flush`.

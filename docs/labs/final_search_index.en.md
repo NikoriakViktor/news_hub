@@ -1,11 +1,18 @@
-# Final Lab. A Search Index { #final }
+---
+title: "Slow LIKE in PostgreSQL: a pg_trgm Index and EXPLAIN"
+description: "How to speed up substring search in PostgreSQL: why a B-tree does not help LIKE with a leading percent, a pg_trgm GIN index, CONCURRENTLY and a plan test."
+---
+
+# Slow LIKE in PostgreSQL: a pg_trgm Index and EXPLAIN { #final }
+
+**In short.** An ordinary index does not help a `LIKE '%word%'` search because the pattern starts with `%`. You need the `pg_trgm` extension and a GIN index that searches by groups of three characters: on 200,000 rows the query went from 15 to 0.09 ms. First look with `EXPLAIN` which column the code searches, and put the index on it.
 
 | | |
 |---|---|
 | Starting point | [step 12](../tutorials/12_ci_cd/index.md) — `steps/12_ci_cd` |
 | What it trains | a query plan (`EXPLAIN`), the `pg_trgm` trigram index, a migration without locking the table, model ↔ migration ↔ `alembic check`, a test that checks the plan of the real query |
 | Difficulty | ★★★ |
-| Estimated time | 4–6 h + presentation |
+| Estimated time | 4–6 h |
 | Ready patch | [`news_hub_search_index.patch`](news_hub_search_index.patch) |
 
 ## Story { #story }
@@ -507,10 +514,10 @@ $ docker compose exec postgres psql -U news -d news_hub -c '\d news' | grep trgm
 
 ## After the lab: your own extension { #own-project }
 
-The final work is your own extension of News Hub (or your own project on the same stack). What counts is not the amount of code but
+Next comes your own extension of News Hub (or your own project on the same stack). What counts is not the amount of code but
 **your** decisions: what you added, how you checked it, what you measured.
 
-| | Required | Nice to have |
+| | Start with this | If you want more |
 |---|---|---|
 | code | a package with modules by responsibility, types in public functions | `mypy --strict` |
 | data | PostgreSQL or SQLite + Alembic migrations; constraints in the schema (`UNIQUE`, `CHECK`, FK) | Redis for a cache or counters |
@@ -533,11 +540,11 @@ Topics that sit well on News Hub: a new RSS source + trigram search + a daily LL
 | 4. MVP features | endpoints or bot commands, each with a test | tests in CI |
 | 5. running | `Dockerfile`, `docker-compose.yml`, `.env.example` | `docker compose up --wait` on a clean machine |
 | 6. audit | indexes for the real queries, `EXPLAIN` | the plan shows the index where you expect it |
-| 7. presentation | 5–7 minutes, a demo | the checklist below |
+| 7. showing it | 5–7 minutes, a demo | the checklist below |
 
-## Presenting the project { #defense }
+## How to Show Your Project { #defense }
 
-5–7 minutes, with a demo. The structure:
+To colleagues, at a job interview, at a meetup or to future users. 5–7 minutes with a demo are enough. The structure:
 
 1. **The problem** (30–60 s): one concrete person, their situation and how much the problem costs them. Not "many people
    have a problem with the news".
@@ -548,9 +555,9 @@ Topics that sit well on News Hub: a new RSS source + trigram search + a daily LL
    `EXPLAIN ANALYZE`, PostgreSQL 16" is a story that people will remember.
 5. **What exists and what comes next** (30 s): honestly separate what is done from the plans; the next steps are measurable.
 
-### Checklist before the talk { #defense-checklist }
+### Checklist before showing it { #defense-checklist }
 
-- [ ] The stack is up **before** the talk: `docker compose up --wait`, the smoke script is green.
+- [ ] The stack is up **before** you show it: `docker compose up --wait`, the smoke script is green.
 - [ ] The data is prepared: fixtures, a site snapshot, the Telegram twin — no "I will just register now".
 - [ ] There is a backup plan — a video of the same scenario: the network goes down exactly when you need it.
 - [ ] A large font in the terminal and the browser; ≤ 12 slides, one idea per slide.
@@ -558,7 +565,7 @@ Topics that sit well on News Hub: a new RSS source + trigram search + a daily LL
 - [ ] The README and the slides show only what really works; plans are marked as plans.
 - [ ] Numbers come from measurements (the command, the data, the version), assumptions are marked as assumptions.
 
-### Questions worth preparing for { #defense-questions }
+### Questions you will be asked { #defense-questions }
 
 1. Who already uses it? Whom did you talk to about the problem?
 2. How is it better than what people do now?

@@ -1,4 +1,11 @@
-# Lab 4. The Editor Role { #lab-04 }
+---
+title: "FastAPI RBAC Example: Add an Editor Role, 401 vs 403"
+description: "A role based access control example in FastAPI: a second role in JWT, a require_editor dependency, when to answer 401 or 403, and a test for new endpoints."
+---
+
+# FastAPI RBAC Example: Add an Editor Role, 401 vs 403 { #lab-04 }
+
+**In short.** The role is written in the JWT and checked by a FastAPI dependency: `require_editor` lets the editor and the admin in, `require_admin` only the admin. No token or an invalid one: answer `401`. The token is right but the rights are missing: `403`. An unknown role also gets `403`, not access by default.
 
 | | |
 |---|---|
