@@ -15,7 +15,7 @@ description: "HTTP and REST API basics with examples: request and response, meth
 
 Dmytro has notes on a server, and Taras has a phone app that wants to show them. What is the first question? Not "which framework", but **what actually travels between the client and the server**. That is where we start.
 
-1. **[An HTTP Request and Response from the Inside](http_anatomy.md)**: *what is a message made of?* You will see an HTTP request byte by byte, like a letter: the first line, the headers, the body. And you will find out where FastAPI takes each parameter of your function from.
+1. **[HTTP Request Structure Explained: Headers, Body, Cookies](http_anatomy.md)**: *what is a message made of?* You will see an HTTP request byte by byte, like a letter: the first line, the headers, the body. And you will find out where FastAPI takes each parameter of your function from.
 2. **[HTTP Methods](http_methods.md)**: *what does the action in the first line mean?* Why a `GET` can be safely repeated and a `POST` cannot. What safety and idempotency are, and what follows from them for caching.
 3. **[HTTP Status Codes for REST APIs: List and When to Use](status_codes.md)**: *how does the server say how it all ended?* The status code is the first thing a client looks at. Who is to blame, whether to retry, whether the response can be cached: all of it is in three digits.
 4. **[REST API Principles Explained with Examples](rest_principles.md)**: *how do methods and codes add up to a whole style?* Fielding's constraints: which of them modern JSON APIs follow strictly, and why.
@@ -40,7 +40,7 @@ The same sequence as a reference table: each chapter and the code it is built on
 
 | Chapter | Code | Status |
 |---|---|---|
-| [An HTTP Request and Response from the Inside](http_anatomy.md) | `examples/http_anatomy/inspect_app.py`, `raw_client.py` | ready |
+| [HTTP Request Structure Explained: Headers, Body, Cookies](http_anatomy.md) | `examples/http_anatomy/inspect_app.py`, `raw_client.py` | ready |
 | [HTTP Methods: Safety, Idempotency, Caching](http_methods.md) | `examples/http_anatomy/methods_app.py` | ready |
 | [HTTP Status Codes for REST APIs: List and When to Use](status_codes.md) | `examples/http_anatomy/codes_app.py` | ready |
 | [REST API Principles Explained with Examples](rest_principles.md) | `examples/http_anatomy/memory_app.py`, `cache_app.py`, `cache_demo.py` | ready |
@@ -61,6 +61,6 @@ The same sequence as a reference table: each chapter and the code it is built on
 
 [`examples/meteo_api`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/meteo_api): the weather station API: REST, a gRPC version for comparison, a map client (chapters 12–14).
 
-Next: [An HTTP Request and Response from the Inside](http_anatomy.md): what one message is made of; the whole part stands on this.
+Next: [HTTP Request Structure Explained: Headers, Body, Cookies](http_anatomy.md): what one message is made of; the whole part stands on this.
 
 **Official documentation:** [MDN: HTTP](https://developer.mozilla.org/en-US/docs/Web/HTTP): methods, headers, codes; [Tutorial — User Guide](https://fastapi.tiangolo.com/tutorial/): the official order of topics.

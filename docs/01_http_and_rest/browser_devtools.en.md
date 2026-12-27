@@ -414,7 +414,7 @@ The browser and requests introduced themselves differently, and the server sees 
 
 The **Fetch/XHR** filter leaves only the requests made by JavaScript. Here it is `api/news.json`: it already has everything that will later appear in the DOM: time, headline, address, machine-readable time. You can take it with an HTTP client without HTML and without selectors (the output of `01_raw_vs_dom.py` in [step 2](#view-source): `items: 4`).
 
-But this is the **internal** interface of the site. Nobody promised that it will not change tomorrow, and the same rules apply to it as to HTML: terms of use, request rate, an honest `User-Agent` ([Responsible Scraping](scraping_responsibly.md#javascript)).
+But this is the **internal** interface of the site. Nobody promised that it will not change tomorrow, and the same rules apply to it as to HTML: terms of use, request rate, an honest `User-Agent` ([Web Scraping: the Rules](scraping_responsibly.md#javascript)).
 
 ### "Copy as cURL" and why you must remove the session from it { #copy-as-curl }
 
@@ -655,7 +655,7 @@ Whether you may take this data at all, how often, and whether there is no RSS: [
 |---|---|
 | [`tests/fixtures/rbc_newsline_item.html`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/tests/fixtures/rbc_newsline_item.html) | a fragment copied from the inspector, with the path in a comment |
 | `parser.py`: `parse_rbc_news` | the rbc.ua news is in the HTML from the network, so the parser works with BeautifulSoup without a browser ([Step 1 → The parser](../tutorials/01_fastapi_basics/parser.md)) |
-| `scraper.py`: `HEADERS` | the bot names itself instead of copying a browser's `User-Agent` ([Responsible Scraping](scraping_responsibly.md#user-agent)) |
+| `scraper.py`: `HEADERS` | the bot names itself instead of copying a browser's `User-Agent` ([Web Scraping: the Rules](scraping_responsibly.md#user-agent)) |
 | [`examples/browser_devtools/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/browser_devtools) | a demo feed in JavaScript: the three views, Network, the console, a fixture, a test without a network |
 
 ## Summary { #summary }

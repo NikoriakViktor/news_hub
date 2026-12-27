@@ -426,7 +426,7 @@ The other typical mistakes:
 | broadcasting without a `try` on every socket | one vanished client stops the broadcast for the rest | catch the error on each one, remove the dead |
 | `ConnectionManager` in memory with several workers | clients of different processes do not see each other's messages | Redis Pub/Sub |
 | `HTTPException` in a WebSocket route | the client gets no understandable reason | `WebSocketException(code=1008, reason=...)` |
-| a WebSocket token in the query without HTTPS and with a long lifetime | the token ends up in access logs ([An HTTP Request and Response from the Inside](http_anatomy.md)) | a short-lived token only for connecting, or a first message |
+| a WebSocket token in the query without HTTPS and with a long lifetime | the token ends up in access logs ([HTTP Request Structure Explained: Headers, Body, Cookies](http_anatomy.md)) | a short-lived token only for connecting, or a first message |
 | a webhook without signature checking | anyone can trigger your processing | HMAC + time + a log of ids |
 | long processing inside a webhook | the sender did not wait for the answer and repeats | `2xx` at once, processing in the background |
 | `sse-starlette` in new code on FastAPI ≥ 0.135 | an unnecessary dependency | `fastapi.sse.EventSourceResponse` |

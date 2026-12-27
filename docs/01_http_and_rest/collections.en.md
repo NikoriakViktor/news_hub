@@ -78,7 +78,7 @@ Let's start with the path. There are a few conventions here. The standard does n
 | an item is the collection + id | `/notes/42` | — |
 | a nested resource only when it does not exist without its parent | `/notes/42/comments` | a comment belongs to a note |
 | no deeper than one level | `/comments/7`, not `/users/1/notes/42/comments/7` | long addresses are fragile and duplicate relations that the data already has |
-| the trailing slash: the same everywhere | without it | otherwise a `307` instead of data ([An HTTP Request and Response from the Inside](http_anatomy.md#not-reached)) |
+| the trailing slash: the same everywhere | without it | otherwise a `307` instead of data ([HTTP Request and Response](http_anatomy.md#not-reached)) |
 
 The singular (`/note/42`) also occurs, including in books about FastAPI. English has irregular plurals, and some people choose the singular to avoid them. Both options work. What is bad is mixing them in one API.
 

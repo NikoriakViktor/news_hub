@@ -33,7 +33,7 @@ Which of them is right, and what exactly has to change? Someone else's server pr
 
 ## The idea at a high level: a courier with a letter { #mental-model }
 
-In [An HTTP Request and Response from the Inside](http_anatomy.md) we agreed: an HTTP request is a letter. An HTTP client is a **courier service** that delivers this letter and brings back the answer.
+In [HTTP Request Structure Explained: Headers, Body, Cookies](http_anatomy.md) we agreed: an HTTP request is a letter. An HTTP client is a **courier service** that delivers this letter and brings back the answer.
 
 ??? question "Think: what does a courier have to do to deliver a letter and come back with the answer? Where can they get stuck?"
     Roughly these steps:
@@ -972,7 +972,7 @@ All the traps of this page in one table: what is done wrong, how it ends, and ho
 
 When a client behaves strangely, do not guess in the code. Look at what really went over the network and at which step of the diagram the courier got stuck.
 
-- **What was really sent**: `response.request.headers` (`requests`, `httpx`) and `resp.request_info` (`aiohttp`). Or a temporary endpoint that returns `request.headers`, like `/echo` in the example or `/inspect` in [An HTTP Request and Response from the Inside](http_anatomy.md#wire).
+- **What was really sent**: `response.request.headers` (`requests`, `httpx`) and `resp.request_info` (`aiohttp`). Or a temporary endpoint that returns `request.headers`, like `/echo` in the example or `/inspect` in [HTTP Request and Response](http_anatomy.md#wire).
 - **Where exactly it hangs**: the type of the exception. `ConnectTimeout` (could not connect), `ReadTimeout` (connected, the server is silent), `PoolTimeout` (waited for your own connection; the server has nothing to do with it).
 - **The library log**: `logging.basicConfig(level=logging.DEBUG)` shows the lines of `httpx` / `httpcore` and `urllib3` (`requests`): new connections, reuse, redirects.
 - **Compare with `curl -v URL`**: if `curl` gets the data and Python does not, the difference is in the headers (`User-Agent`, `Accept`) or in a proxy from environment variables (`HTTP_PROXY`, `HTTPS_PROXY`), which all three libraries read by themselves (`aiohttp` with `trust_env=True`).

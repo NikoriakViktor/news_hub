@@ -785,7 +785,7 @@ async def in_thread():
 
 Парсер дістає з розмітки **рядки**. Він не знає, чи `"99:99"` — час, чи адреса справді веде на rbc.ua, чи заголовок не сміття. Усе, що він дав, — дані з чужого сайту, і їм не можна вірити більше, ніж самому сайту.
 
-Тому в News Hub парсер віддає сирі словники (з кроку 2 — тип `RawNews`), а перевіряє їх модель Pydantic `NewsItem`. `validate_news` ділить результат на перевірені новини й відхилені з причинами ([Межа довіри](../02_typing_and_pydantic/trust_boundary.md#html)):
+Тому в News Hub парсер віддає сирі словники (з кроку 2 — тип `RawNews`), а перевіряє їх модель Pydantic `NewsItem`. `validate_news` ділить результат на перевірені новини й відхилені з причинами ([Де перевіряти дані](../02_typing_and_pydantic/trust_boundary.md#html)):
 
 ```mermaid
 flowchart TD
@@ -920,7 +920,7 @@ flowchart TD
     class S3 success
 ```
 
-А чи потрібен BeautifulSoup узагалі, чи в сайту є RSS або API, — на наступній сторінці: [Скрапінг відповідально → як обрати](scraping_responsibly.md#choose).
+А чи потрібен BeautifulSoup узагалі, чи в сайту є RSS або API, — на наступній сторінці: [Веб скрапінг: правила → як обрати](scraping_responsibly.md#choose).
 
 ## Типові помилки { #mistakes }
 

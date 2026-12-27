@@ -234,7 +234,7 @@ A simple rule: **do not collect what is not needed for your purpose.** News Hub 
 
 BeautifulSoup parses **the HTML that came over the network**. Many modern sites send an almost empty page with `<div id="root"></div>` and a script that loads the data with a separate request and draws it in the browser. Such HTML simply has no news in it.
 
-How to check this: compare "view page source" (`Ctrl+U`, what the scraper will get) with the inspector (F12 → Elements, the tree after the scripts). If the news is only in the inspector, the page is drawn by JavaScript. Step by step, with a demo feed in JavaScript and real output: [A Page Through the Browser's Eyes](browser_devtools.md#view-source).
+How to check this: compare "view page source" (`Ctrl+U`, what the scraper will get) with the inspector (F12 → Elements, the tree after the scripts). If the news is only in the inspector, the page is drawn by JavaScript. Step by step, with a demo feed in JavaScript and real output: [DevTools: Network and Elements](browser_devtools.md#view-source).
 
 What to do, in order of preference:
 

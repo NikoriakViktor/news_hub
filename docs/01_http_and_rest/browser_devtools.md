@@ -225,9 +225,9 @@ items: 4
 ??? question "Подумай: `BeautifulSoup(page.content())` знайшов 4 новини. Чому б тоді не брати завжди сторінку з Playwright і не морочитися з Network?"
     Можна, але це найдорожчий шлях. Playwright запускає справжній браузер: окремий процес, сотні мегабайтів пам'яті, завантаження стилів, скриптів і всього, що тягне сторінка. Кожна сторінка — секунди замість мілісекунд.
 
-    А дані, з яких браузер малює новини, вже лежать у JSON: один запит, жодного HTML і жодного селектора. Браузер без вікна — останній варіант, коли інших немає ([Скрапінг відповідально → JavaScript](scraping_responsibly.md#javascript)).
+    А дані, з яких браузер малює новини, вже лежать у JSON: один запит, жодного HTML і жодного селектора. Браузер без вікна — останній варіант, коли інших немає ([Веб скрапінг: правила → JavaScript](scraping_responsibly.md#javascript)).
 
-У стрічці rbc.ua новини є в HTML з мережі: справжня сторінка `/ukr/news` дала `parse_rbc_news` 32 новини без браузера ([Скрапінг відповідально → JavaScript](scraping_responsibly.md#javascript)). Тому парсер News Hub працює на BeautifulSoup.
+У стрічці rbc.ua новини є в HTML з мережі: справжня сторінка `/ukr/news` дала `parse_rbc_news` 32 новини без браузера ([Веб скрапінг: правила → JavaScript](scraping_responsibly.md#javascript)). Тому парсер News Hub працює на BeautifulSoup.
 
 !!! tip "Вимкнути JavaScript"
     У Chrome: DevTools → `Ctrl+Shift+P` (меню команд) → «Disable JavaScript», потім онови сторінку. Що лишилося на екрані — приблизно те, що отримає скрапер. У Firefox те саме — налаштування `javascript.enabled` в `about:config`.
@@ -384,7 +384,7 @@ sequenceDiagram
 
 - **Status Code** — `200`; а якщо `301`/`302`, то сторінка живе за іншою адресою ([Коди відповідей HTTP: список, значення і коли який](status_codes.md));
 - **Content-Type** — тип і `charset`. Тут `text/html` без `charset`: саме це дало кракозябри в `resp.text` ([крок 2](#view-source));
-- **Cache-Control**, `ETag`, `Last-Modified` — як часто сторінку має сенс завантажувати ([Скрапінг відповідально → кеш](scraping_responsibly.md#caching));
+- **Cache-Control**, `ETag`, `Last-Modified` — як часто сторінку має сенс завантажувати ([Веб скрапінг: правила → кеш](scraping_responsibly.md#caching));
 - **Set-Cookie** — сервер почав сесію;
 - **Request Headers → User-Agent** — як назвався браузер;
 - колонка **Size** — скільки байтів прийшло (стиснених) і скільки займає ресурс.
@@ -396,13 +396,13 @@ User-Agent requests: python-requests/2.34.2
 Set-Cookie у відповіді: demo_session=dmytro-demo-123; Path=/; HttpOnly; SameSite=Lax
 ```
 
-Браузер і requests назвались по-різному, і сервер це бачить. Тому сторінка, яку ти бачиш у браузері, і сторінка, яку отримав скрапер, можуть відрізнятися: деякі сайти віддають ботам іншу розмітку або `403`. Підставляти в скрапер рядок браузера — маскування; чесний `User-Agent` називає бота і дає контакт ([Скрапінг відповідально → `User-Agent`](scraping_responsibly.md#user-agent)).
+Браузер і requests назвались по-різному, і сервер це бачить. Тому сторінка, яку ти бачиш у браузері, і сторінка, яку отримав скрапер, можуть відрізнятися: деякі сайти віддають ботам іншу розмітку або `403`. Підставляти в скрапер рядок браузера — маскування; чесний `User-Agent` називає бота і дає контакт ([Веб скрапінг: правила → `User-Agent`](scraping_responsibly.md#user-agent)).
 
 ### JSON, з якого сторінка малює себе { #json }
 
 Фільтр **Fetch/XHR** залишає лише запити, які зробив JavaScript. Тут це `api/news.json`: у ньому вже є все, що потім з'явиться в DOM, — час, заголовок, адреса, машинний час. Його можна взяти HTTP-клієнтом без HTML і без селекторів (вивід `01_raw_vs_dom.py` у [кроці 2](#view-source): `items: 4`).
 
-Але це **внутрішній** інтерфейс сайту. Ніхто не обіцяв, що він не зміниться завтра, і на нього поширюються ті самі правила, що на HTML: умови використання, темп запитів, чесний `User-Agent` ([Скрапінг відповідально](scraping_responsibly.md#javascript)).
+Але це **внутрішній** інтерфейс сайту. Ніхто не обіцяв, що він не зміниться завтра, і на нього поширюються ті самі правила, що на HTML: умови використання, темп запитів, чесний `User-Agent` ([Веб скрапінг: правила](scraping_responsibly.md#javascript)).
 
 ### «Copy as cURL» і чому з нього треба прибрати сесію { #copy-as-curl }
 
@@ -596,7 +596,7 @@ flowchart TD
     class P4 warning
 ```
 
-Чи можна брати ці дані взагалі, як часто і чи немає RSS — [Скрапінг відповідально → як обрати](scraping_responsibly.md#choose).
+Чи можна брати ці дані взагалі, як часто і чи немає RSS — [Веб скрапінг: правила → як обрати](scraping_responsibly.md#choose).
 
 ## Типові помилки { #mistakes }
 
@@ -635,7 +635,7 @@ flowchart TD
 |---|---|
 | [`tests/fixtures/rbc_newsline_item.html`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/tests/fixtures/rbc_newsline_item.html) | фрагмент, скопійований з інспектора, зі шляхом у коментарі |
 | `parser.py`: `parse_rbc_news` | новини rbc.ua є в HTML з мережі, тож парсер працює на BeautifulSoup без браузера ([Крок 1 → Парсер](../tutorials/01_fastapi_basics/parser.md)) |
-| `scraper.py`: `HEADERS` | бот називає себе сам, а не копіює `User-Agent` браузера ([Скрапінг відповідально](scraping_responsibly.md#user-agent)) |
+| `scraper.py`: `HEADERS` | бот називає себе сам, а не копіює `User-Agent` браузера ([Веб скрапінг: правила](scraping_responsibly.md#user-agent)) |
 | [`examples/browser_devtools/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/browser_devtools) | демо-стрічка на JavaScript: три погляди, Network, консоль, фікстура, тест без мережі |
 
 ## Підсумок { #summary }
