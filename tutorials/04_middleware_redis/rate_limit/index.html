@@ -8,7 +8,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Ти обмежиш частоту найдорожчого запиту агрегатора: не більше 5 зборів за хвилину з однієї адреси. Ти зрозумієш, як працює лічильник з TTL у Redis, чому…">
+        <meta name="description" content="Обмеження запитів у middleware FastAPI: лічильник у Redis, INCR і EXPIRE однією транзакцією, 429 з Retry-After, X-RateLimit і що робити без Redis.">
       
       
         <meta name="author" content="Viktor Nikoriak">
@@ -37,7 +37,7 @@
     
     
       
-        <title>Rate limit: 429 і Retry-After — FastAPI</title>
+        <title>FastAPI rate limit middleware: Redis INCR і EXPIRE</title>
       
     
     
@@ -81,8 +81,8 @@
     <meta property="og:type" content="article">
 <meta property="og:site_name" content="News Hub — книга FastAPI">
 <meta property="og:locale" content="uk_UA">
-<meta property="og:title" content="Rate limit: 429 і Retry-After — FastAPI">
-<meta property="og:description" content="FastAPI від типів і Pydantic до Docker, Compose і CI/CD — на прикладі новинного агрегатора">
+<meta property="og:title" content="FastAPI rate limit middleware: Redis INCR і EXPIRE">
+<meta property="og:description" content="Обмеження запитів у middleware FastAPI: лічильник у Redis, INCR і EXPIRE однією транзакцією, 429 з Retry-After, X-RateLimit і що робити без Redis.">
 <meta property="article:author" content="https://nikoriak.dev/about/">
 <meta property="og:url" content="https://nikoriak.dev/news_hub/tutorials/04_middleware_redis/rate_limit/">
 <meta property="og:image" content="https://nikoriak.dev/news_hub/assets/og-card.png">
@@ -90,11 +90,11 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="News Hub — книга FastAPI">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Rate limit: 429 і Retry-After — FastAPI">
-<meta name="twitter:description" content="FastAPI від типів і Pydantic до Docker, Compose і CI/CD — на прикладі новинного агрегатора">
+<meta name="twitter:title" content="FastAPI rate limit middleware: Redis INCR і EXPIRE">
+<meta name="twitter:description" content="Обмеження запитів у middleware FastAPI: лічильник у Redis, INCR і EXPIRE однією транзакцією, 429 з Retry-After, X-RateLimit і що робити без Redis.">
 <meta name="twitter:image" content="https://nikoriak.dev/news_hub/assets/og-card.png">
 
-  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": ["TechArticle", "Chapter"], "@id": "https://nikoriak.dev/news_hub/tutorials/04_middleware_redis/rate_limit/#chapter", "headline": "Rate limit: 429 і Retry-After", "name": "Rate limit: 429 і Retry-After", "description": "Ти обмежиш частоту найдорожчого запиту агрегатора: не більше 5 зборів за хвилину з однієї адреси. Ти зрозумієш, як працює лічильник з TTL у Redis, чому…", "url": "https://nikoriak.dev/news_hub/tutorials/04_middleware_redis/rate_limit/", "mainEntityOfPage": "https://nikoriak.dev/news_hub/tutorials/04_middleware_redis/rate_limit/", "image": "https://nikoriak.dev/news_hub/assets/og-card.png", "inLanguage": "uk", "isAccessibleForFree": true, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@id": "https://nikoriak.dev/news_hub/#book"}, "author": {"@type": "Person", "@id": "https://nikoriak.dev/about/#person", "url": "https://nikoriak.dev/about/", "name": "Віктор Нікоряк"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "News Hub — книга про FastAPI", "item": "https://nikoriak.dev/news_hub/"}, {"@type": "ListItem", "position": 2, "name": "Проєкт на FastAPI з нуля: агрегатор новин за 15 кроків", "item": "https://nikoriak.dev/news_hub/tutorials/"}, {"@type": "ListItem", "position": 3, "name": "Крок 4. Middleware, кеш і Redis", "item": "https://nikoriak.dev/news_hub/tutorials/04_middleware_redis/"}, {"@type": "ListItem", "position": 4, "name": "Rate limit: 429 і Retry-After", "item": "https://nikoriak.dev/news_hub/tutorials/04_middleware_redis/rate_limit/"}]}]}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": ["TechArticle", "Chapter"], "@id": "https://nikoriak.dev/news_hub/tutorials/04_middleware_redis/rate_limit/#chapter", "headline": "FastAPI rate limit middleware: Redis INCR і EXPIRE", "name": "FastAPI rate limit middleware: Redis INCR і EXPIRE", "description": "Обмеження запитів у middleware FastAPI: лічильник у Redis, INCR і EXPIRE однією транзакцією, 429 з Retry-After, X-RateLimit і що робити без Redis.", "url": "https://nikoriak.dev/news_hub/tutorials/04_middleware_redis/rate_limit/", "mainEntityOfPage": "https://nikoriak.dev/news_hub/tutorials/04_middleware_redis/rate_limit/", "image": "https://nikoriak.dev/news_hub/assets/og-card.png", "inLanguage": "uk", "isAccessibleForFree": true, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@id": "https://nikoriak.dev/news_hub/#book"}, "author": {"@type": "Person", "@id": "https://nikoriak.dev/about/#person", "url": "https://nikoriak.dev/about/", "name": "Віктор Нікоряк"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "News Hub — книга про FastAPI", "item": "https://nikoriak.dev/news_hub/"}, {"@type": "ListItem", "position": 2, "name": "Проєкт на FastAPI з нуля: агрегатор новин за 15 кроків", "item": "https://nikoriak.dev/news_hub/tutorials/"}, {"@type": "ListItem", "position": 3, "name": "FastAPI і Redis у проєкті: кеш, ліміт і журнал запитів", "item": "https://nikoriak.dev/news_hub/tutorials/04_middleware_redis/"}, {"@type": "ListItem", "position": 4, "name": "FastAPI rate limit middleware: Redis INCR і EXPIRE", "item": "https://nikoriak.dev/news_hub/tutorials/04_middleware_redis/rate_limit/"}]}]}</script>
 </head>
   
   
@@ -161,7 +161,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Rate limit: 429 і Retry-After
+              FastAPI rate limit middleware: Redis INCR і EXPIRE
             
           </span>
         </div>
@@ -1822,7 +1822,7 @@
   <span class="md-ellipsis">
     
   
-  Репозиторій замість NewsStore
+  Репозиторій і upsert
 
     
   </span>
@@ -1849,7 +1849,7 @@
   <span class="md-ellipsis">
     
   
-  Сесія на запит і COMMIT
+  get_db: сесія на запит
 
     
   </span>
@@ -1876,7 +1876,7 @@
   <span class="md-ellipsis">
     
   
-  Що отримує ендпоінт
+  Annotated і Depends
 
     
   </span>
@@ -1903,7 +1903,7 @@
   <span class="md-ellipsis">
     
   
-  Повний CRUD
+  CRUD і коди відповідей
 
     
   </span>
@@ -2076,7 +2076,7 @@
   <span class="md-ellipsis">
     
   
-  Middleware
+  Журнал запитів і request ID
 
     
   </span>
@@ -2103,7 +2103,7 @@
   <span class="md-ellipsis">
     
   
-  Кеш стрічки в Redis
+  Кеш і його скидання
 
     
   </span>
@@ -2425,7 +2425,7 @@
   <span class="md-ellipsis">
     
   
-  Фоновий збір: 202 і статус
+  Довга задача і статус
 
     
   </span>
@@ -5825,9 +5825,10 @@
   
 
 
-<h1 id="rate-limit-429-і-retry-after">Rate limit: <code>429</code> і <code>Retry-After</code><a class="headerlink" href="#rate-limit-429-і-retry-after" title="Permanent link">&para;</a></h1>
+<h1 id="fastapi-rate-limit-middleware-redis-incr-і-expire">FastAPI rate limit middleware: Redis INCR і EXPIRE<a class="headerlink" href="#fastapi-rate-limit-middleware-redis-incr-і-expire" title="Permanent link">&para;</a></h1>
 <div class="nk-author">Автор: <a rel="author" href="https://nikoriak.dev/about/">Віктор Нікоряк</a></div>
 
+<p><strong>Коротко.</strong> Для ліміту «5 запитів за хвилину з однієї адреси» досить лічильника в Redis: <code>INCR</code> і <code>EXPIRE … NX</code> однією транзакцією, щоб ключ не лишився без строку життя. Понад ліміт middleware сам відповідає <code>429</code> із заголовком <code>Retry-After</code>, і запит не доходить до ендпоінта й бази.</p>
 <blockquote>
 <p>Крок 4 · розділ 3 з 4. Код: <a href="https://github.com/NikoriakViktor/news_hub/blob/main/steps/04_middleware_redis/news_hub/middleware.py"><code>news_hub/middleware.py</code></a>.
 Теорія: <a href="../../../06_middleware_cache_jobs/">Частина VI. Middleware, кеш і фонові задачі</a>.</p>
@@ -6446,7 +6447,7 @@
 </details>
 <h2 id="next">Що далі<a class="headerlink" href="#next" title="Permanent link">&para;</a></h2>
 <p>Тепер збір не можна смикати без меж. Але кожен дозволений збір і далі тримає клієнта, поки сім сторінок завантажуються одна за одною. Наступний розділ — як відповісти одразу, а збирати вже після відповіді.</p>
-<p><strong>Далі:</strong> <a href="../background_jobs/">Фоновий збір: <code>202</code> і статус задачі</a>.</p>
+<p><strong>Далі:</strong> <a href="../background_jobs/">FastAPI: довга задача у фоні та її статус через 202</a>.</p>
 <p>Чотири алгоритми rate limit на однаковому трафіку й де ставити ліміт — nginx чи застосунок — у <a href="../../../06_middleware_cache_jobs/rate_limiting/">Частині VI: rate limiting</a>.</p>
 <p><strong>Офіційна документація:</strong> <a href="https://redis.io/docs/latest/commands/incr/">Redis: INCR</a> — лічильник і rate limit; <a href="https://fastapi.tiangolo.com/tutorial/middleware/">Middleware</a> — код навколо кожного запиту.</p>
 
@@ -6457,6 +6458,9 @@
 
 
 
+
+  
+  
 
 
 
@@ -6500,7 +6504,7 @@
       <nav class="md-footer__inner md-grid" aria-label="Футер" >
         
           
-          <a href="../cache/" class="md-footer__link md-footer__link--prev" aria-label="Назад: Кеш стрічки в Redis">
+          <a href="../cache/" class="md-footer__link md-footer__link--prev" aria-label="Назад: Кеш і його скидання">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
@@ -6510,20 +6514,20 @@
                 Назад
               </span>
               <div class="md-ellipsis">
-                Кеш стрічки в Redis
+                Кеш і його скидання
               </div>
             </div>
           </a>
         
         
           
-          <a href="../background_jobs/" class="md-footer__link md-footer__link--next" aria-label="Вперед: Фоновий збір: 202 і статус">
+          <a href="../background_jobs/" class="md-footer__link md-footer__link--next" aria-label="Вперед: Довга задача і статус">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Вперед
               </span>
               <div class="md-ellipsis">
-                Фоновий збір: 202 і статус
+                Довга задача і статус
               </div>
             </div>
             <div class="md-footer__button md-icon">
