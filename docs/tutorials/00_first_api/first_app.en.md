@@ -1,7 +1,7 @@
 # The First API in 13 Lines
 
 > Step 0 · section 1 of 2. Code: [`examples/first_api/main.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/first_api/main.py).
-> Theory: [An HTTP Request and Response from the Inside](../../01_http_and_rest/http_anatomy.md), [Status Codes](../../01_http_and_rest/status_codes.md).
+> Theory: [HTTP Request Structure Explained: Headers, Body, Cookies](../../01_http_and_rest/http_anatomy.md), [HTTP Status Codes for REST APIs: List and When to Use](../../01_http_and_rest/status_codes.md).
 
 > **What you will take away from this section.** You will start your own server and get JSON from it in the browser and with `curl`. You will understand how FastAPI connects an address with a function, and how the type annotation `news_id: int` turns into a check of the incoming data. You will see your first `422` error, learn to read it and open the `/docs` documentation that nobody wrote by hand.
 
@@ -178,7 +178,7 @@ content-type: application/json
 
 `-i` shows the response **headers**, the service lines before the body. `content-type: application/json`: the server tells the client "the body holds JSON"; `content-length: 56` is the size of the body in bytes (Cyrillic takes 2 bytes per letter).
 
-A response is read from top to bottom. The first line is the **status line**: the protocol version, the code and its name. Then come the headers, one per line, in the form `name: value`. An empty line separates the headers from the **body**. The date in `date` will be your own; a repeated run gives the rest the same. The structure of a request and a response is described in detail in [An HTTP Request and Response from the Inside](../../01_http_and_rest/http_anatomy.md).
+A response is read from top to bottom. The first line is the **status line**: the protocol version, the code and its name. Then come the headers, one per line, in the form `name: value`. An empty line separates the headers from the **body**. The date in `date` will be your own; a repeated run gives the rest the same. The structure of a request and a response is described in detail in [HTTP Request Structure Explained: Headers, Body, Cookies](../../01_http_and_rest/http_anatomy.md).
 
 ## The first error: `422` { #error-422 }
 

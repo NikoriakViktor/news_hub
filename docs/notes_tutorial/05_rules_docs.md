@@ -190,7 +190,7 @@ class NoteUpdate(BaseModel):
 {"done": true} → 200 {"id": 1, "title": "Купити молоко", "done": true}
 ```
 
-Тепер помилка там, де їй місце: **вхід** не пройшов перевірку — `422`, і клієнт з `msg` розуміє, що робити. До ендпоінта такий запит не доходить, дані не псуються. Цей валідатор живе в `NoteUpdate` у всіх наступних кроках, а в кроці з міграціями покриває й нове поле `content`. Більше про валідатори — [Моделі Pydantic 2](../02_typing_and_pydantic/pydantic_models.md) і [офіційно](https://docs.pydantic.dev/latest/concepts/validators/#field-validators).
+Тепер помилка там, де їй місце: **вхід** не пройшов перевірку — `422`, і клієнт з `msg` розуміє, що робити. До ендпоінта такий запит не доходить, дані не псуються. Цей валідатор живе в `NoteUpdate` у всіх наступних кроках, а в кроці з міграціями покриває й нове поле `content`. Більше про валідатори — [Pydantic BaseModel: Field, model_validate і model_dump](../02_typing_and_pydantic/pydantic_models.md) і [офіційно](https://docs.pydantic.dev/latest/concepts/validators/#field-validators).
 
 ### Документація: `summary`, `tags`, `description` { #docs }
 

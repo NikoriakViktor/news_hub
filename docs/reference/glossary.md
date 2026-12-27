@@ -54,7 +54,7 @@
 | **replay** | повторне надсилання перехопленого підписаного запиту; захист — час у підписі й журнал підписів | [крок 8](../tutorials/08_security/webhooks.md) |
 | **Repository** | клас, у якому живуть усі запити до однієї таблиці; ендпоінт кличе його методи | [крок 3](../tutorials/03_sqlalchemy_alembic/repository.md) |
 | **`response_model`** | модель, через яку FastAPI пропускає відповідь: зайві поля відкидаються | [Відповідь і помилки](../03_fastapi_core/responses_and_errors.md#response-model) |
-| **REST** | стиль API: ресурси за адресами, стандартні методи й коди, без стану між запитами | [Принципи REST](../01_http_and_rest/rest_principles.md) |
+| **REST** | стиль API: ресурси за адресами, стандартні методи й коди, без стану між запитами | [Що таке REST API і які його основні принципи](../01_http_and_rest/rest_principles.md) |
 | **`scope="function"`** | код після `yield` залежності виконується до відправлення відповіді | [Залежності](../03_fastapi_core/dependencies_lifecycle.md#yield-timing) |
 | **`SecretStr`** | рядок, що друкується як `**********`; значення — `get_secret_value()` | [Налаштування](../02_typing_and_pydantic/settings.md#secret) |
 | **smoke-тест** | короткий прогін головного шляху на справжньому стеку: «чи взагалі працює» | [крок 12](../tutorials/12_ci_cd/what_to_check.md) |

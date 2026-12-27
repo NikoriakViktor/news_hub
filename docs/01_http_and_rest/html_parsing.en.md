@@ -1,4 +1,11 @@
-# Parsing HTML: BeautifulSoup
+---
+title: "Python BeautifulSoup Tutorial: find_all and CSS Selectors"
+description: "A Python BeautifulSoup tutorial: find, find_all and CSS selectors, text and attributes, relative links, and what to do when a site changes its markup."
+---
+
+# Python BeautifulSoup Tutorial: find_all and CSS Selectors
+
+**In short.** BeautifulSoup turns HTML into a tree that is easy to search. Create `soup = BeautifulSoup(html, "html.parser")`, find elements with `soup.select("a.title")` or `find_all`, take the text with `get_text()` and links from the `href` attribute. What you found still has to be checked.
 
 > **What you will take away from this chapter.** The HTTP client has brought a page. Now you need to get the news out of that string: title, address, category, time. You will see HTML the way a parser sees it, as a tree, and you will learn to walk that tree with BeautifulSoup: search with `find`/`find_all` and CSS selectors, read text and attributes, turn relative addresses into full ones. You will also understand why the News Hub parser has two ways of looking for news, why parsing is processor work that stops the event loop, and why everything the parser gives you still has to be checked.
 >
@@ -969,7 +976,7 @@ And whether you need BeautifulSoup at all, or whether the site has RSS or an API
 
 ## Debugging { #debugging }
 
-- **First look at the page in DevTools.** How to find a news item in Elements, compare `Ctrl+U` with the tree after JavaScript, check a selector in the console and save a fragment as a fixture: [A Page Through the Browser's Eyes](browser_devtools.md).
+- **First look at the page in DevTools.** How to find a news item in Elements, compare `Ctrl+U` with the tree after JavaScript, check a selector in the console and save a fragment as a fixture: [Chrome DevTools Network Tab Explained for Web Scraping](browser_devtools.md).
 - **Look at what the parser received, not at what the browser sees.** Save `html` to a file and open it. The browser inspector shows the tree **after** JavaScript, while the scraper sees what came over the network (`Ctrl+U` in the browser, "view page source").
 - **Check the selector in the browser.** `document.querySelectorAll("div.item > a[href]").length` in the DevTools console is the same as `len(soup.select(...))`, if scripts do not change the page.
 - **Look at the tree.** `print(tag.prettify())` prints a tag with indentation; `[p.name for p in tag.parents]` is the path to the root.
@@ -1149,6 +1156,6 @@ Copies for quick lookup. The explanations are in the main text. The table of sel
 
 ## What's next { #next }
 
-You can get news out of HTML. But are you allowed to take it from there, how often, and is there a more convenient way? [Responsible Scraping](scraping_responsibly.md): robots.txt, the site's terms, the pace of requests, an honest `User-Agent`, caching, RSS and APIs instead of HTML, and what to do when the page is drawn by JavaScript.
+You can get news out of HTML. But are you allowed to take it from there, how often, and is there a more convenient way? [Is Web Scraping Legal? robots.txt and Polite Scraping](scraping_responsibly.md): robots.txt, the site's terms, the pace of requests, an honest `User-Agent`, caching, RSS and APIs instead of HTML, and what to do when the page is drawn by JavaScript.
 
 **Sources:** [Beautiful Soup Documentation](https://www.crummy.com/software/BeautifulSoup/bs4/doc/) (Differences between parsers, Multi-valued attributes, Going sideways, Searching the tree, CSS selectors, get_text, Encodings, Parsing only part of a document); [Soup Sieve](https://facelessuser.github.io/soupsieve/); Python: [`html.parser`](https://docs.python.org/3/library/html.parser.html), [`urllib.parse.urljoin`](https://docs.python.org/3/library/urllib.parse.html#urllib.parse.urljoin), [`asyncio.to_thread`](https://docs.python.org/3/library/asyncio-task.html#asyncio.to_thread); [RFC 3986 §5 — Reference Resolution](https://www.rfc-editor.org/rfc/rfc3986#section-5); [MDN — `<time>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/time); [aiohttp — Client Reference: `ClientResponse.text`](https://docs.aiohttp.org/en/stable/client_reference.html#aiohttp.ClientResponse.text).

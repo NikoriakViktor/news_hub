@@ -1,4 +1,11 @@
-# Сторінка очима браузера
+---
+title: "Chrome DevTools: вкладки Network і Elements для парсингу"
+description: "Як підготувати парсинг сайту через Chrome DevTools: знайти елемент в Elements, перевірити селектор у Console, побачити запити й JSON у вкладці Network."
+---
+
+# Chrome DevTools: вкладки Network і Elements для парсингу
+
+**Коротко.** Перед парсингом відкрий сторінку в браузері й натисни F12. Порівняй HTML з мережі (`Ctrl+U`) з деревом у вкладці Elements: якщо потрібних даних у першому немає, їх додав JavaScript. Тоді шукай готовий JSON у вкладці Network, часто він замінює весь парсинг.
 
 > **Що ти винесеш з цього розділу.** Перш ніж писати скрапер, подивись на сторінку так, як на неї дивиться браузер, і так, як дивитиметься твій код. Ти навчишся бачити три різні речі під однією адресою: HTML, що прийшов мережею (`Ctrl+U`), дерево DOM після JavaScript (F12 → Elements) і запити, які сторінка робить сама (Network). Ти знайдеш новину в дереві, прочитаєш її шлях і атрибути, перевіриш селектор у консолі, подивишся заголовки й JSON у вкладці Network, збережеш фрагмент як фікстуру для тестів і переконаєшся, що BeautifulSoup знаходить у ньому стільки ж новин, скільки браузер.
 >
@@ -375,7 +382,7 @@ sequenceDiagram
 
 Клікни на перший рядок (`document`). У вкладці Headers видно все, що треба знати перед написанням скрапера:
 
-- **Status Code** — `200`; а якщо `301`/`302`, то сторінка живе за іншою адресою ([Коди відповідей](status_codes.md));
+- **Status Code** — `200`; а якщо `301`/`302`, то сторінка живе за іншою адресою ([Коди відповідей HTTP: список, значення і коли який](status_codes.md));
 - **Content-Type** — тип і `charset`. Тут `text/html` без `charset`: саме це дало кракозябри в `resp.text` ([крок 2](#view-source));
 - **Cache-Control**, `ETag`, `Last-Modified` — як часто сторінку має сенс завантажувати ([Скрапінг відповідально → кеш](scraping_responsibly.md#caching));
 - **Set-Cookie** — сервер почав сесію;
@@ -671,6 +678,6 @@ flowchart TD
 
 ## Що далі { #next }
 
-Ти знаєш, де лежить новина, чи є вона в HTML і який селектор її знаходить. Тепер — як ходити цим деревом у Python: парсери, `find` і `select`, текст, атрибути, відносні адреси й запасна стратегія на випадок нової верстки — [Парсинг HTML: BeautifulSoup](html_parsing.md).
+Ти знаєш, де лежить новина, чи є вона в HTML і який селектор її знаходить. Тепер — як ходити цим деревом у Python: парсери, `find` і `select`, текст, атрибути, відносні адреси й запасна стратегія на випадок нової верстки — [Парсинг сайту на Python: BeautifulSoup з прикладами](html_parsing.md).
 
 **Джерела:** MDN — [What are browser developer tools?](https://developer.mozilla.org/en-US/docs/Learn_web_development/Howto/Tools_and_setup/What_are_browser_developer_tools), [`Document.querySelectorAll()`](https://developer.mozilla.org/en-US/docs/Web/API/Document/querySelectorAll), [`Node.textContent`](https://developer.mozilla.org/en-US/docs/Web/API/Node/textContent) (розділ «Differences from innerText»), [`HTMLElement.innerText`](https://developer.mozilla.org/en-US/docs/Web/API/HTMLElement/innerText), [`Element.getAttribute()`](https://developer.mozilla.org/en-US/docs/Web/API/Element/getAttribute), [`HTMLAnchorElement.href`](https://developer.mozilla.org/en-US/docs/Web/API/HTMLAnchorElement/href), [`Set-Cookie`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie); Chrome DevTools — [View and change the DOM](https://developer.chrome.com/docs/devtools/dom), [Console Utilities API reference](https://developer.chrome.com/docs/devtools/console/utilities), [Inspect network activity](https://developer.chrome.com/docs/devtools/network), [Network features reference](https://developer.chrome.com/docs/devtools/network/reference), [Disable JavaScript](https://developer.chrome.com/docs/devtools/javascript/disable); Firefox DevTools — [Page Inspector](https://firefox-source-docs.mozilla.org/devtools-user/page_inspector/), [Web Console Helpers](https://firefox-source-docs.mozilla.org/devtools-user/web_console/helpers/), [Network Monitor](https://firefox-source-docs.mozilla.org/devtools-user/network_monitor/); [Playwright for Python](https://playwright.dev/python/) (Network events, `CDPSession`); [Requests — Response Content (encoding)](https://requests.readthedocs.io/en/latest/user/quickstart/#response-content); [Beautiful Soup Documentation](https://www.crummy.com/software/BeautifulSoup/bs4/doc/).

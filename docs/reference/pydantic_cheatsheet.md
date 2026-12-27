@@ -86,7 +86,7 @@ JSON Schema (поля)      → ['language', 'tags', 'title', 'url', 'views']
 | `@computed_field` + `@property` | при серіалізації | поле, обчислене з інших |
 
 Помилка — `raise ValueError("…")` (не `assert`: зникає з `python -O`). Докладно —
-[Валідатори і `computed_field`](../02_typing_and_pydantic/validators.md).
+[Pydantic field_validator, model_validator і computed_field](../02_typing_and_pydantic/validators.md).
 
 ## `ConfigDict` { #config }
 

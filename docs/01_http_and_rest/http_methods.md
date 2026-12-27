@@ -1,4 +1,11 @@
-# Методи HTTP: безпечність, ідемпотентність, кеш
+---
+title: "HTTP методи: GET, POST, PUT, PATCH, DELETE і різниця"
+description: "HTTP методи з прикладами: чим відрізняються GET, POST, PUT, PATCH і DELETE, що таке ідемпотентність і як не створити дублікат, коли запит повторюється."
+---
+
+# HTTP методи: GET, POST, PUT, PATCH, DELETE і різниця
+
+**Коротко.** `GET` читає дані, `POST` створює, `PUT` замінює повністю, `PATCH` змінює частину, `DELETE` видаляє. `GET`, `PUT` і `DELETE` ідемпотентні: їх можна безпечно повторити після збою. Повторений `POST` створить дублікат, якщо сервер не захищений від цього.
 
 > **Що ти винесеш з цього розділу.** Ти знатимеш, що обіцяє кожен метод HTTP і чому від цих обіцянок залежить, чи можна повторити запит. Ти побачиш на запуску, як `POST` створює дублікати, а `PUT` і `DELETE` — ні. І ти навчишся захищати від повторів навіть ті запити, які за стандартом повторювати не можна.
 
@@ -437,6 +444,6 @@ count: {'count': 168}
 
 ## Що далі { #next }
 
-У прикладах цього розділу сервер відповідав `201`, `204`, `404`, `405`, `422`. Саме за цим числом клієнт вирішує, що робити далі. Тож наступне питання — **що означає кожен код і який з них обрати**: [Коди відповідей](status_codes.md). Як FastAPI перевіряє параметри й тіло — [FastAPI: path і query параметри, різниця на прикладах](../03_fastapi_core/path_and_query.md) і [Тіло запиту у FastAPI: Pydantic BaseModel і помилка 422](../03_fastapi_core/request_body.md).
+У прикладах цього розділу сервер відповідав `201`, `204`, `404`, `405`, `422`. Саме за цим числом клієнт вирішує, що робити далі. Тож наступне питання — **що означає кожен код і який з них обрати**: [Коди відповідей HTTP: список, значення і коли який](status_codes.md). Як FastAPI перевіряє параметри й тіло — [FastAPI: path і query параметри, різниця на прикладах](../03_fastapi_core/path_and_query.md) і [Тіло запиту у FastAPI: Pydantic BaseModel і помилка 422](../03_fastapi_core/request_body.md).
 
 **Джерела:** [RFC 9110 — HTTP Semantics, §9 Methods](https://www.rfc-editor.org/rfc/rfc9110#name-methods); [RFC 5789 — PATCH](https://www.rfc-editor.org/rfc/rfc5789); FastAPI — [Body: Updates](https://fastapi.tiangolo.com/tutorial/body-updates/), [Response Status Code](https://fastapi.tiangolo.com/tutorial/response-status-code/); [Pydantic — Extra data](https://docs.pydantic.dev/latest/concepts/models/#extra-data); [SQLAlchemy — Using a Memory Database in Multiple Threads](https://docs.sqlalchemy.org/en/20/dialects/sqlite.html#using-a-memory-database-in-multiple-threads); [MDN — HTTP request methods](https://developer.mozilla.org/en-US/docs/Web/HTTP/Methods).

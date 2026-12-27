@@ -1,4 +1,11 @@
-# `ValidationError`: Its Structure and How to Show It to a Person
+---
+title: "Pydantic ValidationError: loc, msg, type and How to Handle"
+description: "What a Pydantic ValidationError contains: loc, msg, type and input, how to turn it into clear messages for a form, and why it gives 500 instead of 422."
+---
+
+# Pydantic ValidationError: loc, msg, type and How to Handle
+
+**In short.** A `ValidationError` holds a list of errors: `loc` shows the field, `type` is a code for the program, `msg` is the text. Get it with `e.errors()` and translate by `type`. Do not return `input` to the client, because it may contain a password. If your own code creates the model, the error gives `500`, not `422`.
 
 > **What you will take away from this chapter.** You will know what every Pydantic validation error is made of and what each of its keys is for: for a program, for a person, or "careful, a leak". You will write a handler that turns a list of errors into understandable messages in Ukrainian under the fields of a form. And you will see when a `ValidationError` becomes a `500` instead of a `422`, and how to avoid it.
 
@@ -459,6 +466,6 @@ The output of `validation_error_demo.py` was checked on 2026-12-24 with Pydantic
 
 ## What is next { #next }
 
-[Settings: `pydantic-settings`, `.env`, `SecretStr`](settings.md): the same models and the same `ValidationError`s, but the data comes not from a request but from environment variables at startup.
+[Pydantic Settings Example: BaseSettings and .env Files](settings.md): the same models and the same `ValidationError`s, but the data comes not from a request but from environment variables at startup.
 
 **Sources:** Pydantic — [Validation Errors](https://docs.pydantic.dev/latest/errors/validation_errors/), [Errors — ValidationError](https://docs.pydantic.dev/latest/api/pydantic_core/#pydantic_core.ValidationError), [Validators — Raising validation errors](https://docs.pydantic.dev/latest/concepts/validators/#raising-validation-errors); FastAPI — [Handling Errors — Override request validation exceptions](https://fastapi.tiangolo.com/tutorial/handling-errors/#override-request-validation-exceptions).

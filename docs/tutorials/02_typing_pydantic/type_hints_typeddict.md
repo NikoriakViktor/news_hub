@@ -1,7 +1,7 @@
 # Анотації типів і `TypedDict`
 
 > Крок 2 · розділ 1 з 4. Код: [`news_hub/parser.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/02_typing_pydantic/news_hub/parser.py), [`examples/`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/02_typing_pydantic/examples).
-> Теорія: [Анотації типів: що читає FastAPI, а що лише mypy](../../02_typing_and_pydantic/type_hints.md).
+> Теорія: [Анотації типів у Python: Optional, Annotated, Protocol](../../02_typing_and_pydantic/type_hints.md).
 
 > **Що ти винесеш з цього розділу.** Ти подивишся, що стартовий парсер зібрав насправді, і опишеш форму новини типом `RawNews`. Після цього `mypy` сам знаходитиме одруківки в ключах і забуті `None` — ще до запуску. І ти точно знатимеш, чого анотації **не** вміють.
 

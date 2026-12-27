@@ -26,7 +26,7 @@ python cheatsheet_check.py
 | Що | Як | Докладно |
 |---|---|---|
 | метод і шлях | `@app.get` / `post` / `put` / `patch` / `delete("/api/news/{news_id}")` | [FastAPI: path і query параметри, різниця на прикладах](../03_fastapi_core/path_and_query.md) |
-| код успіху | `status_code=status.HTTP_201_CREATED` | [Коди відповідей](../01_http_and_rest/status_codes.md) |
+| код успіху | `status_code=status.HTTP_201_CREATED` | [Коди відповідей HTTP: список, значення і коли який](../01_http_and_rest/status_codes.md) |
 | модель відповіді | `response_model=NewsOut` або анотація `-> NewsOut` | [Відповідь і помилки](../03_fastapi_core/responses_and_errors.md#response-model) |
 | опис для `/docs` | `tags=["news"]`, `summary="…"`, `responses={404: {"description": "…"}}` | [OpenAPI](../03_fastapi_core/openapi.md) |
 | залежність без значення | `dependencies=[AdminDep]` | [Залежності](../03_fastapi_core/dependencies.md#levels) |

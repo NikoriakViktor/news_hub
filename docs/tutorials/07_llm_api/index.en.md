@@ -183,7 +183,7 @@ The scheme rests on four decisions:
 7. [New endpoints and tests](endpoints_and_tests.md): the API, the background task, what is replaced in tests, the contract test.
 8. [Checkpoint](checkpoint.md): tests, practice, self-check.
 
-The theory for this step is [LLM API](../../09_integrations/llm_api.md) in [Part IX](../../09_integrations/README.md); for Pydantic, [`ConfigDict`](../../02_typing_and_pydantic/config_dict.md) and [`ValidationError`](../../02_typing_and_pydantic/validation_error.md).
+The theory for this step is [LLM API](../../09_integrations/llm_api.md) in [Part IX](../../09_integrations/README.md); for Pydantic, [Pydantic ConfigDict](../../02_typing_and_pydantic/config_dict.md) and [`ValidationError`](../../02_typing_and_pydantic/validation_error.md).
 
 ## Running it { #run }
 

@@ -1,4 +1,11 @@
-# What Kinds of API There Are: REST, GraphQL, gRPC, WebSocket, SSE, Webhooks
+---
+title: "Types of APIs: REST vs GraphQL vs gRPC vs WebSocket"
+description: "Types of APIs on the same data: REST, GraphQL, gRPC, WebSocket, SSE and webhooks, how they differ, when to choose each one and the traps of each."
+---
+
+# Types of APIs: REST vs GraphQL vs gRPC vs WebSocket
+
+**In short.** Take REST for ordinary requests. GraphQL is convenient when clients want different sets of fields, gRPC for fast exchange between services. If the server has to send data by itself, choose SSE, for a two-way conversation choose WebSocket, and to tell another server about an event use a webhook.
 
 > **What you will take away from this chapter.** You will see six API styles on the same data and understand which problem each one solves and where it loses. You will learn to choose a style by two questions: who starts the conversation and how many messages it has. And you will know the traps of WebSocket, SSE and webhooks that people run into in their very first project.
 
@@ -506,6 +513,6 @@ The output in this chapter was obtained on 2026-12-09 with FastAPI 0.166 (`pytho
 
 ## What's next { #next }
 
-The webhook showed that a server can also be a client: it goes to other servers itself. How to make such requests properly (timeouts, a connection pool, retries, encodings) you have already seen in [HTTP Clients](http_clients.md). The next deeper dive is a real API with the flaws of a first version: [Case Study: API v1 → v2](legacy_case.md): what was wrong, what the second version changed and how to move clients over without breaking anyone.
+The webhook showed that a server can also be a client: it goes to other servers itself. How to make such requests properly (timeouts, a connection pool, retries, encodings) you have already seen in [HTTP Clients](http_clients.md). The next deeper dive is a real API with the flaws of a first version: [REST API Refactoring Example: Migrating from v1 to v2](legacy_case.md): what was wrong, what the second version changed and how to move clients over without breaking anyone.
 
 **Sources:** FastAPI — [WebSockets](https://fastapi.tiangolo.com/advanced/websockets/), [Server-Sent Events](https://fastapi.tiangolo.com/tutorial/server-sent-events/), [OpenAPI Webhooks](https://fastapi.tiangolo.com/advanced/openapi-webhooks/); [Starlette — WebSockets](https://starlette.dev/websockets/); [HTML Living Standard — Server-sent events](https://html.spec.whatwg.org/multipage/server-sent-events.html); [RFC 6455 — The WebSocket Protocol](https://www.rfc-editor.org/rfc/rfc6455) (§7.4 close codes); [GraphQL — Specification](https://spec.graphql.org/), [Strawberry — FastAPI](https://strawberry.rocks/docs/integrations/fastapi); [gRPC — Introduction](https://grpc.io/docs/what-is-grpc/introduction/), [gRPC — Python quick start](https://grpc.io/docs/languages/python/quickstart/); [OpenAPI 3.1 — webhooks](https://spec.openapis.org/oas/v3.1.0#oasWebhooks).

@@ -10,7 +10,7 @@
 |---|---|---|
 | [SQLAlchemy — чи збереглася новина?](session_lab.html){ target=_blank } | Три записи виконання на SQLite. Порівняй стан об’єкта, SQL і читання з іншої сесії після commit, rollback та повторного URL | [Практикум](../05_databases/session_lab.md) |
 | [Шлях одного запиту у FastAPI](fastapi_request_flow.html){ target=_blank } | `GET /api/news` з query-фільтрами (`category`, `lang`, `limit`) і `POST /api/news` з JSON-тілом: Pydantic на вході (query → типи, body → `NewsCreate` → `NewsItem`), кеш Redis, SQL, Pydantic на виході (`NewsOut`); 200 MISS / HIT, 422 query, 201, 422 body, 409 | [Ядро FastAPI](../03_fastapi_core/README.md) |
-| [Від HTML до NewsItem](parser_validation_flow.html){ target=_blank } | парсер → RawNews → validate_news → NewsItem або rejected; 422 на тіло запиту | [Межа довіри](../02_typing_and_pydantic/trust_boundary.md) |
+| [Від HTML до NewsItem](parser_validation_flow.html){ target=_blank } | парсер → RawNews → validate_news → NewsItem або rejected; 422 на тіло запиту | [Де перевіряти дані в застосунку: Pydantic на вході](../02_typing_and_pydantic/trust_boundary.md) |
 | [Сесія бази на запит](db_session_flow.html){ target=_blank } | get_db → репозиторій → flush → COMMIT / ROLLBACK → пул; міграція Alembic | [Транзакції й Unit of Work](../05_databases/transactions_and_uow.md) |
 | [Кеш стрічки в Redis](cache_flow.html){ target=_blank } | cache-aside: HIT, MISS → SET EX 60, інвалідація версією, Redis недоступний | [Стратегії кешу](../06_middleware_cache_jobs/caching.md) |
 | [Rate limit у middleware](rate_limit_flow.html){ target=_blank } | INCR + EXPIRE NX у транзакції, фіксоване вікно, 429 + Retry-After | [Rate limit](../06_middleware_cache_jobs/rate_limiting.md) |

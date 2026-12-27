@@ -1,4 +1,11 @@
-# `ConfigDict`: `extra`, `frozen`, `from_attributes`
+---
+title: "Pydantic ConfigDict: extra forbid, frozen, from_attributes"
+description: "Налаштування моделі Pydantic через ConfigDict: extra ignore, forbid та allow, захист від зайвих полів, frozen, validate_assignment і from_attributes для ORM."
+---
+
+# Pydantic ConfigDict: extra forbid, frozen, from_attributes
+
+**Коротко.** `model_config = ConfigDict(...)` задає поведінку моделі. `extra="forbid"` відхиляє зайві поля з кодом `422`, `frozen=True` забороняє змінювати об'єкт, а `from_attributes=True` дозволяє створити модель з рядка бази. За замовчуванням зайві поля мовчки відкидаються.
 
 > **Що ти винесеш з цього розділу.** Ти знатимеш, як налаштування моделі вирішують три питання: що робити з полями, яких у моделі немає; чи можна змінювати модель після перевірки; і як будувати модель з рядка бази, а не зі словника. Ти побачиш на запусках, як одне слово в налаштуваннях робить клієнта адміністратором, а інше перетворює `200` на `500`.
 
@@ -253,7 +260,7 @@ class Account(BaseModel):
 
 За замовчуванням Pydantic перевіряє дані **лише при створенні**. `model.priority = "висока"` мовчки ламає тип: модель, яку «перевірили», вже не відповідає своїм анотаціям. `validate_assignment=True` перевіряє кожне присвоєння (у lax-режимі — `"5"` стане `5`), ціною повільнішого присвоєння. Або `frozen=True`, і змінювати не можна взагалі.
 
-**Lax-режим** — нестрогий режим Pydantic, у якому рядок `"5"` можна перетворити на число `5`. Про нього — розділ [Режими lax і strict](strict_mode.md).
+**Lax-режим** — нестрогий режим Pydantic, у якому рядок `"5"` можна перетворити на число `5`. Про нього — розділ [Pydantic strict mode: чому рядок стає числом і як вимкнути](strict_mode.md).
 
 ## Крок 7. Успадкування { #inheritance }
 
@@ -525,6 +532,6 @@ News Hub — складніший проєкт книги. Крім запиті
 
 Ти вже бачив кілька дверей, якими дані заходять у застосунок: тіло запиту, рядок бази, відповідь LLM. Наступне питання — **як не пропустити жодних**: де саме ставити перевірку і що вважати «чужим».
 
-[Межа довіри](trust_boundary.md) — усі двері, якими дані заходять у News Hub, і що перевіряється на кожних.
+[Де перевіряти дані в застосунку: Pydantic на вході](trust_boundary.md) — усі двері, якими дані заходять у News Hub, і що перевіряється на кожних.
 
 **Джерела:** Pydantic — [Configuration](https://docs.pydantic.dev/latest/api/config/) (`extra`, `frozen`, `from_attributes`, `validate_assignment`), [Models — Extra data](https://docs.pydantic.dev/latest/concepts/models/#extra-data), [Models — Faux immutability](https://docs.pydantic.dev/latest/concepts/models/#faux-immutability), [Models — Arbitrary class instances](https://docs.pydantic.dev/latest/concepts/models/#arbitrary-class-instances); SQLAlchemy — [Asyncio: preventing implicit IO](https://docs.sqlalchemy.org/en/20/orm/extensions/asyncio.html#preventing-implicit-io-when-using-asyncsession), [Relationship loading techniques](https://docs.sqlalchemy.org/en/20/orm/queryguide/relationships.html); [OWASP API3:2023 Broken Object Property Level Authorization](https://owasp.org/API-Security/editions/2023/en/0xa3-broken-object-property-level-authorization/).

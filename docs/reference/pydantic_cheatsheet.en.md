@@ -88,7 +88,7 @@ In detail: [Pydantic 2 Models](../02_typing_and_pydantic/pydantic_models.md#fiel
 | `@computed_field` + `@property` | at serialization | a field computed from others |
 
 For an error, `raise ValueError("…")` (not `assert`: it disappears with `python -O`). In detail:
-[Validators and `computed_field`](../02_typing_and_pydantic/validators.md).
+[Pydantic field_validator, model_validator, computed_field](../02_typing_and_pydantic/validators.md).
 
 ## `ConfigDict` { #config }
 

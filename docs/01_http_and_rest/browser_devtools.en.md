@@ -1,4 +1,11 @@
-# A Page Through the Browser's Eyes
+---
+title: "Chrome DevTools Network Tab Explained for Web Scraping"
+description: "How to use Chrome DevTools for web scraping: find an element in Elements, test a selector in the Console, and see requests and JSON in the Network tab."
+---
+
+# Chrome DevTools Network Tab Explained for Web Scraping
+
+**In short.** Before scraping, open the page in a browser and press F12. Compare the HTML from the network (`Ctrl+U`) with the tree in the Elements tab: if the data you need is missing from the first one, JavaScript added it. Then look for ready JSON in the Network tab, which often replaces scraping altogether.
 
 > **What you will take away from this page.** Before you write a scraper, look at the page the way the browser looks at it, and the way your code will. You will learn to see three different things behind one address: the HTML that came over the network (`Ctrl+U`), the DOM tree after JavaScript (F12 → Elements) and the requests the page makes itself (Network). You will find a news item in the tree, read its path and attributes, check a selector in the console, look at the headers and JSON in the Network tab, save a fragment as a test fixture and make sure that BeautifulSoup finds as many news items in it as the browser does.
 >
@@ -385,7 +392,7 @@ A scraper with an HTTP client makes only the first request. A browser makes all 
 
 Click on the first line (`document`). The Headers tab shows everything you need to know before writing a scraper:
 
-- **Status Code**: `200`; and if it is `301`/`302`, the page lives at another address ([Status Codes](status_codes.md));
+- **Status Code**: `200`; and if it is `301`/`302`, the page lives at another address ([HTTP Status Codes for REST APIs: List and When to Use](status_codes.md));
 - **Content-Type**: the type and `charset`. Here it is `text/html` without `charset`: that is what gave the gibberish in `resp.text` ([step 2](#view-source));
 - **Cache-Control**, `ETag`, `Last-Modified`: how often it makes sense to download the page ([Scraping Responsibly → cache](scraping_responsibly.md#caching));
 - **Set-Cookie**: the server started a session;
@@ -691,6 +698,6 @@ Whether you may take this data at all, how often, and whether there is no RSS: [
 
 ## What's next { #next }
 
-You know where the news item sits, whether it is in the HTML and which selector finds it. Now it is time to walk this tree in Python: parsers, `find` and `select`, text, attributes, relative addresses and a fallback strategy for when the layout changes: [Parsing HTML: BeautifulSoup](html_parsing.md).
+You know where the news item sits, whether it is in the HTML and which selector finds it. Now it is time to walk this tree in Python: parsers, `find` and `select`, text, attributes, relative addresses and a fallback strategy for when the layout changes: [Python BeautifulSoup Tutorial: find_all and CSS Selectors](html_parsing.md).
 
 **Sources:** MDN — [What are browser developer tools?](https://developer.mozilla.org/en-US/docs/Learn_web_development/Howto/Tools_and_setup/What_are_browser_developer_tools), [`Document.querySelectorAll()`](https://developer.mozilla.org/en-US/docs/Web/API/Document/querySelectorAll), [`Node.textContent`](https://developer.mozilla.org/en-US/docs/Web/API/Node/textContent) (the section "Differences from innerText"), [`HTMLElement.innerText`](https://developer.mozilla.org/en-US/docs/Web/API/HTMLElement/innerText), [`Element.getAttribute()`](https://developer.mozilla.org/en-US/docs/Web/API/Element/getAttribute), [`HTMLAnchorElement.href`](https://developer.mozilla.org/en-US/docs/Web/API/HTMLAnchorElement/href), [`Set-Cookie`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie); Chrome DevTools — [View and change the DOM](https://developer.chrome.com/docs/devtools/dom), [Console Utilities API reference](https://developer.chrome.com/docs/devtools/console/utilities), [Inspect network activity](https://developer.chrome.com/docs/devtools/network), [Network features reference](https://developer.chrome.com/docs/devtools/network/reference), [Disable JavaScript](https://developer.chrome.com/docs/devtools/javascript/disable); Firefox DevTools — [Page Inspector](https://firefox-source-docs.mozilla.org/devtools-user/page_inspector/), [Web Console Helpers](https://firefox-source-docs.mozilla.org/devtools-user/web_console/helpers/), [Network Monitor](https://firefox-source-docs.mozilla.org/devtools-user/network_monitor/); [Playwright for Python](https://playwright.dev/python/) (Network events, `CDPSession`); [Requests — Response Content (encoding)](https://requests.readthedocs.io/en/latest/user/quickstart/#response-content); [Beautiful Soup Documentation](https://www.crummy.com/software/BeautifulSoup/bs4/doc/).

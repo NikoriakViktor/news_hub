@@ -1,4 +1,11 @@
-# Частина III. Типи і Pydantic
+---
+title: "Pydantic і типи в Python: перевірка даних з нуля"
+description: "Pydantic і анотації типів Python по порядку: моделі, strict, валідатори, дати й адреси, помилки, налаштування з .env і де саме перевіряти дані."
+---
+
+# Pydantic і типи в Python: перевірка даних з нуля
+
+**Коротко.** Pydantic – це бібліотека Python, яка перевіряє дані за анотаціями типів. Ти описуєш клас з полями й типами, а вона перетворює вхідні дані на готовий об'єкт або пояснює, що не так. `mypy` теж читає типи, але перевіряє код до запуску, а Pydantic – справжні дані під час роботи.
 
 Анотації типів, `TypedDict`, `mypy --strict` і моделі Pydantic v2 як межа довіри між «сирими» даними ззовні й кодом, який їм вірить.
 
@@ -22,15 +29,15 @@
 
 Уяви вахтера на вході в будівлю. Список дозволених людей у нього є. Але список нічого не дає, якщо вахтер не дивиться на документи. Ця частина — про те, **хто** дивиться на документи даних, **коли** і **що саме** перевіряє.
 
-1. **[Анотації типів: що читає FastAPI, а що лише mypy](type_hints.md)** — *хто взагалі читає `x: int`?* Одна анотація має двох читачів: `mypy` до запуску і FastAPI/Pydantic під час запиту. Ти побачиш, що бачить кожен, а що — ніхто.
-2. **[Моделі Pydantic 2](pydantic_models.md)** — *як перетворити словник на перевірений об'єкт і назад?* `Field`, `model_validate`, `model_dump` у різних режимах, `PATCH` без зіпсованих полів і перехід з Pydantic 1.
-3. **[Режими lax і strict](strict_mode.md)** — *коли `"5"` має стати `5`, а коли це помилка?* Що Pydantic перетворює сам і як це вимкнути.
-4. **[Валідатори і `computed_field`](validators.md)** — *а якщо правило складніше за «рядок не довше 50»?* Власні перевірки полів і всієї моделі, обчислені поля.
+1. **[Анотації типів у Python: Optional, Annotated, Protocol](type_hints.md)** — *хто взагалі читає `x: int`?* Одна анотація має двох читачів: `mypy` до запуску і FastAPI/Pydantic під час запиту. Ти побачиш, що бачить кожен, а що — ніхто.
+2. **[Pydantic BaseModel: Field, model_validate і model_dump](pydantic_models.md)** — *як перетворити словник на перевірений об'єкт і назад?* `Field`, `model_validate`, `model_dump` у різних режимах, `PATCH` без зіпсованих полів і перехід з Pydantic 1.
+3. **[Pydantic strict mode: чому рядок стає числом і як вимкнути](strict_mode.md)** — *коли `"5"` має стати `5`, а коли це помилка?* Що Pydantic перетворює сам і як це вимкнути.
+4. **[Pydantic field_validator, model_validator і computed_field](validators.md)** — *а якщо правило складніше за «рядок не довше 50»?* Власні перевірки полів і всієї моделі, обчислені поля.
 5. **[URL, email і дати](special_types.md)** — *адреса, пошта й час — це просто рядки?* Ні: у них є будова. Ти побачиш, що з неї виходить і де вона ламає базу.
-6. **[`ValidationError`: структура і як показати людині](validation_error.md)** — *перевірка не пройшла. Що тепер?* З чого складається помилка і як перетворити її на зрозумілу відповідь.
-7. **[Налаштування: `pydantic-settings`, `.env`, `SecretStr`](settings.md)** — *а конфігурація застосунку — теж дані ззовні?* Так. Змінні середовища й секрети йдуть через ту саму модель.
-8. **[`ConfigDict`: `extra`, `frozen`, `from_attributes`](config_dict.md)** — *що модель робить з чужими полями, зі змінами після перевірки і з рядками бази?* Налаштування моделі, від яких залежить безпека.
-9. **[Межа довіри](trust_boundary.md)** — *де саме ставити перевірку?* Перехід до складнішого проєкту: усі двері, якими дані заходять у News Hub, і що перевіряється на кожних.
+6. **[Pydantic ValidationError: як прочитати і показати помилку](validation_error.md)** — *перевірка не пройшла. Що тепер?* З чого складається помилка і як перетворити її на зрозумілу відповідь.
+7. **[.env файл у Python: pydantic-settings і BaseSettings](settings.md)** — *а конфігурація застосунку — теж дані ззовні?* Так. Змінні середовища й секрети йдуть через ту саму модель.
+8. **[Pydantic ConfigDict: extra forbid, frozen, from_attributes](config_dict.md)** — *що модель робить з чужими полями, зі змінами після перевірки і з рядками бази?* Налаштування моделі, від яких залежить безпека.
+9. **[Де перевіряти дані в застосунку: Pydantic на вході](trust_boundary.md)** — *де саме ставити перевірку?* Перехід до складнішого проєкту: усі двері, якими дані заходять у News Hub, і що перевіряється на кожних.
 
 Перші два розділи — **основа**: хто перевіряє і як влаштована модель. Розділи 3–7 — **деталі перевірки**: перетворення, власні правила, особливі типи, помилки, налаштування. Останні два — **архітектура**: налаштування моделі й місце, де дані перестають бути «чужими».
 
@@ -40,15 +47,15 @@
 
 | Розділ | Код | Стан |
 |---|---|---|
-| [Анотації типів: що читає FastAPI, а що лише mypy](type_hints.md) | `examples/type_hints/runtime_app.py`, `mypy_only.py` | готово |
-| [Моделі Pydantic 2](pydantic_models.md) | `examples/pydantic_v2/models_demo.py`, `migration_demo.py` | готово |
-| [Режими lax і strict](strict_mode.md) | `examples/pydantic_v2/strict_demo.py` | готово |
-| [Валідатори і `computed_field`](validators.md) | `examples/pydantic_v2/validators_demo.py` | готово |
+| [Анотації типів у Python: Optional, Annotated, Protocol](type_hints.md) | `examples/type_hints/runtime_app.py`, `mypy_only.py` | готово |
+| [Pydantic BaseModel: Field, model_validate і model_dump](pydantic_models.md) | `examples/pydantic_v2/models_demo.py`, `migration_demo.py` | готово |
+| [Pydantic strict mode: чому рядок стає числом і як вимкнути](strict_mode.md) | `examples/pydantic_v2/strict_demo.py` | готово |
+| [Pydantic field_validator, model_validator і computed_field](validators.md) | `examples/pydantic_v2/validators_demo.py` | готово |
 | [URL, email і дати](special_types.md) | `examples/pydantic_v2/types_demo.py` | готово |
-| [`ValidationError`: структура і як показати людині](validation_error.md) | `examples/pydantic_v2/validation_error_demo.py` | готово |
-| [Налаштування: `pydantic-settings`, `.env`, `SecretStr`](settings.md) | `examples/settings/settings_demo.py` | готово |
-| [`ConfigDict`: `extra`, `frozen`, `from_attributes`](config_dict.md) | `examples/pydantic_v2/config_demo.py` | готово |
-| [Межа довіри](trust_boundary.md) | — | готово |
+| [Pydantic ValidationError: як прочитати і показати помилку](validation_error.md) | `examples/pydantic_v2/validation_error_demo.py` | готово |
+| [.env файл у Python: pydantic-settings і BaseSettings](settings.md) | `examples/settings/settings_demo.py` | готово |
+| [Pydantic ConfigDict: extra forbid, frozen, from_attributes](config_dict.md) | `examples/pydantic_v2/config_demo.py` | готово |
+| [Де перевіряти дані в застосунку: Pydantic на вході](trust_boundary.md) | — | готово |
 
 ## Чого Pydantic не вирішить { #limits }
 

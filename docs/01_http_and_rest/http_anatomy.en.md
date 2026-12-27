@@ -1,4 +1,11 @@
-# An HTTP Request and Response from the Inside
+---
+title: "HTTP Request Structure Explained: Headers, Body, Cookies"
+description: "The structure of an HTTP request and response with examples: method, URL, headers, body, status code and cookies, and how FastAPI reads each part."
+---
+
+# HTTP Request Structure Explained: Headers, Body, Cookies
+
+**In short.** An HTTP request consists of a method and an address, headers and a body, and a response consists of a status code, headers and a body. FastAPI takes function parameters from exactly these parts: the path, the string after the question mark, headers, cookies or the request body.
 
 > **What you will take away from this chapter.** You will see what an HTTP message is made of, byte by byte. You will know where FastAPI takes each parameter of your function from. And when something "does not arrive", you will be able to find the reason yourself.
 >

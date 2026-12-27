@@ -1,4 +1,11 @@
-# Валідатори і `computed_field`
+---
+title: "Pydantic field_validator, model_validator і computed_field"
+description: "Валідатори Pydantic 2 з прикладами: field_validator before і after, model_validator для кількох полів, computed_field у відповіді і чому виникає помилка 500."
+---
+
+# Pydantic field_validator, model_validator і computed_field
+
+**Коротко.** `@field_validator` перевіряє одне поле, `@model_validator` – кілька полів разом. Режим `before` бачить сирі дані, `after` – уже перетворені. Поганому значенню відповідай через `raise ValueError(...)` і завжди повертай результат. Обчислене поле до відповіді додає `@computed_field`.
 
 > **Що ти винесеш з цього розділу.** Ти знатимеш чотири місця в конвеєрі перевірки Pydantic, куди можна вставити своє правило, і чим вони відрізняються. Ти побачиш на запуску, як правило «не на своєму місці» дає `500` замість `422`, мовчазний `None` у полі або пароль у тексті помилки. І ти навчишся додавати поля, які ніхто не надсилає, але які є у відповіді: `computed_field`.
 
@@ -464,6 +471,6 @@ News Hub — складніший проєкт книги: він сам зби�
 
 ## Що далі { #next }
 
-Валідатори пишеш ти. Але для багатьох поширених правил уже є готові типи: адреса сайту, email, дата з часовим поясом. Про них — [URL, email і дати: `HttpUrl`, `EmailStr`, `AwareDatetime`](special_types.md).
+Валідатори пишеш ти. Але для багатьох поширених правил уже є готові типи: адреса сайту, email, дата з часовим поясом. Про них — [Pydantic HttpUrl, EmailStr і datetime: як перевіряти](special_types.md).
 
 **Джерела:** Pydantic — [Validators](https://docs.pydantic.dev/latest/concepts/validators/) (розділи «Field validators», «Model validators», «Ordering of validators», «Raising validation errors»), [Fields — The computed_field decorator](https://docs.pydantic.dev/latest/concepts/fields/#the-computed_field-decorator), [JSON Schema — mode](https://docs.pydantic.dev/latest/concepts/json_schema/); FastAPI — [Separate Input and Output Schemas](https://fastapi.tiangolo.com/how-to/separate-openapi-schemas/).

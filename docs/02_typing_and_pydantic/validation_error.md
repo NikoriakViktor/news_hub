@@ -1,4 +1,11 @@
-# `ValidationError`: структура і як показати людині
+---
+title: "Pydantic ValidationError: як прочитати і показати помилку"
+description: "Що означає ValidationError у Pydantic: ключі loc, msg, type та input, як зробити зрозумілі повідомлення для форми і чому помилка дає 500 замість 422."
+---
+
+# Pydantic ValidationError: як прочитати і показати помилку
+
+**Коротко.** `ValidationError` містить список помилок: `loc` показує поле, `type` – код для програми, `msg` – текст. Отримай його через `e.errors()` і переклади за `type`. Не віддавай клієнту `input`, бо там може бути пароль. Якщо модель створює твій власний код, помилка дасть `500`, а не `422`.
 
 > **Що ти винесеш з цього розділу.** Ти знатимеш, з чого складається кожна помилка перевірки Pydantic і який її ключ для чого: для програми, для людини чи «обережно, витік». Ти напишеш обробник, який перетворює список помилок на зрозумілі українські повідомлення під полями форми. І ти побачиш, коли `ValidationError` стає не `422`, а `500`, і як цього уникнути.
 
@@ -447,6 +454,6 @@ Webhook перевіряє тіло через `model_validate_json(body)` і в
 
 ## Що далі { #next }
 
-[Налаштування: `pydantic-settings`, `.env`, `SecretStr`](settings.md) — ті самі моделі й ті самі `ValidationError`, але дані приходять не з запиту, а зі змінних середовища при старті.
+[.env файл у Python: pydantic-settings і BaseSettings](settings.md) — ті самі моделі й ті самі `ValidationError`, але дані приходять не з запиту, а зі змінних середовища при старті.
 
 **Джерела:** Pydantic — [Validation Errors](https://docs.pydantic.dev/latest/errors/validation_errors/), [Errors — ValidationError](https://docs.pydantic.dev/latest/api/pydantic_core/#pydantic_core.ValidationError), [Validators — Raising validation errors](https://docs.pydantic.dev/latest/concepts/validators/#raising-validation-errors); FastAPI — [Handling Errors — Override request validation exceptions](https://fastapi.tiangolo.com/tutorial/handling-errors/#override-request-validation-exceptions).

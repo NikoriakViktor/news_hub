@@ -1,4 +1,11 @@
-# Error Format: `detail` and RFC 9457
+---
+title: "REST API Error Handling: Problem Details (RFC 9457)"
+description: "REST API error handling in FastAPI: exception handlers for HTTPException, validation and other errors, one RFC 9457 Problem Details format, and data leaks."
+---
+
+# REST API Error Handling: Problem Details (RFC 9457)
+
+**In short.** Clients find it easier when all API errors look the same. The RFC 9457 standard describes such a format: `type`, `title`, `status`, `detail`, `instance`. In FastAPI you need three handlers for it: for `HTTPException`, for validation errors and for all other exceptions.
 
 > **What you will take away from this chapter.** You will see which paths errors take into a FastAPI response and why a hand-made handler easily misses half of them. You will learn to return all errors in one standard format, RFC 9457 "Problem Details". And you will know which data in an error message turns into a leak.
 
@@ -357,6 +364,6 @@ The output in this chapter was obtained on 2026-12-24 with FastAPI 0.168.4, Pyda
 
 Now your API has a contract both for successful responses and for errors. So far our server has only been answering. But Dmytro has not forgotten his [second idea](../notes_tutorial/index.md#story), the bot that collects news. Such a server has to visit other people's sites itself, that is, become a client. How to make such requests properly (timeouts, a connection pool, retries, encodings): [HTTP Clients: requests, httpx, aiohttp](http_clients.md).
 
-The other API styles, besides request and response in REST (updates without a request, webhooks), are in the deeper dive at the end of the part: [What Kinds of API There Are: REST, GraphQL, gRPC, WebSocket, SSE, Webhooks](api_styles.md).
+The other API styles, besides request and response in REST (updates without a request, webhooks), are in the deeper dive at the end of the part: [Types of APIs: REST vs GraphQL vs gRPC vs WebSocket](api_styles.md).
 
 **Sources:** [RFC 9457 — Problem Details for HTTP APIs](https://www.rfc-editor.org/rfc/rfc9457); FastAPI — [Handling Errors](https://fastapi.tiangolo.com/tutorial/handling-errors/) (sections "Install custom exception handlers", "Override the default exception handlers", "FastAPI's HTTPException vs Starlette's HTTPException"), [Additional Responses in OpenAPI](https://fastapi.tiangolo.com/advanced/additional-responses/); [Pydantic — Validation Errors](https://docs.pydantic.dev/latest/errors/validation_errors/).

@@ -3,7 +3,7 @@
 Which codes the final version of the API (`steps/12_ci_cd`) returns, and exactly when. Collected from the code
 ([`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/news_hub/api.py),
 `security.py`, `middleware.py`, `webhooks.py`), the application's OpenAPI schema and a run through `TestClient`.
-What each class of codes means in general: [Status Codes](../01_http_and_rest/status_codes.md).
+What each class of codes means in general: [HTTP Status Codes for REST APIs: List and When to Use](../01_http_and_rest/status_codes.md).
 
 ## Codes { #codes }
 

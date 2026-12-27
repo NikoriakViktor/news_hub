@@ -1,4 +1,11 @@
-# HTTP Methods: Safety, Idempotency, Caching
+---
+title: "HTTP Methods Explained: PUT vs PATCH and Idempotency"
+description: "HTTP methods explained with examples: GET, POST, PUT vs PATCH, DELETE, which methods are idempotent, and how to avoid duplicates when a request is repeated."
+---
+
+# HTTP Methods Explained: PUT vs PATCH and Idempotency
+
+**In short.** `GET` reads data, `POST` creates, `PUT` replaces completely, `PATCH` changes a part, `DELETE` removes. `GET`, `PUT` and `DELETE` are idempotent: they can be repeated safely after a failure. A repeated `POST` creates a duplicate unless the server is protected against it.
 
 > **What you will take away from this chapter.** You will know what each HTTP method promises and why these promises decide whether a request can be repeated. You will see in a run how `POST` creates duplicates, while `PUT` and `DELETE` do not. And you will learn to protect even those requests from repeats that the standard does not allow you to repeat.
 
@@ -437,6 +444,6 @@ The output of `methods_demo.py` was obtained on 2026-12-24 with FastAPI 0.168.4 
 
 ## What's next { #next }
 
-In the examples of this chapter the server answered `201`, `204`, `404`, `405`, `422`. It is by this number that a client decides what to do next. So the next question is **what each code means and which one to choose**: [Status Codes](status_codes.md). How FastAPI checks parameters and the body: [FastAPI Path vs Query Parameters, with Examples](../03_fastapi_core/path_and_query.md) and [FastAPI Request Body: Pydantic BaseModel and 422 Errors](../03_fastapi_core/request_body.md).
+In the examples of this chapter the server answered `201`, `204`, `404`, `405`, `422`. It is by this number that a client decides what to do next. So the next question is **what each code means and which one to choose**: [HTTP Status Codes for REST APIs: List and When to Use](status_codes.md). How FastAPI checks parameters and the body: [FastAPI Path vs Query Parameters, with Examples](../03_fastapi_core/path_and_query.md) and [FastAPI Request Body: Pydantic BaseModel and 422 Errors](../03_fastapi_core/request_body.md).
 
 **Sources:** [RFC 9110 — HTTP Semantics, §9 Methods](https://www.rfc-editor.org/rfc/rfc9110#name-methods); [RFC 5789 — PATCH](https://www.rfc-editor.org/rfc/rfc5789); FastAPI: [Body: Updates](https://fastapi.tiangolo.com/tutorial/body-updates/), [Response Status Code](https://fastapi.tiangolo.com/tutorial/response-status-code/); [Pydantic — Extra data](https://docs.pydantic.dev/latest/concepts/models/#extra-data); [SQLAlchemy — Using a Memory Database in Multiple Threads](https://docs.sqlalchemy.org/en/20/dialects/sqlite.html#using-a-memory-database-in-multiple-threads); [MDN — HTTP request methods](https://developer.mozilla.org/en-US/docs/Web/HTTP/Methods).

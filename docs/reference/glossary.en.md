@@ -54,7 +54,7 @@ are in the [glossary of the Django book](https://nikoriak.dev/notes_chat_app/en/
 | **replay** | sending an intercepted signed request again; the defense is a time in the signature and a log of signatures | [step 8](../tutorials/08_security/webhooks.md) |
 | **Repository** | a class where all queries to one table live; an endpoint calls its methods | [step 3](../tutorials/03_sqlalchemy_alembic/repository.md) |
 | **`response_model`** | a model FastAPI passes the response through: extra fields are dropped | [Response and Errors](../03_fastapi_core/responses_and_errors.md#response-model) |
-| **REST** | an API style: resources at addresses, standard methods and codes, no state between requests | [REST Principles](../01_http_and_rest/rest_principles.md) |
+| **REST** | an API style: resources at addresses, standard methods and codes, no state between requests | [REST API Principles Explained with Examples](../01_http_and_rest/rest_principles.md) |
 | **`scope="function"`** | the code after a dependency's `yield` runs before the response is sent | [Dependencies](../03_fastapi_core/dependencies_lifecycle.md#yield-timing) |
 | **`SecretStr`** | a string that prints as `**********`; the value is `get_secret_value()` | [Settings](../02_typing_and_pydantic/settings.md#secret) |
 | **smoke test** | a short run of the main path on the real stack: "does it work at all" | [step 12](../tutorials/12_ci_cd/what_to_check.md) |

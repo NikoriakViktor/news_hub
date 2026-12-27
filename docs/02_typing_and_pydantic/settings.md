@@ -1,4 +1,11 @@
-# Налаштування: `pydantic-settings`, `.env`, `SecretStr`
+---
+title: ".env файл у Python: pydantic-settings і BaseSettings"
+description: "Як читати .env файл у Python через pydantic-settings: BaseSettings, типи й обмеження, пріоритет змінних середовища, SecretStr для паролів і типові пастки."
+---
+
+# .env файл у Python: pydantic-settings і BaseSettings
+
+**Коротко.** Опиши налаштування класом від `BaseSettings` і вкажи `env_file=".env"`: бібліотека pydantic-settings прочитає змінні, перевірить типи й зупинить запуск, якщо чогось бракує. Змінна середовища сильніша за рядок у `.env`. Паролі тримай у `SecretStr`, а сам `.env` не додавай у git.
 
 > **Що ти винесеш з цього розділу.** Ти знатимеш, звідки застосунок бере налаштування і яке джерело перемагає, коли значення є в кількох місцях. Ти опишеш налаштування моделлю `pydantic-settings`: з типами, обмеженнями й прихованими секретами, і з падінням одразу при старті, якщо щось не так. І ти побачиш на запуску чотири пастки: чужий ключ у `.env`, секрет у тексті помилки, `.env`, який «не знаходиться», і `$`, який з'їдає частину пароля.
 
@@ -481,6 +488,6 @@ def load_admin_settings(env: Mapping[str, str] = os.environ) -> AdminSettings | 
 
 ## Що далі { #next }
 
-[`ConfigDict`: `extra`, `frozen`, `from_attributes`](config_dict.md) — `extra="forbid"` ми вже зустріли в `BaseSettings`; тепер — усі головні налаштування моделі й чим вони захищають від масового присвоєння.
+[Pydantic ConfigDict: extra forbid, frozen, from_attributes](config_dict.md) — `extra="forbid"` ми вже зустріли в `BaseSettings`; тепер — усі головні налаштування моделі й чим вони захищають від масового присвоєння.
 
 **Джерела:** Pydantic — [Settings Management](https://docs.pydantic.dev/latest/concepts/pydantic_settings/) (розділи «Field value priority», «Dotenv (.env) support», «Secrets», «Parsing environment variable values»), [Types — SecretStr](https://docs.pydantic.dev/latest/api/types/#pydantic.types.SecretStr); FastAPI — [Settings and Environment Variables](https://fastapi.tiangolo.com/advanced/settings/); [Docker Compose — Interpolation](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/); [The Twelve-Factor App — Config](https://12factor.net/config).

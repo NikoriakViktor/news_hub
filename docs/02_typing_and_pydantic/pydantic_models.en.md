@@ -1,4 +1,11 @@
-# Pydantic 2 Models
+---
+title: "Pydantic BaseModel: Field, model_validate and model_dump"
+description: "Pydantic BaseModel with examples: Field limits, model_validate, model_dump and mode json, exclude_unset for PATCH, from_attributes and changes since v1."
+---
+
+# Pydantic BaseModel: Field, model_validate and model_dump
+
+**In short.** A Pydantic model is a class based on `BaseModel` whose fields have types. `Model.model_validate(data)` checks incoming data and creates an object, and `model.model_dump()` returns a dictionary. Use `model_dump(mode="json")` for JSON and `model_dump(exclude_unset=True)` for `PATCH`.
 
 > **What you will take away from this chapter.** You will know both directions in which a model works: how it **checks** data on the way in (`model_validate`) and how it **gives it out** (`model_dump`). You will see in real runs why `PATCH` wipes fields, why `json.dumps` fails on a model and how not to give a password hash to a client. And if you have code on Pydantic 1, you will know what in it will break silently.
 
@@ -476,7 +483,7 @@ Three groups of changes:
 
 1. **Works, but with a warning**: the old methods `.dict()`, `.json()`, `.parse_obj()`, `.copy()`, `.schema()`, `@validator`. The warning is `PydanticDeprecatedSince20`, and removal is promised in Pydantic 3. The replacement is mechanical, by the table above.
 2. **Changed silently**: no warning, just a different result:
-    - **an `int` no longer becomes a string** (`string_type`), and `1.5` is not cut to `1` (`int_from_float`). The string `"5"` into an integer and `True` into `1` Pydantic 2 still converts (more in [Lax and strict modes](strict_mode.md));
+    - **an `int` no longer becomes a string** (`string_type`), and `1.5` is not cut to `1` (`int_from_float`). The string `"5"` into an integer and `True` into `1` Pydantic 2 still converts (more in [Pydantic Strict Mode: Stop Automatic Type Conversion](strict_mode.md));
     - **`Optional[str]` without a default value is now required.** In Pydantic 1 `Optional` added `= None` by itself;
     - **a subclass gives out only the fields of the declared type**;
     - **`model_copy(update=...)` does not check the values**: the field `priority: int` got the string `'2'`. `.copy` in Pydantic 1 did not check either, but it is easy to expect it from `model_*`. To check, use `Model.model_validate({**old.model_dump(), **changes})`.
@@ -720,6 +727,6 @@ The outputs of `models_demo.py` and `migration_demo.py` and the comparison of `p
 
 ## What is next { #next }
 
-In the migration you saw a strange thing: Pydantic turns `"5"` into `5`, but no longer turns `123` into `"123"`. Who decides what may be converted and what may not, and how do you switch off all conversions? That is [Lax and strict modes](strict_mode.md).
+In the migration you saw a strange thing: Pydantic turns `"5"` into `5`, but no longer turns `123` into `"123"`. Who decides what may be converted and what may not, and how do you switch off all conversions? That is [Pydantic Strict Mode: Stop Automatic Type Conversion](strict_mode.md).
 
 **Sources:** Pydantic — [Models](https://docs.pydantic.dev/latest/concepts/models/), [Fields](https://docs.pydantic.dev/latest/concepts/fields/), [Serialization](https://docs.pydantic.dev/latest/concepts/serialization/) (the sections "model_dump", "Serializing with duck-typing / SerializeAsAny"), [Validators](https://docs.pydantic.dev/latest/concepts/validators/), [Conversion Table](https://docs.pydantic.dev/latest/concepts/conversion_table/), [Migration Guide](https://docs.pydantic.dev/latest/migration/); FastAPI — [Body — Updates: Partial updates with PATCH](https://fastapi.tiangolo.com/tutorial/body-updates/).

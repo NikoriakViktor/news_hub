@@ -193,7 +193,7 @@ Requests:
 (`запити` means "requests", `Нотатку 9 не знайдено` "Note 9 not found", `лише для адміна` "admins only".)
 
 ??? question "Think: `olena` with a correct token gets `403`, and a request without a token gets `422`. Why not `401` in both cases?"
-    Without the `X-Token` header FastAPI does not even call the dependency: a required parameter is missing, hence `422`. With the token `secret` the user is recognized (not `401`), but it is not an admin: `403 Forbidden`, "I know who you are, and you may not go in here". It would be `401` if the token were unknown. The difference between `401` and `403` is in [Status codes](../01_http_and_rest/status_codes.md).
+    Without the `X-Token` header FastAPI does not even call the dependency: a required parameter is missing, hence `422`. With the token `secret` the user is recognized (not `401`), but it is not an admin: `403 Forbidden`, "I know who you are, and you may not go in here". It would be `401` if the token were unknown. The difference between `401` and `403` is in [HTTP Status Codes for REST APIs: List and When to Use](../01_http_and_rest/status_codes.md).
 
 ## What else `include_router` can do { #include-options }
 

@@ -1,4 +1,11 @@
-# Architecture: API, Client and Map
+---
+title: "API Architecture Example: Layers, Client, Map and Docker"
+description: "An architecture example for a small FastAPI service: storage, API, HTTP client and map kept apart, two Docker Compose containers and tests for each part."
+---
+
+# API Architecture Example: Layers, Client, Map and Docker
+
+**In short.** Split the service into parts with one job each: the storage knows the data, the API translates it into HTTP, the client knows addresses and timeouts, and the map only draws. Each part talks only to its neighbour, so a new consumer such as a bot does not force you to rewrite the rest.
 
 > **What you will take away from this chapter.** You will see how to split a small service into parts, each with one job: where the data comes from, how it is stored, what HTTP contract it has, who calls that contract and what the screen shows. You will walk the path of one request from the map to the storage, connect two containers with Docker Compose and find out what the tests check and what they do not. And most important, you will learn to ask about every part: "what does it know and what does it not know?"
 
@@ -745,7 +752,7 @@ The example is for learning and runs on your computer. Here is what has to be ch
 - **`0.0.0.0:8032` in `ports:`** opens the API on all interfaces of the host, not only on `localhost`. For local development use `"127.0.0.1:8032:8032"`.
 - **The HTTP inspector shows response headers.** If you add a token to the client, the **request** headers must not end up there.
 - **`fetch_snapshot.py` goes to someone else's site**: a pause between requests, a timeout, an honest `User-Agent` are not politeness but a condition for not being blocked.
-- **Data from the snapshot is also from outside.** `decode_synop` skips a damaged telegram (`None` → `skipped`) instead of crashing the import. About the trust boundary see the page [The trust boundary](../02_typing_and_pydantic/trust_boundary.md).
+- **Data from the snapshot is also from outside.** `decode_synop` skips a damaged telegram (`None` → `skipped`) instead of crashing the import. About the trust boundary see the page [Input Validation in Python: Where to Check External Data](../02_typing_and_pydantic/trust_boundary.md).
 
 ## In News Hub { #news-hub }
 

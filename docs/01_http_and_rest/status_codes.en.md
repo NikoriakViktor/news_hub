@@ -1,4 +1,11 @@
-# Status Codes
+---
+title: "HTTP Status Codes for REST APIs: List and When to Use"
+description: "HTTP status codes for a REST API: 200, 201, 204, 400, 401 vs 403, 404, 409, 422, 429 and 500, when to use each and which ones FastAPI sets by itself."
+---
+
+# HTTP Status Codes for REST APIs: List and When to Use
+
+**In short.** The first digit of a status code says the main thing: `2xx` means success, `3xx` means look elsewhere or use the cache, `4xx` means an error in the client's request, `5xx` means an error on the server. Fifteen codes are enough for most APIs, for example `200`, `201`, `404`, `422` and `500`.
 
 > **What you will take away from this chapter.** You will understand what the first digit of a status code tells a client and why it decides whether to repeat a request. You will know the fifteen codes that are enough for most APIs, and when to use each. You will see which codes FastAPI sets by itself, without a single line of your code, and where it departs from the letter of the standard.
 
@@ -384,7 +391,7 @@ Copies of the chapter's tables for a quick lookup.
 
 ## What's next { #next }
 
-Methods and codes are the vocabulary of HTTP. But how do you build a whole API out of these words, one that can stand several servers, caches and proxies between the client and you? The answer is given by the architectural style that gave the API its name: [REST Principles](rest_principles.md). The format of `422` errors from the inside: [FastAPI Request Body: Pydantic BaseModel and 422 Errors](../03_fastapi_core/request_body.md); how to set `201`, `204` and `404` in FastAPI: [FastAPI Response Model, Status Codes and HTTPException](../03_fastapi_core/responses_and_errors.md).
+Methods and codes are the vocabulary of HTTP. But how do you build a whole API out of these words, one that can stand several servers, caches and proxies between the client and you? The answer is given by the architectural style that gave the API its name: [REST API Principles Explained with Examples](rest_principles.md). The format of `422` errors from the inside: [FastAPI Request Body: Pydantic BaseModel and 422 Errors](../03_fastapi_core/request_body.md); how to set `201`, `204` and `404` in FastAPI: [FastAPI Response Model, Status Codes and HTTPException](../03_fastapi_core/responses_and_errors.md).
 
 The outputs of `codes_app.py` were obtained on 2026-12-24 with FastAPI 0.168.4, uvicorn 0.58, Python 3.12.
 

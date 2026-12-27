@@ -1,4 +1,11 @@
-# HTTP Clients: requests, httpx, aiohttp
+---
+title: "HTTPX vs Requests vs AIOHTTP: Python HTTP Clients"
+description: "HTTPX vs requests vs aiohttp with examples: a GET request, timeouts, retries, connection pools, many requests at once and how to test an HTTP client in Python."
+---
+
+# HTTPX vs Requests vs AIOHTTP: Python HTTP Clients
+
+**In short.** Take `requests` for a simple script, `httpx` for an async FastAPI application, and `aiohttp` also fits a large number of simultaneous requests. Always set a timeout with any client: `requests` has none by default, and the program can wait for an answer forever.
 
 > **What you will take away from this page.** So far our server has only answered. Now it will go to other people's servers itself. You will see what hides behind the single line `requests.get(url)`, where exactly a request can hang or fail, and how to prevent it. You will be able to choose between `requests`, `httpx` and `aiohttp` and write a client that will not let News Hub down at night.
 
@@ -502,7 +509,7 @@ What matters here:
 - `RETRY_STATUSES`: only the "try later" statuses. Connection errors and timeouts (`httpx.TransportError`) are retried too.
 - `SAFE_TO_RETRY`: only the methods that are safe to repeat. More on this below.
 - `base * 2 ** (attempt - 1)`: the pause limit doubles, `min(cap, ...)` caps it from above, `random.uniform(0.5, 1)` adds jitter.
-- `Retry-After` is a header in which the server itself says how long to wait (with `429` or `503`; see [Status Codes](status_codes.md)). If it is there, the pause is not shorter than it says: retrying earlier means getting the same refusal.
+- `Retry-After` is a header in which the server itself says how long to wait (with `429` or `503`; see [HTTP Status Codes for REST APIs: List and When to Use](status_codes.md)). If it is there, the pause is not shorter than it says: retrying earlier means getting the same refusal.
 
 ??? question "Think: `/flaky` answers `503` three times, and `200` the fourth time. How long will the request take? And if the server sends `Retry-After: 1`? And what happens with `404`?"
     ```text
@@ -1112,8 +1119,8 @@ On a `total` timeout `aiohttp` raises `asyncio.TimeoutError`. Since Python 3.11 
 
 ## What's next { #next }
 
-The page is downloaded; now you have to get the data out of it. First look at it the way the browser sees it: [A Page Through the Browser's Eyes](browser_devtools.md): the inspector, the page source, the console and Network. Then [Parsing HTML: BeautifulSoup](html_parsing.md): the tree, selectors, text and addresses on the real News Hub parser, and after that [Responsible Scraping](scraping_responsibly.md).
+The page is downloaded; now you have to get the data out of it. First look at it the way the browser sees it: [Chrome DevTools Network Tab Explained for Web Scraping](browser_devtools.md): the inspector, the page source, the console and Network. Then [Python BeautifulSoup Tutorial: find_all and CSS Selectors](html_parsing.md): the tree, selectors, text and addresses on the real News Hub parser, and after that [Is Web Scraping Legal? robots.txt and Polite Scraping](scraping_responsibly.md).
 
-You know how to call other people's APIs. The next question is what an API looks like when **you** are the one being called, when clients already use its first version, and it has flaws: [Case Study: API v1 → v2](legacy_case.md): what was wrong in the first version of the Meteo API, what the second one changed, and how to move the clients over without breaking anyone.
+You know how to call other people's APIs. The next question is what an API looks like when **you** are the one being called, when clients already use its first version, and it has flaws: [REST API Refactoring Example: Migrating from v1 to v2](legacy_case.md): what was wrong in the first version of the Meteo API, what the second one changed, and how to move the clients over without breaking anyone.
 
 **Sources:** requests — [Quickstart](https://requests.readthedocs.io/en/latest/user/quickstart/), [Advanced Usage](https://requests.readthedocs.io/en/latest/user/advanced/) (Session Objects, Timeouts, Body Content Workflow); httpx — [QuickStart](https://www.python-httpx.org/quickstart/), [Clients](https://www.python-httpx.org/advanced/clients/), [Timeouts](https://www.python-httpx.org/advanced/timeouts/), [Resource Limits](https://www.python-httpx.org/advanced/resource-limits/), [Transports](https://www.python-httpx.org/advanced/transports/), [Async Support](https://www.python-httpx.org/async/), [Requests Compatibility](https://www.python-httpx.org/compatibility/); aiohttp — [Client Quickstart](https://docs.aiohttp.org/en/stable/client_quickstart.html), [Advanced Client Usage](https://docs.aiohttp.org/en/stable/client_advanced.html), [Testing](https://docs.aiohttp.org/en/stable/testing.html); [RFC 9110 — HTTP Semantics](https://www.rfc-editor.org/rfc/rfc9110) (§9.2 safe and idempotent methods, §15.4 redirection, §10.2.3 `Retry-After`); [MDN — Retry-After](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Retry-After); Python — [`asyncio.timeout`](https://docs.python.org/3/library/asyncio-task.html#asyncio.timeout), [`asyncio.Semaphore`](https://docs.python.org/3/library/asyncio-sync.html#asyncio.Semaphore).

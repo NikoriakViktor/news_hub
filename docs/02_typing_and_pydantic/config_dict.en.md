@@ -1,4 +1,11 @@
-# `ConfigDict`: `extra`, `frozen`, `from_attributes`
+---
+title: "Pydantic ConfigDict: extra forbid, frozen, from_attributes"
+description: "Pydantic ConfigDict with examples: extra ignore, forbid and allow, protection from mass assignment, frozen, validate_assignment and from_attributes for an ORM."
+---
+
+# Pydantic ConfigDict: extra forbid, frozen, from_attributes
+
+**In short.** `model_config = ConfigDict(...)` sets how a model behaves. `extra="forbid"` rejects extra fields with `422`, `frozen=True` forbids changing the object, and `from_attributes=True` lets you build a model from a database row. By default extra fields are dropped silently.
 
 > **What you will take away from this chapter.** You will know how model settings answer three questions: what to do with fields the model does not have; whether a model can be changed after it has been checked; and how to build a model from a database row instead of a dictionary. You will see in real runs how one word in the settings turns a client into an administrator, and another turns a `200` into a `500`.
 
@@ -261,7 +268,7 @@ And what if the model is not frozen? Dmytro adds a numeric priority to the notes
 
 By default Pydantic checks data **only at creation**. `model.priority = "висока"` quietly breaks the type: a model that was "checked" no longer matches its own annotations. `validate_assignment=True` checks every assignment (in lax mode, so `"5"` becomes `5`), at the price of slower assignment. Or use `frozen=True`, and then nothing can be changed at all.
 
-**Lax mode** is Pydantic's non-strict mode, in which the string `"5"` can be turned into the number `5`. The chapter [Lax and strict modes](strict_mode.md) is about it.
+**Lax mode** is Pydantic's non-strict mode, in which the string `"5"` can be turned into the number `5`. The chapter [Pydantic Strict Mode: Stop Automatic Type Conversion](strict_mode.md) is about it.
 
 ## Step 7. Inheritance { #inheritance }
 

@@ -215,7 +215,7 @@ def search(q: str, done: bool | None = None, exact: bool = False) -> dict:
 ```
 
 ??? question "Подумай: чому для `done` недостатньо написати `done: bool | None`, без `= None`?"
-    Бо обов'язковість вирішує **значення за замовчуванням**, а не тип. `bool | None` каже лише «значенням може бути `None`». Без `= None` параметр лишається обов'язковим: клієнт мусить його передати. Те саме правило діє в моделях Pydantic — [Моделі Pydantic 2](../02_typing_and_pydantic/pydantic_models.md).
+    Бо обов'язковість вирішує **значення за замовчуванням**, а не тип. `bool | None` каже лише «значенням може бути `None`». Без `= None` параметр лишається обов'язковим: клієнт мусить його передати. Те саме правило діє в моделях Pydantic — [Pydantic BaseModel: Field, model_validate і model_dump](../02_typing_and_pydantic/pydantic_models.md).
 
 ## Крок 3. Правила для рядка запиту: `Query` { #query-validation }
 

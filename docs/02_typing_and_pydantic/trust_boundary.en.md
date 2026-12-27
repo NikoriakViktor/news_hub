@@ -1,4 +1,11 @@
-# The Trust Boundary
+---
+title: "Input Validation in Python: Where to Check External Data"
+description: "Input validation in Python with Pydantic: the request body, scraped HTML, an LLM answer, Redis, environment variables, webhooks, and what to do with bad data."
+---
+
+# Input Validation in Python: Where to Check External Data
+
+**In short.** Check data once, where it enters the application: the request body, another site, a language model's answer, Redis, environment variables, a webhook. After that pass a model instead of a dictionary and do not check it again. The reaction depends on the source: `422` for a client, a fresh query for an old cache.
 
 > **What you will take away from this chapter.** You will know why all data from outside has to be checked **once, at the entrance**, and why you no longer doubt it further inside. You will walk through all the "doors" of News Hub (HTML of another site, a request body, an LLM answer, its own Redis, environment variables, a webhook) and see in real runs what is checked at each boundary and with what. And you will learn to decide what to do with data that did not pass: it depends on whose fault that is.
 

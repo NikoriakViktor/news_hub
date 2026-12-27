@@ -1,7 +1,7 @@
 # Перший API на 13 рядків
 
 > Крок 0 · розділ 1 з 2. Код: [`examples/first_api/main.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/first_api/main.py).
-> Теорія: [Анатомія HTTP](../../01_http_and_rest/http_anatomy.md), [Коди відповідей](../../01_http_and_rest/status_codes.md).
+> Теорія: [Анатомія HTTP](../../01_http_and_rest/http_anatomy.md), [Коди відповідей HTTP: список, значення і коли який](../../01_http_and_rest/status_codes.md).
 
 > **Що ти винесеш з цього розділу.** Ти запустиш власний сервер і отримаєш від нього JSON у браузері й через `curl`. Ти зрозумієш, як FastAPI пов'язує адресу з функцією і як анотація типу `news_id: int` перетворюється на перевірку вхідних даних. Ти побачиш першу помилку `422`, навчишся її читати й відкриєш документацію `/docs`, яку ніхто не писав руками.
 

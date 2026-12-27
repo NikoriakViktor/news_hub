@@ -1,4 +1,11 @@
-# Part III. Types and Pydantic
+---
+title: "Pydantic Tutorial: Python Types and Data Validation"
+description: "A Pydantic tutorial in order: type hints, models, strict mode, validators, dates and URLs, validation errors, settings from .env and where to check data."
+---
+
+# Pydantic Tutorial: Python Types and Data Validation
+
+**In short.** Pydantic is a Python library that checks data against type annotations. You describe a class with fields and types, and it turns incoming data into a ready object or explains what is wrong. `mypy` reads types too, but it checks the code before it runs, while Pydantic checks real data at run time.
 
 Type annotations, `TypedDict`, `mypy --strict` and Pydantic v2 models as the trust boundary between "raw" data from outside and the code that believes it.
 
@@ -22,15 +29,15 @@ The examples here are simple: Dmytro is still writing the notes API, which Taras
 
 Imagine a doorman at the entrance of a building. He has a list of the people who are allowed in. But the list is useless if the doorman does not look at their documents. This part is about **who** looks at the documents of the data, **when**, and **what exactly** they check.
 
-1. **[Type annotations: what FastAPI reads and what only mypy reads](type_hints.md)**: *who actually reads `x: int`?* One annotation has two readers: `mypy` before the program runs, and FastAPI/Pydantic during a request. You will see what each of them sees, and what neither does.
-2. **[Pydantic 2 models](pydantic_models.md)**: *how do you turn a dictionary into a checked object and back?* `Field`, `model_validate`, `model_dump` in different modes, `PATCH` without damaged fields, and the move from Pydantic 1.
-3. **[Lax and strict modes](strict_mode.md)**: *when should `"5"` become `5`, and when is it an error?* What Pydantic converts by itself and how to switch that off.
-4. **[Validators and `computed_field`](validators.md)**: *and if the rule is more complex than "a string of at most 50"?* Your own checks of a field and of the whole model, computed fields.
+1. **[Python Type Hints: Optional, Annotated and Protocol](type_hints.md)**: *who actually reads `x: int`?* One annotation has two readers: `mypy` before the program runs, and FastAPI/Pydantic during a request. You will see what each of them sees, and what neither does.
+2. **[Pydantic BaseModel: Field, model_validate and model_dump](pydantic_models.md)**: *how do you turn a dictionary into a checked object and back?* `Field`, `model_validate`, `model_dump` in different modes, `PATCH` without damaged fields, and the move from Pydantic 1.
+3. **[Pydantic Strict Mode: Stop Automatic Type Conversion](strict_mode.md)**: *when should `"5"` become `5`, and when is it an error?* What Pydantic converts by itself and how to switch that off.
+4. **[Pydantic field_validator, model_validator, computed_field](validators.md)**: *and if the rule is more complex than "a string of at most 50"?* Your own checks of a field and of the whole model, computed fields.
 5. **[URLs, email and dates](special_types.md)**: *are an address, an email and a time just strings?* No: they have a structure. You will see what comes out of it and where it breaks a database.
-6. **[`ValidationError`: its structure and how to show it to a person](validation_error.md)**: *the check failed. Now what?* What an error is made of and how to turn it into an understandable answer.
-7. **[Settings: `pydantic-settings`, `.env`, `SecretStr`](settings.md)**: *is the configuration of the application data from outside too?* Yes. Environment variables and secrets go through the same kind of model.
-8. **[`ConfigDict`: `extra`, `frozen`, `from_attributes`](config_dict.md)**: *what does a model do with unknown fields, with changes after validation and with database rows?* Model settings that security depends on.
-9. **[The trust boundary](trust_boundary.md)**: *where exactly should the check go?* The move to a more complex project: all the doors through which data enters News Hub, and what is checked at each of them.
+6. **[Pydantic ValidationError: loc, msg, type and How to Handle](validation_error.md)**: *the check failed. Now what?* What an error is made of and how to turn it into an understandable answer.
+7. **[Pydantic Settings Example: BaseSettings and .env Files](settings.md)**: *is the configuration of the application data from outside too?* Yes. Environment variables and secrets go through the same kind of model.
+8. **[Pydantic ConfigDict: extra forbid, frozen, from_attributes](config_dict.md)**: *what does a model do with unknown fields, with changes after validation and with database rows?* Model settings that security depends on.
+9. **[Input Validation in Python: Where to Check External Data](trust_boundary.md)**: *where exactly should the check go?* The move to a more complex project: all the doors through which data enters News Hub, and what is checked at each of them.
 
 The first two chapters are the **foundation**: who checks and how a model works. Chapters 3–7 are the **details of checking**: conversion, your own rules, special types, errors, settings. The last two are **architecture**: model settings and the place where data stops being "foreign".
 
@@ -40,15 +47,15 @@ The same sequence as a reference table: the chapter and the code it is built on.
 
 | Chapter | Code | Status |
 |---|---|---|
-| [Type annotations: what FastAPI reads and what only mypy reads](type_hints.md) | `examples/type_hints/runtime_app.py`, `mypy_only.py` | done |
-| [Pydantic 2 models](pydantic_models.md) | `examples/pydantic_v2/models_demo.py`, `migration_demo.py` | done |
-| [Lax and strict modes](strict_mode.md) | `examples/pydantic_v2/strict_demo.py` | done |
-| [Validators and `computed_field`](validators.md) | `examples/pydantic_v2/validators_demo.py` | done |
+| [Python Type Hints: Optional, Annotated and Protocol](type_hints.md) | `examples/type_hints/runtime_app.py`, `mypy_only.py` | done |
+| [Pydantic BaseModel: Field, model_validate and model_dump](pydantic_models.md) | `examples/pydantic_v2/models_demo.py`, `migration_demo.py` | done |
+| [Pydantic Strict Mode: Stop Automatic Type Conversion](strict_mode.md) | `examples/pydantic_v2/strict_demo.py` | done |
+| [Pydantic field_validator, model_validator, computed_field](validators.md) | `examples/pydantic_v2/validators_demo.py` | done |
 | [URLs, email and dates](special_types.md) | `examples/pydantic_v2/types_demo.py` | done |
-| [`ValidationError`: its structure and how to show it to a person](validation_error.md) | `examples/pydantic_v2/validation_error_demo.py` | done |
-| [Settings: `pydantic-settings`, `.env`, `SecretStr`](settings.md) | `examples/settings/settings_demo.py` | done |
-| [`ConfigDict`: `extra`, `frozen`, `from_attributes`](config_dict.md) | `examples/pydantic_v2/config_demo.py` | done |
-| [The trust boundary](trust_boundary.md) | — | done |
+| [Pydantic ValidationError: loc, msg, type and How to Handle](validation_error.md) | `examples/pydantic_v2/validation_error_demo.py` | done |
+| [Pydantic Settings Example: BaseSettings and .env Files](settings.md) | `examples/settings/settings_demo.py` | done |
+| [Pydantic ConfigDict: extra forbid, frozen, from_attributes](config_dict.md) | `examples/pydantic_v2/config_demo.py` | done |
+| [Input Validation in Python: Where to Check External Data](trust_boundary.md) | — | done |
 
 ## What Pydantic will not solve { #limits }
 

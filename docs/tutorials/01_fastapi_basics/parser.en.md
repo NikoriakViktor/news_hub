@@ -1,7 +1,7 @@
 # The Parser: from HTML to News
 
 > Step 1 · section 3 of 7. Code: [`news_hub/parser.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_fastapi_basics/news_hub/parser.py), [`tests/test_parser.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_fastapi_basics/tests/test_parser.py).
-> Theory: [Parsing HTML: BeautifulSoup](../../01_http_and_rest/html_parsing.md), [Responsible Scraping](../../01_http_and_rest/scraping_responsibly.md).
+> Theory: [Python BeautifulSoup Tutorial: find_all and CSS Selectors](../../01_http_and_rest/html_parsing.md), [Is Web Scraping Legal? robots.txt and Polite Scraping](../../01_http_and_rest/scraping_responsibly.md).
 
 > **What you will take away from this section.** There is a storage, but where does the news in it come from? It is given by `parse_rbc_news`, the starter parser the project began with. You will go through it line by line on a real fragment of the rbc.ua feed, run it from Python and see how it chooses between two strategies, where it takes the headline, address and time from, and where it makes mistakes. After this, `POST /api/scrape` in the next section will stop being a black box.
 
@@ -9,7 +9,7 @@
 
 In [section 2](depends_and_lifespan.md) the endpoints got a storage through `Depends`. It will be filled by `POST /api/scrape` ([section 4](scrape_endpoint.md)): the scraper downloads rbc.ua pages, and the news is taken out of the HTML by `parse_rbc_news(html) -> list[dict]`.
 
-This parser was written before FastAPI, and it stays in the project until the end of the book. Before building an API over it, you need to understand what exactly it returns and when it may return the wrong thing. How to look at the feed in the browser before writing such a parser is shown in [A Page Through the Browser's Eyes](../../01_http_and_rest/browser_devtools.md).
+This parser was written before FastAPI, and it stays in the project until the end of the book. Before building an API over it, you need to understand what exactly it returns and when it may return the wrong thing. How to look at the feed in the browser before writing such a parser is shown in [Chrome DevTools Network Tab Explained for Web Scraping](../../01_http_and_rest/browser_devtools.md).
 
 ??? question "Think: the parser got an rbc.ua page. What must it find on it to make one news item? Where can this data lie in the HTML?"
     The headline (the text of a link or of an `h2`/`h3` heading), the address (the `href` attribute), the category (some `span` with a class like `category`), a short description (`p`) and the time (a `<time>` tag or the text "14:19"). All of this lies inside the block of one news item. The main question is how to find that block when you do not control its class.

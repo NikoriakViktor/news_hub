@@ -48,7 +48,7 @@ Django book: [routing](https://nikoriak.dev/notes_chat_app/en/02_django_core/url
 
 | Django / DRF | FastAPI / Pydantic | In detail |
 |---|---|---|
-| a `Serializer` for input | a request model: `NewsCreate`, `NewsPatch`, `ScrapeRequest` | [Pydantic 2 Models](../02_typing_and_pydantic/pydantic_models.md) |
+| a `Serializer` for input | a request model: `NewsCreate`, `NewsPatch`, `ScrapeRequest` | [Pydantic BaseModel: Field, model_validate and model_dump](../02_typing_and_pydantic/pydantic_models.md) |
 | a `ModelSerializer` for output, `fields = [...]` | a response model `NewsOut` + `response_model`; `from_attributes=True` for a SQLAlchemy row | [`from_attributes`](../02_typing_and_pydantic/config_dict.md#from-attributes) |
 | `serializer.is_valid(raise_exception=True)` | automatic, before the function is called | [Request Body](../03_fastapi_core/request_body.md) |
 | validation errors: `400`, `{"field": ["…"]}` | `422`, `{"detail": [{"loc", "msg", "type"}]}` | [`400` or `422`](../01_http_and_rest/status_codes.md#400-vs-422) |

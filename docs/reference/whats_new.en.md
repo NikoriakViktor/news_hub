@@ -62,7 +62,7 @@ a warning. A field with the value `MISSING` does not get into `model_dump()`. In
    старий імпорт → PydanticDeprecatedSince214
 ```
 
-For `PATCH`, News Hub uses `model_dump(exclude_unset=True)` ([Pydantic 2 Models](../02_typing_and_pydantic/pydantic_models.md)):
+For `PATCH`, News Hub uses `model_dump(exclude_unset=True)` ([Pydantic BaseModel: Field, model_validate and model_dump](../02_typing_and_pydantic/pydantic_models.md)):
 it works with any 2.x version. `MISSING` is the alternative when you need "not sent" to be in the model itself.
 
 **`multiple_of` must be positive.** `Field(multiple_of=0)` in 2.14 is a `SchemaError` already when the class is declared. In 2.13.5

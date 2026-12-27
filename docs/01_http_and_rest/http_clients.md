@@ -1,4 +1,11 @@
-# HTTP-клієнти: requests, httpx, aiohttp
+---
+title: "Python requests, httpx чи aiohttp: що обрати, приклади"
+description: "Порівняння requests, httpx і aiohttp на прикладах: GET-запит, тайм-аут, повтори, пул з'єднань, багато запитів одночасно і тестування HTTP-клієнта."
+---
+
+# Python requests, httpx чи aiohttp: що обрати, приклади
+
+**Коротко.** Для простого скрипта бери `requests`, для асинхронного застосунку на FastAPI – `httpx`, для великої кількості одночасних запитів підійде й `aiohttp`. З будь-яким клієнтом завжди став тайм-аут: у `requests` його немає за замовчуванням, і програма може чекати відповіді без кінця.
 
 > **Що ти винесеш з цього розділу.** Досі наш сервер лише відповідав. Тепер він сам піде до чужих серверів. Ти побачиш, що ховається за одним рядком `requests.get(url)`, де саме запит може зависнути чи впасти і як цьому запобігти. Ти зможеш обрати між `requests`, `httpx` і `aiohttp` і написати клієнт, який не підведе News Hub уночі.
 
@@ -498,7 +505,7 @@ def request_with_retry(client: httpx.Client, method: str, url: str, *,
 - `RETRY_STATUSES` — лише статуси «спробуй пізніше». Повторюють також помилки з'єднання й тайм-аути (`httpx.TransportError`).
 - `SAFE_TO_RETRY` — лише методи, які можна безпечно повторити. Про це — нижче.
 - `base * 2 ** (attempt - 1)` — межа паузи подвоюється, `min(cap, ...)` обмежує її зверху, `random.uniform(0.5, 1)` додає jitter.
-- `Retry-After` — заголовок, у якому сервер сам каже, скільки чекати (з `429` чи `503`; див. [Коди відповідей](status_codes.md)). Якщо він є, пауза не коротша за нього: повторити раніше означає отримати ту саму відмову.
+- `Retry-After` — заголовок, у якому сервер сам каже, скільки чекати (з `429` чи `503`; див. [Коди відповідей HTTP: список, значення і коли який](status_codes.md)). Якщо він є, пауза не коротша за нього: повторити раніше означає отримати ту саму відмову.
 
 ??? question "Подумай: `/flaky` тричі відповідає `503`, а вчетверте `200`. Скільки триватиме запит? А якщо сервер надсилає `Retry-After: 1`? А що буде з `404`?"
     ```text
@@ -1104,8 +1111,8 @@ HEADERS = {
 
 ## Що далі { #next }
 
-Сторінку завантажено — тепер з неї треба дістати дані. Спершу подивись на неї так, як бачить браузер: [Сторінка очима браузера](browser_devtools.md) — інспектор, код сторінки, консоль і Network. Потім [Парсинг HTML: BeautifulSoup](html_parsing.md) — дерево, селектори, текст і адреси на справжньому парсері News Hub, а потім [Скрапінг відповідально](scraping_responsibly.md).
+Сторінку завантажено — тепер з неї треба дістати дані. Спершу подивись на неї так, як бачить браузер: [Chrome DevTools: вкладки Network і Elements для парсингу](browser_devtools.md) — інспектор, код сторінки, консоль і Network. Потім [Парсинг сайту на Python: BeautifulSoup з прикладами](html_parsing.md) — дерево, селектори, текст і адреси на справжньому парсері News Hub, а потім [Веб скрапінг: чи це законно, robots.txt і правила](scraping_responsibly.md).
 
-Ти вмієш ходити до чужих API. Наступне питання — як виглядає API, до якого ходять **тебе**, коли його першу версію вже використовують клієнти, а вона має вади: [Кейс: API v1 → v2](legacy_case.md) — що було не так у першій версії Meteo API, що змінила друга і як перевести клієнтів, нікого не зламавши.
+Ти вмієш ходити до чужих API. Наступне питання — як виглядає API, до якого ходять **тебе**, коли його першу версію вже використовують клієнти, а вона має вади: [Як виправити старе REST API: приклад переходу v1 на v2](legacy_case.md) — що було не так у першій версії Meteo API, що змінила друга і як перевести клієнтів, нікого не зламавши.
 
 **Джерела:** requests — [Quickstart](https://requests.readthedocs.io/en/latest/user/quickstart/), [Advanced Usage](https://requests.readthedocs.io/en/latest/user/advanced/) (Session Objects, Timeouts, Body Content Workflow); httpx — [QuickStart](https://www.python-httpx.org/quickstart/), [Clients](https://www.python-httpx.org/advanced/clients/), [Timeouts](https://www.python-httpx.org/advanced/timeouts/), [Resource Limits](https://www.python-httpx.org/advanced/resource-limits/), [Transports](https://www.python-httpx.org/advanced/transports/), [Async Support](https://www.python-httpx.org/async/), [Requests Compatibility](https://www.python-httpx.org/compatibility/); aiohttp — [Client Quickstart](https://docs.aiohttp.org/en/stable/client_quickstart.html), [Advanced Client Usage](https://docs.aiohttp.org/en/stable/client_advanced.html), [Testing](https://docs.aiohttp.org/en/stable/testing.html); [RFC 9110 — HTTP Semantics](https://www.rfc-editor.org/rfc/rfc9110) (§9.2 безпечні й ідемпотентні методи, §15.4 перенаправлення, §10.2.3 `Retry-After`); [MDN — Retry-After](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Retry-After); Python — [`asyncio.timeout`](https://docs.python.org/3/library/asyncio-task.html#asyncio.timeout), [`asyncio.Semaphore`](https://docs.python.org/3/library/asyncio-sync.html#asyncio.Semaphore).

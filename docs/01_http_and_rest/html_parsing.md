@@ -1,4 +1,11 @@
-# Парсинг HTML: BeautifulSoup
+---
+title: "Парсинг сайту на Python: BeautifulSoup з прикладами"
+description: "Парсинг HTML на Python з BeautifulSoup: find, find_all і CSS-селектори, текст та атрибути, відносні посилання і що робити, коли сайт змінює розмітку."
+---
+
+# Парсинг сайту на Python: BeautifulSoup з прикладами
+
+**Коротко.** BeautifulSoup перетворює HTML на дерево, у якому легко шукати. Створи `soup = BeautifulSoup(html, "html.parser")`, знайди елементи через `soup.select("a.title")` або `find_all`, забери текст методом `get_text()`, а посилання – з атрибута `href`. Знайдене ще треба перевірити.
 
 > **Що ти винесеш з цього розділу.** HTTP-клієнт приніс сторінку. Тепер з цього рядка треба дістати новини: заголовок, адресу, рубрику, час. Ти побачиш HTML так, як його бачить парсер, — деревом, і навчишся ходити цим деревом з BeautifulSoup: шукати через `find`/`find_all` і CSS-селектори, читати текст і атрибути, перетворювати відносні адреси на повні. А ще зрозумієш, чому парсер News Hub має два способи шукати новини, чому розбір — це робота процесора, яка зупиняє цикл подій, і чому все, що дав парсер, ще треба перевірити.
 >
@@ -937,7 +944,7 @@ flowchart TD
 
 ## Налагодження { #debugging }
 
-- **Спершу подивись на сторінку в DevTools.** Як знайти новину в Elements, порівняти `Ctrl+U` з деревом після JavaScript, перевірити селектор у консолі і зберегти фрагмент як фікстуру — [Сторінка очима браузера](browser_devtools.md).
+- **Спершу подивись на сторінку в DevTools.** Як знайти новину в Elements, порівняти `Ctrl+U` з деревом після JavaScript, перевірити селектор у консолі і зберегти фрагмент як фікстуру — [Chrome DevTools: вкладки Network і Elements для парсингу](browser_devtools.md).
 - **Подивись, що отримав парсер, а не що бачить браузер.** Збережи `html` у файл і відкрий його. Інспектор браузера показує дерево **після** JavaScript, а скрапер бачить те, що прийшло мережею (`Ctrl+U` у браузері, «переглянути код сторінки»).
 - **Перевір селектор у браузері.** `document.querySelectorAll("div.item > a[href]").length` у консолі DevTools — те саме, що `len(soup.select(...))`, якщо сторінка не змінюється скриптами.
 - **Подивись дерево.** `print(tag.prettify())` — тег з відступами; `[p.name for p in tag.parents]` — шлях до кореня.
@@ -1109,6 +1116,6 @@ flowchart TD
 
 ## Що далі { #next }
 
-Ти вмієш дістати новини з HTML. Але чи можна їх звідти брати, як часто і чи немає зручнішого способу? [Скрапінг відповідально](scraping_responsibly.md): robots.txt, умови сайту, темп запитів, чесний `User-Agent`, кеш, RSS і API замість HTML — і що робити, коли сторінку малює JavaScript.
+Ти вмієш дістати новини з HTML. Але чи можна їх звідти брати, як часто і чи немає зручнішого способу? [Веб скрапінг: чи це законно, robots.txt і правила](scraping_responsibly.md): robots.txt, умови сайту, темп запитів, чесний `User-Agent`, кеш, RSS і API замість HTML — і що робити, коли сторінку малює JavaScript.
 
 **Джерела:** [Beautiful Soup Documentation](https://www.crummy.com/software/BeautifulSoup/bs4/doc/) (Differences between parsers, Multi-valued attributes, Going sideways, Searching the tree, CSS selectors, get_text, Encodings, Parsing only part of a document); [Soup Sieve](https://facelessuser.github.io/soupsieve/); Python — [`html.parser`](https://docs.python.org/3/library/html.parser.html), [`urllib.parse.urljoin`](https://docs.python.org/3/library/urllib.parse.html#urllib.parse.urljoin), [`asyncio.to_thread`](https://docs.python.org/3/library/asyncio-task.html#asyncio.to_thread); [RFC 3986 §5 — Reference Resolution](https://www.rfc-editor.org/rfc/rfc3986#section-5); [MDN — `<time>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/time); [aiohttp — Client Reference: `ClientResponse.text`](https://docs.aiohttp.org/en/stable/client_reference.html#aiohttp.ClientResponse.text).

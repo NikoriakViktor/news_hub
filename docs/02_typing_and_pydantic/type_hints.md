@@ -1,4 +1,11 @@
-# Анотації типів: що читає FastAPI, а що лише mypy
+---
+title: "Анотації типів у Python: Optional, Annotated, Protocol"
+description: "Анотації типів у Python з прикладами: що перевіряє mypy, а що FastAPI і Pydantic, різниця між Optional і необов'язковим полем, Annotated і Protocol."
+---
+
+# Анотації типів у Python: Optional, Annotated, Protocol
+
+**Коротко.** Анотація типу каже, яке значення очікується: `def get(note_id: int) -> Note`. Сам Python її не перевіряє, це роблять інші: `mypy` – до запуску, FastAPI і Pydantic – під час запиту. Запис `str | None` дозволяє `null`, але поле стає необов'язковим лише зі значенням за замовчуванням.
 
 > **Що ти винесеш з цього розділу.** Ти знатимеш, що в одної анотації типу два читачі: `mypy` перевіряє код до запуску, а FastAPI і Pydantic перевіряють дані під час запиту. Ти побачиш на запусках, що кожен з них ловить і що пропускає. І ти більше не сплутаєш «поле може бути `null`» з «поле можна не передавати».
 
@@ -197,7 +204,7 @@ def raw_notes() -> list[dict[str, Any]]:         # тип відповіді б�
        [["missing", ["body", "y"], "Field required"]]
     ```
 
-    **`TypedDict` як тіло запиту** перевіряється як модель, і `"y": "2"` перетворилось на `2` (нестрогий режим Pydantic). Далі маршрут додав по одиниці: `x` 1 → 2, `y` 2 → 3. Без `y` — `missing`, як у звичайної моделі. Що таке нестрогий режим — у розділі [Режими lax і strict](strict_mode.md).
+    **`TypedDict` як тіло запиту** перевіряється як модель, і `"y": "2"` перетворилось на `2` (нестрогий режим Pydantic). Далі маршрут додав по одиниці: `x` 1 → 2, `y` 2 → 3. Без `y` — `missing`, як у звичайної моделі. Що таке нестрогий режим — у розділі [Pydantic strict mode: чому рядок стає числом і як вимкнути](strict_mode.md).
 
 Ось увесь вивід разом, як його друкує скрипт:
 
@@ -691,6 +698,6 @@ def make_app() -> FastAPI:
 
 ## Що далі { #next }
 
-Тепер ти знаєш, що Pydantic перевіряє дані лише в моделях і маршрутах. Природне наступне питання — **як влаштована сама модель**: як вона приймає словник, JSON чи рядок бази, як віддає дані назад і що змінилося після Pydantic 1. Це — [Моделі Pydantic 2](pydantic_models.md).
+Тепер ти знаєш, що Pydantic перевіряє дані лише в моделях і маршрутах. Природне наступне питання — **як влаштована сама модель**: як вона приймає словник, JSON чи рядок бази, як віддає дані назад і що змінилося після Pydantic 1. Це — [Pydantic BaseModel: Field, model_validate і model_dump](pydantic_models.md).
 
 **Джерела:** [Python — typing](https://docs.python.org/3/library/typing.html); PEP [604](https://peps.python.org/pep-0604/) (`X | Y`), [585](https://peps.python.org/pep-0585/) (`list[str]`), [586](https://peps.python.org/pep-0586/) (`Literal`), [589](https://peps.python.org/pep-0589/) (`TypedDict`), [593](https://peps.python.org/pep-0593/) (`Annotated`), [544](https://peps.python.org/pep-0544/) (`Protocol`), [563](https://peps.python.org/pep-0563/) (`from __future__ import annotations`); FastAPI — [Python Types Intro](https://fastapi.tiangolo.com/python-types/), [Response Model — Return Type](https://fastapi.tiangolo.com/tutorial/response-model/), [Query Parameters and String Validations](https://fastapi.tiangolo.com/tutorial/query-params-str-validations/); Pydantic — [Types](https://docs.pydantic.dev/latest/concepts/types/), [Fields](https://docs.pydantic.dev/latest/concepts/fields/), [Standard Library Types — TypedDict](https://docs.pydantic.dev/latest/api/standard_library_types/); [mypy — Protocols and structural subtyping](https://mypy.readthedocs.io/en/stable/protocols.html), [Literal types — exhaustiveness checking](https://mypy.readthedocs.io/en/stable/literal_types.html#exhaustiveness-checking).

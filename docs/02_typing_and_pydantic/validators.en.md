@@ -1,4 +1,11 @@
-# Validators and `computed_field`
+---
+title: "Pydantic field_validator, model_validator, computed_field"
+description: "Pydantic validators with examples: field_validator before and after, model_validator for several fields, computed_field in the response, and 500 errors."
+---
+
+# Pydantic field_validator, model_validator, computed_field
+
+**In short.** `@field_validator` checks one field, `@model_validator` checks several fields together. The `before` mode sees raw data, `after` sees converted data. Reject a bad value with `raise ValueError(...)` and always return the result. `@computed_field` adds a calculated field to the response.
 
 > **What you will take away from this chapter.** You will know the four places in Pydantic's validation pipeline where you can insert your own rule, and how they differ. You will see in real runs how a rule that is "in the wrong place" gives a `500` instead of a `422`, a silent `None` in a field or a password in an error message. And you will learn to add fields that nobody sends but that are present in the response: `computed_field`.
 
@@ -482,6 +489,6 @@ The output of `validators_demo.py` was verified on 2026-12-24 with Pydantic 2.14
 
 ## What's next { #next }
 
-Validators are written by you. But for many common rules there are ready-made types: a site address, an email, a date with a time zone. About them: [URLs, emails and dates: `HttpUrl`, `EmailStr`, `AwareDatetime`](special_types.md).
+Validators are written by you. But for many common rules there are ready-made types: a site address, an email, a date with a time zone. About them: [Pydantic HttpUrl, EmailStr and datetime with Timezone](special_types.md).
 
 **Sources:** Pydantic — [Validators](https://docs.pydantic.dev/latest/concepts/validators/) (the sections "Field validators", "Model validators", "Ordering of validators", "Raising validation errors"), [Fields — The computed_field decorator](https://docs.pydantic.dev/latest/concepts/fields/#the-computed_field-decorator), [JSON Schema — mode](https://docs.pydantic.dev/latest/concepts/json_schema/); FastAPI — [Separate Input and Output Schemas](https://fastapi.tiangolo.com/how-to/separate-openapi-schemas/).

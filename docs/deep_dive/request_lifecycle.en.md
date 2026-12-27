@@ -601,7 +601,7 @@ Two things in this table are conscious decisions, not chance:
 - **A wrong name and a wrong password give one `401`** with the same text
   (`test_admin_api.py::test_bad_login_is_one_answer`): the response does not hint at which one was guessed.
 
-How to choose statuses in general: [Status codes](../01_http_and_rest/status_codes.md).
+How to choose statuses in general: [HTTP Status Codes for REST APIs: List and When to Use](../01_http_and_rest/status_codes.md).
 
 ## LLM analysis: what happens inside `t11` { #analyze }
 

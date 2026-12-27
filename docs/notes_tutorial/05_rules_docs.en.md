@@ -198,7 +198,7 @@ The responses of the `api_09_validation_docs` step (`TestClient`):
 {"done": true} → 200 {"id": 1, "title": "Купити молоко", "done": true}
 ```
 
-Now the error is where it belongs: the **input** failed the check, so `422`, and from `msg` the client understands what to do. Such a request does not reach the endpoint, and the data is not spoiled. This validator stays in `NoteUpdate` in all the following steps, and in the step with migrations it covers the new field `content` too. More about validators: [Pydantic 2 models](../02_typing_and_pydantic/pydantic_models.md) and [the official docs](https://docs.pydantic.dev/latest/concepts/validators/#field-validators).
+Now the error is where it belongs: the **input** failed the check, so `422`, and from `msg` the client understands what to do. Such a request does not reach the endpoint, and the data is not spoiled. This validator stays in `NoteUpdate` in all the following steps, and in the step with migrations it covers the new field `content` too. More about validators: [Pydantic BaseModel: Field, model_validate and model_dump](../02_typing_and_pydantic/pydantic_models.md) and [the official docs](https://docs.pydantic.dev/latest/concepts/validators/#field-validators).
 
 ### Documentation: `summary`, `tags`, `description` { #docs }
 

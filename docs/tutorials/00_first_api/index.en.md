@@ -107,7 +107,7 @@ A **response** is a **code** (a number that says briefly how it all went) and a 
 | `422` | the data is wrong, for example text instead of a number | the client: it sent the wrong thing |
 | `500` | the server broke | the server: an error in our code |
 
-There is a simple rule: codes that start with `4` mean "client error", and codes with `5` mean "server error". The full list of codes and how to choose the right one are in [Status Codes](../../01_http_and_rest/status_codes.md).
+There is a simple rule: codes that start with `4` mean "client error", and codes with `5` mean "server error". The full list of codes and how to choose the right one are in [HTTP Status Codes for REST APIs: List and When to Use](../../01_http_and_rest/status_codes.md).
 
 ### API and JSON { #api-json }
 
