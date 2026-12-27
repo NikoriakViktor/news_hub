@@ -32,14 +32,12 @@ def check(site):
     for url, page in pages.items():
         title = titles[url]
         name = heading(page)
-        if counts[title] > 1 or url == BASE:
-            if url == BASE:
-                name = "FastAPI українською — від першого запиту до розгортання News Hub"
-            elif url.endswith("/checkpoint/"):
+        if counts[title] > 1:
+            if url.endswith("/checkpoint/"):
                 name = "Самоперевірка · " + heading(pages[urljoin(url, "../")])
             elif url.endswith("/trust_boundary/"):
                 name += " · " + ("перевірка новин у парсері" if "/tutorials/" in url else "типи та Pydantic")
-            title = escape(name if url == BASE else name + " — FastAPI | News Hub")
+            title = escape(name + " — FastAPI | News Hub")
             page = re.sub("<title>.*?</title>", lambda _: f"<title>{title}</title>", page)
         page = re.sub(r'(<meta (?:name|property)="(?:og|twitter):title" content=")[^"]*"',
                       lambda m: m[1] + title + '"', page)
