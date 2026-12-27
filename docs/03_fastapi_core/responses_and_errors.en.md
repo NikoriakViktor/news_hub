@@ -120,7 +120,7 @@ def delete_note(note_id: int) -> None:
 - `status.HTTP_201_CREATED` is the same as `201`, but with a name: it reads more easily and does not allow typos.
 - `response: Response` in the parameters is for adding a header. FastAPI passes this object in by itself and merges the headers into the response.
 
-Which code to set when, and why, is in [Status codes](../01_http_and_rest/status_codes.md).
+Which code to set when, and why, is in [HTTP Status Codes for REST APIs: List and When to Use](../01_http_and_rest/status_codes.md).
 
 ## Step 3. An error is a `raise`, not a `return` { #http-exception }
 

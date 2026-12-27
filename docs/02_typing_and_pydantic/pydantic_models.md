@@ -1,4 +1,11 @@
-# Моделі Pydantic 2
+---
+title: "Pydantic BaseModel: Field, model_validate і model_dump"
+description: "Що таке Pydantic BaseModel і як ним користуватися: Field, model_validate, model_dump, exclude_unset для PATCH, from_attributes і зміни після Pydantic 1."
+---
+
+# Pydantic BaseModel: Field, model_validate і model_dump
+
+**Коротко.** Модель Pydantic – це клас від `BaseModel`, поля якого мають типи. `Model.model_validate(data)` перевіряє вхідні дані й створює об'єкт, а `model.model_dump()` повертає словник. Для JSON бери `model_dump(mode="json")`, а для `PATCH` – `model_dump(exclude_unset=True)`.
 
 > **Що ти винесеш з цього розділу.** Ти знатимеш обидва напрямки роботи моделі: як вона **перевіряє** дані на вході (`model_validate`) і як **віддає** їх на виході (`model_dump`). Ти побачиш на запусках, чому `PATCH` затирає поля, чому `json.dumps` падає на моделі і як не віддати клієнту хеш пароля. А якщо в тебе є код на Pydantic 1, ти знатимеш, що в ньому зламається мовчки.
 
@@ -460,7 +467,7 @@ Pydantic 1 був дуже поступливим: число `123` ставал
 
 1. **Працює, але з попередженням** — старі методи `.dict()`, `.json()`, `.parse_obj()`, `.copy()`, `.schema()`, `@validator`. Попередження `PydanticDeprecatedSince20`, видалення обіцяно в Pydantic 3. Заміна — механічна, за таблицею вище.
 2. **Змінилося мовчки** — без попередження, лише інший результат:
-    - **`int` більше не стає рядком** (`string_type`), а `1.5` не обрізається до `1` (`int_from_float`). Рядок `"5"` у ціле й `True` в `1` Pydantic 2 і далі перетворює (докладніше — [Режими lax і strict](strict_mode.md));
+    - **`int` більше не стає рядком** (`string_type`), а `1.5` не обрізається до `1` (`int_from_float`). Рядок `"5"` у ціле й `True` в `1` Pydantic 2 і далі перетворює (докладніше — [Pydantic strict mode: чому рядок стає числом і як вимкнути](strict_mode.md));
     - **`Optional[str]` без значення за замовчуванням тепер обов'язкове.** У Pydantic 1 `Optional` сам додавав `= None`;
     - **підклас віддає лише поля оголошеного типу**;
     - **`model_copy(update=...)` не перевіряє значення**: поле `priority: int` отримало рядок `'2'`. `.copy` у Pydantic 1 теж не перевіряв, але від `model_*` цього легко чекати. Для перевірки — `Model.model_validate({**old.model_dump(), **changes})`.
@@ -702,6 +709,6 @@ print("модель Pydantic:", m2.tags)
 
 ## Що далі { #next }
 
-У міграції ти бачив дивну річ: `"5"` Pydantic перетворює на `5`, а `123` на `"123"` — уже ні. Хто вирішує, що можна перетворити, а що ні, і як вимкнути будь-які перетворення? Це — [Режими lax і strict](strict_mode.md).
+У міграції ти бачив дивну річ: `"5"` Pydantic перетворює на `5`, а `123` на `"123"` — уже ні. Хто вирішує, що можна перетворити, а що ні, і як вимкнути будь-які перетворення? Це — [Pydantic strict mode: чому рядок стає числом і як вимкнути](strict_mode.md).
 
 **Джерела:** Pydantic — [Models](https://docs.pydantic.dev/latest/concepts/models/), [Fields](https://docs.pydantic.dev/latest/concepts/fields/), [Serialization](https://docs.pydantic.dev/latest/concepts/serialization/) (розділи «model_dump», «Serializing with duck-typing / SerializeAsAny»), [Validators](https://docs.pydantic.dev/latest/concepts/validators/), [Conversion Table](https://docs.pydantic.dev/latest/concepts/conversion_table/), [Migration Guide](https://docs.pydantic.dev/latest/migration/); FastAPI — [Body — Updates: Partial updates with PATCH](https://fastapi.tiangolo.com/tutorial/body-updates/).

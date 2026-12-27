@@ -1,7 +1,7 @@
 # Pydantic: The `NewsItem` Model
 
 > Step 2 · chapter 2 of 4. Code: [`news_hub/models.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/02_typing_pydantic/news_hub/models.py).
-> Theory: [Pydantic 2 Models](../../02_typing_and_pydantic/pydantic_models.md), [Validators](../../02_typing_and_pydantic/validators.md), [URLs and dates](../../02_typing_and_pydantic/special_types.md), [`ConfigDict`](../../02_typing_and_pydantic/config_dict.md).
+> Theory: [Pydantic BaseModel: Field, model_validate and model_dump](../../02_typing_and_pydantic/pydantic_models.md), [Validators](../../02_typing_and_pydantic/validators.md), [URLs and dates](../../02_typing_and_pydantic/special_types.md), [Pydantic ConfigDict](../../02_typing_and_pydantic/config_dict.md).
 
 > **What you will take away from this chapter.** You will build the model `NewsItem`: a news object that is **either checked or not created at all**. You will know how Pydantic turns the string `"14:19"` into a real time, how to derive the language and the category from a URL, how to read a `ValidationError` and how to turn a model into JSON.
 

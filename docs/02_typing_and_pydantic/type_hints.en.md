@@ -1,4 +1,11 @@
-# Type Annotations: What FastAPI Reads and What Only mypy Reads
+---
+title: "Python Type Hints: Optional, Annotated and Protocol"
+description: "Python type hints with examples: what mypy checks and what FastAPI and Pydantic check, Optional vs a field you can skip, Annotated and Protocol."
+---
+
+# Python Type Hints: Optional, Annotated and Protocol
+
+**In short.** A type hint says which value is expected: `def get(note_id: int) -> Note`. Python itself does not check it, others do: `mypy` before the run, FastAPI and Pydantic during a request. `str | None` allows `null`, but a field becomes optional only when it has a default value.
 
 > **What you will take away from this chapter.** You will know that one type annotation has two readers: `mypy` checks the code before it runs, while FastAPI and Pydantic check the data during a request. You will see in real runs what each of them catches and what it lets through. And you will never again mix up "the field may be `null`" with "the field may be left out".
 
@@ -205,7 +212,7 @@ The script [`runtime_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/m
 
     (`без y` in the label means "without y".)
 
-    **A `TypedDict` as a request body** is checked like a model, and `"y": "2"` turned into `2` (Pydantic's lax mode). Then the route added one to each: `x` 1 → 2, `y` 2 → 3. Without `y` you get `missing`, as with an ordinary model. What lax mode is, you will read in [Lax and strict modes](strict_mode.md).
+    **A `TypedDict` as a request body** is checked like a model, and `"y": "2"` turned into `2` (Pydantic's lax mode). Then the route added one to each: `x` 1 → 2, `y` 2 → 3. Without `y` you get `missing`, as with an ordinary model. What lax mode is, you will read in [Pydantic Strict Mode: Stop Automatic Type Conversion](strict_mode.md).
 
 Here is the whole output together, as the script prints it:
 
@@ -707,6 +714,6 @@ The outputs of `runtime_demo.py`, `mypy_only.py`, `future_gotcha.py` and `mypy -
 
 ## What is next { #next }
 
-Now you know that Pydantic checks data only in models and routes. The natural next question is **how a model itself works**: how it accepts a dictionary, JSON or a database row, how it gives the data back and what changed after Pydantic 1. That is [Pydantic 2 models](pydantic_models.md).
+Now you know that Pydantic checks data only in models and routes. The natural next question is **how a model itself works**: how it accepts a dictionary, JSON or a database row, how it gives the data back and what changed after Pydantic 1. That is [Pydantic BaseModel: Field, model_validate and model_dump](pydantic_models.md).
 
 **Sources:** [Python — typing](https://docs.python.org/3/library/typing.html); PEP [604](https://peps.python.org/pep-0604/) (`X | Y`), [585](https://peps.python.org/pep-0585/) (`list[str]`), [586](https://peps.python.org/pep-0586/) (`Literal`), [589](https://peps.python.org/pep-0589/) (`TypedDict`), [593](https://peps.python.org/pep-0593/) (`Annotated`), [544](https://peps.python.org/pep-0544/) (`Protocol`), [563](https://peps.python.org/pep-0563/) (`from __future__ import annotations`); FastAPI — [Python Types Intro](https://fastapi.tiangolo.com/python-types/), [Response Model — Return Type](https://fastapi.tiangolo.com/tutorial/response-model/), [Query Parameters and String Validations](https://fastapi.tiangolo.com/tutorial/query-params-str-validations/); Pydantic — [Types](https://docs.pydantic.dev/latest/concepts/types/), [Fields](https://docs.pydantic.dev/latest/concepts/fields/), [Standard Library Types — TypedDict](https://docs.pydantic.dev/latest/api/standard_library_types/); [mypy — Protocols and structural subtyping](https://mypy.readthedocs.io/en/stable/protocols.html), [Literal types — exhaustiveness checking](https://mypy.readthedocs.io/en/stable/literal_types.html#exhaustiveness-checking).

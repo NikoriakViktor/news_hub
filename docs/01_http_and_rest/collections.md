@@ -1,4 +1,11 @@
-# Колекції: адреси, фільтри, сортування, пагінація
+---
+title: "Пагінація в REST API: offset чи cursor, фільтри"
+description: "Пагінація REST API на прикладі: чим cursor кращий за offset на мільйоні рядків, як назвати адреси, приймати фільтри й сортування без SQL-ін'єкції."
+---
+
+# Пагінація в REST API: offset чи cursor, фільтри
+
+**Коротко.** Великий список віддавай сторінками. `offset` простий, але на далеких сторінках повільний і повторює записи, коли додаються нові. Курсор пам'ятає останній показаний запис, тому працює швидко й без повторів, але вміє йти лише далі. Поля для сортування бери тільки зі свого списку.
 
 > **Що ти винесеш з цього розділу.** Ти навчишся проєктувати ендпоінт списку: як назвати колекцію і вкладені ресурси, як приймати фільтри й сортування, не відкриваючи SQL-ін'єкцію, і як віддавати колекцію сторінками. Ти побачиш на таблиці з мільйоном рядків, чому сторінки через `offset` «з'їжджають» і гальмують, а курсор — ні. І знатимеш, коли який спосіб обрати.
 
@@ -341,6 +348,6 @@ stmt = select(NewsRow).order_by(NewsRow.id).offset(skip).limit(limit)
 
 ## Що далі { #next }
 
-Тепер API має ресурси, методи, коди й зручні колекції. Але API живе роками, а клієнти оновлюються не одразу. Як змінити формат відповіді, не зламавши старі застосунки? Про це — [Версіонування API](versioning.md). Як `Query`, `Literal` і обмеження перетворюються на `422` — [FastAPI: path і query параметри, різниця на прикладах](../03_fastapi_core/path_and_query.md).
+Тепер API має ресурси, методи, коди й зручні колекції. Але API живе роками, а клієнти оновлюються не одразу. Як змінити формат відповіді, не зламавши старі застосунки? Про це — [Версіонування API: як змінити API і не зламати клієнтів](versioning.md). Як `Query`, `Literal` і обмеження перетворюються на `422` — [FastAPI: path і query параметри, різниця на прикладах](../03_fastapi_core/path_and_query.md).
 
 **Джерела:** [FastAPI — Query Parameters and String Validations](https://fastapi.tiangolo.com/tutorial/query-params-str-validations/); [FastAPI — SQL (Relational) Databases](https://fastapi.tiangolo.com/tutorial/sql-databases/); [SQLAlchemy 2 — ORM Querying Guide](https://docs.sqlalchemy.org/en/20/orm/queryguide/select.html); [SQLite — EXPLAIN QUERY PLAN](https://www.sqlite.org/eqp.html); [OWASP API Security Top 10 — API1:2023 Broken Object Level Authorization](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/).

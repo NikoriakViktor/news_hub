@@ -92,7 +92,7 @@ The same four bodies through `NoteCreate.model_validate_json(...)`:
 
 (`2 помилки` means "2 errors", `1 помилки` "1 error".)
 
-The model did the JSON parsing, the `title` check and the `done` check. Both errors come together, and the string `"true"` became the value `True`. Why types are converted exactly this way is in [Lax and strict modes](../02_typing_and_pydantic/strict_mode.md).
+The model did the JSON parsing, the `title` check and the `done` check. Both errors come together, and the string `"true"` became the value `True`. Why types are converted exactly this way is in [Pydantic Strict Mode: Stop Automatic Type Conversion](../02_typing_and_pydantic/strict_mode.md).
 
 But Pydantic knows nothing about HTTP. It does not read the request body, does not answer the client and does not turn a `ValidationError` into a response. FastAPI takes care of that part.
 
@@ -123,7 +123,7 @@ The same four bodies, now as real HTTP requests:
 | **Pydantic** | checks and converts the data according to the model: `NoteCreate`, `Field`, `bool`, `Literal` |
 | **FastAPI** | decides **where** to take a value from (path, query string, body); reads the body; calls Pydantic; turns errors into `422` with `loc`; describes the model in OpenAPI |
 
-`loc` now starts with `body`: the error is in the body. The code `422 Unprocessable Content` means the request arrived and was understood, but the data did not pass the check. How it differs from `400` is in [Status codes](../01_http_and_rest/status_codes.md).
+`loc` now starts with `body`: the error is in the body. The code `422 Unprocessable Content` means the request arrived and was understood, but the data did not pass the check. How it differs from `400` is in [HTTP Status Codes for REST APIs: List and When to Use](../01_http_and_rest/status_codes.md).
 
 ### How it works inside { #inside }
 
@@ -271,7 +271,7 @@ The first and third rows work as intended: only the "done" mark changed, and the
 
     The message says: "cannot be null; to leave the field unchanged, just do not send it".
 
-    This is exactly how `NoteUpdate` is made in [chapter 5 of the notes](../notes_tutorial/05_rules_docs.md): there the validator lives in the model itself. About validators: [Validators and computed_field](../02_typing_and_pydantic/validators.md).
+    This is exactly how `NoteUpdate` is made in [chapter 5 of the notes](../notes_tutorial/05_rules_docs.md): there the validator lives in the model itself. About validators: [Pydantic field_validator, model_validator, computed_field](../02_typing_and_pydantic/validators.md).
 
 ## The body in the documentation { #openapi }
 

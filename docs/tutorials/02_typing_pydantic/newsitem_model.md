@@ -1,7 +1,7 @@
 # Pydantic: модель `NewsItem`
 
 > Крок 2 · розділ 2 з 4. Код: [`news_hub/models.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/02_typing_pydantic/news_hub/models.py).
-> Теорія: [Моделі Pydantic 2](../../02_typing_and_pydantic/pydantic_models.md), [Валідатори](../../02_typing_and_pydantic/validators.md), [URL і дати](../../02_typing_and_pydantic/special_types.md), [`ConfigDict`](../../02_typing_and_pydantic/config_dict.md).
+> Теорія: [Pydantic BaseModel: Field, model_validate і model_dump](../../02_typing_and_pydantic/pydantic_models.md), [Валідатори](../../02_typing_and_pydantic/validators.md), [URL і дати](../../02_typing_and_pydantic/special_types.md), [Pydantic ConfigDict](../../02_typing_and_pydantic/config_dict.md).
 
 > **Що ти винесеш з цього розділу.** Ти побудуєш модель `NewsItem`: об'єкт новини, який **або перевірений, або не створений**. Ти знатимеш, як Pydantic перетворює рядок `"14:19"` на справжній час, як вивести мову й категорію з URL, як прочитати `ValidationError` і як перетворити модель на JSON.
 

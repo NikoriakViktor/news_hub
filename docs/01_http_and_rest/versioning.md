@@ -1,4 +1,11 @@
-# Версіонування API
+---
+title: "Версіонування API: як змінити API і не зламати клієнтів"
+description: "Версіонування API у FastAPI: яка зміна потребує нової версії, v1 і v2 в адресі через APIRouter, версія в заголовку, як попередити клієнтів і вимкнути стару."
+---
+
+# Версіонування API: як змінити API і не зламати клієнтів
+
+**Коротко.** Нова версія API потрібна лише для несумісної зміни: коли поле прибрали, перейменували або змінили його тип. У FastAPI найпростіше тримати версію в адресі, `/v1` і `/v2`, з окремим `APIRouter` на кожну. Стару версію спершу позначають застарілою, а вимикають за оголошеною датою.
 
 > **Що ти винесеш з цього розділу.** Ти навчишся відрізняти зміну, яка нікого не зламає, від зміни, яка зламає чужий застосунок. Ти побачиш, як у FastAPI тримати дві версії API поруч на тих самих даних. І ти знатимеш, як чесно попередити клієнтів, що стару версію скоро вимкнуть.
 
@@ -392,12 +399,12 @@ ORM-об'єкт нотатки розрісся: у ньому з'явилися
 
 Складніший проєкт, News Hub, версій теж не має: усі адреси — `/api/...`. Його єдині клієнти (Swagger, Postman, бот, тести) живуть у тому самому репозиторії й змінюються разом з API. Версія знадобиться, коли з'явиться зовнішній клієнт, якого не можна оновити одночасно з сервером. Тоді нинішній `/api` стане `/api/v1` через один `APIRouter(prefix="/v1")`, а не через правку кожного маршруту.
 
-Приклад справжнього переходу з v1 на v2 (інша модель даних, інші адреси) — у кейсі Meteo API: `examples/meteo_api/meteo_api/legacy/` і `examples/meteo_api/meteo_api/app.py`. Його розбирає розділ [Кейс: API v1 → v2](legacy_case.md).
+Приклад справжнього переходу з v1 на v2 (інша модель даних, інші адреси) — у кейсі Meteo API: `examples/meteo_api/meteo_api/legacy/` і `examples/meteo_api/meteo_api/app.py`. Його розбирає розділ [Як виправити старе REST API: приклад переходу v1 на v2](legacy_case.md).
 
 Вивід у розділі отримано 2026-12-24 на FastAPI 0.168.4, Pydantic 2.14.4 (`python versioning_demo.py`).
 
 ## Що далі { #next }
 
-Ти навчився змінювати форму успішних відповідей, не ламаючи клієнтів. Але клієнт читає ще й відповіді з помилками, і в них теж є контракт. Яким він має бути, щоб клієнт міг його обробити: [Формат помилок: `detail` і RFC 9457](errors.md).
+Ти навчився змінювати форму успішних відповідей, не ламаючи клієнтів. Але клієнт читає ще й відповіді з помилками, і в них теж є контракт. Яким він має бути, щоб клієнт міг його обробити: [Обробка помилок у REST API: єдиний формат RFC 9457](errors.md).
 
 **Джерела:** FastAPI — [Bigger Applications — Multiple Files](https://fastapi.tiangolo.com/tutorial/bigger-applications/), [Sub Applications — Mounts](https://fastapi.tiangolo.com/advanced/sub-applications/), [Path Operation Configuration — deprecated](https://fastapi.tiangolo.com/tutorial/path-operation-configuration/#deprecate-a-path-operation); [RFC 9745 — The Deprecation HTTP Response Header Field](https://www.rfc-editor.org/rfc/rfc9745); [RFC 8594 — The Sunset HTTP Header Field](https://www.rfc-editor.org/rfc/rfc8594); [RFC 9110 — §12.5.5 Vary, §15.5.11 410 Gone](https://www.rfc-editor.org/rfc/rfc9110).

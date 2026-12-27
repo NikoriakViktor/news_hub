@@ -1,4 +1,11 @@
-# Режими lax і strict
+---
+title: "Pydantic strict mode: чому рядок стає числом і як вимкнути"
+description: "Pydantic сам перетворює рядок 5 на число 5. Коли це помилка, як увімкнути strict для поля, моделі чи виклику і чому у FastAPI strict на всю модель шкодить."
+---
+
+# Pydantic strict mode: чому рядок стає числом і як вимкнути
+
+**Коротко.** За замовчуванням Pydantic працює в режимі lax: рядок `"5"` стає числом `5`, якщо нічого не губиться. Режим strict приймає лише точний тип. Вмикай його точково, наприклад `StrictBool` для прапорця: strict на всій моделі у FastAPI відхиляє правильні дати й `UUID`.
 
 > **Що ти винесеш з цього розділу.** Ти знатимеш, які значення Pydantic перетворює сам, а які відхиляє, і чому правило тут одне: «перетворювати лише без втрати інформації». Ти побачиш чотири способи ввімкнути суворий режим і дізнаєшся, який з них сильніший. А ще — чому strict на всю модель у FastAPI ламає правильні запити і де він справді потрібен.
 
@@ -421,6 +428,6 @@ name='Olena' is_admin=True
 
 ## Що далі { #next }
 
-Lax і strict вирішують, **якого типу** значення пройде. Але часто правило складніше за тип: тег нотатки треба спершу очистити від пробілів, а день нагадування має бути не пізніше за термін. Для цього — [Валідатори і `computed_field`](validators.md).
+Lax і strict вирішують, **якого типу** значення пройде. Але часто правило складніше за тип: тег нотатки треба спершу очистити від пробілів, а день нагадування має бути не пізніше за термін. Для цього — [Pydantic field_validator, model_validator і computed_field](validators.md).
 
 **Джерела:** Pydantic — [Strict Mode](https://docs.pydantic.dev/latest/concepts/strict_mode/), [Conversion Table](https://docs.pydantic.dev/latest/concepts/conversion_table/), [Standard Library Types — Booleans](https://docs.pydantic.dev/latest/api/standard_library_types/#booleans); FastAPI — [Query Parameters and String Validations](https://fastapi.tiangolo.com/tutorial/query-params-str-validations/).

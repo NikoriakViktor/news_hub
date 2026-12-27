@@ -1,7 +1,7 @@
 # Full CRUD
 
 > Step 3 · chapter 5 of 6. Code: [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/news_hub/api.py), [`tests/test_crud.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/tests/test_crud.py), [`postman/news_hub.postman_collection.json`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/postman/news_hub.postman_collection.json).
-> Theory: [Status codes](../../01_http_and_rest/status_codes.md), [HTTP methods](../../01_http_and_rest/http_methods.md).
+> Theory: [HTTP Status Codes for REST APIs: List and When to Use](../../01_http_and_rest/status_codes.md), [HTTP methods](../../01_http_and_rest/http_methods.md).
 
 > **What you will take away from this chapter.** You will add work with a single news item to the API: create, read, change, delete. In short this is called **CRUD** (Create, Read, Update, Delete). You will learn to answer with exact codes `201`, `404`, `409`, `204`, `422`, move "find it or 404" into one dependency and understand why `PATCH` must change only the fields that were sent. At the end you will repeat the experiments from the step overview and see that the news no longer disappears.
 

@@ -217,7 +217,7 @@ def search(q: str, done: bool | None = None, exact: bool = False) -> dict:
 ```
 
 ??? question "Think: why is it not enough to write `done: bool | None` for `done`, without `= None`?"
-    Because it is the **default value** that decides whether a parameter is required, not the type. `bool | None` only says "the value may be `None`". Without `= None` the parameter stays required: the client must pass it. The same rule applies in Pydantic models: [Pydantic 2 models](../02_typing_and_pydantic/pydantic_models.md).
+    Because it is the **default value** that decides whether a parameter is required, not the type. `bool | None` only says "the value may be `None`". Without `= None` the parameter stays required: the client must pass it. The same rule applies in Pydantic models: [Pydantic BaseModel: Field, model_validate and model_dump](../02_typing_and_pydantic/pydantic_models.md).
 
 ## Step 3. Rules for the query string: `Query` { #query-validation }
 

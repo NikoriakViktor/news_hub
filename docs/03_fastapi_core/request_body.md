@@ -88,7 +88,7 @@ class NoteCreate(BaseModel):
    {"title": "Купити хліб", "done": "true"} -> NoteCreate(title='Купити хліб', done=True)
 ```
 
-Розбір JSON, перевірку `title` і перевірку `done` зробила модель. Обидві помилки — разом, а рядок `"true"` став значенням `True`. Чому саме так перетворюються типи — [Режими lax і strict](../02_typing_and_pydantic/strict_mode.md).
+Розбір JSON, перевірку `title` і перевірку `done` зробила модель. Обидві помилки — разом, а рядок `"true"` став значенням `True`. Чому саме так перетворюються типи — [Pydantic strict mode: чому рядок стає числом і як вимкнути](../02_typing_and_pydantic/strict_mode.md).
 
 Але Pydantic не знає про HTTP. Він не читає тіло запиту, не відповідає клієнту й не перетворює `ValidationError` на відповідь. Цю частину бере на себе FastAPI.
 
@@ -119,7 +119,7 @@ def create_note(note: NoteCreate) -> NoteCreate:
 | **Pydantic** | перевіряє й перетворює дані за моделлю: `NoteCreate`, `Field`, `bool`, `Literal` |
 | **FastAPI** | вирішує, **звідки** взяти значення (шлях, рядок запиту, тіло); читає тіло; викликає Pydantic; перетворює помилки на `422` з `loc`; описує модель в OpenAPI |
 
-`loc` тепер починається з `body` — помилка в тілі. Код `422 Unprocessable Content`: запит дійшов і зрозумілий, але дані не пройшли перевірку. Чим він відрізняється від `400` — [Коди відповідей](../01_http_and_rest/status_codes.md).
+`loc` тепер починається з `body` — помилка в тілі. Код `422 Unprocessable Content`: запит дійшов і зрозумілий, але дані не пройшли перевірку. Чим він відрізняється від `400` — [Коди відповідей HTTP: список, значення і коли який](../01_http_and_rest/status_codes.md).
 
 ### Як працює всередині { #inside }
 
@@ -259,7 +259,7 @@ def update_note(changes: NoteUpdate) -> dict:
        {'done': True}        -> 200 {'changes': {'done': True}}
     ```
 
-    Саме так зроблено `NoteUpdate` у [розділі 5 нотаток](../notes_tutorial/05_rules_docs.md): там валідатор живе в самій моделі. Про валідатори — [Валідатори і computed_field](../02_typing_and_pydantic/validators.md).
+    Саме так зроблено `NoteUpdate` у [розділі 5 нотаток](../notes_tutorial/05_rules_docs.md): там валідатор живе в самій моделі. Про валідатори — [Pydantic field_validator, model_validator і computed_field](../02_typing_and_pydantic/validators.md).
 
 ## Тіло в документації { #openapi }
 

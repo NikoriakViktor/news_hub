@@ -3,7 +3,7 @@
 Які коди повертає фінальна версія API (`steps/12_ci_cd`) і коли саме. Зібрано з коду
 ([`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/news_hub/api.py),
 `security.py`, `middleware.py`, `webhooks.py`), OpenAPI-схеми застосунку і запуску через `TestClient`.
-Що означає кожен клас кодів загалом — [Коди відповідей](../01_http_and_rest/status_codes.md).
+Що означає кожен клас кодів загалом — [Коди відповідей HTTP: список, значення і коли який](../01_http_and_rest/status_codes.md).
 
 ## Коди { #codes }
 

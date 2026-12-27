@@ -1,4 +1,11 @@
-# Case Study: API v1 → v2
+---
+title: "REST API Refactoring Example: Migrating from v1 to v2"
+description: "A REST API refactoring example: the mistakes of the first version, correct methods, codes and pagination in the second, and moving clients without breakage."
+---
+
+# REST API Refactoring Example: Migrating from v1 to v2
+
+**In short.** Do not break the old API; put a new one next to it. In the new version fix the methods, status codes and addresses, and keep the old addresses as a thin layer over the new code. Warn clients with the `Deprecation` and `Sunset` headers, watch who still uses the old way, and only then answer `410 Gone`.
 
 > **What you will take away from this chapter.** You will walk the whole path of a real API: from the first version, which "works", to the second, which behaves honestly. You will see on live output how each rule from the previous chapters of this part (methods, status codes, resources, pagination, versioning) saves the client from a specific accident. And you will learn to move clients from the old contract to the new one without breaking anybody.
 
@@ -22,7 +29,7 @@ Here we will take apart the real first version (`legacy/main.py`) next to the se
 - which flaws were found in v2 itself and how they were fixed;
 - how to move clients from the old contract to the new one without breaking anybody.
 
-The versioning rules themselves (compatible and incompatible changes, `Deprecation`, `Sunset`, `410 Gone`) are on the page [API Versioning](versioning.md). Here they are applied to live code. The main question of the chapter: **how do you replace an API that is already in use and not leave a single client with a broken application?** [The solution](#solution) comes after you have seen both versions at work.
+The versioning rules themselves (compatible and incompatible changes, `Deprecation`, `Sunset`, `410 Gone`) are on the page [API Versioning Best Practices with FastAPI Examples](versioning.md). Here they are applied to live code. The main question of the chapter: **how do you replace an API that is already in use and not leave a single client with a broken application?** [The solution](#solution) comes after you have seen both versions at work.
 
 ## Idea: renovating a house where people live { #idea }
 
@@ -65,7 +72,7 @@ A few words about the terms in the table:
 - **`202 Accepted`** means "accepted for work, but not done yet". Together with it the server gives a `Location` header with the address where you can find out the state.
 - **`raise_for_status()`** is a method of `requests`/`httpx` that raises an exception on `4xx`/`5xx` codes. On `200` it stays silent, even if the body says "error".
 
-v2 is **not more complex** than v1, it is more consistent. Every row of the table is one rule from the previous pages of this part: [methods](http_methods.md), [status codes](status_codes.md), [resources](rest_principles.md#resources), [collections and pagination](collections.md), [a long operation](status_codes.md).
+v2 is **not more complex** than v1, it is more consistent. Every row of the table is one rule from the previous pages of this part: [methods](http_methods.md), [HTTP Status Codes for REST APIs: List and When to Use](status_codes.md), [resources](rest_principles.md#resources), [collections and pagination](collections.md), [a long operation](status_codes.md).
 
 !!! note "Why "v2" lives at `/api/v1`"
     "v2" is the second generation of the service. The first had no version in the address at all (`/telegram/...`). The second is the first **versioned** contract, hence its prefix `/api/v1`. The old and new addresses do not overlap, and both generations can live in one application ([below](#migration)).
@@ -620,6 +627,6 @@ The flaws of v1 are not only an inconvenience for clients but also holes.
 
 ## What's next { #next }
 
-You have seen how v2 behaves on the outside. But what is it made of inside, and how does the client (a weather map) get data without knowing a single address by heart? [Architecture: API, Client and Map](meteo_architecture.md): which layers Meteo API v2 is made of, how the weather map gets data through `MeteoClient` and what the tests check.
+You have seen how v2 behaves on the outside. But what is it made of inside, and how does the client (a weather map) get data without knowing a single address by heart? [API Architecture Example: Layers, Client, Map and Docker](meteo_architecture.md): which layers Meteo API v2 is made of, how the weather map gets data through `MeteoClient` and what the tests check.
 
 **Sources:** [RFC 9110 — HTTP Semantics](https://www.rfc-editor.org/rfc/rfc9110) (§9.2 safe and idempotent methods, §15.3.3 `202 Accepted`, §15.5.11 `410 Gone`); [RFC 9745 — The Deprecation HTTP Response Header Field](https://www.rfc-editor.org/rfc/rfc9745); [RFC 8594 — The Sunset HTTP Header Field](https://www.rfc-editor.org/rfc/rfc8594); [RFC 8288 — Web Linking](https://www.rfc-editor.org/rfc/rfc8288); [RFC 5829 — Link Relation Types for Simple Version Navigation](https://www.rfc-editor.org/rfc/rfc5829) (`successor-version`); FastAPI: [Path Operation Configuration — deprecated](https://fastapi.tiangolo.com/tutorial/path-operation-configuration/#deprecate-a-path-operation), [Background Tasks](https://fastapi.tiangolo.com/tutorial/background-tasks/), [CORS](https://fastapi.tiangolo.com/tutorial/cors/); requests: [Link Headers](https://requests.readthedocs.io/en/latest/user/advanced/#link-headers); [OWASP API Security Top 10 — API1:2023 Broken Object Level Authorization](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/).

@@ -181,7 +181,7 @@ flowchart TD
 7. [Нові ендпоінти й тести](endpoints_and_tests.md) — API, фонова задача, що підмінено в тестах, контрактний тест.
 8. [Контрольна точка](checkpoint.md) — тести, практика, самоперевірка.
 
-Теорія до кроку — [LLM API](../../09_integrations/llm_api.md) у [Частині IX](../../09_integrations/README.md); Pydantic — [`ConfigDict`](../../02_typing_and_pydantic/config_dict.md) і [`ValidationError`](../../02_typing_and_pydantic/validation_error.md).
+Теорія до кроку — [LLM API](../../09_integrations/llm_api.md) у [Частині IX](../../09_integrations/README.md); Pydantic — [Pydantic ConfigDict](../../02_typing_and_pydantic/config_dict.md) і [`ValidationError`](../../02_typing_and_pydantic/validation_error.md).
 
 ## Запуск { #run }
 

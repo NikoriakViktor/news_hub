@@ -9,7 +9,7 @@ description: "A GET request in FastAPI: one item by id from the path, a 404 with
 
 > Route ["Zero to Hero: Notes"](index.md) · chapter 2 of 24 · [← 1. The First API: Running It](01_first_api.md) · [3. POST: Creating an Item →](03_writing.md)
 > Code: [`api_03_path_params`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_03_path_params), [`api_04_not_found`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_04_not_found), [`api_05_query_params`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/api_05_query_params).
-> Theory: [Path and query string parameters](../03_fastapi_core/path_and_query.md), [Status codes](../01_http_and_rest/status_codes.md), [An error is a `raise`](../03_fastapi_core/responses_and_errors.md#http-exception).
+> Theory: [Path and query string parameters](../03_fastapi_core/path_and_query.md), [HTTP Status Codes for REST APIs: List and When to Use](../01_http_and_rest/status_codes.md), [An error is a `raise`](../03_fastapi_core/responses_and_errors.md#http-exception).
 
 > **What you will take away from this chapter.** You will learn to take data from the address of a request in two ways: from the **path** (`/notes/2`) and from the **query string** (`/notes?search=мол&done=true`; `мол` is the start of the word `молоко`, "milk"). You will see how the type annotation `note_id: int` checks the input by itself and gives `422`, how to answer `404` correctly, and how FastAPI decides where to take each parameter of a function from.
 

@@ -1,4 +1,11 @@
-# Settings: `pydantic-settings`, `.env`, `SecretStr`
+---
+title: "Pydantic Settings Example: BaseSettings and .env Files"
+description: "A Pydantic settings example: BaseSettings with a .env file, types and limits, which source wins, SecretStr for passwords, and four common traps."
+---
+
+# Pydantic Settings Example: BaseSettings and .env Files
+
+**In short.** Describe the settings with a class based on `BaseSettings` and set `env_file=".env"`: pydantic-settings reads the variables, checks the types and stops the start if something is missing. An environment variable beats a line in `.env`. Keep passwords in `SecretStr` and do not add `.env` to git.
 
 > **What you will take away from this chapter.** You will know where an application gets its settings from and which source wins when a value exists in several places. You will describe the settings with a `pydantic-settings` model: with types, constraints and hidden secrets, and with a failure right at startup if something is wrong. And you will see four traps in real runs: a foreign key in `.env`, a secret in an error message, a `.env` that "cannot be found", and a `$` that eats part of a password.
 
@@ -495,6 +502,6 @@ The output of `settings_demo.py` was verified on 2026-12-24 with Pydantic 2.14.4
 
 ## What's next { #next }
 
-[`ConfigDict`: `extra`, `frozen`, `from_attributes`](config_dict.md): we have already met `extra="forbid"` in `BaseSettings`; now come all the main model settings and how they protect against mass assignment.
+[Pydantic ConfigDict: extra forbid, frozen, from_attributes](config_dict.md): we have already met `extra="forbid"` in `BaseSettings`; now come all the main model settings and how they protect against mass assignment.
 
 **Sources:** Pydantic — [Settings Management](https://docs.pydantic.dev/latest/concepts/pydantic_settings/) (the sections "Field value priority", "Dotenv (.env) support", "Secrets", "Parsing environment variable values"), [Types — SecretStr](https://docs.pydantic.dev/latest/api/types/#pydantic.types.SecretStr); FastAPI — [Settings and Environment Variables](https://fastapi.tiangolo.com/advanced/settings/); [Docker Compose — Interpolation](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/); [The Twelve-Factor App — Config](https://12factor.net/config).

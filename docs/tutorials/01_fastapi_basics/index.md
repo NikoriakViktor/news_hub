@@ -133,7 +133,7 @@ flowchart TD
 7. [Що болить](pains.md) — що FastAPI не перевіряє, і чому це закриває крок 2.
 8. [Контрольна точка](checkpoint.md) — тести, практика, самоперевірка.
 
-Теорія до кроку — [Основи FastAPI: ендпоінти, параметри, Pydantic і Depends](../../03_fastapi_core/README.md) і [Частина IV. Async](../../04_async/README.md); до парсера — [Парсинг HTML: BeautifulSoup](../../01_http_and_rest/html_parsing.md) і [Скрапінг відповідально](../../01_http_and_rest/scraping_responsibly.md) з Частини I.
+Теорія до кроку — [Основи FastAPI: ендпоінти, параметри, Pydantic і Depends](../../03_fastapi_core/README.md) і [Частина IV. Async](../../04_async/README.md); до парсера — [Парсинг сайту на Python: BeautifulSoup з прикладами](../../01_http_and_rest/html_parsing.md) і [Веб скрапінг: чи це законно, robots.txt і правила](../../01_http_and_rest/scraping_responsibly.md) з Частини I.
 
 ## Запуск { #run }
 

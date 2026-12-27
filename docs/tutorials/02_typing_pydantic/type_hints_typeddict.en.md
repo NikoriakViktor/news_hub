@@ -1,7 +1,7 @@
 # Type Annotations and `TypedDict`
 
 > Step 2 · chapter 1 of 4. Code: [`news_hub/parser.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/02_typing_pydantic/news_hub/parser.py), [`examples/`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/02_typing_pydantic/examples).
-> Theory: [Type Annotations: What FastAPI Reads and What Only mypy Reads](../../02_typing_and_pydantic/type_hints.md).
+> Theory: [Python Type Hints: Optional, Annotated and Protocol](../../02_typing_and_pydantic/type_hints.md).
 
 > **What you will take away from this chapter.** You will look at what the starting parser has really collected, and describe the shape of a news item with the type `RawNews`. After that `mypy` will find typos in keys and forgotten `None` by itself — before the run. And you will know exactly what annotations **cannot** do.
 

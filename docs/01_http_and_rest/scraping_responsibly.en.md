@@ -1,4 +1,11 @@
-# Responsible Scraping
+---
+title: "Is Web Scraping Legal? robots.txt and Polite Scraping"
+description: "Is web scraping legal and how to do it politely: terms of use, reading robots.txt in Python, request rate, an honest User-Agent, caching and personal data."
+---
+
+# Is Web Scraping Legal? robots.txt and Polite Scraping
+
+**In short.** First look for an API or RSS: often no scraping is needed. If there is none, read `robots.txt` and the terms of use, send requests rarely, name your bot in `User-Agent`, and do not collect personal data or full texts. Whether it is legal in your case depends on the site and the country.
 
 > **What you will take away from this chapter.** You already know how to get news out of HTML. Now the question is not "how" but "are you allowed to, how often, and is there a better way". You will learn to read `robots.txt` and check it from Python, to keep a pace for your requests, to identify yourself honestly, not to download the same thing twice and not to collect more than you need. And you will understand when you do not need HTML at all (there is RSS or an API), and when BeautifulSoup will not cope (the page is drawn by JavaScript).
 >
@@ -227,7 +234,7 @@ A simple rule: **do not collect what is not needed for your purpose.** News Hub 
 
 BeautifulSoup parses **the HTML that came over the network**. Many modern sites send an almost empty page with `<div id="root"></div>` and a script that loads the data with a separate request and draws it in the browser. Such HTML simply has no news in it.
 
-How to check this: compare "view page source" (`Ctrl+U`, what the scraper will get) with the inspector (F12 → Elements, the tree after the scripts). If the news is only in the inspector, the page is drawn by JavaScript. Step by step, with a demo feed in JavaScript and real output: [A Page Through the Browser's Eyes](browser_devtools.md#view-source).
+How to check this: compare "view page source" (`Ctrl+U`, what the scraper will get) with the inspector (F12 → Elements, the tree after the scripts). If the news is only in the inspector, the page is drawn by JavaScript. Step by step, with a demo feed in JavaScript and real output: [DevTools: Network and Elements](browser_devtools.md#view-source).
 
 What to do, in order of preference:
 
@@ -327,6 +334,6 @@ The higher up the diagram you stopped, the more stable the source and the less c
 
 ## What's next { #next }
 
-You know how to get news out of HTML and how to do it politely. See how it works in the project line by line: [Step 1 → The parser: from HTML to news](../tutorials/01_fastapi_basics/parser.md). The main part ends here. Next in the menu are the deeper dives: first [What Kinds of API There Are](api_styles.md), when instead of request and response you need WebSocket, SSE or a webhook; then [Case Study: API v1 → v2](legacy_case.md), an API from the side of the one whom clients call. You can also go straight to [FastAPI Basics: Endpoints, Parameters, Pydantic, Depends](../03_fastapi_core/README.md).
+You know how to get news out of HTML and how to do it politely. See how it works in the project line by line: [Step 1 → The parser: from HTML to news](../tutorials/01_fastapi_basics/parser.md). The main part ends here. Next in the menu are the deeper dives: first [What Kinds of API There Are](api_styles.md), when instead of request and response you need WebSocket, SSE or a webhook; then [REST API Refactoring Example: Migrating from v1 to v2](legacy_case.md), an API from the side of the one whom clients call. You can also go straight to [FastAPI Basics: Endpoints, Parameters, Pydantic, Depends](../03_fastapi_core/README.md).
 
 **Sources:** [RFC 9309 — Robots Exclusion Protocol](https://www.rfc-editor.org/rfc/rfc9309); Python — [`urllib.robotparser`](https://docs.python.org/3/library/urllib.robotparser.html), [`asyncio.Semaphore`](https://docs.python.org/3/library/asyncio-sync.html#asyncio.Semaphore); [RFC 9110 — HTTP Semantics](https://www.rfc-editor.org/rfc/rfc9110) (§8.8.3 `ETag`, §13.1.2 `If-None-Match`, §15.4.5 `304`, §10.1.5 `User-Agent`); [RFC 9111 — HTTP Caching](https://www.rfc-editor.org/rfc/rfc9111) (§5.2.2.1 `max-age`); [RFC 6585 §4 — 429 Too Many Requests](https://www.rfc-editor.org/rfc/rfc6585#section-4); [aiohttp — Client Reference: `TCPConnector`](https://docs.aiohttp.org/en/stable/client_reference.html#aiohttp.TCPConnector); [Playwright for Python](https://playwright.dev/python/).

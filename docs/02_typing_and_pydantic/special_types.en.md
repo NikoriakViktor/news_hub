@@ -1,4 +1,11 @@
-# URLs, emails and dates: `HttpUrl`, `EmailStr`, `AwareDatetime`
+---
+title: "Pydantic HttpUrl, EmailStr and datetime with Timezone"
+description: "How to validate a URL, an email and a date in Pydantic: HttpUrl to str, EmailStr, AwareDatetime with a timezone, saving to a database and the SQLite trap."
+---
+
+# Pydantic HttpUrl, EmailStr and datetime with Timezone
+
+**In short.** There is `HttpUrl` for an address, `EmailStr` for an email and `AwareDatetime` for a moment with a timezone. `HttpUrl` returns an object, not a string, so write `str(url)` to the database. These types check only the format: they do not know whether the address is safe or the mailbox exists.
 
 > **What you will take away from this chapter.** You will know that a URL, an email and a moment in time are not just strings, and which Pydantic types check their structure. You will see in real runs that `HttpUrl` is not a `str`, why it does not compare equal to a string and does not go into a database, and how SQLite loses the time zone. And you will know what these types do **not** protect you from.
 
@@ -429,6 +436,6 @@ The output of `types_demo.py` was verified on 2026-12-24 with Pydantic 2.14.4, F
 
 ## What's next { #next }
 
-In this chapter validation errors appeared as short strings: `url_scheme`, `timezone_aware`, `value_error`. But what is inside each such error, and how do you show it to a person, not only to a program? That is [`ValidationError`: its structure and how to show it to a person](validation_error.md).
+In this chapter validation errors appeared as short strings: `url_scheme`, `timezone_aware`, `value_error`. But what is inside each such error, and how do you show it to a person, not only to a program? That is [Pydantic ValidationError: loc, msg, type and How to Handle](validation_error.md).
 
 **Sources:** Pydantic — [Network Types](https://docs.pydantic.dev/latest/api/networks/), [Pydantic Types — AwareDatetime, NaiveDatetime](https://docs.pydantic.dev/latest/api/types/#pydantic.types.AwareDatetime), [Standard Library Types — datetime](https://docs.pydantic.dev/latest/api/standard_library_types/#datetimedatetime), [Changelog v2.10](https://github.com/pydantic/pydantic/releases/tag/v2.10.0); [email-validator](https://github.com/JoshData/python-email-validator); [SQLAlchemy — DateTime](https://docs.sqlalchemy.org/en/20/core/type_basics.html#sqlalchemy.types.DateTime); [OWASP — SSRF Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html).

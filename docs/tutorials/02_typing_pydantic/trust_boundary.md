@@ -1,7 +1,7 @@
 # Межа довіри
 
 > Крок 2 · розділ 3 з 4. Код: [`news_hub/models.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/02_typing_pydantic/news_hub/models.py), [`news_hub/snapshot.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/02_typing_pydantic/news_hub/snapshot.py), [`tests/`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/02_typing_pydantic/tests).
-> Теорія: [`ValidationError`: структура і як показати людині](../../02_typing_and_pydantic/validation_error.md), [Валідатори](../../02_typing_and_pydantic/validators.md).
+> Теорія: [Pydantic ValidationError: як прочитати і показати помилку](../../02_typing_and_pydantic/validation_error.md), [Валідатори](../../02_typing_and_pydantic/validators.md).
 
 > **Що ти винесеш з цього розділу.** Ти перевіриш не одну новину, а цілий список, і нічого не загубиш: добрі новини підуть далі, погані — окремо, з причинами. Ти перевіриш і сам файл знімка через `TypeAdapter`, побачиш, де межа довіри ще має дірку, і закріпиш усе тестами.
 

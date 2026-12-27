@@ -1,4 +1,11 @@
-# Lax and strict modes
+---
+title: "Pydantic Strict Mode: Stop Automatic Type Conversion"
+description: "Pydantic turns the string 5 into the number 5 by itself. When that is a mistake, how to turn on strict mode, and why a strict model can break FastAPI requests."
+---
+
+# Pydantic Strict Mode: Stop Automatic Type Conversion
+
+**In short.** By default Pydantic works in lax mode: the string `"5"` becomes the number `5` if nothing is lost. Strict mode accepts only the exact type. Turn it on selectively, for example `StrictBool` for a flag: strict on a whole model in FastAPI rejects valid dates and `UUID` values.
 
 > **What you will take away from this chapter.** You will know which values Pydantic converts by itself and which it rejects, and why there is one rule here: "convert only without losing information". You will see four ways to turn on strict mode and learn which of them is the strongest. And also why strict on a whole model breaks correct requests in FastAPI, and where it is really needed.
 
@@ -427,6 +434,6 @@ The output of `strict_demo.py` was verified on 2026-12-24 with Pydantic 2.14.4 a
 
 ## What's next { #next }
 
-Lax and strict decide **of which type** a value may pass. But often a rule is more complex than a type: a note's tag has to be cleared of spaces first, and the reminder day must be no later than the due date. For that there is [Validators and `computed_field`](validators.md).
+Lax and strict decide **of which type** a value may pass. But often a rule is more complex than a type: a note's tag has to be cleared of spaces first, and the reminder day must be no later than the due date. For that there is [Pydantic field_validator, model_validator, computed_field](validators.md).
 
 **Sources:** Pydantic — [Strict Mode](https://docs.pydantic.dev/latest/concepts/strict_mode/), [Conversion Table](https://docs.pydantic.dev/latest/concepts/conversion_table/), [Standard Library Types — Booleans](https://docs.pydantic.dev/latest/api/standard_library_types/#booleans); FastAPI — [Query Parameters and String Validations](https://fastapi.tiangolo.com/tutorial/query-params-str-validations/).

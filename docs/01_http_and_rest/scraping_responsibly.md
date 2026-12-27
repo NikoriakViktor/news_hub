@@ -1,4 +1,11 @@
-# Скрапінг відповідально
+---
+title: "Веб скрапінг: чи це законно, robots.txt і правила"
+description: "Веб скрапінг без проблем: чи можна збирати дані, як читати robots.txt на Python, скільки запитів робити, чесний User-Agent, кеш і персональні дані."
+---
+
+# Веб скрапінг: чи це законно, robots.txt і правила
+
+**Коротко.** Спершу пошукай API або RSS: часто скрапінг не потрібен. Якщо їх немає, прочитай `robots.txt` і умови використання, роби запити рідко, назви свого бота в `User-Agent` і не збирай персональних даних та повних текстів. Чи законно це саме у твоєму випадку, залежить від сайту й країни.
 
 > **Що ти винесеш з цього розділу.** Ти вмієш дістати новини з HTML. Тепер питання не «як», а «чи можна, як часто і чи немає кращого способу». Ти навчишся читати `robots.txt` і перевіряти його з Python, тримати темп запитів, назватися чесно, не завантажувати те саме двічі й не збирати зайвого. І зрозумієш, коли HTML узагалі не потрібен (є RSS чи API), а коли BeautifulSoup не впорається (сторінку малює JavaScript).
 >
@@ -223,7 +230,7 @@ rbc.ua 19.12.2026 для `/ukr/news` віддавав і `etag: W/"a07d…"`, і
 
 BeautifulSoup розбирає **той HTML, що прийшов мережею**. Багато сучасних сайтів присилають майже порожню сторінку з `<div id="root"></div>` і скриптом, який завантажує дані окремим запитом і малює їх у браузері. У такому HTML новин просто немає.
 
-Як це перевірити: порівняй «переглянути код сторінки» (`Ctrl+U`, те, що отримає скрапер) з інспектором (F12 → Elements, дерево після скриптів). Якщо новини є лише в інспекторі — сторінку малює JavaScript. Покроково, з демо-стрічкою на JavaScript і справжнім виводом, — [Сторінка очима браузера](browser_devtools.md#view-source).
+Як це перевірити: порівняй «переглянути код сторінки» (`Ctrl+U`, те, що отримає скрапер) з інспектором (F12 → Elements, дерево після скриптів). Якщо новини є лише в інспекторі — сторінку малює JavaScript. Покроково, з демо-стрічкою на JavaScript і справжнім виводом, — [DevTools: Network і Elements](browser_devtools.md#view-source).
 
 Що робити, у порядку переваги:
 
@@ -323,6 +330,6 @@ flowchart TD
 
 ## Що далі { #next }
 
-Ти знаєш, як дістати новини з HTML і як робити це ввічливо. Подивись, як це працює в проєкті рядок за рядком: [Крок 1 → Парсер: з HTML у новини](../tutorials/01_fastapi_basics/parser.md). Основна частина на цьому закінчується. Далі в меню — поглиблення: спершу [Які бувають API](api_styles.md) — коли замість запиту й відповіді потрібні WebSocket, SSE чи webhook; потім [Кейс: API v1 → v2](legacy_case.md) — API з боку того, до кого ходять клієнти. Можна й одразу перейти до [Частини II. Ядро FastAPI](../03_fastapi_core/README.md).
+Ти знаєш, як дістати новини з HTML і як робити це ввічливо. Подивись, як це працює в проєкті рядок за рядком: [Крок 1 → Парсер: з HTML у новини](../tutorials/01_fastapi_basics/parser.md). Основна частина на цьому закінчується. Далі в меню — поглиблення: спершу [Які бувають API](api_styles.md) — коли замість запиту й відповіді потрібні WebSocket, SSE чи webhook; потім [Як виправити старе REST API: приклад переходу v1 на v2](legacy_case.md) — API з боку того, до кого ходять клієнти. Можна й одразу перейти до [Частини II. Ядро FastAPI](../03_fastapi_core/README.md).
 
 **Джерела:** [RFC 9309 — Robots Exclusion Protocol](https://www.rfc-editor.org/rfc/rfc9309); Python — [`urllib.robotparser`](https://docs.python.org/3/library/urllib.robotparser.html), [`asyncio.Semaphore`](https://docs.python.org/3/library/asyncio-sync.html#asyncio.Semaphore); [RFC 9110 — HTTP Semantics](https://www.rfc-editor.org/rfc/rfc9110) (§8.8.3 `ETag`, §13.1.2 `If-None-Match`, §15.4.5 `304`, §10.1.5 `User-Agent`); [RFC 9111 — HTTP Caching](https://www.rfc-editor.org/rfc/rfc9111) (§5.2.2.1 `max-age`); [RFC 6585 §4 — 429 Too Many Requests](https://www.rfc-editor.org/rfc/rfc6585#section-4); [aiohttp — Client Reference: `TCPConnector`](https://docs.aiohttp.org/en/stable/client_reference.html#aiohttp.TCPConnector); [Playwright for Python](https://playwright.dev/python/).

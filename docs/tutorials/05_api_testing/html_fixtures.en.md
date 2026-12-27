@@ -1,7 +1,7 @@
 # Saved Pages Instead of Strings
 
 > Step 5 · chapter 2 of 7. Code: [`tests/fixtures/`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/05_api_testing/tests/fixtures), [`tests/factories.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/tests/factories.py), [`tests/unit/test_pipeline.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/tests/unit/test_pipeline.py), [`news_hub/models.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/news_hub/models.py).
-> Theory: [Fixtures and test data](../../07_testing/fixtures.md); [Parsing HTML: BeautifulSoup](../../01_http_and_rest/html_parsing.md); [test data and fixtures](https://nikoriak.dev/notes_chat_app/en/08_testing_and_quality/test_data_and_fixtures_full/) in the Django book.
+> Theory: [Fixtures and test data](../../07_testing/fixtures.md); [Python BeautifulSoup Tutorial: find_all and CSS Selectors](../../01_http_and_rest/html_parsing.md); [test data and fixtures](https://nikoriak.dev/notes_chat_app/en/08_testing_and_quality/test_data_and_fixtures_full/) in the Django book.
 
 > **What you will take away from this chapter.** You will move HTML out of strings in the test code into real saved pages and make a factory that gives a correct test news item with one field changed. Most importantly, you will write a test that joins the parser and the model on one page, and it will find a bug that both the parser tests and the model tests missed. Then you will fix it with a Pydantic validator.
 

@@ -1,4 +1,11 @@
-# REST Principles
+---
+title: "REST API Principles Explained with Examples"
+description: "The six REST API principles with examples: client and server, statelessness, caching with ETag and 304, a uniform interface, and what real APIs skip."
+---
+
+# REST API Principles Explained with Examples
+
+**In short.** REST is a set of six rules for building an API: the client is separate from the server, the server does not remember previous requests, responses can be cached, the interface is uniform, the system is layered, and code on demand is optional. JSON over HTTP alone does not make an API truly REST.
 
 > **What you will take away from this chapter.** You will know what REST really is: six constraints from Roy Fielding's dissertation, not "any JSON over HTTP". You will understand which of them modern JSON APIs follow strictly, because without them they break, and which they skip on purpose. You will see in real runs what happens without statelessness and how the HTTP cache works with `ETag` and `304`.
 
@@ -318,6 +325,6 @@ The outputs of `cache_demo.py` and `memory_app.py` were obtained on 2026-12-24 w
 
 ## What's next { #next }
 
-You know how to name a resource and its collection. But after a few years Olena may have thousands of notes. How do you hand them out in parts, with filters and sorting, without opening a security hole? That is the subject of [Collections: URLs, Filters, Sorting, Pagination](collections.md).
+You know how to name a resource and its collection. But after a few years Olena may have thousands of notes. How do you hand them out in parts, with filters and sorting, without opening a security hole? That is the subject of [REST API Pagination: Offset vs Cursor, Filters, Sorting](collections.md).
 
 **Sources:** [Roy Fielding — Architectural Styles and the Design of Network-based Software Architectures, ch. 5 (REST)](https://ics.uci.edu/~fielding/pubs/dissertation/rest_arch_style.htm); [RFC 9111 — HTTP Caching](https://www.rfc-editor.org/rfc/rfc9111); [RFC 9110 — §8.8.3 ETag, §13.1.2 If-None-Match](https://www.rfc-editor.org/rfc/rfc9110); [MDN — HTTP caching](https://developer.mozilla.org/en-US/docs/Web/HTTP/Caching); [FastAPI — Server Workers](https://fastapi.tiangolo.com/deployment/server-workers/).

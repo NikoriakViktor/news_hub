@@ -26,7 +26,7 @@ python cheatsheet_check.py
 | What | How | In detail |
 |---|---|---|
 | method and path | `@app.get` / `post` / `put` / `patch` / `delete("/api/news/{news_id}")` | [FastAPI Path vs Query Parameters, with Examples](../03_fastapi_core/path_and_query.md) |
-| success code | `status_code=status.HTTP_201_CREATED` | [Status Codes](../01_http_and_rest/status_codes.md) |
+| success code | `status_code=status.HTTP_201_CREATED` | [HTTP Status Codes for REST APIs: List and When to Use](../01_http_and_rest/status_codes.md) |
 | response model | `response_model=NewsOut` or the annotation `-> NewsOut` | [Response and Errors](../03_fastapi_core/responses_and_errors.md#response-model) |
 | description for `/docs` | `tags=["news"]`, `summary="…"`, `responses={404: {"description": "…"}}` | [OpenAPI](../03_fastapi_core/openapi.md) |
 | a dependency without a value | `dependencies=[AdminDep]` | [Dependencies](../03_fastapi_core/dependencies.md#levels) |
@@ -295,7 +295,7 @@ APIRouter(prefix='/v1/') → AssertionError: A path prefix must not end with '/'
 
 Without the header you get `422`, not `401`: a required `Header()` is checked before the dependency code. That is why News Hub
 takes the token through `HTTPBearer(auto_error=False)` and answers `401` with `WWW-Authenticate` itself
-([step 8](../tutorials/08_security/admin_jwt.md)). API versions with routers: [API Versioning](../01_http_and_rest/versioning.md).
+([step 8](../tutorials/08_security/admin_jwt.md)). API versions with routers: [API Versioning Best Practices with FastAPI Examples](../01_http_and_rest/versioning.md).
 
 ## `BackgroundTasks` { #background }
 

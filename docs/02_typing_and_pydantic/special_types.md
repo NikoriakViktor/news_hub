@@ -1,4 +1,11 @@
-# URL, email і дати: `HttpUrl`, `EmailStr`, `AwareDatetime`
+---
+title: "Pydantic HttpUrl, EmailStr і datetime: як перевіряти"
+description: "Як перевірити URL, email і дату в Pydantic: HttpUrl і перетворення на str, EmailStr, AwareDatetime з часовим поясом, запис у базу і чому SQLite губить пояс."
+---
+
+# Pydantic HttpUrl, EmailStr і datetime: як перевіряти
+
+**Коротко.** Для адреси є тип `HttpUrl`, для пошти – `EmailStr`, для моменту часу з поясом – `AwareDatetime`. `HttpUrl` повертає об'єкт, а не рядок, тому в базу записуй `str(url)`. Ці типи перевіряють лише формат: чи адреса безпечна й чи пошта справді існує, вони не знають.
 
 > **Що ти винесеш з цього розділу.** Ти знатимеш, що адреса, email і момент часу — не просто рядки, і які типи Pydantic перевіряють їхню будову. Ти побачиш на запусках, що `HttpUrl` — це не `str`, чому він не порівнюється з рядком і не лягає в базу, і як SQLite губить часовий пояс. І ти знатимеш, від чого ці типи **не** захищають.
 
@@ -423,6 +430,6 @@ Python відмовляється порівнювати: він не знає, 
 
 ## Що далі { #next }
 
-У цьому розділі помилки перевірки з'являлися як короткі рядки: `url_scheme`, `timezone_aware`, `value_error`. А що всередині кожної такої помилки, і як показати її людині, а не лише програмі? Це — [`ValidationError`: структура і як показати людині](validation_error.md).
+У цьому розділі помилки перевірки з'являлися як короткі рядки: `url_scheme`, `timezone_aware`, `value_error`. А що всередині кожної такої помилки, і як показати її людині, а не лише програмі? Це — [Pydantic ValidationError: як прочитати і показати помилку](validation_error.md).
 
 **Джерела:** Pydantic — [Network Types](https://docs.pydantic.dev/latest/api/networks/), [Pydantic Types — AwareDatetime, NaiveDatetime](https://docs.pydantic.dev/latest/api/types/#pydantic.types.AwareDatetime), [Standard Library Types — datetime](https://docs.pydantic.dev/latest/api/standard_library_types/#datetimedatetime), [Changelog v2.10](https://github.com/pydantic/pydantic/releases/tag/v2.10.0); [email-validator](https://github.com/JoshData/python-email-validator); [SQLAlchemy — DateTime](https://docs.sqlalchemy.org/en/20/core/type_basics.html#sqlalchemy.types.DateTime); [OWASP — SSRF Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html).

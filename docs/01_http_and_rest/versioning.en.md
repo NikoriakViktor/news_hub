@@ -1,4 +1,11 @@
-# API Versioning
+---
+title: "API Versioning Best Practices with FastAPI Examples"
+description: "API versioning with FastAPI examples: which change needs a new version, v1 and v2 in the URL with APIRouter, a header version, and how to retire the old one."
+---
+
+# API Versioning Best Practices with FastAPI Examples
+
+**In short.** A new API version is needed only for an incompatible change: when a field is removed, renamed or changes its type. In FastAPI the simplest way is to keep the version in the address, `/v1` and `/v2`, with a separate `APIRouter` for each. The old version is first marked as deprecated and then switched off on an announced date.
 
 > **What you will take away from this chapter.** You will learn to tell a change that breaks nobody from a change that breaks someone else's app. You will see how to keep two versions of an API side by side on the same data in FastAPI. And you will know how to honestly warn clients that the old version will soon be switched off.
 
@@ -400,12 +407,12 @@ There are no versions in the notes route: the `content` field and the owner appe
 
 The bigger project, News Hub, has no versions either: all addresses are `/api/...`. Its only clients (Swagger, Postman, the bot, the tests) live in the same repository and change together with the API. A version will be needed when an external client appears that cannot be updated at the same time as the server. Then today's `/api` will become `/api/v1` through one `APIRouter(prefix="/v1")`, not by editing every route.
 
-An example of a real move from v1 to v2 (a different data model, different addresses) is in the Meteo API case: `examples/meteo_api/meteo_api/legacy/` and `examples/meteo_api/meteo_api/app.py`. The chapter [Case Study: API v1 → v2](legacy_case.md) works through it.
+An example of a real move from v1 to v2 (a different data model, different addresses) is in the Meteo API case: `examples/meteo_api/meteo_api/legacy/` and `examples/meteo_api/meteo_api/app.py`. The chapter [REST API Refactoring Example: Migrating from v1 to v2](legacy_case.md) works through it.
 
 The output in this chapter was obtained on 2026-12-24 with FastAPI 0.168.4, Pydantic 2.14.4 (`python versioning_demo.py`).
 
 ## What's next { #next }
 
-You have learned to change the shape of successful responses without breaking clients. But a client also reads error responses, and they have a contract too. What should it be so that the client can process it: [Error Format: `detail` and RFC 9457](errors.md).
+You have learned to change the shape of successful responses without breaking clients. But a client also reads error responses, and they have a contract too. What should it be so that the client can process it: [REST API Error Handling: Problem Details (RFC 9457)](errors.md).
 
 **Sources:** FastAPI — [Bigger Applications — Multiple Files](https://fastapi.tiangolo.com/tutorial/bigger-applications/), [Sub Applications — Mounts](https://fastapi.tiangolo.com/advanced/sub-applications/), [Path Operation Configuration — deprecated](https://fastapi.tiangolo.com/tutorial/path-operation-configuration/#deprecate-a-path-operation); [RFC 9745 — The Deprecation HTTP Response Header Field](https://www.rfc-editor.org/rfc/rfc9745); [RFC 8594 — The Sunset HTTP Header Field](https://www.rfc-editor.org/rfc/rfc8594); [RFC 9110 — §12.5.5 Vary, §15.5.11 410 Gone](https://www.rfc-editor.org/rfc/rfc9110).

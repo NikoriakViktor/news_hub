@@ -165,7 +165,7 @@ Broken JSON gives `422` too, and `loc` shows the position of the character where
 ??? question "Think: `"yes"` became `True`, and the extra field `color` disappeared without an error. Is that good or bad?"
     It depends on the API. The usual mode of Pydantic is **lax**: it converts what it can and does not complain about extras. That is easier for clients.
 
-    But Taras could send `"colour"` with a different spelling for years and not know that the server ignores it. A model can be made strict: with `model_config = ConfigDict(extra="forbid")` an extra field gives `422`. For strict mode, see [Part III: strict mode](../02_typing_and_pydantic/strict_mode.md) and [`ConfigDict`](../02_typing_and_pydantic/config_dict.md).
+    But Taras could send `"colour"` with a different spelling for years and not know that the server ignores it. A model can be made strict: with `model_config = ConfigDict(extra="forbid")` an extra field gives `422`. For strict mode, see [Part III: strict mode](../02_typing_and_pydantic/strict_mode.md) and [Pydantic ConfigDict](../02_typing_and_pydantic/config_dict.md).
 
 ## Step 7. A response model: what the client sees { #response-model }
 

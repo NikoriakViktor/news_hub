@@ -1,7 +1,7 @@
 # The Trust Boundary
 
 > Step 2 · chapter 3 of 4. Code: [`news_hub/models.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/02_typing_pydantic/news_hub/models.py), [`news_hub/snapshot.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/02_typing_pydantic/news_hub/snapshot.py), [`tests/`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/02_typing_pydantic/tests).
-> Theory: [`ValidationError`: Its Structure and How to Show It to a Person](../../02_typing_and_pydantic/validation_error.md), [Validators](../../02_typing_and_pydantic/validators.md).
+> Theory: [Pydantic ValidationError: loc, msg, type and How to Handle](../../02_typing_and_pydantic/validation_error.md), [Validators](../../02_typing_and_pydantic/validators.md).
 
 > **What you will take away from this chapter.** You will check not one news item but a whole list, and you will lose nothing: good news goes on, bad news goes separately, with reasons. You will also check the snapshot file itself through `TypeAdapter`, see where the trust boundary still has a hole, and pin everything down with tests.
 

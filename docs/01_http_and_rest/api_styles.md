@@ -1,4 +1,11 @@
-# Які бувають API: REST, GraphQL, gRPC, WebSocket, SSE, webhook
+---
+title: "Види API: REST, GraphQL, gRPC, WebSocket і webhook"
+description: "Види API на одних і тих самих даних: REST, GraphQL, gRPC, WebSocket, SSE і webhook. Чим вони відрізняються, коли який обрати і які пастки в кожного."
+---
+
+# Види API: REST, GraphQL, gRPC, WebSocket і webhook
+
+**Коротко.** Для звичайних запитів бери REST. GraphQL зручний, коли клієнти хочуть різні набори полів, gRPC – для швидкого обміну між сервісами. Якщо сервер має надсилати дані сам, обирай SSE, для розмови в обидва боки – WebSocket, а щоб повідомити інший сервер про подію – webhook.
 
 > **Що ти винесеш з цього розділу.** Ти побачиш шість стилів API на тих самих даних і зрозумієш, яку задачу розв'язує кожен і в чому програє. Ти навчишся обирати стиль за двома питаннями: хто починає розмову і скільки в ній повідомлень. І ти знатимеш пастки WebSocket, SSE і webhook, на які натрапляють у першому ж проєкті.
 
@@ -496,6 +503,6 @@ WebSocket і SSE в News Hub немає: новини з'являються ра
 
 ## Що далі { #next }
 
-Webhook показав, що сервер буває й клієнтом: він сам іде до інших серверів. Як робити такі запити правильно — тайм-аути, пул з'єднань, повтори, кодування — ти вже бачив у [HTTP-клієнтах](http_clients.md). Наступне поглиблення — справжній API з вадами першої версії: [Кейс: API v1 → v2](legacy_case.md) — що було не так, що змінила друга версія і як перевести клієнтів, нікого не зламавши.
+Webhook показав, що сервер буває й клієнтом: він сам іде до інших серверів. Як робити такі запити правильно — тайм-аути, пул з'єднань, повтори, кодування — ти вже бачив у [HTTP-клієнтах](http_clients.md). Наступне поглиблення — справжній API з вадами першої версії: [Як виправити старе REST API: приклад переходу v1 на v2](legacy_case.md) — що було не так, що змінила друга версія і як перевести клієнтів, нікого не зламавши.
 
 **Джерела:** FastAPI — [WebSockets](https://fastapi.tiangolo.com/advanced/websockets/), [Server-Sent Events](https://fastapi.tiangolo.com/tutorial/server-sent-events/), [OpenAPI Webhooks](https://fastapi.tiangolo.com/advanced/openapi-webhooks/); [Starlette — WebSockets](https://starlette.dev/websockets/); [HTML Living Standard — Server-sent events](https://html.spec.whatwg.org/multipage/server-sent-events.html); [RFC 6455 — The WebSocket Protocol](https://www.rfc-editor.org/rfc/rfc6455) (§7.4 коди закриття); [GraphQL — Specification](https://spec.graphql.org/), [Strawberry — FastAPI](https://strawberry.rocks/docs/integrations/fastapi); [gRPC — Introduction](https://grpc.io/docs/what-is-grpc/introduction/), [gRPC — Python quick start](https://grpc.io/docs/languages/python/quickstart/); [OpenAPI 3.1 — webhooks](https://spec.openapis.org/oas/v3.1.0#oasWebhooks).

@@ -1,4 +1,11 @@
-# Collections: URLs, Filters, Sorting, Pagination
+---
+title: "REST API Pagination: Offset vs Cursor, Filters, Sorting"
+description: "REST API pagination by example: offset vs cursor on a million rows, how to name collection URLs, and how to accept filters and sorting without SQL injection."
+---
+
+# REST API Pagination: Offset vs Cursor, Filters, Sorting
+
+**In short.** Return a long list in pages. `offset` is simple, but it is slow on far pages and repeats items when new ones are added. A cursor remembers the last item shown, so it works fast and without repeats, but it can only go forward. Take sort fields only from your own list.
 
 > **What you will take away from this chapter.** You will learn to design a list endpoint: how to name a collection and nested resources, how to accept filters and sorting without opening an SQL injection, and how to return a collection page by page. On a table with a million rows you will see why pages through `offset` "slide" and slow down, while a cursor does not. And you will know when to choose which.
 
@@ -71,7 +78,7 @@ Let's start with the path. There are a few conventions here. The standard does n
 | an item is the collection + id | `/notes/42` | — |
 | a nested resource only when it does not exist without its parent | `/notes/42/comments` | a comment belongs to a note |
 | no deeper than one level | `/comments/7`, not `/users/1/notes/42/comments/7` | long addresses are fragile and duplicate relations that the data already has |
-| the trailing slash: the same everywhere | without it | otherwise a `307` instead of data ([An HTTP Request and Response from the Inside](http_anatomy.md#not-reached)) |
+| the trailing slash: the same everywhere | without it | otherwise a `307` instead of data ([HTTP Request and Response](http_anatomy.md#not-reached)) |
 
 The singular (`/note/42`) also occurs, including in books about FastAPI. English has irregular plurals, and some people choose the singular to avoid them. Both options work. What is bad is mixing them in one API.
 
@@ -349,6 +356,6 @@ The output of `pagination_demo.py` was obtained on 2026-12-24 with FastAPI 0.168
 
 ## What's next { #next }
 
-Now the API has resources, methods, codes and convenient collections. But an API lives for years, and clients are not updated at once. How do you change the format of a response without breaking old apps? That is the subject of [API Versioning](versioning.md). How `Query`, `Literal` and constraints turn into a `422`: [FastAPI Path vs Query Parameters, with Examples](../03_fastapi_core/path_and_query.md).
+Now the API has resources, methods, codes and convenient collections. But an API lives for years, and clients are not updated at once. How do you change the format of a response without breaking old apps? That is the subject of [API Versioning Best Practices with FastAPI Examples](versioning.md). How `Query`, `Literal` and constraints turn into a `422`: [FastAPI Path vs Query Parameters, with Examples](../03_fastapi_core/path_and_query.md).
 
 **Sources:** [FastAPI — Query Parameters and String Validations](https://fastapi.tiangolo.com/tutorial/query-params-str-validations/); [FastAPI — SQL (Relational) Databases](https://fastapi.tiangolo.com/tutorial/sql-databases/); [SQLAlchemy 2 — ORM Querying Guide](https://docs.sqlalchemy.org/en/20/orm/queryguide/select.html); [SQLite — EXPLAIN QUERY PLAN](https://www.sqlite.org/eqp.html); [OWASP API Security Top 10 — API1:2023 Broken Object Level Authorization](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/).

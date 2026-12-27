@@ -141,7 +141,7 @@ The three abbreviations in the diagram are names of OWASP items. Let us decode t
 The first level is visible from the route. The second and third only from the data, which is why they get forgotten.
 
 ??? question "Think: in the diagram `401` and `403` are two different refusals. How do they differ for the client?"
-    `401 Unauthorized` means "I do not know who you are": there is no token or it is invalid. The client can log in again and retry. `403 Forbidden` means "I know who you are, and you may not". Logging in again changes nothing. The name `401` is historically unfortunate: in essence it is "unauthenticated". The difference between the codes is in [Status Codes](../01_http_and_rest/status_codes.md).
+    `401 Unauthorized` means "I do not know who you are": there is no token or it is invalid. The client can log in again and retry. `403 Forbidden` means "I know who you are, and you may not". Logging in again changes nothing. The name `401` is historically unfortunate: in essence it is "unauthenticated". The difference between the codes is in [HTTP Status Codes for REST APIs: List and When to Use](../01_http_and_rest/status_codes.md).
 
 ### The Example on This Page { #example }
 
