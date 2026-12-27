@@ -1,4 +1,11 @@
-# Mocking the Network: Patch Where Used
+---
+title: "How to Mock aiohttp in pytest: AsyncMock and patch"
+description: "How to test network code without the internet: MagicMock for async with, AsyncMock for await, side_effect for timeouts and 403, and why patch may not work."
+---
+
+# How to Mock aiohttp in pytest: AsyncMock and patch
+
+**In short.** To test network code without the internet, give the function a fake session: `MagicMock` for `async with` and `AsyncMock` for `await`. A network error is created by `side_effect`. If `patch` has no effect, it was put on the wrong module: replace the name where the function is called.
 
 > Step 5 · chapter 3 of 7. Code: [`tests/unit/test_scraper.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/tests/unit/test_scraper.py), [`news_hub/scraper.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/news_hub/scraper.py).
 > Theory: [Mock, Stub and Fake](../../07_testing/test_doubles.md); [Mock and patch](https://nikoriak.dev/notes_chat_app/en/08_testing_and_quality/mocking_and_patching_full/) in the Django book; Python: [where to patch](https://docs.python.org/3/library/unittest.mock.html#where-to-patch), [`AsyncMock`](https://docs.python.org/3/library/unittest.mock.html#unittest.mock.AsyncMock).
@@ -402,7 +409,7 @@ $ pytest -q -p no:cacheprovider --cov=news_hub tests/unit/test_scraper.py | grep
 news_hub/scraper.py         49      4      6      0    93%   91-94
 ```
 
-Six tests: the happy path, three network errors, "patch where used" and the joining of pages. In step 4 `scraper.py` was 43% covered; the six mock tests give 93%. Lines 91–94 remain, `scrape_sequential`: the [fake server](fake_server.md) tests run it. What the columns of the report mean is explained in the chapter [Coverage](coverage.md).
+Six tests: the happy path, three network errors, "patch where used" and the joining of pages. In step 4 `scraper.py` was 43% covered; the six mock tests give 93%. Lines 91–94 remain, `scrape_sequential`: the [fake server](fake_server.md) tests run it. What the columns of the report mean is explained in the chapter [pytest-cov Report](coverage.md).
 
 ## The limit of a mock { #limits }
 
@@ -440,4 +447,4 @@ A mock checks **your logic around** a dependency: what you do with the response,
     4. `mock.patch` restores the real value even when the test failed between the replacement and the restoring. With a manual assignment it is easy to "forget" to restore it, and the replacement leaks into the following tests.
     5. Any two of: decoding bytes into a string, a real connection, the headers the server received, a real status, a real timeout.
 
-**Next:** [A Fake Instead of a Mock: a Local HTTP Server](fake_server.md): what lies between the request and the HTML string. The mock gave `scraper.py` 93% coverage, and all six tests are green. But one real page with one "broken" byte still brings down the whole scrape, and no mock will show it.
+**Next:** [Python Mock HTTP Server for Tests with aiohttp TestServer](fake_server.md): what lies between the request and the HTML string. The mock gave `scraper.py` 93% coverage, and all six tests are green. But one real page with one "broken" byte still brings down the whole scrape, and no mock will show it.

@@ -154,10 +154,10 @@ Django book: [Channels and WebSocket](https://nikoriak.dev/notes_chat_app/en/09_
 
 | Django / DRF | FastAPI / News Hub | In detail |
 |---|---|---|
-| `manage.py test`, `TestCase` | `pytest`, fixtures in `conftest.py` | [Test layers](../tutorials/05_api_testing/test_layers.md) |
+| `manage.py test`, `TestCase` | `pytest`, fixtures in `conftest.py` | [Unit and Integration Tests](../tutorials/05_api_testing/test_layers.md) |
 | the test database is created by itself | `TEST_DATABASE_URL` (in-memory SQLite by default) + `dependency_overrides[get_db]` | [the test database](../tutorials/03_sqlalchemy_alembic/session_per_request.md#test-db) |
 | `APIClient`, `force_authenticate` | `TestClient(app)` + a real token from `/api/admin/token` or a replaced dependency | [Security tests](../tutorials/08_security/security_tests.md) |
-| `mock.patch` of external APIs | fakes: `FakeLLM`, fakeredis, a local HTTP server, the Telegram stand-in | [A fake instead of a mock](../tutorials/05_api_testing/fake_server.md) |
+| `mock.patch` of external APIs | fakes: `FakeLLM`, fakeredis, a local HTTP server, the Telegram stand-in | [Local HTTP Server](../tutorials/05_api_testing/fake_server.md) |
 
 Django book: [testing Django](https://nikoriak.dev/notes_chat_app/en/08_testing_and_quality/django_testing_full/),
 [pytest](https://nikoriak.dev/notes_chat_app/en/08_testing_and_quality/pytest_basics_full/).

@@ -1,4 +1,11 @@
-# Крок 5. Тестування API
+---
+title: "Як знайти помилки, які пропускають зелені тести API"
+description: "Як посилити тести API на FastAPI: unit та integration, мок і локальний сервер, паралельні запити, покриття й мінімальні версії. Крок 5 агрегатора новин."
+---
+
+# Як знайти помилки, які пропускають зелені тести API
+
+**Коротко.** Зелені тести означають лише, що перевірене працює. Щоб знайти решту помилок, перевір справжні дані замість вигаданих, запусти код проти локального сервера, надішли запити одночасно, подивися на непокриті гілки й прожени тести на найстаріших дозволених версіях бібліотек. Тут це знаходить чотири справжні помилки.
 
 > **Код кроку:** [`steps/05_api_testing`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/05_api_testing). Приклади до розділів: [`examples/testing/step05/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/testing/step05).
 >
@@ -71,13 +78,13 @@ ERROR tests/unit/test_models.py
 
 | Що | Де | Розділ |
 |---|---|---|
-| папки `unit/` і `integration/`, маркер з назви папки, `pytest -m unit` | `tests/conftest.py`, `pytest.ini` | [Шари тестів: unit і integration](test_layers.md) |
-| HTML-фікстури, фабрика `make_raw`, тест конвеєра; виправлення `published_time` | `tests/fixtures/`, `tests/factories.py`, `tests/unit/test_pipeline.py` | [Збережені сторінки замість рядків](html_fixtures.md) |
-| мок `aiohttp.ClientSession`, правило «patch where used» | `tests/unit/test_scraper.py` | [Мок мережі: patch where used](mock_network.md) |
-| локальний HTTP-сервер з фікстурами; `errors="replace"`; межа fakeredis | `tests/integration/test_scraper_server.py`, `news_hub/scraper.py` | [Фейк замість моку: локальний HTTP-сервер](fake_server.md) |
-| фікстура `aclient`, одночасні запити, rate limit під навантаженням | `tests/integration/conftest.py`, `test_async_api.py` | [API асинхронно: `httpx.AsyncClient`](async_client.md) |
-| `.coveragerc`, покриття гілок, справжній `get_db`, `is_rbc_host` | `.coveragerc`, `tests/integration/test_db.py`, `news_hub/models.py` | [Покриття: що тести не зачепили](coverage.md) |
-| прогін на найнижчих версіях з `requirements.txt`; виправлення `_classes` | `requirements.txt`, `news_hub/parser.py` | [Мінімальні версії залежностей](min_versions.md) |
+| папки `unit/` і `integration/`, маркер з назви папки, `pytest -m unit` | `tests/conftest.py`, `pytest.ini` | [Юніт тести та інтеграційні тести: різниця в pytest](test_layers.md) |
+| HTML-фікстури, фабрика `make_raw`, тест конвеєра; виправлення `published_time` | `tests/fixtures/`, `tests/factories.py`, `tests/unit/test_pipeline.py` | [Як тестувати парсер на Python: збережені HTML-сторінки](html_fixtures.md) |
+| мок `aiohttp.ClientSession`, правило «patch where used» | `tests/unit/test_scraper.py` | [Як замокати aiohttp у pytest: AsyncMock і patch](mock_network.md) |
+| локальний HTTP-сервер з фікстурами; `errors="replace"`; межа fakeredis | `tests/integration/test_scraper_server.py`, `news_hub/scraper.py` | [Mock server на Python: локальний HTTP-сервер у тестах](fake_server.md) |
+| фікстура `aclient`, одночасні запити, rate limit під навантаженням | `tests/integration/conftest.py`, `test_async_api.py` | [httpx AsyncClient у тестах: паралельні запити до FastAPI](async_client.md) |
+| `.coveragerc`, покриття гілок, справжній `get_db`, `is_rbc_host` | `.coveragerc`, `tests/integration/test_db.py`, `news_hub/models.py` | [pytest-cov: як читати звіт покриття і гілок](coverage.md) |
+| прогін на найнижчих версіях з `requirements.txt`; виправлення `_classes` | `requirements.txt`, `news_hub/parser.py` | [requirements.txt: як перевірити мінімальні версії бібліотек](min_versions.md) |
 
 ## Архітектура: було → стало { #architecture }
 
@@ -146,13 +153,13 @@ flowchart TD
 
 ## Порядок читання { #reading-order }
 
-1. [Шари тестів: unit і integration](test_layers.md) — нова структура `tests/` і маркери.
-2. [Збережені сторінки замість рядків](html_fixtures.md) — фікстури, фабрика, тест конвеєра і перша знахідка.
-3. [Мок мережі: patch where used](mock_network.md) — `fetch_one` без інтернету.
-4. [Фейк замість моку: локальний HTTP-сервер](fake_server.md) — чого мок не бачить, друга знахідка, межа fakeredis.
-5. [API асинхронно: `httpx.AsyncClient`](async_client.md) — тест і застосунок в одному циклі подій.
-6. [Покриття: що тести не зачепили](coverage.md) — червоні рядки як питання, третя знахідка.
-7. [Мінімальні версії залежностей](min_versions.md) — четверта знахідка.
+1. [Юніт тести та інтеграційні тести: різниця в pytest](test_layers.md) — нова структура `tests/` і маркери.
+2. [Як тестувати парсер на Python: збережені HTML-сторінки](html_fixtures.md) — фікстури, фабрика, тест конвеєра і перша знахідка.
+3. [Як замокати aiohttp у pytest: AsyncMock і patch](mock_network.md) — `fetch_one` без інтернету.
+4. [Mock server на Python: локальний HTTP-сервер у тестах](fake_server.md) — чого мок не бачить, друга знахідка, межа fakeredis.
+5. [httpx AsyncClient у тестах: паралельні запити до FastAPI](async_client.md) — тест і застосунок в одному циклі подій.
+6. [pytest-cov: як читати звіт покриття і гілок](coverage.md) — червоні рядки як питання, третя знахідка.
+7. [requirements.txt: як перевірити мінімальні версії бібліотек](min_versions.md) — четверта знахідка.
 8. [Контрольна точка](checkpoint.md) — перевірка, практика, самоперевірка.
 
 Теорія до кроку — [Частина VII. Тестування API](../../07_testing/README.md). Загальна теорія тестування (піраміда, фікстури, mock і patch) — частина VIII [Django-книги](https://nikoriak.dev/notes_chat_app/08_testing_and_quality/).
@@ -197,7 +204,7 @@ git diff --no-index steps/04_middleware_redis/tests steps/05_api_testing/tests
 
 ## Що далі { #next }
 
-Почни з розділу [Шари тестів: unit і integration](test_layers.md) і йди за [порядком читання](#reading-order); крок закриває [контрольна точка](checkpoint.md). А після кроку — ось що далі.
+Почни з розділу [Юніт тести та інтеграційні тести: різниця в pytest](test_layers.md) і йди за [порядком читання](#reading-order); крок закриває [контрольна точка](checkpoint.md). А після кроку — ось що далі.
 
 [Крок 6. AI-інструменти розробника](../06_ai_dev_tools/index.md): AI-агент додає друге джерело новин, і його код треба перевіряти так само, як свій, — навіть коли всі його тести зелені. Тести цього кроку — перший інструмент такої перевірки. А в кроці 7 з'явиться ще одна зовнішня межа — виклик LLM API, — і її мокатимемо за правилами цього кроку.
 

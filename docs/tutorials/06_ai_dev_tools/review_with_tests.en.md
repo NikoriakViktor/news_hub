@@ -1,4 +1,11 @@
-# Reviewing AI Code with Tests
+---
+title: "How to Review AI-Generated Code: Tests and a Checklist"
+description: "How to review AI-generated code: ask what happens if, write a test for every finding, three flaws behind green tests, another OS and a ready checklist."
+---
+
+# How to Review AI-Generated Code: Tests and a Checklist
+
+**In short.** Check AI code with "what happens if" questions: the data is empty, a field is missing, the format is broken, the time zone or operating system is different. For every finding write a test that fails on the agent's code, and only then fix it. The worst AI bug does not crash; it gives a plausible untruth.
 
 > Step 6 · section 3 of 3. Code: [`tests/unit/test_pravda_review.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/06_ai_dev_tools/tests/unit/test_pravda_review.py), [`news_hub/rss.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/06_ai_dev_tools/news_hub/rss.py), [`news_hub/models.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/06_ai_dev_tools/news_hub/models.py), [`requirements.txt`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/06_ai_dev_tools/requirements.txt).
 > Theory: [Part IX. An AI Agent in the Project](../../09_integrations/ai_dev_tools.md), [Part IX. Integrations: WebSocket, LLM, Telegram, AI Agent](../../09_integrations/README.md).

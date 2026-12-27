@@ -1,4 +1,11 @@
-# A Fake Instead of a Mock: a Local HTTP Server
+---
+title: "Python Mock HTTP Server for Tests with aiohttp TestServer"
+description: "How to start a local HTTP server in Python tests with aiohttp TestServer: real headers, 403 and timeouts, when it beats a mock and where its limits are."
+---
+
+# Python Mock HTTP Server for Tests with aiohttp TestServer
+
+**In short.** A local server in a test returns real bytes, headers and codes, so it finds bugs that a mock does not see: a wrong encoding, a timeout, a `403` refusal. `aiohttp` has `TestServer` for this. Keep a mock for checking your own logic around the call.
 
 > Step 5 · chapter 4 of 7. Code: [`tests/integration/test_scraper_server.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/tests/integration/test_scraper_server.py), [`news_hub/scraper.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/news_hub/scraper.py), [`tests/integration/test_async_api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/tests/integration/test_async_api.py).
 > Theory: [Mock, Stub and Fake](../../07_testing/test_doubles.md); aiohttp: [Testing, `TestServer`](https://docs.aiohttp.org/en/stable/testing.html).
@@ -512,6 +519,6 @@ $ TEST_DATABASE_URL=postgresql+asyncpg://news:news@localhost:5432/news_hub_test 
     4. On fakeredis a race cannot happen at all: the same test would pass with a "naive" counter too. Only a run with a real Redis (`TEST_REDIS_URL`) proves atomicity.
     5. There are local SMTP fakes (an in-memory server that collects emails), but most often a mock at the external boundary is enough: the "send an email" function is the boundary, and the test checks that it was called with the right recipient and text. A real SMTP is not needed in tests: the email would go to a real person.
 
-**Next:** [The API Asynchronously: `httpx.AsyncClient`](async_client.md): the test and the application in one event loop. We have just said that the rate limit test sends requests **at the same time**. But `TestClient`, with which we have been testing the API since step 2, cannot do that. It is time to meet the asynchronous client.
+**Next:** [httpx AsyncClient in FastAPI Tests: Parallel Requests](async_client.md): the test and the application in one event loop. We have just said that the rate limit test sends requests **at the same time**. But `TestClient`, with which we have been testing the API since step 2, cannot do that. It is time to meet the asynchronous client.
 
 **Official documentation:** [http.server](https://docs.python.org/3/library/http.server.html), a simple server for tests; [pytest: Fixtures](https://docs.pytest.org/en/stable/how-to/fixtures.html), preparing data.

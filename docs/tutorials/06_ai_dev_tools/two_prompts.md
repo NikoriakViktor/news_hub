@@ -1,4 +1,11 @@
-# Експеримент: одне завдання — два запити
+---
+title: "Промпт для AI-агента: приклад поганого й доброго"
+description: "Промпт для Claude Code на прикладі: одне завдання з коротким запитом і зі специфікацією. Що зробив агент, які помилки сховали зелені тести і як просити."
+---
+
+# Промпт для AI-агента: приклад поганого й доброго
+
+**Коротко.** Добрий промпт для агента містить зразок даних і тести, які зараз падають, та умову: «зроби, щоб проходили, тести не змінюй, перелічи власні рішення». На короткий запит агент сам вигадає дані й перевірить себе на них. У цьому досліді так з'явився 101 зелений тест і неправильний час новин.
 
 > Крок 6 · розділ 2 з 3. Код: [`news_hub/rss.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/06_ai_dev_tools/news_hub/rss.py), [`news_hub/models.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/06_ai_dev_tools/news_hub/models.py), [`tests/unit/test_pravda.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/06_ai_dev_tools/tests/unit/test_pravda.py), [`tests/fixtures/pravda_rss.xml`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/06_ai_dev_tools/tests/fixtures/pravda_rss.xml).
 > Теорія: [Частина IX. AI-інструменти розробника](../../09_integrations/ai_dev_tools.md), [Частина IX. Інтеграції: AI, LLM, Telegram](../../09_integrations/README.md).
@@ -410,6 +417,6 @@ flowchart TD
     4. `is_allowed_host` — звідки новина може прийти в модель (rbc.ua, pravda.com.ua, epravda.com.ua). `is_rbc_host` — які сторінки сервер завантажує за `POST /api/scrape`. Злиття розширило б список адрес, куди сервер піде на прохання будь-кого (SSRF).
     5. Добре: специфікація падає з очікуваної причини — коду ще немає. Погано було б, якби вона пройшла: тоді вона нічого не перевіряє.
 
-**Далі:** [Рецензія AI-коду тестами](review_with_tests.md) — три вади там, де специфікація мовчала.
+**Далі:** [Як перевірити код від AI: рецензія тестами і чекліст](review_with_tests.md) — три вади там, де специфікація мовчала.
 
 **Офіційна документація:** [Claude Code: Best practices](https://code.claude.com/docs/en/best-practices) — як ставити задачу.

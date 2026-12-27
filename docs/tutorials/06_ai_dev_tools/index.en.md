@@ -1,4 +1,11 @@
-# Step 6. AI Developer Tools
+---
+title: "AI Coding Agent in a Python Project: a Safe Workflow"
+description: "How to add an AI coding agent to Python development: project rules, permissions, tests after every edit, a precise prompt and code review. Step 6."
+---
+
+# AI Coding Agent in a Python Project: a Safe Workflow
+
+**In short.** For an AI agent to help rather than harm, give it three things: written project rules, limited permissions and fast tests to check itself. Set a task together with sample data and tests. Always review the agent's code: green tests that it wrote itself prove nothing yet.
 
 > **Step code:** [`steps/06_ai_dev_tools`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/06_ai_dev_tools).
 >
@@ -44,12 +51,12 @@ The first four points are [section 1](ai_ready_project.md), the fifth is [sectio
 
 | What | Where | Section |
 |---|---|---|
-| instructions for the agent: commands, structure, rules you cannot see from the code | `CLAUDE.md` | [A Project Where AI Can Work](ai_ready_project.md) |
-| `allow` / `ask` / `deny` permissions, a hook with `pytest -m unit` after every edit | `.claude/settings.json`, `.claude/hooks/unit_tests.py` | [A Project Where AI Can Work](ai_ready_project.md#permissions) |
-| the `/add-news-source` skill: the order of work with a new source | `.claude/skills/add-news-source/SKILL.md` | [A Project Where AI Can Work](ai_ready_project.md#skill) |
-| specification of the new source: a sample feed and 18 tests written before the code | `tests/fixtures/pravda_rss.xml`, `tests/unit/test_pravda.py` | [The Experiment: One Task, Two Prompts](two_prompts.md) |
-| RSS of "Українська правда" → `list[RawNews]`; allowed domains `is_allowed_host` | `news_hub/rss.py`, `news_hub/models.py` | [The Experiment: One Task, Two Prompts](two_prompts.md#run-b) |
-| 3 reviewer's tests and a fix of the agent's code; `tzdata` for Windows | `tests/unit/test_pravda_review.py`, `requirements.txt` | [Reviewing AI Code with Tests](review_with_tests.md) |
+| instructions for the agent: commands, structure, rules you cannot see from the code | `CLAUDE.md` | [CLAUDE.md Example for Python: Permissions, Hook and Skill](ai_ready_project.md) |
+| `allow` / `ask` / `deny` permissions, a hook with `pytest -m unit` after every edit | `.claude/settings.json`, `.claude/hooks/unit_tests.py` | [CLAUDE.md, Permissions, Hook](ai_ready_project.md#permissions) |
+| the `/add-news-source` skill: the order of work with a new source | `.claude/skills/add-news-source/SKILL.md` | [CLAUDE.md, Permissions, Hook](ai_ready_project.md#skill) |
+| specification of the new source: a sample feed and 18 tests written before the code | `tests/fixtures/pravda_rss.xml`, `tests/unit/test_pravda.py` | [Claude Code Prompt Example: a Bad and a Good Prompt](two_prompts.md) |
+| RSS of "Українська правда" → `list[RawNews]`; allowed domains `is_allowed_host` | `news_hub/rss.py`, `news_hub/models.py` | [A Bad and a Good Prompt](two_prompts.md#run-b) |
+| 3 reviewer's tests and a fix of the agent's code; `tzdata` for Windows | `tests/unit/test_pravda_review.py`, `requirements.txt` | [How to Review AI-Generated Code: Tests and a Checklist](review_with_tests.md) |
 
 ## Architecture: Before → After { #architecture }
 
@@ -111,9 +118,9 @@ flowchart TD
 
 ## Reading Order { #reading-order }
 
-1. [A Project Where AI Can Work](ai_ready_project.md): `CLAUDE.md`, permissions, folder trust, hook, skill.
-2. [The Experiment: One Task, Two Prompts](two_prompts.md): a bare prompt against a specification on the same project.
-3. [Reviewing AI Code with Tests](review_with_tests.md): three flaws outside the specification, a review checklist, the case of an AI project that "worked".
+1. [CLAUDE.md Example for Python: Permissions, Hook and Skill](ai_ready_project.md): `CLAUDE.md`, permissions, folder trust, hook, skill.
+2. [Claude Code Prompt Example: a Bad and a Good Prompt](two_prompts.md): a bare prompt against a specification on the same project.
+3. [How to Review AI-Generated Code: Tests and a Checklist](review_with_tests.md): three flaws outside the specification, a review checklist, the case of an AI project that "worked".
 4. [Checkpoint](checkpoint.md): tests, practice, self-check.
 
 The theory for this step is [Part IX. Integrations: WebSocket, LLM, Telegram, AI Agent](../../09_integrations/README.md).
@@ -165,7 +172,7 @@ The new files are `CLAUDE.md`, `.claude/` (3 files), `news_hub/rss.py`, a fixtur
 
 ## What Next { #next }
 
-Start with the section [A Project Where AI Can Work](ai_ready_project.md) and follow the [reading order](#reading-order); the [checkpoint](checkpoint.md) closes the step. And after the step, here is what comes next.
+Start with the section [CLAUDE.md Example for Python: Permissions, Hook and Skill](ai_ready_project.md) and follow the [reading order](#reading-order); the [checkpoint](checkpoint.md) closes the step. And after the step, here is what comes next.
 
 [Step 7. Analyzing News through an LLM API](../07_llm_api/index.md): the LLM moves from a developer tool into the aggregator itself and gives a news item a summary, a topic and a sentiment. The model's answer is also "data from AI": Pydantic will check it, the way `NewsItem` checks data from the parser.
 

@@ -385,7 +385,7 @@ pytest tests/test_parser.py -q
 2 passed in 0.06s
 ```
 
-The HTML in these tests is strings that the test author wrote themselves. Why this is not enough and how the tests will move to saved pages is shown in [step 5: saved pages instead of strings](../05_api_testing/html_fixtures.md).
+The HTML in these tests is strings that the test author wrote themselves. Why this is not enough and how the tests will move to saved pages is shown in [step 5: Scraper Tests: HTML Files](../05_api_testing/html_fixtures.md).
 
 !!! note "The beautifulsoup4 version"
     `requirements.txt` allows `beautifulsoup4>=4.12`. On 4.12 `get_attribute_list("class")` for a tag without a class returns `[None]`, and `_classes` of this step crashes with `TypeError`. The examples of this page were run on 4.15.0, where `[]` is returned for such a tag. A test run on the minimum versions in [step 5](../05_api_testing/min_versions.md) will find and fix this.

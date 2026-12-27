@@ -1,4 +1,11 @@
-# Збережені сторінки замість рядків
+---
+title: "Як тестувати парсер на Python: збережені HTML-сторінки"
+description: "Тести для парсера на Python без мережі: HTML-файли у tests/fixtures, фікстура для читання, фабрика тестових даних і перевірка парсера разом з моделлю."
+---
+
+# Як тестувати парсер на Python: збережені HTML-сторінки
+
+**Коротко.** Збережи справжню сторінку сайту у файл `tests/fixtures/назва.html` і передавай її парсеру в тесті: мережа не потрібна, а розмітка справжня. Обов'язково додай тест, у якому результат парсера йде в модель Pydantic: він знаходить помилки, яких не видно, коли частини перевіряють окремо.
 
 > Крок 5 · розділ 2 з 7. Код: [`tests/fixtures/`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/05_api_testing/tests/fixtures), [`tests/factories.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/tests/factories.py), [`tests/unit/test_pipeline.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/tests/unit/test_pipeline.py), [`news_hub/models.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/news_hub/models.py).
 > Теорія: [Фікстури й тестові дані](../../07_testing/fixtures.md); [Парсинг сайту на Python: BeautifulSoup з прикладами](../../01_http_and_rest/html_parsing.md); [тестові дані й фікстури](https://nikoriak.dev/notes_chat_app/08_testing_and_quality/test_data_and_fixtures_full/) у Django-книзі.
@@ -346,6 +353,6 @@ def test_broken_iso_datetime_is_rejected():
     3. Бо в ньому немає зовнішніх ресурсів: ні бази, ні Redis, ні мережі, лише дві чисті функції на файлі з диска.
     4. `return None` перетворив би битий час на «часу немає», і новина з поламаними даними пройшла б мовчки. `return value` віддає рядок звичайній перевірці поля, і та відхиляє новину з помилкою в `published_time`.
 
-**Далі:** [Мок мережі: patch where used](mock_network.md) — `fetch_one` без інтернету. Парсер і модель тепер перевірені разом. Але код, що **завантажує** сторінки з rbc.ua, досі не виконує жоден тест.
+**Далі:** [Як замокати aiohttp у pytest: AsyncMock і patch](mock_network.md) — `fetch_one` без інтернету. Парсер і модель тепер перевірені разом. Але код, що **завантажує** сторінки з rbc.ua, досі не виконує жоден тест.
 
 **Офіційна документація:** [pytest: Fixtures](https://docs.pytest.org/en/stable/how-to/fixtures.html) — підготовка даних; [pytest: Parametrize](https://docs.pytest.org/en/stable/how-to/parametrize.html) — один тест, багато даних.

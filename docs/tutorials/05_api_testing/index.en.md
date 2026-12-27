@@ -1,4 +1,11 @@
-# Step 5. Testing the API
+---
+title: "FastAPI Integration Tests: Find Bugs Green Tests Miss"
+description: "How to strengthen FastAPI tests: unit and integration, a mock and a local server, parallel requests, coverage and minimum versions. Step 5 of the project."
+---
+
+# FastAPI Integration Tests: Find Bugs Green Tests Miss
+
+**In short.** Green tests only mean that what was checked works. To find the remaining bugs, test real data instead of invented data, run the code against a local server, send requests at the same time, look at uncovered branches and run the tests on the oldest allowed library versions. Here this finds four real bugs.
 
 > **Code of this step:** [`steps/05_api_testing`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/05_api_testing). Examples for the chapters: [`examples/testing/step05/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/testing/step05).
 >
@@ -71,13 +78,13 @@ Each chapter of this step is one inspection tool. And each one finds its own fau
 
 | What | Where | Chapter |
 |---|---|---|
-| `unit/` and `integration/` folders, a marker from the folder name, `pytest -m unit` | `tests/conftest.py`, `pytest.ini` | [Test Layers: Unit and Integration](test_layers.md) |
-| HTML fixtures, the `make_raw` factory, a pipeline test; the `published_time` fix | `tests/fixtures/`, `tests/factories.py`, `tests/unit/test_pipeline.py` | [Saved Pages Instead of Strings](html_fixtures.md) |
-| a mock of `aiohttp.ClientSession`, the "patch where used" rule | `tests/unit/test_scraper.py` | [Mocking the Network: Patch Where Used](mock_network.md) |
-| a local HTTP server with fixtures; `errors="replace"`; the limit of fakeredis | `tests/integration/test_scraper_server.py`, `news_hub/scraper.py` | [A Fake Instead of a Mock: a Local HTTP Server](fake_server.md) |
-| the `aclient` fixture, concurrent requests, the rate limit under load | `tests/integration/conftest.py`, `test_async_api.py` | [The API Asynchronously: `httpx.AsyncClient`](async_client.md) |
-| `.coveragerc`, branch coverage, the real `get_db`, `is_rbc_host` | `.coveragerc`, `tests/integration/test_db.py`, `news_hub/models.py` | [Coverage: What the Tests Did Not Touch](coverage.md) |
-| a run on the lowest versions from `requirements.txt`; the `_classes` fix | `requirements.txt`, `news_hub/parser.py` | [Minimum Versions of the Dependencies](min_versions.md) |
+| `unit/` and `integration/` folders, a marker from the folder name, `pytest -m unit` | `tests/conftest.py`, `pytest.ini` | [Unit Test vs Integration Test in Python with pytest](test_layers.md) |
+| HTML fixtures, the `make_raw` factory, a pipeline test; the `published_time` fix | `tests/fixtures/`, `tests/factories.py`, `tests/unit/test_pipeline.py` | [How to Test a Web Scraper in Python with Saved HTML Pages](html_fixtures.md) |
+| a mock of `aiohttp.ClientSession`, the "patch where used" rule | `tests/unit/test_scraper.py` | [How to Mock aiohttp in pytest: AsyncMock and patch](mock_network.md) |
+| a local HTTP server with fixtures; `errors="replace"`; the limit of fakeredis | `tests/integration/test_scraper_server.py`, `news_hub/scraper.py` | [Python Mock HTTP Server for Tests with aiohttp TestServer](fake_server.md) |
+| the `aclient` fixture, concurrent requests, the rate limit under load | `tests/integration/conftest.py`, `test_async_api.py` | [httpx AsyncClient in FastAPI Tests: Parallel Requests](async_client.md) |
+| `.coveragerc`, branch coverage, the real `get_db`, `is_rbc_host` | `.coveragerc`, `tests/integration/test_db.py`, `news_hub/models.py` | [pytest-cov Report: Missing Lines, Branches, SQLAlchemy](coverage.md) |
+| a run on the lowest versions from `requirements.txt`; the `_classes` fix | `requirements.txt`, `news_hub/parser.py` | [Python requirements.txt Minimum Versions: Test with uv](min_versions.md) |
 
 ## Architecture: before → after { #architecture }
 
@@ -146,13 +153,13 @@ flowchart TD
 
 ## Reading order { #reading-order }
 
-1. [Test Layers: Unit and Integration](test_layers.md): the new `tests/` structure and the markers.
-2. [Saved Pages Instead of Strings](html_fixtures.md): fixtures, a factory, a pipeline test and the first finding.
-3. [Mocking the Network: Patch Where Used](mock_network.md): `fetch_one` without the internet.
-4. [A Fake Instead of a Mock: a Local HTTP Server](fake_server.md): what a mock does not see, the second finding, the limit of fakeredis.
-5. [The API Asynchronously: `httpx.AsyncClient`](async_client.md): the test and the application in one event loop.
-6. [Coverage: What the Tests Did Not Touch](coverage.md): red lines as questions, the third finding.
-7. [Minimum Versions of the Dependencies](min_versions.md): the fourth finding.
+1. [Unit Test vs Integration Test in Python with pytest](test_layers.md): the new `tests/` structure and the markers.
+2. [How to Test a Web Scraper in Python with Saved HTML Pages](html_fixtures.md): fixtures, a factory, a pipeline test and the first finding.
+3. [How to Mock aiohttp in pytest: AsyncMock and patch](mock_network.md): `fetch_one` without the internet.
+4. [Python Mock HTTP Server for Tests with aiohttp TestServer](fake_server.md): what a mock does not see, the second finding, the limit of fakeredis.
+5. [httpx AsyncClient in FastAPI Tests: Parallel Requests](async_client.md): the test and the application in one event loop.
+6. [pytest-cov Report: Missing Lines, Branches, SQLAlchemy](coverage.md): red lines as questions, the third finding.
+7. [Python requirements.txt Minimum Versions: Test with uv](min_versions.md): the fourth finding.
 8. [Checkpoint](checkpoint.md): verification, practice, self-check.
 
 The theory behind this step is in [Part VII. Testing an API](../../07_testing/README.md). General testing theory (the pyramid, fixtures, mock and patch) is in part VIII of the [Django book](https://nikoriak.dev/notes_chat_app/en/08_testing_and_quality/).
@@ -197,7 +204,7 @@ In the committed files that is 28 files, `727 insertions(+), 171 deletions(-)`. 
 
 ## What comes next { #next }
 
-Start with the chapter [Test Layers: Unit and Integration](test_layers.md) and follow the [reading order](#reading-order); the [checkpoint](checkpoint.md) closes the step. And after the step, here is what comes next.
+Start with the chapter [Unit Test vs Integration Test in Python with pytest](test_layers.md) and follow the [reading order](#reading-order); the [checkpoint](checkpoint.md) closes the step. And after the step, here is what comes next.
 
 [Step 6. AI Developer Tools](../06_ai_dev_tools/index.md): an AI agent adds a second news source, and its code has to be checked the same way as your own, even when all its tests are green. The tests of this step are the first tool for such a check. And in step 7 one more external boundary appears, a call to an LLM API, and we will mock it by the rules of this step.
 

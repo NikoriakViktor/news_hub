@@ -1,4 +1,11 @@
-# A Project Where AI Can Work
+---
+title: "CLAUDE.md Example for Python: Permissions, Hook and Skill"
+description: "How to prepare a Python project for Claude Code: a CLAUDE.md example, deny, ask and allow in settings.json, a hook that runs tests and your own skill."
+---
+
+# CLAUDE.md Example for Python: Permissions, Hook and Skill
+
+**In short.** In `CLAUDE.md` write the check commands and the rules that are not visible from the code. Put what must not be done into `permissions.deny`, because `CLAUDE.md` only asks, while a permission forbids. Make the check after every edit with a hook: it always runs.
 
 > Step 6 · section 1 of 3. Code: [`CLAUDE.md`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/06_ai_dev_tools/CLAUDE.md), [`.claude/settings.json`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/06_ai_dev_tools/.claude/settings.json), [`.claude/hooks/unit_tests.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/06_ai_dev_tools/.claude/hooks/unit_tests.py), [`.claude/skills/add-news-source/SKILL.md`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/06_ai_dev_tools/.claude/skills/add-news-source/SKILL.md).
 > Theory: [Part IX. An AI Agent in the Project](../../09_integrations/ai_dev_tools.md), [Part IX. Integrations: WebSocket, LLM, Telegram, AI Agent](../../09_integrations/README.md).
@@ -528,6 +535,6 @@ The last layer is the topic of the next two sections.
     4. The hook runs after **every** `.py` edit, so it must take seconds: the unit tests take less than two seconds, a full run with the database and Redis takes several times longer. `-x` stops at the first failure: one error is enough for the agent to start fixing.
     5. The agent gets `CLAUDE.md` in every session: these are general rules. You call a skill with the `/add-news-source` command when you need exactly this work: with arguments (`$ARGUMENTS`), a fresh state of the repository (`` !`git status --short` ``) and steps in order of execution. `disable-model-invocation: true` does not let the agent start it itself.
 
-**Next:** [The Experiment: One Task, Two Prompts](two_prompts.md): what preparing the project and the prompt changes when the task is the same.
+**Next:** [Claude Code Prompt Example: a Bad and a Good Prompt](two_prompts.md): what preparing the project and the prompt changes when the task is the same.
 
 **Official documentation:** [Claude Code: Memory](https://code.claude.com/docs/en/memory) for `CLAUDE.md`; [Claude Code: Settings](https://code.claude.com/docs/en/settings) for permissions.

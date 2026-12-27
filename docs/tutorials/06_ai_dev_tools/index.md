@@ -1,4 +1,11 @@
-# Крок 6. AI-інструменти розробника
+---
+title: "AI-агент у Python-проєкті: як ним користуватися безпечно"
+description: "Як додати AI-агента до розробки на Python: правила проєкту, дозволи, тести після кожної правки, точний запит і рецензія коду. Крок 6 агрегатора новин."
+---
+
+# AI-агент у Python-проєкті: як ним користуватися безпечно
+
+**Коротко.** Щоб AI-агент допомагав, а не шкодив, дай йому три речі: записані правила проєкту, обмежені дозволи і швидкі тести, якими він перевірить себе. Завдання став разом із зразком даних і тестами. Код агента завжди перевіряй: зелені тести, які він написав сам, ще нічого не доводять.
 
 > **Код кроку:** [`steps/06_ai_dev_tools`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/06_ai_dev_tools).
 >
@@ -44,12 +51,12 @@
 
 | Що | Де | Розділ |
 |---|---|---|
-| інструкції для агента: команди, структура, правила, яких не видно з коду | `CLAUDE.md` | [Проєкт, у якому AI може працювати](ai_ready_project.md) |
-| дозволи `allow` / `ask` / `deny`, hook з `pytest -m unit` після кожної правки | `.claude/settings.json`, `.claude/hooks/unit_tests.py` | [Проєкт, у якому AI може працювати](ai_ready_project.md#permissions) |
-| skill `/add-news-source` — порядок роботи з новим джерелом | `.claude/skills/add-news-source/SKILL.md` | [Проєкт, у якому AI може працювати](ai_ready_project.md#skill) |
-| специфікація нового джерела: зразок стрічки й 18 тестів до коду | `tests/fixtures/pravda_rss.xml`, `tests/unit/test_pravda.py` | [Експеримент: одне завдання — два запити](two_prompts.md) |
-| RSS «Української правди» → `list[RawNews]`; дозволені домени `is_allowed_host` | `news_hub/rss.py`, `news_hub/models.py` | [Експеримент: одне завдання — два запити](two_prompts.md#run-b) |
-| 3 тести рецензента і виправлення коду агента; `tzdata` для Windows | `tests/unit/test_pravda_review.py`, `requirements.txt` | [Рецензія AI-коду тестами](review_with_tests.md) |
+| інструкції для агента: команди, структура, правила, яких не видно з коду | `CLAUDE.md` | [CLAUDE.md приклад для Python: дозволи, hook і skill](ai_ready_project.md) |
+| дозволи `allow` / `ask` / `deny`, hook з `pytest -m unit` після кожної правки | `.claude/settings.json`, `.claude/hooks/unit_tests.py` | [CLAUDE.md, дозволи, hook](ai_ready_project.md#permissions) |
+| skill `/add-news-source` — порядок роботи з новим джерелом | `.claude/skills/add-news-source/SKILL.md` | [CLAUDE.md, дозволи, hook](ai_ready_project.md#skill) |
+| специфікація нового джерела: зразок стрічки й 18 тестів до коду | `tests/fixtures/pravda_rss.xml`, `tests/unit/test_pravda.py` | [Промпт для AI-агента: приклад поганого й доброго](two_prompts.md) |
+| RSS «Української правди» → `list[RawNews]`; дозволені домени `is_allowed_host` | `news_hub/rss.py`, `news_hub/models.py` | [Поганий і добрий промпт](two_prompts.md#run-b) |
+| 3 тести рецензента і виправлення коду агента; `tzdata` для Windows | `tests/unit/test_pravda_review.py`, `requirements.txt` | [Як перевірити код від AI: рецензія тестами і чекліст](review_with_tests.md) |
 
 ## Архітектура: було → стало { #architecture }
 
@@ -111,9 +118,9 @@ flowchart TD
 
 ## Порядок читання { #reading-order }
 
-1. [Проєкт, у якому AI може працювати](ai_ready_project.md) — `CLAUDE.md`, дозволи, довіра до папки, hook, skill.
-2. [Експеримент: одне завдання — два запити](two_prompts.md) — голий запит проти специфікації на тому самому проєкті.
-3. [Рецензія AI-коду тестами](review_with_tests.md) — три вади поза специфікацією, чекліст рецензії, кейс AI-проєкту, що «працював».
+1. [CLAUDE.md приклад для Python: дозволи, hook і skill](ai_ready_project.md) — `CLAUDE.md`, дозволи, довіра до папки, hook, skill.
+2. [Промпт для AI-агента: приклад поганого й доброго](two_prompts.md) — голий запит проти специфікації на тому самому проєкті.
+3. [Як перевірити код від AI: рецензія тестами і чекліст](review_with_tests.md) — три вади поза специфікацією, чекліст рецензії, кейс AI-проєкту, що «працював».
 4. [Контрольна точка](checkpoint.md) — тести, практика, самоперевірка.
 
 Теорія до кроку — [Частина IX. Інтеграції: AI, LLM, Telegram](../../09_integrations/README.md).
@@ -165,7 +172,7 @@ git diff --no-index steps/05_api_testing/news_hub steps/06_ai_dev_tools/news_hub
 
 ## Що далі { #next }
 
-Почни з розділу [Проєкт для AI-агента](ai_ready_project.md) і йди за [порядком читання](#reading-order); крок закриває [контрольна точка](checkpoint.md). А після кроку — ось що далі.
+Почни з розділу [CLAUDE.md, дозволи, hook](ai_ready_project.md) і йди за [порядком читання](#reading-order); крок закриває [контрольна точка](checkpoint.md). А після кроку — ось що далі.
 
 [Крок 7. Аналіз новин через LLM API](../07_llm_api/index.md): LLM переходить з інструмента розробника всередину агрегатора — дає новині підсумок, тему й тональність. Відповідь моделі — теж «дані від AI»: її перевірятиме Pydantic, як `NewsItem` перевіряє дані з парсера.
 

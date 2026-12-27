@@ -593,7 +593,7 @@ async def test_concurrent_requests_get_distinct_ids(aclient: httpx.AsyncClient) 
 - `pytestmark = pytest.mark.asyncio` at module level sets the marker on all tests of the file. Without `pytest-asyncio` (or `anyio`) pytest does not run `async def` tests.
 - FastAPI runs synchronous endpoints (`def`) in a thread pool here too, so "the same event loop" concerns the async code of the application and the test, not everything.
 
-`AsyncClient` is needed when a test has to make concurrent requests or `await` the async state of the application (the Redis client from `app.state`). For the rest use `TestClient`: there is no need to rewrite working synchronous tests. How this looks with Redis and rate limit, with a diagram of the order of events, is in [step 5, "The API asynchronously"](../tutorials/05_api_testing/async_client.md).
+`AsyncClient` is needed when a test has to make concurrent requests or `await` the async state of the application (the Redis client from `app.state`). For the rest use `TestClient`: there is no need to rewrite working synchronous tests. How this looks with Redis and rate limit, with a diagram of the order of events, is in [step 5, "httpx.AsyncClient"](../tutorials/05_api_testing/async_client.md).
 
 ```text
 $ pytest -q tests/test_api.py tests/test_async_api.py

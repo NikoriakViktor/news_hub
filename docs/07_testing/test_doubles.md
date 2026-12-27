@@ -274,7 +274,7 @@ def test_side_effect_sequence() -> None:
     assert mailer.send.call_count == 2
 ```
 
-`side_effect` — головний інструмент мока: він відтворює те, чого справжня залежність на замовлення не зробить (тайм-аут, обрив, 403 на другому запиті). У простому скрипті для цього довелося вбудувати у фейк атрибут `down`; тут — один рядок. Мок мережі з `MagicMock`, `AsyncMock` і `async with` — у [кроці 5, «Мок мережі»](../tutorials/05_api_testing/mock_network.md#mock-session).
+`side_effect` — головний інструмент мока: він відтворює те, чого справжня залежність на замовлення не зробить (тайм-аут, обрив, 403 на другому запиті). У простому скрипті для цього довелося вбудувати у фейк атрибут `down`; тут — один рядок. Мок мережі з `MagicMock`, `AsyncMock` і `async with` — у [кроці 5, «Мок aiohttp»](../tutorials/05_api_testing/mock_network.md#mock-session).
 
 `assert_called_once_with` перевіряє аргументи **так, як їх передали**: виклик `send(email, subject=..., body=...)` не дорівнює `send(email, ..., ...)` позиційно. Тест на мок прив'язаний до форми виклику — це ціна, про яку [нижче](#when-mock-hurts).
 
@@ -510,8 +510,8 @@ def test_autospec_checks_the_real_signature() -> None:
 
 | Межа | Підміна | Вид | Де |
 |---|---|---|---|
-| HTTP до rbc.ua в unit-тестах | `MagicMock` замість `aiohttp.ClientSession` | mock + stub | [крок 5, «Мок мережі»](../tutorials/05_api_testing/mock_network.md) |
-| HTTP до rbc.ua в integration | `aiohttp.test_utils.TestServer` з `tests/fixtures/*.html` | fake | [крок 5, «Фейк замість моку»](../tutorials/05_api_testing/fake_server.md) |
+| HTTP до rbc.ua в unit-тестах | `MagicMock` замість `aiohttp.ClientSession` | mock + stub | [крок 5, «Мок aiohttp»](../tutorials/05_api_testing/mock_network.md) |
+| HTTP до rbc.ua в integration | `aiohttp.test_utils.TestServer` з `tests/fixtures/*.html` | fake | [крок 5, «Локальний HTTP-сервер»](../tutorials/05_api_testing/fake_server.md) |
 | скрапер для API-тестів | `fake_scraper` через `dependency_overrides[get_scrapers]` | stub | [`tests/integration/conftest.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/tests/integration/conftest.py), уперше — [крок 1](../tutorials/01_fastapi_basics/depends_and_lifespan.md#tests) |
 | LLM | `FakeLLM(replies)`: черга відповідей і винятків, `calls` — усі промпти | fake + spy | [крок 7, «`FakeLLM`»](../tutorials/07_llm_api/llm_client.md#fake-llm) |
 | SDK Gemini всередині справжнього `GeminiClient` | `FakeGeminiModels`: відповіді по черзі, `calls` | fake | [`tests/unit/test_llm.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/tests/unit/test_llm.py) |

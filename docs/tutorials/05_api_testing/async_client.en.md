@@ -1,4 +1,11 @@
-# The API Asynchronously: `httpx.AsyncClient`
+---
+title: "httpx AsyncClient in FastAPI Tests: Parallel Requests"
+description: "How to test FastAPI with httpx.AsyncClient: ASGITransport, running lifespan, ten requests at once with asyncio.gather and checking a 429 rate limit."
+---
+
+# httpx AsyncClient in FastAPI Tests: Parallel Requests
+
+**In short.** When a test needs parallel requests or `await`, use `httpx.AsyncClient(transport=ASGITransport(app=app))` instead of `TestClient`. Send the requests together with `asyncio.gather`. Remember that `AsyncClient` does not run `lifespan` by itself; the test has to do it.
 
 > Step 5 · chapter 5 of 7. Code: [`tests/integration/conftest.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/tests/integration/conftest.py), [`tests/integration/test_async_api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/tests/integration/test_async_api.py), [`news_hub/middleware.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/05_api_testing/news_hub/middleware.py).
 > Theory: [Testing FastAPI](../../07_testing/testing_fastapi.md); FastAPI: [Async Tests](https://fastapi.tiangolo.com/advanced/async-tests/); HTTPX: [ASGI transport](https://www.python-httpx.org/advanced/transports/#asgi-transport).
@@ -357,4 +364,4 @@ In step 5 both clients live side by side: 34 test functions in `test_api.py`, `t
     4. Because the `rate_limit` middleware uses the client, and middleware does not resolve dependencies: it has only the `request`. The shared resource lives in `app.state`, and endpoints take it through an ordinary `Depends(get_redis)`.
     5. `asyncio.gather` returns the responses in the order of the requests, but **which** request reaches the counter first is chance. The five `422` can end up in any positions; after sorting the list is always the same.
 
-**Next:** [Coverage: What the Tests Did Not Touch](coverage.md): red lines as questions. We already have 92 tests, and every chapter found a new bug. But is there still code that no test runs? A coverage report will answer, if you set it up correctly.
+**Next:** [pytest-cov Report: Missing Lines, Branches, SQLAlchemy](coverage.md): red lines as questions. We already have 92 tests, and every chapter found a new bug. But is there still code that no test runs? A coverage report will answer, if you set it up correctly.

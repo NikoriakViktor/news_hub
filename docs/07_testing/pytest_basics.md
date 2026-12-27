@@ -573,10 +573,10 @@ examples/testing/
 
 ## У News Hub { #news-hub }
 
-- **Шари й маркери за папкою.** `tests/unit/` і `tests/integration/`, а маркер ставить хук `pytest_collection_modifyitems` з назви папки, — [крок 5, «Шари тестів»](../tutorials/05_api_testing/test_layers.md#marker-hook). `pytest -m unit` у [`steps/12_ci_cd`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/12_ci_cd) запускає лише unit-шар із кількох сотень тестів; актуальні числа — у [контрольній точці кроку 12](../tutorials/12_ci_cd/checkpoint.md#check).
+- **Шари й маркери за папкою.** `tests/unit/` і `tests/integration/`, а маркер ставить хук `pytest_collection_modifyitems` з назви папки, — [крок 5, «Unit та integration тести»](../tutorials/05_api_testing/test_layers.md#marker-hook). `pytest -m unit` у [`steps/12_ci_cd`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/12_ci_cd) запускає лише unit-шар із кількох сотень тестів; актуальні числа — у [контрольній точці кроку 12](../tutorials/12_ci_cd/checkpoint.md#check).
 - **`addopts` вимикає дорогі тести.** У кроці 12 `addopts = -m "not llm and not docker"`: справжні виклики LLM ([крок 7](../tutorials/07_llm_api/index.md)) і збірка образу ([крок 10](../tutorials/10_docker/index.md)) не запускаються випадково. Звичайний прогін проходить сотні тестів і пропускає кілька позначених — їх запускають окремо: `pytest -m llm` і `pytest -m docker` ([контрольна точка кроку 12](../tutorials/12_ci_cd/checkpoint.md#check)).
 - **`skipif` за оточенням.** Docker-тести мають `pytestmark = pytest.mark.skipif(not docker_available(), reason="немає Docker")` на весь модуль ([`tests/docker/test_image.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/tests/docker/test_image.py)).
-- **`parametrize` з `ids`** — у тестах мережевих помилок: `ids=["403", "timeout", "connection-reset"]` ([крок 5, «Мок мережі»](../tutorials/05_api_testing/mock_network.md#network-errors)).
+- **`parametrize` з `ids`** — у тестах мережевих помилок: `ids=["403", "timeout", "connection-reset"]` ([крок 5, «Мок aiohttp»](../tutorials/05_api_testing/mock_network.md#network-errors)).
 - **Порядок у CI**: спершу `pytest -m unit -q` (падають за секунди), потім `pytest -q` ([`.github/workflows/news_hub.yml`](https://github.com/NikoriakViktor/news_hub/blob/main/.github/workflows/news_hub.yml)).
 
 На відміну від прикладу, `pytest.ini` News Hub не має `--strict-markers`: невідомий маркер там дасть лише попередження ([крок 5, «маркери оголошено в `pytest.ini`»](../tutorials/05_api_testing/test_layers.md#pytest-ini)).

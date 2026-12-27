@@ -1,4 +1,11 @@
-# The Experiment: One Task, Two Prompts
+---
+title: "Claude Code Prompt Example: a Bad and a Good Prompt"
+description: "A Claude Code prompt example: one task with a short prompt and with a specification. What the agent did, which bugs green tests hid and how to ask."
+---
+
+# Claude Code Prompt Example: a Bad and a Good Prompt
+
+**In short.** A good prompt for an agent contains sample data and tests that currently fail, plus a condition: "make them pass, do not change the tests, list your own decisions". With a short prompt the agent invents the data itself and checks itself on it. In this experiment that gave 101 green tests and the wrong time of the news.
 
 > Step 6 · section 2 of 3. Code: [`news_hub/rss.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/06_ai_dev_tools/news_hub/rss.py), [`news_hub/models.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/06_ai_dev_tools/news_hub/models.py), [`tests/unit/test_pravda.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/06_ai_dev_tools/tests/unit/test_pravda.py), [`tests/fixtures/pravda_rss.xml`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/06_ai_dev_tools/tests/fixtures/pravda_rss.xml).
 > Theory: [Part IX. An AI Agent in the Project](../../09_integrations/ai_dev_tools.md), [Part IX. Integrations: WebSocket, LLM, Telegram, AI Agent](../../09_integrations/README.md).
@@ -416,6 +423,6 @@ Prompting techniques that the experiment gave:
     4. `is_allowed_host` is where a news item may come from into the model (rbc.ua, pravda.com.ua, epravda.com.ua). `is_rbc_host` is which pages the server downloads for `POST /api/scrape`. Merging them would widen the list of addresses the server visits at anyone's request (SSRF).
     5. Good: the specification fails for the expected reason, there is no code yet. It would be bad if it passed: then it checks nothing.
 
-**Next:** [Reviewing AI Code with Tests](review_with_tests.md): three flaws where the specification was silent.
+**Next:** [How to Review AI-Generated Code: Tests and a Checklist](review_with_tests.md): three flaws where the specification was silent.
 
 **Official documentation:** [Claude Code: Best practices](https://code.claude.com/docs/en/best-practices): how to set a task.
