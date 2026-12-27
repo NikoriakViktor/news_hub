@@ -741,6 +741,6 @@ The output is in Ukrainian: `рядків` means "rows".
 
 ## What's next { #next }
 
-[The SQLAlchemy lab](session_lab.md): reproduce the insert of a news item and check what stays in the table after a rollback.
+[Session: flush and commit](session_lab.md): reproduce the insert of a news item and check what stays in the table after a rollback.
 
 **Sources:** PostgreSQL: [Tutorial](https://www.postgresql.org/docs/current/tutorial.html) (the sections "The SQL Language" and "Advanced Features"), [Constraints](https://www.postgresql.org/docs/current/ddl-constraints.html), [Queries](https://www.postgresql.org/docs/current/queries.html) (`JOIN`, `GROUP BY`, `WITH`), [Indexes](https://www.postgresql.org/docs/current/indexes.html) (including "Multicolumn Indexes" and "Indexes on Expressions"), [Using EXPLAIN](https://www.postgresql.org/docs/current/using-explain.html), [pg_trgm](https://www.postgresql.org/docs/current/pgtrgm.html), [Transactions](https://www.postgresql.org/docs/current/tutorial-transactions.html); SQLAlchemy: [Using SELECT Statements](https://docs.sqlalchemy.org/en/20/tutorial/data_select.html); [OWASP — SQL Injection Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html).
