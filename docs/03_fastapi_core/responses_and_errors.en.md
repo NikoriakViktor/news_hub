@@ -1,4 +1,11 @@
-# Response and Errors
+---
+title: "FastAPI Response Model, Status Codes and HTTPException"
+description: "Control the response in FastAPI: response_model hides extra fields, status_code sets 201 and 204, HTTPException returns 404, and a handler catches your own errors."
+---
+
+# FastAPI Response Model, Status Codes and HTTPException
+
+**In short.** `response_model` decides which fields the client sees, and `status_code` sets the success code, for example `201` for creation. For an error write `raise HTTPException(404, ...)`, not `return`. Your program's own errors are turned into an HTTP response by `@app.exception_handler`.
 
 > **What you will take away from this chapter.** So far we looked at what comes **to** the server. Now at what goes **back**: how not to hand internal fields to the client, which code to set on creation and deletion, how to say "not found", and how to turn a domain error ("the note is already being edited") into a clear HTTP response. Code: [`examples/fastapi_core/responses_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/fastapi_core/responses_demo.py), versions: FastAPI 0.168.4.
 

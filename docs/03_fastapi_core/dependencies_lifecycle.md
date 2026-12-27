@@ -1,4 +1,11 @@
-# Залежності: час життя і ліміти
+---
+title: "FastAPI lifespan і Depends з yield: коли що закривається"
+description: "Коли виконується код після yield у Depends, як тримати ресурси в lifespan на весь час роботи сервера і як обмежити одночасні запити через max_concurrency."
+---
+
+# FastAPI lifespan і Depends з yield: коли що закривається
+
+**Коротко.** Код після `yield` у залежності за замовчуванням виконується вже **після** відповіді клієнту, тож `commit()` там може не вдатися, коли клієнт уже побачив успіх. Ресурси на весь час роботи сервера створюй у `lifespan`, а кількість одночасних викликів залежності обмежуй через `max_concurrency`.
 
 > **Що ти винесеш з цього розділу.** У [попередньому розділі](dependencies.md) залежність жила один запит: відкрили з'єднання — віддали — закрили. Тут три складніші питання, які виникають, щойно застосунок іде в роботу. **Коли саме** виконується прибирання після `yield` — до відповіді чи після? Як тримати ресурс **на весь час роботи сервера** (пул з'єднань, HTTP-клієнт)? І як не дати п'ятдесятьом запитам одночасно розібрати п'ять з'єднань з базою? Код: [`examples/fastapi_limits/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/fastapi_limits).
 
@@ -265,6 +272,6 @@ News Hub уживає обидва способи, і в кожного своя
 
 ## Що далі { #next }
 
-[Більший застосунок: `APIRouter`](routers.md) — коли ендпоінтів стає забагато для одного файлу.
+[Структура проєкту FastAPI: APIRouter, папки і модулі](routers.md) — коли ендпоінтів стає забагато для одного файлу.
 
 **Джерела:** FastAPI — [Dependencies with yield](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-with-yield/), [Lifespan Events](https://fastapi.tiangolo.com/advanced/events/), [Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/), [Testing Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/testing-lifespan/), [Advanced Dependencies: max_concurrency](https://fastapi.tiangolo.com/advanced/advanced-dependencies/#limit-dependency-concurrency).

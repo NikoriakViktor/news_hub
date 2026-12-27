@@ -2,7 +2,7 @@
 
 A table of correspondences for those who know Django and DRF. On the right is how it is done in News Hub
 (`steps/12_ci_cd`). The same notes API on both frameworks and a discussion of the differences:
-[FastAPI and Django REST Framework](../03_fastapi_core/fastapi_vs_drf.md); Django topics are in the
+[FastAPI vs Django REST Framework: One API Built Twice](../03_fastapi_core/fastapi_vs_drf.md); Django topics are in the
 [Django book](https://nikoriak.dev/notes_chat_app/en/).
 
 The main difference: Django gives you ready parts (ORM, admin, login, settings), FastAPI gives only the HTTP layer, data
@@ -30,7 +30,7 @@ Django book: [project structure](https://nikoriak.dev/notes_chat_app/en/02_djang
 |---|---|---|
 | `urls.py`: `path("api/news/<int:pk>/", view)` | `@app.get("/api/news/{news_id}")` above the function; the type comes from the annotation `news_id: int` | [Parameters](../03_fastapi_core/path_and_query.md) |
 | `include("app.urls")` with a prefix | `APIRouter(prefix="/api/news")` + `app.include_router(router)` | [FastAPI Cheat Sheet](fastapi_cheatsheet.md#router) |
-| function view / `APIView` | an endpoint function (`def` or `async def`) | [What Is FastAPI](../03_fastapi_core/what_is_fastapi.md) |
+| function view / `APIView` | an endpoint function (`def` or `async def`) | [What Is FastAPI Used For? Explained in Simple Words](../03_fastapi_core/what_is_fastapi.md) |
 | `ViewSet` + `DefaultRouter` | a separate function for each method and path | [FastAPI and DRF](../03_fastapi_core/fastapi_vs_drf.md#mapping) |
 | `@action(detail=True)` | one more route: `POST /api/news/{news_id}/analyze` | — |
 | `request.GET["q"]`, `request.query_params` | a function parameter `q: Annotated[str, Query(max_length=50)]` | [Parameters](fastapi_cheatsheet.md#params) |

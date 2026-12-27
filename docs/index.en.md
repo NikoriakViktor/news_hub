@@ -1,15 +1,17 @@
 ---
-title: "Free FastAPI Book: from the First Request to Production"
-description: "A free FastAPI book: types and Pydantic, async, SQLAlchemy, Redis, JWT, tests, Docker and CI/CD, built around one news aggregator."
+title: "FastAPI Tutorial for Beginners: Free Online Book"
+description: "A free FastAPI tutorial for beginners: from the first endpoint to Pydantic, SQLAlchemy, JWT, tests, Docker and deployment. Two apps built step by step."
 ---
 
-# News Hub — a FastAPI book
+# FastAPI Tutorial for Beginners: Free Online Book
+
+**In short.** News Hub is a free FastAPI book in English and Ukrainian. First you build a simple notes API, then a news aggregator in 15 steps: a database, login, tests, Docker and deployment. To start, it is enough to know Python: functions, dictionaries, classes.
 
 ![The Python and FastAPI logos with the line Modern APIs, built fast](assets/img/fastapi-modern-apis.webp){ width="1536" height="1024" style="height:auto;border-radius:12px" }
 
 **Author:** Viktor Nikoriak · text — [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.uk), code — MIT
 
-A news aggregator on FastAPI, built in 12 steps: from a parser with type annotations to an
+A news aggregator on FastAPI, built in 15 steps: from a parser with type annotations to an
 nginx → API → PostgreSQL + Redis stack in Docker Compose with CI/CD on GitHub Actions.
 
 <!-- en-only -->
@@ -18,16 +20,30 @@ nginx → API → PostgreSQL + Redis stack in Docker Compose with CI/CD on GitHu
 <!-- /en-only -->
 
 ```mermaid
-flowchart LR
+flowchart TD
     classDef step     fill:#eceff1,stroke:#546e7a,stroke-width:1px,color:#1a1a1a;
     classDef success  fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#1a1a1a;
 
-    S1["1 · FastAPI"] --> S2["2 · types<br>and Pydantic"] --> S3["3 · SQLAlchemy<br>and Alembic"] --> S4["4 · middleware<br>and Redis"]
-    S4 --> S5["5 · tests"] --> S6["6 · AI tools"] --> S7["7 · LLM API"] --> S8["8 · security"]
-    S8 --> S9["9 · Telegram bot"] --> S10["10 · Docker"] --> S11["11 · Compose<br>and deployment"] --> S12["12 · CI/CD"]
+    subgraph G1["First API and database"]
+        direction LR
+        S1["1 · FastAPI"] --> S2["2 · types<br>and Pydantic"] --> S3["3 · SQLAlchemy<br>and Alembic"] --> S4["4 · middleware<br>and Redis"]
+    end
+    subgraph G2["Tests, AI and security"]
+        direction LR
+        S5["5 · tests"] --> S6["6 · AI tools"] --> S7["7 · LLM API"] --> S8["8 · security"]
+    end
+    subgraph G3["Bot, Docker and deployment"]
+        direction LR
+        S9["9 · Telegram bot"] --> S10["10 · Docker"] --> S11["11 · Compose<br>and deployment"] --> S12["12 · CI/CD"]
+    end
+    subgraph G4["Cloud and monitoring"]
+        direction LR
+        S13["13 · streams"] --> S14["14 · telemetry"] --> S15["15 · cloud"]
+    end
+    G1 --> G2 --> G3 --> G4
 
-    class S1,S2,S3,S4,S5,S6,S7,S8,S9,S10,S11 step
-    class S12 success
+    class S1,S2,S3,S4,S5,S6,S7,S8,S9,S10,S11,S12,S13,S14 step
+    class S15 success
 ```
 
 ## The story of the book { #story }
@@ -51,7 +67,7 @@ Late 2021. Dmytro knows Django and is learning FastAPI on the simplest thing at 
 | You have never written an API | [Step 0. What an API Is and What We Will Build](tutorials/00_first_api/index.md): client and server, a first API in 13 lines, a self-check |
 | You are starting FastAPI and want the simplest way in | [Zero to Hero: Notes](notes_tutorial/index.md): a notes API from scratch, from "Hello" to a database with migrations, one new idea per step |
 | You are starting FastAPI | [Getting Started](00_getting_started/README.md) → [Zero to Hero](tutorials/README.md), step by step; take the theory from the parts of the book each step points to |
-| You know Django | [Zero to Hero: Notes](notes_tutorial/index.md) — the same notes as in Django, compared at every step; or [Part II. The FastAPI core](03_fastapi_core/README.md) → [Zero to Hero](tutorials/README.md) from step 2 |
+| You know Django | [Zero to Hero: Notes](notes_tutorial/index.md) — the same notes as in Django, compared at every step; or [FastAPI Basics: Endpoints, Parameters, Pydantic, Depends](03_fastapi_core/README.md) → [Zero to Hero](tutorials/README.md) from step 2 |
 | You are looking for a specific topic | [The FastAPI book](01_http_and_rest/README.md) — Parts I–X |
 | You need a reference | [Reference](reference/README.md) |
 

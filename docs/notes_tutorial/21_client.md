@@ -2,7 +2,7 @@
 
 > Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 21 з 24 · [← 20. Олена відкриває браузер](20_frontend.md) · [22. Адреса, яка не залежить від ноутбука →](22_cloud.md)
 > Код: [`web_02_client`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/notes_api/web_02_client); головне: [`openapi.json`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/web_02_client/openapi.json), [`export_openapi.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/web_02_client/export_openapi.py), [`frontend/src/app.ts`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/web_02_client/frontend/src/app.ts), [`tests/integration/test_contract.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/web_02_client/tests/integration/test_contract.py).
-> Теорія: [OpenAPI: опис API з коду](../03_fastapi_core/openapi.md).
+> Теорія: [Документація FastAPI: Swagger /docs і OpenAPI](../03_fastapi_core/openapi.md).
 
 > **Що ти винесеш з цього розділу.** Ти побачиш помилку, про яку не каже ніхто: усі тести зелені, сервер відповідає `200`, у консолі браузера порожньо, а в людини зникли галочки. Потім ти перетвориш `/openapi.json` з довідки на **контракт**: покладеш його в git, згенеруєш з нього клієнт для сторінки, і стара назва поля перестане компілюватися. Наприкінці один короткий тест не дасть контракту змінитися непомітно.
 

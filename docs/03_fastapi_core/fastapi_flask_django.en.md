@@ -1,4 +1,11 @@
-# FastAPI, Flask and Django
+---
+title: "FastAPI vs Django vs Flask: Which Should You Use?"
+description: "FastAPI vs Django vs Flask on one API written three ways: validation, docs, database and async compared, with a table of what to choose for which task."
+---
+
+# FastAPI vs Django vs Flask: Which Should You Use?
+
+**In short.** For a site with pages, login and an admin take Django. For a separate API that does a lot of network work take FastAPI. For a small service with a few pages Flask is enough. Choose by what the framework does for you, not by speed.
 
 ## The problem { #problem }
 
@@ -147,7 +154,7 @@ What you can see here:
 
 **About speed.** FastAPI is fast among Python frameworks, and in synthetic benchmarks it is close to Node.js and Go. But in a real API the response time is usually set by the database, the network and external services, not by the framework. So choosing a framework for speed rarely decides anything, while correct asynchrony does, wherever there is a lot of waiting for I/O.
 
-## How to choose { #how-to-choose }
+## FastAPI, Django or Flask: how to choose { #how-to-choose }
 
 | Task | What to take | Why |
 |---|---|---|
@@ -184,6 +191,6 @@ News Hub is the third row: a separate service that constantly goes out to the ne
 
 ## What's next { #next }
 
-[FastAPI and Django REST Framework](fastapi_vs_drf.md): the same comparison exercise, but with DRF, that is, with a full Django API layer.
+[FastAPI vs Django REST Framework: One API Built Twice](fastapi_vs_drf.md): the same comparison exercise, but with DRF, that is, with a full Django API layer.
 
 **Sources:** [FastAPI — Alternatives, Inspiration and Comparisons](https://fastapi.tiangolo.com/alternatives/); [FastAPI — Concurrency and async / await](https://fastapi.tiangolo.com/async/); [Flask — Using async and await](https://flask.palletsprojects.com/en/stable/async-await/); [Django — Asynchronous support](https://docs.djangoproject.com/en/stable/topics/async/); [Django — URL dispatcher](https://docs.djangoproject.com/en/stable/topics/http/urls/).

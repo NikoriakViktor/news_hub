@@ -1,4 +1,11 @@
-# FastAPI, Flask і Django
+---
+title: "FastAPI vs Django vs Flask: що обрати для свого проєкту"
+description: "Порівняння FastAPI, Django і Flask на одному API трьома способами: перевірка даних, документація, база, async. Таблиця, що обрати для якої задачі."
+---
+
+# FastAPI vs Django vs Flask: що обрати для свого проєкту
+
+**Коротко.** Для сайту зі сторінками, входом і адмінкою бери Django. Для окремого API, який багато ходить у мережу, – FastAPI. Для маленького сервісу на кілька сторінок вистачить Flask. Обирай за тим, що фреймворк робить за тебе, а не за швидкістю.
 
 ## Проблема { #problem }
 
@@ -147,7 +154,7 @@ OpenAPI:
 
 **Про швидкість.** FastAPI швидкий серед Python-фреймворків, і в синтетичних тестах він близький до Node.js і Go. Але в реальному API час відповіді зазвичай визначають база, мережа й зовнішні сервіси, а не фреймворк. Тому вибір фреймворку заради швидкості рідко щось вирішує, а правильна асинхронність там, де багато очікування I/O, — вирішує.
 
-## Як обрати { #how-to-choose }
+## FastAPI, Django чи Flask: як обрати { #how-to-choose }
 
 | Задача | Що брати | Чому |
 |---|---|---|
@@ -184,6 +191,6 @@ News Hub — третій рядок: окремий сервіс, який по
 
 ## Що далі { #next }
 
-[FastAPI і Django REST Framework](fastapi_vs_drf.md) — та сама порівняльна вправа, але з DRF, тобто з повноцінним API-шаром Django.
+[FastAPI vs Django REST Framework: той самий API двічі](fastapi_vs_drf.md) — та сама порівняльна вправа, але з DRF, тобто з повноцінним API-шаром Django.
 
 **Джерела:** [FastAPI — Alternatives, Inspiration and Comparisons](https://fastapi.tiangolo.com/alternatives/); [FastAPI — Concurrency and async / await](https://fastapi.tiangolo.com/async/); [Flask — Using async and await](https://flask.palletsprojects.com/en/stable/async-await/); [Django — Asynchronous support](https://docs.djangoproject.com/en/stable/topics/async/); [Django — URL dispatcher](https://docs.djangoproject.com/en/stable/topics/http/urls/).

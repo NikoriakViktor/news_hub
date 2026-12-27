@@ -1,4 +1,11 @@
-# Request Body and Validation
+---
+title: "FastAPI Request Body: Pydantic BaseModel and 422 Errors"
+description: "How FastAPI accepts a JSON request body: a Pydantic BaseModel, nested models, partial updates with PATCH, and why you get 422 and what loc means."
+---
+
+# FastAPI Request Body: Pydantic BaseModel and 422 Errors
+
+**In short.** To accept JSON, describe it with a class based on `BaseModel` and use that class as the type of an endpoint parameter. FastAPI reads the body, checks all the fields and passes a ready object to the function. If the data does not fit, the client gets `422`, and `loc` in the response shows which field is wrong.
 
 > **What you will take away from this chapter.** You will see how a client sends the server a whole document (a note with a title, a "done" mark, a shopping list) and how much manual work it takes to accept it without a framework. Then the same work will move into a Pydantic model, and FastAPI will connect the model to HTTP: it reads the body, checks all the fields together and answers `422` with the exact place of each error. Finally: nested models, a body together with path and query parameters, and a partial update with `PATCH`. Code: [`examples/fastapi_core/body_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/fastapi_core/body_demo.py), versions: FastAPI 0.168.4, Pydantic 2.14.
 
@@ -286,7 +293,7 @@ In the news aggregator the request body is not a note but a task "collect the ne
 | limiting a list | `pages: list[HttpUrl] = Field(max_length=20)` |
 | `PATCH` with `exclude_unset=True` and a ban on `null`, as in `NoteUpdateSafe` | `NewsPatch` in `PATCH /api/news/{news_id}` ([step 3](../tutorials/03_sqlalchemy_alembic/crud.md)) |
 
-## Common mistakes { #mistakes }
+## Error 422 and other common mistakes { #mistakes }
 
 | Mistake | Consequence | The right way |
 |---|---|---|
@@ -326,6 +333,6 @@ In the news aggregator the request body is not a note but a task "collect the ne
 
 ## What's next { #next }
 
-[Response and errors](responses_and_errors.md): what the server returns: the shape of the response, the codes `201` and `204`, `404` through `HTTPException` and your own domain error.
+[FastAPI Response Model, Status Codes and HTTPException](responses_and_errors.md): what the server returns: the shape of the response, the codes `201` and `204`, `404` through `HTTPException` and your own domain error.
 
 **Sources:** FastAPI — [Request Body](https://fastapi.tiangolo.com/tutorial/body/), [Body — Multiple Parameters](https://fastapi.tiangolo.com/tutorial/body-multiple-params/), [Body — Fields](https://fastapi.tiangolo.com/tutorial/body-fields/), [Body — Nested Models](https://fastapi.tiangolo.com/tutorial/body-nested-models/), [Body — Updates](https://fastapi.tiangolo.com/tutorial/body-updates/); Pydantic — [Models](https://docs.pydantic.dev/latest/concepts/models/).

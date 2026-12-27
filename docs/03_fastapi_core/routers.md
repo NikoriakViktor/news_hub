@@ -1,4 +1,11 @@
-# Більший застосунок: `APIRouter`
+---
+title: "Структура проєкту FastAPI: APIRouter, папки і модулі"
+description: "Як розкласти великий застосунок FastAPI на файли: APIRouter з prefix і tags, спільна перевірка доступу, include_router і приклад структури папок."
+---
+
+# Структура проєкту FastAPI: APIRouter, папки і модулі
+
+**Коротко.** Коли ендпоінтів багато, зроби окремий модуль на кожну тему: нотатки, користувачі, адмінка. У кожному створи `APIRouter` зі своїм `prefix` і `tags`, а в `main.py` підключи їх через `app.include_router()`. Перевірку доступу для всієї теми теж став на роутер, один раз.
 
 > **Що ти винесеш з цього розділу.** Поки ендпоінтів п'ять, вони живуть в одному файлі. Коли їх тридцять, файл перетворюється на стрічку, яку гортаєш хвилину, щоб знайти потрібне. Ти розкладеш застосунок на модулі за темами: нотатки, користувачі, адмінка. Кожен модуль — свій `APIRouter` зі своїм префіксом, тегом і перевіркою доступу, а `main.py` лише збирає їх разом. Код: [`examples/fastapi_core/bigger_app/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/fastapi_core/bigger_app), версії: FastAPI 0.168.4.
 
@@ -225,6 +232,6 @@ def health() -> dict:
 
 ## Що далі { #next }
 
-[FastAPI, Flask і Django](fastapi_flask_django.md) — той самий API на трьох фреймворках: що з побаченого в цій частині є лише у FastAPI. Практика — [Лаба 8. `api.py` → `APIRouter`](../labs/lab_08_api_routers.md).
+[FastAPI vs Django vs Flask: що обрати для свого проєкту](fastapi_flask_django.md) — той самий API на трьох фреймворках: що з побаченого в цій частині є лише у FastAPI. Практика — [Лаба 8. `api.py` → `APIRouter`](../labs/lab_08_api_routers.md).
 
 **Джерела:** FastAPI — [Bigger Applications — Multiple Files](https://fastapi.tiangolo.com/tutorial/bigger-applications/), [FastAPI CLI](https://fastapi.tiangolo.com/fastapi-cli/).

@@ -1,7 +1,7 @@
 # `NewsItem` в API
 
 > Крок 2 · розділ 4 з 4. Код: [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/02_typing_pydantic/news_hub/api.py), [`news_hub/store.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/02_typing_pydantic/news_hub/store.py).
-> Теорія: [Відповідь і помилки](../../03_fastapi_core/responses_and_errors.md), [Тіло запиту](../../03_fastapi_core/request_body.md).
+> Теорія: [FastAPI response_model, статус коди й HTTPException](../../03_fastapi_core/responses_and_errors.md), [Тіло запиту](../../03_fastapi_core/request_body.md).
 
 > **Що ти винесеш з цього розділу.** Ти підключиш модель `NewsItem` до сервісу з кроку 1 і побачиш, як закривається кожен з п'яти болів: брак відхилено з причиною, `KeyError` неможливий, `/docs` знає поля, мова береться з розібраного URL, а помилки тіла мають один формат. Ендпоінти й адреси при цьому не зміняться — зміниться лише те, що між ними тече.
 

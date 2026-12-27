@@ -1,7 +1,7 @@
 # `NewsItem` in the API
 
 > Step 2 · chapter 4 of 4. Code: [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/02_typing_pydantic/news_hub/api.py), [`news_hub/store.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/02_typing_pydantic/news_hub/store.py).
-> Theory: [Response and Errors](../../03_fastapi_core/responses_and_errors.md), [Request Body and Validation](../../03_fastapi_core/request_body.md).
+> Theory: [FastAPI Response Model, Status Codes and HTTPException](../../03_fastapi_core/responses_and_errors.md), [FastAPI Request Body: Pydantic BaseModel and 422 Errors](../../03_fastapi_core/request_body.md).
 
 > **What you will take away from this chapter.** You will connect the `NewsItem` model to the service from step 1 and see how each of the five pains is closed: junk is rejected with a reason, a `KeyError` is impossible, `/docs` knows the fields, the language is taken from a parsed URL, and body errors have one format. The endpoints and addresses will not change — only what flows between them will.
 

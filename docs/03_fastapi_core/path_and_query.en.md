@@ -1,4 +1,11 @@
-# Path and Query Parameters
+---
+title: "FastAPI Path vs Query Parameters, with Examples"
+description: "Path vs query parameters in FastAPI: how it tells them apart, Path and Query rules, optional parameters, lists, route order and a filter model, with real output."
+---
+
+# FastAPI Path vs Query Parameters, with Examples
+
+**In short.** A path parameter stands in the address itself and says **what** to open: `/notes/2`. A query parameter comes after `?` and says **how** to show it: `?max_chars=7`. FastAPI tells them apart by name: if the route has `{note_id}`, it is a path parameter, otherwise a query one. A default value makes a query parameter optional.
 
 > **What you will take away from this chapter.** You will learn to read a request's address the way FastAPI reads it: which part of it is the path, which is the query string after `?`, and how FastAPI decides where to put each value. First we will call an ordinary Python function by hand, then pass the same arguments through a URL and add rules with `Path` and `Query`. Further down there are separate lab examples, including a filter model. The code for the lab part: [`examples/fastapi_core/path_query_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/fastapi_core/path_query_demo.py). Run it with `python path_query_demo.py`, versions: FastAPI 0.168.4.
 
@@ -437,6 +444,6 @@ When Dmytro takes on the news aggregator ([how to move on to it](../notes_tutori
 
 ## What's next { #next }
 
-[Request body and validation](request_body.md): what to do when the client sends not a couple of numbers in the address but a whole document: a new note with a shopping list.
+[FastAPI Request Body: Pydantic BaseModel and 422 Errors](request_body.md): what to do when the client sends not a couple of numbers in the address but a whole document: a new note with a shopping list.
 
 **Sources:** FastAPI — [Path Parameters](https://fastapi.tiangolo.com/tutorial/path-params/), [Query Parameters](https://fastapi.tiangolo.com/tutorial/query-params/), [Query Parameters and String Validations](https://fastapi.tiangolo.com/tutorial/query-params-str-validations/), [Path Parameters and Numeric Validations](https://fastapi.tiangolo.com/tutorial/path-params-numeric-validations/), [Query Parameter Models](https://fastapi.tiangolo.com/tutorial/query-param-models/).

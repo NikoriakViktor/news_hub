@@ -1,7 +1,7 @@
 # Що отримує ендпоінт: шлях, `Query`, тіло і `Depends`
 
 > Крок 3 · розділ 4 з 6. Код: [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/news_hub/api.py), [`news_hub/db.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/news_hub/db.py), [`tests/conftest.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/tests/conftest.py).
-> Теорія: [Параметри шляху і запиту](../../03_fastapi_core/path_and_query.md), [Тіло запиту](../../03_fastapi_core/request_body.md), [Залежності і `lifespan`](../../03_fastapi_core/dependencies.md).
+> Теорія: [FastAPI: path і query параметри, різниця на прикладах](../../03_fastapi_core/path_and_query.md), [Тіло запиту](../../03_fastapi_core/request_body.md), [Залежності і `lifespan`](../../03_fastapi_core/dependencies.md).
 
 > **Що ти винесеш з цього розділу.** Ендпоінти кроку 3 виглядають коротко: `async def update_news(body: NewsPatch, row: RowDep)`. Але за цим рядком FastAPI робить багато роботи: читає адресу й тіло, перевіряє їх Pydantic, відкриває сесію бази, шукає рядок, а в кінці перетворює об'єкт бази на JSON. У цьому розділі ти пройдеш цей шлях крок за кроком на одному запиті. Ти зрозумієш, що таке `Depends`, як читати `Annotated[NewsRow, Depends(get_news_or_404)]` і що означає `Query(min_length=2, max_length=60)`.
 

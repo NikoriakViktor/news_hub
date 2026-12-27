@@ -1,7 +1,7 @@
 # OpenAPI, `/docs` and Postman
 
 > Step 1 · section 5 of 7. Code: [`postman/news_hub.postman_collection.json`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_fastapi_basics/postman/news_hub.postman_collection.json).
-> Theory: [OpenAPI: an API Description from Code](../../03_fastapi_core/openapi.md).
+> Theory: [FastAPI Docs: Swagger UI at /docs and OpenAPI Explained](../../03_fastapi_core/openapi.md).
 
 > **What you will take away from this section.** You will see that FastAPI itself puts together a full description of the API from what is already in the code, and shows it as the interactive page `/docs`. You will learn to keep a set of requests with automatic checks in Postman and run it from the console with newman. And you will know when to choose what.
 

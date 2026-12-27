@@ -2,7 +2,7 @@
 
 > Step 9 · chapter 1 of 5. Code: [`news_hub/bot/factory.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/factory.py), [`client.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/client.py), [`handlers.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/handlers.py), [`parsing.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/parsing.py), [`middlewares.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/news_hub/bot/middlewares.py), [`tests/telegram_twin.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/09_telegram_bot/tests/telegram_twin.py).
 > Examples: [`examples/telegram_bot/`](https://github.com/NikoriakViktor/news_hub/tree/main/examples/telegram_bot) — `plain_bot.py`, `parsing_demo.py`, `bot_demo.py`.
-> Theory: [Part IX. Integrations](../../09_integrations/README.md), [Dependencies: `Depends`](../../03_fastapi_core/dependencies.md).
+> Theory: [Part IX. Integrations](../../09_integrations/README.md), [FastAPI Depends: Dependency Injection with Examples](../../03_fastapi_core/dependencies.md).
 
 > **What you will take from this chapter.** You will write the simplest bot in bare Python and see where it breaks. Then you will take apart what a bot on aiogram 3 consists of: `Bot`, `Dispatcher`, `Router`, middleware. Most importantly, you will understand why the News Hub bot does not open the database but goes to our own API, like any other client. And you will check all of this without the network and without a real token, against a Telegram "double".
 

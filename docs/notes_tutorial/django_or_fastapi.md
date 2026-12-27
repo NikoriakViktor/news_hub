@@ -2,7 +2,7 @@
 
 > Маршрут [«Zero to Hero: нотатки»](index.md) · розділ 23 з 24 · [← 22. Адреса, яка не залежить від ноутбука](22_cloud.md) · [24. Далі: новини →](next.md)
 > Коду в цьому розділі немає — лише висновки з усього шляху.
-> Теорія: [FastAPI, Flask і Django](../03_fastapi_core/fastapi_flask_django.md), [FastAPI і DRF](../03_fastapi_core/fastapi_vs_drf.md), [Від Django до FastAPI](../reference/django_to_fastapi.md).
+> Теорія: [FastAPI vs Django vs Flask: що обрати для свого проєкту](../03_fastapi_core/fastapi_flask_django.md), [FastAPI і DRF](../03_fastapi_core/fastapi_vs_drf.md), [Від Django до FastAPI](../reference/django_to_fastapi.md).
 
 > **Що ти винесеш з цього розділу.** Ти зможеш пояснити, що Django дає «з коробки», а що в FastAPI ти збираєш сам — і чому це не мінус і не плюс, а **вибір**. Ти навчишся дивитись на задачу і вирішувати, який фреймворк їй підходить, а не «який кращий».
 

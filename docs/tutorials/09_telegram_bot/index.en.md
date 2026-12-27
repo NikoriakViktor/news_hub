@@ -147,7 +147,7 @@ The main files of the bot, the sending and the collector:
 5. [Polling and webhook in FastAPI](polling_webhook.md) — how an update gets to the bot in development and on a server.
 6. [Checkpoint](checkpoint.md) — tests, practice, self-check.
 
-The theory for the step is [Part IX. Integrations](../../09_integrations/README.md) and [Dependencies: `Depends`](../../03_fastapi_core/dependencies.md).
+The theory for the step is [Part IX. Integrations](../../09_integrations/README.md) and [FastAPI Depends: Dependency Injection with Examples](../../03_fastapi_core/dependencies.md).
 
 ## Running It { #run }
 

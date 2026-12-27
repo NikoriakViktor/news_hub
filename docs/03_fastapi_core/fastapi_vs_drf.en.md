@@ -1,4 +1,11 @@
-# FastAPI and Django REST Framework
+---
+title: "FastAPI vs Django REST Framework: One API Built Twice"
+description: "FastAPI vs Django REST Framework on the same notes API: serializer and Pydantic, ViewSet and functions, 400 and 422, async, and which one to choose."
+---
+
+# FastAPI vs Django REST Framework: One API Built Twice
+
+**In short.** If your data already lives in Django, add Django REST Framework to it: the same models, permissions and admin. For a separate API service without pages and an admin FastAPI is more convenient. A DRF serializer corresponds to a Pydantic model, a `ViewSet` to functions with decorators, and a validation error is `400` in DRF and `422` in FastAPI.
 
 ## The problem { #problem }
 
@@ -143,7 +150,7 @@ For details about serializers and ViewSets, see the [Django book](https://nikori
 | API schema | `drf-spectacular` + `@extend_schema_view` | `/openapi.json` out of the box |
 | validation error | `400` | `422` |
 
-## How to choose { #how-to-choose }
+## FastAPI or DRF: how to choose { #how-to-choose }
 
 ```mermaid
 flowchart TD

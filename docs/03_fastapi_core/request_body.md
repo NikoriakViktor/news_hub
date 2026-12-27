@@ -1,4 +1,11 @@
-# Тіло запиту і валідація
+---
+title: "Тіло запиту у FastAPI: Pydantic BaseModel і помилка 422"
+description: "Як FastAPI приймає JSON у тілі запиту: модель Pydantic BaseModel, вкладені моделі, PATCH і чому приходить 422 з полем loc. Приклади з виводом."
+---
+
+# Тіло запиту у FastAPI: Pydantic BaseModel і помилка 422
+
+**Коротко.** Щоб прийняти JSON, опиши його класом від `BaseModel` і постав цей клас типом параметра ендпоінта. FastAPI прочитає тіло, перевірить усі поля й передасть у функцію готовий об'єкт. Якщо дані не підходять, клієнт отримає `422`, а `loc` у відповіді покаже, яке саме поле винне.
 
 > **Що ти винесеш з цього розділу.** Ти побачиш, як клієнт надсилає серверу цілий документ — нотатку з назвою, позначкою «виконано», списком покупок — і скільки ручної роботи потрібно, щоб прийняти його без фреймворку. Потім та сама робота переїде в Pydantic-модель, а FastAPI під'єднає модель до HTTP: прочитає тіло, перевірить усі поля разом і відповість `422` з точним місцем кожної помилки. Наостанок — вкладені моделі, тіло разом з параметрами шляху й запиту і часткове оновлення `PATCH`. Код: [`examples/fastapi_core/body_demo.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/fastapi_core/body_demo.py), версії: FastAPI 0.168.4, Pydantic 2.14.
 
@@ -274,7 +281,7 @@ def update_note(changes: NoteUpdate) -> dict:
 | обмеження списку | `pages: list[HttpUrl] = Field(max_length=20)` |
 | `PATCH` з `exclude_unset=True` і забороною `null`, як у `NoteUpdateSafe` | `NewsPatch` у `PATCH /api/news/{news_id}` ([крок 3](../tutorials/03_sqlalchemy_alembic/crud.md)) |
 
-## Типові помилки { #mistakes }
+## Помилка 422 та інші типові помилки { #mistakes }
 
 | Помилка | Наслідок | Як правильно |
 |---|---|---|
@@ -314,6 +321,6 @@ def update_note(changes: NoteUpdate) -> dict:
 
 ## Що далі { #next }
 
-[Відповідь і помилки](responses_and_errors.md) — що сервер повертає: форма відповіді, коди `201` і `204`, `404` через `HTTPException` і своя помилка предметної області.
+[FastAPI response_model, статус коди й HTTPException](responses_and_errors.md) — що сервер повертає: форма відповіді, коди `201` і `204`, `404` через `HTTPException` і своя помилка предметної області.
 
 **Джерела:** FastAPI — [Request Body](https://fastapi.tiangolo.com/tutorial/body/), [Body — Multiple Parameters](https://fastapi.tiangolo.com/tutorial/body-multiple-params/), [Body — Fields](https://fastapi.tiangolo.com/tutorial/body-fields/), [Body — Nested Models](https://fastapi.tiangolo.com/tutorial/body-nested-models/), [Body — Updates](https://fastapi.tiangolo.com/tutorial/body-updates/); Pydantic — [Models](https://docs.pydantic.dev/latest/concepts/models/).

@@ -13,7 +13,7 @@ python cheatsheet_check.py
 
 | Що | Як | Докладно |
 |---|---|---|
-| створити застосунок | `app = FastAPI(title="…", lifespan=lifespan)` | [Що таке FastAPI](../03_fastapi_core/what_is_fastapi.md) |
+| створити застосунок | `app = FastAPI(title="…", lifespan=lifespan)` | [Що таке FastAPI і навіщо він потрібен: простий приклад](../03_fastapi_core/what_is_fastapi.md) |
 | встановити | `pip install "fastapi[standard]"` — FastAPI, команда `fastapi` і сервер uvicorn | [крок 0](../tutorials/00_first_api/first_app.md#run) |
 | запустити для розробки | `fastapi dev` з папки кроку: адресу застосунку бере з `pyproject.toml` (`[tool.fastapi] entrypoint = "news_hub.api:app"`) | [крок 0](../tutorials/00_first_api/first_app.md#run) |
 | без `pyproject.toml` | `fastapi dev news_hub/api.py` — шлях до файлу явно | [крок 0](../tutorials/00_first_api/first_app.md#wrong-folder) |
@@ -25,7 +25,7 @@ python cheatsheet_check.py
 
 | Що | Як | Докладно |
 |---|---|---|
-| метод і шлях | `@app.get` / `post` / `put` / `patch` / `delete("/api/news/{news_id}")` | [Параметри шляху і запиту](../03_fastapi_core/path_and_query.md) |
+| метод і шлях | `@app.get` / `post` / `put` / `patch` / `delete("/api/news/{news_id}")` | [FastAPI: path і query параметри, різниця на прикладах](../03_fastapi_core/path_and_query.md) |
 | код успіху | `status_code=status.HTTP_201_CREATED` | [Коди відповідей](../01_http_and_rest/status_codes.md) |
 | модель відповіді | `response_model=NewsOut` або анотація `-> NewsOut` | [Відповідь і помилки](../03_fastapi_core/responses_and_errors.md#response-model) |
 | опис для `/docs` | `tags=["news"]`, `summary="…"`, `responses={404: {"description": "…"}}` | [OpenAPI](../03_fastapi_core/openapi.md) |
@@ -341,6 +341,6 @@ AsyncClient                        → 200 {'title': 'перша новина'}
 ## Що далі { #next }
 
 - [Шпаргалка Pydantic](pydantic_cheatsheet.md) — моделі, що стоять за параметрами й відповідями.
-- [Частина II. Ядро FastAPI](../03_fastapi_core/README.md) — те саме з поясненнями.
+- [Основи FastAPI: ендпоінти, параметри, Pydantic і Depends](../03_fastapi_core/README.md) — те саме з поясненнями.
 
 **Офіційна документація:** [Tutorial — User Guide](https://fastapi.tiangolo.com/uk/tutorial/) — офіційний порядок тем; [Reference](https://fastapi.tiangolo.com/reference/) — усі класи й параметри.

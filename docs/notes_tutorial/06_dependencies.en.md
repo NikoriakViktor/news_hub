@@ -2,7 +2,7 @@
 
 > The [“Zero to Hero: Notes”](index.md) route · chapter 6 of 24 · [← 5. Rules and Documentation](05_rules_docs.md) · [7. A Project of Files →](07_project.md)
 > Code: [`api_10_depends/main.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/api_10_depends/main.py), [`api_11_depends_chain/main.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/api_11_depends_chain/main.py), [the tests of step 11](https://github.com/NikoriakViktor/news_hub/blob/main/examples/notes_api/api_11_depends_chain/tests/test_main.py).
-> Theory: [Dependencies: `Depends`](../03_fastapi_core/dependencies.md), [sub-dependencies](../03_fastapi_core/dependencies.md#sub-dependencies), [`yield`](../03_fastapi_core/dependencies.md#yield), [the lifetime of dependencies](../03_fastapi_core/dependencies_lifecycle.md).
+> Theory: [FastAPI Depends: Dependency Injection with Examples](../03_fastapi_core/dependencies.md), [sub-dependencies](../03_fastapi_core/dependencies.md#sub-dependencies), [`yield`](../03_fastapi_core/dependencies.md#yield), [the lifetime of dependencies](../03_fastapi_core/dependencies_lifecycle.md).
 
 > **What you will take away from this chapter.** You will learn to move the shared work “before the endpoint” into a **dependency**: FastAPI itself will call the `get_note_or_404` function and hand the endpoint a note that is already found. You will tell apart two similar tools: a dependency (to **do** something) and a parameter model (to **collect** something). Then you will build the chain “endpoint ← note ← storage”, see the order of calls in the console, understand `yield` as “open → hand over → close”, the cache within one request, and how to replace a dependency in tests.
 

@@ -378,7 +378,7 @@ HTTP/1.1 422 Unprocessable Entity
 
 ## Що далі { #next }
 
-Методи й коди — це словник HTTP. Але як з цих слів скласти цілий API, щоб він витримав кілька серверів, кеші й проксі між клієнтом і тобою? На це відповідає архітектурний стиль, від якого API й отримали назву: [Принципи REST](rest_principles.md). Формат помилок `422` зсередини — [Тіло запиту і валідація](../03_fastapi_core/request_body.md); як ставити `201`, `204` і `404` у FastAPI — [Відповідь і помилки](../03_fastapi_core/responses_and_errors.md).
+Методи й коди — це словник HTTP. Але як з цих слів скласти цілий API, щоб він витримав кілька серверів, кеші й проксі між клієнтом і тобою? На це відповідає архітектурний стиль, від якого API й отримали назву: [Принципи REST](rest_principles.md). Формат помилок `422` зсередини — [Тіло запиту у FastAPI: Pydantic BaseModel і помилка 422](../03_fastapi_core/request_body.md); як ставити `201`, `204` і `404` у FastAPI — [FastAPI response_model, статус коди й HTTPException](../03_fastapi_core/responses_and_errors.md).
 
 Виводи `codes_app.py` отримано 2026-12-24 на FastAPI 0.168.4, uvicorn 0.58, Python 3.12.
 

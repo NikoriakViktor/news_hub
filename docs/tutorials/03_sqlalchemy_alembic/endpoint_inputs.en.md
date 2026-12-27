@@ -1,7 +1,7 @@
 # What an Endpoint Receives: Path, `Query`, Body and `Depends`
 
 > Step 3 · chapter 4 of 6. Code: [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/news_hub/api.py), [`news_hub/db.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/news_hub/db.py), [`tests/conftest.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/03_sqlalchemy_alembic/tests/conftest.py).
-> Theory: [Path and query parameters](../../03_fastapi_core/path_and_query.md), [Request body](../../03_fastapi_core/request_body.md), [Dependencies and `lifespan`](../../03_fastapi_core/dependencies.md).
+> Theory: [FastAPI Path vs Query Parameters, with Examples](../../03_fastapi_core/path_and_query.md), [Request body](../../03_fastapi_core/request_body.md), [Dependencies and `lifespan`](../../03_fastapi_core/dependencies.md).
 
 > **What you will take away from this chapter.** The endpoints of step 3 look short: `async def update_news(body: NewsPatch, row: RowDep)`. But behind this line FastAPI does a lot of work: it reads the address and the body, checks them with Pydantic, opens a database session, looks for a row, and at the end turns the database object into JSON. In this chapter you will walk this path step by step on one request. You will understand what `Depends` is, how to read `Annotated[NewsRow, Depends(get_news_or_404)]` and what `Query(min_length=2, max_length=60)` means.
 

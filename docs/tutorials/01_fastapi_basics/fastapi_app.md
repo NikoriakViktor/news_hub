@@ -1,7 +1,7 @@
 # FastAPI над словниками
 
 > Крок 1 · розділ 1 з 7. Код: [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_fastapi_basics/news_hub/api.py).
-> Теорія: [Параметри шляху і запиту](../../03_fastapi_core/path_and_query.md), [Відповідь і помилки](../../03_fastapi_core/responses_and_errors.md).
+> Теорія: [FastAPI: path і query параметри, різниця на прикладах](../../03_fastapi_core/path_and_query.md), [FastAPI response_model, статус коди й HTTPException](../../03_fastapi_core/responses_and_errors.md).
 
 > **Що ти винесеш з цього розділу.** Ти запустиш перший FastAPI-застосунок News Hub і надішлеш йому запити. Ти зрозумієш, як параметр звичайної Python-функції стає параметром HTTP-запиту, а його тип — правилом перевірки. І ти навчишся читати відповідь `422`: вона точно каже, що і де не так.
 

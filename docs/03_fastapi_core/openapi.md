@@ -1,4 +1,11 @@
-# OpenAPI: опис API з коду
+---
+title: "Документація FastAPI: Swagger /docs і OpenAPI"
+description: "Звідки у FastAPI береться сторінка /docs: схема OpenAPI з типів, summary, tags і responses, помилки в описі та чи відкривати документацію у production."
+---
+
+# Документація FastAPI: Swagger /docs і OpenAPI
+
+**Коротко.** FastAPI сам створює документацію: сторінка `/docs` (Swagger UI) показує всі адреси й дає спробувати їх у браузері, а `/openapi.json` віддає той самий опис для програм. Усе береться з коду: типів, моделей і параметрів декоратора, тому опис не відстає від API.
 
 ## Спершу — простий Python { #plain-python }
 
@@ -196,6 +203,6 @@ POST   /api/scrape        ['scrape'] Зібрати новини
 
 ## Що далі { #next }
 
-[Залежності: `Depends`](dependencies.md) — як ендпоінт отримує ресурси й перевірки, не створюючи їх сам, і чому їхні параметри теж з'являються в `/docs`.
+[Що таке Dependency Injection: Depends у FastAPI](dependencies.md) — як ендпоінт отримує ресурси й перевірки, не створюючи їх сам, і чому їхні параметри теж з'являються в `/docs`.
 
 **Джерела:** [OpenAPI Specification](https://spec.openapis.org/oas/latest.html); FastAPI — [Metadata and Docs URLs](https://fastapi.tiangolo.com/tutorial/metadata/), [Path Operation Configuration](https://fastapi.tiangolo.com/tutorial/path-operation-configuration/), [Additional Responses in OpenAPI](https://fastapi.tiangolo.com/advanced/additional-responses/).

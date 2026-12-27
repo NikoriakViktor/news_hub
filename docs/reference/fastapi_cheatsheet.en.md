@@ -13,7 +13,7 @@ python cheatsheet_check.py
 
 | What | How | In detail |
 |---|---|---|
-| create the application | `app = FastAPI(title="…", lifespan=lifespan)` | [What Is FastAPI](../03_fastapi_core/what_is_fastapi.md) |
+| create the application | `app = FastAPI(title="…", lifespan=lifespan)` | [What Is FastAPI Used For? Explained in Simple Words](../03_fastapi_core/what_is_fastapi.md) |
 | install | `pip install "fastapi[standard]"`: FastAPI, the `fastapi` command and the uvicorn server | [step 0](../tutorials/00_first_api/first_app.md#run) |
 | run for development | `fastapi dev` from the step folder: it takes the application address from `pyproject.toml` (`[tool.fastapi] entrypoint = "news_hub.api:app"`) | [step 0](../tutorials/00_first_api/first_app.md#run) |
 | without `pyproject.toml` | `fastapi dev news_hub/api.py`: the path to the file explicitly | [step 0](../tutorials/00_first_api/first_app.md#wrong-folder) |
@@ -25,7 +25,7 @@ python cheatsheet_check.py
 
 | What | How | In detail |
 |---|---|---|
-| method and path | `@app.get` / `post` / `put` / `patch` / `delete("/api/news/{news_id}")` | [Path and Query Parameters](../03_fastapi_core/path_and_query.md) |
+| method and path | `@app.get` / `post` / `put` / `patch` / `delete("/api/news/{news_id}")` | [FastAPI Path vs Query Parameters, with Examples](../03_fastapi_core/path_and_query.md) |
 | success code | `status_code=status.HTTP_201_CREATED` | [Status Codes](../01_http_and_rest/status_codes.md) |
 | response model | `response_model=NewsOut` or the annotation `-> NewsOut` | [Response and Errors](../03_fastapi_core/responses_and_errors.md#response-model) |
 | description for `/docs` | `tags=["news"]`, `summary="…"`, `responses={404: {"description": "…"}}` | [OpenAPI](../03_fastapi_core/openapi.md) |
@@ -357,6 +357,6 @@ Measurements: [Architecture](architecture.md#endpoint-types) and [step 1](../tut
 ## What's next { #next }
 
 - [Pydantic Cheat Sheet](pydantic_cheatsheet.md): the models behind parameters and responses.
-- [Part II. The FastAPI Core](../03_fastapi_core/README.md): the same with explanations.
+- [FastAPI Basics: Endpoints, Parameters, Pydantic, Depends](../03_fastapi_core/README.md): the same with explanations.
 
 **Official documentation:** [Tutorial — User Guide](https://fastapi.tiangolo.com/tutorial/): the official order of topics; [Reference](https://fastapi.tiangolo.com/reference/): all classes and parameters.

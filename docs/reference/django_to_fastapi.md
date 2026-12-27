@@ -2,7 +2,7 @@
 
 Таблиця відповідностей для тих, хто знає Django і DRF. Праворуч — як це зроблено в News Hub
 (`steps/12_ci_cd`). Той самий API нотаток на обох фреймворках і розбір відмінностей —
-[FastAPI і Django REST Framework](../03_fastapi_core/fastapi_vs_drf.md); теми Django — у
+[FastAPI vs Django REST Framework: той самий API двічі](../03_fastapi_core/fastapi_vs_drf.md); теми Django — у
 [Django-книзі](https://nikoriak.dev/notes_chat_app/).
 
 Головна різниця: Django дає готові частини (ORM, адмінку, вхід, налаштування), FastAPI — лише HTTP-шар, перевірку
@@ -30,7 +30,7 @@ Django-книга: [структура проєкту](https://nikoriak.dev/note
 |---|---|---|
 | `urls.py`: `path("api/news/<int:pk>/", view)` | `@app.get("/api/news/{news_id}")` над функцією; тип — з анотації `news_id: int` | [Параметри](../03_fastapi_core/path_and_query.md) |
 | `include("app.urls")` з префіксом | `APIRouter(prefix="/api/news")` + `app.include_router(router)` | [Шпаргалка FastAPI](fastapi_cheatsheet.md#router) |
-| function view / `APIView` | функція-ендпоінт (`def` або `async def`) | [Що таке FastAPI](../03_fastapi_core/what_is_fastapi.md) |
+| function view / `APIView` | функція-ендпоінт (`def` або `async def`) | [Що таке FastAPI і навіщо він потрібен: простий приклад](../03_fastapi_core/what_is_fastapi.md) |
 | `ViewSet` + `DefaultRouter` | окрема функція на кожен метод і шлях | [FastAPI і DRF](../03_fastapi_core/fastapi_vs_drf.md#mapping) |
 | `@action(detail=True)` | ще один маршрут: `POST /api/news/{news_id}/analyze` | — |
 | `request.GET["q"]`, `request.query_params` | параметр функції `q: Annotated[str, Query(max_length=50)]` | [Параметри](fastapi_cheatsheet.md#params) |
