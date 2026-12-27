@@ -1,4 +1,11 @@
-# Шпаргалка FastAPI
+---
+title: "FastAPI шпаргалка: маршрути, Depends, відповіді, тести"
+description: "Шпаргалка FastAPI з перевіреними прикладами: запуск, маршрути, параметри, коди відповідей, Depends, lifespan, middleware, APIRouter, фонові задачі й тести."
+---
+
+# FastAPI шпаргалка: маршрути, Depends, відповіді, тести
+
+**Коротко.** Найпотрібніше: `@app.get("/items/{id}")` створює маршрут, тип аргументу перевіряє дані, `Depends` дає спільні залежності, `HTTPException` повертає помилку, а `TestClient` перевіряє все це без сервера. Для розробки запускай `fastapi dev`. Кожен приклад нижче справді виконано.
 
 Усі фрагменти — з [`examples/reference/cheatsheet_check.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/reference/cheatsheet_check.py):
 скрипт запускає кожен через `TestClient`, рядки «→» нижче — його вивід (FastAPI 0.166, Pydantic 2.14; перевірено 2026-12-09).
@@ -311,7 +318,7 @@ BackgroundTasks                    → 202 {'queued': 0}
 | асинхронний клієнт | `httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")` | [крок 5](../tutorials/05_api_testing/async_client.md) |
 | `lifespan` для `AsyncClient` | `async with app.router.lifespan_context(app):` | нижче |
 | підміна залежності | `app.dependency_overrides[dep] = fake` → `.clear()` у фікстурі | [Залежності](../03_fastapi_core/dependencies.md#mistakes) |
-| маркери | `pytest -m unit`, `-m integration`, `-m llm`, `-m docker` | [Команди](commands.md#tests) |
+| маркери | `pytest -m unit`, `-m integration`, `-m llm`, `-m docker` | [Команди FastAPI: fastapi dev, pytest, Alembic, Docker](commands.md#tests) |
 
 ```python
 async def async_check() -> None:
@@ -340,7 +347,7 @@ AsyncClient                        → 200 {'title': 'перша новина'}
 
 ## Що далі { #next }
 
-- [Шпаргалка Pydantic](pydantic_cheatsheet.md) — моделі, що стоять за параметрами й відповідями.
+- [Pydantic шпаргалка: Field, валідатори, ConfigDict](pydantic_cheatsheet.md) — моделі, що стоять за параметрами й відповідями.
 - [Основи FastAPI: ендпоінти, параметри, Pydantic і Depends](../03_fastapi_core/README.md) — те саме з поясненнями.
 
 **Офіційна документація:** [Tutorial — User Guide](https://fastapi.tiangolo.com/uk/tutorial/) — офіційний порядок тем; [Reference](https://fastapi.tiangolo.com/reference/) — усі класи й параметри.

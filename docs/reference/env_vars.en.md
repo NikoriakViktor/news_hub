@@ -1,4 +1,11 @@
-# Environment Variables
+---
+title: "FastAPI Environment Variables: a Full List for a Project"
+description: "All environment variables of a finished FastAPI project: database, Redis, LLM, JWT, Telegram and Compose, defaults, when they are read and .env files."
+---
+
+# FastAPI Environment Variables: a Full List for a Project
+
+**In short.** `DATABASE_URL` sets the database, `REDIS_URL` Redis, `LLM_PROVIDER` and a key the language model, and `JWT_SECRET` with a password hash the admin login. Some variables are read at import and others at startup, so restart the application after changing `.env`. Below is the full table with default values.
 
 All the variables of the final version (`steps/12_ci_cd`): who reads them, what happens without them and from which step they exist. The list
 was collected from the code, not from the `README`:
@@ -131,7 +138,7 @@ lists what is set on the server: `POSTGRES_*`, `ADMIN_USERNAME`, `ADMIN_PASSWORD
 `LOGIN_FAIL_LIMIT`, `LOGIN_FAIL_WINDOW`, `WEBHOOK_SECRET`, `LLM_PROVIDER`, `GEMINI_API_KEY`, `BOT_*`, `TELEGRAM_*`,
 `HTTP_PORT`, `DOCS_ENABLED=false`. Compose reads `.env` twice:
 for `${…}` in `docker-compose.yml` and as the `env_file` for `api`, `migrate`, `bot`. Create it with random secrets using
-`python scripts/make_env.py` ([Commands](commands.md#scripts)). The application itself does not read `.env`: locally you set the variables
+`python scripts/make_env.py` ([FastAPI Commands: fastapi dev, pytest, Alembic, Docker](commands.md#scripts)). The application itself does not read `.env`: locally you set the variables
 with `export`.
 
 **Official documentation:** [Settings and Environment Variables](https://fastapi.tiangolo.com/advanced/settings/): settings through Pydantic; [Pydantic: Settings](https://pydantic.dev/docs/validation/latest/concepts/pydantic_settings/): environment variables.

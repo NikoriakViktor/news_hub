@@ -1,4 +1,11 @@
-# Налаштування { #setup }
+---
+title: "Віртуальне середовище Python для FastAPI: налаштування"
+description: "Як підготувати комп'ютер до FastAPI: клонувати проєкт, створити venv у Windows, macOS і Linux, встановити залежності, запустити тести, API, PostgreSQL і Redis."
+---
+
+# Віртуальне середовище Python для FastAPI: налаштування { #setup }
+
+**Коротко.** Склонуй репозиторій, створи середовище командою `python3 -m venv .venv` (у Windows `py -m venv .venv`), увімкни його й виконай `pip install -r requirements.txt` у папці кроку. Потім `pytest -q` покаже, що все працює, а `fastapi dev` запустить API на `http://127.0.0.1:8000/docs`.
 
 ## 1. Клонуй репозиторій
 
@@ -30,7 +37,7 @@ cd news_hub
     pip install -r requirements.txt
     ```
 
-Кроки 10–12: `pip install -r requirements-dev.txt` (він сам підтягує `requirements.txt`).
+Кроки 10–15: `pip install -r requirements-dev.txt` (він сам підтягує `requirements.txt`).
 
 ## 3. Перевір, що крок робочий { #check }
 
@@ -52,7 +59,7 @@ fastapi dev                             # → http://127.0.0.1:8000/docs
 | 1–2 | нічого: новини — у пам'яті процесу |
 | 3 | нічого: без `DATABASE_URL` — файл SQLite `news_hub.db`; спершу `alembic upgrade head` |
 | 4–9 | + Redis; без нього — `REDIS_URL=fakeredis://` |
-| 10–12 | Docker; з кроку 11 — увесь стек через `docker compose up` (README кроку) |
+| 10–15 | Docker; з кроку 11 — увесь стек через `docker compose up` (README кроку) |
 
 ## 5. PostgreSQL і Redis у Docker (за бажанням) { #services }
 

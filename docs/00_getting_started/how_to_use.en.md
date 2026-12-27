@@ -1,4 +1,11 @@
-# How to Read the Steps
+---
+title: "How to Learn from Real Code: Compare Two Folders with git"
+description: "How to study a FastAPI project step by step: where to start a page, how to compare two folders with git diff, PyCharm or VS Code, and where the examples are."
+---
+
+# How to Learn from Real Code: Compare Two Folders with git
+
+**In short.** First read which problem the step solves, then open the changed files, run the tests and the API itself. To see what exactly was added, compare two folders: `git diff --no-index` in the terminal, **Compare Directories** in PyCharm or **Select for Compare** in VS Code.
 
 ## The route of one step
 

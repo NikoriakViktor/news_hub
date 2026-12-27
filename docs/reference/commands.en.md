@@ -1,4 +1,11 @@
-# Commands
+---
+title: "FastAPI Commands: fastapi dev, pytest, Alembic, Docker"
+description: "Commands for a FastAPI project in one place: installation, fastapi dev and uvicorn, pytest, mypy, Alembic migrations, Docker, Compose and checks as in CI."
+---
+
+# FastAPI Commands: fastapi dev, pytest, Alembic, Docker
+
+**In short.** `fastapi dev` starts the API for development, `fastapi dev --port 8010` does it on another port. `pytest -q` runs the tests, `alembic upgrade head` applies migrations, `docker compose up -d --wait` starts the whole stack. Run all commands from the folder of a step, otherwise Python does not find the application.
 
 Commands from the steps' READMEs, `pytest.ini`, `Dockerfile`, `docker-compose*.yml`, `scripts/` and
 `.github/workflows/news_hub.yml`. All of them are run **from the step's folder** (`cd steps/NN_<topic>`): that is where `pytest.ini`
@@ -10,12 +17,12 @@ Commands from the steps' READMEs, `pytest.ini`, `Dockerfile`, `docker-compose*.y
 |---|---|---|
 | `python -m venv .venv && source .venv/bin/activate` | a virtual environment (Windows: `.venv\Scripts\activate`) | 1 |
 | `pip install -r requirements.txt` | the step's dependencies | 1–9 |
-| `pip install -r requirements-dev.txt` | the application + pytest, mypy, fakeredis (`requirements.txt` holds only what goes into the image) | 10–12 |
+| `pip install -r requirements-dev.txt` | the application + pytest, mypy, fakeredis (`requirements.txt` holds only what goes into the image) | 10–15 |
 | `uv pip compile requirements.txt --universal --python-version 3.11 --generate-hashes -o requirements.lock` | exact versions of all 68 packages of the image with sha256; run after every change to `requirements.txt` | 12 |
 | `pip install --require-hashes -r requirements.lock` | what the Dockerfile of step 12 does: a package without a hash or with a different hash is an error | 12 |
 | `pip install -r requirements-docs.txt` | MkDocs for the book (repository root) | — |
 
-A local environment from scratch: [Setup](../00_getting_started/local_setup.md).
+A local environment from scratch: [Install FastAPI in a Virtual Environment and Run a Project](../00_getting_started/local_setup.md).
 
 ## Running { #run }
 

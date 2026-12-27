@@ -1,4 +1,11 @@
-# Architecture and Production: in Brief
+---
+title: "FastAPI Production Checklist: async, Pools and Workers"
+description: "FastAPI in production in brief: ASGI and WSGI, async def or def, blocking code, the connection pool, Repository, Unit of Work, microservices, a checklist."
+---
+
+# FastAPI Production Checklist: async, Pools and Workers
+
+**In short.** Before deploying FastAPI check that there is no blocking code in `async def`, that the database pool multiplied by the number of workers does not exceed the database limit, and that secrets are in environment variables. The full checklist is at the end of the page; before it every topic is explained in brief.
 
 A short account of how a FastAPI service behaves under load and how to build it from layers. The full parts are
 [Part IV. Async](../04_async/README.md), [Part V. Databases](../05_databases/README.md),

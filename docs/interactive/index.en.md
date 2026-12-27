@@ -1,4 +1,11 @@
-# Interactive Diagrams
+---
+title: "How FastAPI Works: Interactive Diagrams Step by Step"
+description: "Interactive FastAPI diagrams: the request path, a database session, Redis cache, rate limit, JWT, webhooks, a Telegram bot, Docker Compose and CI with code."
+---
+
+# How FastAPI Works: Interactive Diagrams Step by Step
+
+**In short.** These diagrams show where data goes inside a FastAPI application. Choose a scenario, press ‹ › and watch what happens at every step; click a block to see the real code. Start with the diagram of one request in FastAPI: it shows the whole way from the address to the response.
 
 Clickable data flow diagrams: you pick a scenario at the top, step with the ‹ › buttons and see where the data goes at each step.
 In the flow diagrams, click a block to read what happens there and to see real code from a book step (the file and function are named under the code).

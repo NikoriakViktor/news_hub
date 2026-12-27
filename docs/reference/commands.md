@@ -1,4 +1,11 @@
-# Команди
+---
+title: "Команди FastAPI: fastapi dev, pytest, Alembic, Docker"
+description: "Команди для проєкту FastAPI в одному місці: встановлення, fastapi dev і uvicorn, pytest, mypy, міграції Alembic, Docker, Compose і перевірки як у CI."
+---
+
+# Команди FastAPI: fastapi dev, pytest, Alembic, Docker
+
+**Коротко.** API для розробки запускає `fastapi dev`, на іншому порту – `fastapi dev --port 8010`. Тести запускає `pytest -q`, міграції застосовує `alembic upgrade head`, весь стек піднімає `docker compose up -d --wait`. Усі команди виконуй з папки кроку, інакше Python не знайде застосунок.
 
 Команди з README кроків, `pytest.ini`, `Dockerfile`, `docker-compose*.yml`, `scripts/` і
 `.github/workflows/news_hub.yml`. Усі запускаються **з папки кроку** (`cd steps/NN_<тема>`): там `pytest.ini`
@@ -10,7 +17,7 @@
 |---|---|---|
 | `python -m venv .venv && source .venv/bin/activate` | віртуальне оточення (Windows: `.venv\Scripts\activate`) | 1 |
 | `pip install -r requirements.txt` | залежності кроку | 1–9 |
-| `pip install -r requirements-dev.txt` | застосунок + pytest, mypy, fakeredis (`requirements.txt` — лише те, що йде в образ) | 10–12 |
+| `pip install -r requirements-dev.txt` | застосунок + pytest, mypy, fakeredis (`requirements.txt` — лише те, що йде в образ) | 10–15 |
 | `uv pip compile requirements.txt --universal --python-version 3.11 --generate-hashes -o requirements.lock` | точні версії всіх 68 пакетів образу з sha256; запускати після кожної зміни `requirements.txt` | 12 |
 | `pip install --require-hashes -r requirements.lock` | те, що робить Dockerfile кроку 12: пакет без хешу чи з іншим хешем — помилка | 12 |
 | `pip install -r requirements-docs.txt` | MkDocs для книги (корінь репозиторію) | — |

@@ -120,7 +120,7 @@ Every step of the book is a separate project with its own dependencies. So you w
     pip install -r requirements.txt
     ```
 
-    Each step is a separate environment, because different steps have different dependencies ([Setup](../../00_getting_started/local_setup.md#venv)).
+    Each step is a separate environment, because different steps have different dependencies ([Installation and venv](../../00_getting_started/local_setup.md#venv)).
 
 **2.2.** What does `export DATABASE_URL=sqlite:///news.db` (Windows: `set DATABASE_URL=...`) do, and will a program started in **another** terminal window see this value?
 
@@ -134,7 +134,7 @@ Every step of the book is a separate project with its own dependencies. So you w
 
     `Ctrl+C` stops it. For `curl`, use a second terminal window (tab): the server occupies the first one while it works.
 
-**Brush up:** the [Setup](../../00_getting_started/local_setup.md) section of this book; about venv, [The Python Tutorial, chapter 12](https://docs.python.org/uk/3/tutorial/venv.html).
+**Brush up:** the [Install FastAPI in a Virtual Environment and Run a Project](../../00_getting_started/local_setup.md) section of this book; about venv, [The Python Tutorial, chapter 12](https://docs.python.org/uk/3/tutorial/venv.html).
 
 ## 3. Git { #git }
 
@@ -154,7 +154,7 @@ git diff --no-index --stat steps/01_fastapi_basics steps/02_typing_pydantic
 
 ??? success "Answer"
 
-    Which files differ between the two **folders** and by how many lines (`--stat`). `--no-index` lets you compare any two folders, not only versions in the git history. This way you can see in every step what exactly was added ([How to Read the Steps](../../00_getting_started/how_to_use.md#compare)).
+    Which files differ between the two **folders** and by how many lines (`--stat`). `--no-index` lets you compare any two folders, not only versions in the git history. This way you can see in every step what exactly was added ([How to Read the Code of Steps](../../00_getting_started/how_to_use.md#compare)).
 
 **Brush up:** [Pro Git](https://git-scm.com/book/uk/v2) (in Ukrainian): chapters 1–3.
 

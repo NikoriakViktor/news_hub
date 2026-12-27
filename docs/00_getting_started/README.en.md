@@ -1,4 +1,11 @@
-# How to Use the Book
+---
+title: "How to Learn FastAPI: 15 Project Steps with Theory"
+description: "How to learn FastAPI in practice: 15 steps with a working project in each and theory chapters next to them. Prerequisites, setup and how to read the code."
+---
+
+# How to Learn FastAPI: 15 Project Steps with Theory
+
+**In short.** The easiest way to learn FastAPI is one project that grows step by step. Here are 15 steps, and each has a folder with working code. Read the theory when a step links to it. First check that you know enough Python, then set up the environment and run the first step.
 
 The book has two halves that are read together:
 
@@ -29,9 +36,9 @@ flowchart LR
 
 | Page | What's there |
 |---|---|
-| [Prerequisites](prerequisites.md) | what you should know before you start |
-| [Setup](local_setup.md) | Python, venv, the step's dependencies, PostgreSQL and Redis |
-| [Repository Structure](repository_structure.md) | `steps/`, `examples/`, `docs/`, CI |
-| [How to Read the Steps](how_to_use.md) | the route, comparing steps, examples outside the steps |
+| [FastAPI Prerequisites: Python, HTTP, SQL and Git You Need](prerequisites.md) | what you should know before you start |
+| [Install FastAPI in a Virtual Environment and Run a Project](local_setup.md) | Python, venv, the step's dependencies, PostgreSQL and Redis |
+| [FastAPI GitHub Project Example: Folders and Files by Step](repository_structure.md) | `steps/`, `examples/`, `docs/`, CI |
+| [How to Learn from Real Code: Compare Two Folders with git](how_to_use.md) | the route, comparing steps, examples outside the steps |
 
 **Official documentation:** [Tutorial — User Guide](https://fastapi.tiangolo.com/tutorial/) — the official order of topics.

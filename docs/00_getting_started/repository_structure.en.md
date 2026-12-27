@@ -1,4 +1,11 @@
-# Repository Structure
+---
+title: "FastAPI GitHub Project Example: Folders and Files by Step"
+description: "The structure of a repository with a FastAPI project: the steps, examples and docs folders, which files each step adds and why steps are copies, not branches."
+---
+
+# FastAPI GitHub Project Example: Folders and Files by Step
+
+**In short.** In the repository every step is a separate folder `steps/NN_*` with a full project, `examples/` holds short examples, and `docs/` the text of the book. The steps are copies, not Git branches: any of them opens at once, and two neighbouring ones can be compared side by side.
 
 ```text
 news_hub/
@@ -56,6 +63,6 @@ The notes in the tree say: the application package, the step's tests, a snapshot
 
 Each step is a separate folder, not a branch or a tag. This way any step opens right away, without `git checkout`,
 you see two steps side by side in the editor, and CI checks all the steps at the same time (`steps.yml`).
-`git diff --no-index` shows the difference between steps — see [How to Read the Steps](how_to_use.md#compare).
+`git diff --no-index` shows the difference between steps — see [How to Read the Code of Steps](how_to_use.md#compare).
 
 **Official documentation:** [Bigger Applications](https://fastapi.tiangolo.com/tutorial/bigger-applications/) — how to split an application into files; [Workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) — what `steps.yml` is made of.

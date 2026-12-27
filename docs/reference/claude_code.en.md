@@ -1,4 +1,11 @@
-# Claude Code: a Reference
+---
+title: "Claude Code Cheat Sheet: Commands, Keys, Settings, Hooks"
+description: "A Claude Code cheat sheet: session commands, keys, the settings.json and CLAUDE.md files, permissions, modes, hooks, skills, subagents and MCP."
+---
+
+# Claude Code Cheat Sheet: Commands, Keys, Settings, Hooks
+
+**In short.** Write project rules in `CLAUDE.md`, prohibitions in `permissions.deny` of `.claude/settings.json`, and what must always run in hooks. The agent only takes `CLAUDE.md` into account, while permissions and hooks apply every time. Below are the commands, keys and syntax, checked against the documentation.
 
 A cheat sheet for daily work with an AI agent: commands, keys, where the files are, the syntax of permissions, hook events,
 skill fields, MCP. Why the mechanisms work exactly like this and which of them are really a security boundary is in the section

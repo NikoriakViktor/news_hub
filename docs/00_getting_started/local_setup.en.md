@@ -1,4 +1,11 @@
-# Setup { #setup }
+---
+title: "Install FastAPI in a Virtual Environment and Run a Project"
+description: "How to prepare a computer for FastAPI: clone the project, create a venv on Windows, macOS and Linux, install packages, run tests, the API, PostgreSQL, Redis."
+---
+
+# Install FastAPI in a Virtual Environment and Run a Project { #setup }
+
+**In short.** Clone the repository, create an environment with `python3 -m venv .venv` (`py -m venv .venv` on Windows), activate it and run `pip install -r requirements.txt` in the folder of a step. Then `pytest -q` shows that everything works, and `fastapi dev` starts the API at `http://127.0.0.1:8000/docs`.
 
 ## 1. Clone the repository
 
@@ -30,7 +37,7 @@ The simplest way is one venv in the root, and reinstalling the dependencies when
     pip install -r requirements.txt
     ```
 
-Steps 10–12: `pip install -r requirements-dev.txt` (it pulls in `requirements.txt` by itself).
+Steps 10–15: `pip install -r requirements-dev.txt` (it pulls in `requirements.txt` by itself).
 
 ## 3. Check that the step works { #check }
 
@@ -52,7 +59,7 @@ fastapi dev                             # → http://127.0.0.1:8000/docs
 | 1–2 | nothing: the news is in the process memory |
 | 3 | nothing: without `DATABASE_URL` it is the SQLite file `news_hub.db`; run `alembic upgrade head` first |
 | 4–9 | + Redis; without it, `REDIS_URL=fakeredis://` |
-| 10–12 | Docker; from step 11 on, the whole stack through `docker compose up` (see the step's README) |
+| 10–15 | Docker; from step 11 on, the whole stack through `docker compose up` (see the step's README) |
 
 ## 5. PostgreSQL and Redis in Docker (optional) { #services }
 
