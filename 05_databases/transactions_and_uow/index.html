@@ -8,7 +8,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Опублікувати новину — це два записи: сама новина і рядок у журналі. Між ними — перевірка. На sqlite3, де кожен запит одразу підтверджується:">
+        <meta name="description" content="Транзакції в SQLAlchemy і FastAPI: одна транзакція на запит, rollback після помилки, PendingRollbackError, SAVEPOINT, блокування рядків і Unit of Work.">
       
       
         <meta name="author" content="Viktor Nikoriak">
@@ -37,7 +37,7 @@
     
     
       
-        <title>Транзакції й Unit of Work — FastAPI</title>
+        <title>Транзакції SQLAlchemy: commit, rollback і Unit of Work — FastAPI</title>
       
     
     
@@ -81,8 +81,8 @@
     <meta property="og:type" content="article">
 <meta property="og:site_name" content="News Hub — книга FastAPI">
 <meta property="og:locale" content="uk_UA">
-<meta property="og:title" content="Транзакції й Unit of Work — FastAPI">
-<meta property="og:description" content="FastAPI від типів і Pydantic до Docker, Compose і CI/CD — на прикладі новинного агрегатора">
+<meta property="og:title" content="Транзакції SQLAlchemy: commit, rollback і Unit of Work — FastAPI">
+<meta property="og:description" content="Транзакції в SQLAlchemy і FastAPI: одна транзакція на запит, rollback після помилки, PendingRollbackError, SAVEPOINT, блокування рядків і Unit of Work.">
 <meta property="article:author" content="https://nikoriak.dev/about/">
 <meta property="og:url" content="https://nikoriak.dev/news_hub/05_databases/transactions_and_uow/">
 <meta property="og:image" content="https://nikoriak.dev/news_hub/assets/og-card.png">
@@ -90,11 +90,11 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="News Hub — книга FastAPI">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Транзакції й Unit of Work — FastAPI">
-<meta name="twitter:description" content="FastAPI від типів і Pydantic до Docker, Compose і CI/CD — на прикладі новинного агрегатора">
+<meta name="twitter:title" content="Транзакції SQLAlchemy: commit, rollback і Unit of Work — FastAPI">
+<meta name="twitter:description" content="Транзакції в SQLAlchemy і FastAPI: одна транзакція на запит, rollback після помилки, PendingRollbackError, SAVEPOINT, блокування рядків і Unit of Work.">
 <meta name="twitter:image" content="https://nikoriak.dev/news_hub/assets/og-card.png">
 
-  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": ["TechArticle", "Chapter"], "@id": "https://nikoriak.dev/news_hub/05_databases/transactions_and_uow/#chapter", "headline": "Транзакції й Unit of Work", "name": "Транзакції й Unit of Work", "description": "Опублікувати новину — це два записи: сама новина і рядок у журналі. Між ними — перевірка. На sqlite3, де кожен запит одразу підтверджується:", "url": "https://nikoriak.dev/news_hub/05_databases/transactions_and_uow/", "mainEntityOfPage": "https://nikoriak.dev/news_hub/05_databases/transactions_and_uow/", "image": "https://nikoriak.dev/news_hub/assets/og-card.png", "inLanguage": "uk", "isAccessibleForFree": true, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@id": "https://nikoriak.dev/news_hub/#book"}, "author": {"@type": "Person", "@id": "https://nikoriak.dev/about/#person", "url": "https://nikoriak.dev/about/", "name": "Віктор Нікоряк"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "News Hub — книга про FastAPI", "item": "https://nikoriak.dev/news_hub/"}, {"@type": "ListItem", "position": 2, "name": "Частина V. Бази даних: SQLAlchemy async і Alembic", "item": "https://nikoriak.dev/news_hub/05_databases/"}, {"@type": "ListItem", "position": 3, "name": "Транзакції й Unit of Work", "item": "https://nikoriak.dev/news_hub/05_databases/transactions_and_uow/"}]}]}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": ["TechArticle", "Chapter"], "@id": "https://nikoriak.dev/news_hub/05_databases/transactions_and_uow/#chapter", "headline": "Транзакції SQLAlchemy: commit, rollback і Unit of Work", "name": "Транзакції SQLAlchemy: commit, rollback і Unit of Work", "description": "Транзакції в SQLAlchemy і FastAPI: одна транзакція на запит, rollback після помилки, PendingRollbackError, SAVEPOINT, блокування рядків і Unit of Work.", "url": "https://nikoriak.dev/news_hub/05_databases/transactions_and_uow/", "mainEntityOfPage": "https://nikoriak.dev/news_hub/05_databases/transactions_and_uow/", "image": "https://nikoriak.dev/news_hub/assets/og-card.png", "inLanguage": "uk", "isAccessibleForFree": true, "license": "https://creativecommons.org/licenses/by/4.0/", "isPartOf": {"@id": "https://nikoriak.dev/news_hub/#book"}, "author": {"@type": "Person", "@id": "https://nikoriak.dev/about/#person", "url": "https://nikoriak.dev/about/", "name": "Віктор Нікоряк"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "News Hub — книга про FastAPI", "item": "https://nikoriak.dev/news_hub/"}, {"@type": "ListItem", "position": 2, "name": "FastAPI і база даних: SQLAlchemy, сесії, Alembic", "item": "https://nikoriak.dev/news_hub/05_databases/"}, {"@type": "ListItem", "position": 3, "name": "Транзакції SQLAlchemy: commit, rollback і Unit of Work", "item": "https://nikoriak.dev/news_hub/05_databases/transactions_and_uow/"}]}]}</script>
 </head>
   
   
@@ -161,7 +161,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Транзакції й Unit of Work
+              Транзакції SQLAlchemy: commit, rollback і Unit of Work
             
           </span>
         </div>
@@ -1414,7 +1414,7 @@
   <span class="md-ellipsis">
     
   
-  Сторінка очима браузера
+  DevTools: Network і Elements
 
     
   </span>
@@ -1468,7 +1468,7 @@
   <span class="md-ellipsis">
     
   
-  Скрапінг відповідально
+  Веб скрапінг: правила
 
     
   </span>
@@ -2056,7 +2056,7 @@
   <span class="md-ellipsis">
     
   
-  Моделі Pydantic 2
+  Pydantic BaseModel
 
     
   </span>
@@ -2083,7 +2083,7 @@
   <span class="md-ellipsis">
     
   
-  Режими lax і strict
+  Pydantic strict mode
 
     
   </span>
@@ -2110,7 +2110,7 @@
   <span class="md-ellipsis">
     
   
-  Валідатори і computed_field
+  Валідатори Pydantic
 
     
   </span>
@@ -2191,7 +2191,7 @@
   <span class="md-ellipsis">
     
   
-  pydantic-settings і .env
+  .env і pydantic-settings
 
     
   </span>
@@ -2218,7 +2218,7 @@
   <span class="md-ellipsis">
     
   
-  ConfigDict
+  Pydantic ConfigDict
 
     
   </span>
@@ -2245,7 +2245,7 @@
   <span class="md-ellipsis">
     
   
-  Межа довіри
+  Де перевіряти дані
 
     
   </span>
@@ -2362,7 +2362,7 @@
   <span class="md-ellipsis">
     
   
-  Чекати чи рахувати
+  Async, потоки чи процеси
 
     
   </span>
@@ -2416,7 +2416,7 @@
   <span class="md-ellipsis">
     
   
-  Три типи ендпоінтів
+  async def чи def
 
     
   </span>
@@ -2443,7 +2443,7 @@
   <span class="md-ellipsis">
     
   
-  Блокуючий код
+  Чому сервер зависає
 
     
   </span>
@@ -2470,7 +2470,7 @@
   <span class="md-ellipsis">
     
   
-  Паралельні запити
+  gather, TaskGroup, Semaphore
 
     
   </span>
@@ -2595,7 +2595,7 @@
   <span class="md-ellipsis">
     
   
-  SQL для API
+  SQL запити для API
 
     
   </span>
@@ -2622,7 +2622,7 @@
   <span class="md-ellipsis">
     
   
-  Практикум SQLAlchemy — від Mapped до rollback
+  Session: flush і commit
 
     
   </span>
@@ -2971,7 +2971,7 @@
   <span class="md-ellipsis">
     
   
-  Django ORM і SQLAlchemy — архітектура
+  Active Record і Data Mapper
 
     
   </span>
@@ -5024,9 +5024,10 @@
   
 
 
-<h1 id="транзакції-й-unit-of-work">Транзакції й Unit of Work<a class="headerlink" href="#транзакції-й-unit-of-work" title="Permanent link">&para;</a></h1>
+<h1 id="транзакції-sqlalchemy-commit-rollback-і-unit-of-work">Транзакції SQLAlchemy: commit, rollback і Unit of Work<a class="headerlink" href="#транзакції-sqlalchemy-commit-rollback-і-unit-of-work" title="Permanent link">&para;</a></h1>
 <div class="nk-author">Автор: <a rel="author" href="https://nikoriak.dev/about/">Віктор Нікоряк</a></div>
 
+<p><strong>Коротко.</strong> Транзакція об'єднує кілька змін: або всі збережуться після <code>commit()</code>, або жодна після <code>rollback()</code>. У FastAPI зручно відкривати одну сесію на запит через залежність з <code>yield</code>. Unit of Work – це той самий принцип для цілого сценарію: межу збереження задає сервіс, а не кожна функція.</p>
 <h2 id="plain-python">Спершу — простий Python<a class="headerlink" href="#plain-python" title="Permanent link">&para;</a></h2>
 <p>Опублікувати новину — це два записи: сама новина і рядок у журналі. Між ними — перевірка. На <code>sqlite3</code>, де кожен запит одразу підтверджується:</p>
 <div class="highlight"><span class="filename">plain_tx.py</span><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">sqlite3</span>
@@ -5089,7 +5090,7 @@
 <p>А у FastAPI цю обгортку один раз пишуть у залежності <code>get_db</code>, і кожен запит отримує свою транзакцію автоматично (<a href="../../tutorials/03_sqlalchemy_alembic/session_per_request/">сесія на запит</a>).</p>
 <h2 id="problem">Проблема<a class="headerlink" href="#problem" title="Permanent link">&para;</a></h2>
 <p>Ендпоінт додає новину й запис у журнал, а між ними перевірка відхиляє новину. Що лишилося в базі — нічого, новина без запису в журналі чи обидва? Після <code>IntegrityError</code> наступний запит у тій самій сесії падає з незрозумілою <code>PendingRollbackError</code>. Десять одночасних «+1 перегляд» дають +1, і жодної помилки. <code>SELECT … FOR UPDATE</code>, який мав це виправити, на SQLite мовчки не працює. Межі транзакції треба задавати свідомо: де вона починається, що в неї входить, хто робить <code>COMMIT</code> і що буде, коли той самий рядок змінюють два запити одночасно.</p>
-<p>Приклади — <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/databases/transactions_demo.py"><code>examples/databases/transactions_demo.py</code></a> і <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/databases/uow_demo.py"><code>uow_demo.py</code></a>, SQLAlchemy 2.1.8, SQLite (aiosqlite) і PostgreSQL 16 (asyncpg). SQL-основи транзакцій (<code>BEGIN</code>/<code>COMMIT</code>/<code>ROLLBACK</code>, ACID) — у <a href="../sql_for_api/#transactions">SQL для API</a>.</p>
+<p>Приклади — <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/databases/transactions_demo.py"><code>examples/databases/transactions_demo.py</code></a> і <a href="https://github.com/NikoriakViktor/news_hub/blob/main/examples/databases/uow_demo.py"><code>uow_demo.py</code></a>, SQLAlchemy 2.1.8, SQLite (aiosqlite) і PostgreSQL 16 (asyncpg). SQL-основи транзакцій (<code>BEGIN</code>/<code>COMMIT</code>/<code>ROLLBACK</code>, ACID) — у <a href="../sql_for_api/#transactions">SQL запити для API</a>.</p>
 <h2 id="mental-model">Ментальна модель<a class="headerlink" href="#mental-model" title="Permanent link">&para;</a></h2>
 <p><strong>Unit of Work</strong> — «одиниця роботи»: усі зміни однієї бізнес-операції накопичуються й підтверджуються разом, одним <code>COMMIT</code>, або скасовуються разом. Покроково для операції «опублікувати новину й записати в журнал»:</p>
 <pre class="mermaid"><code>flowchart TD
@@ -5452,7 +5453,7 @@
 <li><strong><code>echo=True</code></strong> показує <code>BEGIN (implicit)</code>, <code>SAVEPOINT</code>, <code>COMMIT</code>, <code>ROLLBACK</code> — де SQLAlchemy вважає межі транзакції. Це її погляд, а не драйвера: у сценарії з <code>SAVEPOINT</code> на SQLite журнал показав <code>BEGIN (implicit)</code> → <code>SAVEPOINT sa_savepoint_1</code> → <code>INSERT</code> → <code>RELEASE SAVEPOINT</code> → <code>ROLLBACK</code>, хоча рядок уже збережено. Що насправді в базі, перевіряй окремою сесією після операції.</li>
 <li><strong>Хто тримає транзакцію відкритою</strong>: у PostgreSQL <code>SELECT pid, state, xact_start, query FROM pg_stat_activity WHERE state LIKE 'idle in transaction%'</code>. Сесія, що зробила <code>SELECT</code> і чекає зовнішній API, — <code>idle in transaction</code>: тримає з'єднання з пулу і, з <code>FOR UPDATE</code>, блокування.</li>
 <li><strong>Хто кого блокує</strong>: <code>SELECT pid, pg_blocking_pids(pid), query FROM pg_stat_activity WHERE cardinality(pg_blocking_pids(pid)) &gt; 0</code>.</li>
-<li><strong>Захист від завислих транзакцій</strong> — <code>idle_in_transaction_session_timeout</code> і <code>lock_timeout</code> у налаштуваннях PostgreSQL або в <code>connect_args={"server_settings": {...}}</code> (<a href="../connection_pool/#timeouts">Пул з'єднань</a>).</li>
+<li><strong>Захист від завислих транзакцій</strong> — <code>idle_in_transaction_session_timeout</code> і <code>lock_timeout</code> у налаштуваннях PostgreSQL або в <code>connect_args={"server_settings": {...}}</code> (<a href="../connection_pool/#timeouts">Пул з'єднань SQLAlchemy: pool_size, max_overflow, помилки</a>).</li>
 <li><strong>Гонки</strong> відтворюй <code>asyncio.gather</code> з кількох окремих сесій і <code>asyncio.sleep</code> між читанням і записом, як у <code>transactions_demo.py</code>. Один користувач у тестах їх не покаже.</li>
 </ul>
 <h2 id="security">Безпека<a class="headerlink" href="#security" title="Permanent link">&para;</a></h2>
@@ -5496,6 +5497,9 @@
 
 
 
+
+  
+  
 
 
 
@@ -5556,13 +5560,13 @@
         
         
           
-          <a href="../orm_architecture/" class="md-footer__link md-footer__link--next" aria-label="Вперед: Django ORM і SQLAlchemy — архітектура">
+          <a href="../orm_architecture/" class="md-footer__link md-footer__link--next" aria-label="Вперед: Active Record і Data Mapper">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Вперед
               </span>
               <div class="md-ellipsis">
-                Django ORM і SQLAlchemy — архітектура
+                Active Record і Data Mapper
               </div>
             </div>
             <div class="md-footer__button md-icon">
