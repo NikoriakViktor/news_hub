@@ -1,4 +1,11 @@
-# Глосарій
+---
+title: "Словник термінів бекенду: API, ASGI, JWT, CI/CD"
+description: "Терміни бекенд-розробки простими словами: ASGI, bcrypt, cache-aside, JWT, middleware, ORM, SSRF, webhook та інші, з посиланням на розділ із прикладом."
+---
+
+# Словник термінів бекенду: API, ASGI, JWT, CI/CD
+
+**Коротко.** Тут коротко пояснено терміни, які трапляються в розробці API на Python: одне речення означення й посилання туди, де видно приклад. Спершу йдуть терміни латиницею за абеткою, потім українські. Шукай потрібне слово через `Ctrl+F`.
 
 Терміни книги: коротке означення і де розібрано. Латинські — за абеткою, далі українські. Терміни Django —
 у [глосарії Django-книги](https://nikoriak.dev/notes_chat_app/GLOSSARY/).
@@ -10,7 +17,7 @@
 | **Alembic** | міграції схеми для SQLAlchemy: `revision --autogenerate`, `upgrade head`, `check` | [крок 3](../tutorials/03_sqlalchemy_alembic/alembic.md) |
 | **`Annotated`** | `Annotated[T, метадані]`: тип першим, далі `Query(...)`, `Depends(...)`, `Field(...)` | [Анотації типів](../02_typing_and_pydantic/type_hints.md#annotated) |
 | **API Gateway** | точка входу перед кількома сервісами: TLS, маршрутизація, ліміти | [Архітектура](architecture.md#microservices) |
-| **APIRouter** | група маршрутів зі спільним префіксом, тегами й залежностями | [Шпаргалка FastAPI](fastapi_cheatsheet.md#router) |
+| **APIRouter** | група маршрутів зі спільним префіксом, тегами й залежностями | [FastAPI шпаргалка: маршрути, Depends, відповіді, тести](fastapi_cheatsheet.md#router) |
 | **ASGI** | інтерфейс між async-сервером (uvicorn) і застосунком (FastAPI): HTTP, WebSocket, lifespan | [Архітектура](architecture.md#asgi-wsgi) |
 | **`BackgroundTasks`** | функції, які FastAPI виконує в тому самому процесі після відправлення відповіді | [крок 4](../tutorials/04_middleware_redis/background_jobs.md) |
 | **bcrypt** | повільний хеш пароля з сіллю і кількістю раундів (`$2b$12$…`) | [крок 8](../tutorials/08_security/admin_jwt.md) |
@@ -21,7 +28,7 @@
 | **CORS** | правила браузера, яким сайтам дозволено читати відповіді API; сервер дозволяє заголовками `Access-Control-*` | [Помилка CORS у FastAPI: що це і як виправити](../06_middleware_cache_jobs/cors.md) |
 | **`Depends`** | оголошення залежності: FastAPI викликає функцію й передає результат в ендпоінт | [Залежності](../03_fastapi_core/dependencies.md) |
 | **DI** | Dependency Injection: код отримує ресурси ззовні, а не створює сам — тому їх легко підмінити в тестах | [Залежності](../03_fastapi_core/dependencies.md) |
-| **`dependency_overrides`** | словник «залежність → підміна» для тестів | [Шпаргалка FastAPI](fastapi_cheatsheet.md#depends) |
+| **`dependency_overrides`** | словник «залежність → підміна» для тестів | [FastAPI шпаргалка: маршрути, Depends, відповіді, тести](fastapi_cheatsheet.md#depends) |
 | **event loop** | цикл подій: один потік перемикає корутини, поки вони чекають I/O | [Архітектура](architecture.md#endpoint-types) |
 | **`exclude_unset`** | `model_dump(exclude_unset=True)` — лише поля, які клієнт передав; основа `PATCH` | [Моделі Pydantic](../02_typing_and_pydantic/pydantic_models.md#exclude-unset) |
 | **fakeredis** | Redis у пам'яті процесу для тестів; `REDIS_URL=fakeredis://` | [крок 4](../tutorials/04_middleware_redis/index.md) |
@@ -61,12 +68,12 @@
 | **SSE** | Server-Sent Events: потік подій від сервера в одній HTTP-відповіді | [Стилі API](../01_http_and_rest/api_styles.md#sse) |
 | **SSRF** | сервер на прохання клієнта звертається туди, куди не мав би: `localhost`, внутрішня мережа, метадані хмари | [крок 8](../tutorials/08_security/ssrf.md) |
 | **Starlette** | ASGI-інструментарій, на якому побудовано FastAPI | [Що таке FastAPI і навіщо він потрібен: простий приклад](../03_fastapi_core/what_is_fastapi.md) |
-| **`TestClient`** | клієнт HTTPX, що викликає застосунок без мережі; з `with` — запускає `lifespan` | [Шпаргалка FastAPI](fastapi_cheatsheet.md#testing) |
+| **`TestClient`** | клієнт HTTPX, що викликає застосунок без мережі; з `with` — запускає `lifespan` | [FastAPI шпаргалка: маршрути, Depends, відповіді, тести](fastapi_cheatsheet.md#testing) |
 | **threadpool** | пул потоків (40), де FastAPI виконує `def`-ендпоінти й синхронні залежності | [Архітектура](architecture.md#endpoint-types) |
 | **TTL** | час життя ключа в Redis; після нього ключ зникає сам | [крок 4](../tutorials/04_middleware_redis/cache.md) |
 | **`TypedDict`** | словник з відомими ключами й типами — для mypy і Pydantic | [крок 2](../tutorials/02_typing_pydantic/type_hints_typeddict.md) |
 | **Unit of Work** | усі зміни однієї операції — в одній транзакції: `COMMIT` разом або `ROLLBACK` разом | [Архітектура](architecture.md#uow) |
-| **uvicorn** | ASGI-сервер, що запускає News Hub | [Команди](commands.md#run) |
+| **uvicorn** | ASGI-сервер, що запускає News Hub | [Команди FastAPI: fastapi dev, pytest, Alembic, Docker](commands.md#run) |
 | **WSGI** | синхронний інтерфейс сервер ↔ застосунок (Django без async, Flask) | [Архітектура](architecture.md#asgi-wsgi) |
 | **WebSocket** | двобічне з'єднання поверх HTTP для повідомлень в обидва боки | [Стилі API](../01_http_and_rest/api_styles.md#websocket) |
 | **`X-Forwarded-For`** | заголовок проксі з IP клієнта; вірити — лише своєму nginx (`FORWARDED_ALLOW_IPS`) | [крок 11](../tutorials/11_compose_deploy/nginx_real_ip.md) |

@@ -120,7 +120,7 @@ print([item["title"] for item in news if item["lang"] == "uk"])
     pip install -r requirements.txt
     ```
 
-    Кожен крок — окреме середовище, бо в різних кроках різні залежності ([Налаштування](../../00_getting_started/local_setup.md#venv)).
+    Кожен крок — окреме середовище, бо в різних кроках різні залежності ([Встановлення і venv](../../00_getting_started/local_setup.md#venv)).
 
 **2.2.** Що робить `export DATABASE_URL=sqlite:///news.db` (Windows: `set DATABASE_URL=...`) і чи побачить це значення програма, запущена в **іншому** вікні терміналу?
 
@@ -134,7 +134,7 @@ print([item["title"] for item in news if item["lang"] == "uk"])
 
     `Ctrl+C` зупиняє. Для `curl` — друге вікно (вкладка) терміналу: сервер займає перше, поки працює.
 
-**Підтягнути:** розділ [Налаштування](../../00_getting_started/local_setup.md) цієї книги; про venv — [Підручник з Python, розділ 12](https://docs.python.org/uk/3/tutorial/venv.html).
+**Підтягнути:** розділ [Віртуальне середовище Python для FastAPI: налаштування](../../00_getting_started/local_setup.md) цієї книги; про venv — [Підручник з Python, розділ 12](https://docs.python.org/uk/3/tutorial/venv.html).
 
 ## 3. Git { #git }
 
@@ -154,7 +154,7 @@ git diff --no-index --stat steps/01_fastapi_basics steps/02_typing_pydantic
 
 ??? success "Відповідь"
 
-    Які файли відрізняються між двома **папками** і на скільки рядків (`--stat`). `--no-index` дозволяє порівнювати будь-які дві папки, а не лише версії в історії git. Так у кожному кроці видно, що саме додалось ([Як читати кроки](../../00_getting_started/how_to_use.md#compare)).
+    Які файли відрізняються між двома **папками** і на скільки рядків (`--stat`). `--no-index` дозволяє порівнювати будь-які дві папки, а не лише версії в історії git. Так у кожному кроці видно, що саме додалось ([Як читати код кроків](../../00_getting_started/how_to_use.md#compare)).
 
 **Підтягнути:** [Pro Git](https://git-scm.com/book/uk/v2) (українською) — розділи 1–3.
 

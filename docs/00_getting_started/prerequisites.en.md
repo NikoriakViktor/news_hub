@@ -1,4 +1,11 @@
-# Prerequisites
+---
+title: "FastAPI Prerequisites: Python, HTTP, SQL and Git You Need"
+description: "What to know before starting FastAPI: Python topics, the terminal, Git, venv, HTTP and SQL with the level that is enough, what is optional, and versions."
+---
+
+# FastAPI Prerequisites: Python, HTTP, SQL and Git You Need
+
+**In short.** For FastAPI the basics of Python are enough: functions, classes, exceptions, modules and `with`. You will also need the terminal, basic Git, `venv` and `pip`, and from the third step simple SQL queries. You do not have to know Django, `asyncio` or Docker in advance: they are explained on the way.
 
 Not sure whether you know enough? Take the [check with answers](../tutorials/00_first_api/readiness.md): 14 questions on the topics below, and for each topic a place to catch up.
 

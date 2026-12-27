@@ -1,4 +1,11 @@
-# Що нового у версіях: FastAPI 0.166, Pydantic 2.14, SQLAlchemy 2.1.10
+---
+title: "FastAPI 0.166, Pydantic 2.14, SQLAlchemy 2.1: що нового"
+description: "Що змінилося у FastAPI 0.163–0.166, Pydantic 2.14 і SQLAlchemy 2.1.10: Python 3.11+, max_body_size, залежності lifespan, max_concurrency."
+---
+
+# FastAPI 0.166, Pydantic 2.14, SQLAlchemy 2.1: що нового
+
+**Коротко.** Головне за осінь 2026 року: FastAPI, uvicorn і SQLAlchemy 2.1 вимагають Python 3.11 або новіший. У FastAPI з'явилися ліміт тіла запиту `max_body_size`, ліміт одночасності `max_concurrency` і залежності на весь час роботи застосунку `Depends(scope="lifespan")`.
 
 Що змінилося в бібліотеках книги восени 2026 року, що з цього взято в News Hub і де це розібрано. Зміни йдуть від простих
 (підняти межу версії) до складних (нова модель ресурсів застосунку). Стан на

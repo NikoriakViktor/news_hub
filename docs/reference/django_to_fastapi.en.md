@@ -1,4 +1,11 @@
-# From Django to FastAPI
+---
+title: "Django to FastAPI: What Maps to What for DRF Developers"
+description: "Tables for moving from Django and DRF to FastAPI: urls.py, serializers, the ORM, migrations, permissions, middleware, background tasks, tests, deployment."
+---
+
+# Django to FastAPI: What Maps to What for DRF Developers
+
+**In short.** In FastAPI a Pydantic model replaces a DRF serializer, the `@app.get` decorator replaces `urls.py`, SQLAlchemy replaces the Django ORM, and Alembic replaces `makemigrations`. FastAPI has no built-in admin, login or settings, you add them yourself. Below is the mapping for every part of a project.
 
 A table of correspondences for those who know Django and DRF. On the right is how it is done in News Hub
 (`steps/12_ci_cd`). The same notes API on both frameworks and a discussion of the differences:
@@ -14,11 +21,11 @@ pytest.
 | Django / DRF | FastAPI / News Hub | In detail |
 |---|---|---|
 | `django-admin startproject`, `startapp` | a Python package: `news_hub/api.py` (the application), `db.py`, `tables.py`, `repository.py`, … | [the structure of step 3](../tutorials/03_sqlalchemy_alembic/index.md) |
-| `manage.py runserver` | `fastapi dev` | [Commands](commands.md#run) |
+| `manage.py runserver` | `fastapi dev` | [FastAPI Commands: fastapi dev, pytest, Alembic, Docker](commands.md#run) |
 | WSGI (`wsgi.py`), Gunicorn | ASGI, uvicorn | [Architecture](architecture.md#asgi-wsgi) |
-| `INSTALLED_APPS` | imports and `app.include_router(...)` | [FastAPI Cheat Sheet](fastapi_cheatsheet.md#router) |
+| `INSTALLED_APPS` | imports and `app.include_router(...)` | [FastAPI Cheat Sheet: Routes, Depends, Responses, Tests](fastapi_cheatsheet.md#router) |
 | `AppConfig.ready()`, a startup signal | `lifespan` | [`lifespan`](../03_fastapi_core/dependencies_lifecycle.md#lifespan) |
-| `manage.py <command>` | a module with `if __name__ == "__main__"`: `python -m news_hub.security`, `python -m news_hub.bot` | [Commands](commands.md#scripts) |
+| `manage.py <command>` | a module with `if __name__ == "__main__"`: `python -m news_hub.security`, `python -m news_hub.bot` | [FastAPI Commands: fastapi dev, pytest, Alembic, Docker](commands.md#scripts) |
 | `manage.py shell` | `python`, then `from news_hub... import ...` | — |
 
 Django book: [project structure](https://nikoriak.dev/notes_chat_app/en/02_django_core/project_structure_full/),
@@ -29,7 +36,7 @@ Django book: [project structure](https://nikoriak.dev/notes_chat_app/en/02_djang
 | Django / DRF | FastAPI | In detail |
 |---|---|---|
 | `urls.py`: `path("api/news/<int:pk>/", view)` | `@app.get("/api/news/{news_id}")` above the function; the type comes from the annotation `news_id: int` | [Parameters](../03_fastapi_core/path_and_query.md) |
-| `include("app.urls")` with a prefix | `APIRouter(prefix="/api/news")` + `app.include_router(router)` | [FastAPI Cheat Sheet](fastapi_cheatsheet.md#router) |
+| `include("app.urls")` with a prefix | `APIRouter(prefix="/api/news")` + `app.include_router(router)` | [FastAPI Cheat Sheet: Routes, Depends, Responses, Tests](fastapi_cheatsheet.md#router) |
 | function view / `APIView` | an endpoint function (`def` or `async def`) | [What Is FastAPI Used For? Explained in Simple Words](../03_fastapi_core/what_is_fastapi.md) |
 | `ViewSet` + `DefaultRouter` | a separate function for each method and path | [FastAPI and DRF](../03_fastapi_core/fastapi_vs_drf.md#mapping) |
 | `@action(detail=True)` | one more route: `POST /api/news/{news_id}/analyze` | — |
@@ -38,7 +45,7 @@ Django book: [project structure](https://nikoriak.dev/notes_chat_app/en/02_djang
 | `get_object_or_404(News, pk=pk)` | the dependency `get_news_or_404` → `RowDep` | `news_hub/api.py` |
 | `Response(data, status=201)` | `return obj` + `status_code=201` in the decorator | [Responses](fastapi_cheatsheet.md#responses) |
 | `raise NotFound(...)` / `Http404` | `raise HTTPException(404, detail=...)` | [News Hub codes](http_status_codes.md) |
-| `APPEND_SLASH` | a route without a trailing `/`; `/api/news/` → `307` | [FastAPI Cheat Sheet](fastapi_cheatsheet.md#routes) |
+| `APPEND_SLASH` | a route without a trailing `/`; `/api/news/` → `307` | [FastAPI Cheat Sheet: Routes, Depends, Responses, Tests](fastapi_cheatsheet.md#routes) |
 
 Django book: [routing](https://nikoriak.dev/notes_chat_app/en/02_django_core/url_routing_full/),
 [views](https://nikoriak.dev/notes_chat_app/en/02_django_core/views_full/),
@@ -76,9 +83,9 @@ Django book: [serializers](https://nikoriak.dev/notes_chat_app/en/06_application
 | `select_related` / `prefetch_related` | `joinedload` / `selectinload`; a lazy relationship in async → `MissingGreenlet` | [`from_attributes` and SQLAlchemy](../02_typing_and_pydantic/config_dict.md#from-attributes) |
 | `transaction.atomic()`, `ATOMIC_REQUESTS` | a session per request `get_db`: `COMMIT` or `ROLLBACK` | [A session per request](../tutorials/03_sqlalchemy_alembic/session_per_request.md) |
 | `save()` | `session.add(obj)`, `await session.flush()` (SQL now), `COMMIT` in `get_db` | [`flush`](../tutorials/03_sqlalchemy_alembic/session_per_request.md#flush) |
-| `DATABASES` in `settings.py` | `DATABASE_URL` → `create_async_engine(...)` | [Environment Variables](env_vars.md) |
+| `DATABASES` in `settings.py` | `DATABASE_URL` → `create_async_engine(...)` | [FastAPI Environment Variables: a Full List for a Project](env_vars.md) |
 | `makemigrations` | `alembic revision --autogenerate -m "…"` (and **read** the migration) | [Alembic Migration Tutorial: upgrade, downgrade, PostgreSQL](../tutorials/03_sqlalchemy_alembic/alembic.md) |
-| `migrate` | `alembic upgrade head` | [Commands](commands.md#alembic) |
+| `migrate` | `alembic upgrade head` | [FastAPI Commands: fastapi dev, pytest, Alembic, Docker](commands.md#alembic) |
 | `makemigrations --check` | `alembic check` (in CI) | [step 12](../tutorials/12_ci_cd/what_to_check.md) |
 
 Django book: [ORM](https://nikoriak.dev/notes_chat_app/en/03_database_and_orm/django_orm_full/),
@@ -108,7 +115,7 @@ The full story: [Part VIII](../08_security/README.md).
 
 | Django | FastAPI / News Hub | In detail |
 |---|---|---|
-| `settings.py` with constants | environment variables: `os.getenv(...)` in modules and `load_*_settings()` | [Environment Variables](env_vars.md) |
+| `settings.py` with constants | environment variables: `os.getenv(...)` in modules and `load_*_settings()` | [FastAPI Environment Variables: a Full List for a Project](env_vars.md) |
 | `django-environ`, `.env` | `pydantic-settings` (`BaseSettings`), or `os.getenv` as in News Hub | [Settings](../02_typing_and_pydantic/settings.md) |
 | `DEBUG = True` | `uvicorn --reload` only in development; `/docs` is open until you turn it off (`DOCS_ENABLED=false`, step 8) | — |
 | `ImproperlyConfigured` at startup | `RuntimeError` from `load_admin_settings()` in `lifespan`: the application does not start | [step 8](../tutorials/08_security/checkpoint.md#mistakes) |

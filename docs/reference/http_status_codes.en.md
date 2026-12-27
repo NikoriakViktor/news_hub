@@ -1,4 +1,11 @@
-# News Hub Response Codes
+---
+title: "FastAPI Status Codes in a Real API: 401, 403, 409, 422"
+description: "Response codes of a finished FastAPI API: from 200 and 202 to 401, 403, 409, 422, 429, 502 and 503, who returns them, with which headers, how to check."
+---
+
+# FastAPI Status Codes in a Real API: 401, 403, 409, 422
+
+**In short.** Created a record: `201`; accepted a long task: `202`; deleted: `204`. No token: `401`; not enough rights: `403`; the data did not pass the check: `422`; too many requests: `429`. The table below has every code a real API returns, with the condition and the headers.
 
 Which codes the final version of the API (`steps/12_ci_cd`) returns, and exactly when. Collected from the code
 ([`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/12_ci_cd/news_hub/api.py),

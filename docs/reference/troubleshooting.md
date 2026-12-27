@@ -1,4 +1,11 @@
-# Типові помилки
+---
+title: "Помилки FastAPI: текст, причина і як виправити"
+description: "Список помилок FastAPI з рішеннями: Could not import module, 422, 500, база й Alembic, Redis, тести, CORS, Telegram, Docker, Compose і GitHub Actions."
+---
+
+# Помилки FastAPI: текст, причина і як виправити
+
+**Коротко.** Скопіюй текст помилки й знайди його на цій сторінці через `Ctrl+F`: поруч причина й дія. Найчастіші випадки: сервер запущено не з тієї папки (`Could not import module`), порт зайнятий (`address already in use`) і дані не пройшли перевірку (`422`, дивися поле `loc`).
 
 Повідомлення → причина → що зробити → де розібрано. Зібрано з розділів «Типові помилки» кроків і частин книги.
 Шукай за текстом помилки (`Ctrl+F`) або за кодом відповіді. Що означає кожен код у News Hub —
@@ -139,7 +146,7 @@
 | `409 Conflict: can't use getUpdates method while webhook is active` | webhook увімкнено, а запущено polling | один токен — один режим | [Polling і webhook](../tutorials/09_telegram_bot/polling_webhook.md) |
 | `POST /api/telegram/webhook` → `503` | немає `BOT_TOKEN` або `TELEGRAM_WEBHOOK_URL` / секрету | так і має бути в режимі polling | [крок 9](../tutorials/09_telegram_bot/checkpoint.md#mistakes) |
 | `RuntimeError: BOT_ADMIN_IDS задано, а адмін-доступ — ні: …` при старті | адміни бота — частина адмін-налаштувань API, а `JWT_SECRET` і `ADMIN_PASSWORD_HASH` не задано | задати обидва або прибрати `BOT_ADMIN_IDS` | [Два входи, одне правило](../08_security/authorization.md#news-hub-two-entries) |
-| `RuntimeError: BOT_ADMIN_IDS — числові id Telegram через кому, …` | у списку `@username`, `chat_id` групи з літерами чи інший символ | числові id користувачів: `1001,2002` | [Змінні середовища](env_vars.md#security) |
+| `RuntimeError: BOT_ADMIN_IDS — числові id Telegram через кому, …` | у списку `@username`, `chat_id` групи з літерами чи інший символ | числові id користувачів: `1001,2002` | [Змінні середовища FastAPI: повний список проєкту](env_vars.md#security) |
 | бот: `Забагато зборів: 5 за 60 с; спробуй через T с.` | `/scrape` має ту саму межу, що й `POST /api/scrape*` (`RATE_LIMIT_REQUESTS` за `RATE_LIMIT_WINDOW`), окремий лічильник на кожного адміна | зачекати; для розробки — більший `RATE_LIMIT_REQUESTS` | [Два входи, одне правило](../08_security/authorization.md#news-hub-two-entries) |
 
 ## Docker { #docker }

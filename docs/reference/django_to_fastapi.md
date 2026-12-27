@@ -1,4 +1,11 @@
-# Від Django до FastAPI
+---
+title: "З Django на FastAPI: що чому відповідає, таблиці"
+description: "Таблиці для переходу з Django і DRF на FastAPI: urls.py, serializers, ORM, міграції, права, middleware, фонові задачі, тести, деплой і що обрати."
+---
+
+# З Django на FastAPI: що чому відповідає, таблиці
+
+**Коротко.** Серіалізатор DRF у FastAPI замінює модель Pydantic, `urls.py` – декоратор `@app.get`, Django ORM – SQLAlchemy, а `makemigrations` – Alembic. Адмінки, входу й налаштувань із коробки FastAPI не має, їх додаєш сам. Нижче відповідність для кожної частини проєкту.
 
 Таблиця відповідностей для тих, хто знає Django і DRF. Праворуч — як це зроблено в News Hub
 (`steps/12_ci_cd`). Той самий API нотаток на обох фреймворках і розбір відмінностей —
@@ -14,11 +21,11 @@ pytest.
 | Django / DRF | FastAPI / News Hub | Докладно |
 |---|---|---|
 | `django-admin startproject`, `startapp` | пакет Python: `news_hub/api.py` (застосунок), `db.py`, `tables.py`, `repository.py`, … | [структура кроку 3](../tutorials/03_sqlalchemy_alembic/index.md) |
-| `manage.py runserver` | `fastapi dev` | [Команди](commands.md#run) |
+| `manage.py runserver` | `fastapi dev` | [Команди FastAPI: fastapi dev, pytest, Alembic, Docker](commands.md#run) |
 | WSGI (`wsgi.py`), Gunicorn | ASGI, uvicorn | [Архітектура](architecture.md#asgi-wsgi) |
-| `INSTALLED_APPS` | імпорти й `app.include_router(...)` | [Шпаргалка FastAPI](fastapi_cheatsheet.md#router) |
+| `INSTALLED_APPS` | імпорти й `app.include_router(...)` | [FastAPI шпаргалка: маршрути, Depends, відповіді, тести](fastapi_cheatsheet.md#router) |
 | `AppConfig.ready()`, сигнал старту | `lifespan` | [`lifespan`](../03_fastapi_core/dependencies_lifecycle.md#lifespan) |
-| `manage.py <команда>` | модуль з `if __name__ == "__main__"`: `python -m news_hub.security`, `python -m news_hub.bot` | [Команди](commands.md#scripts) |
+| `manage.py <команда>` | модуль з `if __name__ == "__main__"`: `python -m news_hub.security`, `python -m news_hub.bot` | [Команди FastAPI: fastapi dev, pytest, Alembic, Docker](commands.md#scripts) |
 | `manage.py shell` | `python`, потім `from news_hub... import ...` | — |
 
 Django-книга: [структура проєкту](https://nikoriak.dev/notes_chat_app/02_django_core/project_structure_full/),
@@ -29,7 +36,7 @@ Django-книга: [структура проєкту](https://nikoriak.dev/note
 | Django / DRF | FastAPI | Докладно |
 |---|---|---|
 | `urls.py`: `path("api/news/<int:pk>/", view)` | `@app.get("/api/news/{news_id}")` над функцією; тип — з анотації `news_id: int` | [Параметри](../03_fastapi_core/path_and_query.md) |
-| `include("app.urls")` з префіксом | `APIRouter(prefix="/api/news")` + `app.include_router(router)` | [Шпаргалка FastAPI](fastapi_cheatsheet.md#router) |
+| `include("app.urls")` з префіксом | `APIRouter(prefix="/api/news")` + `app.include_router(router)` | [FastAPI шпаргалка: маршрути, Depends, відповіді, тести](fastapi_cheatsheet.md#router) |
 | function view / `APIView` | функція-ендпоінт (`def` або `async def`) | [Що таке FastAPI і навіщо він потрібен: простий приклад](../03_fastapi_core/what_is_fastapi.md) |
 | `ViewSet` + `DefaultRouter` | окрема функція на кожен метод і шлях | [FastAPI і DRF](../03_fastapi_core/fastapi_vs_drf.md#mapping) |
 | `@action(detail=True)` | ще один маршрут: `POST /api/news/{news_id}/analyze` | — |
@@ -38,7 +45,7 @@ Django-книга: [структура проєкту](https://nikoriak.dev/note
 | `get_object_or_404(News, pk=pk)` | залежність `get_news_or_404` → `RowDep` | `news_hub/api.py` |
 | `Response(data, status=201)` | `return obj` + `status_code=201` у декораторі | [Відповіді](fastapi_cheatsheet.md#responses) |
 | `raise NotFound(...)` / `Http404` | `raise HTTPException(404, detail=...)` | [Коди News Hub](http_status_codes.md) |
-| `APPEND_SLASH` | маршрут без `/` у кінці; `/api/news/` → `307` | [Шпаргалка FastAPI](fastapi_cheatsheet.md#routes) |
+| `APPEND_SLASH` | маршрут без `/` у кінці; `/api/news/` → `307` | [FastAPI шпаргалка: маршрути, Depends, відповіді, тести](fastapi_cheatsheet.md#routes) |
 
 Django-книга: [маршрутизація](https://nikoriak.dev/notes_chat_app/02_django_core/url_routing_full/),
 [views](https://nikoriak.dev/notes_chat_app/02_django_core/views_full/),
@@ -76,9 +83,9 @@ Django-книга: [серіалізатори](https://nikoriak.dev/notes_chat_
 | `select_related` / `prefetch_related` | `joinedload` / `selectinload`; лінивий зв'язок в async → `MissingGreenlet` | [`from_attributes` і SQLAlchemy](../02_typing_and_pydantic/config_dict.md#from-attributes) |
 | `transaction.atomic()`, `ATOMIC_REQUESTS` | сесія на запит `get_db`: `COMMIT` або `ROLLBACK` | [Сесія на запит](../tutorials/03_sqlalchemy_alembic/session_per_request.md) |
 | `save()` | `session.add(obj)`, `await session.flush()` (SQL зараз), `COMMIT` — у `get_db` | [`flush`](../tutorials/03_sqlalchemy_alembic/session_per_request.md#flush) |
-| `DATABASES` у `settings.py` | `DATABASE_URL` → `create_async_engine(...)` | [Змінні середовища](env_vars.md) |
+| `DATABASES` у `settings.py` | `DATABASE_URL` → `create_async_engine(...)` | [Змінні середовища FastAPI: повний список проєкту](env_vars.md) |
 | `makemigrations` | `alembic revision --autogenerate -m "…"` (і **прочитати** міграцію) | [Alembic міграції: upgrade, downgrade і PostgreSQL](../tutorials/03_sqlalchemy_alembic/alembic.md) |
-| `migrate` | `alembic upgrade head` | [Команди](commands.md#alembic) |
+| `migrate` | `alembic upgrade head` | [Команди FastAPI: fastapi dev, pytest, Alembic, Docker](commands.md#alembic) |
 | `makemigrations --check` | `alembic check` (у CI) | [крок 12](../tutorials/12_ci_cd/what_to_check.md) |
 
 Django-книга: [ORM](https://nikoriak.dev/notes_chat_app/03_database_and_orm/django_orm_full/),
@@ -108,7 +115,7 @@ Django-книга: [вхід, сесії, права](https://nikoriak.dev/notes
 
 | Django | FastAPI / News Hub | Докладно |
 |---|---|---|
-| `settings.py` з константами | змінні середовища: `os.getenv(...)` у модулях і `load_*_settings()` | [Змінні середовища](env_vars.md) |
+| `settings.py` з константами | змінні середовища: `os.getenv(...)` у модулях і `load_*_settings()` | [Змінні середовища FastAPI: повний список проєкту](env_vars.md) |
 | `django-environ`, `.env` | `pydantic-settings` (`BaseSettings`) — або `os.getenv`, як у News Hub | [Налаштування](../02_typing_and_pydantic/settings.md) |
 | `DEBUG = True` | `uvicorn --reload` лише в розробці; `/docs` відкрита, доки її не вимкнеш (`DOCS_ENABLED=false`, крок 8) | — |
 | `ImproperlyConfigured` при старті | `RuntimeError` з `load_admin_settings()` у `lifespan`: застосунок не стартує | [крок 8](../tutorials/08_security/checkpoint.md#mistakes) |

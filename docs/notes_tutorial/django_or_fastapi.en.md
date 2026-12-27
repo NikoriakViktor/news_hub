@@ -9,7 +9,7 @@ description: "Django vs FastAPI compared on the same notes project: what Django 
 
 > Route ["Zero to Hero: Notes"](index.md) · chapter 23 of 24 · [← 22. FastAPI Cloud: Deployment](22_cloud.md) · [24. What's Next: a News Aggregator →](next.md)
 > There is no code in this chapter, only the conclusions from the whole route.
-> Theory: [FastAPI vs Django vs Flask: Which Should You Use?](../03_fastapi_core/fastapi_flask_django.md), [FastAPI and DRF](../03_fastapi_core/fastapi_vs_drf.md), [From Django to FastAPI](../reference/django_to_fastapi.md).
+> Theory: [FastAPI vs Django vs Flask: Which Should You Use?](../03_fastapi_core/fastapi_flask_django.md), [FastAPI and DRF](../03_fastapi_core/fastapi_vs_drf.md), [Django to FastAPI: What Maps to What for DRF Developers](../reference/django_to_fastapi.md).
 
 > **What you will take away from this chapter.** You will be able to explain what Django gives you "out of the box" and what you assemble yourself in FastAPI, and why that is neither a minus nor a plus but a **choice**. You will learn to look at a task and decide which framework fits it, not "which one is better".
 

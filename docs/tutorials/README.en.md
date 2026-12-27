@@ -68,6 +68,6 @@ flowchart TD
 
 "Tests" is how many `pytest -q` passes in the step's folder (without the tests that need Docker or a real LLM).
 
-Next is [step 0](00_first_api/index.md), which starts with the story of Taras's bot. Never written an API? It explains in simple words what a client, a server and an API are, you will run your first server of 13 lines and [What to Know: 14 Questions](00_first_api/readiness.md) before step 1. If you came from the notes route, read the story of step 0, take the self-check and move on to step 1. Before you start: [Setup](../00_getting_started/local_setup.md).
+Next is [step 0](00_first_api/index.md), which starts with the story of Taras's bot. Never written an API? It explains in simple words what a client, a server and an API are, you will run your first server of 13 lines and [What to Know: 14 Questions](00_first_api/readiness.md) before step 1. If you came from the notes route, read the story of step 0, take the self-check and move on to step 1. Before you start: [Install FastAPI in a Virtual Environment and Run a Project](../00_getting_started/local_setup.md).
 
 **Official documentation:** [Tutorial — User Guide](https://fastapi.tiangolo.com/tutorial/): the official order of topics.

@@ -1,4 +1,11 @@
-# FastAPI Cheat Sheet
+---
+title: "FastAPI Cheat Sheet: Routes, Depends, Responses, Tests"
+description: "A FastAPI cheat sheet with checked examples: running, routes, parameters, status codes, Depends, lifespan, middleware, APIRouter, background tasks and tests."
+---
+
+# FastAPI Cheat Sheet: Routes, Depends, Responses, Tests
+
+**In short.** The essentials: `@app.get("/items/{id}")` creates a route, the type of an argument checks the data, `Depends` gives shared dependencies, `HTTPException` returns an error, and `TestClient` tests all this without a server. For development run `fastapi dev`. Every example below was really run.
 
 All snippets are from [`examples/reference/cheatsheet_check.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/reference/cheatsheet_check.py):
 the script runs each one through `TestClient`, and the "→" lines below are its output (FastAPI 0.166, Pydantic 2.14; checked on 2026-12-09).
@@ -325,7 +332,7 @@ background tasks, a real server does not. News Hub uses `202` + `job_id` and the
 | an asynchronous client | `httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")` | [step 5](../tutorials/05_api_testing/async_client.md) |
 | `lifespan` for `AsyncClient` | `async with app.router.lifespan_context(app):` | below |
 | replacing a dependency | `app.dependency_overrides[dep] = fake` → `.clear()` in a fixture | [Dependencies](../03_fastapi_core/dependencies.md#mistakes) |
-| markers | `pytest -m unit`, `-m integration`, `-m llm`, `-m docker` | [Commands](commands.md#tests) |
+| markers | `pytest -m unit`, `-m integration`, `-m llm`, `-m docker` | [FastAPI Commands: fastapi dev, pytest, Alembic, Docker](commands.md#tests) |
 
 ```python
 async def async_check() -> None:
@@ -356,7 +363,7 @@ Measurements: [Architecture](architecture.md#endpoint-types) and [step 1](../tut
 
 ## What's next { #next }
 
-- [Pydantic Cheat Sheet](pydantic_cheatsheet.md): the models behind parameters and responses.
+- [Pydantic v2 Cheat Sheet: Field, Validators, ConfigDict](pydantic_cheatsheet.md): the models behind parameters and responses.
 - [FastAPI Basics: Endpoints, Parameters, Pydantic, Depends](../03_fastapi_core/README.md): the same with explanations.
 
 **Official documentation:** [Tutorial — User Guide](https://fastapi.tiangolo.com/tutorial/): the official order of topics; [Reference](https://fastapi.tiangolo.com/reference/): all classes and parameters.

@@ -1,4 +1,11 @@
-# Змінні середовища
+---
+title: "Змінні середовища FastAPI: повний список проєкту"
+description: "Усі змінні середовища готового проєкту FastAPI: база, Redis, LLM, JWT, Telegram і Compose, значення за замовчуванням, коли читаються і як задати в .env."
+---
+
+# Змінні середовища FastAPI: повний список проєкту
+
+**Коротко.** Базу задає `DATABASE_URL`, Redis – `REDIS_URL`, мовну модель – `LLM_PROVIDER` і ключ, а вхід адміна – `JWT_SECRET` та хеш пароля. Одні змінні читаються під час імпорту, інші під час старту, тому після зміни `.env` перезапусти застосунок. Нижче повна таблиця зі значеннями за замовчуванням.
 
 Усі змінні фінальної версії (`steps/12_ci_cd`): хто їх читає, що буде без них і з якого кроку вони є. Список
 зібрано з коду, не з `README`:
@@ -131,7 +138,7 @@ grep -n '\${\?[A-Z_]\+' docker-compose.yml Dockerfile scripts/*.sh .env.example
 `LOGIN_FAIL_LIMIT`, `LOGIN_FAIL_WINDOW`, `WEBHOOK_SECRET`, `LLM_PROVIDER`, `GEMINI_API_KEY`, `BOT_*`, `TELEGRAM_*`,
 `HTTP_PORT`, `DOCS_ENABLED=false`. Compose читає `.env` двічі:
 для `${…}` у `docker-compose.yml` і як `env_file` для `api`, `migrate`, `bot`. Створити з випадковими секретами —
-`python scripts/make_env.py` ([Команди](commands.md#scripts)). Сам застосунок `.env` не читає: локально змінні
+`python scripts/make_env.py` ([Команди FastAPI: fastapi dev, pytest, Alembic, Docker](commands.md#scripts)). Сам застосунок `.env` не читає: локально змінні
 задають через `export`.
 
 **Офіційна документація:** [Settings and Environment Variables](https://fastapi.tiangolo.com/uk/advanced/settings/) — налаштування через Pydantic; [Pydantic: Settings](https://pydantic.dev/docs/validation/latest/concepts/pydantic_settings/) — змінні середовища.

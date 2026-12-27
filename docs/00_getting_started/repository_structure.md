@@ -1,4 +1,11 @@
-# Структура репозиторію
+---
+title: "Проєкт FastAPI на GitHub: які папки й файли в ньому"
+description: "Структура репозиторію з проєктом FastAPI: папки steps, examples і docs, які файли додає кожен крок і чому кроки зберігаються копіями, а не гілками."
+---
+
+# Проєкт FastAPI на GitHub: які папки й файли в ньому
+
+**Коротко.** У репозиторії кожен крок – окрема папка `steps/NN_*` з повним проєктом, `examples/` містить короткі приклади, а `docs/` текст книги. Кроки зроблені копіями, а не гілками Git: так будь-який відкривається одразу, а два сусідні можна порівняти поруч.
 
 ```text
 news_hub/
@@ -50,6 +57,6 @@ steps/NN_*/
 
 Кожен крок — окрема папка, а не гілка чи тег. Так будь-який крок відкривається одразу, без `git checkout`,
 два кроки видно поруч у редакторі, а CI перевіряє всі кроки одночасно (`steps.yml`).
-Різницю між кроками показує `git diff --no-index` — див. [Як читати кроки](how_to_use.md#compare).
+Різницю між кроками показує `git diff --no-index` — див. [Як читати код кроків](how_to_use.md#compare).
 
 **Офіційна документація:** [Bigger Applications](https://fastapi.tiangolo.com/uk/tutorial/bigger-applications/) — як ділити застосунок на файли; [Workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) — з чого складається `steps.yml`.

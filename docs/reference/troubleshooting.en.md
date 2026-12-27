@@ -1,4 +1,11 @@
-# Common Errors
+---
+title: "FastAPI Errors List: Message, Cause and How to Fix"
+description: "A list of FastAPI errors with solutions: Could not import module, 422, 500, the database and Alembic, Redis, tests, CORS, Telegram, Docker, Compose and CI."
+---
+
+# FastAPI Errors List: Message, Cause and How to Fix
+
+**In short.** Copy the error text and find it on this page with `Ctrl+F`: the cause and the action are next to it. The most common cases: the server was started from the wrong folder (`Could not import module`), the port is busy (`address already in use`) and the data did not pass the check (`422`, look at the `loc` field).
 
 Message → cause → what to do → where it is covered. Collected from the "common errors" sections of the book's steps and parts.
 Search by the error text (`Ctrl+F`) or by the response code. What each code means in News Hub:
@@ -139,7 +146,7 @@ Search by the error text (`Ctrl+F`) or by the response code. What each code mean
 | `409 Conflict: can't use getUpdates method while webhook is active` | the webhook is on and polling was started | one token, one mode | [Polling and webhook](../tutorials/09_telegram_bot/polling_webhook.md) |
 | `POST /api/telegram/webhook` → `503` | no `BOT_TOKEN` or `TELEGRAM_WEBHOOK_URL` / secret | this is expected in polling mode | [step 9](../tutorials/09_telegram_bot/checkpoint.md#mistakes) |
 | `RuntimeError: BOT_ADMIN_IDS задано, а адмін-доступ — ні: …` ("BOT_ADMIN_IDS is set but admin access is not") at startup | bot admins are part of the API admin settings, and `JWT_SECRET` and `ADMIN_PASSWORD_HASH` are not set | set both or remove `BOT_ADMIN_IDS` | [Two entry points, one rule](../08_security/authorization.md#news-hub-two-entries) |
-| `RuntimeError: BOT_ADMIN_IDS — числові id Telegram через кому, …` ("numeric Telegram ids separated by commas") | the list has a `@username`, a group `chat_id` with letters or another character | numeric user ids: `1001,2002` | [Environment Variables](env_vars.md#security) |
+| `RuntimeError: BOT_ADMIN_IDS — числові id Telegram через кому, …` ("numeric Telegram ids separated by commas") | the list has a `@username`, a group `chat_id` with letters or another character | numeric user ids: `1001,2002` | [FastAPI Environment Variables: a Full List for a Project](env_vars.md#security) |
 | the bot: `Забагато зборів: 5 за 60 с; спробуй через T с.` ("Too many scrapes: 5 per 60 s; try again in T s.") | `/scrape` has the same limit as `POST /api/scrape*` (`RATE_LIMIT_REQUESTS` per `RATE_LIMIT_WINDOW`), with a separate counter for each admin | wait; for development use a larger `RATE_LIMIT_REQUESTS` | [Two entry points, one rule](../08_security/authorization.md#news-hub-two-entries) |
 
 ## Docker { #docker }

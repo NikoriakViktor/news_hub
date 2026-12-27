@@ -1,4 +1,11 @@
-# Pydantic Cheat Sheet
+---
+title: "Pydantic v2 Cheat Sheet: Field, Validators, ConfigDict"
+description: "A Pydantic 2 cheat sheet with checked examples: Field limits, field_validator and model_validator, ConfigDict, model_dump, types, settings and errors."
+---
+
+# Pydantic v2 Cheat Sheet: Field, Validators, ConfigDict
+
+**In short.** Set limits of a field with `Field`, a rule for one field with `@field_validator`, and for several together with `@model_validator`. `model_validate()` checks the data, `model_dump()` returns a dictionary, and the general settings are in `ConfigDict`. A validator must always return a value.
 
 Pydantic 2.14 and pydantic-settings 2.16 (as of 2026-12-09). The snippets are from
 [`examples/reference/cheatsheet_check.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/reference/cheatsheet_check.py),
@@ -176,7 +183,7 @@ jwt_secret              → ********** | get_secret_value: 32 символи
 | one instance | `@lru_cache` around `Settings()` |
 
 News Hub reads variables through `os.getenv` and the `load_*_settings()` functions; the list and default values are in
-[Environment Variables](env_vars.md). The approach with `BaseSettings`: [Settings](../02_typing_and_pydantic/settings.md).
+[FastAPI Environment Variables: a Full List for a Project](env_vars.md). The approach with `BaseSettings`: [Settings](../02_typing_and_pydantic/settings.md).
 
 ## Errors { #errors }
 
@@ -191,7 +198,7 @@ In detail: [`ValidationError`](../02_typing_and_pydantic/validation_error.md).
 
 ## What's next { #next }
 
-- [FastAPI Cheat Sheet](fastapi_cheatsheet.md): where these models become parameters and responses.
+- [FastAPI Cheat Sheet: Routes, Depends, Responses, Tests](fastapi_cheatsheet.md): where these models become parameters and responses.
 - [Migrating from Pydantic 1](../02_typing_and_pydantic/pydantic_models.md#migration).
 
 **Official documentation:** [Pydantic: Models](https://pydantic.dev/docs/validation/latest/concepts/models/): validation and serialization; [Pydantic: Fields](https://pydantic.dev/docs/validation/latest/concepts/fields/): field constraints; [Pydantic: Validators](https://pydantic.dev/docs/validation/latest/concepts/validators/): your own rules.

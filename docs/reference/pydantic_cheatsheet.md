@@ -1,4 +1,11 @@
-# Шпаргалка Pydantic
+---
+title: "Pydantic шпаргалка: Field, валідатори, ConfigDict"
+description: "Шпаргалка Pydantic 2 з перевіреними прикладами: обмеження Field, field_validator і model_validator, ConfigDict, model_dump, типи, налаштування й помилки."
+---
+
+# Pydantic шпаргалка: Field, валідатори, ConfigDict
+
+**Коротко.** Обмеження поля задавай через `Field`, правило для одного поля – через `@field_validator`, для кількох разом – через `@model_validator`. Дані перевіряє `model_validate()`, словник повертає `model_dump()`, а загальні налаштування лежать у `ConfigDict`. Валідатор завжди має повертати значення.
 
 Pydantic 2.14 і pydantic-settings 2.16 (станом на 2026-12-09). Фрагменти — з
 [`examples/reference/cheatsheet_check.py`](https://github.com/NikoriakViktor/news_hub/blob/main/examples/reference/cheatsheet_check.py),
@@ -189,7 +196,7 @@ News Hub читає змінні через `os.getenv` і функції `load_
 
 ## Що далі { #next }
 
-- [Шпаргалка FastAPI](fastapi_cheatsheet.md) — де ці моделі стають параметрами й відповідями.
+- [FastAPI шпаргалка: маршрути, Depends, відповіді, тести](fastapi_cheatsheet.md) — де ці моделі стають параметрами й відповідями.
 - [Міграція з Pydantic 1](../02_typing_and_pydantic/pydantic_models.md#migration).
 
 **Офіційна документація:** [Pydantic: Models](https://pydantic.dev/docs/validation/latest/concepts/models/) — перевірка й серіалізація; [Pydantic: Fields](https://pydantic.dev/docs/validation/latest/concepts/fields/) — обмеження полів; [Pydantic: Validators](https://pydantic.dev/docs/validation/latest/concepts/validators/) — власні правила.

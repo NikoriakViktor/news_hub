@@ -1,4 +1,11 @@
-# Glossary
+---
+title: "Backend Terms Explained: a FastAPI and API Glossary"
+description: "Backend development terms in plain words: ASGI, bcrypt, cache-aside, JWT, middleware, ORM, SSRF, webhook and others, with a link to a chapter with code."
+---
+
+# Backend Terms Explained: a FastAPI and API Glossary
+
+**In short.** Here are short explanations of the terms you meet when building an API in Python: a one-sentence definition and a link to the place with an example. Look for the word you need with `Ctrl+F`.
 
 The book's terms: a short definition and where it is covered. First the Latin-script terms, alphabetically, then the other terms (in the order of the Ukrainian original). Django terms
 are in the [glossary of the Django book](https://nikoriak.dev/notes_chat_app/en/GLOSSARY/).
@@ -10,7 +17,7 @@ are in the [glossary of the Django book](https://nikoriak.dev/notes_chat_app/en/
 | **Alembic** | schema migrations for SQLAlchemy: `revision --autogenerate`, `upgrade head`, `check` | [step 3](../tutorials/03_sqlalchemy_alembic/alembic.md) |
 | **`Annotated`** | `Annotated[T, metadata]`: the type first, then `Query(...)`, `Depends(...)`, `Field(...)` | [Type annotations](../02_typing_and_pydantic/type_hints.md#annotated) |
 | **API Gateway** | a single entry point in front of several services: TLS, routing, limits | [Architecture](architecture.md#microservices) |
-| **APIRouter** | a group of routes with a shared prefix, tags and dependencies | [FastAPI Cheat Sheet](fastapi_cheatsheet.md#router) |
+| **APIRouter** | a group of routes with a shared prefix, tags and dependencies | [FastAPI Cheat Sheet: Routes, Depends, Responses, Tests](fastapi_cheatsheet.md#router) |
 | **ASGI** | the interface between an async server (uvicorn) and an application (FastAPI): HTTP, WebSocket, lifespan | [Architecture](architecture.md#asgi-wsgi) |
 | **`BackgroundTasks`** | functions that FastAPI runs in the same process after the response is sent | [step 4](../tutorials/04_middleware_redis/background_jobs.md) |
 | **bcrypt** | a slow password hash with a salt and a number of rounds (`$2b$12$…`) | [step 8](../tutorials/08_security/admin_jwt.md) |
@@ -21,7 +28,7 @@ are in the [glossary of the Django book](https://nikoriak.dev/notes_chat_app/en/
 | **CORS** | browser rules about which sites may read API responses; the server allows it with `Access-Control-*` headers | [FastAPI CORS Error: What It Means and How to Fix It](../06_middleware_cache_jobs/cors.md) |
 | **`Depends`** | a dependency declaration: FastAPI calls the function and passes the result into the endpoint | [Dependencies](../03_fastapi_core/dependencies.md) |
 | **DI** | Dependency Injection: code receives resources from outside instead of creating them, so they are easy to replace in tests | [Dependencies](../03_fastapi_core/dependencies.md) |
-| **`dependency_overrides`** | a dictionary "dependency → replacement" for tests | [FastAPI Cheat Sheet](fastapi_cheatsheet.md#depends) |
+| **`dependency_overrides`** | a dictionary "dependency → replacement" for tests | [FastAPI Cheat Sheet: Routes, Depends, Responses, Tests](fastapi_cheatsheet.md#depends) |
 | **event loop** | one thread switches between coroutines while they wait for I/O | [Architecture](architecture.md#endpoint-types) |
 | **`exclude_unset`** | `model_dump(exclude_unset=True)`: only the fields the client sent; the basis of `PATCH` | [Pydantic 2 Models](../02_typing_and_pydantic/pydantic_models.md#exclude-unset) |
 | **fakeredis** | a Redis in process memory for tests; `REDIS_URL=fakeredis://` | [step 4](../tutorials/04_middleware_redis/index.md) |
@@ -61,12 +68,12 @@ are in the [glossary of the Django book](https://nikoriak.dev/notes_chat_app/en/
 | **SSE** | Server-Sent Events: a stream of events from the server in one HTTP response | [API styles](../01_http_and_rest/api_styles.md#sse) |
 | **SSRF** | at a client's request the server calls a place it should not: `localhost`, the internal network, cloud metadata | [step 8](../tutorials/08_security/ssrf.md) |
 | **Starlette** | the ASGI toolkit FastAPI is built on | [What Is FastAPI Used For? Explained in Simple Words](../03_fastapi_core/what_is_fastapi.md) |
-| **`TestClient`** | an HTTPX client that calls the application without a network; with `with` it runs `lifespan` | [FastAPI Cheat Sheet](fastapi_cheatsheet.md#testing) |
+| **`TestClient`** | an HTTPX client that calls the application without a network; with `with` it runs `lifespan` | [FastAPI Cheat Sheet: Routes, Depends, Responses, Tests](fastapi_cheatsheet.md#testing) |
 | **threadpool** | the pool of threads (40) where FastAPI runs `def` endpoints and synchronous dependencies | [Architecture](architecture.md#endpoint-types) |
 | **TTL** | the lifetime of a key in Redis; after it the key disappears by itself | [step 4](../tutorials/04_middleware_redis/cache.md) |
 | **`TypedDict`** | a dictionary with known keys and types, for mypy and Pydantic | [step 2](../tutorials/02_typing_pydantic/type_hints_typeddict.md) |
 | **Unit of Work** | all changes of one operation go in one transaction: `COMMIT` together or `ROLLBACK` together | [Architecture](architecture.md#uow) |
-| **uvicorn** | the ASGI server that runs News Hub | [Commands](commands.md#run) |
+| **uvicorn** | the ASGI server that runs News Hub | [FastAPI Commands: fastapi dev, pytest, Alembic, Docker](commands.md#run) |
 | **WSGI** | the synchronous interface between server and application (Django without async, Flask) | [Architecture](architecture.md#asgi-wsgi) |
 | **WebSocket** | a two-way connection over HTTP for messages in both directions | [API styles](../01_http_and_rest/api_styles.md#websocket) |
 | **`X-Forwarded-For`** | a proxy header with the client's IP; trust only your own nginx (`FORWARDED_ALLOW_IPS`) | [step 11](../tutorials/11_compose_deploy/nginx_real_ip.md) |
