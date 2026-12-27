@@ -1,4 +1,11 @@
-# Zero to Hero: the Route
+---
+title: "FastAPI Project from Scratch: News Aggregator in 15 Steps"
+description: "A step-by-step FastAPI project: a news aggregator from a parser to a server. Pydantic, PostgreSQL, Redis, tests, an LLM, a Telegram bot, Docker and CI."
+---
+
+# FastAPI Project from Scratch: News Aggregator in 15 Steps
+
+**In short.** Here you build a real FastAPI project, the news aggregator News Hub. First a script becomes an API, then come data checks, a database, a cache, tests, a language model, a Telegram bot and Docker. Every step has a folder with working code, so you can run and compare.
 
 An introductory step 0 and 15 steps from a parser to production. Each step is a `steps/NN_*` folder with a complete working project;
 the step's page explains what changed compared with the previous one, and why.
@@ -61,6 +68,6 @@ flowchart TD
 
 "Tests" is how many `pytest -q` passes in the step's folder (without the tests that need Docker or a real LLM).
 
-Next is [step 0](00_first_api/index.md), which starts with the story of Taras's bot. Never written an API? It explains in simple words what a client, a server and an API are, you will run your first server of 13 lines and [check yourself](00_first_api/readiness.md) before step 1. If you came from the notes route, read the story of step 0, take the self-check and move on to step 1. Before you start: [Setup](../00_getting_started/local_setup.md).
+Next is [step 0](00_first_api/index.md), which starts with the story of Taras's bot. Never written an API? It explains in simple words what a client, a server and an API are, you will run your first server of 13 lines and [What to Know: 14 Questions](00_first_api/readiness.md) before step 1. If you came from the notes route, read the story of step 0, take the self-check and move on to step 1. Before you start: [Setup](../00_getting_started/local_setup.md).
 
 **Official documentation:** [Tutorial — User Guide](https://fastapi.tiangolo.com/tutorial/): the official order of topics.

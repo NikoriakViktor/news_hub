@@ -1,4 +1,11 @@
-# Check Yourself before Step 1
+---
+title: "What to Know Before Learning FastAPI: a 14-Question Check"
+description: "What to know before learning FastAPI: 14 questions with answers on Python, the terminal and venv, git, HTTP with JSON and SQL, and where to catch up."
+---
+
+# What to Know Before Learning FastAPI: a 14-Question Check
+
+**In short.** Before FastAPI you need a confident grasp of the Python basics: functions, dictionaries, classes and exceptions. You will also need a terminal with `venv` and `pip`, git, a basic idea of HTTP with JSON, and SQL from step 3 on. If one or two topics are weak, catch up on those and start.
 
 > Step 0 · section 2 of 2. No code: 14 questions with answers on five topics.
 

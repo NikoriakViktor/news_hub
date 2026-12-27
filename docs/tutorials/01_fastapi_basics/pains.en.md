@@ -1,4 +1,11 @@
-# What Hurts: FastAPI over Dictionaries
+---
+title: "FastAPI Returning dict: 5 Problems Without a Pydantic Model"
+description: "Why returning a dict from FastAPI hurts: bad data reaches the client, /docs knows no fields, errors are found late. Five problems shown on real runs."
+---
+
+# FastAPI Returning dict: 5 Problems Without a Pydantic Model
+
+**In short.** FastAPI checks only what is described with types. If an endpoint returns `list[dict]`, an empty title or a broken address reaches the client with code `200`, and `/docs` shows no fields. The way out is to describe the news item with a Pydantic model, which is the next step.
 
 > Step 1 · section 7 of 7. Code: [`tests/test_api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_fastapi_basics/tests/test_api.py), the `test_pain_*` tests.
 > Theory: [Part II. The FastAPI Core → what FastAPI will not solve](../../03_fastapi_core/README.md#limits).

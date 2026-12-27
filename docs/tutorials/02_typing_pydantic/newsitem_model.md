@@ -1,4 +1,11 @@
-# Pydantic: модель `NewsItem`
+---
+title: "Pydantic приклад: модель новини з валідаторами"
+description: "Модель Pydantic на реальному прикладі: поля, Field, Literal, HttpUrl, field_validator, читання ValidationError, model_dump і JSON Schema для новини."
+---
+
+# Pydantic приклад: модель новини з валідаторами
+
+**Коротко.** Опиши новину класом від `BaseModel`: тип кожного поля, межі через `Field`, дозволені значення через `Literal`, а складніші правила через `@field_validator`. Pydantic сам перетворить рядок `"14:19"` на час, а рядок адреси на `HttpUrl`. Якщо щось не так, одна помилка перелічить усі порушення.
 
 > Крок 2 · розділ 2 з 4. Код: [`news_hub/models.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/02_typing_pydantic/news_hub/models.py).
 > Теорія: [Pydantic BaseModel: Field, model_validate і model_dump](../../02_typing_and_pydantic/pydantic_models.md), [Валідатори](../../02_typing_and_pydantic/validators.md), [URL і дати](../../02_typing_and_pydantic/special_types.md), [Pydantic ConfigDict](../../02_typing_and_pydantic/config_dict.md).
@@ -442,7 +449,7 @@ print(item.model_dump(mode="json"))
 
 ## JSON Schema: опис моделі для інших програм { #json-schema }
 
-Модель знає все про свої поля. Цим знанням можна поділитися з програмами, які Python не читають. З моделі Pydantic будує **JSON Schema** — машинний опис полів і обмежень у форматі JSON. FastAPI вставить його у `/docs` і OpenAPI-схему ([`NewsItem` в API](newsitem_in_api.md#docs)), а клієнт іншою мовою згенерує з нього свої класи:
+Модель знає все про свої поля. Цим знанням можна поділитися з програмами, які Python не читають. З моделі Pydantic будує **JSON Schema** — машинний опис полів і обмежень у форматі JSON. FastAPI вставить його у `/docs` і OpenAPI-схему ([FastAPI і Pydantic: як замінити dict моделлю в API](newsitem_in_api.md#docs)), а клієнт іншою мовою згенерує з нього свої класи:
 
 ```python
 schema = NewsItem.model_json_schema()
@@ -552,4 +559,4 @@ item.model_copy(update={"title": "x", "lang": "en"})
 
 ## Що далі { #next }
 
-`NewsItem` уміє перевірити **одну** новину. Але парсер повертає їх десятки, і серед них можуть бути погані. Природне наступне питання — що робити з тими, що не пройшли: [Межа довіри](trust_boundary.md).
+`NewsItem` уміє перевірити **одну** новину. Але парсер повертає їх десятки, і серед них можуть бути погані. Природне наступне питання — що робити з тими, що не пройшли: [Валідація даних у Python: як відсіяти погані записи](trust_boundary.md).

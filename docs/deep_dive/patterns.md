@@ -496,7 +496,7 @@ flowchart TD
 (RSS у кроці 6, світові стрічки в кроці 9) не міг «забути» перевірку доменів. Дані, яким не віримо, — HTML
 чужого сайту, RSS, відповідь моделі, тіло запиту, заголовок новини в промпті (між `<news>` і `</news>`).
 
-**Крок:** 2, [Межа довіри](../tutorials/02_typing_pydantic/trust_boundary.md); LLM — 7,
+**Крок:** 2, [Валідація даних у Python: як відсіяти погані записи](../tutorials/02_typing_pydantic/trust_boundary.md); LLM — 7,
 [Промпт-ін'єкція](../tutorials/07_llm_api/prompt_injection.md).
 
 ## Fail-fast і вимкнена частина { #fail-fast }

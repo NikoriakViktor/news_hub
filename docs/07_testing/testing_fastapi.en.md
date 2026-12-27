@@ -318,7 +318,7 @@ def get_store() -> Iterator[NewsStore]:
 StoreDep = Annotated[NewsStore, Depends(get_store, scope="lifespan")]
 ```
 
-`scope="lifespan"` (FastAPI 0.166+) means: FastAPI calls `get_store` **once at application startup**, all requests get the same object, and the code after `yield` runs at shutdown. An everyday analogy is the storeroom of a café: it is opened in the morning, before the first visitor, and the same things are handed out from it all day; an ordinary dependency is coffee brewed anew for every order. How this dependency is made and why it is better than a global variable is in [step 1, "Storage through `Depends` and a lifespan dependency"](../tutorials/01_fastapi_basics/depends_and_lifespan.md#depends).
+`scope="lifespan"` (FastAPI 0.166+) means: FastAPI calls `get_store` **once at application startup**, all requests get the same object, and the code after `yield` runs at shutdown. An everyday analogy is the storeroom of a café: it is opened in the morning, before the first visitor, and the same things are handed out from it all day; an ordinary dependency is coffee brewed anew for every order. How this dependency is made and why it is better than a global variable is in [step 1, "Shared Resource: Depends with Lifespan Scope"](../tutorials/01_fastapi_basics/depends_and_lifespan.md#depends).
 
 One rule for tests follows from this: **FastAPI takes the value of a lifespan dependency at startup**. So it reads the override at startup too. Let us check it on a small application: an SMTP connection pool is a lifespan dependency, and the `/pool` endpoint says which pool it got.
 

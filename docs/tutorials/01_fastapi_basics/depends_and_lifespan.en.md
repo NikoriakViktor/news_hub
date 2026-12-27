@@ -1,4 +1,11 @@
-# Storage through `Depends` and a Lifespan Dependency
+---
+title: "FastAPI Shared Resource: Depends with Lifespan Scope"
+description: "How to create a resource once in FastAPI and give it to every endpoint: a yield dependency with lifespan scope, test overrides, and why not a global."
+---
+
+# FastAPI Shared Resource: Depends with Lifespan Scope
+
+**In short.** Create a resource that every request needs in a dependency with `yield` and `scope="lifespan"`: the code before `yield` runs when the server starts, the code after it when the server stops. An endpoint asks for it through `Depends`, and a test replaces it in one line with `dependency_overrides`. A global variable cannot do that.
 
 > Step 1 · section 2 of 7. Code: [`news_hub/store.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_fastapi_basics/news_hub/store.py), [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_fastapi_basics/news_hub/api.py).
 > Theory: [Dependencies: `Depends` and `lifespan`](../../03_fastapi_core/dependencies.md).
@@ -81,7 +88,7 @@ Let us read it part by part:
 - `self._items` is a dictionary where the key is the `url` of a news item and the value is the item itself (also a dictionary, as the parser gave it). The underscore at the start of the name means "internal, do not touch from outside".
 - `add_many` adds a news item only if there is no such `url` yet, and counts how many it really added. In Mongo `$setOnInsert` + `upsert` did the same.
 - `find` filters: the condition `not category or item["category"] == category` means "if no category is given, let everything through, otherwise only a match". The slice `[skip:skip + limit]` at the end is the pagination.
-- The dictionary from the parser has no language or source. So `guess_lang` and `guess_source` **guess** them from the URL string. This works on the snapshot, but it is a patch: where it breaks is shown in [What Hurts](pains.md).
+- The dictionary from the parser has no language or source. So `guess_lang` and `guess_source` **guess** them from the URL string. This works on the snapshot, but it is a patch: where it breaks is shown in [Why Not dict: 5 Problems](pains.md).
 - `count`, `stats`, `clear`: how many news items, statistics by category, language and source, clearing (returns how many were deleted).
 
 ??? question "Think: you collected the same 168 news items from the snapshot twice in a row. How many news items will be in the storage, and what will the second `add_many` return?"
@@ -408,6 +415,6 @@ In step 3 `get_store` will give way to a database session, and the endpoints wil
     3. `app.dependency_overrides[get_scrapers] = lambda: {...}` with a fake; after the test, `app.dependency_overrides.clear()`.
     4. They get the storage through `Depends` and use only its methods (`find`, `add_many`, `count`…). `get_store` and the storage class will change, not the endpoints.
 
-**Next:** [The Parser: from HTML to News](parser.md). There is a storage, but where does the news in it come from? First we will take apart `parse_rbc_news`, which gets it from an rbc.ua page, and then give Taras a "refresh" button.
+**Next:** [Python News Scraper Example with BeautifulSoup](parser.md). There is a storage, but where does the news in it come from? First we will take apart `parse_rbc_news`, which gets it from an rbc.ua page, and then give Taras a "refresh" button.
 
 **Official documentation:** [Dependencies](https://fastapi.tiangolo.com/tutorial/dependencies/): `Depends` and `Annotated` aliases; [Dependencies with yield](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-with-yield/): opening and closing a resource, `scope`; [Lifespan Events](https://fastapi.tiangolo.com/advanced/events/): application startup and shutdown; [Advanced Dependencies](https://fastapi.tiangolo.com/advanced/advanced-dependencies/): `scope`, `max_concurrency`.

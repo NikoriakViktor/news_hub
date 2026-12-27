@@ -412,7 +412,7 @@ Notes are Dmytro's first project in FastAPI. The second, bigger one is the news 
 | Pydantic | `NewsItem`, `ScrapeRequest`, `ScrapeReport`, `Query(ge=1, le=1000)` |
 | FastAPI | `@app.get("/api/news")`, `StoreDep`, `response_model`, `/docs` |
 
-For a step-by-step walkthrough see [Step 1. FastAPI on top of dictionaries](../tutorials/01_fastapi_basics/fastapi_app.md) and [Step 2. `NewsItem` in the API](../tutorials/02_typing_pydantic/newsitem_in_api.md).
+For a step-by-step walkthrough see [Step 1. News List Endpoint](../tutorials/01_fastapi_basics/fastapi_app.md) and [Step 2. `NewsItem` in the API](../tutorials/02_typing_pydantic/newsitem_in_api.md).
 
 ## Common mistakes { #mistakes }
 

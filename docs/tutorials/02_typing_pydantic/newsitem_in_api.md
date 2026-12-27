@@ -1,4 +1,11 @@
-# `NewsItem` в API
+---
+title: "FastAPI і Pydantic: як замінити dict моделлю в API"
+description: "Як перевести ендпоінти FastAPI зі словників на моделі Pydantic: response_model, перевірка перед збереженням, HttpUrl у тілі запиту, опис полів у /docs."
+---
+
+# FastAPI і Pydantic: як замінити dict моделлю в API
+
+**Коротко.** Щоб перейти зі словників на модель, перевіряй дані перед збереженням, а в ендпоінті вкажи `response_model=list[NewsItem]`. Тоді `/docs` покаже поля, відповідь міститиме лише описане, а адреси в запиті перевірить `HttpUrl`. Адреси самих ендпоінтів при цьому не змінюються.
 
 > Крок 2 · розділ 4 з 4. Код: [`news_hub/api.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/02_typing_pydantic/news_hub/api.py), [`news_hub/store.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/02_typing_pydantic/news_hub/store.py).
 > Теорія: [FastAPI response_model, статус коди й HTTPException](../../03_fastapi_core/responses_and_errors.md), [Тіло запиту](../../03_fastapi_core/request_body.md).

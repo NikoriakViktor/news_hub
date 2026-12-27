@@ -1,4 +1,11 @@
-# Парсер: з HTML у новини
+---
+title: "Парсер новин на Python: приклад з BeautifulSoup"
+description: "Як написати парсер новин на Python: пошук карток і посилань у HTML, запасна стратегія, дата й повна адреса, видалення дублікатів і тести без мережі."
+---
+
+# Парсер новин на Python: приклад з BeautifulSoup
+
+**Коротко.** Парсер новин бере HTML сторінки, знаходить у ньому картки новин і дістає заголовок, адресу й час. Верстка чужого сайту змінюється, тому тримай список селекторів і запасний варіант – пошук за посиланнями. Парсер лише дістає рядки, а перевіряє їх уже модель Pydantic.
 
 > Крок 1 · розділ 3 з 7. Код: [`news_hub/parser.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_fastapi_basics/news_hub/parser.py), [`tests/test_parser.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/01_fastapi_basics/tests/test_parser.py).
 > Теорія: [Парсинг сайту на Python: BeautifulSoup з прикладами](../../01_http_and_rest/html_parsing.md), [Веб скрапінг: чи це законно, robots.txt і правила](../../01_http_and_rest/scraping_responsibly.md).

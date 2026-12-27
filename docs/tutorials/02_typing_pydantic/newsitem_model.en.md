@@ -1,4 +1,11 @@
-# Pydantic: The `NewsItem` Model
+---
+title: "Pydantic Model Example: a News Item with Validators"
+description: "A Pydantic model by a real example: fields, Field, Literal, HttpUrl, field_validator, reading a ValidationError, model_dump and JSON Schema for a news item."
+---
+
+# Pydantic Model Example: a News Item with Validators
+
+**In short.** Describe a news item with a class based on `BaseModel`: the type of every field, limits with `Field`, allowed values with `Literal`, and harder rules with `@field_validator`. Pydantic turns the string `"14:19"` into a time and an address string into `HttpUrl`. If something is wrong, one error lists every violation.
 
 > Step 2 · chapter 2 of 4. Code: [`news_hub/models.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/02_typing_pydantic/news_hub/models.py).
 > Theory: [Pydantic BaseModel: Field, model_validate and model_dump](../../02_typing_and_pydantic/pydantic_models.md), [Validators](../../02_typing_and_pydantic/validators.md), [URLs and dates](../../02_typing_and_pydantic/special_types.md), [Pydantic ConfigDict](../../02_typing_and_pydantic/config_dict.md).
@@ -442,7 +449,7 @@ print(item.model_dump(mode="json"))
 
 ## JSON Schema: A Description of the Model for Other Programs { #json-schema }
 
-The model knows everything about its fields. This knowledge can be shared with programs that do not read Python. From a model Pydantic builds a **JSON Schema** — a machine-readable description of fields and constraints in JSON format. FastAPI will put it into `/docs` and the OpenAPI schema ([`NewsItem` in the API](newsitem_in_api.md#docs)), and a client in another language will generate its own classes from it:
+The model knows everything about its fields. This knowledge can be shared with programs that do not read Python. From a model Pydantic builds a **JSON Schema** — a machine-readable description of fields and constraints in JSON format. FastAPI will put it into `/docs` and the OpenAPI schema ([FastAPI with Pydantic Models: Replace dict in Your API](newsitem_in_api.md#docs)), and a client in another language will generate its own classes from it:
 
 ```python
 schema = NewsItem.model_json_schema()
@@ -552,4 +559,4 @@ The output in this chapter was checked on 2026-12-09 with Pydantic 2.14. In the 
 
 ## What Next { #next }
 
-`NewsItem` can check **one** news item. But the parser returns dozens of them, and some may be bad. The natural next question is what to do with those that did not pass: [The Trust Boundary](trust_boundary.md).
+`NewsItem` can check **one** news item. But the parser returns dozens of them, and some may be bad. The natural next question is what to do with those that did not pass: [Python Data Validation: Keep Good Records, Report Bad Ones](trust_boundary.md).

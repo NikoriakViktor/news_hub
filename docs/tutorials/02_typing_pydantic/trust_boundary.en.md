@@ -1,4 +1,11 @@
-# The Trust Boundary
+---
+title: "Python Data Validation: Keep Good Records, Report Bad Ones"
+description: "How to validate a list of records with Pydantic without stopping at the first error: good ones kept, rejected ones with reasons, TypeAdapter for JSON."
+---
+
+# Python Data Validation: Keep Good Records, Report Bad Ones
+
+**In short.** Check outside data once, at the entrance: pass every record through a Pydantic model, keep the correct ones and put the rejected ones aside with a reason. Catch only `ValidationError`, because other exceptions mean a bug in the code. After that the program works only with checked objects.
 
 > Step 2 · chapter 3 of 4. Code: [`news_hub/models.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/02_typing_pydantic/news_hub/models.py), [`news_hub/snapshot.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/02_typing_pydantic/news_hub/snapshot.py), [`tests/`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/02_typing_pydantic/tests).
 > Theory: [Pydantic ValidationError: loc, msg, type and How to Handle](../../02_typing_and_pydantic/validation_error.md), [Validators](../../02_typing_and_pydantic/validators.md).
@@ -384,6 +391,6 @@ Copies of the tables from the chapter for a quick search.
 
 ## What Next { #next }
 
-Types guard the code, the model guards the data, and the trust boundary loses nothing. But so far all of this lives inside Python: Taras sees the same `GET /api/news` as in step 1. The next chapter is [`NewsItem` in the API](newsitem_in_api.md): the model becomes the response of the service, and the pains of step 1 are closed one by one.
+Types guard the code, the model guards the data, and the trust boundary loses nothing. But so far all of this lives inside Python: Taras sees the same `GET /api/news` as in step 1. The next chapter is [FastAPI with Pydantic Models: Replace dict in Your API](newsitem_in_api.md): the model becomes the response of the service, and the pains of step 1 are closed one by one.
 
 **Official documentation:** [Pydantic: Models](https://pydantic.dev/docs/validation/latest/concepts/models/) — validation and serialization; [Pydantic: Validators](https://pydantic.dev/docs/validation/latest/concepts/validators/) — your own rules.

@@ -1,4 +1,11 @@
-# Межа довіри
+---
+title: "Валідація даних у Python: як відсіяти погані записи"
+description: "Як перевірити список даних через Pydantic і не зупинитися на першій помилці: правильні записи окремо, відхилені з причинами, TypeAdapter для JSON-файлу."
+---
+
+# Валідація даних у Python: як відсіяти погані записи
+
+**Коротко.** Перевіряй дані ззовні один раз, на вході: кожен запис пропусти через модель Pydantic, правильні збережи, а відхилені поклади окремо разом з причиною. Лови лише `ValidationError`, бо інші винятки означають помилку в коді. Далі програма працює тільки з перевіреними об'єктами.
 
 > Крок 2 · розділ 3 з 4. Код: [`news_hub/models.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/02_typing_pydantic/news_hub/models.py), [`news_hub/snapshot.py`](https://github.com/NikoriakViktor/news_hub/blob/main/steps/02_typing_pydantic/news_hub/snapshot.py), [`tests/`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/02_typing_pydantic/tests).
 > Теорія: [Pydantic ValidationError: як прочитати і показати помилку](../../02_typing_and_pydantic/validation_error.md), [Валідатори](../../02_typing_and_pydantic/validators.md).
@@ -382,6 +389,6 @@ Success: no issues found in 7 source files
 
 ## Що далі { #next }
 
-Типи стережуть код, модель — дані, а межа довіри нічого не губить. Але поки що це все живе всередині Python: Тарас бачить той самий `GET /api/news`, що й у кроці 1. Наступний розділ — [`NewsItem` в API](newsitem_in_api.md): модель стає відповіддю сервісу, і болі кроку 1 закриваються один за одним.
+Типи стережуть код, модель — дані, а межа довіри нічого не губить. Але поки що це все живе всередині Python: Тарас бачить той самий `GET /api/news`, що й у кроці 1. Наступний розділ — [FastAPI і Pydantic: як замінити dict моделлю в API](newsitem_in_api.md): модель стає відповіддю сервісу, і болі кроку 1 закриваються один за одним.
 
 **Офіційна документація:** [Pydantic: Models](https://pydantic.dev/docs/validation/latest/concepts/models/) — перевірка й серіалізація; [Pydantic: Validators](https://pydantic.dev/docs/validation/latest/concepts/validators/) — власні правила.

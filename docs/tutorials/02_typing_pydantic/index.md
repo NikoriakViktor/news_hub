@@ -1,4 +1,11 @@
-# Крок 2. Типи і Pydantic
+---
+title: "FastAPI і Pydantic у проєкті: як перевіряти дані"
+description: "Як додати Pydantic у проєкт на FastAPI: від словників до моделі NewsItem, перевірка коду mypy, перевірка даних під час роботи. Крок 2 агрегатора новин."
+---
+
+# FastAPI і Pydantic у проєкті: як перевіряти дані
+
+**Коротко.** Заміни словники моделлю Pydantic: вона або створюється з правильними даними, або пояснює, що не так. Помилки в коді до запуску шукає `mypy` за анотаціями типів, а погані дані під час роботи зупиняє Pydantic. Потрібні обидва, і на цьому кроці додамо їх в агрегатор новин.
 
 > **Код кроку:** [`steps/02_typing_pydantic`](https://github.com/NikoriakViktor/news_hub/tree/main/steps/02_typing_pydantic).
 >
@@ -12,7 +19,7 @@
 
 Після кроку 1 News Hub — HTTP-сервіс. `POST /api/scrape` збирає новини, `GET /api/news` віддає їх з фільтрами, `/docs` описує API. FastAPI бездоганно перевіряє **запит**: `limit=0` чи `lang=en` до коду не доходять.
 
-Але новина всередині — словник з парсера, і через тиждень роботи Тарас приніс п'ять скарг ([Що болить](../01_fastapi_basics/pains.md)):
+Але новина всередині — словник з парсера, і через тиждень роботи Тарас приніс п'ять скарг ([Чому не dict: 5 проблем](../01_fastapi_basics/pains.md)):
 
 | Біль кроку 1 | Вивід |
 |---|---|
@@ -78,10 +85,10 @@ FastAPI сам цього не вирішить: він перевіряє ли�
 
 | Що | Де | Розділ |
 |---|---|---|
-| анотації всіх функцій парсера, `list[dict]` → `list[RawNews]` (`TypedDict`), `mypy` | `news_hub/parser.py`, `examples/` | [Анотації типів і `TypedDict`](type_hints_typeddict.md) |
-| модель `NewsItem`: `Field`, `HttpUrl`, `Literal`, валідатори, `frozen`, JSON і JSON Schema | `news_hub/models.py` | [Pydantic: модель `NewsItem`](newsitem_model.md) |
-| `validate_news` і `Rejected`: перевірені окремо, відхилені з причинами; знімок через `TypeAdapter` | `news_hub/models.py`, `news_hub/snapshot.py` | [Межа довіри](trust_boundary.md) |
-| `NewsItem` в API: `response_model`, звіт з `rejected`, `HttpUrl` у тілі, моделі `Stats` і `ScrapeReport` | `news_hub/api.py`, `store.py` | [`NewsItem` в API](newsitem_in_api.md) |
+| анотації всіх функцій парсера, `list[dict]` → `list[RawNews]` (`TypedDict`), `mypy` | `news_hub/parser.py`, `examples/` | [Python TypedDict і mypy: як описати словник типами](type_hints_typeddict.md) |
+| модель `NewsItem`: `Field`, `HttpUrl`, `Literal`, валідатори, `frozen`, JSON і JSON Schema | `news_hub/models.py` | [Pydantic приклад: модель новини з валідаторами](newsitem_model.md) |
+| `validate_news` і `Rejected`: перевірені окремо, відхилені з причинами; знімок через `TypeAdapter` | `news_hub/models.py`, `news_hub/snapshot.py` | [Валідація даних у Python: як відсіяти погані записи](trust_boundary.md) |
+| `NewsItem` в API: `response_model`, звіт з `rejected`, `HttpUrl` у тілі, моделі `Stats` і `ScrapeReport` | `news_hub/api.py`, `store.py` | [FastAPI і Pydantic: як замінити dict моделлю в API](newsitem_in_api.md) |
 
 ## Архітектура: було → стало { #architecture }
 
@@ -137,10 +144,10 @@ flowchart TD
 
 ## Порядок читання { #reading-order }
 
-1. [Анотації типів і `TypedDict`](type_hints_typeddict.md) — що насправді є в даних, `RawNews`, що бачить `mypy`, а чого не бачить.
-2. [Pydantic: модель `NewsItem`](newsitem_model.md) — поля, обмеження, валідатори, `ValidationError`, JSON Schema.
-3. [Межа довіри](trust_boundary.md) — `validate_news`, `Rejected`, знімок через `TypeAdapter`, тести.
-4. [`NewsItem` в API](newsitem_in_api.md) — модель у відповіді, звіт з відхиленими, `HttpUrl` у тілі; болі кроку 1 закрито.
+1. [Python TypedDict і mypy: як описати словник типами](type_hints_typeddict.md) — що насправді є в даних, `RawNews`, що бачить `mypy`, а чого не бачить.
+2. [Pydantic приклад: модель новини з валідаторами](newsitem_model.md) — поля, обмеження, валідатори, `ValidationError`, JSON Schema.
+3. [Валідація даних у Python: як відсіяти погані записи](trust_boundary.md) — `validate_news`, `Rejected`, знімок через `TypeAdapter`, тести.
+4. [FastAPI і Pydantic: як замінити dict моделлю в API](newsitem_in_api.md) — модель у відповіді, звіт з відхиленими, `HttpUrl` у тілі; болі кроку 1 закрито.
 5. [Контрольна точка](checkpoint.md) — перевірка, практика, самоперевірка, чого Pydantic не вирішить.
 
 Теорія до кроку — [Частина III. Типи і Pydantic](../../02_typing_and_pydantic/README.md).

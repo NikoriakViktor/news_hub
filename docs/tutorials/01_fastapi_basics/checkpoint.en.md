@@ -1,4 +1,11 @@
-# Checkpoint: Step 1
+---
+title: "FastAPI Practice Exercises: Your Own Endpoint and Bugs"
+description: "FastAPI practice after the first step: check the project with tests, common errors, a worked example, your own endpoint and a bug hunt in someone's code."
+---
+
+# FastAPI Practice Exercises: Your Own Endpoint and Bugs
+
+**In short.** To practise FastAPI, first run the project tests, then change a ready example, write your own endpoint and find a bug in someone else's code. The exercises go from a worked one to independent ones. At the end there is a table of the step's ideas and questions to check yourself.
 
 > **What you will take away from this section.** You will check that the step works, and close the story of the step: did Taras get his news. Then practice with growing independence: a worked example, a change to the example, your own endpoint and finding an error in someone else's code.
 
@@ -12,7 +19,7 @@ $ pytest -q -p no:cacheprovider
 15 passed in 1.06s
 ```
 
-API tests: an empty storage, collecting from the snapshot and filters, collecting again, the `422` cases, a foreign site, clearing, the list of paths in OpenAPI. And three `test_pain_*` tests. They are green too, and that is bad news: they record that the server gives out garbage, `/docs` does not know the fields of a news item, and the language is guessed from a substring. The analysis is in [What Hurts](pains.md). Step 2 turns these tests around.
+API tests: an empty storage, collecting from the snapshot and filters, collecting again, the `422` cases, a foreign site, clearing, the list of paths in OpenAPI. And three `test_pain_*` tests. They are green too, and that is bad news: they record that the server gives out garbage, `/docs` does not know the fields of a news item, and the language is guessed from a substring. The analysis is in [Why Not dict: 5 Problems](pains.md). Step 2 turns these tests around.
 
 ??? question "Think: the API tests send requests to the server, and among them is a live collection. Why do they pass in a fraction of a second and without a network?"
     Because `TestClient` sends requests straight into the application, without uvicorn and a network. And the tests replace the live scraper through `app.dependency_overrides[get_scrapers]` with a fake that returns two prepared news items right away ([section 2](depends_and_lifespan.md#tests)). Each test opens `with TestClient(app)`, so it gets a new empty storage.
@@ -29,7 +36,7 @@ At the start of the step Taras asked: "Where do I send requests?" And we set the
 
 Now Taras has the address `GET /api/news`, a "refresh" button `POST /api/scrape` and a menu `/docs` that will not go stale.
 
-But there is one thing the service does not check at all: **the data it gives out**. What came from someone else's site goes to Taras as it is. This is not a requirement we forgot but the limit of what FastAPI can do on its own: [What Hurts](pains.md).
+But there is one thing the service does not check at all: **the data it gives out**. What came from someone else's site goes to Taras as it is. This is not a requirement we forgot but the limit of what FastAPI can do on its own: [Why Not dict: 5 Problems](pains.md).
 
 ## Checklist { #checklist }
 
