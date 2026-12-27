@@ -1,4 +1,11 @@
-# Що поїде в хмару
+---
+title: "fastapi deploy: які файли поїдуть і як їх виключити"
+description: "Як до деплою побачити список файлів, які забере fastapi deploy, сховати базу й бекапи через .fastapicloudignore і описати залежності в pyproject.toml."
+---
+
+# fastapi deploy: які файли поїдуть і як їх виключити
+
+**Коротко.** Команда `fastapi deploy` пакує всю папку проєкту, крім `.env`, `.venv` і `.git`. Файл SQLite і резервні копії вона може забрати, а `.gitignore` без репозиторію не діє. Створи `.fastapicloudignore` з рядками `*.db` і `backups/`, а версію Python і залежності запиши в `pyproject.toml`.
 
 > **Навіщо ця сторінка.** Ти побачиш повний список файлів, які забере `fastapi deploy`, **до** того, як її запустити, і прибереш із нього чуже листування.
 
@@ -145,6 +152,6 @@ CMD ["uv", "run", "--no-sync", "fastapi", "run", "--port", "8000"]
     2. Він діє і без репозиторію git, має перевагу, і в нього можна записати те, що в git лежить, а в хмарі зайве.
     3. Інакше помилка з'являється лише в одному з двох місць, і в коді причини не видно.
 
-Далі — [Застосунок, який засинає](sleep.md).
+Далі — [Cold start Python: чому застосунок у хмарі засинає](sleep.md).
 
 **Офіційна документація:** [Ignore or Un-ignore Files](https://fastapicloud.com/docs/builds-and-deployments/fastapicloudignore/) — правила `.fastapicloudignore`; [Install Dependencies](https://fastapicloud.com/docs/builds-and-deployments/install-dependencies/) — `pyproject.toml`, `uv.lock`, версія Python.

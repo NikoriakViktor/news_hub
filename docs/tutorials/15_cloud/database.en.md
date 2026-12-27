@@ -1,4 +1,11 @@
-# Database, Secrets, Migrations
+---
+title: "asyncpg sslmode Error: Cloud PostgreSQL URL, Migrations"
+description: "How to connect FastAPI to a cloud PostgreSQL: No module named psycopg, unexpected keyword argument sslmode, secrets and migrations without downtime."
+---
+
+# asyncpg sslmode Error: Cloud PostgreSQL URL, Migrations
+
+**In short.** A cloud database gives an address in the `psql` format, and `asyncpg` does not understand it: hence the errors `No module named 'psycopg'` and `unexpected keyword argument 'sslmode'`. Change the start to `postgresql+asyncpg://`, `sslmode` to `ssl`, and remove `channel_binding`. Add a new column with a migration before the new code.
 
 > **Why this page.** You will connect the application to a database that somebody else runs, hide the passwords and learn to change the schema while two versions of the code are running.
 

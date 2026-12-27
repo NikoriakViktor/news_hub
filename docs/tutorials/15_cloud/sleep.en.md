@@ -1,4 +1,11 @@
-# An Application That Falls Asleep
+---
+title: "Python Cold Start: Scheduled Tasks When an App Sleeps"
+description: "Why scheduled tasks stop in a cloud where the app sleeps without requests: a call from GitHub Actions cron, a signed request and measured start times."
+---
+
+# Python Cold Start: Scheduled Tasks When an App Sleeps
+
+**In short.** When there are no requests, the cloud stops the application, and the schedule inside it stops too. Move it outside: let a scheduler, for example cron in GitHub Actions, send a signed request. The first request after sleep is slow: in a test with one processor the start took more than 8 seconds.
 
 > **Why this page.** You will understand why news stops being collected by itself in the cloud, measure how long the application takes to wake up, and move the schedule outside.
 
@@ -141,6 +148,6 @@ And one trap just for the copy "for one evening". A bot can have only **one** we
     2. While the request is open, the copy is busy. After the response nobody promises that it will live until the end of the work.
     3. The first ring does the work, the others see the slot taken.
 
-Next: [Database, Secrets, Migrations](database.md).
+Next: [asyncpg sslmode Error: Cloud PostgreSQL URL, Migrations](database.md).
 
 **Official documentation:** [FastAPI Cloud: Autoscaling](https://fastapicloud.com/docs/advanced-features/autoscaling/): zero copies and limits; [Instance Sizes](https://fastapicloud.com/docs/advanced-features/instance-sizes/): processor and memory; [Common Issues](https://fastapicloud.com/docs/troubleshooting-and-faqs/common-issues/): the 403 refusal because of `User-Agent`; [GitHub Actions: schedule](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule): delays and switching off.

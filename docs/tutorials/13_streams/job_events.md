@@ -1,4 +1,11 @@
-# Перебіг задачі без «вже?»
+---
+title: "FastAPI SSE: показати перебіг фонової задачі"
+description: "Приклад Server-Sent Events у FastAPI: EventSourceResponse, події progress і done, Last-Event-ID після обриву, пінг кожні 15 секунд, nginx і межі SSE."
+---
+
+# FastAPI SSE: показати перебіг фонової задачі
+
+**Коротко.** Щоб клієнт не питав щосекунди, чи готова задача, віддай йому потік Server-Sent Events: ендпоінт з `EventSourceResponse` надсилає подію, коли стан змінився. Дай кожній події `id`: після обриву клієнт пришле його в `Last-Event-ID`. З'єднання під час тиші FastAPI тримає сам коротким `ping`.
 
 > **Навіщо ця сторінка.** Ти заміниш опитування на Server-Sent Events, зрозумієш, навіщо події `id`, і побачиш, що тримає з'єднання живим, коли сказати нема чого.
 
@@ -105,6 +112,6 @@ HTTP/1.1 404 Not Found
 - Якщо процес, що виконував задачу, впав, стан назавжди лишиться `running`. Тому потік закривається сам через 15 хвилин.
 - Браузерний `EventSource` не вміє надсилати заголовок `Authorization`. Застосунок Тараса читає потік звичайним HTTP-клієнтом, тож його це не стосується.
 
-Далі — [Підсумок слово за словом](summary_words.md).
+Далі — [LLM streaming у FastAPI: відповідь слово за словом](summary_words.md).
 
 **Офіційна документація:** [Server-Sent Events](https://fastapi.tiangolo.com/uk/tutorial/server-sent-events/) — `ServerSentEvent`, `Last-Event-ID`, пінг; [MDN: Using server-sent events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events) — формат подій і `EventSource`.

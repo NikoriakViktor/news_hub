@@ -1,4 +1,11 @@
-# Task Progress without "Done Yet?"
+---
+title: "FastAPI Server-Sent Events Example: Task Progress"
+description: "A Server-Sent Events example in FastAPI: EventSourceResponse, progress and done events, Last-Event-ID after a break, a ping, nginx and SSE limits."
+---
+
+# FastAPI Server-Sent Events Example: Task Progress
+
+**In short.** So that the client does not ask every second whether a task is ready, give it a Server-Sent Events stream: an endpoint with `EventSourceResponse` sends an event when the state changes. Give every event an `id`: after a break the client sends it back in `Last-Event-ID`. FastAPI keeps the connection alive in silence with a short `ping`.
 
 > **Why this page.** You will replace polling with Server-Sent Events, understand why an event needs an `id`, and see what keeps the connection alive when there is nothing to say.
 
@@ -105,6 +112,6 @@ With these settings nothing is delayed. Check another proxy or a CDN the same wa
 - If the process that ran the task crashed, the state stays `running` forever. So the stream closes itself after 15 minutes.
 - The browser `EventSource` cannot send an `Authorization` header. Taras's app reads the stream with an ordinary HTTP client, so this does not concern it.
 
-Next: [A Summary Word by Word](summary_words.md).
+Next: [FastAPI LLM Streaming: Show the Answer Word by Word](summary_words.md).
 
 **Official documentation:** [Server-Sent Events](https://fastapi.tiangolo.com/tutorial/server-sent-events/): `ServerSentEvent`, `Last-Event-ID`, ping; [MDN: Using server-sent events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events): the event format and `EventSource`.

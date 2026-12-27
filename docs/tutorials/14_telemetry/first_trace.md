@@ -1,4 +1,11 @@
-# Перше трасування
+---
+title: "FastAPI OpenTelemetry: приклад з Jaeger без змін у коді"
+description: "Як увімкнути OpenTelemetry у FastAPI трьома змінними середовища, побачити перше трасування в терміналі або в Jaeger через Docker Compose і знайти запит за номером."
+---
+
+# FastAPI OpenTelemetry: приклад з Jaeger без змін у коді
+
+**Коротко.** Встанови `fastapi[opentelemetry]` і задай три змінні: `FASTAPI_OTEL_AUTO_CONFIGURE=true`, `OTEL_SERVICE_NAME` та `OTEL_EXPORTER_OTLP_ENDPOINT`. Код міняти не треба: FastAPI сам запише запит, залежності й ендпоінт. Дивися їх у Jaeger на порту `16686`, але назовні цей порт не відкривай.
 
 > **Навіщо ця сторінка.** Ти отримаєш трасування запиту, не змінивши жодного рядка коду, і навчишся його читати.
 
@@ -90,6 +97,6 @@ POST /api/analytics/summary/stream +    0.0 мс   10613.9 мс
 
 54 мілісекунди й десять секунд — той самий запит. Обидва числа правильні, просто про різне.
 
-Далі — [Дві секунди знайдено](own_spans.md).
+Далі — [OpenTelemetry span на Python: SQLAlchemy і Redis](own_spans.md).
 
 **Офіційна документація:** [FastAPI: OpenTelemetry](https://fastapi.tiangolo.com/advanced/opentelemetry/) — змінні й параметр `telemetry`; [Jaeger: Getting Started](https://www.jaegertracing.io/docs/2.23/getting-started/) — запуск і порти.

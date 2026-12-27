@@ -1,4 +1,11 @@
-# What Goes to the Cloud
+---
+title: "fastapi deploy: Which Files Are Uploaded, How to Ignore"
+description: "How to see the list of files fastapi deploy will take before running it, hide a database and backups with .fastapicloudignore and set dependencies."
+---
+
+# fastapi deploy: Which Files Are Uploaded, How to Ignore
+
+**In short.** The `fastapi deploy` command packs the whole project folder except `.env`, `.venv` and `.git`. It can take a SQLite file and backups, and `.gitignore` does not work without a repository. Create `.fastapicloudignore` with the lines `*.db` and `backups/`, and write the Python version and dependencies in `pyproject.toml`.
 
 > **Why this page.** You will see the full list of files that `fastapi deploy` will take **before** you run it, and remove other people's correspondence from it.
 
@@ -145,6 +152,6 @@ The image is built, `/health` answers. So everything needed got into the list. T
     2. It works without a git repository too, has priority, and you can write in it what lies in git but is not needed in the cloud.
     3. Otherwise a bug appears in only one of two places, and the cause is not visible in the code.
 
-Next: [An Application That Falls Asleep](sleep.md).
+Next: [Python Cold Start: Scheduled Tasks When an App Sleeps](sleep.md).
 
 **Official documentation:** [Ignore or Un-ignore Files](https://fastapicloud.com/docs/builds-and-deployments/fastapicloudignore/): the rules of `.fastapicloudignore`; [Install Dependencies](https://fastapicloud.com/docs/builds-and-deployments/install-dependencies/): `pyproject.toml`, `uv.lock`, the Python version.

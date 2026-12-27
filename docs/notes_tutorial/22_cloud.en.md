@@ -119,7 +119,7 @@ README.md
 simple_page.html
 ```
 
-Nine files will go: `pyproject.toml` and eight from the `dto_app` folder. How to see this list before sending is in [What goes to the cloud](../tutorials/15_cloud/upload.md#look).
+Nine files will go: `pyproject.toml` and eight from the `dto_app` folder. How to see this list before sending is in [Files fastapi deploy Takes](../tutorials/15_cloud/upload.md#look).
 
 And is `requirements.txt` not needed? No: the cloud reads the libraries and the application's address from `pyproject.toml`.
 
@@ -216,7 +216,7 @@ For a sandbox this is even handy: other people's jokes clean themselves up. For 
 
 ## What this does not solve { #limits }
 
-- **The data is not kept.** Real notes need a database hosted separately: [Database, secrets, migrations](../tutorials/15_cloud/database.md).
+- **The data is not kept.** Real notes need a database hosted separately: [asyncpg sslmode Error: Cloud PostgreSQL URL, Migrations](../tutorials/15_cloud/database.md).
 - **There is no login.** Anyone who knows the address can add notes. Do not keep real data here.
 - **There is no request limit.** The one from [chapter 14](14_rate_limit.md) counts in Redis, and the sandbox has none.
 

@@ -1,4 +1,11 @@
-# Застосунок, який засинає
+---
+title: "Cold start Python: чому застосунок у хмарі засинає"
+description: "Чому задачі за розкладом не працюють у хмарі, де застосунок засинає без запитів: виклик через GitHub Actions cron, підписаний запит і заміри старту."
+---
+
+# Cold start Python: чому застосунок у хмарі засинає
+
+**Коротко.** Коли запитів немає, хмара зупиняє застосунок, і розклад усередині нього теж зупиняється. Винеси його назовні: нехай планувальник, наприклад cron у GitHub Actions, надсилає підписаний запит. Перший запит після сну повільний: у замірі з одним процесором старт тривав понад 8 секунд.
 
 > **Навіщо ця сторінка.** Ти зрозумієш, чому в хмарі новини перестають збиратися самі, поміряєш, скільки застосунок прокидається, і перенесеш розклад назовні.
 
@@ -141,6 +148,6 @@ jobs:
     2. Поки запит відкритий, копія зайнята. Після відповіді ніхто не обіцяє, що вона доживе до кінця роботи.
     3. Перший дзвінок зробить роботу, решта побачать зайнятий слот.
 
-Далі — [База, секрети, міграції](database.md).
+Далі — [asyncpg sslmode: адреса PostgreSQL у хмарі й міграції](database.md).
 
 **Офіційна документація:** [FastAPI Cloud: Autoscaling](https://fastapicloud.com/docs/advanced-features/autoscaling/) — нуль копій і межі; [Instance Sizes](https://fastapicloud.com/docs/advanced-features/instance-sizes/) — процесор і пам'ять; [Common Issues](https://fastapicloud.com/docs/troubleshooting-and-faqs/common-issues/) — відмова 403 через `User-Agent`; [GitHub Actions: schedule](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) — затримки й вимкнення.

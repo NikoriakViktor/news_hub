@@ -259,7 +259,7 @@ Find four problems.
 
 **Growth point.** The system checks and publishes itself. One complaint of Olena is left: she presses `Підсумок дня` ("Summary of the day") and looks at an empty screen for a few seconds.
 
-- [Step 13. Streams: Do Not Wait for the End](../13_streams/index.md): an answer that starts at once.
+- [Step 13. Streams](../13_streams/index.md): an answer that starts at once.
 
 - [News Hub Deep Dive](../../deep_dive/README.md): how the final version is built now: architecture, a map of modules, the request life cycle, the data model and migrations, the test map, CI.
 - [Practice](../../labs/README.md): labs for every step and a final lab: a `pg_trgm` search index and a new migration on `steps/12_ci_cd`. A new migration is exactly what `alembic check` will test in CI.

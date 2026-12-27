@@ -1,4 +1,11 @@
-# The First Trace
+---
+title: "FastAPI OpenTelemetry Example with Jaeger and Docker"
+description: "How to turn on OpenTelemetry in FastAPI with three environment variables, see the first trace in the terminal or Jaeger, and find a request by its id."
+---
+
+# FastAPI OpenTelemetry Example with Jaeger and Docker
+
+**In short.** Install `fastapi[opentelemetry]` and set three variables: `FASTAPI_OTEL_AUTO_CONFIGURE=true`, `OTEL_SERVICE_NAME` and `OTEL_EXPORTER_OTLP_ENDPOINT`. The code does not change: FastAPI records the request, the dependencies and the endpoint itself. View them in Jaeger on port `16686`, but do not open this port to the outside.
 
 > **Why this page.** You will get a trace of a request without changing a single line of code, and learn to read it.
 
@@ -90,6 +97,6 @@ POST /api/analytics/summary/stream +    0.0 мс   10613.9 мс
 
 54 milliseconds and ten seconds are the same request. Both numbers are right, they are just about different things.
 
-Next: [The Two Seconds Are Found](own_spans.md).
+Next: [OpenTelemetry Spans in Python: SQLAlchemy and Redis](own_spans.md).
 
 **Official documentation:** [FastAPI: OpenTelemetry](https://fastapi.tiangolo.com/advanced/opentelemetry/): the variables and the `telemetry` parameter; [Jaeger: Getting Started](https://www.jaegertracing.io/docs/2.23/getting-started/): running and ports.

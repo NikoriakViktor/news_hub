@@ -1,4 +1,11 @@
-# A Summary Word by Word
+---
+title: "FastAPI LLM Streaming: Show the Answer Word by Word"
+description: "How to show a language model answer while it is being written: start, delta and done events in FastAPI, checking the final text, errors after 200."
+---
+
+# FastAPI LLM Streaming: Show the Answer Word by Word
+
+**In short.** Pass pieces of the model's text as `delta` events, and at the end send `done` with the full checked text that replaces the draft. Check what can fail right away in a dependency before the stream. If the person closed the screen, stop the request to the model too, otherwise you pay for text that nobody reads.
 
 > **Why this page.** You will deliver the model's answer while it is still being written, and solve what makes this hard: checking text that has already been shown, and a failure after code `200`.
 

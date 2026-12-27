@@ -1,4 +1,11 @@
-# Checkpoint: Step 13
+---
+title: "FastAPI Streaming Exercises: Export, SSE and curl"
+description: "FastAPI streaming practice: checking JSON Lines and SSE with curl without a model key, common errors, an export filter and an event for each sentence."
+---
+
+# FastAPI Streaming Exercises: Export, SSE and curl
+
+**In short.** To practise streams in FastAPI, run the application with a fake model, read the export and the events with `curl`, break the stream and find the trace of it in the log. Then add a language filter to the export and a new event for a finished sentence.
 
 > **Why this page.** You will run all three streams on your own machine, with no key and no payment, and see what arrives when. Then: typical mistakes, practice and self-check.
 
@@ -85,7 +92,7 @@ python examples/streams_client.py job $TOKEN
 
 The summary appears at once, the feed travels on the underground. The streams work in your code; on the server of step 11 the same nginx lets them through. CI of step 12 still builds the image from `steps/12_ci_cd`. To check step 13 fully, change the `PROJECT` path in your copy of the workflow.
 
-- [Step 14. Telemetry: Where Two Seconds Got Lost](../14_telemetry/index.md): the feed "sometimes" takes two seconds to load. Where are they?
+- [Step 14. Telemetry](../14_telemetry/index.md): the feed "sometimes" takes two seconds to load. Where are they?
 - [News Hub Deep Dive](../../deep_dive/README.md): how the whole system works (the step 12 version is taken apart).
 - [Practice](../../labs/README.md): labs for the steps.
 - [The FastAPI book: theory](../../01_http_and_rest/README.md): answers to "why exactly this way?".
