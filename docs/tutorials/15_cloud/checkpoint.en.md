@@ -373,6 +373,159 @@ print(message(evening, morning))
 
 The second line is a preview for Olena. Her next regular edition is due at 08:00 on Saturday, just as the bus leaves. What would you offer her **before** she subscribes? Try designing an opt-in for schedule changes. The test checks the text, not permission to interrupt her.
 
+## Saturday. While you’re still here { #saturday }
+
+“Dima, the left side’s lower.”
+
+“Mum, I’ve measured it three times.”
+
+“Well, I can see it from here.”
+
+Maksym stepped down from the stool and stood beside Olena. From here the shelf did look crooked.
+
+“Dima, did you measure everything from the ceiling at university too?”
+
+“Did you spend half an hour holding a plank upside down at university too?”
+
+It was the first time Anna had heard them talk once they’d forgotten she was in the room. She’d have liked to listen a little longer. But she’d had a spirit level tucked under her arm for a good five minutes.
+
+“Boys. Any use for this?”
+
+At lunch Olena put six cabbage buns in a paper bag for Maksym and two in another for Anna. Then she wiped her hands and sat down between them.
+
+“Now show me where you lot were taking me when I nearly missed my bus.”
+
+Anna took the receipt from Smachno out of her pocket.
+
+“We sent you to Yaremche in our example. We’ve made sure you’ll catch the bus this time. Want to try it?”
+
+Dmytro opened a test page on his laptop. At the top was Olena’s usual eight o’clock edition. Below it Anna had added a separate button for a single trip.
+
+**Tell me straight away if the departure time changes.**
+
+“I like that. Let’s say I’m going next Saturday.”
+
+Olena clicked. Maksym paused the part of the test bot that sent out messages. Dmytro moved the departure from nine to eight. One line appeared in the queue.
+
+“Even if we lose the connection, we won’t lose the correction,” Anna said. “As soon as Maksym starts it up again, you’ll get it.”
+
+“Wait a moment, Maksym.”
+
+Olena clicked **Turn off**. The button offered to turn alerts on again.
+
+“I’ve returned my ticket. Now go ahead.”
+
+A message announcing the new departure time appeared on the test page.
+
+“Anna, what exactly did I just turn off?”
+
+“Future messages. This one was already in the queue.”
+
+“When I clicked, did you still have it, or did I?”
+
+“We did.”
+
+“Then why did you give it to me?”
+
+Anna glanced at Dmytro. He slid the laptop towards her. Maksym leaned in from the other side.
+
+“Yesterday I was trying to convince Maksym we couldn’t possibly let this correction get lost,” she said. “Now I’m the one who wants to stop it reaching you.”
+
+She opened the queue. Beside Olena’s name it said “Send”.
+
+“If I’d just come on shift and that line was all I saw, I’d have sent it. I don’t know you’ve changed your mind. Where was I supposed to find out?”
+
+> Pause before Maksym runs the experiment again. What changed when Olena clicked? What can the program taking jobs off the queue see?
+
+Olena reached across the table for the bags.
+
+“Anna, didn’t you say you’ve got a long walk from the tram? Shall we let Maksym carry your two as well?”
+
+“Yes, please.”
+
+Olena put both bags beside Maksym’s jacket.
+
+“If you change your mind, just tell him while he’s still here.”
+
+Anna looked at the bags.
+
+“Dmytro, show me where you check whether she still wants the message.”
+
+“When I put it in the queue.”
+
+“And when you take it out?”
+
+Dmytro scrolled down a few lines and stopped.
+
+“Here I just pick up the address and the text.”
+
+On the receipt Anna crossed out “Send” and wrote “Check before sending”.
+
+“Let’s leave a note in the queue saying which trip and which reader. When it’s time, we’ll look up her subscription again. If she’s cancelled the alert, we’ll skip the job. Her eight o’clock edition stays as it is.”
+
+“And the correction won’t disappear from the timetable?” Olena asked.
+
+“No. If you open it yourself it’ll say eight.”
+
+Maksym paused delivery again. This time Olena ran the whole experiment herself. Then she opened the timetable, checked the time and asked to see what had happened to the message.
+
+The log read **“Skipped. Subscription cancelled.”**
+
+“Now I know what I turned off.”
+
+The program that takes jobs off the queue now **checks the subscription again before sending**. That program is often called a **worker**. The timetable can change, the reader can change her mind and the worker can pick up a job at different times. We need to be able to test each decision separately.
+
+“What if I buy another ticket for the same bus five minutes later and turn the alerts back on?” Olena asked. “Will you send me all the old changes?”
+
+Dmytro opened his mouth. Then he turned the laptop towards his mother.
+
+“Let’s do it again. I’ll pause it myself this time.”
+
+### Try it before Dmytro does
+
+Olena wants to see the current timetable when she signs up again and get only subsequent changes. The old job is still waiting. The screen says “On” again. How can you tell her two decisions apart?
+
+Write down your answer. Then try it against the example below.
+
+Each new subscription gets a fresh ID. The job records that ID when it enters the queue. In this exercise only an actual change after signup creates a job. The timetable at signup is displayed separately. Run this example on its own.
+
+```python
+def decide(job, active, timetable):
+    reader, trip, subscription_id, revision = job
+    current = active.get((reader, trip))
+    if current is None:
+        return "cancelled"
+    if current != subscription_id:
+        return "old_subscription"
+    if timetable[trip][0] != revision:
+        return "old_revision"
+    return "send"
+
+
+key = ("Olena", 17)
+active = {key: 41}
+timetable = {17: (2, "08:00")}
+waiting = ("Olena", 17, 41, 2)
+
+assert decide(waiting, active, timetable) == "send"
+del active[key]
+assert decide(waiting, active, timetable) == "cancelled"
+assert timetable[17] == (2, "08:00")
+
+active[key] = 42
+assert decide(waiting, active, timetable) == "old_subscription"
+
+timetable[17] = (3, "08:15")
+new_job = ("Olena", 17, 42, 3)
+assert decide(new_job, active, timetable) == "send"
+timetable[17] = (4, "08:20")
+assert decide(new_job, active, timetable) == "old_revision"
+```
+
+Try removing the comparison with `subscription_id`. Which assertion fails even though Olena is subscribed?
+
+**Where the promise ends.** This function makes a decision using the state it can see. It sends nothing. A cancellation might still happen between the check and the handoff to the messaging service. You can’t promise to recall a message the service already accepted. The daily edition has its own settings outside this exercise.
+
 ### Further reading
 
 - [News Hub Deep Dive](../../deep_dive/README.md): how the whole system works (the step 12 version is taken apart).
