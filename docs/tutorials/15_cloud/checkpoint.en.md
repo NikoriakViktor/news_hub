@@ -550,6 +550,58 @@ He deleted the instructions.
 
 [Friday. Row seven](https://nikoriak.dev/python-architecture-patterns/en/friday/)
 
+### Saturday. What would you charge? { #offer }
+
+Dmytro called while Maksym was trying to smooth out the paper bag from the bakery on his kitchen table.
+
+“Max, are you free on Monday?”
+
+“What are we putting up this time?”
+
+“Hang on. I wrote down what I wanted to say.”
+
+Paper rustled at the other end.
+
+“Are you seriously going to read it to me?”
+
+“Otherwise I’ll say ‘Could you take a quick look?’ and you’ll disappear for three days and turn up on Wednesday with the whole thing done. I’ve got a job for you on News Hub. Paid work.”
+
+Maksym ran a fingernail along the fold in the bag. A white line ran right through the station he and Anna had drawn on the tram last night.
+
+“Go on.”
+
+“Remember Mum switching her alerts off and back on? I want to open a job that’s waiting in the queue and see what would happen if the worker picked it up right now. And why. Without anything going out while I’m looking.”
+
+“What have you got so far?”
+
+“The rule that checks the job. And the agent’s proposal for adding a preview. I’ll send you an example with made-up data. What would you charge?”
+
+It was the first offer of work Maksym had had since coming home from the front. Somehow he’d always been sure his first words would be ‘Oh, forget it, Dima.’ He even knew exactly how Dmytro would start haggling with him.
+
+Instead he asked, “What if I can only work till noon on Monday?”
+
+“Then you finish at noon. What can you do in that time?”
+
+“From nine to twelve I can review the change itself. If I can break it, I’ll show you how. And I’ll give you an example you can run yourself. I’m not taking on the admin page yet.”
+
+Maksym named his price. The other end went quiet.
+
+“Dima?”
+
+“I’m writing it down. Otherwise you’ll tell me we never agreed on it.”
+
+“Can I show Anna the example?”
+
+“The one with Mum’s bus? Of course. Ask her if she’s picked your next film yet.”
+
+“How do you know about that?”
+
+“At half past twelve last night you sent me a picture of a paper bag and said there was no way the sister could have seen the clock from the platform. Then you told me Anna gets to pick the next film.”
+
+Maksym turned the bag over. On the blank side he wrote “Monday, 9–12”. His phone offered to repeat the appointment every week. He chose “Once”.
+
+[Monday. What happens if I just look?](https://nikoriak.dev/python-architecture-patterns/en/foundations/clean_architecture/#preview)
+
 ### Further reading
 
 - [News Hub Deep Dive](../../deep_dive/README.md): how the whole system works (the step 12 version is taken apart).
