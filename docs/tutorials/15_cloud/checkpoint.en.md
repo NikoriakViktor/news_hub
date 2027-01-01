@@ -186,6 +186,193 @@ After they’d made plans for Saturday, Maksym sat with the piece of paper a lit
 
 “I know. I found it earlier. It’d been so long since you called, I thought I’d leave us something else to talk about.”
 
+## One minute to eight { #correction }
+
+At one minute to eight Anna spotted Maksym through the window of Smachno. He was standing on the pavement looking at his watch. She tapped on the glass.
+
+“Been out there long?” she asked when he sat down beside her.
+
+“About ten minutes. I did say I’d be here at eight.”
+
+“I’ve been here since half past seven.”
+
+Maksym looked at her empty plate.
+
+“Your turn for a second breakfast?”
+
+Anna pushed the menu towards him.
+
+“Today I’m stealing yours.”
+
+He ordered two plates of syrnyky.
+
+While they waited, Maksym opened the tutorial copy of News Hub that Dmytro had shown him the night before. He’d invented a bus service and set up two test readers. The bot wouldn’t send any real messages.
+
+“Here’s what I asked the agent to do. ‘Make sure I only get each story once.’ It wrote a filter and a test. I loaded the same announcement three times. Look how many got through.”
+
+“One. How does it recognise a story?”
+
+“By the headline.”
+
+“That’ll do for a timetable,” Anna said. “See, you’ve got the route and the day right there. I’d leave it.”
+
+Maksym opened the log of messages from the bus operator. Both entries concerned the same Saturday service.
+
+| Received on Friday | Headline | Text |
+|---|---|---|
+| 07:10 | Lviv to Yaremche, Saturday | Departs at 09:00 from bay 3. |
+| 10:00 | Lviv to Yaremche, Saturday | Departure moved to 08:00. Bay 3. |
+
+“And here’s what I got that evening.”
+
+> **Lviv to Yaremche, Saturday**
+>
+> Departs at 09:00 from bay 3.
+
+“What time would you have got to the station?”
+
+“Quarter to nine.”
+
+She looked at the second row again.
+
+“It’d have been gone forty-five minutes.”
+
+The agent’s filter had thrown away the correction. The test still counted one message.
+
+“Switch them round,” Anna said. “Keep the last one.”
+
+Maksym showed her a third entry. At eleven the collector had fetched the original announcement again from the archive.
+
+Anna took his pencil. She crossed out “first”. Then “last”.
+
+“Keep the first and I miss the bus. Keep the last and I still miss it. And if I send you all three, how’s that any better than those six identical stories you showed me yesterday?”
+
+She put down the pencil.
+
+“I don’t even know which of these three are the same any more.”
+
+> Pause here. What would you ask the operator before deleting a single row?
+
+Iryna brought the syrnyky. Maksym nudged the sour cream closer to Anna.
+
+“What was on that note under the map?”
+
+“Which note?”
+
+“You spent half the evening recording a voice message for me. About the bread.”
+
+Anna turned the receipt over.
+
+*07:10. There’s bread.*
+
+*10:00. No bread.*
+
+“I nearly told Solomiia to keep the last entry. And all she wanted to know was where her words had gone.”
+
+Anna slid the receipt under the screen.
+
+“Hang on. Those times on the left… Is that when the operator changed their mind or when we found out?”
+
+“When we fetched the page.”
+
+“Show me what they actually sent. Including everything your agent left out.”
+
+In the operator’s original data, a revision number sat beside the service ID. Maksym read them out.
+
+“Service seventeen. Revision one, two, then one again.”
+
+Anna drew a line between the first and third rows.
+
+“That’s the repeat. Keep the second one. Same bus. Only now I have to leave home an hour earlier.”
+
+“So how many stories do I get in the evening?”
+
+“One. The bus leaves at eight. Now show me what your mum got that morning.”
+
+“In the example? Nine. At eight that morning the correction hadn’t come in yet.”
+
+“Does she still think it’s nine?”
+
+Maksym stopped cutting his syrnyk.
+
+“I was trying so hard not to send it to her twice…”
+
+“Give me that.”
+
+Anna wrote “Service 17” on the receipt and underneath it “Was 09:00 → now 08:00”. She covered the first half with her hand.
+
+“This much will do for you. I’d show her the whole line. She might already have arranged a lift.”
+
+They had three separate questions. **Event identity** — which service is this? **Version** — what did the operator announce this time? **Delivery policy** — what has this reader already seen and when have they agreed to receive updates?
+
+“What if I’d told you yesterday I’d be here at nine and then changed it to eight?” Maksym asked.
+
+“I’d have asked you to call.”
+
+“Even if you’d turned off notifications?”
+
+“Maksym, you have my number. I never gave it to the bot.”
+
+He laughed. Anna stole the last syrnyk off his plate.
+
+### Your turn to review the agent
+
+Another site says “Morning bus to Yaremche” and gives the time as 08:00. There’s no service ID. What would you check before merging this with service 17? What if the site insists it’s 09:00?
+
+Explain why a matching time alone proves very little. Keep both sources for review. Revision numbers from different publishers aren’t comparable.
+
+### One message can still be wrong
+
+Run this small example separately from the bot. One operator assigns a unique ID to each dated trip and increases the revision number with each change. A repeated revision always has the same content. The first and last rows both give the wrong departure if taken on their own.
+
+The first function selects the current version. The second prepares text for one reader and one trip **when delivery is allowed**. It doesn’t send anything.
+
+```python
+from itertools import permutations
+
+# service_id, revision, departure
+rows = [(17, 1, "09:00"), (17, 2, "08:00"), (17, 1, "09:00")]
+
+
+def latest_by_service(records):
+    latest = {}
+    for service, revision, departure in records:
+        if service not in latest or revision > latest[service][0]:
+            latest[service] = (revision, departure)
+    return latest
+
+
+def message(current, seen=None):
+    if seen is None:
+        return current[1]
+    if seen[0] >= current[0]:
+        return None
+    return f"{seen[1]} → {current[1]}"
+
+
+morning = latest_by_service(rows[:1])[17]
+evening = latest_by_service(rows)[17]
+assert morning == (1, "09:00")
+for order in permutations(rows):
+    assert latest_by_service(order)[17] == (2, "08:00")
+
+assert message(evening) == "08:00"
+assert message(evening, morning) == "09:00 → 08:00"
+assert message(evening, evening) is None
+assert message(morning, evening) is None
+assert len(latest_by_service(rows + [(18, 1, "08:00")])) == 2
+
+print(message(evening))
+print(message(evening, morning))
+```
+
+```text
+08:00
+09:00 → 08:00
+```
+
+The second line is a preview for Olena. Her next regular edition is due at 08:00 on Saturday, just as the bus leaves. What would you offer her **before** she subscribes? Try designing an opt-in for schedule changes. The test checks the text, not permission to interrupt her.
+
 ### Further reading
 
 - [News Hub Deep Dive](../../deep_dive/README.md): how the whole system works (the step 12 version is taken apart).
