@@ -526,6 +526,26 @@ Try removing the comparison with `subscription_id`. Which assertion fails even t
 
 **Where the promise ends.** This function makes a decision using the state it can see. It sends nothing. A cancellation might still happen between the check and the handoff to the messaging service. You can’t promise to recall a message the service already accepted. The daily edition has its own settings outside this exercise.
 
+### A message for Dmytro
+
+On Sunday morning Dmytro’s phone buzzed.
+
+*Dima, what did you put Mum’s buns in to warm them up yesterday?*
+
+*The oven. Why?*
+
+*I’m taking two over to Anna’s. Thought I might bring them warm.*
+
+Dmytro was still typing instructions when a second message arrived.
+
+*Actually, if I bring them cold we’ll have to wait for them to warm up, won’t we?*
+
+He deleted the instructions.
+
+*You’ve learnt a thing or two since first year.*
+
+[Sunday at Anna’s](https://nikoriak.dev/python-architecture-patterns/en/#sunday)
+
 ### Further reading
 
 - [News Hub Deep Dive](../../deep_dive/README.md): how the whole system works (the step 12 version is taken apart).
