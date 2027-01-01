@@ -602,6 +602,108 @@ Maksym turned the bag over. On the blank side he wrote “Monday, 9–12”. His
 
 [Monday. What happens if I just look?](https://nikoriak.dev/python-architecture-patterns/en/foundations/clean_architecture/#preview)
 
+## Wednesday. Which one do I take? { #two-workers }
+
+On Monday afternoon Dmytro replied to Maksym’s proposal with one word. “Agreed.”
+
+On Tuesday Maksym woke at half past six, checked the clock and rolled over. When he opened his eyes again, the woman next door was calling Roman in for lunch.
+
+At three minutes to nine on Wednesday Dmytro was already sitting in his kitchen.
+
+“You said nine.”
+
+“I can stand out on the stairs for another three minutes.”
+
+“Hand over the buns.”
+
+Dmytro opened his laptop. The test inbox labelled “Olena” held two messages.
+
+> 08:01 · Saturday departure moved to 08:00. Bay 3.
+>
+> 08:01 · Saturday departure moved to 08:00. Bay 3.
+
+“I showed Mum a screenshot. Know what she asked?”
+
+“What?”
+
+“Which one do I take?”
+
+Maksym stopped chewing.
+
+“She thought there were two buses?”
+
+“How was she to know?”
+
+No real alerts went out to Olena. After Monday’s job preview, Dmytro brought a separate practice queue for urgent corrections. In this experiment Olena had opted in, her subscription was active and the revision was current.
+
+“Hang on. Didn’t you already make sure two processes couldn’t claim the same chat in the scheduler?”
+
+“For the morning edition we do it in a single query. Here I thought checking the status before sending would do. The first worker takes it, the second sees it’s busy.”
+
+“Let me be the second one. No peeking at my screen.”
+
+Both read the state of the same job and remembered their answers. Then they took turns finishing the work. Here’s that exact sequence without threads or random delays. The letters A and B appear only in the log.
+
+```python
+job = {"state": "ready"}
+inbox = []
+a = job["state"] == "ready"
+b = job["state"] == "ready"
+
+for worker, allowed in [("A", a), ("B", b)]:
+    if allowed:
+        job["state"] = "taken"
+        inbox.append((worker, "17: 08:00"))
+
+print(inbox)
+```
+
+```text
+[('A', '17: 08:00'), ('B', '17: 08:00')]
+```
+
+“But I checked,” Dmytro said.
+
+“So did I.”
+
+“What if I check again just before I take it?”
+
+Maksym pushed his chair over.
+
+“Take both laptops. I’ll make tea.”
+
+When Maksym came back, Dmytro was tracing a path with his finger from one screen to the other.
+
+“I can put in ten more checks. Every time, you can still read ‘ready’ between my last check and my write. Where do I get a moment when you can’t squeeze in?”
+
+> What single action could the keeper of the job’s state perform for you?
+
+“When did you know the poppy seed bun was yours?”
+
+“When I took it.”
+
+“And what did I get?”
+
+“The cherry one.”
+
+Dmytro looked at the empty plate.
+
+“I didn’t ask if it was available. I took it. Max, I’ve already done this with the morning edition!”
+
+He crossed out the initial read and wrote “Change the status only if it’s still available. Tell me how many rows changed.”
+
+This is a **race condition**. An **atomic conditional update** resolves it here. One changed row means the worker claimed the job. Zero means it must stop.
+
+“Now I’m going to pull the plug the moment you change the status. Where will your mum’s message be?”
+
+“Max, you do realise this is a laptop?”
+
+“Dima.”
+
+“Got it. If I save only the status change, nobody else will pick up the job and I haven’t passed it on yet.”
+
+[Next. Two SQLite connections and one message for Olena](https://nikoriak.dev/python-architecture-patterns/en/architecture/unit_of_work/#olena)
+
 ### Further reading
 
 - [News Hub Deep Dive](../../deep_dive/README.md): how the whole system works (the step 12 version is taken apart).
