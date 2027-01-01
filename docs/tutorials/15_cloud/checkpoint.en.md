@@ -546,7 +546,7 @@ He deleted the instructions.
 
 [Sunday at Anna’s](https://nikoriak.dev/python-architecture-patterns/en/#sunday) · [Maksym’s Monday. Old Lviv on film](https://nikoriak.dev/python-architecture-patterns/en/monday/) · [Tuesday at Bread Basket. One more kilometre](https://nikoriak.dev/python-architecture-patterns/en/tuesday/)
 
-[Wednesday. Who’s thirty hryvnias short?](https://nikoriak.dev/python-architecture-patterns/en/foundations/what_is_a_pattern/#wednesday)
+[Wednesday. Who’s thirty hryvnias short?](https://nikoriak.dev/python-architecture-patterns/en/foundations/what_is_a_pattern/#wednesday) · [Thursday. Show me what it’ll look like](https://nikoriak.dev/python-architecture-patterns/en/foundations/solid/#thursday)
 
 ### Further reading
 
