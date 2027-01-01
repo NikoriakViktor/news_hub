@@ -548,6 +548,8 @@ He deleted the instructions.
 
 [Wednesday. Who’s thirty hryvnias short?](https://nikoriak.dev/python-architecture-patterns/en/foundations/what_is_a_pattern/#wednesday) · [Thursday. Show me what it’ll look like](https://nikoriak.dev/python-architecture-patterns/en/foundations/solid/#thursday)
 
+[Friday. Row seven](https://nikoriak.dev/python-architecture-patterns/en/friday/)
+
 ### Further reading
 
 - [News Hub Deep Dive](../../deep_dive/README.md): how the whole system works (the step 12 version is taken apart).

@@ -548,6 +548,8 @@ assert decide(new_job, active, timetable) == "old_revision"
 
 [Середа. Кому бракує тридцяти гривень?](https://nikoriak.dev/python-architecture-patterns/foundations/what_is_a_pattern/#wednesday) · [Четвер. Покажи, як воно виглядатиме](https://nikoriak.dev/python-architecture-patterns/foundations/solid/#thursday)
 
+[П’ятниця. Сьомий ряд](https://nikoriak.dev/python-architecture-patterns/friday/)
+
 ### Читати далі
 
 - [News Hub Deep Dive](../../deep_dive/README.md) — як влаштована вся система (розібрано версію кроку 12).
