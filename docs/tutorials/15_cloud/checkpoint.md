@@ -544,7 +544,9 @@ assert decide(new_job, active, timetable) == "old_revision"
 
 *А ти з першого курсу таки порозумнішав.*
 
-[Неділя в Анни](https://nikoriak.dev/python-architecture-patterns/#sunday) · [Понеділок Максима. Старий Львів у кінохроніці](https://nikoriak.dev/python-architecture-patterns/monday/)
+[Неділя в Анни](https://nikoriak.dev/python-architecture-patterns/#sunday) · [Понеділок Максима. Старий Львів у кінохроніці](https://nikoriak.dev/python-architecture-patterns/monday/) · [Вівторок у фонді. Ще один кілометр](https://nikoriak.dev/python-architecture-patterns/tuesday/)
+
+[Середа. Кому бракує тридцяти гривень?](https://nikoriak.dev/python-architecture-patterns/foundations/what_is_a_pattern/#wednesday)
 
 ### Читати далі
 
