@@ -122,6 +122,72 @@ If the application only answered requests, with no schedule and bot, the choice 
 
 The next evening Dmytro calmly closes the laptop lid. The address Taras has is no longer the laptop.
 
+## Years later. Six and two { #six-and-two }
+
+The evening after breakfast with Anna at Smachno, Maksym finally called Dmytro. They’d been friends since their first year at university. Since Maksym had come home wounded from the front, they’d only heard each other’s voices in recordings.
+
+“Dima, can I help you put that shelf up on Saturday?”
+
+“Sure. If you can find something that’ll drill through concrete. Have you still got my drill?”
+
+“Am I getting the whole list today?”
+
+“Hardly. I haven’t even finished first year yet.”
+
+While Dmytro looked for a tape measure, Maksym could hear drawers opening and closing.
+
+“Dima, show me how your mum gets her news.”
+
+“I’ll send you an example. Want me to set it up for you too?”
+
+“Let me work it out first. I’m learning FastAPI.”
+
+Dmytro sent a link to the News Hub tutorial code and a separate one-reader example with a single dispatch time. Maksym opened the project on his laptop.
+
+“I’d like one edition at six in the evening. I can see where you’ve got eight in the morning in your example. I’ll change it to six p.m.”
+
+“And when will Mum get hers if I use your change in our bot?”
+
+“Eight, same as always. I’m only changing it for myself…”
+
+Maksym read the line again.
+
+“There’s no ‘for myself’ here. There’s one time for everybody. Where do the bot’s settings end and mine begin?”
+
+> Try answering Maksym. One bot sends two editions. What do you need to know about each reader even if both editions have identical content?
+
+“How many buns did you order for yourself this morning?” Dmytro asked.
+
+“Six.”
+
+“And then?”
+
+“Two more for Anna. We could’ve just said eight if you were going to eat them all yourself.”
+
+Maksym picked up a pencil. He wrote “Olena — 08:00” and below it “Maksym — 18:00”.
+
+“The time belongs next to the person getting the news. Look, I can change mine now without touching your mum’s.”
+
+“There’s a name for that,” Dmytro said. “Subscription preferences.”
+
+Maksym added a third line. “Anna — ”
+
+“What time for her?” Dmytro asked.
+
+“She asked me to show her how it works. She didn’t ask me to sign her up.”
+
+He crossed out the third line.
+
+**Try it in the exercise.** Both readers live in Lviv. Only Olena is due an edition at 08:00 and only Maksym at 18:00. Move Maksym’s to 19:00. Which checks will prove that nobody gets anything at 18:00 now and Olena still gets hers at eight? Add a check for Anna.
+
+After they’d made plans for Saturday, Maksym sat with the piece of paper a little longer. At the bottom he wrote “Bring drill”. He called back.
+
+“Dima, you picked it up yourself that spring.”
+
+“I know. I found it earlier. It’d been so long since you called, I thought I’d leave us something else to talk about.”
+
+### Further reading
+
 - [News Hub Deep Dive](../../deep_dive/README.md): how the whole system works (the step 12 version is taken apart).
 - [Practice](../../labs/README.md): labs for the steps.
 
