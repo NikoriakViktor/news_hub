@@ -1,0 +1,50 @@
+name: Ukrainian book PDF
+on:
+  workflow_dispatch:
+    inputs:
+      zenodo_doi:
+        description: 'Optional reserved DOI for this exact edition (10.5281/zenodo.…). Leave blank for normal builds.'
+        type: string
+        required: false
+  pull_request:
+    paths:
+      - 'tools/book_pdf.py'
+      - 'requirements-pdf.txt'
+      - '.github/workflows/book-pdf.yml'
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths:
+      - 'docs/**'
+      - 'mkdocs.yml'
+      - 'LICENSE*'
+      - 'tools/book_pdf.py'
+      - 'requirements-pdf.txt'
+      - '.github/workflows/book-pdf.yml'
+permissions:
+  contents: read
+jobs:
+  pdf:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      BOOK_DOI: ${{ inputs.zenodo_doi }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          pip install -r requirements-pdf.txt
+          python -m playwright install --with-deps chromium --only-shell
+          curl -fsSL --retry 3 https://cdn.jsdelivr.net/npm/mermaid@11.12.0/dist/mermaid.min.js -o mermaid.js
+          python tools/book_pdf.py
+          cd dist && sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FastAPI-UK-${{ github.sha }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 60
