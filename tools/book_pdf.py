@@ -10,6 +10,7 @@ from html import escape
 from pathlib import Path
 from urllib.parse import urljoin, unquote
 
+import devbooks_edition as edition
 import markdown
 import pymupdf as pdf
 import yaml
@@ -17,7 +18,7 @@ from bs4 import BeautifulSoup
 from playwright.sync_api import sync_playwright
 
 ROOT = Path("docs").resolve()
-BASE = "https://nikoriak.dev/news_hub/"
+BASE = edition.BASE
 OUT = Path("dist")
 CSS = """
 @page {size:A4; margin:18mm 18mm 20mm}
@@ -148,17 +149,20 @@ def build(browser, revision):
         raw = page.pdf(prefer_css_page_size=True, print_background=True)
         with pdf.open(stream=raw, filetype="pdf") as part:
             book.insert_pdf(part)
+    record = edition.read()
     doi = os.getenv("BOOK_DOI", "").strip()
-    if doi and not re.fullmatch(r"10[.]5281/zenodo[.][0-9]+", doi):
-        raise ValueError("Check the reserved Zenodo DOI")
-    link = f'<p><a href="https://doi.org/{doi}">https://doi.org/{doi}</a></p>' if doi else ""
-    append(f"""<div class="label">VIKTOR NIKORIAK  /  FASTAPI</div>
-    <h1 style="margin-top:40mm;font-size:36pt">News Hub</h1>
-    <h2>Книга про FastAPI</h2>
-    <p>Українське видання · Практикум і довідник</p>
-    <div style="margin-top:47mm">© 2026 Viktor Nikoriak<br>{BASE}<br>
-    Текст і схеми · CC BY 4.0  /  Код · MIT<br>
-    <small>Редакція {revision}</small>{link}</div>""")
+    if doi:
+        if not re.fullmatch(r"10[.]5281/zenodo[.][0-9]+", doi):
+            raise ValueError("Check the reserved Zenodo DOI")
+        if record["doi"] and record["doi"] != doi:
+            raise ValueError("BOOK_DOI conflicts with publishing/edition.json")
+        record["doi"] = doi
+    for label, body in edition.front(record, revision):
+        start = len(book) + 1
+        toc.append([1, label, start])
+        append(body)
+        if len(book) != start:
+            raise ValueError(f"Front matter overflow: {label}")
     last = None
     for i, (name, (group, title)) in enumerate(pages().items(), 1):
         print(i, name, flush=True)
@@ -174,7 +178,9 @@ def build(browser, revision):
     append("<h1>Ліцензії</h1>"+md(Path("LICENSE-CONTENT.md").read_text())+
            "<pre>"+escape(Path("LICENSE").read_text())+"</pre>")
     book.set_toc(toc)
-    book.set_metadata({"author":"Viktor Nikoriak","title":"News Hub — книга про FastAPI","subject":revision})
+    book.set_metadata({"author": edition.author(record), "title": edition.title(record),
+                       "subject": edition.citation(record),
+                       "keywords": ", ".join(record["keywords"])})
     for i, sheet in enumerate(book):
         if not sheet.get_text().strip() and not sheet.get_images() and not sheet.get_drawings():
             raise ValueError(f"Empty page {i+1}")
@@ -182,11 +188,12 @@ def build(browser, revision):
             sheet.insert_text((51,812), f"FASTAPI     /     VIKTOR NIKORIAK                     {i+1:04}",
                               fontsize=8, color=(.12,.36,.42))
     OUT.mkdir(exist_ok=True)
+    edition.export(record, OUT)
     dest = OUT/"FastAPI-UK.pdf"
     book.save(dest, garbage=1, deflate=True)
     digest = hashlib.sha256(dest.read_bytes()).hexdigest()
     (OUT/"SHA256SUMS").write_text(f"{digest}  {dest.name}\n")
-    (OUT/"edition.json").write_text(json.dumps(dict(commit=revision, doi=doi, pages=len(book),
+    (OUT/"edition.json").write_text(json.dumps(dict(commit=revision, edition=record, doi=record["doi"], pages=len(book),
         sha256=digest, chapters=manifest), ensure_ascii=False, indent=2))
     print(len(book), digest)
 
